@@ -114,7 +114,12 @@ async def test_org_approvers_cannot_answer_global_changes_or_remember_them(
         patch(
             "app.services.approvals.agent_run_repo.get_run",
             new=AsyncMock(
-                return_value=MagicMock(user_id=CTX.user_id, conversation_id=None, was_in_room=False)
+                return_value=MagicMock(
+                    user_id=CTX.user_id,
+                    conversation_id=None,
+                    was_in_room=False,
+                    source_room_ids=None,
+                )
             ),
         ),
         patch.object(service, "hidden_fields", new=AsyncMock(return_value=frozenset())),

@@ -22,7 +22,7 @@ from app.agents.steering import SteeringInbox
 from app.agents.tool_names import PLATFORM_TOOL_NAMES
 from app.clients.redis import RedisClient
 from app.core.config import settings
-from app.core.exceptions import BadRequestError
+from app.core.exceptions import BadRequestError, NotFoundError
 from app.services import agent_session, chat_room, live_turn
 from app.services.agent_session import AgentSession
 from app.services.room_call import ice_servers
@@ -69,9 +69,15 @@ class _Calls:
         self.session = session
         self.service = MagicMock(join=AsyncMock(return_value={}), leave=AsyncMock())
         self.people: dict[UUID, MagicMock] = {}
+        self.rooms = MagicMock(entered=AsyncMock())
         monkeypatch.setattr(agent_session, "RoomCallService", lambda _db: self.service)
+        monkeypatch.setattr(agent_session, "RoomService", lambda _db: self.rooms)
         monkeypatch.setattr(session, "_chat_context", AsyncMock(return_value=MagicMock()))
         monkeypatch.setattr(session, "_enter_room", AsyncMock())
+        self.id = uuid4()
+        monkeypatch.setattr(
+            agent_session.room_call_repo, "live", AsyncMock(return_value=MagicMock(id=self.id))
+        )
         monkeypatch.setattr(
             agent_session.conversation_repo,
             "users_by_id",
@@ -99,6 +105,7 @@ class TestJoiningACall:
         assert kind == "call_joined"
         assert [(p["peer"], p["person"]["name"]) for p in data["peers"]] == [("tab-g", "Grace")]
         assert data["ice_servers"] == []
+        assert data["call_id"] == str(calls.id)
         assert '"call_peer"' in store.published[-1][1]
         assert calls.session._call == ROOM
 
@@ -109,6 +116,13 @@ class TestJoiningACall:
             ("call_refused", {"conversation_id": ROOM, "message": "This call is full"})
         ]
         assert calls.session._call is None
+
+    async def test_somebody_outside_the_room_never_shows_as_here(self, calls: _Calls) -> None:
+        calls.rooms.entered.side_effect = NotFoundError(message="Room not found")
+        await calls.join()
+        assert [kind for kind, _ in _sent_events(calls.session)] == ["call_refused"]
+        calls.session._enter_room.assert_not_awaited()
+        calls.service.join.assert_not_awaited()
 
     async def test_nothing_is_joined_without_a_room_or_a_live_session(self, calls: _Calls) -> None:
         await calls.join("nonsense")
@@ -236,13 +250,13 @@ class TestWhoIsInTheCall:
     async def test_redis_going_away_never_raises(self, store: _Store) -> None:
         store.fail = True
         assert not await chat_room.call_join(ROOM, uuid4(), "tab")
-        assert await chat_room.call_peers(ROOM) == {}
+        assert await chat_room.call_peers(ROOM) is None
         assert await chat_room.in_calls([ROOM]) == {}
         with patch.object(store, "hdel", AsyncMock(side_effect=ConnectionError("away"))):
             await chat_room.call_leave(ROOM, "tab")
         chat_room.configure(None)
         assert not await chat_room.call_join(ROOM, uuid4(), "tab")
-        assert await chat_room.call_peers(ROOM) == {}
+        assert await chat_room.call_peers(ROOM) is None
         await chat_room.call_leave(ROOM, "tab")
 
 

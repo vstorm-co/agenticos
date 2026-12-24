@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { AiConsentGate, useAiConsentRequired } from "@/components/chat/ai-consent-gate";
 import { PersonFace } from "@/components/chat/person-face";
 import {
   Button,
@@ -51,11 +52,14 @@ export function MakeTaskDialog({
   const me = useAuthStore((state) => state.user?.id);
   const { members } = useRoomMembers(roomId);
   const { agents } = useAgents();
-  const runnable = agents.filter((agent) => agent.status === "published");
+  const runnable = agents.filter((agent) => agent.status === "published" && agent.can_run);
   const { makeTask } = useRoomActivityActions(roomId);
   const [title, setTitle] = useState((said.trim().split("\n")[0] ?? "").slice(0, TITLE_MAX));
   const [who, setWho] = useState(`person:${me}`);
   const [kind, id] = who.split(":") as ["person" | "agent", string];
+
+  // An agent reads the message, so the phone app asks first, as before any question.
+  const needsConsent = useAiConsentRequired() && kind === "agent";
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -136,11 +140,12 @@ export function MakeTaskDialog({
               </SelectContent>
             </Select>
           </div>
+          {needsConsent && <AiConsentGate>{null}</AiConsentGate>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               {common("cancel")}
             </Button>
-            <Button type="submit" disabled={!title.trim() || makeTask.isPending}>
+            <Button type="submit" disabled={!title.trim() || needsConsent || makeTask.isPending}>
               {t("make")}
             </Button>
           </DialogFooter>

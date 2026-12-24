@@ -31,13 +31,20 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
+from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext
 from app.db.models.room_activity import RoomCall
 from app.db.models.user import User
 from app.repositories import conversation_repo, room_activity_repo, room_call_repo, room_repo
 from app.schemas.conversation import ChatPerson
 from app.schemas.room import RoomMessagePost
-from app.schemas.room_activity import MARK_TEXT_MAX, IceServer, RoomCallHeld, RoomCallRead
+from app.schemas.room_activity import (
+    CALL_NOTES_MAX,
+    MARK_TEXT_MAX,
+    IceServer,
+    RoomCallHeld,
+    RoomCallRead,
+)
 from app.services import chat_room
 from app.services.change_feed import announce_conversation
 from app.services.room import RoomService
@@ -80,11 +87,12 @@ class RoomCallService:
             BadRequestError: The room is archived or the call is full.
             ExternalServiceError: Redis is away, so nobody could be introduced.
         """
+        # Holds the room: two people pressing Call at once, or one joining as the
+        # last leaves, settle one after the other.
         room = await RoomService(self.db).entered(ctx, room_id, writing=True)
-        # Two people pressing Call at once, or one joining as the last leaves,
-        # settle one after the other.
-        await room_repo.lock(self.db, room_id, organization_id=room.organization_id)
         peers = await chat_room.call_peers(str(room_id))
+        if peers is None:
+            raise ExternalServiceError(message="Calls are unavailable right now")
         if len(peers) >= PEOPLE_MAX:
             raise BadRequestError(message="This call is full", details={"max_people": PEOPLE_MAX})
         call = await room_call_repo.live(self.db, room_id)
@@ -111,28 +119,65 @@ class RoomCallService:
         await room_repo.lock(self.db, room_id, organization_id=organization_id)
         await chat_room.call_leave(str(room_id), socket)
         call = await room_call_repo.live(self.db, room_id)
-        if call is not None and not await chat_room.call_peers(str(room_id)):
+        # Only a roster that was read and is empty ends a call: with Redis away the
+        # others may still talk, and whoever joins next settles it.
+        if call is not None and await chat_room.call_peers(str(room_id)) == {}:
             lasted = datetime.now(UTC) - call.started_at
             await self._finish(
                 organization_id, call, minutes=max(1, round(lasted.total_seconds() / 60))
             )
         self._announce(organization_id, room_id)
 
-    async def take_notes(self, ctx: AuthContext, room_id: UUID, notes: str) -> RoomCallRead:
+    async def end_abandoned(self, organization_id: UUID, room_id: UUID, call_id: UUID) -> bool:
+        """End a call whose browsers all went without saying goodbye. False if it goes on.
+
+        In a transaction of its own per call: the room stays locked until it commits.
+        """
+        if await chat_room.call_peers(str(room_id)) != {}:
+            return False
+        await room_repo.lock(self.db, room_id, organization_id=organization_id)
+        call = await room_call_repo.live(self.db, room_id)
+        # Somebody may have joined, or the last to leave ended it, before the lock.
+        if call is None or call.id != call_id or await chat_room.call_peers(str(room_id)) != {}:
+            return False
+        await self._finish(organization_id, call, minutes=None)
+        self._announce(organization_id, room_id)
+        return True
+
+    async def take_notes(
+        self,
+        ctx: AuthContext,
+        room_id: UUID,
+        notes: str,
+        *,
+        call_id: UUID,
+        written_over: str | None = None,
+    ) -> RoomCallRead:
         """Replace the call's notes. Everybody who took part may.
+
+        `written_over` is the text the writer started from. Where somebody else has
+        changed the notes since, the writer's new lines are added to theirs instead.
 
         Raises:
             NotFoundError: Not this person's room, or no call is going on in it.
             AuthorizationError: They have not been in the call.
+            BadRequestError: Both people's notes together are too long.
         """
         room = await RoomService(self.db).entered(ctx, room_id, writing=True)
         call = await room_call_repo.live(self.db, room_id)
         shown = await self.live(room_id)
-        if call is None or shown is None:
+        if call is None or shown is None or call_id != call.id:
             raise NotFoundError(message="No call is going on in this room")
         if ctx.subject_id not in call.participant_ids:
             raise AuthorizationError(message="Only people in the call can write its notes")
-        await room_call_repo.note(self.db, call, notes.strip())
+        notes = notes.strip()
+        if written_over is not None and written_over.strip() != call.notes:
+            known = {*call.notes.splitlines(), *written_over.splitlines()}
+            added = [line for line in notes.splitlines() if line not in known]
+            notes = "\n".join([*call.notes.splitlines(), *added])
+            if len(notes) > CALL_NOTES_MAX:
+                raise refused_field("notes", "The call's notes are full")
+        await room_call_repo.note(self.db, call, notes, by=ctx.subject_id)
         spawn_after_commit(self.db, chat_room.activity(str(room.id)), name="room-activity")
         return shown.model_copy(update={"notes": call.notes})
 
@@ -209,7 +254,7 @@ class RoomCallService:
             limit=settings.ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION,
         )
         message.content = full if fits else _words(call, people)
-        writer = next((one for one in reversed(call.participant_ids) if one in people), None)
+        writer = call.notes_by
         if writer is not None:
             await room_activity_repo.set_mark(
                 self.db,
@@ -217,6 +262,8 @@ class RoomCallService:
                 kind="decision",
                 text=" ".join(call.notes.split())[:MARK_TEXT_MAX],
                 marked_by=writer,
+                # Somebody may have written down what was agreed while they talked.
+                again=False,
             )
 
     def _announce(self, organization_id: UUID, room_id: UUID) -> None:

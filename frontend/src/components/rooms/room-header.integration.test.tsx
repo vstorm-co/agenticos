@@ -7,7 +7,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RoomHeader } from "./room-header";
 import { activity } from "@/test-utils/room-activity";
 import { COLLEAGUES, ME, member, room, wrapper as Queries } from "@/test-utils/rooms";
-import { ChatWorkspaceProvider } from "@/components/chat/chat-workspace-context";
+import {
+  ChatWorkspaceProvider,
+  useRequiredChatWorkspace,
+} from "@/components/chat/chat-workspace-context";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores/org-store";
@@ -34,6 +37,10 @@ function wrapper({ children }: { children: ReactNode }) {
       </ChatWorkspaceProvider>
     </Queries>
   );
+}
+
+function OpenPanel() {
+  return <output data-testid="open-panel">{useRequiredChatWorkspace().activePanel}</output>;
 }
 
 beforeEach(() => {
@@ -198,6 +205,21 @@ describe("a room's header (#3902)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Search messages and files" }));
     expect(screen.getByRole("dialog", { name: "Search Launch" })).toBeVisible();
+  });
+
+  it("opens what the room keeps from a phone's menu", async () => {
+    const bar = document.body.appendChild(document.createElement("div"));
+    render(
+      <>
+        <RoomHeader room={room()} present={[]} agents={[]} phoneBar={bar} />
+        <OpenPanel />
+      </>,
+      { wrapper },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Tasks, decisions and files" }));
+    expect(screen.getByTestId("open-panel")).toHaveTextContent("tasks");
+    bar.remove();
   });
 
   it("offers nothing to manage where only two people write", async () => {

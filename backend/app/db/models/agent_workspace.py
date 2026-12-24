@@ -164,8 +164,9 @@ class AgentWorkspace(Base, TimestampMixin):
 
     Postgres reads a JSONB value whole, so a question about one path asked of
     `files` reads every file stored beside it. This answers "is the file still
-    what a run read" without that. Null for a backend that holds its own files,
-    and null for one path whose stored base64 does not decode.
+    what a run read" without that. Null for a backend that holds its own files
+    and for a document last written before digests were kept, and null for one path
+    whose stored base64 does not decode.
     """
 
     directories: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)

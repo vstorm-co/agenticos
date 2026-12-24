@@ -48,6 +48,8 @@ ACTIVITY = "room_activity"
 CALL_PEER = "call_peer"
 CALL_SIGNAL = "call_signal"
 READ = "room_read"
+# Said by the listener itself, first: the room is heard from here on.
+LISTENING = "listening"
 
 _redis: RedisClient | None = None
 
@@ -254,16 +256,19 @@ async def call_leave(conversation_id: str, socket: str) -> None:
     await _announce(conversation_id, CALL_PEER, peer=socket, by=None)
 
 
-async def call_peers(conversation_id: str) -> dict[str, UUID]:
-    """The sockets in the room's call as of their last heartbeat, and whose each is."""
+async def call_peers(conversation_id: str) -> dict[str, UUID] | None:
+    """The sockets in the room's call as of their last heartbeat, and whose each is.
+
+    `None` when Redis could not say, which is not the same as nobody.
+    """
     if _redis is None:
-        return {}
+        return None
     try:
         async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
             seen = await _redis.hash_all(_in_call(conversation_id))
     except Exception as error:
         redis_view.failed(logger, "chat_room_call_peers_failed", error)
-        return {}
+        return None
     return _peers(seen)
 
 
@@ -361,6 +366,8 @@ async def events(conversation_id: str) -> AsyncGenerator[dict[str, Any]]:
         await pubsub.aclose()
         raise
     try:
+        # What was written before now is not told here: whoever reads catches up on it.
+        yield {"type": LISTENING}
         async for message in pubsub.listen():
             if message.get("type") != "message":
                 continue

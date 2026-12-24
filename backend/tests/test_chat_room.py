@@ -203,6 +203,7 @@ class TestWhatTheRoomHears:
         heard = [event async for event in chat_room.events(ROOM)]
 
         assert heard == [
+            {"type": chat_room.LISTENING},
             {"type": chat_room.PRESENCE},
             {"type": chat_room.TYPING, "by": str(anna)},
             {"type": chat_room.TYPING, "by": str(anna), "thread_id": str(root)},

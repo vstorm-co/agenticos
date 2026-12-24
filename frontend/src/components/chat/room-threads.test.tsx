@@ -48,6 +48,13 @@ describe("the thread a reply is written in (#3902)", () => {
     expect(thread.agentId).toBe("a-1");
     expect(thread.root.agentId).toBeUndefined();
   });
+
+  it("stays a person's when the reply quoted in it is an agent's", () => {
+    const quoted = { messageId: "m-4", role: "assistant" as const, excerpt: "Yes", agentId: "a-1" };
+    const thread = roomThread(message({ id: "m-3", sender: anna }), quoted);
+    expect(thread.agentId).toBeUndefined();
+    expect(thread.root.quoted).toEqual(quoted);
+  });
 });
 
 describe("the link under a message heading a thread (#3902)", () => {

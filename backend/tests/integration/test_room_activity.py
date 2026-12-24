@@ -14,7 +14,12 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
+from app.core.exceptions import (
+    AuthorizationError,
+    BadRequestError,
+    NotFoundError,
+    RateLimitError,
+)
 from app.db.models.background_job import BackgroundJob
 from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message
@@ -31,6 +36,7 @@ from app.schemas.room_activity import (
     RoomTaskCreate,
 )
 from app.schemas.task import TaskCreate
+from app.services import rate_limit
 from app.services.retention import RetentionService
 from app.services.room import RoomService
 from app.services.room_activity import MARKS_MAX, RoomActivityService
@@ -92,10 +98,16 @@ async def test_a_room_keeps_a_bounded_number_of_pins(db: AsyncSession) -> None:
         for one in messages
     )
     message = await world.say("ada", "one more")
+    service = RoomActivityService(db)
     with pytest.raises(BadRequestError, match="too many"):
-        await RoomActivityService(db).mark(
-            world.ctx("ada"), world.room.id, message, "pin", RoomMarkSet()
-        )
+        await service.mark(world.ctx("ada"), world.room.id, message, "pin", RoomMarkSet())
+    # Pinning what is pinned adds nothing, and the pins crowd out no decision.
+    await service.mark(world.ctx("ada"), world.room.id, messages[0].id, "pin", RoomMarkSet())
+    shown = await service.mark(
+        world.ctx("ada"), world.room.id, message, "decision", RoomMarkSet(text="Ship")
+    )
+    assert len(shown.pins) == MARKS_MAX
+    assert [mark.text for mark in shown.decisions] == ["Ship"]
 
 
 async def test_what_was_hidden_or_withdrawn_is_shown_nowhere(db: AsyncSession) -> None:
@@ -170,11 +182,14 @@ async def test_an_agents_poll_hangs_on_its_answer(db: AsyncSession) -> None:
     answer = Message(conversation_id=world.room.id, role="assistant", content="Let us vote.")
     db.add(answer)
     await db.flush()
-    await service.attach_poll(answer.id, LUNCH)
+    await service.attach_poll(answer.id, LUNCH, asked_by=world.id("ada"))
     [poll] = (await service.read(world.ctx("grace"), world.room.id)).polls
     assert poll.message_id == answer.id and not poll.can_close
     with pytest.raises(NotFoundError):
-        await service.attach_poll(uuid.uuid4(), LUNCH)
+        await service.attach_poll(uuid.uuid4(), LUNCH, asked_by=None)
+    # Whoever had the agent ask it may close it, owner of the room or not.
+    [closed] = (await service.close_poll(world.ctx("ada"), world.room.id, answer.id)).polls
+    assert closed.closed
 
 
 async def test_search_finds_words_and_files_and_says_where(db: AsyncSession) -> None:
@@ -207,6 +222,20 @@ async def test_search_finds_words_and_files_and_says_where(db: AsyncSession) -> 
     assert [hit.message_id for hit in (await service.search(world.ctx("ada"), room, "0%")).items]
     assert (await service.search(world.ctx("ada"), room, "9%")).items == []
     assert (await service.search(world.ctx("ada"), room, "  ")).items == []
+
+
+async def test_a_member_searches_only_so_often(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(rate_limit, "_redis", None)
+    monkeypatch.setattr(rate_limit, "_floor", rate_limit.LocalWindows())
+    world = await room_world(db)
+    service, room = RoomActivityService(db), world.room.id
+    for _ in range(60):
+        await service.search(world.ctx("ada"), room, "budget")
+    with pytest.raises(RateLimitError):
+        await service.search(world.ctx("ada"), room, "budget")
+    assert (await service.search(world.ctx("grace"), room, "budget")).items == []
 
 
 async def test_a_long_message_is_quoted_around_the_word_found(db: AsyncSession) -> None:

@@ -32,7 +32,8 @@ export function UnreadChatsCount({ collapsed }: { collapsed: boolean }) {
 export function UnreadRoomsCount({ collapsed }: { collapsed: boolean }) {
   const t = useTranslations("nav");
   const { rooms } = useRooms();
-  const live = rooms.filter((room) => !room.is_archived);
+  // A muted room still shows its own count, and calls nobody over.
+  const live = rooms.filter((room) => !room.is_archived && !room.muted);
   const count = live.reduce((sum, room) => sum + room.unread_count, 0);
   return (
     <NavCount

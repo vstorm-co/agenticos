@@ -26,7 +26,7 @@ export function useRoomMessageActions(roomId: string | undefined): {
   dialogs: ReactNode;
 } {
   const t = useTranslations("rooms");
-  const { pins, decisions } = useRoomActivity(roomId);
+  const { pins, decisions, can_edit_tasks: canEditTasks } = useRoomActivity(roomId);
   const { mark, unmark } = useRoomActivityActions(roomId ?? "");
   const [open, setOpen] = useState<{ dialog: "decision" | "task"; of: Said } | null>(null);
   const pin = mark.mutate;
@@ -52,15 +52,19 @@ export function useRoomMessageActions(roomId: string | undefined): {
               ? unpin({ id, kind: "decision" })
               : setOpen({ dialog: "decision", of: { id, content } }),
         },
-        {
-          id: "room-task",
-          label: t("task.title"),
-          icon: ListTodo,
-          onSelect: () => setOpen({ dialog: "task", of: { id, content } }),
-        },
+        ...(canEditTasks
+          ? [
+              {
+                id: "room-task",
+                label: t("task.title"),
+                icon: ListTodo,
+                onSelect: () => setOpen({ dialog: "task", of: { id, content } }),
+              },
+            ]
+          : []),
       ];
     };
-  }, [roomId, pins, decisions, pin, unpin, t]);
+  }, [roomId, pins, decisions, canEditTasks, pin, unpin, t]);
   const Dialog = open?.dialog === "task" ? MakeTaskDialog : DecisionDialog;
   return {
     forMessage,

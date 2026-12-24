@@ -58,8 +58,11 @@ export interface BuiltinSlashCommand {
 export interface SlashCommandContext {
   /** Clear all messages from the chat. */
   clearChat: () => void;
-  /** Trigger a regeneration of the last assistant turn (no-op if none). */
-  regenerateLast: () => void;
+  /**
+   * Trigger a regeneration of the last assistant turn (no-op if none). Absent in a room,
+   * where the question before it may be somebody else's, asked in a thread.
+   */
+  regenerateLast?: () => void;
   /** Open the model picker / chat settings panel. */
   openSettings: () => void;
 }
@@ -75,7 +78,7 @@ export const BUILTIN_COMMANDS: BuiltinSlashCommand[] = [
     name: "regen",
     descriptionKey: "regenDescription",
     aliases: ["regenerate", "retry"],
-    action: { kind: "client", run: (ctx) => ctx.regenerateLast() },
+    action: { kind: "client", run: (ctx) => ctx.regenerateLast?.() },
   },
   {
     name: "settings",

@@ -101,7 +101,7 @@ class Question:
     comment: str | None
     askers: tuple[UUID, ...] = ()
     """Whose question it is, as an erasure counts it (`AskedQuestion.askers`)."""
-    from_room: bool = False
+    room_ids: tuple[UUID, ...] = ()
 
 
 @dataclass
@@ -119,7 +119,7 @@ class Material:
     @property
     def source_room_ids(self) -> tuple[UUID, ...]:
         """Every room represented in the prompt, irrespective of the citations returned."""
-        return tuple(dict.fromkeys(q.conversation_id for q in self.questions if q.from_room))
+        return tuple(dict.fromkeys(room for q in self.questions for room in q.room_ids))
 
 
 def _clip(text: str, limit: int) -> str:
@@ -314,7 +314,7 @@ class SourceGatherer:
                 text=_private(_clip(question.content, MAX_QUESTION)),
                 rated_down=question.rated_down,
                 comment=_private(question.comment) if question.comment else None,
-                from_room=question.from_room,
+                room_ids=question.room_ids,
                 askers=question.askers,
             )
             for index, question in enumerate(asked, start=1)

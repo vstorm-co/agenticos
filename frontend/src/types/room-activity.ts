@@ -78,6 +78,8 @@ export interface RoomActivity {
   decisions: RoomMark[];
   polls: RoomPoll[];
   tasks: RoomTask[];
+  /** Whether this reader may hand out and move tasks. */
+  can_edit_tasks: boolean;
   /** The reader's own, soonest first. */
   scheduled: RoomScheduledPost[];
   call: RoomCallState | null;

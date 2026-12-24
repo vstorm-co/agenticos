@@ -13,6 +13,8 @@ import type { Room } from "@/types/room";
 
 const env = vi.hoisted(() => ({ phone: false, moved: new Set<() => void>() }));
 
+import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
+
 vi.mock("next/navigation", () => ({
   usePathname: () => window.location.pathname,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
@@ -168,6 +170,34 @@ it("asks for a room until one is picked, and drops the old link's message on the
     expect(await transcript()).toHaveTextContent("r-board - - r-board Hello from r-board"),
   );
   expect(window.location.search + window.location.hash).toBe("?id=r-board");
+});
+
+it("reads a room again when it is opened again from the list", async () => {
+  open("/room?id=r-launch");
+  await waitFor(async () => expect(await transcript()).toHaveTextContent("Hello from r-launch"));
+  const before = reads("/conversations/r-launch/messages").length;
+
+  act(() => window.history.pushState(null, "", "/room"));
+  expect(await screen.findByRole("heading", { name: "Choose a room" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Launch" }));
+
+  await waitFor(async () => expect(await transcript()).toHaveTextContent("Hello from r-launch"));
+  expect(reads("/conversations/r-launch/messages")).toHaveLength(before + 1);
+});
+
+it("asks before another room drops what still waits to be sent", async () => {
+  open("/room?id=r-launch");
+  const board = await screen.findByRole("button", { name: "Board" });
+  const discard = vi.fn();
+  act(() => useUnsavedChangesStore.getState().register("queue", { discard }));
+
+  await userEvent.click(board);
+  expect(window.location.search).toBe("?id=r-launch");
+  await act(() => useUnsavedChangesStore.getState().answer("discard"));
+
+  expect(discard).toHaveBeenCalled();
+  expect(window.location.search).toBe("?id=r-board");
+  act(() => useUnsavedChangesStore.getState().unregister("queue"));
 });
 
 it("says a transcript that failed to load failed, and reads it on Retry", async () => {

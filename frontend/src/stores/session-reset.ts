@@ -44,7 +44,7 @@ export function resetTenantState(): void {
   useDraftCorrectionsStore.getState().reset();
   useChatStore.getState().setStreaming(false);
   useWorkingStore.getState().reset();
-  useFilePreviewStore.getState().close();
+  useFilePreviewStore.getState().reset();
   // `setState`, not `close()`: closing leaves the retrieved chunks in the store,
   // and those are the previous tenant's documents. Nothing renders them while
   // the panel is shut, which is the only reason it never showed.

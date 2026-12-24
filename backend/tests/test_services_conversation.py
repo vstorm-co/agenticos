@@ -75,6 +75,7 @@ class MockConversation:
         self.is_archived = is_archived
         self.origin = None
         self.project_id = None
+        self.source_room_ids = None
         self.forked_from_conversation_id = None
         self.forked_from_message_id = None
         # A row always has these; a stand-in without them passes tests that the
@@ -193,6 +194,7 @@ class TestConversationServiceGetConversation:
             channel_identity_id=identity_id,
             author_user_id=None,
             reply_to_message_id=None,
+            quoted_message_id=None,
         )
         # `author=None` explicitly: a bare mock invents the attribute, and then the
         # assertion below would pass whatever the code did.
@@ -202,6 +204,7 @@ class TestConversationServiceGetConversation:
             author=None,
             author_user_id=None,
             reply_to_message_id=None,
+            quoted_message_id=None,
         )
         conversation.messages = [wrote, typed]
 
@@ -225,7 +228,11 @@ class TestConversationServiceGetConversation:
         conversation = MockConversation()
         conversation.messages = [
             MagicMock(
-                id=uuid4(), channel_identity_id=None, author_user_id=None, reply_to_message_id=None
+                id=uuid4(),
+                channel_identity_id=None,
+                author_user_id=None,
+                reply_to_message_id=None,
+                quoted_message_id=None,
             )
         ]
 
@@ -949,7 +956,7 @@ class TestConversationServiceListConversations:
 
         read.assert_awaited_once()
         mock_repo.mark_read.assert_awaited_once_with(
-            service.db, user_id=reader, conversation_id=conversation.id
+            service.db, user_id=reader, conversation_id=conversation.id, through=()
         )
 
     @pytest.mark.anyio

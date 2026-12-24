@@ -11,7 +11,7 @@ A room nobody may see answers as missing, in every call here: "you may not see
 this" would tell somebody outside a private room that it exists.
 """
 
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import PurePosixPath
 from typing import Literal
@@ -32,6 +32,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun, RunSurface
+from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.updates import writable
@@ -89,8 +90,10 @@ async def hidden_room_sources(
 
 
 async def room_input_hidden(db: AsyncSession, ctx: AuthContext, run: AgentRun) -> bool:
-    """A run can quote a room directly or through an isolated evaluation."""
-    if run.surface == RunSurface.EVAL.value and await eval_run_repo.hidden_room_source(
+    """A run can quote a room directly, through a task made from it, or an evaluation."""
+    if (
+        run.surface == RunSurface.EVAL.value or run.source_room_ids
+    ) and await eval_run_repo.hidden_room_source(
         db,
         run.id,
         organization_id=ctx.organization_id,
@@ -206,6 +209,10 @@ class RoomService:
         if room is None:
             room = await room_repo.create_global(self.db, organization_id)
             made = True
+        else:
+            # Before the memberships, which hold the row more weakly: two people joining
+            # at once would each wait for the other to say so in the room.
+            await room_repo.lock(self.db, room.id, organization_id=organization_id)
         people = await member_repo.roles_in(
             self.db, organization_id=organization_id, user_id=None if made else user_id
         )
@@ -526,8 +533,10 @@ class RoomService:
 
     async def remove_message(
         self, ctx: AuthContext, room_id: UUID, message_id: UUID, *, everyone: bool
-    ) -> None:
-        """Hide an entire answer for this reader or withdraw it for the room."""
+    ) -> list[UUID]:
+        """Hide an entire answer for this reader or withdraw it for the room.
+
+        Answers with every message that went: an answer is several rows."""
         from app.services.file_storage import delete_files_best_effort
 
         await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
@@ -544,7 +553,7 @@ class RoomService:
         if everyone and (message.role != "user" or message.author_user_id != ctx.subject_id):
             _require_owner(member, room)
         if message.room_removed:
-            return
+            return [message.id]
         await rate_limit.require_write_budget(
             surface="room_remove",
             organization_id=ctx.organization_id,
@@ -565,6 +574,7 @@ class RoomService:
             chat_room.removed(str(room_id), ids, None if everyone else ctx.subject_id),
             name="room-removed",
         )
+        return ids
 
     async def preview_link(self, ctx: AuthContext, room_id: UUID, url: str) -> RoomLinkPreview:
         """A recipient must open a preview before any request leaves the room."""
@@ -709,19 +719,13 @@ class RoomService:
             if ids
             else []
         )
-        size = (
-            _POST_ROW_BYTES
-            + len(data.content.encode())
-            + sum(file.size + _POST_ROW_BYTES for file in attachments)
-            + len((data.client_message_id or "").encode())
-            + sum(_POST_ROW_BYTES + len(named.name.encode()) for named in mentions or ())
+        await self._charge(
+            room,
+            content=data.content,
+            files=attachments,
+            client_id=data.client_message_id,
+            mentions=mentions or (),
         )
-        limit = settings.ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION
-        if not await room_repo.reserve_post(self.db, room, size=size, limit=limit):
-            raise BadRequestError(
-                message="Room message storage limit reached. Contact your administrator.",
-                details={"max_bytes": limit},
-            )
         message = await conversation_repo.create_message(
             self.db,
             conversation_id=room.id,
@@ -765,6 +769,53 @@ class RoomService:
             run_after=datetime.now(UTC) + SEEN_WITHIN,
         )
         return await self._posted(message, ctx.subject_id), True
+
+    async def charge_prompt(
+        self,
+        organization_id: UUID,
+        room_id: UUID,
+        *,
+        content: str,
+        files: Sequence[ChatFile],
+        client_id: str | None,
+        mentions: Sequence[Mentionable],
+    ) -> None:
+        """Count a question asked of an agent in a room as the message it is.
+
+        Raises:
+            NotFoundError: The room is gone.
+            BadRequestError: The organization has reached its room message storage limit.
+        """
+        await room_repo.lock(self.db, room_id, organization_id=organization_id)
+        room = await room_repo.get(self.db, organization_id=organization_id, room_id=room_id)
+        if room is None:
+            raise _missing(room_id)
+        await self._charge(
+            room, content=content, files=files, client_id=client_id, mentions=mentions
+        )
+
+    async def _charge(
+        self,
+        room: Conversation,
+        *,
+        content: str,
+        files: Sequence[ChatFile],
+        client_id: str | None,
+        mentions: Sequence[Mentionable],
+    ) -> None:
+        size = (
+            _POST_ROW_BYTES
+            + len(content.encode())
+            + sum(file.size + _POST_ROW_BYTES for file in files)
+            + len((client_id or "").encode())
+            + sum(_POST_ROW_BYTES + len(named.name.encode()) for named in mentions)
+        )
+        limit = settings.ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION
+        if not await room_repo.reserve_post(self.db, room, size=size, limit=limit):
+            raise BadRequestError(
+                message="Room message storage limit reached. Contact your administrator.",
+                details={"max_bytes": limit},
+            )
 
     async def _posted(self, message: Message, author_id: UUID) -> MessageRead:
         from app.services.conversation import ConversationService
@@ -902,13 +953,17 @@ class RoomService:
         """The room, for one of its members and nobody else.
 
         `writing` also refuses an archived room, whose members only read it, and
-        charges the change to the member's and the organization's budget.
+        charges the change to the member's and the organization's budget. It holds
+        the room until the transaction ends, so nobody writes past a removal or an
+        archive that committed first, and changes to one room do not cross.
 
         Raises:
             NotFoundError: No such room, or this person is not in it.
             BadRequestError: They mean to change a room that is archived.
             RateLimitError: Too many changes by the member or the organization.
         """
+        if writing:
+            await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
         room, member = await self._visible(ctx, room_id)
         if member is None:
             raise _missing(room_id)

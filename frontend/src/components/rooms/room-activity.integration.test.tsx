@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import { RoomKeepsLine, RoomPanelButton } from "./room-keeps";
 import { RoomKeepsPanel } from "./room-keeps-panel";
 import { RoomSearchDialog } from "./room-search-dialog";
 import { RoomWorkBar } from "./room-work-bar";
+import { RoomTaskRow } from "./room-task-row";
 import { useRoomMessageActions } from "./use-room-message-actions";
 import { ChatWorkspaceProvider } from "@/components/chat/chat-workspace-context";
 import { ReactionChips } from "@/components/chat/reaction-chips";
@@ -41,8 +42,15 @@ const SCOUT = {
   has_avatar: false,
   avatar_color: null,
   status: "published",
+  can_run: true,
 } as Agent;
-vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [SCOUT] }) }));
+const LOOKED_AT = { ...SCOUT, id: "a-2", name: "Not mine to run", can_run: false };
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [SCOUT, LOOKED_AT] }) }));
+let agreed = true;
+vi.mock("@/components/chat/ai-consent-gate", () => ({
+  useAiConsentRequired: () => !agreed,
+  AiConsentGate: () => <p>Agree first</p>,
+}));
 
 let mayCreateTables = true;
 vi.mock("@/hooks/use-permissions", () => ({
@@ -57,6 +65,7 @@ let answers: Record<string, unknown>;
 beforeEach(() => {
   vi.resetAllMocks();
   mayCreateTables = true;
+  agreed = true;
   now = activity();
   answers = {
     "/rooms/r-launch/members": { items: [member(ME, "Ada"), member("u-grace", "Grace")], total: 2 },
@@ -147,6 +156,21 @@ describe("what a room keeps (#3902)", () => {
     expect(
       screen.getByRole("button", { name: /^Tasks.*: 1 task · 1 decision · 1 pinned/ }),
     ).toBeVisible();
+  });
+
+  it("stays beside the message it led to, and leaves the way when it covers it", async () => {
+    now = activity({ pins: [mark()] });
+    await beside();
+    const panel = await tab("Pinned");
+    const link = await within(panel).findByRole("link", { name: /The plan/ });
+    const frame = panel.closest<HTMLElement>("[id*='-panel-']")!;
+    const button = screen.getByRole("button", { name: /^Tasks, decisions and files/ });
+    frame.style.position = "relative";
+    await userEvent.click(link);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    frame.style.position = "absolute";
+    await userEvent.click(link);
+    expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
   it("is a quiet line under a phone's room name, and nothing where the room is empty", async () => {
@@ -285,6 +309,13 @@ describe("under a message", () => {
     expect(screen.queryByText("Ship Friday")).toBeNull();
   });
 
+  it("takes no vote and moves no task in an archived room", async () => {
+    now = activity({ polls: [poll()], tasks: [task()] });
+    render(<MessageKeeps roomId="r-launch" messageId="m-1" content="" readOnly />, { wrapper });
+    await screen.findByText(poll().question);
+    for (const control of screen.queryAllByRole("button")) expect(control).toBeDisabled();
+  });
+
   it("leaves a poll's question to its card, and keeps any other words", async () => {
     now = activity({ polls: [poll()] });
     const asked = [poll().question, "", ...poll().options.map((one) => `- ${one.text}`)].join("\n");
@@ -388,6 +419,31 @@ function Menu({ roomId }: { roomId?: string }) {
 }
 
 describe("a room message's own actions", () => {
+  it("move no task for somebody who may not edit the room's board", async () => {
+    now = activity({ can_edit_tasks: false, tasks: [task()] });
+    render(<RoomTaskRow roomId="r-launch" task={task()} />, { wrapper });
+    expect(await screen.findByRole("button", { name: /Change status/ })).toBeDisabled();
+  });
+
+  it("offer no task to somebody who may not edit the room's board", async () => {
+    now = activity({ can_edit_tasks: false, pins: [mark()] });
+    render(<Menu roomId="r-launch" />, { wrapper });
+    expect(await screen.findByRole("button", { name: "Unpin" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Make a task" })).toBeNull();
+  });
+
+  it("answer into the room they were asked in, though the reader opened another", async () => {
+    let answer = (_: unknown) => {};
+    vi.mocked(apiClient.put).mockImplementationOnce(() => new Promise((done) => (answer = done)));
+    const { rerender } = render(<Menu roomId="r-launch" />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Pin in the room" }));
+    rerender(<Menu roomId="r-other" />);
+    await act(async () => answer(activity({ pins: [mark()] })));
+    expect(screen.getByRole("button", { name: "Pin in the room" })).toBeVisible();
+    rerender(<Menu roomId="r-launch" />);
+    expect(await screen.findByRole("button", { name: "Unpin" })).toBeVisible();
+  });
+
   it("are absent outside a room", () => {
     render(<Menu />, { wrapper });
     expect(screen.queryByRole("button")).toBeNull();
@@ -425,7 +481,7 @@ describe("a room message's own actions", () => {
 
   it("hand it to a person or to an agent, and say a refusal", async () => {
     render(<Menu roomId="r-launch" />, { wrapper });
-    await userEvent.click(screen.getByRole("button", { name: "Make a task" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Make a task" }));
     expect(screen.getByRole("textbox", { name: "What to do" })).toHaveValue("Call the printer");
     await userEvent.type(screen.getByRole("textbox", { name: "What to do" }), " now");
     await userEvent.click(screen.getByRole("combobox", { name: "Who does it" }));
@@ -447,6 +503,18 @@ describe("a room message's own actions", () => {
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
+});
+
+it("a phone that never agreed to AI hands a message to a person, not to an agent", async () => {
+  agreed = false;
+  render(<Menu roomId="r-launch" />, { wrapper });
+  await userEvent.click(await screen.findByRole("button", { name: "Make a task" }));
+  expect(screen.getByRole("button", { name: "Make task" })).toBeEnabled();
+  await userEvent.click(screen.getByRole("combobox", { name: "Who does it" }));
+  expect(screen.queryByRole("option", { name: "Not mine to run" })).toBeNull();
+  await userEvent.click(await screen.findByRole("option", { name: "Scout" }));
+  expect(screen.getByText("Agree first")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Make task" })).toBeDisabled();
 });
 
 describe("the room composer's tools", () => {

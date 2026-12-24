@@ -1098,6 +1098,7 @@ class TestARejectionsNote:
         if run is not None:
             run.conversation_id = None
             run.was_in_room = False
+            run.source_room_ids = None
         approval = _approval()
         ctx = AuthContext(
             user_id=uuid.uuid4(), organization_id=approval.organization_id, role=OrgRoleName.OWNER

@@ -6,8 +6,9 @@ month's file. These tools open any of it, a window at a time. Added to every run
 a room, for the reason `start_poll` is: nowhere else is there a room to read.
 """
 
-from collections.abc import Callable
-from dataclasses import dataclass
+import asyncio
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from uuid import UUID
 
 from pydantic_ai import RunContext, Tool, ToolReturn
@@ -18,6 +19,8 @@ from pydantic_ai_harness import GuardrailResult
 from app.agents.capabilities._failures import steer
 from app.agents.deps import AgentDeps
 from app.agents.untrusted_text import as_data
+from app.core.config import settings
+from app.db.models.chat_file import ChatFile
 from app.repositories.room_reading import RoomFile, RoomLine
 from app.services.attachments import AttachmentRouter, inline_images, refused_by, workspace_path
 from app.services.room_reading import RoomReading
@@ -76,6 +79,11 @@ class RoomReader:
     workspace: Workspace | None = None
     can_parse: bool = False
     screen: Callable[[str], GuardrailResult] | None = None
+    read: Callable[[list[ChatFile]], Awaitable[list[ChatFile]]] | None = None
+    """Reads a document the way this agent reads them; as stored without it."""
+    _inline_left: int = field(default_factory=lambda: settings.CHAT_TURN_INLINE_MAX_BYTES)
+    """What is left of the pictures one turn may put in front of the model."""
+    _showing: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     def toolset(self) -> FunctionToolset[AgentDeps]:
         return FunctionToolset(
@@ -162,6 +170,8 @@ class RoomReader:
         file = None if wanted is None else await self.room.file(wanted)
         if file is None:
             return steer(ctx, _NO_ROOM)
+        if self.read is not None:
+            [file] = await self.read([file])
         if self.screen is not None and refused_by(self.screen, file):
             return "This file breaks a rule set for this agent, so it was not opened."
         placed = ""
@@ -171,13 +181,16 @@ class RoomReader:
             if await self.workspace.exists(path):
                 placed = f"\nIn your workspace: {path}"
         if file.file_type == "image":
-            shown = await inline_images(file, None)
+            # One at a time: a step may open several at once, all out of the one budget.
+            async with self._showing:
+                shown = await inline_images(file, None, self._inline_left)
+                self._inline_left -= sum(len(image.data) for image in shown.images)
             if shown.images:
                 return ToolReturn(
                     return_value=f"{file.filename}{shown.note or ''}{placed}",
                     content=list(shown.images),
                 )
-            return f"{file.filename} is too large to show.{placed}"
+            return f"{file.filename} is too large to show.{shown.note or ''}{placed}"
         if file.parsed_content:
             text = _window(file.parsed_content, max(0, offset))
             return f"{as_data(f'The file {file.filename}', text)}{placed}"

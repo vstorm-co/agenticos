@@ -238,10 +238,11 @@ async def get_for_project(
 
 async def tracked_file_digests(
     db: AsyncSession, *, organization_id: UUID, project_id: UUID, paths: Sequence[str]
-) -> dict[str, str | None]:
+) -> dict[str, str | None] | None:
     """The stored digests of these paths in the project's stored workspace.
 
-    A path left out is not a file there now. One statement, which reads
+    A path left out is not a file there now. `None` for a workspace last written
+    before digests were kept, which has to be read instead. One statement, which reads
     `file_digests` and never the files themselves.
     """
     entry = func.jsonb_each(AgentWorkspace.file_digests).table_valued("key", "value")
@@ -251,14 +252,19 @@ async def tracked_file_digests(
         .correlate(AgentWorkspace)
         .scalar_subquery()
     )
-    digests = await db.scalar(
-        _active_project_workspaces(organization_id)
-        .where(Project.id == project_id, Project.backend == "state")
-        .order_by(AgentWorkspace.last_used_at.desc().nulls_last())
-        .limit(1)
-        .with_only_columns(tracked)
-    )
-    return dict(digests or {})
+    row = (
+        await db.execute(
+            _active_project_workspaces(organization_id)
+            .where(Project.id == project_id, Project.backend == "state")
+            .order_by(AgentWorkspace.last_used_at.desc().nulls_last())
+            .limit(1)
+            .with_only_columns(tracked, AgentWorkspace.file_digests.is_(None))
+        )
+    ).one_or_none()
+    if row is None:
+        return {}
+    digests, unknown = row
+    return None if unknown else dict(digests or {})
 
 
 async def active_for_projects(

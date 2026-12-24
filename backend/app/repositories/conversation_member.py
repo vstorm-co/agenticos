@@ -3,7 +3,7 @@
 from collections.abc import Collection, Mapping
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select, true
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
@@ -17,7 +17,7 @@ from app.db.models.user import User
 
 def sources_visible(
     column: InstrumentedAttribute[list[UUID | None] | None],
-    organization_id: UUID,
+    organization_id: UUID | InstrumentedAttribute[UUID],
     user_id: UUID | None,
 ) -> ColumnElement[bool]:
     """Filter before pagination or aggregation. A missing room never matches."""
@@ -51,6 +51,16 @@ async def missing_source_room(
         )
     )
     return memberships != len(required)
+
+
+async def outside_quoted_rooms(db: AsyncSession, chat: Conversation, user_id: UUID) -> bool:
+    """Whether a chat holds the text of a room this person is not in, or that is gone."""
+    return bool(chat.source_room_ids) and await missing_source_room(
+        db,
+        organization_id=chat.organization_id,
+        user_id=user_id,
+        room_ids=chat.source_room_ids or (),
+    )
 
 
 async def get(
@@ -258,8 +268,8 @@ async def set_muted(db: AsyncSession, member: ConversationMember, *, muted: bool
     await db.flush()
 
 
-async def untold(db: AsyncSession, message: Message) -> list[UUID]:
-    """Who in the room still has to hear of this message.
+async def untold(db: AsyncSession, message: Message, *, only: UUID | None = None) -> list[UUID]:
+    """Who in the room - or whether `only` this person - still has to hear of this message.
 
     Not its author, nobody who muted the room, blocked the author or hid the
     message, nobody who has read it since, and nobody it names: a mention has a
@@ -277,7 +287,7 @@ async def untold(db: AsyncSession, message: Message) -> list[UUID]:
     read = select(ConversationLastRead.user_id).where(
         ConversationLastRead.conversation_id == message.conversation_id,
         ConversationLastRead.user_id == member,
-        ConversationLastRead.read_at >= message.created_at,
+        ConversationLastRead.read_ordinal >= message.ordinal,
     )
     query = (
         select(member)
@@ -290,6 +300,7 @@ async def untold(db: AsyncSession, message: Message) -> list[UUID]:
             ~blocked.exists(),
             ~hidden.exists(),
             ~read.exists(),
+            true() if only is None else member == only,
         )
     )
     if message.reply_to_message_id is not None:

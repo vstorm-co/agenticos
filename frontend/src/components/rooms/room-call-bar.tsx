@@ -28,6 +28,14 @@ export function RoomCallBar() {
     toast.error(typeof problem === "string" ? t(problem) : problem.refused);
     useRoomCallStore.setState({ problem: null });
   }, [problem, t]);
+  // A page without this bar - an app opened on its own - could neither mute nor hang up.
+  useEffect(
+    () => () => {
+      const { room: talking, leave, notes } = useRoomCallStore.getState();
+      if (talking) leave(notes.saving);
+    },
+    [],
+  );
   return room && <CallInProgress key={room.id} room={room} />;
 }
 
@@ -40,8 +48,9 @@ function CallInProgress({ room }: { room: { id: string; name: string } }) {
   }, [news, room.id, queryClient]);
   // Closing the tab hangs up; the others would otherwise wait for its heartbeat to end.
   useEffect(() => {
-    window.addEventListener("pagehide", leave);
-    return () => window.removeEventListener("pagehide", leave);
+    const hangUp = () => leave();
+    window.addEventListener("pagehide", hangUp);
+    return () => window.removeEventListener("pagehide", hangUp);
   }, [leave]);
   return (
     <>

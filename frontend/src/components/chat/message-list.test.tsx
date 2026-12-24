@@ -424,6 +424,21 @@ describe("where a turn's time and cost belong", () => {
     expect(layoutMessages(messages)[1]?.turnUsage).toBe(later);
   });
 
+  it("answers the question a thread's root asked, and says others came before the next", () => {
+    const messages = [
+      message({ id: "a", runId: "r-1", content: "Friday." }),
+      message({ id: "u-2", role: "user", content: "Why?" }),
+      message({ id: "b", runId: "r-2", content: "The printer." }),
+    ];
+    const layout = layoutMessages(messages, "When?");
+    expect(layout[0]).toMatchObject({
+      request: "When?",
+      asked: { question: "When?", earlier: false },
+    });
+    expect(layout[2]).toMatchObject({ asked: { question: "Why?", earlier: true } });
+    expect(layoutMessages(messages)[0]?.request).toBeUndefined();
+  });
+
   it("never reaches back past the turn it belongs to", () => {
     // The previous answer's cost is not this answer's cost.
     const messages = [

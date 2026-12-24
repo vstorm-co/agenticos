@@ -35,6 +35,7 @@ DESTINATION = ChannelDestination(bot_id=BOT, platform_chat_id="C1:1.0", private_
 
 def _run(surface: str = "slack", *, destination: ChannelDestination | None = DESTINATION) -> Any:
     return MagicMock(
+        source_room_ids=None,
         id=RUN,
         organization_id=ORG,
         surface=surface,

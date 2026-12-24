@@ -275,6 +275,7 @@ from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.native_model_spec import NATIVE_RUNTIME_LABELS, NativeModelSpec
 from app.agents.observability import current_trace_id, current_traceparent, run_span
 from app.agents.person_briefing import Person, person_briefing
+from app.agents.room_poll import RoomPollTool
 from app.agents.room_reader import RoomReader
 from app.agents.routine_actions import RoutineToolCheck
 from app.agents.routine_authority import RoutineCheck, guard_for
@@ -399,6 +400,7 @@ from app.repositories import (
     user_repo,
     voice_call_repo,
 )
+from app.repositories import task as task_repo
 from app.repositories.agent_run import AgentSpendRow, RunFilters
 from app.repositories.voice_call import VoiceChain
 from app.schemas.agent import ParkedCall, ParkedQuestion
@@ -522,6 +524,7 @@ from app.services.rag.filters import bind_collection, can_union
 from app.services.rag.overlay import with_overlay
 from app.services.reaction_groups import reactions_by_message
 from app.services.room import RoomService, room_input_hidden
+from app.services.room_activity import RoomActivityService
 from app.services.room_reading import RoomReading
 from app.services.routine_authority import MCP_SOURCES, RoutineAuthority
 from app.services.routine_health import RoutineHealthService
@@ -2538,6 +2541,9 @@ class PreparedRun:
     delegating `PlanStore`: `write_plan` goes through `set_items`, which the
     library emits no event for.
     """
+
+    room_poll: RoomPollTool | None = None
+    """The poll a continued answer in a room may carry, hung on it once it is stored."""
 
     completion_judge: ModelRequestSpec | None = None
     """The model that judges this run's answer, when its completion check asks for one."""
@@ -5236,6 +5242,9 @@ class AgentRunnerService:
                 # And this one because preparing already opens the sandbox session.
                 on_sandbox_wait=on_sandbox_wait,
                 person_time_zone=person_time_zone,
+                # A run made from another run's answer reads what that one read.
+                from_room_run=source_run is not None
+                and (source_run.was_in_room is True or bool(source_run.source_room_ids)),
                 is_test=test or draft,
                 test_spec=test_spec,
                 skill_bodies=skill_bodies,
@@ -5501,6 +5510,7 @@ class AgentRunnerService:
         impersonated: bool = False,
         voice: VoiceRun | None = None,
         person_time_zone: str | None = None,
+        from_room_run: bool = False,
         is_test: bool = False,
         test_spec: dict[str, Any] | None = None,
         skill_bodies: Mapping[UUID, SkillBody] | None = None,
@@ -5554,6 +5564,22 @@ class AgentRunnerService:
         in_room = await self._in_room(ctx, conversation_id)
         if existing_run is not None and existing_run.was_in_room is True and not in_room:
             raise AuthorizationError(message="The original room is no longer available")
+        # Rooms whose text the prompt quotes without the run being in one: a task made
+        # from a room's message, and an evaluation of what was said there.
+        source_rooms: tuple[UUID | None, ...] = ()
+        if existing_run is not None:
+            source_rooms = tuple(existing_run.source_room_ids or ())
+        elif isolation is not None:
+            source_rooms = isolation.source_room_ids
+        else:
+            if conversation_id is not None and not in_room:
+                source_rooms = await conversation_repo.rooms_quoted_in(self.db, conversation_id)
+            if ctx.routine_kind == "trigger" and ctx.routine_id is not None:
+                task_room = await task_repo.room_of_trigger(
+                    self.db, ctx.routine_id, ctx.organization_id
+                )
+                if task_room is not None and task_room not in source_rooms:
+                    source_rooms = (*source_rooms, task_room)
         speaker: UUID | None = None
         if in_room:
             if local is not None:
@@ -6334,6 +6360,9 @@ class AgentRunnerService:
                         "acts_as_creator": routine.acts_as_creator,
                         "result_mode": routine.result_mode,
                         "chat_mode": routine.chat_mode,
+                        "delivers_to": None
+                        if routine.delivers_to is None
+                        else str(routine.delivers_to),
                         "approved_sources": None
                         if routine.source_policy is None
                         else routine.source_policy.model_dump(mode="json"),
@@ -6355,7 +6384,7 @@ class AgentRunnerService:
                 ),
                 conversation_id=conversation_id,
                 was_in_room=in_room,
-                source_room_ids=isolation.source_room_ids if isolation else (),
+                source_room_ids=source_rooms,
                 environment_id=environment_id,
                 exposure_id=exposure.id if exposure else None,
                 channel_identity_id=ctx.channel_identity_id,
@@ -6386,6 +6415,8 @@ class AgentRunnerService:
             )
             if new_run is not None:
                 new_run.row = run
+            if source_rooms and conversation_id is not None:
+                await conversation_repo.quote_rooms(self.db, conversation_id, source_rooms)
         elif run.skill_uses_recorded:
             # Recorded up to the park; this segment's uses are unknown until its own
             # finish writes them. A segment already lost stays lost.
@@ -6630,11 +6661,7 @@ class AgentRunnerService:
         # Apply the room policy after checking the original configuration for
         # replay, but before the run or its specialists inherit tracing settings.
         # The exporter can belong to someone outside the room.
-        if (
-            in_room
-            or (isolation is not None and isolation.source_room_ids)
-            or (existing_run is not None and existing_run.source_room_ids)
-        ):
+        if in_room or source_rooms or from_room_run:
             spec = without_trace_content(spec)
 
         # What a call's realtime model is told: the briefings below describe a
@@ -7193,6 +7220,12 @@ class AgentRunnerService:
                 workspace=None if workspace is None else workspace.workspace,
                 can_parse=can_parse_documents,
                 screen=input_screen_for(spec),
+                read=partial(
+                    turn_files,
+                    organization_id=ctx.organization_id,
+                    spec=spec,
+                    reads_originals=can_parse_documents and workspace is not None,
+                ),
             )
         if answer_only:
             spec = _answer_only(spec)
@@ -7397,6 +7430,10 @@ class AgentRunnerService:
         run_budget.guard = built.budget
         for entry in runtimes:
             entry.ledger = built.ledger
+        # What a live view of this run checks its viewers against.
+        built.deps.source_room_ids = tuple(
+            dict.fromkeys((*built.deps.source_room_ids, *source_rooms))
+        )
 
         prepared = PreparedRun(
             run=run,
@@ -8713,6 +8750,10 @@ class AgentRunnerService:
                         runs_as_agent=parent.runs_as_agent,
                         channel_identity_id=parent.channel_identity_id,
                         conversation_id=parent.conversation_id,
+                        # Its task is the run's own work, so whoever may not read the
+                        # rooms that quotes may not read this either.
+                        was_in_room=parent.was_in_room,
+                        source_room_ids=parent.source_room_ids or (),
                         # The binding that admitted the run admitted this too, so "what
                         # has this Slack app spent" keeps a delegated turn.
                         exposure_id=parent.exposure_id,
@@ -8761,7 +8802,7 @@ class AgentRunnerService:
         log.records.clear()
         run = prepared.run
         # Gap reports are shared with knowledge readers who may not be room members.
-        if run.was_in_room is True:
+        if run.was_in_room is True or run.source_room_ids:
             return
         if run.surface == RunSurface.EVAL.value or run.is_test or prepared.isolation is not None:
             # A gap is a question a person asked; an eval replays or generates them,
@@ -10320,6 +10361,7 @@ class AgentRunnerService:
         spec = _with_channel_tools(spec, exposure)
         if state.output_schema is not None:
             spec = spec.model_copy(update={"output_schema": state.output_schema})
+        polling = RoomPollTool() if run.was_in_room is True else None
         prepared = await self._assemble(
             ctx,
             agent=agent,
@@ -10375,7 +10417,7 @@ class AgentRunnerService:
             ),
             quotes_others=state.admitted_as.quotes_others,
             impersonated=state.admitted_as.impersonated,
-            extra_toolsets=None,
+            extra_toolsets=None if polling is None else [polling.toolset()],
             exposure=exposure,
             channel_file_attempts=state.channel_file_attempts,
             restored_channel_context=state.channel_context,
@@ -10428,6 +10470,7 @@ class AgentRunnerService:
                 delegation_context_pinned=state.project_delegation_pinned,
                 require_fresh_reads=True,
             )
+        prepared.room_poll = polling
         prepared.output_schema = state.output_schema
         prepared.run_limit_usd = ceiling
         prepared.built.ledger.book(_spend_already_booked(run, parked_at=parked_at))
@@ -11001,6 +11044,7 @@ class AgentRunnerService:
             or run.paused_state is None
             or run.user_id != ctx.user_id
             or not _key_may_continue(ctx, run)
+            or await room_input_hidden(self.db, ctx, run)
         ):
             return []
         state = PausedRunState.model_validate(run.paused_state)
@@ -11570,6 +11614,11 @@ class AgentRunnerService:
                             # is measured against - see `build_message_history`.
                             context_used_tokens=prepared.built.context.latest,
                         )
+                        polling = prepared.room_poll
+                        if message_id is not None and polling is not None and polling.asked:
+                            await RoomActivityService(self.db).attach_poll(
+                                message_id, polling.asked, asked_by=prepared.run.user_id
+                            )
                         # After the rows, because what is stored beside a summary is how
                         # far it reaches: recorded before them it would stop short of this
                         # turn and replay it twice. A channel thread is long-lived and

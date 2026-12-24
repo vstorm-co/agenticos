@@ -26,7 +26,7 @@ ROOM, MESSAGE, PERSON = uuid.UUID(int=1), uuid.UUID(int=2), uuid.UUID(int=3)
 NOW = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
 # Fixed, because the paths name the tests and every xdist worker must agree on them.
 AT = f"/rooms/{ROOM}"
-EMPTY = RoomActivity(pins=[], decisions=[], polls=[], tasks=[], scheduled=[])
+EMPTY = RoomActivity(pins=[], decisions=[], polls=[], tasks=[], can_edit_tasks=True, scheduled=[])
 MISSED = RoomCatchUp(
     since=NOW,
     message_count=0,
@@ -37,6 +37,14 @@ MISSED = RoomCatchUp(
     files=[],
     polls=[],
     tasks=[],
+)
+ROOM_READ = RoomRead(
+    id=ROOM,
+    name="Ada",
+    visibility="private",
+    is_archived=False,
+    member_count=2,
+    created_at=NOW,
 )
 
 
@@ -59,16 +67,8 @@ def service() -> MagicMock:
         take_notes=AsyncMock(
             return_value=RoomCallRead(id=uuid.uuid4(), started_at=NOW, people=[], notes="x")
         ),
-        direct=AsyncMock(
-            return_value=RoomRead(
-                id=ROOM,
-                name="Ada",
-                visibility="private",
-                is_archived=False,
-                member_count=2,
-                created_at=NOW,
-            )
-        ),
+        direct=AsyncMock(return_value=ROOM_READ),
+        mute=AsyncMock(return_value=ROOM_READ),
     )
 
 
@@ -121,7 +121,14 @@ async def http(service: MagicMock, mock_redis: MagicMock) -> AsyncIterator[Async
             201,
         ),
         ("DELETE", f"{AT}/scheduled/{MESSAGE}", None, "cancel", 200),
-        ("PUT", f"{AT}/call/notes", {"notes": "x"}, "take_notes", 200),
+        (
+            "PUT",
+            f"{AT}/call/notes",
+            {"notes": "x", "call_id": str(uuid.uuid4())},
+            "take_notes",
+            200,
+        ),
+        ("PUT", f"{AT}/muted", {"muted": True}, "mute", 200),
         ("POST", "/rooms/direct", {"user_id": str(PERSON)}, "direct", 200),
     ],
 )

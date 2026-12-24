@@ -488,7 +488,9 @@ async def test_evals_tests_delegates_and_other_organizations_are_never_read(db) 
     )
     room, _ = await _asked(db, ctx, agent, question="restricted", answer="I don't know.")
     room.was_in_room = True
-    for run in (ours, replayed, delegated, tested, parked, foreign, room):
+    task, _ = await _asked(db, ctx, agent, question="quoted", answer="I don't know.")
+    task.source_room_ids = [uuid.uuid4()]
+    for run in (ours, replayed, delegated, tested, parked, foreign, room, task):
         await _searched(
             db, ctx if run is not foreign else other, run, kb, query="q", top_similarity=0.9
         )
@@ -499,9 +501,15 @@ async def test_evals_tests_delegates_and_other_organizations_are_never_read(db) 
     prompt = run_it.await_args.kwargs["prompt"]
     assert read == 1
     assert "ours" in prompt
-    assert not {"replayed", "delegated", "tested", "parked", "foreign", "restricted"} & set(
-        re.findall(r"Asked: (\w+)", prompt)
-    )
+    assert not {
+        "replayed",
+        "delegated",
+        "tested",
+        "parked",
+        "foreign",
+        "restricted",
+        "quoted",
+    } & set(re.findall(r"Asked: (\w+)", prompt))
     with pytest.raises(NotFoundError):
         await KnowledgeGapService(db).classify(await _request_facts(db, other), kb.id)
 

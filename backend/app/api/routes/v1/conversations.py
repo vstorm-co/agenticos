@@ -44,6 +44,7 @@ from app.schemas.conversation import (
     ConversationRead,
     ConversationReadWithMessages,
     ConversationSearchList,
+    ConversationSeen,
     ConversationUpdate,
     MessageCreate,
     MessageList,
@@ -569,8 +570,11 @@ async def mark_conversation_read(
     current_user: CurrentUser,
     active_org: ActiveOrg,
     ctx: Auth,
+    data: ConversationSeen | None = None,
 ) -> None:
     """Record that the caller has the conversation open, which clears its unread mark.
+
+    With `through`, only up to the newest message named there.
 
     The caller's own: a shared thread opened by one reader stays unread for the
     others. Authorized as a read, as a favourite is.
@@ -580,6 +584,7 @@ async def mark_conversation_read(
         organization_id=active_org.id,
         user_id=current_user.id,
         ctx=ctx,
+        through=data.through if data else (),
     )
 
 

@@ -23,7 +23,9 @@ explains: a creator and the people named with them join in one transaction, and
 who joined first decides who inherits a room its last owner leaves.
 
 The downgrade deletes every room first: without `kind` they would read as
-ownerless chats, and without their members nobody could reach them.
+ownerless chats, and without their members nobody could reach them. It refuses
+where a run, a dataset case or anything written from one quotes a room: those
+outlive it, and only the columns dropped here keep them from people outside it.
 
 Revision ID: 0502_rooms
 Revises: 0501_user_calendar_presence
@@ -171,7 +173,37 @@ def upgrade() -> None:
     )
 
 
+_QUOTES_A_ROOM = {
+    "agent_runs": "was_in_room OR cardinality(source_room_ids) > 0",
+    "dataset_cases": "from_room OR cardinality(generated_room_ids) > 0",
+    **dict.fromkeys(
+        (
+            "case_proposals",
+            "authoring_requests",
+            "spec_proposal_batches",
+            "skill_proposals",
+            "context_proposals",
+            "improvement_search_variants",
+            "skill_checks",
+            "eval_runs",
+        ),
+        "cardinality(source_room_ids) > 0",
+    ),
+}
+
+
 def downgrade() -> None:
+    quoting = [
+        table
+        for table, quotes in _QUOTES_A_ROOM.items()
+        if op.get_bind().scalar(sa.text(f"SELECT EXISTS (SELECT 1 FROM {table} WHERE {quotes})"))
+    ]
+    if quoting:
+        raise RuntimeError(
+            f"What was said in rooms is quoted in {', '.join(quoting)}, which the version "
+            "before 0502_rooms would show to people outside them. Restore a backup taken "
+            "before the upgrade instead of downgrading."
+        )
     op.drop_constraint("fk_agent_run_room_prompt", "agent_runs", type_="foreignkey")
     op.drop_index("ix_agent_runs_room_prompt_id", table_name="agent_runs")
     op.drop_column("agent_runs", "room_prompt_id")

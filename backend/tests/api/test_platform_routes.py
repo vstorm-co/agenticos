@@ -1827,7 +1827,7 @@ class TestResumeConveysAFailedContinuation:
 
         class _Failing:
             async def get_run(self, *args: Any, **kwargs: Any) -> Any:
-                return MagicMock(surface="web")
+                return MagicMock(surface="web", source_room_ids=None)
 
             async def resume(self, *args: Any, **kwargs: Any) -> Any:
                 raise RunExecutionError(

@@ -925,6 +925,8 @@ export const qk = {
     activityOf: (roomId: string) => ["room-activity", roomId] as const,
     search: (roomId: string, orgId: string | null, query: string) =>
       ["room-search", roomId, orgId, query] as const,
+    searchesOf: (roomId: string) => ["room-search", roomId] as const,
+    catchUpsOf: (roomId: string) => ["room-catch-up", roomId] as const,
     catchUp: (roomId: string, orgId: string | null, since: string | null) =>
       ["room-catch-up", roomId, orgId, since] as const,
   },

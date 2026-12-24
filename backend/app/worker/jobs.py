@@ -53,10 +53,16 @@ class Payload(BaseModel):
 
 
 class TellRoom(Payload):
-    """A room message its people may hear of on their phones."""
+    """A room message its people may hear of on their phones.
+
+    Without `user_id` it finds who should hear and queues one job for each of them:
+    a slow phone keeps nobody else waiting, and whether a person may still read
+    the message is asked right before it is sent to them.
+    """
 
     organization_id: UUID
     message_id: UUID
+    user_id: UUID | None = None
 
 
 class WakeTask(Payload):
@@ -747,6 +753,10 @@ class CleanupExternalState(Payload):
     prefixes: list[str] = Field(default_factory=list, exclude_if=lambda prefixes: not prefixes)
     """Storage prefixes removed whole - an organization's generated media (#2310), and
     the media the `media` capability offloaded from an expired conversation's history."""
+    prefixes_before: datetime | None = Field(default=None, exclude_if=lambda before: before is None)
+    """Only what was stored under `prefixes` before then: the room everybody is in is
+    emptied when its messages expire, and written to again. Left out of the dump when
+    `None`, as `prefixes` is when empty."""
     required_paths: list[str] = Field(
         default_factory=list, exclude_if=lambda required_paths: not required_paths
     )
@@ -1348,6 +1358,7 @@ SWEEP_MCP_CONNECTIONS = _sweep("sweep-mcp-connections")
 # Within one tick of the next: a tick still reading calendars is not doubled.
 READ_CALENDAR_PRESENCE = _sweep("read-calendar-presence", timeout=timedelta(minutes=4))
 SYNC_DISCORD_ROLES = _sweep("sync-discord-roles")
+END_ABANDONED_CALLS = _sweep("end-abandoned-calls")
 EXPIRE_APPROVALS = _sweep("expire-approvals")
 WHATSAPP_NUDGES = _sweep("whatsapp-nudges")
 EXPIRE_INVITATIONS = _sweep("expire-invitations")
@@ -1670,6 +1681,7 @@ TASKS: dict[str, TaskKind] = {
         SWEEP_MCP_CONNECTIONS,
         READ_CALENDAR_PRESENCE,
         SYNC_DISCORD_ROLES,
+        END_ABANDONED_CALLS,
         EXPIRE_APPROVALS,
         WHATSAPP_NUDGES,
         EXPIRE_INVITATIONS,

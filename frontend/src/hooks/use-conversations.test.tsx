@@ -1812,6 +1812,22 @@ describe("reading an open conversation again (#54)", () => {
     expect(useChatStore.getState().messages).toHaveLength(1);
   });
 
+  it("starts over from the newest page when more came than one page holds", async () => {
+    const result = await hook();
+    const store = useConversationStore.getState();
+    store.setCurrentConversationId("c-1");
+    store.setCurrentMessages([{ id: "long-ago" }] as never);
+    const page = Array.from({ length: 101 }, (_, index) => ({ id: `n-${index}` }));
+    vi.mocked(apiClient.get).mockResolvedValue({ items: page, total: 300 });
+    await act(async () => {
+      await result.current.rereadConversation("c-1");
+    });
+    const after = useConversationStore.getState();
+    // Nothing between the two could ever have been read.
+    expect(after.currentMessages.some((message) => message.id === "long-ago")).toBe(false);
+    expect(after.hasEarlierMessages).toBe(true);
+  });
+
   it("drops an answer for a conversation no longer open, or an older re-read", async () => {
     const result = await hook();
     useConversationStore.getState().setCurrentConversationId("c-2");

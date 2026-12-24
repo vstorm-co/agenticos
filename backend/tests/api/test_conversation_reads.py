@@ -80,9 +80,10 @@ async def test_marking_read_carries_the_caller_and_answers_no_content(service: A
     service.mark_read = AsyncMock(return_value=None)
 
     async with _client() as client:
-        response = await client.post(ENDPOINT)
+        response = await client.post(ENDPOINT, json={"through": [str(CONVERSATION_ID)]})
 
     assert response.status_code == 204
+    assert service.mark_read.await_args.kwargs["through"] == [CONVERSATION_ID]
     kwargs = service.mark_read.await_args.kwargs
     assert kwargs["user_id"] is not None
     assert kwargs["organization_id"] is not None

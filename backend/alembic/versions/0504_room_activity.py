@@ -148,8 +148,13 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_column("task_links", "room_message_id")
-    # A room's board has no scope the older check admits, and nobody could open it.
-    op.execute("DELETE FROM task_boards WHERE scope_kind = 'room'")
+    # A room's board has no scope the older check admits. Its table goes with it:
+    # left behind it would be an ordinary one, showing the room's words to whoever
+    # may open the organization's tables.
+    op.execute(
+        "DELETE FROM virtual_tables USING task_boards"
+        " WHERE task_boards.table_id = virtual_tables.id AND task_boards.scope_kind = 'room'"
+    )
     op.drop_constraint("ck_task_board_scope", "task_boards", type_="check")
     op.create_check_constraint("ck_task_board_scope", "task_boards", _SCOPES.format(room=""))
     op.drop_column("conversations", "direct_key")

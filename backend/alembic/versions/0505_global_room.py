@@ -3,7 +3,7 @@
 `is_global` marks the one room of an organization that people join with the
 organization and leave with it. Organizations that already exist get theirs here,
 with everybody in it and their owners owning it. A personal organization gets one
-when a second person joins.
+when a second person joins, or here where one already has.
 
 Revision ID: 0505_global_room
 Revises: 0504_room_activity
@@ -56,6 +56,7 @@ def upgrade() -> None:
             LIMIT 1
         ) AS free
         WHERE NOT o.is_personal
+           OR (SELECT count(*) FROM organization_members m WHERE m.organization_id = o.id) > 1
         """
     )
     op.execute(

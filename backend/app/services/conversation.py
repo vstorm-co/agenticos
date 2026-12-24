@@ -1305,7 +1305,9 @@ class ConversationService:
                 if row.id in rooms:
                     visible.add(row.id)
                 continue
-            if row.origin == "workflow":
+            if row.origin == "workflow" or await conversation_member_repo.outside_quoted_rooms(
+                self.db, row, ctx.user_id
+            ):
                 continue
             if row.project_id is not None:
                 if row.project_id in projects:
@@ -1384,9 +1386,14 @@ class ConversationService:
         **A room is read by its members alone** (#3902), open or private, and
         before any other way in: it has no owner, share or project to consult,
         and an open room is one anybody may join, not one anybody may read.
+
+        A chat holding a room's text - a task made from its message - is read by
+        those of its readers still in that room, its owner included.
         """
         if getattr(conversation, "kind", "chat") == "room":
             return await self._in_room(conversation, user_id)
+        if await conversation_member_repo.outside_quoted_rooms(self.db, conversation, user_id):
+            return False
         if conversation.origin == "workflow":
             return False
         if getattr(conversation, "project_id", None) is not None:
@@ -1627,6 +1634,8 @@ class ConversationService:
                 )
                 is not None
             )
+        if await conversation_member_repo.outside_quoted_rooms(self.db, conversation, user_id):
+            return False
 
         owner = getattr(conversation, "user_id", None)
         if getattr(conversation, "project_id", None) is not None:
@@ -2085,6 +2094,7 @@ class ConversationService:
         organization_id: UUID,
         user_id: UUID,
         ctx: AuthContext | None = None,
+        through: Collection[UUID] = (),
     ) -> None:
         """Record that this reader has the conversation open, so it is not unread.
 
@@ -2099,7 +2109,7 @@ class ConversationService:
             ctx=ctx,
         )
         read_at = await conversation_repo.mark_read(
-            self.db, user_id=user_id, conversation_id=conversation.id
+            self.db, user_id=user_id, conversation_id=conversation.id, through=through
         )
         if conversation.kind != "room":
             return

@@ -19,9 +19,10 @@ import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useRooms } from "@/hooks/use-rooms";
 import { SAFE_AREA_CLEARANCE } from "@/lib/page-clearance";
 import { cn } from "@/lib/utils";
-import { useAuthStore, useOrgStore, useConversationStore } from "@/stores";
+import { useAuthStore, useChatStore, useOrgStore, useConversationStore } from "@/stores";
 import { ChatScope } from "@/stores/chat-scope";
 import { useRoomLayoutStore } from "@/stores/room-layout-store";
+import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 
 const LIST_LIMITS = { min: 200, max: 440, step: 16 };
 const LIST_DEFAULT_WIDTH = 288;
@@ -33,7 +34,8 @@ function openRoom(id: string) {
   url.searchParams.delete("message");
   url.searchParams.delete("question");
   url.hash = "";
-  window.history.pushState(null, "", url);
+  // A question waiting its turn is kept by this page alone, and leaves with its room.
+  useUnsavedChangesStore.getState().leave(() => window.history.pushState(null, "", url));
 }
 
 function RoomTranscript({ id, ready }: { id: string; ready: boolean }) {
@@ -81,6 +83,16 @@ function RoomWorkspace() {
   const params = useSearchParams();
   const id = params.get("id") || null;
   const valid = id !== null && /^[a-zA-Z0-9_-]+$/.test(id);
+  const conversation = useConversationStore.useApi();
+  const chat = useChatStore.useApi();
+  // Back at the list no room is open: the next one, the same one included, is read
+  // anew, with what was said there meanwhile.
+  useEffect(() => {
+    if (id !== null || conversation.getState().currentConversationId === null) return;
+    conversation.getState().setCurrentConversationId(null);
+    conversation.getState().setCurrentMessages([]);
+    chat.getState().clearMessages();
+  }, [id, conversation, chat]);
   const phone = usePhoneLayout();
   const list = useRef<HTMLElement>(null);
   const listWidth = useRoomLayoutStore((state) => state.listWidth);

@@ -733,16 +733,19 @@ async def add_cases(db: AsyncSession, cases: list[DatasetCase]) -> None:
     # Also covers generated cases and new revisions attributed to a room.
     sources = {case.source_conversation_id for case in cases if case.source_conversation_id}
     if sources:
-        rooms = set(
-            await db.scalars(
-                select(Conversation.id).where(
-                    Conversation.id.in_(sources), Conversation.kind == "room"
-                )
+        kept = await db.execute(
+            select(Conversation.id, Conversation.source_room_ids).where(
+                Conversation.id.in_(sources),
+                or_(Conversation.kind == "room", Conversation.source_room_ids.is_not(None)),
             )
         )
-        for case in cases:
-            if case.source_conversation_id in rooms:
-                case.from_room = True
+        quoted = {conversation: rooms or [] for conversation, rooms in kept.tuples()}
+        for made in cases:
+            source = made.source_conversation_id
+            if source is not None and source in quoted:
+                made.from_room = True
+                rooms = [*(made.generated_room_ids or []), *quoted[source]]
+                made.generated_room_ids = list(dict.fromkeys(rooms)) or None
     db.add_all(cases)
     await db.flush()
 

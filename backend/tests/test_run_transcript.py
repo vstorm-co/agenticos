@@ -34,7 +34,13 @@ def _ctx(*, role: str, user_id: UUID | None = None) -> AuthContext:
 
 
 def _run(*, conversation_id: UUID | None = None, owner_id: UUID | None = None) -> MagicMock:
-    return MagicMock(id=uuid4(), conversation_id=conversation_id, user_id=owner_id or uuid4())
+    return MagicMock(
+        id=uuid4(),
+        conversation_id=conversation_id,
+        user_id=owner_id or uuid4(),
+        was_in_room=False,
+        source_room_ids=None,
+    )
 
 
 async def test_a_colleague_holding_runs_view_reads_a_run_they_did_not_start(

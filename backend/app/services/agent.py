@@ -48,6 +48,7 @@ from app.services.authz import PrincipalService
 from app.services.chat_participants import ChatParticipantService
 from app.services.conversation import ConversationService
 from app.services.project import ProjectService
+from app.services.room import RoomService
 from app.services.transcript import STOPPED_TOOL_RESULT, what_arrived
 from app.services.usage_report import UsageReport
 
@@ -412,12 +413,24 @@ async def persist_user_turn(
             in_room = getattr(conversation, "kind", "chat") == "room"
             if in_room:
                 room_mentions = tuple(mentions)
+                uploads = (
+                    await conv_service.room_uploads(
+                        file_ids, user_id=user.id, organization_id=organization_id
+                    )
+                    if file_ids
+                    else []
+                )
+                await RoomService(db).charge_prompt(
+                    organization_id,
+                    UUID(current_conversation_id),
+                    content=content,
+                    files=uploads,
+                    client_id=client_message_id,
+                    mentions=mentions,
+                )
             if file_ids:
                 try:
                     if in_room:
-                        uploads = await conv_service.room_uploads(
-                            file_ids, user_id=user.id, organization_id=organization_id
-                        )
                         room_files = tuple(MessageFileRead.model_validate(row) for row in uploads)
                     await conv_service.link_files_to_message(user_msg.id, file_ids, user_id=user.id)
                 except AppException:

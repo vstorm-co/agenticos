@@ -105,8 +105,17 @@ export function cancelRoomMessage(roomId: string, postId: string): Promise<RoomS
   return apiClient.delete(at(roomId, `scheduled/${postId}`));
 }
 
-export function writeCallNotes(roomId: string, notes: string): Promise<RoomCallState> {
-  return apiClient.put(at(roomId, "call/notes"), { notes });
+export function writeCallNotes(
+  roomId: string,
+  notes: string,
+  writtenOver: string,
+  callId: string,
+): Promise<RoomCallState> {
+  return apiClient.put(at(roomId, "call/notes"), {
+    notes,
+    written_over: writtenOver,
+    call_id: callId,
+  });
 }
 
 /** The conversation with one colleague, begun if there is none. */

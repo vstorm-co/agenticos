@@ -175,26 +175,32 @@ Two things are versioned separately from this file and worth knowing about:
   and 500 per organization, including archives. Adjust `ROOMS_MAX_PER_MEMBER`
   and `ROOMS_MAX_PER_ORGANIZATION` if your deployment needs more.
   Back up before rolling back this migration. Its downgrade deletes all
-  rooms, their messages and membership records.
+  rooms, their messages and membership records. It refuses once anything
+  outside a room quotes one, such as an agent's run or saved history: restore
+  a backup instead.
 - Apply `0503_room_message_removal.py` for personal dismissals and shared
   removal markers. Rolling back clears dismissals. It cannot restore
   withdrawn content or deleted attachments.
 - Apply `0504_room_activity.py`, then `0505_global_room.py`. The second one
-  opens a room named **Global** in every shared organization and puts all of
+  opens a room named **Global** in every organization with more than one
+  member, and in every shared one, and puts all of
   its members in it, with the organization's owners as the room's owners. If
   an open room already has that name, the new one is **Global 2**.
-- Apply `0506_workspace_file_digests.py`. It computes a SHA-256 digest of every
-  file stored in a `state` workspace, in one transaction, so its time grows
-  with the stored data: about 0.7 s for a 50 MiB text file and 1.5 s for a
-  50 MiB binary file, measured on a laptop. A stored file whose base64 does not
-  decode gets no digest and is never reported as changed. Each stored file now
+- Apply `0506_workspace_file_digests.py`. It only adds a column: a `state`
+  workspace gets the SHA-256 digests of its files the next time an agent
+  writes to it, and is read in full until then. Each stored file now
   counts about 70 bytes plus its path more toward `SANDBOX_STATE_MAX_BYTES`, so
   a workspace just under the limit can refuse a write it used to accept; a
   write that makes it smaller still succeeds.
 - Apply `0507_tool_approval_reviewer.py` to record an approval reviewer as the
-  decider of the calls it approves.
+  decider of the calls it approves. Its downgrade refuses once a reviewer has
+  decided a call: restore a backup instead.
 - Apply `0508_room_call_messages.py`, which ties a room's voice call to its
-  message in the room.
+  message in the room, `0509_message_quote.py` for replies inside a thread,
+  `0510_call_notes_author.py`, which records who wrote a call's notes,
+  `0511_room_reads_and_polls.py`, which counts unread messages by message
+  instead of by the clock, and `0512_chat_source_rooms.py`, which keeps on a
+  chat the rooms whose text it holds.
 
 ## [1.131.0] - 2026-12-21
 

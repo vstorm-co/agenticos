@@ -18,6 +18,7 @@ export function activity(overrides: Partial<RoomActivity> = {}): RoomActivity {
     decisions: [],
     polls: [],
     tasks: [],
+    can_edit_tasks: true,
     scheduled: [],
     call: null,
     calls: [],

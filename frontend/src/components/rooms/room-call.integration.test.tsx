@@ -56,6 +56,7 @@ beforeEach(() => {
     docked: null,
     problem: null,
     news: 0,
+    notes: { latest: null, saving: Promise.resolve() },
     join,
     leave,
     toggleMute,
@@ -105,7 +106,7 @@ describe("a room's call (#3902)", () => {
     expect(await screen.findByRole("timer")).toHaveTextContent("1:02:03");
     expect(screen.getAllByRole("region", { name: "Voice call in Launch" })).toHaveLength(1);
     expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
-    act(() => useRoomCallStore.setState({ joined: true }));
+    act(() => useRoomCallStore.setState({ joined: true, callId: "c-1" }));
     expect(screen.getByRole("status")).toHaveTextContent("Waiting for others");
     act(() =>
       useRoomCallStore.setState({
@@ -179,7 +180,7 @@ describe("a room's call (#3902)", () => {
     useRoomCallStore.setState({ room: { id: "r-launch", name: "Launch" } });
     show(<RoomCallBar />);
     expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
-    act(() => useRoomCallStore.setState({ joined: true }));
+    act(() => useRoomCallStore.setState({ joined: true, callId: "c-1" }));
     expect(screen.getByRole("status")).toHaveTextContent("Waiting for others");
     const stream = {} as MediaStream;
     act(() =>
@@ -199,9 +200,13 @@ describe("a room's call (#3902)", () => {
     await waitFor(() => expect(leave).toHaveBeenCalledTimes(2));
   });
 
-  it("saves the notes as the reader leaves them, and before they leave the call", async () => {
+  it("saves the notes as the reader leaves them, and tells the call to wait for them", async () => {
     now = activity({ call: { ...LIVE, notes: "Ship" } });
-    useRoomCallStore.setState({ room: { id: "r-launch", name: "Launch" }, joined: true });
+    useRoomCallStore.setState({
+      room: { id: "r-launch", name: "Launch" },
+      joined: true,
+      callId: "c-1",
+    });
     show(<RoomCallBar />);
     await userEvent.click(screen.getByRole("button", { name: "Notes" }));
     const notes = screen.getByRole("textbox", { name: "Notes" });
@@ -219,10 +224,86 @@ describe("a room's call (#3902)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Leave" }));
     expect(apiClient.put).toHaveBeenLastCalledWith("/rooms/r-launch/call/notes", {
       notes: "Ship Friday",
+      written_over: "Ship",
+      call_id: "c-1",
     });
-    expect(leave).not.toHaveBeenCalled();
+    // It stops at once; the store holds the goodbye until what it was handed is done.
+    expect(leave).toHaveBeenCalledTimes(1);
+    const after = vi.fn();
+    void leave.mock.calls[0]![0].then(after);
+    await new Promise((settled) => setTimeout(settled, 0));
+    expect(after).not.toHaveBeenCalled();
     written();
-    await waitFor(() => expect(leave).toHaveBeenCalled());
+    await waitFor(() => expect(after).toHaveBeenCalled());
+  });
+
+  it("keeps what is written while an earlier note is being saved, and saves it after", async () => {
+    now = activity({ call: LIVE });
+    useRoomCallStore.setState({
+      room: { id: "r-launch", name: "Launch" },
+      joined: true,
+      callId: "c-1",
+    });
+    show(<RoomCallBar />);
+    await userEvent.click(screen.getByRole("button", { name: "Notes" }));
+    const notes = screen.getByRole("textbox", { name: "Notes" });
+    let written!: () => void;
+    vi.mocked(apiClient.put).mockReturnValueOnce(new Promise<void>((done) => (written = done)));
+    await userEvent.type(notes, "Ship");
+    fireEvent.blur(notes);
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledTimes(1));
+    await userEvent.type(notes, " Friday");
+    fireEvent.blur(notes);
+    await new Promise((settled) => setTimeout(settled, 0));
+    expect(apiClient.put).toHaveBeenCalledTimes(1);
+    now = activity({ call: { ...LIVE, notes: "Ship" } });
+    let last!: () => void;
+    vi.mocked(apiClient.put).mockReturnValueOnce(new Promise<void>((done) => (last = done)));
+    written();
+    await waitFor(() =>
+      expect(apiClient.put).toHaveBeenLastCalledWith("/rooms/r-launch/call/notes", {
+        notes: "Ship Friday",
+        // Over what this edit saved before it, so nothing of Grace's is lost.
+        written_over: "Ship",
+        call_id: "c-1",
+      }),
+    );
+    await new Promise((settled) => setTimeout(settled, 0));
+    expect(notes).toHaveValue("Ship Friday");
+    now = activity({ call: { ...LIVE, notes: "Ship Friday." } });
+    last();
+    // Saved and untouched since: what the room keeps is shown again.
+    await waitFor(() => expect(notes).toHaveValue("Ship Friday."));
+  });
+
+  it("saves the first text again when it is put back before the change was kept", async () => {
+    now = activity({ call: { ...LIVE, notes: "Ship" } });
+    useRoomCallStore.setState({
+      room: { id: "r-launch", name: "Launch" },
+      joined: true,
+      callId: "c-1",
+    });
+    const { unmount } = show(<RoomCallBar />);
+    await userEvent.click(screen.getByRole("button", { name: "Notes" }));
+    const notes = screen.getByRole("textbox", { name: "Notes" });
+    await waitFor(() => expect(notes).toHaveValue("Ship"));
+    let written!: () => void;
+    vi.mocked(apiClient.put).mockReturnValueOnce(new Promise<void>((done) => (written = done)));
+    fireEvent.change(notes, { target: { value: "Stop" } });
+    fireEvent.blur(notes);
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledTimes(1));
+    fireEvent.change(notes, { target: { value: "Ship" } });
+    fireEvent.blur(notes);
+    // A page without the bar hangs up, once what is being saved is kept.
+    unmount();
+    const after = vi.fn();
+    void leave.mock.calls[0]![0].then(after);
+    written();
+    await waitFor(() => expect(after).toHaveBeenCalled());
+    expect(apiClient.put).toHaveBeenLastCalledWith(
+      "/rooms/r-launch/call/notes",
+      expect.objectContaining({ notes: "Ship", written_over: "Stop" }),
+    );
   });
 
   it("says why a call ended by itself, once", () => {

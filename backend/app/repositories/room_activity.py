@@ -23,8 +23,8 @@ LISTED = 200
 """The most marks, polls or tasks one read of a room lists, newest first."""
 
 
-def _shown(room_id: UUID, reader_id: UUID) -> ColumnElement[bool]:
-    """The room's messages this reader still sees: not withdrawn, not hidden by them."""
+def shown_in_room(reader_id: UUID) -> ColumnElement[bool]:
+    """A room's messages this reader still sees: not withdrawn, not hidden by them."""
     hidden = (
         select(RoomMessageHide.message_id)
         .where(RoomMessageHide.message_id == Message.id, RoomMessageHide.user_id == reader_id)
@@ -32,12 +32,15 @@ def _shown(room_id: UUID, reader_id: UUID) -> ColumnElement[bool]:
         .exists()
     )
     return (
-        (Message.conversation_id == room_id)
-        & Message.room_removed.is_(False)
+        Message.room_removed.is_(False)
         & Message.guardrail_refused.is_(False)
         & Message.role.in_(("user", "assistant"))
         & ~hidden
     )
+
+
+def _shown(room_id: UUID, reader_id: UUID) -> ColumnElement[bool]:
+    return (Message.conversation_id == room_id) & shown_in_room(reader_id)
 
 
 async def shown_message(
@@ -49,9 +52,12 @@ async def shown_message(
 
 
 async def set_mark(
-    db: AsyncSession, *, message: Message, kind: str, text: str, marked_by: UUID
+    db: AsyncSession, *, message: Message, kind: str, text: str, marked_by: UUID, again: bool = True
 ) -> None:
-    """Mark a message, or say it again: a decision's words change, who made it and when do not."""
+    """Mark a message, or say it again: a decision's words change, who made it and when do not.
+
+    With `again` false, a mark somebody already set keeps its words.
+    """
     stmt = pg_insert(RoomMark).values(
         message_id=message.id,
         kind=kind,
@@ -59,10 +65,11 @@ async def set_mark(
         text=text,
         marked_by=marked_by,
     )
+    key = ["message_id", "kind"]
     await db.execute(
-        stmt.on_conflict_do_update(
-            index_elements=["message_id", "kind"], set_={"text": stmt.excluded.text}
-        )
+        stmt.on_conflict_do_update(index_elements=key, set_={"text": stmt.excluded.text})
+        if again
+        else stmt.on_conflict_do_nothing(index_elements=key)
     )
 
 
@@ -76,6 +83,10 @@ async def clear_mark(db: AsyncSession, *, room_id: UUID, message_id: UUID, kind:
     )
 
 
+async def is_marked(db: AsyncSession, *, message_id: UUID, kind: str) -> bool:
+    return await db.get(RoomMark, (message_id, kind)) is not None
+
+
 async def mark_count(db: AsyncSession, *, room_id: UUID, kind: str) -> int:
     return (
         await db.scalar(
@@ -86,13 +97,19 @@ async def mark_count(db: AsyncSession, *, room_id: UUID, kind: str) -> int:
 
 
 async def marks(
-    db: AsyncSession, *, room_id: UUID, reader_id: UUID, since: datetime | None = None
+    db: AsyncSession,
+    *,
+    room_id: UUID,
+    reader_id: UUID,
+    kind: str,
+    since: datetime | None = None,
 ) -> list[tuple[RoomMark, Message]]:
     rows = await db.execute(
         select(RoomMark, Message)
         .join(Message, Message.id == RoomMark.message_id)
         .where(
             RoomMark.conversation_id == room_id,
+            RoomMark.kind == kind,
             _shown(room_id, reader_id),
             true() if since is None else RoomMark.created_at > since,
         )
@@ -103,7 +120,13 @@ async def marks(
 
 
 async def add_poll(
-    db: AsyncSession, *, message: Message, question: str, options: list[str], multiple: bool
+    db: AsyncSession,
+    *,
+    message: Message,
+    question: str,
+    options: list[str],
+    multiple: bool,
+    asked_by: UUID | None,
 ) -> None:
     db.add(
         RoomPoll(
@@ -112,6 +135,7 @@ async def add_poll(
             question=question,
             options=options,
             multiple=multiple,
+            asked_by=asked_by,
         )
     )
     await db.flush()

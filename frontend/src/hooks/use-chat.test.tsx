@@ -9935,6 +9935,29 @@ describe("useChat - people writing in a room (#3902)", () => {
     expect(result.current.queuedMessages).toEqual([]);
   });
 
+  it("names a queued question once it goes, so the room opens its thread", async () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = room();
+      receive("turn_attached", { conversation_id: "r-1" });
+      act(() =>
+        result.current.sendMessage("Agent follow-up", undefined, undefined, [
+          { kind: "participant", id: "agent-a", name: "Scout" },
+        ]),
+      );
+      expect(result.current.sentTurnId).toBeNull();
+      receive("turn_followed_to_end", { conversation_id: "r-1", run_id: "run-1" });
+      await act(async () => vi.advanceTimersByTimeAsync(150));
+      const asked = useChatStore
+        .getState()
+        .messages.find((one) => one.content === "Agent follow-up");
+      expect(asked).toBeDefined();
+      expect(result.current.sentTurnId).toBe(asked!.id);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each(["parked", "running"])(
     "delivers offline posts to people while the agent is %s and keeps its question queued",
     async (status) => {
@@ -10077,6 +10100,23 @@ describe("useChat - people writing in a room (#3902)", () => {
       receive("turn_passed", { conversation_id: "r-1", agent_id: "writer" });
       receive("model_request_start", {});
       expect(useChatStore.getState().messages.at(-1)?.replyTo).toBeUndefined();
+    });
+
+    it("reads again when it began to listen after a message it does not have", () => {
+      const onTurnInterrupted = vi.fn();
+      renderHook(() => useChat({ conversationId: "r-1", inRoom: true, onTurnInterrupted }), {
+        wrapper,
+      });
+      const say = (conversation_id: string, message_id: string) =>
+        receive("room_listening", { conversation_id, message_id });
+      useChatStore.setState({
+        messages: [{ id: "m-1", role: "user", content: "Hi", timestamp: new Date() }],
+      });
+      say("r-1", "m-1");
+      say("r-other", "m-2");
+      expect(onTurnInterrupted).not.toHaveBeenCalled();
+      say("r-1", "m-2");
+      expect(onTurnInterrupted).toHaveBeenCalledOnce();
     });
 
     it("reads what the room keeps again when somebody changes it", () => {
@@ -10321,6 +10361,60 @@ describe("useChat - people writing in a room (#3902)", () => {
       expect.objectContaining({ id: "m-7", isTemporaryId: false, content: "Friday?" }),
     ]);
     expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("reads again what quotes a message somebody took back", () => {
+    room();
+    const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+    receive("room_removed", { conversation_id: "r-1", message_ids: ["m-1"] });
+    const read = invalidate.mock.calls.map(([filters]) => filters?.queryKey);
+    invalidate.mockRestore();
+    expect(read).toEqual([
+      qk.rooms.activityOf("r-1"),
+      qk.rooms.searchesOf("r-1"),
+      qk.rooms.catchUpsOf("r-1"),
+    ]);
+  });
+
+  it("reads again what people wrote while the connection was away", () => {
+    const onTurnInterrupted = vi.fn();
+    const { rerender } = renderHook(
+      () => useChat({ conversationId: "r-1", inRoom: true, onTurnInterrupted }),
+      { wrapper },
+    );
+    expect(onTurnInterrupted).not.toHaveBeenCalled();
+    socket.isConnected = false;
+    rerender();
+    socket.isConnected = true;
+    rerender();
+    expect(onTurnInterrupted).toHaveBeenCalledTimes(1);
+  });
+
+  it("looks for a message on its way when another room takes the socket", async () => {
+    let conversationId = "r-1";
+    const { result, rerender } = renderHook(() => useChat({ conversationId, inRoom: true }), {
+      wrapper,
+    });
+    act(() => result.current.sendMessage("Friday?"));
+    act(() =>
+      result.current.sendMessage("Ask", undefined, undefined, [
+        { kind: "participant", name: "Scout", id: "a-1" },
+      ]),
+    );
+    const open = (id: string) => {
+      conversationId = id;
+      act(() => useConversationStore.getState().setCurrentConversationId(id));
+      rerender();
+    };
+    open("r-2");
+    transcript([]);
+    open("r-1");
+    // The room never saved it, so it waits to be sent again rather than vanish.
+    await waitFor(() =>
+      expect(result.current.queuedMessages).toEqual([
+        expect.objectContaining({ content: "Friday?" }),
+      ]),
+    );
   });
 
   it("retries a room answer with the chosen agent instead of reposting the question", () => {

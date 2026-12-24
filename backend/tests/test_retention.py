@@ -306,7 +306,7 @@ class TestTheSweep:
         """Stub every delete, each answering how many rows one pass took."""
         mocks = {
             "delete_conversations": AsyncMock(return_value=counts.get("conversations", 0)),
-            "lock_expiring_conversations": AsyncMock(return_value=[uuid.uuid4()]),
+            "lock_expiring_conversations": AsyncMock(return_value={uuid.uuid4(): "chat"}),
             "delete_finished_device_waits": AsyncMock(return_value=0),
             "delete_runs_keeping_their_spend": AsyncMock(return_value=(counts.get("runs", 0), [])),
             "delete_workspaces": AsyncMock(return_value=counts.get("workspaces", 0)),
@@ -328,6 +328,7 @@ class TestTheSweep:
         monkeypatch.setattr(f"{MODULE}.document_picture_repo.storage_paths", mocks["picture_paths"])
         monkeypatch.setattr(f"{MODULE}.SandboxWorkspaceService.purge_for_conversation", AsyncMock())
         monkeypatch.setattr(f"{MODULE}.TaskService.purge_scope", AsyncMock())
+        monkeypatch.setattr(f"{MODULE}.room_repo.global_room", AsyncMock(return_value=None))
         # One active member, matching the budget the table-sweep tests below already assume.
         monkeypatch.setattr(f"{MODULE}.member_repo.count_active_for_org", AsyncMock(return_value=1))
         # Every locked thread queues its media prefix, so a cleanup is queued on every pass.
@@ -471,7 +472,7 @@ class TestTheSweep:
         monkeypatch.setattr(f"{MODULE}.deployment_settings_repo.get", AsyncMock(return_value=None))
         repo = self._repo(monkeypatch, conversations=2)
         expiring = [uuid.uuid4(), uuid.uuid4()]
-        repo["lock_expiring_conversations"].return_value = expiring
+        repo["lock_expiring_conversations"].return_value = dict.fromkeys(expiring, "chat")
         queued = self._cleanup(monkeypatch)
         monkeypatch.setattr(f"{MODULE}.record_audit", AsyncMock())
 
@@ -807,7 +808,7 @@ class TestTheDeploymentsOwnBounds:
 async def test_retention_empty_locked_batch_never_reads_paths_or_deletes() -> None:
     service = _service()
     with (
-        patch(f"{MODULE}.retention_repo.lock_expiring_conversations", AsyncMock(return_value=[])),
+        patch(f"{MODULE}.retention_repo.lock_expiring_conversations", AsyncMock(return_value={})),
         patch(
             f"{MODULE}.retention_repo.stored_paths_for_expiring_conversations", AsyncMock()
         ) as paths,

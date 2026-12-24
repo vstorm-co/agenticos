@@ -77,4 +77,26 @@ describe("who has read a message", () => {
     expect(waiting).toHaveTextContent("Linus");
     expect(screen.queryByText("Ada")).toBeNull();
   });
+
+  it("says nobody has yet to read it when the list of readers is cut short", async () => {
+    const many = Array.from({ length: 200 }, (_, at) => ({
+      ...reader(GRACE, 3),
+      user_id: `u-${at}`,
+    }));
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) =>
+      url.endsWith("/activity")
+        ? activity({ readers: many })
+        : { items: [member("u-linus", "Linus")], total: 1 },
+    );
+    render(
+      <ReadersDialog
+        roomId="r-1"
+        writtenAt={Date.parse("2026-12-14T09:02:00Z")}
+        onClose={vi.fn()}
+      />,
+      { wrapper },
+    );
+    expect(await screen.findByRole("region", { name: "Read by 200 people" })).toBeVisible();
+    expect(screen.queryByText("Linus")).toBeNull();
+  });
 });

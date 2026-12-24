@@ -219,6 +219,12 @@ class Conversation(Base, TimestampMixin):
 
     A direct conversation is a private room of two, so everything that decides who
     reads a room, and keeps what is said there out of traces, holds for it unchanged."""
+    source_room_ids: Mapped[list[uuid.UUID | None] | None] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), nullable=True
+    )
+    """The rooms whose text this chat holds without being one: a task made from a room's
+    message, and a copy of such a chat. Kept here because the runs that brought the text
+    in may be deleted before the chat is."""
     work_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     """Where the work this chat holds stands: `todo`, `in_progress` or `done` (#3745).
 
@@ -362,6 +368,12 @@ class Message(Base, TimestampMixin):
     __tablename__ = "messages"
     __table_args__ = (
         Index("messages_conversation_id_ordinal_idx", "conversation_id", "ordinal"),
+        # Few messages quote another; it is there for deleting the quoted one.
+        Index(
+            "messages_quoted_message_id_idx",
+            "quoted_message_id",
+            postgresql_where=text("quoted_message_id IS NOT NULL"),
+        ),
         Index("messages_search_vector_idx", "search_vector", postgresql_using="gin"),
         # A spoken turn lands once per conversation (#54). Partial: typed turns have
         # no `turn_id`, and the index would otherwise cover the whole table.
@@ -466,7 +478,6 @@ class Message(Base, TimestampMixin):
         UUID(as_uuid=True),
         ForeignKey("messages.id", ondelete="SET NULL"),
         nullable=True,
-        index=True,
     )
     # Which frozen spec answered, not just which agent. An agent is rewritten;
     # what it said last Tuesday was said by one version of it, and "why did it

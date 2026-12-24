@@ -25,6 +25,7 @@ import {
 } from "@/lib/room-activity-api";
 import { ensureTaskBoard, type TaskStatus } from "@/lib/tasks-api";
 import { useOrgStore } from "@/stores/org-store";
+import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import type {
   RoomActivity,
   RoomMarkKind,
@@ -39,6 +40,7 @@ const NOTHING: RoomActivity = {
   decisions: [],
   polls: [],
   tasks: [],
+  can_edit_tasks: false,
   scheduled: [],
   call: null,
   calls: [],
@@ -71,60 +73,56 @@ export function useRoomActivityActions(roomId: string) {
   const orgId = useOrgStore((state) => state.activeOrgId);
   const key = qk.rooms.activity(roomId, orgId);
   const onError = (failure: unknown) => toast.error(getErrorMessage(failure, tErrors));
-  // Each change answers with the room's activity as it is after it.
-  const onSuccess = (after: RoomActivity) => queryClient.setQueryData(key, after);
-  const waiting = (scheduled: RoomScheduledPost[]) =>
+  // Each change answers with the room's activity as it is after it. Written where the
+  // change was asked for: the answer may come once the reader has opened another room.
+  const keep = async (change: Promise<RoomActivity>) => {
+    queryClient.setQueryData(key, await change);
+  };
+  const wait = async (change: Promise<RoomScheduledPost[]>) => {
+    const scheduled = await change;
     queryClient.setQueryData<RoomActivity>(key, (now) => ({ ...(now ?? NOTHING), scheduled }));
+  };
 
   const mark = useMutation({
     mutationFn: ({ id, kind, text }: { id: string; kind: RoomMarkKind; text?: string }) =>
-      markRoomMessage(roomId, id, kind, text),
-    onSuccess,
+      keep(markRoomMessage(roomId, id, kind, text)),
     onError,
   });
   const unmark = useMutation({
     mutationFn: ({ id, kind }: { id: string; kind: RoomMarkKind }) =>
-      unmarkRoomMessage(roomId, id, kind),
-    onSuccess,
+      keep(unmarkRoomMessage(roomId, id, kind)),
     onError,
   });
   const startPoll = useMutation({
-    mutationFn: (poll: RoomPollInput) => startRoomPoll(roomId, poll),
-    onSuccess,
+    mutationFn: (poll: RoomPollInput) => keep(startRoomPoll(roomId, poll)),
     onError,
   });
   const vote = useMutation({
     mutationFn: ({ id, choices }: { id: string; choices: number[] }) =>
-      voteInRoom(roomId, id, choices),
-    onSuccess,
+      keep(voteInRoom(roomId, id, choices)),
     onError,
   });
   const closePoll = useMutation({
-    mutationFn: (id: string) => closeRoomPoll(roomId, id),
-    onSuccess,
+    mutationFn: (id: string) => keep(closeRoomPoll(roomId, id)),
     onError,
   });
   const makeTask = useMutation({
     mutationFn: ({ id, task }: { id: string; task: RoomTaskInput }) =>
-      makeRoomTask(roomId, id, task),
-    onSuccess,
+      keep(makeRoomTask(roomId, id, task)),
     onError,
   });
   const setTaskStatus = useMutation({
     mutationFn: ({ id, status }: { id: string; status: TaskStatus }) =>
-      setRoomTaskStatus(roomId, id, status),
-    onSuccess,
+      keep(setRoomTaskStatus(roomId, id, status)),
     onError,
   });
   const schedule = useMutation({
     mutationFn: (post: { content: string; mentioned_ids: string[]; send_at: string }) =>
-      scheduleRoomMessage(roomId, post),
-    onSuccess: waiting,
+      wait(scheduleRoomMessage(roomId, post)),
     onError,
   });
   const cancelScheduled = useMutation({
-    mutationFn: (id: string) => cancelRoomMessage(roomId, id),
-    onSuccess: waiting,
+    mutationFn: (id: string) => wait(cancelRoomMessage(roomId, id)),
     onError,
   });
   return {
@@ -187,7 +185,9 @@ export function useOpenRoomBoard(roomId: string) {
     mutationFn: () => ensureTaskBoard("room", roomId),
     onSuccess: (board) => {
       void queryClient.invalidateQueries({ queryKey: qk.tables.all() });
-      router.push(ROUTES.TABLE_DETAIL(board.table_id));
+      useUnsavedChangesStore
+        .getState()
+        .leave(() => router.push(ROUTES.TABLE_DETAIL(board.table_id)));
     },
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });

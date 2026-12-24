@@ -69,6 +69,7 @@ from app.db.models.user import User
 from app.db.session import get_db_context
 from app.repositories import agent_repo, agent_run_repo, conversation_repo, member_repo
 from app.repositories import room as room_repo
+from app.repositories import room_call as room_call_repo
 from app.schemas.agent import QuestionAnswers
 from app.schemas.conversation import (
     ChatPerson,
@@ -1319,16 +1320,12 @@ class AgentSession:
         message_id: UUID,
         text: str,
         refs: list[MentionRequest],
-        *,
-        in_turn: bool = True,
     ) -> None:
         """Notify the teammates a written turn names, sharing the chat where asked (#3746).
 
         In a transaction of its own, after the turn's: the notice links to a
         message that has to exist. Whoever could not be told is said to the
-        author, whose message already went out - as part of the turn, for
-        whoever follows it, or, for a room's message (`in_turn=False`), to this
-        socket alone.
+        author, whose message already went out, as part of the turn.
         """
         async with get_db_context() as db:
             mfa_verified = False
@@ -1349,11 +1346,7 @@ class AgentSession:
                 mfa_verified=mfa_verified,
             )
         if delivery.unreached:
-            unreached = {"names": delivery.unreached}
-            if in_turn:
-                await self._emit("mentions_unreached", unreached)
-            else:
-                await send_event(self.websocket, "mentions_unreached", unreached)
+            await self._emit("mentions_unreached", {"names": delivery.unreached})
 
     async def _admit_room_post(self, stack: AsyncExitStack) -> bool:
         """Bound all rooms and tabs before even the credential lookup."""
@@ -1435,6 +1428,19 @@ class AgentSession:
                 posted, inserted = await RoomService(db).post_message(
                     ctx, room_id, post, mentions=named
                 )
+                # With the message: a replay of a message already saved tells nobody.
+                told = (
+                    await ConversationMentionService(db).deliver(
+                        author=self.user,
+                        organization_id=self.organization_id,
+                        conversation_id=room_id,
+                        message_id=posted.id,
+                        text=posted.content,
+                        refs=people_refs,
+                    )
+                    if inserted and people_refs
+                    else None
+                )
         except AppException as exc:
             await self._refuse_room_post(data, exc.message)
             return
@@ -1446,10 +1452,8 @@ class AgentSession:
         if not inserted:
             return
         await chat_room.message(str(room_id), payload, socket=self._socket)
-        if people_refs:
-            await self._tell_mentioned(
-                room_id, posted.id, posted.content, people_refs, in_turn=False
-            )
+        if told is not None and told.unreached:
+            await send_event(self.websocket, "mentions_unreached", {"names": told.unreached})
 
     async def _turn_in_room(self, data: dict[str, Any]) -> bool:
         """Whether this turn is asked in a room: the conversation it names, or the socket's own.
@@ -2107,7 +2111,7 @@ class AgentSession:
                 if assistant_msg_id is not None and polling is not None and polling.asked:
                     async with get_db_context() as db:
                         await RoomActivityService(db).attach_poll(
-                            UUID(assistant_msg_id), polling.asked
+                            UUID(assistant_msg_id), polling.asked, asked_by=self.user.id
                         )
                 if assistant_msg_id is not None:
                     await self._remember_context(turn, through_message_id=assistant_msg_id)
@@ -3028,13 +3032,19 @@ class AgentSession:
         if self._call is not None and self._call != conversation_id:
             await self._leave_call()
         room_id = UUID(conversation_id)
-        # In the room first, so nobody's reply is announced before this listens.
-        await self._enter_room(conversation_id)
         try:
+            # Before being counted as here: entering shows who else is.
+            async with get_db_context() as db:
+                await RoomService(db).entered(await self._chat_context(db), room_id)
+            # In the room before the call, so nobody's reply is announced before
+            # this listens.
+            await self._enter_room(conversation_id)
             async with get_db_context() as db:
                 ctx = await self._chat_context(db)
                 peers = await RoomCallService(db).join(ctx, room_id, self._socket)
                 people = await conversation_repo.users_by_id(db, set(peers.values()))
+                call = await room_call_repo.live(db, room_id)
+                assert call is not None
         except AppException as refused:
             await send_event(
                 self.websocket,
@@ -3053,6 +3063,7 @@ class AgentSession:
             "call_joined",
             {
                 "conversation_id": conversation_id,
+                "call_id": str(call.id),
                 "peers": [
                     {"peer": peer, "person": ChatPerson.of(people[one]).model_dump(mode="json")}
                     for peer, one in peers.items()
@@ -3215,7 +3226,9 @@ class AgentSession:
                 return
             if departure:
                 continue
-            if event["type"] == chat_room.PRESENCE:
+            if event["type"] == chat_room.LISTENING:
+                await self._say_listening(conversation_id)
+            elif event["type"] == chat_room.PRESENCE:
                 await self._send_presence(conversation_id)
             elif in_call:
                 await self._hear_call(conversation_id, event)
@@ -3289,6 +3302,21 @@ class AgentSession:
                 )
             else:
                 await self._follow_if_running(conversation_id)
+
+    async def _say_listening(self, conversation_id: str) -> None:
+        """Say the room is heard from here on, and its newest message.
+
+        A browser reads the transcript before it listens, so a message written between
+        the two reaches it neither way until it compares this one.
+        """
+        async with get_db_context() as db:
+            newest = await room_repo.newest_message(db, UUID(conversation_id))
+        if newest is not None:
+            await send_event(
+                self.websocket,
+                "room_listening",
+                {"conversation_id": conversation_id, "message_id": str(newest)},
+            )
 
     async def _reads_lately(self, conversation_id: str) -> bool:
         """`_still_reads`, answered from the last time it said yes when that was lately."""

@@ -41,7 +41,10 @@ export function RoomThreadPanel({
   root: ChatMessage;
   replies: ChatMessage[];
   typing?: ChatPerson[];
-  roomAccess?: Pick<RoomThreads, "myId" | "roomId" | "canModerate" | "people" | "onReaders">;
+  roomAccess?: Pick<
+    RoomThreads,
+    "myId" | "roomId" | "canModerate" | "people" | "onReaders" | "keep" | "forgetQuotes"
+  >;
   contained: boolean;
   onClose: () => void;
   /** Answer one of the replies, which the composer then quotes. */
@@ -84,6 +87,8 @@ export function RoomThreadPanel({
       people: roomAccess?.people,
       onReaders: roomAccess?.onReaders,
       canModerate: roomAccess?.canModerate,
+      keep: roomAccess?.keep,
+      forgetQuotes: roomAccess?.forgetQuotes,
       replies: () => [],
       answer: onAnswer,
       present,
@@ -142,7 +147,11 @@ export function RoomThreadPanel({
                 {t("replies", { count: replies.length })}
                 <span className="bg-border h-px flex-1" aria-hidden />
               </div>
-              <MessageList messages={replies} previousTimestamp={root.timestamp} />
+              <MessageList
+                messages={replies}
+                previousTimestamp={root.timestamp}
+                question={root.role === "user" && root.content ? root.content : undefined}
+              />
             </RoomThreadsContext>
           </div>
         </div>

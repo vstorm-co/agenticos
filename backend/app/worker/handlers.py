@@ -118,6 +118,7 @@ def production() -> Handlers:
             Handler(jobs.WAKE_TASK, task_tasks.wake_task),
             Handler(jobs.SEND_ROOM_POST, room_tasks.send_room_post),
             Handler(jobs.TELL_ROOM, room_tasks.tell_room),
+            Handler(jobs.END_ABANDONED_CALLS, _each_tick(room_tasks.end_abandoned_calls)),
             Handler(jobs.DELIVER_ROUTINE_ANSWER, trigger_tasks.deliver_routine_answer),
             Handler(
                 jobs.PROVISION_CONVERSATION_ENVIRONMENT,

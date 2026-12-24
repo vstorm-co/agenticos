@@ -100,7 +100,7 @@ import {
   type RawMessage,
   type WireReply,
 } from "@/lib/conversation-to-chat";
-import { removeFromRoom } from "@/lib/room-removal";
+import { forgetRoomQuotes, removeFromRoom } from "@/lib/room-removal";
 import { withReader } from "@/hooks/use-room-activity";
 import type { RoomActivity, RoomReader } from "@/types/room-activity";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
@@ -1200,7 +1200,22 @@ export function useChat(options: UseChatOptions = {}) {
         case "room_removed": {
           const data = wsEvent.data as { conversation_id: string; message_ids: string[] };
           if (conversationApi.getState().currentConversationId === data.conversation_id)
-            removeFromRoom(chatApi.getState().updateMessagesWhere, data.message_ids);
+            removeFromRoom(chatApi.getState(), conversationApi.getState(), data.message_ids);
+          forgetRoomQuotes(queryClient, data.conversation_id);
+          break;
+        }
+        case "room_listening": {
+          // Written after the transcript was read and before the room was heard here.
+          const { conversation_id, message_id } = wsEvent.data as {
+            conversation_id: string;
+            message_id: string;
+          };
+          const drawn = chatApi.getState().messages;
+          if (
+            conversationApi.getState().currentConversationId === conversation_id &&
+            !drawn.some((one) => one.isStreaming || (one.persistedId ?? one.id) === message_id)
+          )
+            onTurnInterrupted?.();
           break;
         }
         case "room_activity": {
@@ -1250,7 +1265,7 @@ export function useChat(options: UseChatOptions = {}) {
           if (conversationApi.getState().currentConversationId !== data.conversation_id) break;
           if (chatApi.getState().messages.some((message) => message.id === wire.id)) {
             if (wire.room_removed)
-              removeFromRoom(chatApi.getState().updateMessagesWhere, [wire.id]);
+              removeFromRoom(chatApi.getState(), conversationApi.getState(), [wire.id]);
             break;
           }
           const local = wire.client_message_id
@@ -1271,7 +1286,7 @@ export function useChat(options: UseChatOptions = {}) {
               renderKey: message.renderKey ?? message.id,
             }));
             if (wire.room_removed)
-              removeFromRoom(chatApi.getState().updateMessagesWhere, [wire.id]);
+              removeFromRoom(chatApi.getState(), conversationApi.getState(), [wire.id]);
             break;
           }
           addMessage({
@@ -1306,7 +1321,8 @@ export function useChat(options: UseChatOptions = {}) {
             ? (replyFromWire(data.reply_to) ?? questionReply(id))
             : null;
           if (chatApi.getState().messages.some((message) => message.id === id)) {
-            if (data.room_removed) removeFromRoom(chatApi.getState().updateMessagesWhere, [id]);
+            if (data.room_removed)
+              removeFromRoom(chatApi.getState(), conversationApi.getState(), [id]);
             break;
           }
           const local = data.client_message_id
@@ -1328,7 +1344,8 @@ export function useChat(options: UseChatOptions = {}) {
               isTemporaryId: data.message_id === null,
               renderKey: message.renderKey ?? message.id,
             }));
-            if (data.room_removed) removeFromRoom(chatApi.getState().updateMessagesWhere, [id]);
+            if (data.room_removed)
+              removeFromRoom(chatApi.getState(), conversationApi.getState(), [id]);
             break;
           }
           addMessage({
@@ -4799,6 +4816,8 @@ export function useChat(options: UseChatOptions = {}) {
     retryingRef.current = false;
     sessionReadyRef.current = true;
     setSessionReady(true);
+    // The old socket closes without a word, and with it the room's answer to these.
+    for (const post of roomPendingRef.current.values()) post.stranded = true;
     reopen();
     setLeftRunning((threads) => new Set(threads).add(previous));
   }, [
@@ -4844,6 +4863,7 @@ export function useChat(options: UseChatOptions = {}) {
   // return still does - for the conversation the drop happened in, which is not
   // necessarily the one on screen by then.
   const wasConnected = useRef(isConnected);
+  const missedRoomRef = useRef<string | null>(null);
   useEffect(() => {
     const dropped = wasConnected.current && !isConnected;
     const returned = !wasConnected.current && isConnected;
@@ -4890,14 +4910,18 @@ export function useChat(options: UseChatOptions = {}) {
       finishedWhenInterrupted.current = saved.length;
       savedBeforeDropRef.current = new Set(saved.map((message) => message.id));
     }
+    if (dropped && inRoom) missedRoomRef.current = activeConversationId;
     const thread = interruptedRef.current;
-    if (!returned || thread === null) return;
+    if (!returned) return;
+    // What people wrote in a room meanwhile arrived on no socket.
+    const missed = missedRoomRef.current !== null && missedRoomRef.current === activeConversationId;
+    missedRoomRef.current = null;
     interruptedRef.current = null;
-    if (thread.id !== activeConversationId) return;
-    onTurnInterrupted?.();
+    if (missed || (thread !== null && thread.id === activeConversationId)) onTurnInterrupted?.();
   }, [
     isConnected,
     isProcessing,
+    inRoom,
     activeConversationId,
     endTurnLocally,
     onTurnInterrupted,
@@ -5033,6 +5057,8 @@ export function useChat(options: UseChatOptions = {}) {
         next.thread,
         next.id,
       );
+      // A room opens the thread of a question asked from its main view, sent now or later.
+      if (inRoomRef.current && !next.thread && !humanRoomPost(next)) setSentTurnId(bubbleId);
       // A room's message is tracked by its own pending entry; a question to an agent is a turn.
       if (!inRoomRef.current || !humanRoomPost(next))
         unconfirmedRef.current = { message: next, bubbleId };

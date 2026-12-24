@@ -432,13 +432,14 @@ class RunProjectWorkspace(Workspace):
                     project_id=project_id,
                     paths=probe.paths,
                 )
-                key = str(project_id)
-                yield Workspace(
-                    StateWorkspaceBackend(
-                        {key: StateBackend()}, ref=WorkspaceRef(provider="state", id=key)
+                if probe.digests is not None:
+                    key = str(project_id)
+                    yield Workspace(
+                        StateWorkspaceBackend(
+                            {key: StateBackend()}, ref=WorkspaceRef(provider="state", id=key)
+                        )
                     )
-                )
-                return
+                    return
             try:
                 service = SandboxWorkspaceService(db)
                 opened = await service.open_project(ctx, project)

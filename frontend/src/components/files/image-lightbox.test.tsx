@@ -40,6 +40,11 @@ describe("a picture over the whole window", () => {
     expect(onIndex.mock.calls).toEqual([[1], [1]]);
   });
 
+  it("draws nothing for a picture that is no longer there", () => {
+    render(<ImageLightbox images={PICTURES} index={2} onClose={vi.fn()} />, { wrapper });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("closes on Escape and on the dark around it", async () => {
     const onClose = vi.fn();
     render(<ImageLightbox images={PICTURES} index={1} onClose={onClose} />, { wrapper });

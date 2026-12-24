@@ -41,7 +41,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { removeRoomMessage } from "@/lib/rooms-api";
 import { removeFromRoom } from "@/lib/room-removal";
 import { cn } from "@/lib/utils";
-import { useChatStore } from "@/stores";
+import { useChatStore, useConversationStore } from "@/stores";
 import type { ChatMessage, ChatPerson, TurnUsage } from "@/types";
 import type { Agent } from "@/types/agents";
 
@@ -208,14 +208,16 @@ export function useMessageActions({
   const threads = useRoomThreads();
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const updateRows = useChatStore((state) => state.updateMessagesWhere);
+  const chatApi = useChatStore.useApi();
+  const conversationApi = useConversationStore.useApi();
   const roomId = threads?.roomId;
   async function remove(everyone: boolean) {
     if (!roomId || removing) return;
     setRemoving(true);
     try {
-      await removeRoomMessage(roomId, message.id, everyone);
-      removeFromRoom(updateRows, [message.id]);
+      const removed = await removeRoomMessage(roomId, message.id, everyone);
+      removeFromRoom(chatApi.getState(), conversationApi.getState(), removed);
+      threads?.forgetQuotes?.();
       setConfirmRemoval(false);
     } catch {
       toast.error(t("input.deleteFailed"));

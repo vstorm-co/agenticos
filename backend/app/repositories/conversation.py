@@ -25,6 +25,7 @@ from sqlalchemy import (
     literal,
     or_,
     select,
+    true,
     type_coerce,
     union_all,
 )
@@ -56,11 +57,12 @@ from app.db.models.conversation_favourite import ConversationFavourite
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.message_reaction import MessageReaction
+from app.db.models.notification import Notification
 from app.db.models.resource_grant import Visibility
 from app.db.models.room_activity import RoomMark, RoomPoll
 from app.db.models.user import User
 from app.repositories._search import contains_ci
-from app.repositories.conversation_member import is_member
+from app.repositories.conversation_member import is_member, sources_visible
 from app.schemas.conversation import HistoryCheckpointFrontier, WorkStatusFilter
 
 # What `MessageFileRead` serializes, plus the key selectin groups rows by. A
@@ -531,7 +533,10 @@ def _reachable_by(
         ways_in.append(Conversation.project_id.in_(project_ids))
     if routine_access is not None:
         ways_in.append(_own_routine_log(user_id, routine_access))
-    return or_(*ways_in)
+    return and_(
+        or_(*ways_in),
+        sources_visible(Conversation.source_room_ids, Conversation.organization_id, user_id),
+    )
 
 
 async def waiting_chat_questions(
@@ -591,6 +596,7 @@ async def waiting_chat_questions(
                 _reachable_by(user_id, participant_ids, usable_project_ids),
                 and_(Conversation.project_id.is_(None), edit_share.exists()),
             ),
+            sources_visible(Conversation.source_room_ids, organization_id, user_id),
         )
     )
     rows = await db.execute(
@@ -674,6 +680,8 @@ LISTED_COLUMNS = (
     Conversation.organization_id,
     Conversation.title,
     Conversation.is_archived,
+    # Whether the row may be opened at all, asked of rows a listing loaded first.
+    Conversation.source_room_ids,
     Conversation.work_status,
     Conversation.project_id,
     Conversation.origin,
@@ -875,20 +883,39 @@ async def favourite_ids(
     return set(result.scalars().all())
 
 
-async def mark_read(db: AsyncSession, *, user_id: UUID, conversation_id: UUID) -> datetime:
+async def mark_read(
+    db: AsyncSession, *, user_id: UUID, conversation_id: UUID, through: Collection[UUID] = ()
+) -> datetime:
     """Record that this reader has the conversation open now, and say how far they have read.
 
     An upsert that only ever moves forward, so a retried or late request cannot
     make an answer the reader has seen look new again; the database's clock, the
     one an answer's `created_at` was stamped by, so the two compare.
+
+    `through` are the last messages they were shown, in no order: the newest of them
+    counts. One written while this was on its way is still unread, and still told to
+    their phone. With none, everything the conversation holds by now is read.
     """
-    stmt = pg_insert(ConversationLastRead).values(user_id=user_id, conversation_id=conversation_id)
+    newest = (
+        select(func.max(Message.ordinal))
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.id.in_(list(through)) if through else true(),
+        )
+        .scalar_subquery()
+    )
+    stmt = pg_insert(ConversationLastRead).values(
+        user_id=user_id, conversation_id=conversation_id, read_ordinal=newest
+    )
     return (
         await db.execute(
             stmt.on_conflict_do_update(
                 index_elements=["user_id", "conversation_id"],
                 set_={
-                    "read_at": func.greatest(ConversationLastRead.read_at, stmt.excluded.read_at)
+                    "read_at": func.greatest(ConversationLastRead.read_at, stmt.excluded.read_at),
+                    "read_ordinal": func.greatest(
+                        ConversationLastRead.read_ordinal, stmt.excluded.read_ordinal
+                    ),
                 },
             ).returning(ConversationLastRead.read_at)
         )
@@ -1688,6 +1715,7 @@ async def fork_conversation(
         forked_from_message_id=through.id,
         fork_copy_bytes=copy_bytes,
         plan_items=deepcopy(source.plan_items),
+        source_room_ids=source.source_room_ids,
     )
     db.add(fork)
     await db.flush()
@@ -2842,9 +2870,35 @@ async def get_messages_by_run(
 
 
 def visible_to_run_reviewer(reader_id: UUID | None) -> ColumnElement[bool]:
-    """Run reviewers need current membership for room turns, including their own."""
-    ordinary = Conversation.kind != "room"
+    """Run reviewers need current membership for room turns, including their own, and for
+    a chat that quotes rooms, in each of them."""
+    ordinary = and_(
+        Conversation.kind != "room",
+        sources_visible(Conversation.source_room_ids, Conversation.organization_id, reader_id),
+    )
     return ordinary if reader_id is None else or_(ordinary, is_member(reader_id))
+
+
+async def rooms_quoted_in(db: AsyncSession, conversation_id: UUID) -> tuple[UUID | None, ...]:
+    """The rooms whose text this chat holds: what answers in it is those rooms' too."""
+    rooms = await db.scalar(
+        select(Conversation.source_room_ids).where(Conversation.id == conversation_id)
+    )
+    return tuple(rooms or ())
+
+
+async def quote_rooms(
+    db: AsyncSession, conversation_id: UUID, room_ids: Collection[UUID | None]
+) -> None:
+    """Remember that a chat now holds these rooms' text too. Rooms already kept write nothing."""
+    kept = func.coalesce(Conversation.source_room_ids, cast([], Conversation.source_room_ids.type))
+    added = cast(list(room_ids), Conversation.source_room_ids.type)
+    await db.execute(
+        sql_update(Conversation)
+        .where(Conversation.id == conversation_id, ~kept.contains(added))
+        .values(source_room_ids=func.array_cat(kept, added))
+        .execution_options(synchronize_session=False)
+    )
 
 
 async def may_review_transcript(
@@ -2878,11 +2932,13 @@ async def first_user_turns(
     result = await db.execute(
         select(Message.run_id, func.left(Message.content, chars))
         .join(Conversation, Conversation.id == Message.conversation_id)
+        .join(AgentRun, AgentRun.id == Message.run_id)
         .where(
             Message.run_id.in_(run_ids),
             Message.role == "user",
             Conversation.organization_id == organization_id,
             visible_to_run_reviewer(reader_id),
+            sources_visible(AgentRun.source_room_ids, organization_id, reader_id),
         )
         .distinct(Message.run_id)
         .order_by(Message.run_id, Message.ordinal)
@@ -3310,6 +3366,21 @@ async def withdraw_room_messages(db: AsyncSession, messages: list[Message]) -> l
     """Preserve ordinals, thread links, accounting and client ids, never the payload."""
     await _invalidate_history_from(db, messages[0].conversation_id, messages[0].ordinal)
     ids = [row.id for row in messages]
+    # What told somebody they were named quotes the message.
+    named = {
+        (str(part.get("mention_id")), f"message:{row.id}:{part.get('mention_id')}")
+        for row in messages
+        for part in row.parts or []
+        if part.get("type") == "mention" and part.get("mention_kind") == "member"
+    }
+    if named:
+        await db.execute(
+            sql_delete(Notification).where(
+                Notification.recipient_user_id.in_([UUID(person) for person, _ in named]),
+                Notification.event_type == "mentioned",
+                Notification.occurrence_id.in_([occurrence for _, occurrence in named]),
+            )
+        )
     files = await db.scalars(
         sql_delete(ChatFile).where(ChatFile.message_id.in_(ids)).returning(ChatFile.storage_path)
     )

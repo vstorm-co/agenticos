@@ -676,7 +676,7 @@ async def test_a_routine_answers_in_its_creators_room_whatever_chat_it_runs_in(
     db: AsyncSession, world: World, mode: str
 ) -> None:
     room = await _room_with(db, world)
-    world.run.routine_policy = {"chat_mode": mode}
+    world.run.routine_policy = {"chat_mode": mode, "delivers_to": str(room.id)}
     service = AgentTriggerService(db)
     delivery = await service._deliver(
         world.trigger, agent=world.agent, run=world.run, answer="All green"
@@ -692,6 +692,7 @@ async def test_a_routine_stops_answering_in_a_room_its_creator_may_not_post_in(
     db: AsyncSession, world: World, change: str
 ) -> None:
     room = await _room_with(db, world)
+    world.run.routine_policy = {"delivers_to": str(room.id)}
     if change == "left":
         await db.execute(delete(ConversationMember))
     elif change == "archived":
@@ -709,6 +710,19 @@ async def test_a_routine_stops_answering_in_a_room_its_creator_may_not_post_in(
         world.trigger, agent=world.agent, run=world.run, answer="All green"
     )
     assert delivery.status.value == "unavailable"
+    assert await messages(db, world) == []
+
+
+async def test_an_answer_written_before_the_routine_named_the_room_stays_out_of_it(
+    db: AsyncSession, world: World
+) -> None:
+    await _room_with(db, world)
+    for policy in (None, {"delivers_to": None}, {"delivers_to": str(uuid4())}):
+        world.run.routine_policy = policy
+        delivery = await AgentTriggerService(db)._deliver(
+            world.trigger, agent=world.agent, run=world.run, answer="All green"
+        )
+        assert delivery.status.value == "unavailable"
     assert await messages(db, world) == []
 
 

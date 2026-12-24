@@ -717,6 +717,7 @@ async def evidence_runs(
                 ),
             )
         )
+        .where(sources_visible(AgentRun.source_room_ids, organization_id, reader_id))
         .where(or_(worst < 0, failed, best > 0))
     )
     if agent_id is not None:

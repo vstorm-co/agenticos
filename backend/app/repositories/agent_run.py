@@ -70,7 +70,12 @@ from app.db.models.system_agent_profile import DAILY_BRIEFING
 from app.db.models.user import User
 from app.db.models.voice_call import VoiceCall
 from app.repositories.background_job import ACTIVE_STATUSES
-from app.repositories.conversation import mark_run_messages_refused, visible_to_run_reviewer
+from app.repositories.conversation import (
+    mark_run_messages_refused,
+    rooms_quoted_in,
+    visible_to_run_reviewer,
+)
+from app.repositories.conversation_member import sources_visible
 
 
 async def create_run(
@@ -327,6 +332,8 @@ async def record_delegated_run(
     cache_expiries: int = 0,
     cache_missed_tokens: int = 0,
     runs_as_agent: bool = False,
+    was_in_room: bool = False,
+    source_room_ids: Sequence[UUID | None] = (),
 ) -> AgentRun:
     """Write a delegated run that is already over, in one insert.
 
@@ -352,6 +359,8 @@ async def record_delegated_run(
         agent_version_id=agent_version_id,
         parent_run_id=parent_run_id,
         subagent_task_id=subagent_task_id,
+        was_in_room=was_in_room,
+        source_room_ids=list(source_room_ids) or None,
         user_id=user_id,
         initiated_by_publisher_fallback=initiated_by_publisher_fallback,
         runs_as_agent=runs_as_agent,
@@ -1097,7 +1106,8 @@ class AskedQuestion:
     """Whose question an erasure counts it as: who typed it, who started the run
     (not a publisher standing in for a visitor), and who owns the thread when it
     is not a project's, which its members continue."""
-    from_room: bool = False
+    room_ids: tuple[UUID, ...] = ()
+    """The rooms its text comes from: the one it was asked in, or whose task it is."""
 
 
 async def questions_asked(
@@ -1148,6 +1158,7 @@ async def questions_asked(
             rated_down.label("rated_down"),
             comment.label("comment"),
             Conversation.kind,
+            AgentRun.source_room_ids,
             Message.author_user_id,
             case((AgentRun.initiated_by_publisher_fallback.is_(False), AgentRun.user_id)),
             case((Conversation.project_id.is_(None), Conversation.user_id)),
@@ -1164,6 +1175,7 @@ async def questions_asked(
             .where(InterceptedToolCall.run_id == AgentRun.id)
             .exists(),
             Conversation.organization_id == organization_id,
+            sources_visible(AgentRun.source_room_ids, organization_id, reader_id),
             or_(
                 Conversation.kind != "room",
                 select(ConversationMember.conversation_id)
@@ -1186,10 +1198,24 @@ async def questions_asked(
             content=content,
             rated_down=bool(down),
             comment=note,
-            from_room=kind == "room",
+            room_ids=tuple(
+                room
+                for room in (conversation_id if kind == "room" else None, *(rooms or ()))
+                if room is not None
+            ),
             askers=tuple(sorted({person for person in people if person is not None})),
         )
-        for message_id, conversation_id, run_id, content, down, note, kind, *people in result.all()
+        for (
+            message_id,
+            conversation_id,
+            run_id,
+            content,
+            down,
+            note,
+            kind,
+            rooms,
+            *people,
+        ) in result.all()
     ]
 
 
@@ -3148,6 +3174,7 @@ async def list_approvals(
     clauses: list[ColumnElement[bool]] = [
         ToolApproval.organization_id == organization_id,
         AgentRun.organization_id == organization_id,
+        sources_visible(AgentRun.source_room_ids, organization_id, reader_id),
         or_(
             and_(AgentRun.conversation_id.is_(None), AgentRun.was_in_room.is_(False)),
             select(Conversation.id)
@@ -3653,6 +3680,7 @@ async def associate_auxiliary_conversation(
     the row afterwards grants no tools and changes no conversation state.
     """
     run.conversation_id = conversation_id
+    run.source_room_ids = list(await rooms_quoted_in(db, conversation_id)) or None
     await db.flush()
 
 

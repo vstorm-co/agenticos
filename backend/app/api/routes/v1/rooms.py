@@ -45,6 +45,7 @@ from app.schemas.room_activity import (
     RoomCatchUp,
     RoomMarkKind,
     RoomMarkSet,
+    RoomMessagesRemoved,
     RoomPollCreate,
     RoomPollVoteSet,
     RoomScheduledPostCreate,
@@ -156,14 +157,13 @@ async def upload_room_file(room_id: UUID, file: UploadFile, service: RoomSvc, ct
     return await service.upload_file(ctx, room_id, file.filename or "", file.content_type, data)
 
 
-@router.delete(
-    "/{room_id}/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None
-)
+@router.delete("/{room_id}/messages/{message_id}", response_model=RoomMessagesRemoved)
 async def remove_room_message(
     room_id: UUID, message_id: UUID, service: RoomSvc, ctx: Auth, everyone: bool = False
 ) -> Any:
     """Hide a message for yourself. Only its author or a room owner may withdraw it for everyone."""
-    await service.remove_message(ctx, room_id, message_id, everyone=everyone)
+    removed = await service.remove_message(ctx, room_id, message_id, everyone=everyone)
+    return RoomMessagesRemoved(message_ids=removed)
 
 
 @router.post("/{room_id}/link-preview", response_model=RoomLinkPreview)
@@ -291,4 +291,6 @@ async def write_room_call_notes(
     room_id: UUID, data: RoomCallNotes, service: RoomCallSvc, ctx: Auth
 ) -> Any:
     """Write down what the call agrees. It stays in the room as a decision afterwards."""
-    return await service.take_notes(ctx, room_id, data.notes)
+    return await service.take_notes(
+        ctx, room_id, data.notes, written_over=data.written_over, call_id=data.call_id
+    )

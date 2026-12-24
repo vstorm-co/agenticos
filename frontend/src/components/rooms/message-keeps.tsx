@@ -37,9 +37,12 @@ export function MessageKeeps({
   roomId,
   messageId,
   content,
+  readOnly = false,
 }: {
   roomId: string;
   messageId: string;
+  /** In an archived room nobody votes or moves a task. */
+  readOnly?: boolean;
   /** What the message says, so a decision already in those words is not said twice. */
   content: string;
 }) {
@@ -76,9 +79,9 @@ export function MessageKeeps({
         </p>
       )}
       {call && <RoomCallCard roomId={roomId} held={call} />}
-      {poll && <RoomPollCard roomId={roomId} poll={poll} />}
+      {poll && <RoomPollCard roomId={roomId} poll={poll} readOnly={readOnly} />}
       {tasks.map((task) => (
-        <RoomTaskRow key={task.task_id} roomId={roomId} task={task} />
+        <RoomTaskRow key={task.task_id} roomId={roomId} task={task} readOnly={readOnly} />
       ))}
     </div>
   );

@@ -37,8 +37,9 @@ from app.schemas.room_activity import (
     RoomSearchResults,
     RoomTaskRead,
 )
-from app.services import chat_room
+from app.services import chat_room, rate_limit
 from app.services.room import OWNER, RoomService
+from app.services.task_access import may_edit_board_table
 from app.services.task_columns import from_cells
 
 EXCERPT_LENGTH = 200
@@ -68,13 +69,13 @@ class RoomActivityService:
         from app.services.room_schedule import RoomScheduleService
 
         await self.rooms.entered(ctx, room_id)
-        marks = await self._marks(ctx, room_id)
         calls = RoomCallService(self.db)
         return RoomActivity(
-            pins=[mark for mark in marks if mark.kind == "pin"],
-            decisions=[mark for mark in marks if mark.kind == "decision"],
+            pins=await self._marks(ctx, room_id, kind="pin"),
+            decisions=await self._marks(ctx, room_id, kind="decision"),
             polls=await self._polls(ctx, room_id),
             tasks=await self._tasks(ctx, room_id),
+            can_edit_tasks=await may_edit_board_table(self.db, ctx, "room", room_id),
             scheduled=await RoomScheduleService(self.db).waiting(ctx, room_id),
             call=await calls.live(room_id),
             calls=await calls.held(ctx, room_id),
@@ -105,7 +106,12 @@ class RoomActivityService:
         await self.rooms.entered(ctx, room_id, writing=True)
         message = await self._message(ctx, room_id, message_id)
         said = (data.text or "").strip()
-        if await room_activity_repo.mark_count(self.db, room_id=room_id, kind=kind) >= MARKS_MAX:
+        kept = await room_activity_repo.is_marked(self.db, message_id=message.id, kind=kind)
+        if (
+            not kept
+            and await room_activity_repo.mark_count(self.db, room_id=room_id, kind=kind)
+            >= MARKS_MAX
+        ):
             raise BadRequestError(message="This room keeps too many of these. Remove some first.")
         await room_activity_repo.set_mark(
             self.db,
@@ -139,7 +145,7 @@ class RoomActivityService:
         posted, _ = await self.rooms.post_message(
             ctx, room_id, RoomMessagePost(content=f"{data.question}\n\n{listed}")
         )
-        await self.attach_poll(posted.id, data)
+        await self.attach_poll(posted.id, data, asked_by=ctx.subject_id)
         spawn_after_commit(
             self.db,
             chat_room.message(str(room_id), posted.model_dump(mode="json"), socket=""),
@@ -147,8 +153,13 @@ class RoomActivityService:
         )
         return await self._changed(ctx, room_id)
 
-    async def attach_poll(self, message_id: UUID, data: RoomPollCreate) -> None:
-        """Hang a poll on a message already in a room: a member's, or an agent's answer."""
+    async def attach_poll(
+        self, message_id: UUID, data: RoomPollCreate, *, asked_by: UUID | None
+    ) -> None:
+        """Hang a poll on a message already in a room: a member's, or an agent's answer.
+
+        `asked_by` may close it: its author, or whoever had the agent ask it.
+        """
         message = await conversation_repo.get_message_by_id(self.db, message_id)
         if message is None:
             raise NotFoundError(message="Message not found in this room")
@@ -158,6 +169,7 @@ class RoomActivityService:
             question=data.question,
             options=list(data.options),
             multiple=data.multiple,
+            asked_by=asked_by,
         )
         self.announce(message.conversation_id)
 
@@ -192,8 +204,8 @@ class RoomActivityService:
             AuthorizationError: They did not ask it and do not own the room.
         """
         await self.rooms.entered(ctx, room_id, writing=True)
-        poll, message = await self._poll(ctx, room_id, message_id)
-        if not _may_close(ctx, message, owns=await self._owns(ctx, room_id)):
+        poll, _ = await self._poll(ctx, room_id, message_id)
+        if not _may_close(ctx, poll, owns=await self._owns(ctx, room_id)):
             raise AuthorizationError(message="Only who asked it or the room's owners can close it")
         if poll.closed_at is None:
             await room_activity_repo.close_poll(self.db, poll)
@@ -207,6 +219,14 @@ class RoomActivityService:
         terms = query.split()[:SEARCH_TERMS_MAX]
         if not terms:
             return RoomSearchResults(items=[], has_more=False)
+        # Parts of words match, so each search reads the room's messages through.
+        await rate_limit.require_write_budget(
+            surface="room_search",
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            member_limit=rate_limit.Limit(attempts=60),
+            organization_limit=rate_limit.Limit(attempts=600),
+        )
         found = await room_activity_repo.search(
             self.db,
             room_id=room_id,
@@ -243,11 +263,7 @@ class RoomActivityService:
             message_count=news.message_count,
             people=[ChatPerson.of(people[one]) for one in news.author_ids if one in people],
             agent_ids=news.agent_ids,
-            decisions=[
-                mark
-                for mark in await self._marks(ctx, room_id, since=since)
-                if mark.kind == "decision"
-            ],
+            decisions=await self._marks(ctx, room_id, kind="decision", since=since),
             for_you=await self._hits(naming),
             files=await self._hits(attached),
             polls=[
@@ -296,10 +312,10 @@ class RoomActivityService:
         return member is not None and member.role == OWNER
 
     async def _marks(
-        self, ctx: AuthContext, room_id: UUID, *, since: datetime | None = None
+        self, ctx: AuthContext, room_id: UUID, *, kind: RoomMarkKind, since: datetime | None = None
     ) -> list[RoomMarkRead]:
         rows = await room_activity_repo.marks(
-            self.db, room_id=room_id, reader_id=ctx.subject_id, since=since
+            self.db, room_id=room_id, reader_id=ctx.subject_id, kind=kind, since=since
         )
         people = await self._people([mark.marked_by for mark, _ in rows], (m for _, m in rows))
         return [_mark_read(mark, message, people) for mark, message in rows]
@@ -328,9 +344,9 @@ class RoomActivityService:
                 multiple=poll.multiple,
                 closed=poll.closed_at is not None,
                 my_choices=sorted(mine.get(poll.message_id, [])),
-                can_close=_may_close(ctx, message, owns=owns),
+                can_close=_may_close(ctx, poll, owns=owns),
             )
-            for poll, message in rows
+            for poll, _ in rows
         ]
 
     async def _tasks(self, ctx: AuthContext, room_id: UUID) -> list[RoomTaskRead]:
@@ -404,8 +420,8 @@ def _mark_read(mark: RoomMark, message: Message, people: dict[UUID, User]) -> Ro
     )
 
 
-def _may_close(ctx: AuthContext, message: Message, *, owns: bool) -> bool:
-    return owns or (message.role == "user" and message.author_user_id == ctx.subject_id)
+def _may_close(ctx: AuthContext, poll: RoomPoll, *, owns: bool) -> bool:
+    return owns or poll.asked_by == ctx.subject_id
 
 
 def _opening(content: str, length: int, *, around: str = "") -> str:

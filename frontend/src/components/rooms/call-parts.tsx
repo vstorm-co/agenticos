@@ -74,7 +74,6 @@ export function CallFace({
 export function CallControls({ roomId, compact = false }: { roomId: string; compact?: boolean }) {
   const t = useTranslations("rooms.call");
   const { joined, muted, leave, toggleMute } = useRoomCallStore();
-  const saving = useRef<Promise<void>>(Promise.resolve());
   const [noting, setNoting] = useState(false);
   const button = cn("touch:min-h-11 gap-1.5", compact && "size-9 p-0");
   const word = compact ? "sr-only" : "max-sm:sr-only";
@@ -109,37 +108,40 @@ export function CallControls({ roomId, compact = false }: { roomId: string; comp
           size="sm"
           title={t("leave")}
           // The notes go before the last person does: after that the call has ended.
-          onClick={() => void saving.current.then(leave)}
+          onClick={() => leave(useRoomCallStore.getState().notes.saving)}
           className={button}
         >
           <PhoneOff aria-hidden />
           <span className={word}>{t("leave")}</span>
         </Button>
       </div>
-      {noting && <CallNotes roomId={roomId} onSaving={(saved) => (saving.current = saved)} />}
+      {noting && <CallNotes roomId={roomId} />}
     </>
   );
 }
 
 /** One text the whole call writes in; it stays in the room as a decision afterwards. */
-function CallNotes({
-  roomId,
-  onSaving,
-}: {
-  roomId: string;
-  onSaving: (saved: Promise<void>) => void;
-}) {
+function CallNotes({ roomId }: { roomId: string }) {
   const queryClient = useQueryClient();
   const t = useTranslations("rooms.call");
   const tErrors = useTranslations("errors");
-  const saved = useRoomActivity(roomId).call?.notes ?? "";
+  const { call } = useRoomActivity(roomId);
+  const { callId, notes, saveNotes } = useRoomCallStore();
+  // What is on its way counts as kept: writing the old text again is a change to it.
+  const saved = notes.latest ?? call?.notes ?? "";
   const [draft, setDraft] = useState<string | null>(null);
+  // The text this edit began from: the server adds to what somebody else wrote since.
+  const base = useRef("");
   async function save() {
     if (draft === null || draft === saved) return setDraft(null);
     try {
-      await writeCallNotes(roomId, draft);
-      await queryClient.invalidateQueries({ queryKey: qk.rooms.activityOf(roomId) });
-      setDraft(null);
+      await saveNotes(draft, async () => {
+        await writeCallNotes(roomId, draft, base.current, callId!);
+        base.current = draft;
+        await queryClient.invalidateQueries({ queryKey: qk.rooms.activityOf(roomId) });
+      });
+      // Unless they went on writing meanwhile.
+      setDraft((now) => (now === draft ? null : now));
     } catch (failure) {
       toast.error(getErrorMessage(failure, tErrors));
     }
@@ -151,8 +153,11 @@ function CallNotes({
       maxLength={NOTES_MAX}
       rows={3}
       placeholder={t("notesHint")}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={() => onSaving(save())}
+      onChange={(event) => {
+        if (draft === null) base.current = saved;
+        setDraft(event.target.value);
+      }}
+      onBlur={() => void save()}
       className="max-h-40 basis-full text-sm"
     />
   );

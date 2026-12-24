@@ -4,7 +4,8 @@ from collections.abc import Collection
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import String, case, cast, func, or_, select
+from sqlalchemy import String, case, cast, delete, func, or_, select
+from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -13,7 +14,9 @@ from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation, Message, RoomMessageHide
 from app.db.models.conversation_last_read import ConversationLastRead
+from app.db.models.room_activity import RoomCall
 from app.db.models.user import User
+from app.db.models.visual import Visual
 from app.repositories.conversation import room_line
 from app.repositories.conversation_member import is_member
 
@@ -109,6 +112,23 @@ async def create_global(db: AsyncSession, organization_id: UUID) -> Conversation
     await db.flush()
     await db.refresh(room)
     return room
+
+
+async def empty(db: AsyncSession, room_id: UUID) -> None:
+    """Take out all that was said in a room, and leave the room and its people."""
+    await db.execute(delete(Message).where(Message.conversation_id == room_id))
+    await db.execute(delete(Visual).where(Visual.conversation_id == room_id))
+    await db.execute(delete(RoomCall).where(RoomCall.conversation_id == room_id))
+    await db.execute(
+        sql_update(Conversation)
+        .where(Conversation.id == room_id)
+        .values(
+            summary_messages=None,
+            summary_ordinal=None,
+            room_post_bytes=0,
+            updated_at=func.clock_timestamp(),
+        )
+    )
 
 
 async def direct(db: AsyncSession, *, organization_id: UUID, key: str) -> Conversation | None:
@@ -375,10 +395,25 @@ async def news(
             Message.role.in_(("user", "assistant")),
             Message.author_user_id.is_distinct_from(user_id),
             or_(
-                ConversationLastRead.read_at.is_(None),
-                Message.created_at > ConversationLastRead.read_at,
+                ConversationLastRead.read_ordinal.is_(None),
+                Message.ordinal > ConversationLastRead.read_ordinal,
             ),
         )
         .group_by(Message.conversation_id)
     )
     return {room_id: (count, bool(named)) for room_id, count, named in rows.all()}
+
+
+async def newest_message(db: AsyncSession, room_id: UUID) -> UUID | None:
+    """The last message written in a room, or None in anything else and before the first."""
+    return await db.scalar(
+        select(Message.id)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Message.conversation_id == room_id,
+            Conversation.kind == "room",
+            Message.room_removed.is_(False),
+        )
+        .order_by(Message.ordinal.desc())
+        .limit(1)
+    )
