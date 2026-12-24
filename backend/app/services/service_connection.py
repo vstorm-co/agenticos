@@ -12,8 +12,11 @@ What a row is for is checked when it is written, not when it is used. An
 through a connection - `ollama`, whose catalog says which models it serves and at
 what width, or `openai_compatible`, which serves any; an `ocr` one names the one
 parser that sends pages out; a `document_parser` one names `docling`, `openai_vision`
-(with the model it serves) or `markdown_http`. Refused here, on the field, rather than discovered when
-a collection's first document fails to index.
+(with the model it serves) or `markdown_http`; a `speech` one names the speech-to-text
+catalog entry reached through a connection (`openai_compatible`), and may say which
+`response_format` its server is asked for. Refused here, on the field, rather than
+discovered when a collection's first document fails to index or a recording fails to
+transcribe.
 
 A connection may carry a key, and the rule is the one a collection's key follows:
 only an organization's, from that organization's vault, that the caller may view,
@@ -50,13 +53,19 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.service_connection import ServiceConnection, ServiceConnectionKind
 from app.db.updates import writable
-from app.repositories import knowledge_base_repo, organization_secret_repo, service_connection_repo
+from app.repositories import (
+    knowledge_base_repo,
+    organization_repo,
+    organization_secret_repo,
+    service_connection_repo,
+)
 from app.schemas.service_connection import (
     ServiceConnectionCreate,
     ServiceConnectionTest,
     ServiceConnectionTestResult,
     ServiceConnectionUpdate,
 )
+from app.services import speech_to_text
 from app.services.access import SECRET, resolve_access
 from app.services.authz import PrincipalService
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, read_probe_token
@@ -132,6 +141,7 @@ class ServiceConnectionService:
         owner = self._owner_for(ctx, deployment_wide=data.deployment_wide)
         _check_provider_fits(kind=data.kind, provider=data.provider)
         _check_model_fits(provider=data.provider, model=data.model)
+        _check_response_format_fits(kind=data.kind, response_format=data.response_format)
         if data.price_per_million_tokens is not None:
             _require_price_authority(ctx)
             _check_price_fits(
@@ -154,6 +164,7 @@ class ServiceConnectionService:
             requires_key=data.secret_id is not None,
             price_per_million_tokens=data.price_per_million_tokens,
             model=data.model,
+            response_format=data.response_format,
         )
         await record_audit(
             self.db,
@@ -177,6 +188,11 @@ class ServiceConnectionService:
     ) -> ServiceConnection:
         """Edit a connection.
 
+        Moving a `speech` connection to another address unnames it from every
+        organization's speech-to-text default (`forget_speech_server`): the
+        audio of every dictation and voice note would otherwise follow it to a
+        host nobody holding `org:settings` chose.
+
         Raises:
             BadRequestError: If the new key is not one this connection may carry,
                 or the edit would clear the key of a keyed connection.
@@ -189,6 +205,8 @@ class ServiceConnectionService:
         changes = writable(data, over=ServiceConnection, exclude={"probe_token", "unverified"})
         if "model" in changes:
             _check_model_fits(provider=row.provider, model=changes["model"])
+        if "response_format" in changes:
+            _check_response_format_fits(kind=row.kind, response_format=changes["response_format"])
         if "price_per_million_tokens" in changes:
             _require_price_authority(ctx)
             if data.price_per_million_tokens is not None:
@@ -262,7 +280,22 @@ class ServiceConnectionService:
             )
         if "secret_id" in changes:
             changes["requires_key"] = True
+        # Whoever may edit a connection is not whoever chose where an organization's
+        # recordings go: moving a transcription server unnames it, and the
+        # organization's settings choose it again.
+        unnames = row.kind == ServiceConnectionKind.SPEECH.value and new_base_url != row.base_url
         updated = await service_connection_repo.update(self.db, row=row, update_data=changes)
+        if unnames:
+            for organization_id in await organization_repo.forget_speech_server(self.db, row.id):
+                await record_audit(
+                    self.db,
+                    actor_user_id=ctx.subject_id,
+                    organization_id=organization_id,
+                    action="organization.speech_server_unnamed",
+                    target_type="service_connection",
+                    target_id=str(service_id),
+                    details={"reason": "address_changed"},
+                )
         details: dict[str, object]
         if moves and data.unverified:
             action = "service_connection.updated_unverified"
@@ -618,6 +651,16 @@ def _check_provider_fits(*, kind: str, provider: str) -> None:
                 "provider",
                 f"An OCR server is reached by {OCR_PROVIDER}; that is the only provider.",
             )
+    elif kind == ServiceConnectionKind.SPEECH.value:
+        if not speech_to_text.via_connection(provider):
+            reached = ", ".join(
+                entry.provider for entry in speech_to_text.providers() if entry.via_connection
+            )
+            raise refused_field(
+                "provider",
+                f"A transcription server is reached by one of: {reached}. A vendor with its "
+                "own address is chosen in the speech-to-text settings, with the key that pays.",
+            )
     elif provider not in DOCUMENT_PARSER_PROVIDERS:
         raise refused_field(
             "provider",
@@ -631,6 +674,14 @@ def _check_model_fits(*, provider: str, model: str | None) -> None:
         raise refused_field("model", "Name the model the vision server serves, as it names it.")
     if provider != VISION_PROVIDER and model is not None:
         raise refused_field("model", "Only a vision model connection names a model.")
+
+
+def _check_response_format_fits(*, kind: str, response_format: str | None) -> None:
+    """Only a transcription server is asked for a response format."""
+    if response_format is not None and kind != ServiceConnectionKind.SPEECH.value:
+        raise refused_field(
+            "response_format", "Only a transcription server connection takes a response format."
+        )
 
 
 def _refuse_unstored(key: OrganizationSecret, base_url: str) -> None:

@@ -454,24 +454,41 @@ async def set_speech_settings(
     provider: str | None,
     model: str | None,
     secret_id: UUID | None,
+    service_id: UUID | None,
     language: str | None,
     max_seconds: int,
 ) -> Organization:
-    """Write all five speech settings at once (#1797).
+    """Write all six speech settings at once (#1797).
 
-    One setter for the five because they are validated together - the pair is
+    One setter for the six because they are validated together - the pair is
     both-or-neither and must be one the catalog offers, and its key goes with
     it - and because :func:`update` skips a `None` argument, so it cannot clear
-    a provider, a key or a language.
+    a provider, a key, a server or a language.
     """
     org.speech_to_text_provider = provider
     org.speech_to_text_model = model
     org.speech_to_text_secret_id = secret_id
+    org.speech_to_text_service_id = service_id
     org.speech_to_text_language = language
     org.dictation_max_seconds = max_seconds
     await db.flush()
     await db.refresh(org)
     return org
+
+
+async def forget_speech_server(db: AsyncSession, service_id: UUID) -> list[UUID]:
+    """Unname this `speech` connection from every organization's default; who named it.
+
+    The pair stays, so the default reads as "choose a server", as it does when the
+    connection is deleted and its reference set to NULL.
+    """
+    result = await db.execute(
+        sql_update(Organization)
+        .where(Organization.speech_to_text_service_id == service_id)
+        .values(speech_to_text_service_id=None)
+        .returning(Organization.id)
+    )
+    return list(result.scalars())
 
 
 async def delete(db: AsyncSession, org: Organization) -> None:

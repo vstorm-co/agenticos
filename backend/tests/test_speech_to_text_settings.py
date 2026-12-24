@@ -41,6 +41,7 @@ def _org(
         speech_to_text_provider=provider,
         speech_to_text_model=model,
         speech_to_text_secret_id=secret_id if provider else None,
+        speech_to_text_service_id=None,
         speech_to_text_language=language,
         dictation_max_seconds=300,
     )
@@ -530,3 +531,41 @@ class TestForABot:
         assert (settings.exposed, settings.resolved) == (False, None)
         assert settings.agent_name == agent.name
         get_version.assert_not_awaited()
+
+
+class TestASelfHostedServer:
+    """Only the organization names a `speech` connection; the levels below inherit it."""
+
+    _SERVER = uuid.uuid4()
+
+    def _server_org(self) -> SimpleNamespace:
+        org = _org(provider="openai_compatible", model="whisper-large-v3", secret_id=None)
+        org.speech_to_text_service_id = self._SERVER
+        return org
+
+    def test_the_organizations_server_travels_with_its_pair(self):
+        resolved = resolve(organization=self._server_org(), agent=None)
+
+        assert resolved is not None
+        assert (resolved.provider, resolved.service_id, resolved.secret_id) == (
+            "openai_compatible",
+            self._SERVER,
+            None,
+        )
+
+    def test_an_agent_inheriting_the_pair_inherits_the_server(self):
+        resolved = resolve(organization=self._server_org(), agent=SpeechToTextSpec(language="pl"))
+
+        assert resolved is not None
+        assert resolved.service_id == self._SERVER
+        assert resolved.language == "pl"
+
+    def test_an_agents_own_pair_never_carries_the_organizations_server(self):
+        resolved = resolve(
+            organization=self._server_org(),
+            agent=SpeechToTextSpec(provider="groq", model="whisper-large-v3", secret_id=_AGENT_KEY),
+        )
+
+        assert resolved is not None
+        assert resolved.service_id is None
+        assert resolved.secret_id == _AGENT_KEY

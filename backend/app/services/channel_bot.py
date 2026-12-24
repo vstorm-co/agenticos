@@ -112,7 +112,9 @@ from app.services.channels.whatsapp_graph import (
 )
 from app.services.channels.whatsapp_templates import LateTemplate, to_stored, usable_templates
 from app.services.custom_role import choice_of, ctx_role_perms, may_assign
+from app.services.speech_to_text import SELF_HOSTED_IS_THE_ORGANIZATIONS
 from app.services.speech_to_text import is_offered as stt_is_offered
+from app.services.speech_to_text import via_connection as stt_via_connection
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
 from app.services.transcription import TranscriptionService
 
@@ -576,7 +578,14 @@ class ChannelBotService:
         A bot's voice notes are paid for on behalf of whoever writes to it, so
         its key is held to the organization's rule - organization-visible, an
         API key for this provider (`SpeechToTextSettingsService.key_problem`).
+        A self-hosted server is the organization's choice alone; a bot reaches
+        it by inheriting.
         """
+        if stt_via_connection(provider):
+            raise refused_field(
+                "speech_to_text_provider",
+                SELF_HOSTED_IS_THE_ORGANIZATIONS.format(subject="A channel bot"),
+            )
         if secret_id is None:
             raise refused_field(
                 "speech_to_text_secret_id", f"Choose a key for {provider} to transcribe with"
@@ -998,6 +1007,7 @@ class ChannelBotService:
                     provider=resolved.provider,
                     secret_id=resolved.secret_id,
                     shared_key=resolved.shared_key,
+                    service_id=resolved.service_id,
                 ),
                 language=resolved.language,
                 pair_source=resolved.pair_source,

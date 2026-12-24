@@ -1642,6 +1642,7 @@ class ChannelMessageRouter:
                 agent_id=settings.agent_id,
                 channel_bot_id=bot.id,
                 secret_id=resolved.secret_id,
+                service_id=resolved.service_id,
             )
             started = time.monotonic()
             try:
@@ -1653,6 +1654,7 @@ class ChannelMessageRouter:
                     secret_id=resolved.secret_id,
                     shared_key=resolved.shared_key,
                     language=resolved.language,
+                    service_id=resolved.service_id,
                 )
             except AppException as exc:
                 await transcription_usage.record(

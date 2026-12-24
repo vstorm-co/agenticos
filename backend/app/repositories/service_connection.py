@@ -87,9 +87,11 @@ async def create(
     requires_key: bool,
     price_per_million_tokens: Decimal | None = None,
     model: str | None = None,
+    response_format: str | None = None,
 ) -> ServiceConnection:
     row = ServiceConnection(
         model=model,
+        response_format=response_format,
         organization_id=organization_id,
         kind=kind,
         provider=provider,

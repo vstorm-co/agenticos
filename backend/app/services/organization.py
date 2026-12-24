@@ -25,6 +25,7 @@ from app.db.models.agent import AgentKind, AgentStatus
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember, OrgRole
 from app.db.models.resource_grant import Visibility
+from app.db.models.service_connection import ServiceConnection, ServiceConnectionKind
 from app.repositories import (
     agent_repo,
     credential_repo,
@@ -32,6 +33,7 @@ from app.repositories import (
     knowledge_base_repo,
     member_repo,
     organization_repo,
+    service_connection_repo,
 )
 from app.repositories.monetary import set_terms as set_monetary_terms
 from app.schemas.console_experience import ChatHomeOverrides, OnboardingReminderOverrides
@@ -88,6 +90,7 @@ _SPEECH_FIELDS = frozenset(
         "speech_to_text_provider",
         "speech_to_text_model",
         "speech_to_text_secret_id",
+        "speech_to_text_service_id",
         "speech_to_text_language",
         "dictation_max_seconds",
     }
@@ -151,6 +154,7 @@ def _org_read(
         speech_to_text_provider=org.speech_to_text_provider,
         speech_to_text_model=org.speech_to_text_model,
         speech_to_text_secret_id=org.speech_to_text_secret_id,
+        speech_to_text_service_id=org.speech_to_text_service_id,
         speech_to_text_language=org.speech_to_text_language,
         dictation_max_seconds=org.dictation_max_seconds,
         max_agents_per_chat=org.max_agents_per_chat,
@@ -899,7 +903,9 @@ class OrganizationService:
                 self.db, org, enabled=data.public_agenticos_attribution
             )
         if data.model_fields_set & _SPEECH_FIELDS:
-            org = await self._apply_speech_settings(org, data)
+            org = await self._apply_speech_settings(
+                org, data, may_view_connections=holds(Perm.CONNECTIONS_VIEW)
+            )
 
         if "text_to_speech" in data.model_fields_set:
             await TextToSpeechSettingsService(self.db).validate_defaults(
@@ -1061,7 +1067,7 @@ class OrganizationService:
         )
 
     async def _apply_speech_settings(
-        self, org: Organization, data: OrganizationUpdate
+        self, org: Organization, data: OrganizationUpdate, *, may_view_connections: bool
     ) -> Organization:
         """Merge the named speech fields over the stored ones, check the result, write it.
 
@@ -1071,6 +1077,12 @@ class OrganizationService:
         (`SpeechToTextSettingsService.key_problem`), since the platform spends
         it for everybody. No pair here is allowed: an agent may carry its own
         (`SpeechToTextSpec`), and one that has none dictates in the browser.
+
+        A pair on a provider reached through a connection (`openai_compatible`)
+        names a `speech` service connection instead of a key (`_speech_server`):
+        the server's address, and its key if it wants one, are the connection's.
+        Switching between the two clears whichever of the key and the server the
+        new pair does not take; naming the wrong one is refused.
 
         Only what the request changes is checked: the pair and its key when it
         names the provider, the model or the key. A rename never trips over a
@@ -1097,6 +1109,11 @@ class OrganizationService:
             if "speech_to_text_secret_id" in named
             else org.speech_to_text_secret_id
         )
+        service_id = (
+            data.speech_to_text_service_id
+            if "speech_to_text_service_id" in named
+            else org.speech_to_text_service_id
+        )
         language = (
             data.speech_to_text_language
             if "speech_to_text_language" in named
@@ -1111,9 +1128,13 @@ class OrganizationService:
             else None
         )
         key_named = "speech_to_text_secret_id" in named
-        if pair_field is not None or key_named:
-            field = pair_field or "speech_to_text_secret_id"
+        server_named = "speech_to_text_service_id" in named
+        if pair_field is not None or key_named or server_named:
+            field = pair_field or (
+                "speech_to_text_secret_id" if key_named else "speech_to_text_service_id"
+            )
             key_field = "speech_to_text_secret_id" if key_named else field
+            server_field = "speech_to_text_service_id" if server_named else field
             if provider is None or model is None:
                 if provider is not None or model is not None:
                     raise refused_field(
@@ -1123,10 +1144,45 @@ class OrganizationService:
                     raise refused_field(
                         key_field, "A key goes with a provider and a model - choose those first."
                     )
+                if server_named and service_id is not None:
+                    raise refused_field(
+                        server_field,
+                        "A server goes with a provider and a model - choose those first.",
+                    )
                 secret_id = None
+                service_id = None
             elif not speech_to_text.is_offered(provider, model):
                 raise refused_field(
                     field, "That provider does not offer this model for transcription."
+                )
+            elif speech_to_text.via_connection(provider):
+                if key_named and secret_id is not None:
+                    raise refused_field(
+                        key_field,
+                        "A self-hosted server is named instead of a key; its key, if it "
+                        "wants one, is chosen on its connection.",
+                    )
+                secret_id = None
+                if service_id is None:
+                    raise refused_field(
+                        server_field, "Choose the transcription server to send recordings to."
+                    )
+                server = await self._speech_server(
+                    org.id, service_id, provider=provider, field=server_field
+                )
+                if (
+                    server.requires_key
+                    and not may_view_connections
+                    and server.id != org.speech_to_text_service_id
+                ):
+                    raise AuthorizationError(
+                        message="Naming a keyed transcription server requires 'connections:view'"
+                    )
+            elif server_named and service_id is not None:
+                raise refused_field(
+                    server_field,
+                    f"{provider} is reached at its own address with a key; a server is "
+                    "named only for a self-hosted provider.",
                 )
             elif secret_id is None:
                 raise refused_field(key_field, f"Choose a key for {provider} to transcribe with.")
@@ -1136,6 +1192,8 @@ class OrganizationService:
                 )
                 if problem is not None:
                     raise refused_field(key_field, problem)
+            if not speech_to_text.via_connection(provider):
+                service_id = None
         if (
             "speech_to_text_language" in named
             and language is not None
@@ -1150,9 +1208,39 @@ class OrganizationService:
             provider=provider,
             model=model,
             secret_id=secret_id,
+            service_id=service_id,
             language=language,
             max_seconds=max_seconds,
         )
+
+    async def _speech_server(
+        self, organization_id: UUID, service_id: UUID, *, provider: str, field: str
+    ) -> ServiceConnection:
+        """The `speech` connection a pair on `provider` may be sent to, refused on `field`.
+
+        The organization's own or the deployment's, of that provider, and switched
+        on - the rules a collection's OCR or parser connection is held to.
+
+        Locked until the settings commit: moving a server unnames it
+        (`ServiceConnectionService.update`, which locks it too), so a choice
+        and a move of the same server take turns. Otherwise a move committed
+        between this read and the settings write would leave the organization
+        naming a server at an address nobody holding `org:settings` chose.
+        """
+        row = await service_connection_repo.get_visible(
+            self.db, service_id, organization_id=organization_id, for_update=True
+        )
+        if row is None:
+            raise refused_field(field, "That service connection is not one this may name.")
+        if row.kind != ServiceConnectionKind.SPEECH.value or row.provider != provider:
+            raise refused_field(
+                field, f"'{row.name}' is not a transcription server for {provider}."
+            )
+        if not row.is_active:
+            raise refused_field(
+                field, f"'{row.name}' is turned off. Turn it on, or choose another."
+            )
+        return row
 
     async def delete(
         self,

@@ -179,13 +179,23 @@ async def transcribe_recording(
             "provider where it has none."
         ),
     ),
-    model: str | None = Form(default=None, description="The model on that provider"),
+    model: str | None = Form(
+        default=None, max_length=255, description="The model on that provider"
+    ),
     secret_id: UUID | None = Form(
         default=None,
         description=(
             "The vault key to send the recording with: an API key for the provider "
             "that the caller can view. Omit to use the organization's default key, "
             "which is only used for the provider it was chosen for."
+        ),
+    ),
+    service_id: UUID | None = Form(
+        default=None,
+        description=(
+            "For `openai_compatible`, a self-hosted server: the `speech` service "
+            "connection to send the recording to, in place of a key. Omit to use the "
+            "organization's default server, which is only used for that provider."
         ),
     ),
 ) -> Any:
@@ -198,6 +208,7 @@ async def transcribe_recording(
         provider=provider,
         model=model,
         secret_id=secret_id,
+        service_id=service_id,
     )
     return TranscriptionRead(
         text=transcript.text, provider=transcript.provider, model=transcript.model

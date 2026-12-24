@@ -129,7 +129,11 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
     | { kind: "service"; service: ServiceConnectionRecord };
   const rows: Row[] = [
     ...integrations.map((source): Row => ({ kind: "source", source })),
-    ...local.connections.map((service): Row => ({ kind: "service", service })),
+    // The API also lists `speech` connections - transcription servers, registered and
+    // chosen through the API - which no collection uses and this form cannot edit.
+    ...local.connections
+      .filter((service) => Object.hasOwn(SERVICE_KIND_LABELS, service.kind))
+      .map((service): Row => ({ kind: "service", service })),
   ];
   const columns: Column<Row>[] = [
     {

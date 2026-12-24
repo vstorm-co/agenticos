@@ -19,6 +19,15 @@ own environment key is never used.
 both upload multipart audio and return text. Their endpoint, key header, model
 and language fields differ; the catalog selects the transport.
 
+**A self-hosted server is named, too.** The catalog's `openai_compatible` entry
+has no address: the pair is sent to the `speech` service connection named in
+place of a key (`service_id`), which holds the server's address, the
+`response_format` it is asked for and - only when the server wants one - its key.
+A keyless connection is called with no `Authorization` header at all. The
+connection must still be one the organization may name, switched on, and, when
+keyed, carry a key that is in the vault and stored for the connection's address;
+otherwise the pair is `not_configured`, as a missing vendor key is.
+
 **A failure raises, and says why.** Every refusal is a domain exception carrying
 `details.reason` - `not_configured`, `too_large`, `empty`, `provider_error`,
 `timeout` - and never the provider's own text. The channel router turns any of
@@ -28,7 +37,11 @@ them in the usage log and hands them to the caller, so the composer can say what
 went wrong.
 """
 
+import asyncio
+import json
 import logging
+import math
+import sys
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -36,6 +49,9 @@ import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ConfigurationError, ExternalServiceError
+from app.core.secret_kinds import may_send
+from app.db.models.service_connection import ServiceConnection, ServiceConnectionKind
+from app.repositories import service_connection_repo
 from app.services import speech_to_text
 from app.services.organization_secret import OrganizationSecretService
 from app.services.speech_to_text import LanguageField
@@ -56,6 +72,42 @@ MAX_BYTES = 25 * 1024 * 1024
 Refused before the upload rather than after it: a 25 MB POST that comes back 413
 has spent the time twice.
 """
+
+
+MAX_SERVER_ANSWER_BYTES = 4 * 1024 * 1024
+"""The most a self-hosted server's answer may be, as sent.
+
+A server reached through a connection is whatever the organization pointed at,
+not a vendor: an answer read whole could be any size. The transcript of the
+longest recording accepted here is a small fraction of this. It is asked for
+and held to `identity`, so the bytes counted are the bytes parsed: a
+compressed answer could expand far past this inside one decoded chunk.
+"""
+
+MIN_AUDIO_BYTES_PER_SECOND = 750
+"""The fewest bytes a second of accepted audio can take: Opus at 6 kbit/s, its lowest rate.
+
+PCM WAV, MP3 and AAC need more, and a container only adds. So a recording of
+`n` bytes holds at most `n / 750` seconds of speech, whatever a self-hosted
+server says - the bound its stated length and its transcript are held to.
+"""
+
+MAX_SPOKEN_CHARS_PER_SECOND = 30
+"""More characters than anyone speaks in a second; fast speech is about 20."""
+
+MAX_SERVER_TEXT_CHARS = 100_000
+"""The longest transcript taken from a self-hosted server; the rest is dropped.
+
+A transcript is put into a conversation and an agent's prompt, so a server
+must not be able to fill a context window with text nobody said. A recording
+is first held to what its length could hold (`MAX_SPOKEN_CHARS_PER_SECOND`);
+this caps the longest ones at roughly 25,000 tokens - about two hours of
+ordinary speech, which is what the 25 MB a transcription accepts holds at 32 kbit/s.
+"""
+
+
+class _UnreadableServerAnswer(Exception):
+    """A self-hosted server's answer passed `MAX_SERVER_ANSWER_BYTES`, or came encoded."""
 
 
 RECORDING_EXTENSIONS: dict[str, str] = {
@@ -132,7 +184,10 @@ def audio_seconds_of(payload: dict[str, object]) -> float | None:
       its catalog entry asks for that format (`SpeechToTextEntry.response_format`).
 
     A value that is not a positive number - absent, a string, a boolean, zero -
-    is no figure at all rather than a recording of no length.
+    is no figure at all rather than a recording of no length. An integer too
+    large for a float (JSON has no bound on one) is infinite, which a caller's
+    bound then holds and the usage log records as unmeasured, instead of an
+    `OverflowError` escaping a transcription that otherwise worked.
     """
     usage = payload.get("usage")
     candidates: list[object] = []
@@ -143,7 +198,7 @@ def audio_seconds_of(payload: dict[str, object]) -> float | None:
     candidates.append(payload.get("duration"))
     for value in candidates:
         if isinstance(value, int | float) and not isinstance(value, bool) and value > 0:
-            return float(value)
+            return math.inf if value > sys.float_info.max else float(value)
     return None
 
 
@@ -163,18 +218,22 @@ class TranscriptionService:
         secret_id: UUID | None,
         shared_key: bool,
         language: str | None = None,
+        service_id: UUID | None = None,
     ) -> TranscriptionResult:
         """The words in this recording, and its length where the provider states it.
 
         `secret_id` is the vault key named next to the pair, and `shared_key`
         whether it is spent on everybody's behalf (`ResolvedSpeechToText.shared_key`),
-        which then requires it to be organization-visible. `language` is an
-        ISO-639-1 code to pin the recording to; `None` leaves the engine to
-        detect it.
+        which then requires it to be organization-visible. `service_id` is the
+        `speech` connection named instead, for a provider reached through one;
+        `secret_id` is then not read. `language` is an ISO-639-1 code to pin the
+        recording to; `None` leaves the engine to detect it.
 
         Raises:
             ConfigurationError: `reason="not_configured"` - the pair is not offered,
-                no key is named, or the named key is not usable for the provider.
+                no key is named, or the named key is not usable for the provider;
+                for a provider reached through a connection, no usable connection
+                is named (`usable_server`).
             BadRequestError: `reason="too_large"` over `MAX_BYTES`, or `reason="empty"`
                 when the engine heard nothing.
             ExternalServiceError: `reason="timeout"` or `reason="provider_error"`. The
@@ -201,6 +260,29 @@ class TranscriptionService:
                 details={"reason": "too_large", "limit_bytes": MAX_BYTES, **context},
             )
 
+        if entry.via_connection:
+            server = await self.usable_server(organization_id, service_id, provider=provider)
+            if server is None:
+                logger.warning("No usable %s server is named to transcribe with", provider)
+                raise ConfigurationError(
+                    message="No usable transcription server is chosen here.",
+                    details={"reason": "not_configured", **context},
+                )
+            return await self._post(
+                recording,
+                base_url=server.base_url,
+                api_key=await self._server_key(server, provider=provider, context=context),
+                model=model,
+                language=language,
+                # A server reached through a connection is listed with no models, so
+                # none declares another field: OpenAI's own `language` is the route's.
+                language_field="language",
+                response_format=server.response_format,
+                context=context,
+                api=entry.api,
+                bounded=True,
+            )
+
         api_key = (
             None
             if secret_id is None
@@ -214,8 +296,9 @@ class TranscriptionService:
                 message=f"No usable {provider} key is chosen for transcription here.",
                 details={"reason": "not_configured", **context},
             )
-        # `is_offered` above found it.
+        # `is_offered` above found it, and `providers()` drops a vendor with no address.
         offered = next(candidate for candidate in entry.models if candidate.id == model)
+        assert entry.base_url is not None
         return await self._post(
             recording,
             base_url=entry.base_url,
@@ -228,15 +311,87 @@ class TranscriptionService:
             api=entry.api,
         )
 
+    async def usable_server(
+        self, organization_id: UUID, service_id: UUID | None, *, provider: str
+    ) -> ServiceConnection | None:
+        """The `speech` connection a pair on `provider` would be sent to - its key never opened.
+
+        Usable means it is named, is the organization's own or the deployment's,
+        is a `speech` connection of this provider, is switched on, and - when it
+        was given a key - still holds one that is in the organization's vault, is
+        an API key of the connection's purpose, and is stored for the connection's
+        address. The key is the connection's, lent by whoever registered it, so it
+        is not also required to be organization-visible: that is the rule every
+        other connection's key follows.
+        """
+        if service_id is None:
+            return None
+        row = await service_connection_repo.get_visible(
+            self.db, service_id, organization_id=organization_id
+        )
+        if (
+            row is None
+            or row.kind != ServiceConnectionKind.SPEECH.value
+            or row.provider != provider
+            or not row.is_active
+        ):
+            return None
+        if not row.requires_key:
+            return row
+        if row.secret_id is None or row.organization_id != organization_id:
+            return None
+        key = await OrganizationSecretService(self.db).usable_transcription_key(
+            organization_id, row.secret_id, provider=provider, shared=False
+        )
+        if key is None or not may_send(key.endpoints, row.base_url):
+            return None
+        return row
+
+    async def _server_key(
+        self, server: ServiceConnection, *, provider: str, context: dict[str, str]
+    ) -> str | None:
+        """The key a usable server is sent, or `None` for a keyless one.
+
+        Raises:
+            ConfigurationError: `reason="not_configured"` - the key stopped being
+                usable between `usable_server` and here.
+        """
+        if not server.requires_key:
+            return None
+        # `usable_server` checked that a keyed row names a key in its owner's vault.
+        assert server.secret_id is not None and server.organization_id is not None
+        api_key = await OrganizationSecretService(self.db).transcription_key(
+            server.organization_id, server.secret_id, provider=provider, shared=False
+        )
+        if api_key is None:
+            logger.warning("The %s server's key is no longer usable", provider)
+            raise ConfigurationError(
+                message="No usable transcription server is chosen here.",
+                details={"reason": "not_configured", **context},
+            )
+        return api_key
+
     async def has_key(
-        self, organization_id: UUID, *, provider: str, secret_id: UUID | None, shared_key: bool
+        self,
+        organization_id: UUID,
+        *,
+        provider: str,
+        secret_id: UUID | None,
+        shared_key: bool,
+        service_id: UUID | None = None,
     ) -> bool:
         """Whether `transcribe` would find the named key usable - read, never opened.
 
         So a readiness check can say "choose a key" without a plaintext leaving
         the vault. "Usable", not "works": a key revoked at the provider is still
         found here, and is reported when a recording arrives as `provider_error`.
+        For a provider reached through a connection, the connection named in
+        place of the key is what has to be usable (`usable_server`).
         """
+        if speech_to_text.via_connection(provider):
+            return (
+                await self.usable_server(organization_id, service_id, provider=provider) is not None
+            )
         if secret_id is None:
             return False
         row = await OrganizationSecretService(self.db).usable_transcription_key(
@@ -249,39 +404,55 @@ class TranscriptionService:
         recording: Recording,
         *,
         base_url: str,
-        api_key: str,
+        api_key: str | None,
         model: str,
         language: str | None,
         language_field: LanguageField,
         response_format: str | None,
         context: dict[str, str],
         api: str = "transcriptions",
+        bounded: bool = False,
     ) -> TranscriptionResult:
         """Post multipart audio using the catalogued OpenAI or ElevenLabs shape.
 
         The provider's own error text is logged and never raised: it reaches a
         chat or a composer as part of an answer, and a provider client puts the
-        failing request URL - key in the query string - in its message.
+        failing request URL - key in the query string - in its message. A keyless
+        server (`api_key` `None`) is sent no credential header.
+
+        `bounded` is for a self-hosted server (`_read_bounded`): its whole answer
+        must arrive unencoded within `TIMEOUT_SECONDS` and `MAX_SERVER_ANSWER_BYTES`,
+        and its transcript and stated length are held to what the recording could
+        hold (`MIN_AUDIO_BYTES_PER_SECOND`), the transcript never past
+        `MAX_SERVER_TEXT_CHARS`.
         """
         elevenlabs = api == "elevenlabs"
-        headers = {"xi-api-key": api_key} if elevenlabs else {"Authorization": f"Bearer {api_key}"}
+        # A server's answer is counted as it arrives, so it is asked for as is.
+        headers: dict[str, str] = {"Accept-Encoding": "identity"} if bounded else {}
+        if api_key is not None:
+            headers |= (
+                {"xi-api-key": api_key} if elevenlabs else {"Authorization": f"Bearer {api_key}"}
+            )
         data = {"model_id" if elevenlabs else "model": model}
         if language is not None:
             # A list field, form-encoded the way OpenAI's own clients send one.
             data["languages[]" if language_field == "languages" else language_field] = language
         if response_format is not None:
             data["response_format"] = response_format
+        url = f"{base_url.rstrip('/')}/{'speech-to-text' if elevenlabs else 'audio/transcriptions'}"
+        files = {"file": (recording.filename, recording.content, recording.mime_type)}
         try:
-            async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
-                response = await client.post(
-                    f"{base_url.rstrip('/')}/{'speech-to-text' if elevenlabs else 'audio/transcriptions'}",
-                    headers=headers,
-                    data=data,
-                    files={"file": (recording.filename, recording.content, recording.mime_type)},
-                )
-                response.raise_for_status()
-                payload = response.json()
-        except httpx.TimeoutException as exc:
+            # A redirect is refused, never followed: a server's key goes to its own address.
+            async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, follow_redirects=False) as client:
+                if bounded:
+                    payload = await TranscriptionService._read_bounded(
+                        client, url, headers=headers, data=data, files=files
+                    )
+                else:
+                    response = await client.post(url, headers=headers, data=data, files=files)
+                    response.raise_for_status()
+                    payload = response.json()
+        except (httpx.TimeoutException, TimeoutError) as exc:
             logger.warning("Transcription timed out for model %s", model, exc_info=True)
             raise ExternalServiceError(
                 message="The transcription provider did not answer in time.",
@@ -294,12 +465,60 @@ class TranscriptionService:
                 details={"reason": "provider_error", "stage": "engine", **context},
             ) from exc
 
-        text = str(payload.get("text") or "").strip() if isinstance(payload, dict) else ""
+        answer: dict[str, object] = payload if isinstance(payload, dict) else {}
+        text = str(answer.get("text") or "").strip()
+        seconds = audio_seconds_of(answer)
+        if bounded:
+            # Nobody says more than the recording can hold, and its length feeds the
+            # usage log: a server's own figures are held to what the bytes allow.
+            longest = len(recording.content) / MIN_AUDIO_BYTES_PER_SECOND
+            text = text[
+                : min(MAX_SERVER_TEXT_CHARS, math.ceil(longest * MAX_SPOKEN_CHARS_PER_SECOND))
+            ]
+            seconds = None if seconds is None else min(seconds, longest)
         if not text:
             logger.info("Transcription for model %s came back empty", model)
             raise BadRequestError(
                 message="No speech was heard in the recording.",
                 details={"reason": "empty", "stage": "engine", **context},
             )
-        # A dict, or `text` above would have been empty and refused.
-        return TranscriptionResult(text=text, audio_seconds=audio_seconds_of(payload))
+        return TranscriptionResult(text=text, audio_seconds=seconds)
+
+    @staticmethod
+    async def _read_bounded(
+        client: httpx.AsyncClient,
+        url: str,
+        *,
+        headers: dict[str, str],
+        data: dict[str, str],
+        files: dict[str, tuple[str, bytes, str]],
+    ) -> object:
+        """A self-hosted server's JSON answer, read under a deadline and a size cap.
+
+        httpx's timeout bounds each wait, not the answer: a server that keeps
+        sending runs past it, so the whole exchange is held to `TIMEOUT_SECONDS`.
+        The body is read raw and abandoned past `MAX_SERVER_ANSWER_BYTES`, before
+        anything is parsed. An answer that names a `Content-Encoding` other than
+        `identity`, which was asked for, is refused before a byte of it is read:
+        decoding it is what would let a few kilobytes become gigabytes.
+
+        Raises:
+            TimeoutError: The answer did not complete in time.
+            httpx.HTTPStatusError: The server answered with an error status.
+            _UnreadableServerAnswer: The answer passed the size cap, or came encoded.
+            ValueError: The answer is not JSON.
+        """
+        raw = bytearray()
+        async with (
+            asyncio.timeout(TIMEOUT_SECONDS),
+            client.stream("POST", url, headers=headers, data=data, files=files) as response,
+        ):
+            response.raise_for_status()
+            encoding = response.headers.get("content-encoding", "identity").strip().lower()
+            if encoding != "identity":
+                raise _UnreadableServerAnswer
+            async for chunk in response.aiter_raw():
+                raw.extend(chunk)
+                if len(raw) > MAX_SERVER_ANSWER_BYTES:
+                    raise _UnreadableServerAnswer
+        return json.loads(raw)

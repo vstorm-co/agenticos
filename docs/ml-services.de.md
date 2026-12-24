@@ -1,5 +1,5 @@
 ---
-source_sha: "1017d37ae720"
+source_sha: "5985ee0c4fe3"
 ---
 
 # Die ML-Dienste { #the-ml-services }
@@ -151,16 +151,8 @@ eine Wahl aus dem Spracherkennungskatalog, und der Schlüssel ist ein daneben
 benanntes Vault-Secret. Kein model profile wird gelesen - Profile sind das, was
 ein Text-Run nutzt -, und nichts wählt einen Schlüssel, nur weil er zufällig der
 einzige für einen Anbieter ist. Bei zwei OpenAI-Schlüsseln im Vault zahlt der
-benannte.
-
-!!! note "Noch kein selbst gehosteter Spracherkennungsserver"
-
-    Jeder Anbieter im Katalog wird unter seiner eigenen Adresse erreicht, mit
-    einem Schlüssel. Ein schlüsselloser Server im eigenen Netz - ein Whisper
-    hinter einer OpenAI-kompatiblen API - ist heute nicht erreichbar. Das ist ein
-    geplanter Folgeschritt: eine [Dienstverbindung](configuration.md) einer neuen
-    Art, `speech`, benannt anstelle eines Schlüssels, so wie Collections schon
-    einen Embedding- oder OCR-Server benennen.
+benannte. Die einzige Ausnahme ist ein
+[selbst gehosteter Server](#a-self-hosted-server), benannt anstelle des Schlüssels.
 
 Eine Ablehnung sagt in `details.reason`, warum, hier wie beim
 [Diktieren](#dictation-in-chat). Der eigene Fehlertext des Anbieters wird
@@ -169,12 +161,73 @@ Anfrage-URL samt Schlüssel in seine Meldung.
 
 | `reason` | Status | Was passiert ist |
 |---|---|---|
-| `not_configured` | 503 | Für den Anbieter ist kein brauchbarer Schlüssel benannt - keiner gewählt, gelöscht oder auf dieser Ebene nicht mehr zulässig; beim Diktieren auch: Server-Diktat nicht eingerichtet |
+| `not_configured` | 503 | Für den Anbieter ist kein brauchbarer Schlüssel benannt - keiner gewählt, gelöscht oder auf dieser Ebene nicht mehr zulässig - oder für einen selbst gehosteten kein brauchbarer Server; beim Diktieren auch: Server-Diktat nicht eingerichtet |
 | `empty` | 400 | Die Engine hat keine Sprache gehört, oder die Aufnahme hat keine Bytes |
 | `unsupported_type` | 400 | Nur beim Diktieren: die Aufnahme ist kein WAV mit 16 kHz, Mono und 16-Bit-PCM - oder, wo das Deployment komprimiertes Audio annimmt, kein WebM, Ogg oder MP4 -, oder auf einer gehosteten Seite oder in einem Widget lässt sich die Länge einer komprimierten Aufnahme nicht lesen. `details.accepted` listet die angenommenen Typen |
 | `too_large` | 400 | Über 25 MB oder über der Diktatgrenze der Organisation in Bytes oder in gemessener Länge; `details.limit_seconds` nennt die Grenze |
 | `provider_error` | 503 | Der Anbieter hat die Anfrage abgelehnt oder ist daran gescheitert |
 | `timeout` | 503 | Der Anbieter hat nicht innerhalb von 60 Sekunden geantwortet |
+
+#### Ein selbst gehosteter Server { #a-self-hosted-server }
+
+Ein Whisper im eigenen Netz, hinter einer OpenAI-kompatiblen Route
+`/audio/transcriptions`, ist eine [Dienstverbindung](configuration.md) der Art
+`speech` mit dem Anbieter `openai_compatible`, registriert über
+`POST /api/v1/service-connections` wie ein Embedding- oder OCR-Server - etwa ein
+whisper.cpp-Server hinter einem OpenAI-kompatiblen Adapter. Die
+Verbindung hält die Adresse, einen optionalen Vault-Schlüssel - einen
+`openai_compatible`-Schlüssel, für einen Server, der einen verlangt; eine
+deploymentweite Verbindung ist schlüssellos - und das `response_format`, das
+angefragt wird: `json`, `verbose_json` (so nennt ein Whisper-Server die Länge der
+Aufnahme) oder keines, also die Voreinstellung des Servers. Die Adresse folgt der
+Regel jeder Verbindungsadresse: keine Zugangsdaten, kein Query-String, nie ein
+Link-local- oder Instanz-Metadaten-Host.
+
+Die Spracherkennungs-Voreinstellung der Organisation benennt die Verbindung
+**anstelle eines Schlüssels**: `speech_to_text_provider` `openai_compatible`,
+`speech_to_text_model` der Name, unter dem der Server sein Modell kennt - der
+Katalog listet keines, also wird jeder Name angenommen - und
+`speech_to_text_service_id` die Verbindung. Agenten und Channel-Bots ohne eigenes
+Paar erben sie, also gehen Diktate im Composer und Sprachnachrichten aus einem
+Channel ebenfalls an den Server. Eine Verbindung mit Schlüssel zu benennen
+verlangt `connections:view`, denn ihr Schlüssel zahlt dann jede Aufnahme.
+
+Wird die Verbindung an eine andere Adresse verlegt, verliert jede Organisation,
+die sie gewählt hat, ihre Benennung: Wer eine Verbindung bearbeiten darf, ist
+nicht, wer gewählt hat, wohin Aufnahmen gehen. Das Paar wartet also darauf, dass
+`org:settings` den Server erneut wählt, wie nach dem Löschen der Verbindung. Das
+Audit-Log jeder Organisation hält es als `organization.speech_server_unnamed` fest.
+
+An diesem Endpunkt benennt `service_id` die Verbindung für `openai_compatible`;
+fehlt es, wird der Standardserver der Organisation benutzt, und nur für diesen
+Anbieter. Eine hier benannte Verbindung, die die Organisation nicht sieht oder die
+gelöscht wurde, antwortet mit 404; eine von anderer Art oder anderem Anbieter oder
+eine ausgeschaltete wird mit 400 auf `service_id` abgelehnt, und der Name der
+Verbindung steht in dieser Meldung nur für einen Aufrufer mit `connections:view`.
+`not_configured` gilt für das, was beim Senden der Aufnahme festgestellt wird: kein
+Standardserver gewählt, oder der gewählte seither gelöscht, verlegt, ausgeschaltet
+oder ohne seinen Schlüssel - derselbe Grund wie bei einem fehlenden
+Anbieterschlüssel. Die [Bereitschaftsprüfung des Diktats](#dictation-in-chat)
+meldet ihn als `no_server`.
+
+Ein Server ist, worauf die Organisation gezeigt hat, kein Anbieter, also ist seine
+Antwort begrenzt: unkodiert angefragt und verlangt, innerhalb von 60 Sekunden
+gelesen und über 4 MB verworfen, bevor sie geparst wird, nie über eine
+Weiterleitung verfolgt. Die Länge der Aufnahme, die er nennt und die ins
+Nutzungsprotokoll eingeht, und sein Transkript werden auf das begrenzt, was die
+Aufnahme fassen kann - eine Sekunde je 750 Bytes, 30 Zeichen je Sekunde, nie mehr
+als 100.000 Zeichen. Seine Nutzungszeile nennt die Verbindung, wo die eines
+Anbieters den Schlüssel nennt.
+
+Zwei Dinge fehlen noch. Ein Agent oder ein Channel-Bot kann keinen eigenen Server
+benennen: einer, der `openai_compatible` benennt, wird mit Verweis auf die
+Einstellungen der Organisation abgelehnt. Und die Sprach-Karte der Konsole und
+das Verbindungsformular bieten keinen Server an: Er wird über die API registriert
+und gewählt. Die Katalogroute der Spracherkennung,
+`GET /api/v1/providers/speech-to-text-models`, listet nur Anbieter und ihre
+Modelle, die Auswahllisten der Konsole bleiben also unverändert. Die Sprach-Karte
+nennt ein Server-Paar, das sie nicht anzeigen kann, nicht unbereit, und
+Knowledge → Integrations listet keine `speech`-Verbindungen.
 
 #### Diktieren im Chat { #dictation-in-chat }
 
@@ -214,8 +267,9 @@ der Schalter an ist und der Agent nicht archiviert ist, und sonst `browser`.
 
 Ist es falsch,
 sagt `unavailable`, was fehlt: `no_provider` (keine Ebene benennt ein Paar),
-`not_offered` (der Katalog hat es zurückgezogen) oder `no_key` (kein brauchbarer
-Schlüssel benannt - einen wählen).
+`not_offered` (der Katalog hat es zurückgezogen), `no_key` (kein brauchbarer
+Schlüssel benannt - einen wählen) oder `no_server` (kein brauchbarer
+[selbst gehosteter Server](#a-self-hosted-server) benannt - einen wählen).
 Das Embed-Formular liest `server_available`, denn eine
 [gehostete Seite oder ein Widget](channels.md#dictation-on-a-widget-or-a-hosted-page)
 hängt nicht am `/chat`-Schalter des Agents.

@@ -1186,6 +1186,7 @@ class TestOrganizationService:
         org.speech_to_text_provider = fields.get("provider")
         org.speech_to_text_model = fields.get("model")
         org.speech_to_text_secret_id = fields.get("secret_id")
+        org.speech_to_text_service_id = fields.get("service_id")
         org.speech_to_text_language = fields.get("language")
         org.dictation_max_seconds = fields.get("max_seconds", 300)
         return org
@@ -1264,7 +1265,7 @@ class TestOrganizationService:
         assert raised.value.details["fields"][0]["field"] == "speech_to_text_language"
 
     @pytest.mark.anyio
-    async def test_a_valid_setup_writes_all_five_settings(self, service, key_check):
+    async def test_a_valid_setup_writes_every_speech_setting(self, service, key_check):
         """The fields the request left out keep their stored values - here the
         language - and the ones it named replace them. The key is checked as
         the platform spends it: for everybody, so with no member's view."""
@@ -1294,6 +1295,7 @@ class TestOrganizationService:
             "provider": "openai",
             "model": "gpt-4o-transcribe",
             "secret_id": _SPEECH_KEY,
+            "service_id": None,
             "language": "de",
             "max_seconds": 120,
         }
@@ -1411,6 +1413,7 @@ class TestOrganizationService:
             "provider": None,
             "model": None,
             "secret_id": None,
+            "service_id": None,
             "language": None,
             "max_seconds": 60,
         }
@@ -2295,3 +2298,219 @@ class TestTheAttachmentReader:
 
         assert result.attachment_reader == "builtin"
         audit.assert_not_awaited()
+
+
+class TestASelfHostedTranscriptionServer:
+    """The organization's speech-to-text default sent to a `speech` connection.
+
+    A pair on `openai_compatible` names the server in place of a vendor key; the
+    two never sit side by side, and switching between them clears whichever the
+    new pair does not take.
+    """
+
+    _SERVER = uuid.uuid4()
+
+    @classmethod
+    def _connection(cls, **overrides: object) -> MagicMock:
+        row = MagicMock(
+            id=cls._SERVER,
+            kind="speech",
+            provider="openai_compatible",
+            is_active=True,
+            requires_key=False,
+        )
+        row.name = "Whisper"
+        for key, value in overrides.items():
+            setattr(row, key, value)
+        return row
+
+    @staticmethod
+    async def _update(
+        org: Organization,
+        data: OrganizationUpdate,
+        *,
+        connection: MagicMock | None,
+        key_scopes: frozenset[Perm] | None = None,
+    ) -> tuple[Organization, AsyncMock]:
+        db = MagicMock(flush=AsyncMock(), refresh=AsyncMock())
+        service = OrganizationService(db)
+        found = AsyncMock(return_value=connection)
+        with (
+            patch.object(
+                service, "get_for_user", new=AsyncMock(return_value=(org, MagicMock(role="owner")))
+            ),
+            patch("app.services.organization.service_connection_repo.get_visible", new=found),
+            patch(
+                "app.services.organization.SpeechToTextSettingsService.key_problem",
+                new=AsyncMock(return_value=None),
+            ),
+        ):
+            result = await service.update(
+                org.id, data, requester_id=uuid.uuid4(), key_scopes=key_scopes
+            )
+        return result, found
+
+    def _choose(self, **overrides: object) -> OrganizationUpdate:
+        fields: dict[str, object] = {
+            "speech_to_text_provider": "openai_compatible",
+            "speech_to_text_model": "whisper-large-v3",
+            "speech_to_text_service_id": self._SERVER,
+        }
+        fields.update(overrides)
+        return OrganizationUpdate(**fields)
+
+    @pytest.mark.anyio
+    async def test_a_server_is_named_in_place_of_the_key(self) -> None:
+        org = _org_row(name="Acme")
+        org.speech_to_text_provider, org.speech_to_text_model = "openai", "whisper-1"
+        org.speech_to_text_secret_id = _SPEECH_KEY
+
+        result, found = await self._update(org, self._choose(), connection=self._connection())
+
+        assert (result.speech_to_text_provider, result.speech_to_text_model) == (
+            "openai_compatible",
+            "whisper-large-v3",
+        )
+        assert result.speech_to_text_service_id == self._SERVER
+        assert result.speech_to_text_secret_id is None
+        assert found.await_args.args[1] == self._SERVER
+        # Locked, so a move of the same server waits for this choice to commit.
+        assert found.await_args.kwargs == {"organization_id": org.id, "for_update": True}
+
+    @pytest.mark.anyio
+    async def test_a_server_pair_without_a_server_is_refused(self) -> None:
+        with pytest.raises(BadRequestError) as refused:
+            await self._update(
+                _org_row(name="Acme"),
+                self._choose(speech_to_text_service_id=None),
+                connection=None,
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "speech_to_text_service_id"
+
+    @pytest.mark.anyio
+    async def test_a_key_named_beside_a_server_is_refused(self) -> None:
+        with pytest.raises(BadRequestError) as refused:
+            await self._update(
+                _org_row(name="Acme"),
+                self._choose(speech_to_text_secret_id=_SPEECH_KEY),
+                connection=self._connection(),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "speech_to_text_secret_id"
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("connection", "says"),
+        [
+            pytest.param(None, "not one this may name", id="not-visible"),
+            pytest.param({"kind": "ocr"}, "not a transcription server", id="another-kind"),
+            pytest.param(
+                {"provider": "ollama"}, "not a transcription server", id="another-provider"
+            ),
+            pytest.param({"is_active": False}, "turned off", id="turned-off"),
+        ],
+    )
+    async def test_a_server_that_may_not_be_named_is_refused_on_its_field(
+        self, connection: dict[str, object] | None, says: str
+    ) -> None:
+        row = None if connection is None else self._connection(**connection)
+
+        with pytest.raises(BadRequestError) as refused:
+            await self._update(_org_row(name="Acme"), self._choose(), connection=row)
+
+        field = refused.value.details["fields"][0]
+        assert field["field"] == "speech_to_text_service_id"
+        assert says in field["message"]
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_keyed_server_needs_connections_view(self) -> None:
+        """Its key pays for every recording, as a keyed parser's does for every read."""
+        settings_only = frozenset({Perm.ORG_SETTINGS})
+        keyed = self._connection(requires_key=True)
+
+        with pytest.raises(AuthorizationError, match="connections:view"):
+            await self._update(
+                _org_row(name="Acme"), self._choose(), connection=keyed, key_scopes=settings_only
+            )
+
+        already = _org_row(name="Acme")
+        already.speech_to_text_provider = "openai_compatible"
+        already.speech_to_text_model = "whisper-1"
+        already.speech_to_text_service_id = self._SERVER
+        kept, _ = await self._update(
+            already, self._choose(), connection=keyed, key_scopes=settings_only
+        )
+        assert kept.speech_to_text_model == "whisper-large-v3"
+
+    @pytest.mark.anyio
+    async def test_a_server_named_for_a_vendor_is_refused(self) -> None:
+        with pytest.raises(BadRequestError) as refused:
+            await self._update(
+                _org_row(name="Acme"),
+                OrganizationUpdate(
+                    speech_to_text_provider="openai",
+                    speech_to_text_model="whisper-1",
+                    speech_to_text_secret_id=_SPEECH_KEY,
+                    speech_to_text_service_id=self._SERVER,
+                ),
+                connection=self._connection(),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "speech_to_text_service_id"
+
+    @pytest.mark.anyio
+    async def test_moving_to_a_vendor_forgets_the_server(self) -> None:
+        org = _org_row(name="Acme")
+        org.speech_to_text_provider = "openai_compatible"
+        org.speech_to_text_model = "whisper-1"
+        org.speech_to_text_service_id = self._SERVER
+
+        result, found = await self._update(
+            org,
+            OrganizationUpdate(
+                speech_to_text_provider="openai",
+                speech_to_text_model="whisper-1",
+                speech_to_text_secret_id=_SPEECH_KEY,
+            ),
+            connection=self._connection(),
+        )
+
+        assert result.speech_to_text_service_id is None
+        assert result.speech_to_text_secret_id == _SPEECH_KEY
+        found.assert_not_awaited()
+
+    @pytest.mark.anyio
+    async def test_clearing_the_pair_clears_the_server(self) -> None:
+        org = _org_row(name="Acme")
+        org.speech_to_text_provider = "openai_compatible"
+        org.speech_to_text_model = "whisper-1"
+        org.speech_to_text_service_id = self._SERVER
+
+        result, _ = await self._update(
+            org,
+            OrganizationUpdate(speech_to_text_provider=None, speech_to_text_model=None),
+            connection=None,
+        )
+
+        assert result.speech_to_text_service_id is None
+
+    @pytest.mark.anyio
+    async def test_a_server_without_a_pair_is_refused(self) -> None:
+        with pytest.raises(BadRequestError) as refused:
+            await self._update(
+                _org_row(name="Acme"),
+                OrganizationUpdate(speech_to_text_service_id=self._SERVER),
+                connection=self._connection(),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "speech_to_text_service_id"
+
+    def test_the_response_names_the_server(self) -> None:
+        org = _org_row(name="Acme")
+        org.speech_to_text_provider = "openai_compatible"
+        org.speech_to_text_model = "whisper-1"
+        org.speech_to_text_service_id = self._SERVER
+
+        assert _org_read(org, 1, "owner").speech_to_text_service_id == self._SERVER

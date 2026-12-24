@@ -63,6 +63,9 @@ class TranscriptionCall:
     secret_id: UUID | None = None
     """The vault key the recording was sent with - the one named next to the
     pair - or `None` where the call was refused before one was chosen."""
+    service_id: UUID | None = None
+    """The `speech` connection the recording was sent to, for a provider reached
+    through one, in place of `secret_id`."""
 
 
 def failure_of(exc: AppException) -> tuple[str, str]:
@@ -132,6 +135,7 @@ async def record(
                 agent_id=call.agent_id,
                 channel_bot_id=call.channel_bot_id,
                 secret_id=call.secret_id,
+                service_connection_id=call.service_id,
                 audio_ms=audio_ms,
             )
     except SQLAlchemyError:

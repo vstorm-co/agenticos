@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { SetupIndicator } from "@/components/settings/setup-indicator";
-import { voiceSetupHints } from "@/lib/setup-hints";
+import { SPEECH_SERVER_PROVIDER, voiceSetupHints } from "@/lib/setup-hints";
 import { ServiceCard } from "@/components/settings/service-card";
 import { OrgTextToSpeechSettings } from "./org-text-to-speech-settings";
 import { OrgVoiceUsage } from "@/components/teams/org-voice-usage";
@@ -311,6 +311,9 @@ interface NotReadyProps {
  * chosen, or deleted since), or a model the catalog has withdrawn. Every agent
  * and bot that inherits it then falls back to the browser or stays silent, so
  * the person who can fix it is told here - and it is fixed in this form.
+ *
+ * A self-hosted server's pair, set through the API, names no key by design and
+ * lists no models: this form cannot judge it, so it says nothing about it.
  */
 function NotReady({ org, providers }: NotReadyProps) {
   const t = useTranslations("teams");
@@ -318,6 +321,7 @@ function NotReady({ org, providers }: NotReadyProps) {
   if (model === null) return null;
   // A stored model means a stored provider - the pair is both or neither.
   const provider = org.speech_to_text_provider as string;
+  if (provider === SPEECH_SERVER_PROVIDER) return null;
   const entry = providers.find((candidate) => candidate.provider === provider);
   // Unread catalog: nothing is known yet, so nothing is claimed.
   if (entry === undefined && providers.length === 0) return null;

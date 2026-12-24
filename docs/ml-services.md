@@ -144,15 +144,8 @@ Every level that sets up speech to text works the same way: the model is a pick
 from the speech-to-text catalog, and the key is a vault secret named beside it.
 No model profile is read - profiles are what a text run uses - and nothing picks
 a key because it happens to be the only one for a provider. With two OpenAI keys
-in the vault, the one named is the one that pays.
-
-!!! note "No self-hosted speech-to-text server yet"
-
-    Every catalogued provider is reached at its own address, with a key. A
-    keyless server on your own network - a Whisper behind an OpenAI-compatible
-    API - is not reachable today. It is a planned follow-up: a
-    [service connection](configuration.md) of a new kind, `speech`, named in place of
-    a key, as collections already name an embedding or an OCR server.
+in the vault, the one named is the one that pays. The one exception is a
+[self-hosted server](#a-self-hosted-server), named in place of the key.
 
 A refusal says why in `details.reason`, here and on
 [dictation](#dictation-in-chat) alike. The provider's own error text is logged
@@ -161,12 +154,67 @@ all, in its message.
 
 | `reason` | Status | What happened |
 |---|---|---|
-| `not_configured` | 503 | No usable key is named for the provider - none chosen, deleted, or no longer one that level may use; for dictation, also server dictation not set up |
+| `not_configured` | 503 | No usable key is named for the provider - none chosen, deleted, or no longer one that level may use - or no usable server for a self-hosted one; for dictation, also server dictation not set up |
 | `empty` | 400 | The engine heard no speech, or the recording has no bytes |
 | `unsupported_type` | 400 | Dictation only: the recording is not 16 kHz mono 16-bit PCM WAV - or, where the deployment accepts compressed audio, WebM, Ogg or MP4 - or, on a hosted page or a widget, a compressed recording's length cannot be read. `details.accepted` lists the types accepted |
 | `too_large` | 400 | Over 25 MB, or over the organization's dictation cap in bytes or in measured length; `details.limit_seconds` names the limit |
 | `provider_error` | 503 | The provider refused or failed the request |
 | `timeout` | 503 | The provider did not answer within 60 seconds |
+
+#### A self-hosted server
+
+A Whisper on your own network, behind an OpenAI-compatible
+`/audio/transcriptions` route, is a [service connection](configuration.md) of kind
+`speech` with the provider `openai_compatible`, registered at
+`POST /api/v1/service-connections` like an embedding or an OCR server - a
+whisper.cpp server behind an OpenAI-compatible adapter, for example. The
+connection holds the address, an optional vault key - an `openai_compatible` key,
+for a server that wants one; a deployment-wide connection is keyless - and the
+`response_format` to ask for: `json`, `verbose_json` (how a Whisper server states
+the recording's length) or none, the server's default. The address follows the
+rule every connection address does: no credentials, no query string, never a
+link-local or instance-metadata host.
+
+The organization's speech-to-text default names the connection **in place of a
+key**: `speech_to_text_provider` `openai_compatible`, `speech_to_text_model` the
+name the server knows its model by - the catalog lists none, so any name is
+accepted - and `speech_to_text_service_id` the connection. Agents and channel bots
+that name no pair of their own inherit it, so dictation in the composer and voice
+notes on a channel go to the server too. Naming a connection that carries a key
+needs `connections:view`, since its key then pays for every recording.
+
+Moving the connection to another address unnames it from every organization that
+chose it: whoever may edit a connection is not whoever chose where recordings go,
+so the pair waits for `org:settings` to choose the server again, as it does when
+the connection is deleted. Each organization's audit log records it as
+`organization.speech_server_unnamed`.
+
+On this endpoint, `service_id` names the connection for `openai_compatible`; omit
+it to use the organization's default server, which is only used for that
+provider. A connection named here that the organization cannot see, or that was
+deleted, answers 404; one of another kind or provider, or turned off, is refused
+with 400 on `service_id`, and the connection's name is in that message only for
+a caller holding `connections:view`. `not_configured` is for what is found when
+the recording is sent: no default server chosen, or the one chosen since deleted,
+moved, turned off or left without its key - the same reason a missing vendor key
+gives. [Dictation's readiness check](#dictation-in-chat) reports it as `no_server`.
+
+A server is whatever the organization pointed at, not a vendor, so its answer is
+bounded: asked for and held to an unencoded body, read within 60 seconds and
+abandoned past 4 MB before it is parsed, never followed through a redirect. The
+recording's length it states, which feeds the usage log, and its transcript are
+held to what the recording could hold - a second per 750 bytes, 30 characters per
+second, and never more than 100,000 characters. Its usage row names the
+connection, where a vendor's names the key.
+
+Two things are not there yet. An agent or a channel bot cannot name a server of
+its own: one that names `openai_compatible` is refused with a pointer to the
+organization's settings. And the console's Voice card and connection form do not
+offer a server: register it and choose it through the API. The speech-to-text
+catalog route, `GET /api/v1/providers/speech-to-text-models`, lists vendors and
+their models only, so the console's pickers are unchanged. The Voice card does
+not call a server pair it cannot show unready, and Knowledge → Integrations does
+not list `speech` connections.
 
 #### Dictation in chat
 
@@ -202,8 +250,9 @@ usable key named beside the pair - checked for existence, never opened;
 archived, and `browser` otherwise.
 
 Where it is false, `unavailable` says which half is missing:
-`no_provider` (no level names a pair), `not_offered` (the catalog withdrew it) or
-`no_key` (no usable key is named - choose one). The embed form reads
+`no_provider` (no level names a pair), `not_offered` (the catalog withdrew it),
+`no_key` (no usable key is named - choose one) or `no_server` (no usable
+[self-hosted server](#a-self-hosted-server) is named - choose one). The embed form reads
 `server_available`, because a [hosted page or a widget](channels.md#dictation-on-a-widget-or-a-hosted-page)
 is not gated by the agent's `/chat` switch.
 
