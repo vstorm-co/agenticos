@@ -36,6 +36,7 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.settings import ThinkingEffort
 from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults, RunContext, ToolDefinition
 from pydantic_ai.toolsets import AbstractToolset, WrapperToolset
+from pydantic_ai.toolsets._tool_search import removed_tool_names
 from pydantic_ai.toolsets.abstract import ToolsetTool
 from pydantic_core import SchemaValidator, core_schema
 
@@ -258,15 +259,42 @@ class _ToolsOrUnavailable(dict[str, ToolsetTool[AgentDeps]]):
         self._toolset = toolset
         self._ctx = ctx
         self._structured = structured
+        self._withdrawn: set[str] | None = None
+
+    def _is_withdrawn(self, name: str) -> bool:
+        if self._withdrawn is None:
+            self._withdrawn = removed_tool_names(self._ctx.messages)
+        return name in self._withdrawn
 
     def get(self, key: object, _default: object = None, /) -> ToolsetTool[AgentDeps]:
         tool = super().get(key)
-        if tool is not None and (
-            not self._structured or self._ctx.is_tool_available(tool.tool_def)
+        if (
+            tool is not None
+            and (not self._structured or self._ctx.is_tool_available(tool.tool_def))
+            and not self._is_withdrawn(str(key))
         ):
             return tool
         metadata: dict[str, bool | str] = {_UNAVAILABLE: True}
-        if tool is not None:
+        if tool is None:
+            # A deferred capability's tools are not listed until it is loaded, so an
+            # unknown name may be one of theirs.
+            loader = super().get("load_capability")
+            unloaded = sorted(
+                capability_id
+                for capability_id, capability in self._ctx.capabilities.items()
+                if capability.defer_loading is True
+                and capability_id not in self._ctx.active_capability_ids
+            )
+            if unloaded and loader is not None and self._ctx.is_tool_available(loader.tool_def):
+                named = ", ".join(repr(capability_id) for capability_id in unloaded)
+                metadata[_UNAVAILABLE_ROUTE] = (
+                    "It may belong to a capability that is not loaded yet: load "
+                    f"capability {named} with `load_capability`, then invoke the tool."
+                    if len(unloaded) == 1
+                    else "It may belong to a capability that is not loaded yet: load the one "
+                    f"it belongs to with `load_capability`, then invoke the tool. Not loaded: {named}."
+                )
+        else:
             capability = tool.tool_def.capability_id
             loader = super().get("load_capability")
             search = super().get("search_tools")
@@ -321,6 +349,11 @@ class AnswerUnknownTools(AbstractCapability[AgentDeps]):
         self, toolset: AbstractToolset[AgentDeps]
     ) -> AbstractToolset[AgentDeps]:
         return _UnknownToolsAnswered(toolset, structured=self.structured)
+
+    async def _refuses_calls_to_withdrawn_tools(self, ctx: RunContext[AgentDeps]) -> bool:
+        # A withdrawn name already resolves to the stand-in, which refuses without
+        # spending a retry; core's own refusal would spend one the stand-in lacks.
+        return False
 
     async def before_tool_validate(
         self,

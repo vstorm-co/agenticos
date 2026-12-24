@@ -184,6 +184,36 @@ async def test_a_capability_gated_tool_names_its_registered_loader_then_executes
     result = await agent.run("read the guarded record", deps=AgentDeps())
 
     (failure,) = _failures(result.all_messages())
-    assert "Load capability 'library' with `load_capability`" in failure.error.message
+    assert "load capability 'library' with `load_capability`" in failure.error.message
     assert failure.error.execution == "not_started"
     assert capability.invoked == 1
+
+
+async def test_an_unknown_name_with_nothing_to_load_offers_no_route() -> None:
+    agent = Agent[AgentDeps, str](
+        _model(ToolCallPart("guarded", {}, "early")),
+        capabilities=[ToolErrors(), AnswerUnknownTools(structured=True)],
+    )
+
+    result = await agent.run("read the guarded record", deps=AgentDeps())
+
+    (failure,) = _failures(result.all_messages())
+    assert failure.error.message == (
+        "This tool is not registered for direct invocation in the current context."
+    )
+
+
+async def test_an_unknown_name_with_several_unloaded_capabilities_lists_them_all() -> None:
+    """Their tools are not listed until loaded, so the refusal cannot say which one holds it."""
+    library = _DeferredTools(id="library", defer_loading=True)
+    archive = _DeferredTools(id="archive", defer_loading=True)
+    agent = Agent[AgentDeps, str](
+        _model(ToolCallPart("guarded", {}, "early")),
+        capabilities=[library, archive, ToolErrors(), AnswerUnknownTools(structured=True)],
+    )
+
+    result = await agent.run("read the guarded record", deps=AgentDeps())
+
+    (failure,) = _failures(result.all_messages())
+    assert "Not loaded: 'archive', 'library'." in failure.error.message
+    assert library.invoked == archive.invoked == 0
