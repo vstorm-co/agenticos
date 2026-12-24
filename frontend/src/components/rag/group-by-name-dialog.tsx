@@ -258,8 +258,9 @@ export function GroupByNameDialog({
         />
       }
     >
+      {/* Read before there is a result; afterwards it would only push the result down. */}
       {(["simple", "regex"] as const)
-        .filter((kind) => patterns.some((pattern) => pattern.kind === kind))
+        .filter((kind) => preview === null && patterns.some((pattern) => pattern.kind === kind))
         .map((kind) => (
           <PatternHelp key={kind} kind={kind} />
         ))}

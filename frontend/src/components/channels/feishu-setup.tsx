@@ -19,12 +19,14 @@ function ChoiceCards<Value extends string>({
   value,
   onChange,
   note,
+  error,
 }: {
   legend: string;
   options: readonly { value: Value; label: string; hint: string }[];
   value: Value | null;
   onChange: (value: Value) => void;
   note?: string;
+  error?: string;
 }) {
   const id = useId();
   return (
@@ -63,6 +65,11 @@ function ChoiceCards<Value extends string>({
         ))}
       </div>
       {note && <p className="text-muted-foreground text-xs">{note}</p>}
+      {error && (
+        <p role="alert" className="text-destructive text-xs">
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -98,9 +105,11 @@ export function FeishuTransport({
 export function FeishuRegionChoice({
   value,
   onChange,
+  error,
 }: {
   value: FeishuRegion | null;
   onChange: (region: FeishuRegion) => void;
+  error?: string;
 }) {
   const t = useTranslations("pages.channels");
   return (
@@ -113,6 +122,7 @@ export function FeishuRegionChoice({
       value={value}
       onChange={onChange}
       note={t("feishuRegionFixed")}
+      error={error}
     />
   );
 }

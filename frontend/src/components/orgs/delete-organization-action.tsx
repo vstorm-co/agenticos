@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { ServiceCard } from "@/components/settings/service-card";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { useConsoleRouter } from "@/hooks/use-console-router";
 import { useOrganizations } from "@/hooks/use-organizations";
@@ -32,9 +33,15 @@ export function DeleteOrganizationAction({
 
   return (
     <>
-      <Button variant="destructive" className="self-start" onClick={() => setOpen(true)}>
-        {t("deleteOrganization")}
-      </Button>
+      <ServiceCard
+        title={t("deleteOrganization")}
+        description={t("deleteOrganizationDescription")}
+        action={
+          <Button variant="destructive" size="sm" onClick={() => setOpen(true)}>
+            {t("deleteOrganization")}
+          </Button>
+        }
+      />
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}

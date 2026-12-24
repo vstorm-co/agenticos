@@ -100,7 +100,7 @@ export function EditionsBar({
                 )}
                 <NativeSelect
                   aria-label={t("filter")}
-                  className="h-8 w-auto text-sm"
+                  className="w-auto py-0 text-sm md:h-8"
                   value={filter ?? ""}
                   onChange={(event) =>
                     onFilter(

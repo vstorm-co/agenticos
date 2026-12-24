@@ -428,6 +428,34 @@ export function AddChannelDialog({
     }
   }
 
+  const tokenField = (
+    <FormField
+      label={t(
+        platform === "email"
+          ? "emailAddress"
+          : platform === "google_chat"
+            ? "googleChatServiceAccountKey"
+            : platform === "feishu"
+              ? "feishuAppSecret"
+              : "botToken",
+      )}
+      htmlFor="channel-token"
+      error={errors.token}
+      description={t(TOKEN_HINT[platform])}
+      required
+    >
+      <Input
+        key={platform}
+        id="channel-token"
+        name="channel_credential"
+        type={platform === "email" ? "email" : "password"}
+        value={token}
+        onChange={(event) => setToken(event.target.value)}
+        autoComplete={platform === "email" ? "off" : "new-password"}
+      />
+    </FormField>
+  );
+
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       {/* One column that scrolls as a whole: the platform, what it needs to
@@ -540,31 +568,7 @@ export function AddChannelDialog({
                     />
                   </FormField>
 
-                  <FormField
-                    label={t(
-                      platform === "email"
-                        ? "emailAddress"
-                        : platform === "google_chat"
-                          ? "googleChatServiceAccountKey"
-                          : platform === "feishu"
-                            ? "feishuAppSecret"
-                            : "botToken",
-                    )}
-                    htmlFor="channel-token"
-                    error={errors.token}
-                    description={t(TOKEN_HINT[platform])}
-                    required
-                  >
-                    <Input
-                      key={platform}
-                      id="channel-token"
-                      name="channel_credential"
-                      type={platform === "email" ? "email" : "password"}
-                      value={token}
-                      onChange={(event) => setToken(event.target.value)}
-                      autoComplete={platform === "email" ? "off" : "new-password"}
-                    />
-                  </FormField>
+                  {platform !== "feishu" && tokenField}
                 </div>
 
                 {platform === "matrix" && (
@@ -654,7 +658,11 @@ export function AddChannelDialog({
 
                 {platform === "feishu" && (
                   <div className="space-y-5">
-                    <FeishuRegionChoice value={feishuRegion} onChange={setFeishuRegion} />
+                    <FeishuRegionChoice
+                      value={feishuRegion}
+                      onChange={setFeishuRegion}
+                      error={errors.feishu_region}
+                    />
                     <FormField
                       label={t("feishuAppId")}
                       htmlFor="channel-feishu-app-id"
@@ -672,6 +680,7 @@ export function AddChannelDialog({
                         maxLength={MAX_NAME}
                       />
                     </FormField>
+                    {tokenField}
                     <FormField
                       label={t("feishuTenantKey")}
                       htmlFor="channel-feishu-tenant"

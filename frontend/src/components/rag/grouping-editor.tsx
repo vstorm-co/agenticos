@@ -27,6 +27,8 @@ import { cn } from "@/lib/utils";
 import type { GroupingPreview } from "@/types/editions";
 
 const GROUPS_PER_PAGE = 10;
+/** Fewer than this are found by looking. */
+const SEARCH_FROM = 5;
 
 /** What the row does not say already: not that a file shares a version or is not indexed. */
 const NOTES = {
@@ -399,7 +401,7 @@ export function GroupingEditor({
   return (
     <div className="space-y-4">
       {previewed && preview && <Totals preview={preview} />}
-      {groups.length > 1 && (
+      {groups.length >= SEARCH_FROM && (
         <Input
           type="search"
           aria-label={t("find")}

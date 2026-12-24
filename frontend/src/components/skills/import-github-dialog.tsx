@@ -141,7 +141,7 @@ function GitHubDialog({ open, onOpenChange, onImported }: Props) {
             <Button
               type="submit"
               variant="outline"
-              className="sm:mt-6"
+              className="sm:mt-7.5 sm:h-10"
               loading={busy === "looking"}
               disabled={busy !== null || !repository.trim()}
             >
