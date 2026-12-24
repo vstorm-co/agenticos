@@ -2547,6 +2547,43 @@ class TestEachPersonsOwnAccount:
         # An organization's connection is named on an approval by its label alone.
         assert [spec.account for spec in seen[0]] == ["Company", None]
 
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("down", [{"outlook"}, {"outlook-info"}, {"outlook", "outlook-info"}])
+    async def test_an_account_that_missed_its_probe_is_still_told_apart(self, monkeypatch, down):
+        """The rule for choosing an account is in the system prompt, so one missed
+        probe must not take it away; that the server is down is told on its own."""
+        main = _connection(name="outlook", label="Company", catalog_key="outlook", scope="org")
+        info = _connection(name="outlook-info", catalog_key="outlook", scope="org")
+        # Collides with the first: only one of the two holds the prefix, whichever answers.
+        twin = _connection(name="Outlook", catalog_key="outlook", scope="org")
+        silent: set[str] = set()
+
+        async def fake_probe(specs: list[McpServerSpec]) -> list[tuple[McpServerSpec, str | None]]:
+            return [(spec, None if spec.name in silent else spec.name) for spec in specs]
+
+        monkeypatch.setattr(mcp_connection_service, "probe_toolsets", fake_probe)
+        monkeypatch.setattr(
+            mcp_connection_service, "spawn_after_commit", lambda db, coro, *, name: coro.close()
+        )
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={main.id: main, info.id: info, twin.id: twin}),
+        )
+
+        async def prefixes() -> list[str]:
+            resolved = await mcp_connection_service.build_toolsets_for_agent(
+                AsyncMock(),
+                organization_id=uuid4(),
+                refs=[OrgMcpServerRef(connection_id=one.id) for one in (main, info, twin)],
+            )
+            return sorted(note.prefix for note in resolved.accounts)
+
+        answering = await prefixes()
+        silent |= down
+
+        assert await prefixes() == answering == ["outlook", "outlook_info"]
+
     @pytest.mark.parametrize(
         ("name", "label", "expected"),
         [

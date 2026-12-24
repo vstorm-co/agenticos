@@ -1,5 +1,5 @@
 ---
-source_sha: "3d8f01117359"
+source_sha: "b558d01a0870"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -669,12 +669,17 @@ jest nadal wywoływany pod prawdziwą nazwą.
     położyłby każdego agenta, który go wskazuje, łącznie z tymi, które nigdy go
     nie potrzebowały.
 
-    Model odpowiada wtedy **bez** tych narzędzi i wie o tym: instrukcje tury
-    wymieniają serwer, mówią, że nie odpowiedział albo odrzucił połączenie,
-    i każą modelowi powiedzieć, że nie dało się z nim połączyć, zamiast zgłaszać
-    pusty wynik. Dotyczy to także serwera, który odpowiedział chwilę wcześniej
-    i zawodzi, gdy tura się łączy. Słusznie w turze czatu, niesłusznie, jeśli
-    założyłeś, że narzędzie jest tam zawsze.
+    Model odpowiada wtedy **bez** tych narzędzi i wie o tym: notatka platformy
+    obok wiadomości osoby wymienia serwer, mówi, że nie odpowiedział albo odrzucił
+    połączenie, i każe modelowi powiedzieć, że nie dało się z nim połączyć, zamiast
+    zgłaszać pusty wynik. Dotyczy to także serwera, który odpowiedział chwilę
+    wcześniej i zawodzi, gdy tura się łączy. Słusznie w turze czatu, niesłusznie,
+    jeśli założyłeś, że narzędzie jest tam zawsze.
+
+    Notatka nie trafia ani do promptu systemowego, ani do zapisanej rozmowy, więc
+    nieudane sprawdzenie nie zmienia promptu systemowego. Narzędzia serwera znikają
+    jednak z żądania w tej turze, więc cache promptu u dostawcy nadal może nie
+    zadziałać. W rozmowie głosowej notatka jest w jej instrukcjach.
 
 To świadomy kompromis. Dowiadujesz się o tym przez endpoint `/test`
 i `last_status`, a [ślad audytowy](governance.md#audit) zapisuje, co faktycznie

@@ -101,7 +101,11 @@ from app.agents.computer_on_use import REQUEST_COMPUTER_ACCESS, RequestComputerO
 from app.agents.connect_on_use import CONNECT_ACCOUNT, ConnectOnUse
 from app.agents.deps import AgentDeps, ApprovalCallback
 from app.agents.failures import OUTPUT_RETRIES
-from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE, by_authority
+from app.agents.instruction_authority import (
+    STANDING_TEXTS_RESOURCE,
+    TURN_NOTICES_RESOURCE,
+    by_authority,
+)
 from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools, kept_local
 from app.agents.loop_guard import LoopGuard, carried_loop
 from app.agents.manifest import (
@@ -128,6 +132,7 @@ from app.agents.tool_errors import ToolErrors
 from app.agents.tool_identity import CaptureToolIdentity, spec_visibilities
 from app.agents.tool_recovery import ToolRecovery
 from app.agents.tool_repair import CountedRepair, RepairTally
+from app.agents.turn_notices import TurnNotices
 from app.agents.unanswered import NobodyAnswers
 from app.agents.voice import (
     AnswerUnknownTools,
@@ -676,6 +681,12 @@ def build_agent(
         # Ahead of every configured capability, so the person's mid-run words are
         # enqueued before anything those capabilities add to the same request.
         Steering(),
+        # Ahead of every hook that adds to the request, so a notice keeps its place in it.
+        TurnNotices(
+            texts=(resources or {}).get(TURN_NOTICES_RESOURCE, ()),
+            # The native runtime digests its history rows, so a passing part would read as an edit.
+            in_messages=not isinstance(model_spec, NativeModelSpec),
+        ),
         budget,
         # Outside the isolation guard and the approval gate: the manifest lists every
         # call a script asks for, including those the two answer without running.

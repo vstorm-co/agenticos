@@ -636,12 +636,17 @@ two long names stay two tools. The server is still called by its real name.
     otherwise abort the whole turn: one expired token on one connection would take
     down every agent that names it, including the ones that never needed it.
 
-    The model then answers **without** those tools, and is told so: the turn's
-    instructions name the server, say it did not answer or refused the
-    connection, and ask the model to say it could not be reached rather than
-    report an empty result. That holds for a server that answered a moment ago and
-    fails when the turn connects. It is right for a chat turn, wrong if you
-    assumed a tool was always there.
+    The model then answers **without** those tools, and is told so: a platform
+    note beside the person's message names the server, says it did not answer or
+    refused the connection, and asks the model to say it could not be reached
+    rather than report an empty result. That holds for a server that answered a
+    moment ago and fails when the turn connects. It is right for a chat turn,
+    wrong if you assumed a tool was always there.
+
+    The note stays out of the system prompt and the saved conversation, so a
+    missed check leaves the system prompt as it was. The server's tools do leave
+    the request for that turn, so the provider's prompt cache can still miss. A
+    call hears the note in its instructions.
 
 That is a deliberate trade. The `/test` endpoint and `last_status` are how you find
 out, and the [audit trail](https://vstorm-co.github.io/agenticos/governance/#audit) records what actually ran.

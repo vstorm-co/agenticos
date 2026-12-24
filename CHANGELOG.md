@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- An MCP server that does not answer for one turn no longer changes the agent's
+  system prompt. The agent is still told the server is unavailable, in a note
+  beside the message. This removes one cause of a refused conversation
+  ("Invalid `signature` in `thinking` block") and of a lost prompt cache on
+  Claude models.
+
 ## [1.132.0] - 2026-12-23
 
 ### Added

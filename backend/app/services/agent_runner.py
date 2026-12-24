@@ -251,7 +251,11 @@ from app.agents.factory import (
 )
 from app.agents.failures import run_failure_summary
 from app.agents.hand_off import CallWorker, HandOffSpend
-from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE, StandingText
+from app.agents.instruction_authority import (
+    STANDING_TEXTS_RESOURCE,
+    TURN_NOTICES_RESOURCE,
+    StandingText,
+)
 from app.agents.isolation import (
     CallRow,
     RunIsolation,
@@ -3626,6 +3630,24 @@ def personal_service_gap(unavailable: UnavailablePersonalService) -> PersonalSer
     )
 
 
+_PASSING_GAPS = (UnavailableUnreachableServer, UnavailablePrefixCollision)
+"""Gaps decided by which servers answered this turn's probe. A collision is one of
+them: with either server down, the other is attached and nothing collides."""
+
+
+def _turn_notices(gaps: Sequence[UnavailableBinding], surface: RunSurface) -> list[str]:
+    """The gaps that hold for this turn only, stated outside the system prompt.
+
+    A provider binds its prompt cache and the model's thinking to the system
+    prompt, so one missed probe must not change it.
+    """
+    return [
+        _binding_gap_briefing(gap, surface, sender_present=False)
+        for gap in gaps
+        if isinstance(gap, _PASSING_GAPS)
+    ]
+
+
 def _with_personal_service_gaps(
     spec: AgentSpec,
     gaps: Sequence[UnavailableBinding],
@@ -3634,15 +3656,17 @@ def _with_personal_service_gaps(
     sender_present: bool = False,
     stranger: bool = False,
 ) -> AgentSpec:
-    """The spec told which of its bound servers this turn cannot reach, and why.
+    """The spec told which of its bound servers this person cannot reach, and why.
 
-    A binding with nothing to speak through, or one dropped for a prefix
-    collision, is skipped, and a skipped server is invisible to the model: it
-    answers as though the agent never had Notion, and the person asking concludes
-    the agent is broken. One paragraph per gap turns that into an answer they can
-    act on. Appended per run with `model_copy`, like a binding's prompt, because
-    it is true of this message and not of the published version.
+    A binding with nothing to speak through is skipped, and a skipped server is
+    invisible to the model: it answers as though the agent never had Notion, and
+    the person asking concludes the agent is broken. One paragraph per gap turns
+    that into an answer they can act on. Appended per run with `model_copy`, like
+    a binding's prompt, because it is true of this person and not of the published
+    version. It holds until they act, so it may sit in the system prompt; what can
+    change from one turn to the next is `_turn_notices`.
     """
+    gaps = [gap for gap in gaps if not isinstance(gap, _PASSING_GAPS)]
     if not gaps:
         return spec
     added = "\n\n".join(
@@ -6259,6 +6283,7 @@ class AgentRunnerService:
         spec = _with_personal_service_gaps(
             spec, briefed, surface, sender_present=sender_present, stranger=runs_as_agent
         )
+        resources[TURN_NOTICES_RESOURCE] = _turn_notices(briefed, surface)
         spec = _with_unavailable_skills(spec, unavailable_skills)
         missing_services = [
             _service_access_status(personal_service_gap(gap), surface)
@@ -8347,6 +8372,9 @@ class AgentRunnerService:
             delegation.surface,
             sender_present=delegation.sender_present,
             stranger=delegation.runs_as_agent,
+        )
+        delegate_resources[TURN_NOTICES_RESOURCE] = _turn_notices(
+            resolved.unavailable, delegation.surface
         )
         runnable, account_notes = _with_account_notes(runnable, resolved.accounts)
         if account_notes:

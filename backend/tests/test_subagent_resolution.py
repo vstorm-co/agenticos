@@ -44,7 +44,11 @@ from app.agents.computer_on_use import (
     ComputerAccessRequest,
     RequestComputerOnUse,
 )
-from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE, StandingText
+from app.agents.instruction_authority import (
+    STANDING_TEXTS_RESOURCE,
+    TURN_NOTICES_RESOURCE,
+    StandingText,
+)
 from app.agents.isolation import RunIsolation
 from app.agents.manifest import RecordedRequest, RunRecorder
 from app.agents.model_resolver import ModelRequestSpec
@@ -90,6 +94,7 @@ from app.services.mcp_connection import (
     AccountNote,
     ResolvedMcpToolsets,
     UnavailablePersonalService,
+    UnavailableUnreachableServer,
 )
 from tests.test_agent_runner import _resolved_model
 
@@ -1132,6 +1137,40 @@ class TestAPublishedDelegate:
         assert any("Parent mailbox" in text.text for text in parent_texts)
         assert all("Child workspace" not in text.text for text in parent_texts)
         assert "Parent mailbox" not in prepared.build.call_args_list[0].args[0].instructions
+
+    async def test_each_level_is_told_of_its_own_server_that_is_down_outside_its_prompt(self):
+        """A missed probe must not change either system prompt, nor be lost on either level."""
+        delegate_id = uuid.uuid4()
+        pinned = _version(
+            delegate_id,
+            AgentSpec(name="Linear Bot", mcp_servers=[OrgMcpServerRef(connection_id=uuid.uuid4())]),
+        )
+        spec = _delegating(
+            subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
+        )
+
+        async def built(*resolved: ResolvedMcpToolsets) -> tuple[dict, str, dict]:
+            with patch(
+                f"{RUNNER}.build_toolsets_for_agent", new=AsyncMock(side_effect=list(resolved))
+            ):
+                prepared = await _prepare(spec, versions={pinned.id: pinned})
+                delegate = prepared.built("linear-bot")
+            instructions = prepared.build.call_args_list[0].args[0].instructions
+            return prepared.resources, instructions, delegate
+
+        _, parent_up, delegate_up = await built(
+            ResolvedMcpToolsets([], []), ResolvedMcpToolsets([], [])
+        )
+        resources, parent_down, delegate_down = await built(
+            ResolvedMcpToolsets([], [UnavailableUnreachableServer("odoo", "b")]),
+            ResolvedMcpToolsets([], [UnavailableUnreachableServer("linear", "b")]),
+        )
+
+        assert parent_down == parent_up
+        assert delegate_down["spec"].instructions == delegate_up["spec"].instructions
+        (parents,) = resources[TURN_NOTICES_RESOURCE]
+        (delegates,) = delegate_down["resources"][TURN_NOTICES_RESOURCE]
+        assert "The odoo server" in parents and "The linear server" in delegates
 
     async def test_it_answers_with_the_environments_test_connections_too(self):
         """Staging means the sandbox CRM at every level of the tree: a delegate
