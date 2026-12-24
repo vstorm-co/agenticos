@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- An agent on Claude Opus 5.6 or Sonnet 5.6 keeps answering when the
+  conversation's instructions change between turns, for example when one of
+  its MCP servers did not answer. Before, Anthropic refused the earlier
+  reasoning with an HTTP 400 and the run failed.
+
 ## [1.132.0] - 2026-12-23
 
 ### Added

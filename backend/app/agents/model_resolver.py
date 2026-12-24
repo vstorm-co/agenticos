@@ -57,7 +57,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple
+from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple
 from uuid import UUID, uuid4
 
 import httpx
@@ -1194,6 +1194,15 @@ def _build_model(credential: ResolvedCredential, model: str, session: str | None
         return _openrouter_model(spec, credential, model)
     if spec.id == "anthropic_compatible":
         return _anthropic_compatible_model(spec, credential, model, session)
+    if spec.prefix == "anthropic" and _binds_thinking_blocks(model):
+        from pydantic_ai.models.anthropic import AnthropicModel
+        from pydantic_ai.profiles.anthropic import AnthropicModelProfile
+
+        return AnthropicModel(
+            model,
+            provider=_build_provider(spec, credential, session),
+            profile=AnthropicModelProfile(anthropic_binds_thinking_blocks=True),
+        )
     if spec.response_scoped_tool_call_ids:
         from pydantic_ai.models.openai import OpenAIChatModel
         from pydantic_ai.profiles import ModelProfile
@@ -1297,8 +1306,22 @@ def _anthropic_compatible_model(
     return AnthropicModel(
         model,
         provider=_build_provider(spec, credential, session),
-        profile=AnthropicModelProfile(supports_auto_cache=False),
+        profile=AnthropicModelProfile(
+            supports_auto_cache=False,
+            **({"anthropic_binds_thinking_blocks": True} if _binds_thinking_blocks(model) else {}),
+        ),
     )
+
+
+# shortcut: pydantic-ai-slim 2.81 leaves these out of the models it knows bind thinking
+# blocks, so a stale block fails the run instead of being dropped and retried; delete
+# once the lock reaches 2.84, which lists them (it needs pydantic-ai-harness 1.0).
+_BINDS_THINKING_BLOCKS: Final = ("claude-opus-5-6", "claude-sonnet-5-6")
+
+
+def _binds_thinking_blocks(model: str) -> bool:
+    """Whether Anthropic binds this model's thinking blocks to the prefix that made them."""
+    return model.rsplit("/", 1)[-1].startswith(_BINDS_THINKING_BLOCKS)
 
 
 class ProfileFallback(NamedTuple):
