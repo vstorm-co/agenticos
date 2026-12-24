@@ -598,11 +598,12 @@ class MLService:
         """Whether a recording for `agent` would reach a provider, whatever the gate.
 
         `available` needs a pair that resolves for this agent, the catalog still
-        offering it, and a usable key named beside the pair - checked for
-        existence, never opened (`TranscriptionService.has_key`). Configured,
-        not proven: a revoked key fails on the first recording. Where it is not
-        available, `unavailable` says which of the three is missing, so a card
-        can say "choose a key" rather than "not set up". The provider and the
+        offering it, and a usable key named beside the pair - or, for a provider
+        reached through a connection, a usable server named in its place -
+        checked for existence, never opened (`TranscriptionService.has_key`).
+        Configured, not proven: a revoked key fails on the first recording. Where
+        it is not available, `unavailable` says which is missing, so a card can
+        say "choose a key" or "choose a server" rather than "not set up". The provider and the
         format are returned whether or not it is available, because a browser
         records in the format they say.
 
@@ -626,7 +627,9 @@ class MLService:
             shared_key=resolved.shared_key,
             service_id=resolved.service_id,
         ):
-            unavailable = "no_key"
+            unavailable = (
+                "no_server" if speech_to_text.via_connection(resolved.provider) else "no_key"
+            )
         else:
             unavailable = None
         provider = resolved.provider if resolved is not None else None

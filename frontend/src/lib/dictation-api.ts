@@ -30,9 +30,10 @@ export interface DictationStatus {
   server_available: boolean;
   /**
    * Why `server_available` is false: no pair resolves, the catalog withdrew it,
-   * or no usable key is named beside it ("choose a key"). Null when available.
+   * no usable key is named beside it ("choose a key"), or no usable self-hosted
+   * server is named in its place ("choose a server"). Null when available.
    */
-  unavailable: "no_provider" | "not_offered" | "no_key" | null;
+  unavailable: "no_provider" | "not_offered" | "no_key" | "no_server" | null;
   max_seconds: number;
   /** Where a recording would go: the agent's override or the organization's. */
   provider: string | null;

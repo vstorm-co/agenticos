@@ -2094,3 +2094,39 @@ async def test_the_usage_row_names_the_server_that_did_the_work(api_org: AsyncMo
     written = recorded.await_args.kwargs
     assert written["service_connection_id"] == _SERVER
     assert written["secret_id"] is None
+
+
+@pytest.mark.parametrize(
+    ("provider", "says"), [("openai_compatible", "no_server"), ("openai", "no_key")]
+)
+async def test_readiness_says_whether_a_key_or_a_server_is_missing(
+    provider: str, says: str
+) -> None:
+    """A card can say "choose a server" for a server pair, not "choose a key"."""
+    from app.services.speech_to_text_settings import ResolvedSpeechToText
+
+    resolved = ResolvedSpeechToText(
+        provider=provider,
+        model="whisper-1",
+        secret_id=None,
+        language=None,
+        pair_source="organization",
+        language_source=None,
+    )
+    with (
+        patch(
+            "app.services.ml.facade.SpeechToTextSettingsService.for_agent",
+            new=AsyncMock(return_value=resolved),
+        ),
+        patch(
+            "app.services.ml.facade.TranscriptionService.has_key",
+            new=AsyncMock(return_value=False),
+        ),
+        patch(
+            "app.services.ml.facade.DeploymentSettingsService.accepts_compressed_dictation",
+            new=AsyncMock(return_value=False),
+        ),
+    ):
+        server = await MLService(_db()).server_dictation(SimpleNamespace(organization_id=_ORG))
+
+    assert (server.available, server.unavailable) == (False, says)

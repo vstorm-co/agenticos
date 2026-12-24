@@ -56,13 +56,15 @@ recognition, free and always there, or the agent's provider through this
 deployment - only when the agent's Dictation switch is on and a pair and key
 resolve for it."""
 
-DictationUnavailable = Literal["no_provider", "not_offered", "no_key"]
+DictationUnavailable = Literal["no_provider", "not_offered", "no_key", "no_server"]
 """Why a recording for an agent would not reach a provider.
 
 `no_provider`: no level names a pair. `not_offered`: the pair named was
 withdrawn from the catalog. `no_key`: no usable key is named beside the pair -
 it was never chosen, was deleted, or stopped being one that level may use - so
-the fix is "choose a key".
+the fix is "choose a key". `no_server`: the same for a provider reached through
+a `speech` connection - none is named, or the one named was deleted, moved,
+turned off or lost its key - so the fix is "choose a server".
 """
 
 
