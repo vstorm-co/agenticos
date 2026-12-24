@@ -1602,7 +1602,8 @@ class ApprovalChannel:
     """
 
     released: dict[tuple[str | None, str], ApprovalGranted] = field(default_factory=dict)
-    """An approval reviewer's grants, by the delegate level and call id it released.
+    """Grants given inside the run - by an approval reviewer, or by the person on a
+    voice call - by the delegate level and call id they were given for.
 
     Kept apart from `decided`, which is read by call id alone: delegates number
     their calls separately, so a sibling delegate's call can carry the same id and
@@ -1829,8 +1830,27 @@ class ApprovalChannel:
         index, entry = found
         del self.parked[str(entry.approval_id)]
         self.requested[index] = replace(entry, reviewed_by=reviewer)
-        self.released[(entry.task_id, tool_call_id)] = ApprovalGranted(entry.tool_args)
+        self.release_taken(entry)
         return True
+
+    def take_parked(self, tool_call_id: str) -> ParkedApproval | None:
+        """Take the call parked at the asking delegate level out of this run's queue.
+
+        For a surface that asks a person itself and writes the call's row - the
+        voice call's bridge. Delegates number their calls separately, so a sibling's
+        call with the same id is never the one taken.
+        """
+        found = self._parked_entry(tool_call_id)
+        if found is None:
+            return None
+        index, entry = found
+        del self.requested[index]
+        del self.parked[str(entry.approval_id)]
+        return entry
+
+    def release_taken(self, entry: ParkedApproval) -> None:
+        """Let `entry`'s call run with the arguments it parked with, at its own level only."""
+        self.released[(entry.task_id, entry.tool_call_id)] = ApprovalGranted(entry.tool_args)
 
     def _parked_entry(self, tool_call_id: str) -> tuple[int, ParkedApproval] | None:
         """The call's entry, by its position in `requested`, if it is parked at the asking level."""
