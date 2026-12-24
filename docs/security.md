@@ -397,6 +397,7 @@ override the agent's instructions:
 | Source | Author | Level |
 |---|---|---|
 | The agent's instructions, the exposure's instructions, the platform's own text | The publisher, the platform | Operator: the system prompt |
+| The platform's reminders, and its note that an MCP server is unavailable this turn | The platform | User |
 | A project's instructions and description | The project's members | User |
 | Skills, and the list of skills | The skills' authors | User |
 | Injected context files | Their editors | User |
