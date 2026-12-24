@@ -1671,10 +1671,19 @@
     "chunkNumber": "fragment {number}",
     "close": "Fermer",
     "closeSourcesPanel": "Fermer le panneau des sources",
+    "reload": {
+      "label": "Recharger",
+      "done": "Discussion rechargée",
+      "doneDetail": "Le prochain message utilisera les outils et skills actuels de l'agent.",
+      "unpublished": "Cet agent a des modifications non publiées",
+      "unpublishedDetail": "Un outil ou un skill ajouté à {agent} sera disponible dans cette discussion une fois publié.",
+      "openAgent": "Ouvrir l'agent"
+    },
     "commands": {
       "clearDescription": "Effacer l'écran",
       "explainDescription": "Expliquer plus simplement la dernière réponse",
       "explainPrompt": "Expliquez à nouveau votre dernière réponse, en termes plus simples - supposez que je n’ai aucune formation technique.",
+      "reloadDescription": "Recharger les outils et skills de l'agent",
       "regenDescription": "Répondre à nouveau",
       "settingsDescription": "Paramètres du chat",
       "summarizeDescription": "Résumer ce chat",

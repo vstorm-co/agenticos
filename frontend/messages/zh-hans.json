@@ -1497,10 +1497,19 @@
     "chunkNumber": "分块 {number}",
     "close": "关闭",
     "closeSourcesPanel": "关闭来源面板",
+    "reload": {
+      "label": "重新加载",
+      "done": "对话已重新加载",
+      "doneDetail": "下一条消息将使用 agent 当前的工具和 skill。",
+      "unpublished": "此 agent 有未发布的更改",
+      "unpublishedDetail": "添加到 {agent} 的工具或 skill 在发布后才会在此对话中生效。",
+      "openAgent": "打开 agent"
+    },
     "commands": {
       "clearDescription": "清除屏幕",
       "explainDescription": "用简单的话解释上一个回答",
       "explainPrompt": "请用更简单的说法重新解释你上一条回复——假设我没有技术背景。",
+      "reloadDescription": "重新加载 agent 的工具和 skill",
       "regenDescription": "重新回答",
       "settingsDescription": "聊天设置",
       "summarizeDescription": "总结此聊天",

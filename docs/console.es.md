@@ -1,5 +1,5 @@
 ---
-source_sha: "715b3da66bd7"
+source_sha: "d7448dbb983b"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -799,6 +799,10 @@ Donde hablas con un agent publicado. El selector elige qué agent responde, y el
 run se comporta exactamente igual que en Slack o detrás de la API — mismo budget,
 misma puerta de aprobación, mismo rastro de auditoría, porque
 [todas las superficies pasan por un único runner](channels.md).
+
+**Recargar** en el menú de la conversación, o `/reload` en el cuadro de mensaje, recoge lo que cambió en el agente sin salir de la conversación: el siguiente mensaje le indica que vuelva a mirar sus herramientas y skills en lugar de fiarse de lo que dijo antes sobre alguna que faltaba. Todo lo dicho hasta ahora se conserva. Un chat ejecuta la versión publicada del agente, así que un servidor o skill añadido al borrador todavía no está; si el borrador tiene cambios sin publicar, Recargar se lo indica a quien puede editarlo y enlaza al agente. Un run en curso conserva las herramientas con las que empezó.
+
+La transcripción sigue la respuesta mientras se escribe. Desplazarse hacia arriba lo detiene y volver al final lo reanuda, también mientras la respuesta sigue creciendo. Desplazarse dentro de un bloque de código o hacer clic en el texto sin seleccionar nada no lo detiene.
 
 **La lista de conversaciones** dice con quién es cada hilo y cuándo se movió por
 última vez. Uno cuyo run sigue trabajando muestra un indicador giratorio y cuánto

@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Ellipsis,
   Pencil,
+  RotateCw,
   Share2,
   Star,
   Trash2,
@@ -107,12 +108,15 @@ export function OpenConversationActions({
   conversation,
   onRename,
   onShare,
+  onReload,
   onDone,
   phone = false,
 }: {
   conversation: Conversation;
   onRename: () => void;
   onShare: () => void;
+  /** Picks up what changed on the agent; absent where the reader cannot ask it anything. */
+  onReload?: () => void;
   /** Called as an action runs, so the panel holding these can close. */
   onDone?: () => void;
   phone?: boolean;
@@ -125,6 +129,7 @@ export function OpenConversationActions({
   const status = conversation.work_status ?? null;
   const grid = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState(!phone);
+  const oneRow = onReload ? 7 : 6;
   // One row only while no name has to break; measured, because the names are
   // translated and a fixed breakpoint would be right for one language.
   useLayoutEffect(() => {
@@ -133,7 +138,7 @@ export function OpenConversationActions({
     // Always measured as one row of unbroken names, whatever is drawn now.
     const measure = () => {
       const drawn = element.dataset.columns;
-      element.dataset.columns = "6";
+      element.dataset.columns = String(oneRow);
       element.dataset.measuring = "true";
       const labels = element.querySelectorAll<HTMLElement>("[data-tile-label]");
       const fits = Array.from(labels).every((label) => label.scrollWidth <= label.clientWidth);
@@ -145,7 +150,7 @@ export function OpenConversationActions({
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [phone, status, conversation.is_archived, conversation.project_id]);
+  }, [phone, oneRow, status, conversation.is_archived, conversation.project_id]);
 
   const act = (run: () => void) => () => {
     onDone?.();
@@ -154,6 +159,9 @@ export function OpenConversationActions({
   const statusName = status ? t(`workStatus.${status}`) : t("workStatus.label");
 
   const rename = <Tile icon={Pencil} label={t("rename")} onClick={act(onRename)} />;
+  const reload = onReload && (
+    <Tile icon={RotateCw} label={t("reload.label")} onClick={act(onReload)} />
+  );
   // The project's access settings govern its chats.
   const share = !conversation.project_id && (
     <Tile icon={Share2} label={t("share")} onClick={act(onShare)} />
@@ -226,6 +234,7 @@ export function OpenConversationActions({
     return (
       <div data-open-conversation-actions className="chat-conversation-actions-sheet">
         {share}
+        {reload}
         {statusAction}
         <NativeDisclosure className="chat-settings-section">
           <summary data-plain>
@@ -246,11 +255,12 @@ export function OpenConversationActions({
     <div
       ref={grid}
       data-open-conversation-actions
-      data-columns={wide ? 6 : 3}
+      data-columns={wide ? oneRow : onReload ? 4 : 3}
       className="chat-conversation-actions"
     >
       {rename}
       {share}
+      {reload}
       {statusAction}
       {management}
     </div>

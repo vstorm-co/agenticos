@@ -4715,6 +4715,27 @@ class TestConsolePage:
         # The transcript keeps what the person typed.
         assert chat.prompt.await_args.args[1] == "add a calendar view here"
 
+    async def test_a_reloaded_conversation_has_the_model_look_at_its_tools_again(self):
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+
+        with _chat(run) as chat:
+            await session.process_message(_message("add the redirects", reloaded=True))
+
+        sent = run.await_args.kwargs["user_input"]
+        assert sent.startswith("add the redirects\n\nThe person reloaded this conversation.")
+        assert chat.prompt.await_args.args[1] == "add the redirects"
+
+    @pytest.mark.parametrize("reloaded", [False, None, "yes"])
+    async def test_a_turn_that_was_not_reloaded_says_nothing_of_it(self, reloaded: object):
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+
+        with _chat(run):
+            await session.process_message(_message("hello", reloaded=reloaded))
+
+        assert run.await_args.kwargs["user_input"] == "hello"
+
     @pytest.mark.parametrize(
         "page",
         [

@@ -620,10 +620,19 @@
     "chunkNumber": "chunk {number}",
     "close": "Zamknij",
     "closeSourcesPanel": "Zamknij panel źródeł",
+    "reload": {
+      "label": "Przeładuj",
+      "done": "Czat przeładowany",
+      "doneDetail": "Następna wiadomość użyje obecnych narzędzi i skilli agenta.",
+      "unpublished": "Ten agent ma nieopublikowane zmiany",
+      "unpublishedDetail": "Narzędzie lub skill dodane do agenta {agent} zadziała w tym czacie po opublikowaniu.",
+      "openAgent": "Otwórz agenta"
+    },
     "commands": {
       "clearDescription": "Wyczyść ekran",
       "explainDescription": "Wyjaśnij prościej ostatnią odpowiedź",
       "explainPrompt": "Wyjaśnij jeszcze raz swoją ostatnią odpowiedź, prościej - załóż, że nie mam wiedzy technicznej.",
+      "reloadDescription": "Przeładuj narzędzia i skille agenta",
       "regenDescription": "Odpowiedz jeszcze raz",
       "settingsDescription": "Ustawienia czatu",
       "summarizeDescription": "Podsumuj ten czat",

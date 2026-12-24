@@ -1,5 +1,5 @@
 ---
-source_sha: "715b3da66bd7"
+source_sha: "d7448dbb983b"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -770,6 +770,10 @@ Miejsce, w którym rozmawiasz z opublikowanym agentem. Selektor wybiera, który
 agent odpowiada, a run zachowuje się dokładnie tak, jak zachowałby się w Slacku
 albo za API — ten sam budżet, ta sama bramka zatwierdzeń, ten sam ślad audytowy,
 bo [każda powierzchnia przechodzi przez jeden runner](channels.md).
+
+**Przeładuj** w menu rozmowy albo `/reload` w polu wiadomości uwzględnia zmiany w agencie bez wychodzenia z rozmowy: następna wiadomość każe agentowi ponownie sprawdzić swoje narzędzia i skille, zamiast ufać temu, co wcześniej napisał o ich braku. Wszystko, co już powiedziano, zostaje. Chat uruchamia opublikowaną wersję agenta, więc serwera lub skilla dodanego do szkicu jeszcze w niej nie ma; jeśli szkic zawiera nieopublikowane zmiany, Przeładuj informuje o tym osobę edytującą i podaje link do agenta. Trwający run zachowuje narzędzia, z którymi wystartował.
+
+Transkrypcja podąża za odpowiedzią w trakcie jej pisania. Przewinięcie w górę to zatrzymuje, a powrót na koniec wznawia, także gdy odpowiedź wciąż rośnie. Przewijanie wewnątrz bloku kodu ani kliknięcie tekstu bez zaznaczania niczego nie zatrzymuje.
 
 **Lista rozmów** mówi, z kim jest każdy wątek i kiedy ostatnio się zmienił.
 Wątek, którego run wciąż pracuje, ma kręcący się wskaźnik i czas trwania; wątek

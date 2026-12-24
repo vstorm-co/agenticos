@@ -63,6 +63,8 @@ export interface SlashCommandContext {
    * where the question before it may be somebody else's, asked in a thread.
    */
   regenerateLast?: () => void;
+  /** Pick up what changed on the agent. Absent where there is no conversation to reload. */
+  reloadConversation?: () => void;
   /** Open the model picker / chat settings panel. */
   openSettings: () => void;
 }
@@ -79,6 +81,12 @@ export const BUILTIN_COMMANDS: BuiltinSlashCommand[] = [
     descriptionKey: "regenDescription",
     aliases: ["regenerate", "retry"],
     action: { kind: "client", run: (ctx) => ctx.regenerateLast?.() },
+  },
+  {
+    name: "reload",
+    descriptionKey: "reloadDescription",
+    aliases: ["restart"],
+    action: { kind: "client", run: (ctx) => ctx.reloadConversation?.() },
   },
   {
     name: "settings",

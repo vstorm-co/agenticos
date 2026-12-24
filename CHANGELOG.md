@@ -19,6 +19,19 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **Reload** in a conversation's menu, and `/reload` in the composer: have the
+  agent look at its tools and skills again without leaving the chat. When the
+  agent has unpublished changes - an MCP server added to the draft, say, which a
+  chat does not run yet - it says so and links to the agent.
+
+### Fixed
+
+- Chat follows a long answer again after you scroll back to the end while it is
+  still being written. Fast answers used to undo the scrolling, and a click in
+  the text or scrolling inside a code block stopped the following for good.
+
 ## [1.132.0] - 2026-12-23
 
 ### Added

@@ -880,6 +880,7 @@ describe("ChatInput attachments", () => {
     await userEvent.type(screen.getByRole("textbox"), "/");
     expect(await screen.findByText("/settings")).toBeVisible();
     expect(screen.queryByText("/regen")).toBeNull();
+    expect(screen.queryByText("/reload")).toBeNull();
   });
 
   it("offers no Commands row, and Voice input only where Send holds the microphone's place", async () => {

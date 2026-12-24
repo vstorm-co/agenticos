@@ -1654,10 +1654,19 @@
     "chunkNumber": "đoạn {number}",
     "close": "Đóng",
     "closeSourcesPanel": "Đóng bảng nguồn",
+    "reload": {
+      "label": "Tải lại",
+      "done": "Đã tải lại cuộc trò chuyện",
+      "doneDetail": "Tin nhắn tiếp theo dùng các công cụ và skill hiện tại của agent.",
+      "unpublished": "Agent này có thay đổi chưa xuất bản",
+      "unpublishedDetail": "Công cụ hoặc skill thêm vào {agent} sẽ có trong cuộc trò chuyện này sau khi bạn xuất bản.",
+      "openAgent": "Mở agent"
+    },
     "commands": {
       "clearDescription": "Xóa màn hình",
       "explainDescription": "Giải thích câu trả lời cuối đơn giản hơn",
       "explainPrompt": "Hãy giải thích lại phản hồi gần nhất của bạn bằng cách đơn giản hơn - giả sử tôi không có nền tảng kỹ thuật.",
+      "reloadDescription": "Tải lại công cụ và skill của agent",
       "regenDescription": "Trả lời lại",
       "settingsDescription": "Cài đặt cuộc trò chuyện",
       "summarizeDescription": "Tóm tắt cuộc trò chuyện này",

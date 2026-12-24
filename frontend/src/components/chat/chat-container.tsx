@@ -72,6 +72,7 @@ import {
 import { ComposerModel } from "./chat-layout";
 import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
 import { usePhoneChatBarSlot } from "./phone-chat-bar";
+import { useReloadConversation } from "./use-reload-conversation";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { conversationApps } from "./chat-apps";
 import { ChatAppPanel } from "./chat-app-panel";
@@ -649,6 +650,7 @@ export function ChatContainer({
     steers,
     setModelProfile,
     setApprovalMode,
+    markReloaded,
     pendingApproval,
     roomDecisions,
     roomWaiting,
@@ -1070,10 +1072,18 @@ export function ChatContainer({
     sendMessage(prompt.text);
   }, [prompt, isConnected, holdSending, sendMessage]);
 
+  const reload = useReloadConversation(selectedAgent, markReloaded);
+  // A room's agents are asked by name, each with its own tools; a chat has one.
+  const reloadConversation =
+    currentConversationId === null || readOnly || inRoom || selectedWorkflow || !selectedAgent
+      ? undefined
+      : () => void reload();
+
   // Slash command handlers - passed down to ChatInput so the / palette can
   // run them locally without going through the agent.
   const slashContext = {
     clearChat: clearMessages,
+    reloadConversation,
     regenerateLast: inRoom
       ? undefined
       : () => {
@@ -2041,6 +2051,7 @@ function ChatUIContent({
                   conversation={conversationActions}
                   onRename={conversationDialogs.rename}
                   onShare={conversationDialogs.share}
+                  onReload={slashContext?.reloadConversation}
                   onDone={close}
                   phone={phone}
                 />

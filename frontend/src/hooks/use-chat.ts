@@ -393,9 +393,14 @@ export function useChat(options: UseChatOptions = {}) {
   }, [testing]);
   // Read at send time: the page the person is on when they press Send.
   const pageRef = useRef<string | null>(page);
+  // The conversation the person reloaded, until its next message says so.
+  const reloadedRef = useRef<string | null>(null);
   useEffect(() => {
     pageRef.current = page;
   }, [page]);
+  const markReloaded = useCallback(() => {
+    reloadedRef.current = conversationId || null;
+  }, [conversationId]);
   // `chat.unknownError` was in the catalog and read by nothing, while this hook
   // wrote the words out (#425). The `❌ Error:` in front of it is still English:
   // no catalog message holds it, so it belongs to the copy the guard has never
@@ -3098,6 +3103,10 @@ export function useChat(options: UseChatOptions = {}) {
             : {}),
         };
       if (pageRef.current) payload.page = { path: pageRef.current };
+      if (conversationId && reloadedRef.current === conversationId) {
+        payload.reloaded = true;
+        reloadedRef.current = null;
+      }
       const test = testingRef.current;
       if (test) {
         payload.test = true;
@@ -5214,6 +5223,8 @@ export function useChat(options: UseChatOptions = {}) {
     setModelProfile: (profileId: string | null) => {
       modelProfileRef.current = profileId;
     },
+    /** Have the next message tell the agent to look at its tools again. */
+    markReloaded,
     setApprovalMode: (mode: ApprovalMode) => {
       approvalModeRef.current = mode;
     },

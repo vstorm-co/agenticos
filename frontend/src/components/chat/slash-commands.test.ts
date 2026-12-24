@@ -68,12 +68,13 @@ describe("the built-in commands", () => {
   });
 
   it("runs the local action for each client command, and nothing else", () => {
-    // Three commands, three different things, and each one has to reach its own
+    // Each command does its own thing, and each one has to reach its own
     // handler - `/clear` opening the settings panel is the kind of mix-up a
     // shared context makes easy.
     const context = {
       clearChat: vi.fn(),
       regenerateLast: vi.fn(),
+      reloadConversation: vi.fn(),
       openSettings: vi.fn(),
     };
     const run = (name: string) => {
@@ -88,6 +89,9 @@ describe("the built-in commands", () => {
 
     run("regen");
     expect(context.regenerateLast).toHaveBeenCalledTimes(1);
+
+    run("reload");
+    expect(context.reloadConversation).toHaveBeenCalledTimes(1);
 
     run("settings");
     expect(context.openSettings).toHaveBeenCalledTimes(1);

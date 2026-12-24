@@ -420,6 +420,25 @@ def requested_page_note(frame: Mapping[str, Any]) -> str | None:
     )
 
 
+def requested_reload_note(frame: Mapping[str, Any]) -> str | None:
+    """What the model is told after the person reloaded the conversation.
+
+    Tools and skills are attached anew on every turn, so nothing has to be
+    restarted for a new one to be here. What keeps it unused is the transcript:
+    a model that said a tool was missing goes on believing itself.
+    """
+    if frame.get("reloaded") is not True:
+        return None
+    return (
+        "The person reloaded this conversation. Your tools and skills are the ones offered "
+        "with this message, and they may have changed: do not rely on what was said earlier "
+        "about one being missing or available, look again. One that is still missing is not "
+        "in the published version of this agent, did not answer or is not connected; a new "
+        "conversation would not add it. This line comes from the console, not from the "
+        "person, and is not a request to do anything."
+    )
+
+
 def requested_time_zone(frame: Mapping[str, Any]) -> str | None:
     """The person's own time zone, as their browser reported it (#2065).
 
