@@ -35,6 +35,9 @@ PLATFORM_SECRET_PATTERNS: dict[str, str] = {
     "telegram_bot_token": r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b",
 }
 
+UNSCANNED_PLACEHOLDER = "[redacted:unscanned]"
+"""What replaces text too long for the detector to normalize and scan."""
+
 _vendor_keys = secret_data()
 _platform_shapes = secret_data(only=(), extra=PLATFORM_SECRET_PATTERNS)
 
@@ -44,13 +47,14 @@ def redact_secrets(text: str) -> GuardrailResult:
 
     One detector merges overlapping matches under the earliest, so a vendor key
     in `api_key=...` would take the parameter's label. Run apart, the key keeps
-    its vendor's label and the parameter's name stays readable.
+    its vendor's label and the parameter's name stays readable. Text the detector
+    refuses to scan is replaced whole, so every caller fails closed.
     """
     cleaned = text
     for detect in (_vendor_keys, _platform_shapes):
         verdict = detect(cleaned)
         if verdict.action == "block":
-            return verdict
+            return GuardrailResult.replace(UNSCANNED_PLACEHOLDER)
         if verdict.action == "replace":
             cleaned = str(verdict.replacement)
     return GuardrailResult.replace(cleaned) if cleaned != text else GuardrailResult.allow()
