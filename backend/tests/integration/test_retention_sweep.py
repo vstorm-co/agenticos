@@ -11,12 +11,14 @@ import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.agents.capabilities.media import prefix_for
 from app.core.audit import record_audit
 from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
@@ -31,13 +33,23 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.rag_document import DocumentStatus, RAGDocument
+from app.db.models.room_activity import RoomScheduledPost
 from app.db.models.run_manifest import RunManifest
 from app.db.models.user import User
 from app.db.vector_tables import VectorScope
-from app.repositories import project_repo, retention_repo
+from app.repositories import (
+    conversation_member_repo,
+    project_repo,
+    retention_repo,
+    room_repo,
+    room_schedule_repo,
+)
 from app.schemas.retention import RetentionUpdate
+from app.services.file_storage import LocalFileStorage
 from app.services.retention import RetentionService
+from app.services.room import RoomService
 from app.services.spend import organization_spend_since
+from app.worker.tasks.teardown_tasks import cleanup_external_state
 
 pytestmark = pytest.mark.anyio
 
@@ -601,9 +613,9 @@ async def test_locked_retention_batch_blocks_an_append_until_rollback(
             done, _ = await asyncio.wait({task}, timeout=0.05)
             assert not done
             paths = await retention_repo.stored_paths_for_expiring_conversations(
-                db, organization_id=organization.id, conversation_ids=selected
+                db, organization_id=organization.id, conversation_ids=list(selected)
             )
-            assert selected == [conversation.id] and paths == [path]
+            assert selected == {conversation.id: "chat"} and paths == [path]
             await db.rollback()
             await asyncio.wait_for(task, timeout=5)
             await appending.commit()
@@ -627,7 +639,7 @@ async def test_retention_keeps_a_conversation_with_an_unfinished_run(
     selected = await retention_repo.lock_expiring_conversations(
         db, organization_id=organization.id, cutoff=NOW - timedelta(days=30), limit=10
     )
-    assert selected == []
+    assert selected == {}
 
 
 @pytest.mark.parametrize("fail_conversations", [False, True])
@@ -657,3 +669,116 @@ async def test_sql_failure_rolls_back_only_the_failed_class_and_its_cleanup_inte
     else:
         assert remaining == []
         assert len(jobs) == 1 and jobs[0].payload["required_paths"] == [path]
+
+
+async def test_every_swept_conversations_media_prefix_goes_however_the_cleanup_is_split(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The paths are chunked across jobs and the prefixes ride only the first, so a
+    batch of several threads with several files each must still lose every prefix -
+    and only the expired threads of the organization that swept."""
+    organization, user = await _tenant(db)
+    expired = [await _conversation(db, organization, user, age_days=120) for _ in range(3)]
+    fresh = await _conversation(db, organization, user, age_days=1)
+    other, other_user = await _tenant(db)
+    elsewhere = await _conversation(db, other, other_user, age_days=120)
+    paths = [await _attach(db, conversation) for conversation in expired]
+    organization.retention_days = {"conversations": 30}
+    await db.commit()
+
+    storage = LocalFileStorage(tmp_path)
+    for path in paths:
+        await storage.save_at(path, b"upload")
+
+    def offloaded(conversation: Conversation) -> str:
+        return f"{prefix_for(conversation.organization_id, conversation.id)}/sha256-ab.png"
+
+    for conversation in [*expired, fresh, elsewhere]:
+        await storage.save_at(offloaded(conversation), b"png")
+    monkeypatch.setattr("app.worker.tasks.teardown_tasks._MAX_PATHS_PER_JOB", 1)
+
+    results = await RetentionService(db).sweep(now=NOW)
+    await db.commit()
+
+    assert [result.organization_id for result in results] == [organization.id]
+    jobs = list(await db.scalars(select(BackgroundJob)))
+    assert len(jobs) == len(paths)
+    queued = [prefix for job in jobs for prefix in job.payload.get("prefixes", [])]
+    assert sorted(queued) == sorted(prefix_for(organization.id, c.id) for c in expired)
+
+    with patch("app.services.file_storage.get_file_storage", lambda: storage):
+        for job in jobs:
+            await cleanup_external_state(
+                job.payload["storage_paths"],
+                job.payload["collections"],
+                prefixes=job.payload.get("prefixes", []),
+                required_paths=job.payload.get("required_paths", []),
+            )
+
+    for conversation in expired:
+        assert not await storage.exists(offloaded(conversation))
+    for path in paths:
+        assert not await storage.exists(path)
+    assert await storage.exists(offloaded(fresh))
+    assert await storage.exists(offloaded(elsewhere))
+
+
+async def test_the_room_everybody_is_in_expires_empty_not_missing(db: AsyncSession) -> None:
+    organization, user = await _tenant(db)
+    db.add(OrganizationMember(organization_id=organization.id, user_id=user.id, role="owner"))
+    organization.retention_days = {"conversations": 30}
+    await db.flush()
+    await RoomService(db).join_global(organization.id)
+    before = await room_repo.global_room(db, organization.id)
+    assert before is not None
+    db.add(Message(conversation_id=before.id, ordinal=1, role="user", content="old news"))
+    member = await conversation_member_repo.get(db, conversation_id=before.id, user_id=user.id)
+    assert member is not None
+    await conversation_member_repo.set_muted(db, member, muted=False)
+    before.title = "Town square"
+    before.updated_at = NOW - timedelta(days=120)
+    await db.commit()
+    kept = before.id
+
+    await RetentionService(db).sweep(now=NOW)
+    await db.commit()
+
+    jobs = await db.scalars(select(BackgroundJob).order_by(BackgroundJob.id))
+    # Only what it held by then: what is written there next is kept under the same prefix.
+    [emptied] = [job.payload for job in jobs if job.payload.get("prefixes")]
+    assert emptied["prefixes"] == [prefix_for(organization.id, kept)]
+    assert emptied["prefixes_before"] is not None
+    after = await room_repo.global_room(db, organization.id)
+    assert after is not None and (after.id, after.title) == (kept, "Town square")
+    assert await _count(db, Message) == 0
+    member = await conversation_member_repo.get(db, conversation_id=after.id, user_id=user.id)
+    assert member is not None and not member.muted
+
+
+async def test_a_room_with_a_message_still_to_be_sent_waits_for_it(db: AsyncSession) -> None:
+    organization, user = await _tenant(db)
+    organization.retention_days = {"conversations": 30}
+    room = Conversation(
+        organization_id=organization.id, kind="room", title="Launch", visibility="private"
+    )
+    db.add(room)
+    await db.flush()
+    post = RoomScheduledPost(
+        organization_id=organization.id,
+        conversation_id=room.id,
+        author_id=user.id,
+        content="Happy new year",
+        send_at=NOW + timedelta(days=3),
+    )
+    db.add(post)
+    await db.flush()
+    room.updated_at = NOW - timedelta(days=120)
+    await db.commit()
+
+    await RetentionService(db).sweep(now=NOW)
+    assert await _count(db, RoomScheduledPost) == 1
+
+    await room_schedule_repo.refuse(db, post, "This room is archived")
+    await db.commit()
+    await RetentionService(db).sweep(now=NOW)
+    assert await _count(db, RoomScheduledPost) == 0

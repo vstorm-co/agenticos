@@ -324,3 +324,17 @@ version = "3.13.0"
     ):
         lock.write_text(pair.replace(original, updated))
         assert not audit_dependencies.mirage_exceptions(lock)
+
+
+def test_pillow_exception_expires_on_another_release(tmp_path: Path) -> None:
+    lock = tmp_path / "uv.lock"
+    locked = '[[package]]\nname = "pillow"\nversion = "13.0.0"\n'
+    lock.write_text(locked)
+    assert audit_dependencies.pillow_exceptions(lock) == ["CVE-2026-137940"]
+    lock.write_text(locked.replace("13.0.0", "13.0.1"))
+    assert not audit_dependencies.pillow_exceptions(lock)
+
+
+def test_the_platform_does_not_use_what_the_pillow_exception_covers() -> None:
+    app = Path(__file__).parents[1] / "app"
+    assert not [path for path in app.rglob("*.py") if "ImageMath" in path.read_text("utf-8")]

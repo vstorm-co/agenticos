@@ -24,7 +24,13 @@ import { CHAT_PANEL_INITIAL_WIDTH } from "./chat-panel-resize";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 
-export type WorkspacePanel = "visuals" | "browser" | "desktop" | "files" | "apps";
+/** What a room keeps beside its messages, each in a tab of its own. */
+export const ROOM_PANELS = ["tasks", "decisions", "pins", "scheduled"] as const;
+export type RoomPanel = (typeof ROOM_PANELS)[number];
+export const isRoomPanel = (panel: string | null): panel is RoomPanel =>
+  ROOM_PANELS.some((one) => one === panel);
+
+export type WorkspacePanel = "visuals" | "browser" | "desktop" | "files" | "apps" | RoomPanel;
 export type WorkspaceEnvironment = "browser" | "desktop";
 const NO_ENVIRONMENTS: readonly WorkspaceEnvironment[] = [];
 type Selection = { id: string } | null;
@@ -32,6 +38,8 @@ type Selection = { id: string } | null;
 interface Workspace {
   id: string;
   shared: boolean;
+  /** A room, whose tasks, decisions, pins and waiting messages are tabs too. */
+  room: boolean;
   activePanel: WorkspacePanel | null;
   lastPanel: WorkspacePanel | null;
   /** The workspace opened from closed, rather than moved between its panels. */
@@ -62,12 +70,14 @@ export function ChatWorkspaceProvider({
   children,
   conversationId = null,
   shared = false,
+  room = false,
   apps = [],
   environmentPanels = NO_ENVIRONMENTS,
 }: {
   children: ReactNode;
   conversationId?: string | null;
   shared?: boolean;
+  room?: boolean;
   apps?: readonly ChatApp[];
   environmentPanels?: readonly WorkspaceEnvironment[];
 }) {
@@ -263,6 +273,7 @@ export function ChatWorkspaceProvider({
       value={{
         id,
         shared,
+        room,
         activePanel,
         lastPanel,
         arriving,

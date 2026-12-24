@@ -73,6 +73,7 @@ def _proposal(**overrides: object) -> MagicMock:
         base_version_id=_V3,
         fork_id=None,
         authoring_request_id=None,
+        source_room_ids=None,
         source=None,
         revision=1,
         created_at=datetime(2026, 10, 1, tzinfo=UTC),
@@ -528,6 +529,7 @@ class TestListing:
 
         assert listed.await_args.kwargs == {
             "organization_id": ctx.organization_id,
+            "reader_id": ctx.user_id,
             "status": "pending",
         }
 

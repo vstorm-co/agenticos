@@ -18,7 +18,6 @@ from typing import Literal
 from uuid import UUID
 
 import httpx
-from pydantic import TypeAdapter
 from pydantic_ai.messages import WorkspaceRef, WorkspaceSource
 from pydantic_ai.workspaces import (
     AuthorityWorkspace,
@@ -31,7 +30,7 @@ from pydantic_ai.workspaces import (
     WorkspaceError,
     WorkspaceUnavailableError,
 )
-from pydantic_ai_backends import FileData, FileInfo, StateBackend
+from pydantic_ai_backends import FileInfo, StateBackend
 from pydantic_ai_backends.workspaces import SandboxdWorkspaceBackend, StateWorkspaceBackend
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -74,10 +73,10 @@ from app.services.virtual_tables.imports import project_csv_metadata
 
 logger = logging.getLogger(__name__)
 
-_TRACKED_FILES = TypeAdapter(dict[str, FileData])
-# A probe's state projection is already in memory, and sandboxd's native read
-# is held to the budget by the shared client. Any other backend reads through
-# commands that take their own size, so a file growing meanwhile is read whole.
+# A state workspace is read from memory, and sandboxd's native read is held to
+# the budget by the shared client. Any other backend reads through commands that
+# take their own size, so a file growing meanwhile is read whole. A stored
+# project's probe compares digests instead and never reads a file here.
 _BOUNDED_READS = (StateWorkspaceBackend, SandboxdWorkspaceBackend)
 
 MAX_TRANSFER_BYTES = 100 * 1024 * 1024
@@ -95,7 +94,8 @@ class _SharedRead:
 @dataclass
 class _FileProbe:
     paths: list[str]
-    deferred: frozenset[str] = frozenset()
+    digests: dict[str, str | None] | None = None
+    """For a stored project, the stored digest of each path that is a file now."""
 
 
 @dataclass(frozen=True)
@@ -424,23 +424,22 @@ class RunProjectWorkspace(Workspace):
             except AppException as error:
                 raise PermissionError(error.message) from error
             if probe is not None and project.backend == "state":
-                # Never attach or flush a partial document. Authorization and
-                # generation checks above still precede the projection.
-                files, probe.deferred = await workspace_repo.tracked_project_files(
+                # Digests replace file reads, so this empty document is never flushed.
+                # The authorization and generation checks above still run first.
+                probe.digests = await workspace_repo.tracked_file_digests(
                     db,
                     organization_id=ctx.organization_id,
                     project_id=project_id,
                     paths=probe.paths,
-                    budget=STALE_CHECKED_BYTES,
                 )
-                document = StateBackend(_TRACKED_FILES.validate_python(files))
-                key = str(project_id)
-                yield Workspace(
-                    StateWorkspaceBackend(
-                        {key: document}, ref=WorkspaceRef(provider="state", id=key)
+                if probe.digests is not None:
+                    key = str(project_id)
+                    yield Workspace(
+                        StateWorkspaceBackend(
+                            {key: StateBackend()}, ref=WorkspaceRef(provider="state", id=key)
+                        )
                     )
-                )
-                return
+                    return
             try:
                 service = SandboxWorkspaceService(db)
                 opened = await service.open_project(ctx, project)
@@ -1139,11 +1138,13 @@ class RunProjectWorkspace(Workspace):
                 working_dir = await workspace.working_dir()
                 budget = STALE_CHECKED_BYTES
                 for path in probe.paths:
-                    if path in probe.deferred:
-                        states[path] = "unknown"
-                        continue
-                    state, read = await _stale_state(workspace, path, tracked[path].digest, budget)
-                    budget -= read
+                    if probe.digests is not None:
+                        state = _stored_state(probe.digests, path, tracked[path].digest)
+                    else:
+                        state, read = await _stale_state(
+                            workspace, path, tracked[path].digest, budget
+                        )
+                        budget -= read
                     states[path] = state
                     if state in ("changed", "deleted"):
                         notices[path] = await WorkspaceSource.from_workspace(
@@ -1464,6 +1465,19 @@ async def _stale_state(
     if len(data) > budget:
         return "unknown", fetched
     return ("fresh" if sha256(data).digest() == digest else "changed"), fetched
+
+
+def _stored_state(digests: dict[str, str | None], path: str, digest: bytes) -> _StaleState:
+    """Whether a stored project's file at `path` still holds `digest`, from its stored digest.
+
+    `unknown` when its stored content does not decode, so it has no digest.
+    """
+    if path not in digests:
+        return "deleted"
+    stored = digests[path]
+    if stored is None:
+        return "unknown"
+    return "fresh" if bytes.fromhex(stored) == digest else "changed"
 
 
 def _shown(path: str, working_dir: str) -> str:

@@ -65,17 +65,45 @@ describe("useRemoteDraft", () => {
     expect(view.result.current.held).toBe(false);
   });
 
-  it("is not held by the platform's own work, which is nobody's edit either", () => {
-    const view = mount({ local: mine, stored: kept, fetchedAt: 1 });
+  it.each(["knowledge_gap", "room"] as const)(
+    "is not held by a system update to %s",
+    (resource) => {
+      const view = mount({ local: mine, stored: kept, fetchedAt: 1 });
+
+      act(() =>
+        announceChange({
+          organization_id: "org-1",
+          resource,
+          id: null,
+          action: "updated",
+          surface: "system",
+          actor_user_id: null,
+          actor_name: null,
+          origin_tab: null,
+        }),
+      );
+
+      expect(view.result.current.held).toBe(false);
+    },
+  );
+
+  it.each([
+    ["a member arriving in the console", "presence"],
+    ["somebody opening the table", "table_viewers"],
+  ] as const)("is not held by %s", (_what, resource) => {
+    // Watching the same resource and id, so only the event's kind tells it apart.
+    const view = renderHook(() =>
+      useRemoteDraft({ resource, id: "row-1", adopt, local: mine, stored: kept, fetchedAt: 1 }),
+    );
 
     act(() =>
       announceChange({
         organization_id: "org-1",
-        resource: "knowledge_gap",
-        id: null,
+        resource,
+        id: "row-1",
         action: "updated",
-        surface: "system",
-        actor_user_id: null,
+        surface: "console",
+        actor_user_id: "someone-else",
         actor_name: null,
         origin_tab: null,
       }),

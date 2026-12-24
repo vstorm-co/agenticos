@@ -990,7 +990,7 @@ async def test_renewed_comparison_claim_outlives_its_ttl_and_stops_renewing_on_e
 
 
 @pytest.mark.security
-@pytest.mark.parametrize("outcome", [False, ConnectionError("unreachable")])
+@pytest.mark.parametrize("outcome", [False, ConnectionError("unreachable: org:failure")])
 async def test_renewal_failure_logs_and_keeps_the_per_process_floor(
     outcome: bool | ConnectionError, caplog: pytest.LogCaptureFixture
 ):
@@ -1016,6 +1016,7 @@ async def test_renewal_failure_logs_and_keeps_the_per_process_floor(
             ):
                 pass
     assert "in_flight_limit_" in caplog.text
+    assert all("org:failure" not in repr(vars(record)) for record in caplog.records)
     assert "inflight:eval_comparison:org:failure" not in rate_limit._held_here
 
 

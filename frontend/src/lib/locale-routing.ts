@@ -56,3 +56,9 @@ export function pickedLocale(value: string | undefined): Locale | null {
     ? (value as Locale)
     : null;
 }
+
+/** Keep internal links in the current locale without an extra cookie redirect. */
+export function pathInCurrentLocale(pathname: string, href: string): string {
+  const locale = localePrefixOf(pathname);
+  return locale && locale !== routing.defaultLocale ? `/${locale}${href}` : href;
+}

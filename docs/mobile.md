@@ -151,6 +151,14 @@ Each event's notifications - email, push - are chosen per event under Settings â
 Notifications, where a channel's column header also turns it on or off for every
 event at once. A notification opens its page through the app's lock.
 
+A message in a room or a direct message reaches the phones and browsers of the
+other people in it, unless they have read it within a few seconds. A reply in a
+thread reaches the people who wrote in that thread. A room shows one
+notification at a time, the newest. Nothing is sent about a room you muted or
+from somebody you blocked, and during **Focus** it arrives without a sound. A
+message that names you is told as a mention instead. An agent's answer in your
+own chat reaches you when you have left it.
+
 Push registered by a sign-in stops when that session is revoked or expires. A
 linked token is delivered to only when its session belongs to the same user.
 Older subscriptions with no recorded session retain their standing permission;

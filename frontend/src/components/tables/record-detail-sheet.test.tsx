@@ -18,6 +18,11 @@ vi.mock("@/lib/api-client", async () => {
 const deleteLater = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-deferred-delete", () => ({ useDeferredDelete: () => deleteLater }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// Who else has the record open reads its own list, counted in its own tests.
+vi.mock("./table-viewers-bar", () => ({ TableViewersBar: () => null }));
+// The author's face opens their card for a member who may see the directory; every
+// read here answers with the record, so the permission set is given directly.
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 // The draft dialog is tested on its own; here only where its accepted answer goes.
 vi.mock("./directives/agent-draft", async () => {
   const actual = await vi.importActual<typeof import("./directives/agent-draft")>(

@@ -21,6 +21,14 @@ exact failure the approval queue exists to prevent.
 *A refusal is an answer, not a crash.* Both a rejection and a missing channel
 come back to the model as tool output, so it can tell the user what did not
 happen instead of the run dying with a stack trace.
+
+*Only the queue releases a call.* A call runs on a decision the run's approval
+channel recorded, never on `ctx.tool_call_approved`, which a resume sets for a
+rejected call too. A capability that approves deferred calls during the run
+records its decision in the channel first, as the voice call's bridge does; a
+call one approved any other way stops the run with
+`ApprovedOutsideTheQueueError`, because that is a composition fault rather than
+an answer the model could act on.
 """
 
 import asyncio
@@ -32,7 +40,13 @@ from typing import Any
 
 from pydantic import ValidationError
 from pydantic_ai import AgentRunResult, ApprovalRequired, ModelRetry, RunContext
-from pydantic_ai.capabilities import AbstractCapability, WrapRunHandler, WrapToolExecuteHandler
+from pydantic_ai.capabilities import (
+    AbstractCapability,
+    CombinedCapability,
+    WrapperCapability,
+    WrapRunHandler,
+    WrapToolExecuteHandler,
+)
 from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import (
     CapabilityLoadDeltaPart,
@@ -235,15 +249,17 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         # `ApprovalMarked` from the binding's policy and the server's read-only
         # hint (#2060) - only for a tool no capability owns, so a capability's
         # tool cannot be released by metadata.
+        return tool_def.name not in self.asking_tool_names and (
+            self.gate_every_tool or self._spec_gates(tool_def)
+        )
+
+    def _spec_gates(self, tool_def: ToolDefinition) -> bool:
+        """Whether the agent's own tool policy gates this tool, whatever a session asks."""
         capability_id = tool_def.capability_id
         marked = capability_id is None and (tool_def.metadata or {}).get(NEEDS_APPROVAL) is True
-        return tool_def.name not in self.asking_tool_names and (
-            self.gate_every_tool
-            or marked
-            or (
-                tool_def.name in self.required_tool_names
-                and (capability_id is not None or tool_def.name in FRAMEWORK_TOOL_NAMES)
-            )
+        return marked or (
+            tool_def.name in self.required_tool_names
+            and (capability_id is not None or tool_def.name in FRAMEWORK_TOOL_NAMES)
         )
 
     async def _unasked(
@@ -367,6 +383,10 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
                 capability_id=capability_id,
                 routine_consented_by=consented_by,
                 always_asks=always_asks,
+                gated_by_spec_alone=(
+                    not (always_asks or continuation or self.gate_every_tool or routine.required)
+                    and self._spec_gates(tool_def)
+                ),
                 tool_name=tool_def.name,
                 tool_call_id=call.tool_call_id,
                 tool_args=asked,
@@ -375,6 +395,7 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
                 account=(tool_def.metadata or {}).get(ACCOUNT) if capability_id is None else None,
                 capability_tool_id=self.tool_ids.get(tool_def.name) if owned else None,
                 platform_call=not owned and (tool_def.metadata or {}).get(PLATFORM_TOOL) is True,
+                approved_in_run=_deferred_call_approvers(ctx) if ctx.tool_call_approved else None,
                 # Handed over unawaited: the channel runs it only for a call it is
                 # about to record, never for one a resumed run already decided.
                 describe=(
@@ -439,6 +460,28 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
                 raise
             decision.on_result(result)
             return result
+
+
+def _deferred_call_approvers(ctx: RunContext[AgentDeps]) -> tuple[str, ...]:
+    """The run's capabilities that can approve a deferred call, by class name, to name in a refusal.
+
+    Empty when the run carries no capability tree, as inside a durable activity.
+    """
+    generic = {
+        AbstractCapability.handle_deferred_tool_calls,
+        CombinedCapability.handle_deferred_tool_calls,
+        WrapperCapability.handle_deferred_tool_calls,
+    }
+    found: list[str] = []
+    if ctx.root_capability is not None:
+        ctx.root_capability.apply(
+            lambda capability: (
+                found.append(type(capability).__name__)
+                if type(capability).handle_deferred_tool_calls not in generic
+                else None
+            )
+        )
+    return tuple(dict.fromkeys(found))
 
 
 def _named_on_a_card(deps: AgentDeps, tool_call_id: str) -> None:
