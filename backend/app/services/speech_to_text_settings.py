@@ -15,6 +15,11 @@ detects it). A bot has no language of its own. So an agent that pins `pl` in an
 organization transcribing on OpenAI in English gets OpenAI in Polish, on the
 organization's key, which is the issue's own example.
 
+**A self-hosted server is the organization's alone, for now.** A pair on a
+provider reached through a `speech` service connection (`openai_compatible`)
+names that connection in place of a key, and only the organization's default
+may: an agent or a bot that wants it names no pair and inherits it.
+
 **The key is named, never found.** Every level stores the key next to its pair,
 and nothing here looks one up: with two keys for one provider, a lookup is a
 guess about who pays. Which keys a level may name is `key_problem`'s to say -
@@ -73,6 +78,9 @@ class ResolvedSpeechToText:
     pair_source: PairSource
     language_source: LanguageSource | None
     """`None` when nobody pinned a language."""
+    service_id: UUID | None = None
+    """The `speech` connection named in place of a key, for a provider reached
+    through one - only ever the organization's."""
 
     @property
     def shared_key(self) -> bool:
@@ -120,22 +128,24 @@ def resolve(
     if bot is not None and not bot.transcribe_voice_notes:
         return None
 
-    pair: tuple[str, str, UUID | None, PairSource] | None = None
+    pair: tuple[str, str, UUID | None, PairSource, UUID | None] | None = None
     if bot is not None and bot.speech_to_text_provider and bot.speech_to_text_model:
         pair = (
             bot.speech_to_text_provider,
             bot.speech_to_text_model,
             bot.speech_to_text_secret_id,
             "bot",
+            None,
         )
     elif agent is not None and agent.provider and agent.model:
-        pair = (agent.provider, agent.model, agent.secret_id, "agent")
+        pair = (agent.provider, agent.model, agent.secret_id, "agent", None)
     elif organization.speech_to_text_provider and organization.speech_to_text_model:
         pair = (
             organization.speech_to_text_provider,
             organization.speech_to_text_model,
             organization.speech_to_text_secret_id,
             "organization",
+            organization.speech_to_text_service_id,
         )
     if pair is None:
         return None
@@ -147,7 +157,7 @@ def resolve(
     elif organization.speech_to_text_language:
         language, language_source = organization.speech_to_text_language, "organization"
 
-    provider, model, secret_id, pair_source = pair
+    provider, model, secret_id, pair_source, service_id = pair
     return ResolvedSpeechToText(
         provider=provider,
         model=model,
@@ -155,6 +165,7 @@ def resolve(
         language=language,
         pair_source=pair_source,
         language_source=language_source,
+        service_id=service_id,
     )
 
 

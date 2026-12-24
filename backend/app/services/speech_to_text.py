@@ -11,6 +11,13 @@ multipart transcription. ElevenLabs Scribe uses `/speech-to-text`, `xi-api-key`
 and `model_id`. The catalog chooses the implemented transport; listing a model
 does not make an unsupported API callable.
 
+**One entry is not a vendor.** `openai_compatible` is the OpenAI transcription
+route served by whatever the organization runs - a Whisper on its own network -
+and is reached through a `speech` service connection, which holds the address
+and, when the server wants one, the key (`via_connection`). It lists no models:
+the server serves whatever it serves, so the model is the name the server knows
+it by, and any non-empty name is offered.
+
 The key works the way `image_models`' does: the pair is a pick from this
 catalog and the key is a vault secret named beside it, whose purpose is the
 provider. Speech to text is configured at three levels rather than on one
@@ -82,12 +89,13 @@ class SpeechToTextEntry:
     """One provider's transcription models, as the catalog file states them."""
 
     provider: str
-    base_url: str
-    """Where this provider serves the endpoint.
+    base_url: str | None
+    """Where this provider serves the endpoint, or `None` for one reached through a
+    service connection, whose row holds the address.
 
     In the file because nothing else knows it: `ProviderSpec` carries no address -
     the SDK holds those, and this does not go through the SDK. Every recording
-    for this provider goes here; a self-hosted server is not reachable yet.
+    for a vendor goes here.
     """
 
     models: tuple[SpeechToTextModel, ...]
@@ -107,6 +115,13 @@ class SpeechToTextEntry:
     models refuse that format outright - so it is the provider's entry that says,
     and a provider whose plain answer already carries the length (OpenAI's
     `usage`, Mistral's) is sent nothing it might not accept.
+    """
+
+    via_connection: bool = False
+    """Reached through a `speech` service connection rather than at `base_url`.
+
+    Such an entry has no address and no models: the connection says where the
+    server is, and the model is whatever name the server answers to.
     """
 
     recording_format: RecordingFormat = "webm"
@@ -134,18 +149,21 @@ class SpeechToTextProvider:
     provider: str
     name: str
     api: str
-    base_url: str
+    base_url: str | None
     models: tuple[SpeechToTextModel, ...]
     response_format: str | None = None
     recording_format: RecordingFormat = "webm"
+    via_connection: bool = False
 
 
 def providers() -> tuple[SpeechToTextProvider, ...]:
     """Every provider that can transcribe, with the models the catalog lists.
 
     An entry is dropped where the platform does not know the provider, where it
-    lists no models, where its API shape has no client, or where its credential is
-    not a plain API key. Each implemented transport authenticates with one
+    lists no models (unless it is reached through a connection, which never
+    does), where its address disagrees with how it is reached - a vendor needs
+    one, a connection holds it - where its API shape has no client, or where its
+    credential is not a plain API key. Each implemented transport authenticates with one
     API-key header, so a provider needing a service account or an AWS pair
     would fail on its first call. The file is data and data can be wrong; a picker entry that
     fails when somebody sends a voice note is worse than one that is absent.
@@ -153,7 +171,11 @@ def providers() -> tuple[SpeechToTextProvider, ...]:
     found: list[SpeechToTextProvider] = []
     for entry in CATALOG:
         spec = secret_purposes.get(entry.provider)
-        if spec is None or not entry.models or entry.api not in SUPPORTED_APIS:
+        if spec is None or entry.api not in SUPPORTED_APIS:
+            continue
+        if entry.via_connection != (entry.base_url is None):
+            continue
+        if not entry.models and not entry.via_connection:
             continue
         if spec.kind is not SecretKind.API_KEY:
             continue
@@ -166,6 +188,7 @@ def providers() -> tuple[SpeechToTextProvider, ...]:
                 models=entry.models,
                 response_format=entry.response_format,
                 recording_format=entry.recording_format,
+                via_connection=entry.via_connection,
             )
         )
     return tuple(found)
@@ -187,15 +210,45 @@ def recording_format(provider: str | None) -> RecordingFormat:
     return entry.recording_format if entry is not None else "webm"
 
 
+MAX_SERVER_MODEL_CHARS = 255
+"""The longest model name a server reached through a connection may be named with.
+
+The width of every column a pair's model is stored in. Nothing else bounds a name
+nobody catalogued, and it is written to every usage row the recording leaves."""
+
+
 def is_offered(provider: str, model: str) -> bool:
     """Whether this provider can transcribe and the catalog lists this model.
 
     Both halves, so a value outside the catalog is refused at the form rather than
     when somebody sends a voice note - which is the wrong moment to learn about a
-    typo, because the person who made it is not the person waiting.
+    typo, because the person who made it is not the person waiting. A provider
+    reached through a connection offers any model it is named with - only the
+    server knows what it serves - as long as the name is printable text no longer
+    than `MAX_SERVER_MODEL_CHARS`: no control characters, no NUL.
     """
     entry = by_provider(provider)
-    return entry is not None and any(candidate.id == model for candidate in entry.models)
+    if entry is None:
+        return False
+    if entry.via_connection:
+        return bool(model.strip()) and len(model) <= MAX_SERVER_MODEL_CHARS and model.isprintable()
+    return any(candidate.id == model for candidate in entry.models)
+
+
+SELF_HOSTED_IS_THE_ORGANIZATIONS = (
+    "Speech to text: {subject} cannot name a self-hosted transcription server yet - it is "
+    "chosen in the organization's speech-to-text settings. Name no provider to inherit it."
+)
+"""The refusal an agent or a bot gets for an `openai_compatible` pair of its own.
+
+Only the organization names a `speech` connection today; the levels below inherit
+it. One sentence for both, so the two refusals cannot drift apart."""
+
+
+def via_connection(provider: str | None) -> bool:
+    """Whether `provider` is reached through a `speech` service connection."""
+    entry = by_provider(provider) if provider is not None else None
+    return entry is not None and entry.via_connection
 
 
 def default_choice() -> tuple[str, str] | None:
@@ -205,9 +258,11 @@ def default_choice() -> tuple[str, str] | None:
     catalog rather than repeating an id that would then have to change twice.
     `None` is possible and is not an error: a build whose providers all want
     service accounts offers no transcription, and a caller has to say so rather
-    than pick something that cannot run.
+    than pick something that cannot run. A provider reached through a connection
+    is never the default: it has no model to start on and no server until one is
+    chosen.
     """
-    offered = providers()
+    offered = [entry for entry in providers() if not entry.via_connection]
     if not offered:
         return None
     return offered[0].provider, offered[0].models[0].id

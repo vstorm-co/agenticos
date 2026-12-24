@@ -240,6 +240,7 @@ class MLService:
         provider: str | None,
         model: str | None,
         secret_id: UUID | None = None,
+        service_id: UUID | None = None,
     ) -> Transcript:
         """Turn a recording into text on the organization's own engine (FA-072).
 
@@ -248,7 +249,10 @@ class MLService:
         is named, never looked up: `secret_id`, which the caller must be able to
         view and which must be an API key for the provider, or - with none
         named - the organization's default key, when the provider is the one it
-        names that key for.
+        names that key for. A provider reached through a connection
+        (`openai_compatible`) takes a `speech` connection in place of the key:
+        `service_id`, or with none named the organization's default server
+        (`_transcription_server`).
 
         Raises:
             BadRequestError: If the deployment offers no transcription at all,
@@ -274,9 +278,29 @@ class MLService:
             _refuse_oversized(content, ceiling=transcription.MAX_BYTES)
             org = await organization_repo.get_by_id(self.db, ctx.organization_id)
             chosen = self._transcription_choice(provider, model, organization=org)
-            key, shared = await self._transcription_key(
-                ctx, provider=chosen[0], secret_id=secret_id, organization=org
-            )
+            key: UUID | None = None
+            server: UUID | None = None
+            shared = False
+            if speech_to_text.via_connection(chosen[0]):
+                if secret_id is not None:
+                    raise refused_field(
+                        "secret_id",
+                        f"{chosen[0]} is a self-hosted server: name it with `service_id`; "
+                        "its key, if it wants one, is the connection's.",
+                    )
+                server = await self._transcription_server(
+                    ctx, provider=chosen[0], service_id=service_id, organization=org
+                )
+            else:
+                if service_id is not None:
+                    raise refused_field(
+                        "service_id",
+                        f"{chosen[0]} is reached at its own address with a key; "
+                        "`service_id` names a self-hosted server.",
+                    )
+                key, shared = await self._transcription_key(
+                    ctx, provider=chosen[0], secret_id=secret_id, organization=org
+                )
             call = replace(call, provider=chosen[0], model=chosen[1], secret_id=key)
             result = await TranscriptionService(self.db).transcribe(
                 Recording(content=content, filename=filename, mime_type=mime_type),
@@ -285,6 +309,7 @@ class MLService:
                 model=chosen[1],
                 secret_id=key,
                 shared_key=shared,
+                service_id=server,
             )
         except AppException as exc:
             await self._record_transcription_failure(
@@ -509,6 +534,7 @@ class MLService:
                 secret_id=resolved.secret_id,
                 shared_key=resolved.shared_key,
                 language=resolved.language,
+                service_id=resolved.service_id,
             )
         except AppException as exc:
             await self._record_transcription_failure(
@@ -595,6 +621,7 @@ class MLService:
             provider=resolved.provider,
             secret_id=resolved.secret_id,
             shared_key=resolved.shared_key,
+            service_id=resolved.service_id,
         ):
             unavailable = "no_key"
         else:
@@ -775,6 +802,11 @@ class MLService:
         if entry is None:
             raise refused_field("provider", f"{provider} does not transcribe on this deployment.")
         if model is None:
+            if entry.via_connection:
+                raise refused_field(
+                    "model",
+                    f"{provider} lists no models: name the model as the server knows it.",
+                )
             return provider, entry.models[0].id
         if not speech_to_text.is_offered(provider, model):
             raise refused_field(
@@ -823,6 +855,65 @@ class MLService:
                 details={"reason": "not_configured", "provider": provider},
             )
         return organization.speech_to_text_secret_id, True
+
+    async def _transcription_server(
+        self,
+        ctx: AuthContext,
+        *,
+        provider: str,
+        service_id: UUID | None,
+        organization: Organization | None,
+    ) -> UUID:
+        """The `speech` connection an ML API transcription on `provider` is sent to.
+
+        A connection the caller names must be one the organization may name - its
+        own or the deployment's - of this provider and switched on; one carrying a
+        key also needs `connections:view`, since naming it spends that key, unless
+        it is the organization's own default. With none named, the organization's
+        default server is taken, but only for the provider it was chosen for.
+
+        Raises:
+            NotFoundError: The named connection is not visible to the caller.
+            BadRequestError: On `service_id`, for a connection of another kind or
+                provider, or one turned off.
+            AuthorizationError: A keyed connection named without `connections:view`.
+            ConfigurationError: `reason="not_configured"` - nothing is named and
+                the organization has no default server for this provider.
+        """
+        default = (
+            organization.speech_to_text_service_id
+            if organization is not None and organization.speech_to_text_provider == provider
+            else None
+        )
+        if service_id is None:
+            if default is None:
+                raise ConfigurationError(
+                    message=(
+                        f"No transcription server is chosen for {provider}: name one with "
+                        "`service_id`, or set this organization's speech-to-text default."
+                    ),
+                    details={"reason": "not_configured", "provider": provider},
+                )
+            return default
+        row = await ServiceConnectionService(self.db).get_visible(ctx, service_id)
+        if row.kind != ServiceConnectionKind.SPEECH.value or row.provider != provider:
+            raise refused_field(
+                "service_id", f"'{row.name}' is not a transcription server for {provider}."
+            )
+        if not row.is_active:
+            raise refused_field(
+                "service_id", f"'{row.name}' is turned off; turn it on or name another."
+            )
+        if (
+            row.requires_key
+            and row.id != default
+            and not PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW)
+        ):
+            raise AuthorizationError(
+                message="Naming a keyed transcription server requires 'connections:view'",
+                details={"required": [Perm.CONNECTIONS_VIEW.value]},
+            )
+        return row.id
 
     async def _record(
         self,

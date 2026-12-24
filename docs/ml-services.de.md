@@ -1,5 +1,5 @@
 ---
-source_sha: "1017d37ae720"
+source_sha: "ee4419b030b6"
 ---
 
 # Die ML-Dienste { #the-ml-services }
@@ -151,16 +151,8 @@ eine Wahl aus dem Spracherkennungskatalog, und der Schlüssel ist ein daneben
 benanntes Vault-Secret. Kein model profile wird gelesen - Profile sind das, was
 ein Text-Run nutzt -, und nichts wählt einen Schlüssel, nur weil er zufällig der
 einzige für einen Anbieter ist. Bei zwei OpenAI-Schlüsseln im Vault zahlt der
-benannte.
-
-!!! note "Noch kein selbst gehosteter Spracherkennungsserver"
-
-    Jeder Anbieter im Katalog wird unter seiner eigenen Adresse erreicht, mit
-    einem Schlüssel. Ein schlüsselloser Server im eigenen Netz - ein Whisper
-    hinter einer OpenAI-kompatiblen API - ist heute nicht erreichbar. Das ist ein
-    geplanter Folgeschritt: eine [Dienstverbindung](configuration.md) einer neuen
-    Art, `speech`, benannt anstelle eines Schlüssels, so wie Collections schon
-    einen Embedding- oder OCR-Server benennen.
+benannte. Die einzige Ausnahme ist ein
+[selbst gehosteter Server](#a-self-hosted-server), benannt anstelle des Schlüssels.
 
 Eine Ablehnung sagt in `details.reason`, warum, hier wie beim
 [Diktieren](#dictation-in-chat). Der eigene Fehlertext des Anbieters wird
@@ -175,6 +167,44 @@ Anfrage-URL samt Schlüssel in seine Meldung.
 | `too_large` | 400 | Über 25 MB oder über der Diktatgrenze der Organisation in Bytes oder in gemessener Länge; `details.limit_seconds` nennt die Grenze |
 | `provider_error` | 503 | Der Anbieter hat die Anfrage abgelehnt oder ist daran gescheitert |
 | `timeout` | 503 | Der Anbieter hat nicht innerhalb von 60 Sekunden geantwortet |
+
+#### Ein selbst gehosteter Server { #a-self-hosted-server }
+
+Ein Whisper im eigenen Netz, hinter einer OpenAI-kompatiblen Route
+`/audio/transcriptions`, ist eine [Dienstverbindung](configuration.md) der Art
+`speech` mit dem Anbieter `openai_compatible`, registriert über
+`POST /api/v1/service-connections` wie ein Embedding- oder OCR-Server - etwa ein
+whisper.cpp-Server hinter einem OpenAI-kompatiblen Adapter. Die
+Verbindung hält die Adresse, einen optionalen Vault-Schlüssel - einen
+`openai_compatible`-Schlüssel, für einen Server, der einen verlangt; eine
+deploymentweite Verbindung ist schlüssellos - und das `response_format`, das
+angefragt wird: `json`, `verbose_json` (so nennt ein Whisper-Server die Länge der
+Aufnahme) oder keines, also die Voreinstellung des Servers. Die Adresse folgt der
+Regel jeder Verbindungsadresse: keine Zugangsdaten, kein Query-String, nie ein
+Link-local- oder Instanz-Metadaten-Host.
+
+Die Spracherkennungs-Voreinstellung der Organisation benennt die Verbindung
+**anstelle eines Schlüssels**: `speech_to_text_provider` `openai_compatible`,
+`speech_to_text_model` der Name, unter dem der Server sein Modell kennt - der
+Katalog listet keines, also wird jeder Name angenommen - und
+`speech_to_text_service_id` die Verbindung. Agenten und Channel-Bots ohne eigenes
+Paar erben sie, also gehen Diktate im Composer und Sprachnachrichten aus einem
+Channel ebenfalls an den Server. Eine Verbindung mit Schlüssel zu benennen
+verlangt `connections:view`, denn ihr Schlüssel zahlt dann jede Aufnahme.
+
+An diesem Endpunkt benennt `service_id` die Verbindung für `openai_compatible`;
+fehlt es, wird der Standardserver der Organisation benutzt, und nur für diesen
+Anbieter. Eine Verbindung, die ausgeschaltet, gelöscht, von anderer Art ist oder
+deren Schlüssel fehlt, wird als `not_configured` abgelehnt, genau wie ein
+fehlender Anbieterschlüssel.
+
+Zwei Dinge fehlen noch. Ein Agent oder ein Channel-Bot kann keinen eigenen Server
+benennen: einer, der `openai_compatible` benennt, wird mit Verweis auf die
+Einstellungen der Organisation abgelehnt. Und die Sprach-Karte der Konsole und
+das Verbindungsformular bieten keinen Server an: Er wird über die API registriert
+und gewählt. Die Katalogroute der Spracherkennung,
+`GET /api/v1/providers/speech-to-text-models`, listet nur Anbieter und ihre
+Modelle, die Auswahllisten der Konsole bleiben also unverändert.
 
 #### Diktieren im Chat { #dictation-in-chat }
 

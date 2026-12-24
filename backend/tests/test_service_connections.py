@@ -1488,3 +1488,113 @@ class TestTheOtherDocumentParsers:
 
         assert (result.outcome, result.version) == ("ok", "2.1")
         assert probed.call_args.args[0].model is None
+
+
+def _speech_create(**overrides: object) -> ServiceConnectionCreate:
+    return ServiceConnectionCreate(
+        **{
+            "name": "Whisper",
+            "kind": "speech",
+            "provider": "openai_compatible",
+            "base_url": "http://whisper:8000/v1",
+            **overrides,
+        }
+    )
+
+
+class TestATranscriptionServer:
+    """A `speech` connection: a self-hosted server behind OpenAI's transcription route."""
+
+    async def test_it_is_registered_keyless_with_the_response_format_it_is_asked_for(self):
+        saved = _row(kind="speech", provider="openai_compatible", response_format="verbose_json")
+        with (
+            patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=None)),
+            patch(f"{_REPO}.create", new=AsyncMock(return_value=saved)) as create,
+            patch(_AUDIT, new=AsyncMock()),
+        ):
+            await _service().create(_ctx(), _speech_create(response_format="verbose_json"))
+
+        assert create.call_args.kwargs["kind"] == "speech"
+        assert create.call_args.kwargs["response_format"] == "verbose_json"
+        assert create.call_args.kwargs["secret_id"] is None
+        assert create.call_args.kwargs["requires_key"] is False
+
+    async def test_its_key_is_an_openai_compatible_one(self):
+        """The same purpose as an OpenAI-compatible embedding endpoint's or a vision
+        model's: one gateway key can serve all three."""
+        from app.services.service_connection import KEY_PURPOSES
+
+        assert KEY_PURPOSES["openai_compatible"] == "openai_compatible"
+
+    @pytest.mark.parametrize("provider", ["openai", "ollama", "liteparse"])
+    async def test_a_vendor_or_another_kinds_provider_is_refused(self, provider):
+        """A vendor with its own address is chosen in the speech-to-text settings."""
+        with (
+            patch(f"{_REPO}.create", new=AsyncMock()) as create,
+            pytest.raises(BadRequestError) as refusal,
+        ):
+            await _service().create(_ctx(), _speech_create(provider=provider))
+
+        assert refusal.value.details["fields"][0]["field"] == "provider"
+        create.assert_not_called()
+
+    async def test_another_kind_is_never_asked_for_a_response_format(self):
+        with (
+            patch(f"{_REPO}.create", new=AsyncMock()) as create,
+            pytest.raises(BadRequestError) as refusal,
+        ):
+            await _service().create(_ctx(), _embedding(response_format="json"))
+
+        assert refusal.value.details["fields"][0]["field"] == "response_format"
+        create.assert_not_called()
+
+    def test_a_response_format_outside_the_two_is_refused_by_the_schema(self):
+        with pytest.raises(ValidationError):
+            _speech_create(response_format="srt")
+
+    async def test_its_response_format_can_be_changed_or_cleared(self):
+        row = _row(kind="speech", provider="openai_compatible", response_format="verbose_json")
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)) as update,
+            patch(_AUDIT, new=AsyncMock()),
+        ):
+            await _service().update(_ctx(), row.id, ServiceConnectionUpdate(response_format=None))
+
+        assert update.call_args.kwargs["update_data"] == {"response_format": None}
+
+    async def test_another_kinds_row_cannot_be_given_one_on_update(self):
+        row = _row()
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock()) as update,
+            pytest.raises(BadRequestError) as refusal,
+        ):
+            await _service().update(
+                _ctx(), row.id, ServiceConnectionUpdate(response_format="verbose_json")
+            )
+
+        assert refusal.value.details["fields"][0]["field"] == "response_format"
+        update.assert_not_called()
+
+    async def test_it_cannot_be_tested_as_a_document_parser(self):
+        from app.schemas.service_connection import ServiceConnectionTest
+
+        with pytest.raises(BadRequestError) as refusal:
+            await _service().test(
+                _ctx(),
+                ServiceConnectionTest(
+                    kind="speech", provider="openai_compatible", base_url="http://whisper:8000/v1"
+                ),
+            )
+
+        assert refusal.value.details["fields"][0]["field"] == "kind"
+
+    @pytest.mark.security
+    def test_a_metadata_address_is_refused_as_for_every_connection(self):
+        """The worker POSTs recordings to whatever is stored: the SSRF rule every
+        connection address takes (`ServiceAddress`) applies to a server too."""
+        with pytest.raises(ValidationError):
+            _speech_create(base_url="http://169.254.169.254/latest")
+        with pytest.raises(ValidationError):
+            _speech_create(base_url="http://whisper:8000/v1?api_key=x")

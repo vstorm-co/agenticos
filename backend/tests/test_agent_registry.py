@@ -2943,6 +2943,17 @@ class TestSpeechToTextRefusedAtPublish:
         ]
 
     @pytest.mark.anyio
+    async def test_a_self_hosted_server_pair_is_the_organizations_alone(self):
+        """An agent inherits the organization's server by naming no pair."""
+        problems = await self._problems(
+            provider="openai_compatible", model="whisper-large-v3", secret_id=self._KEY
+        )
+
+        assert len(problems) == 1
+        assert "organization's speech-to-text settings" in problems[0]
+        self.checked.assert_not_awaited()
+
+    @pytest.mark.anyio
     async def test_a_language_transcription_does_not_accept_is_refused(self):
         assert await self._problems(language="xx") == [
             "Speech to text: 'xx' is not a language transcription accepts"

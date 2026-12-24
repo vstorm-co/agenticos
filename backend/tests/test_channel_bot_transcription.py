@@ -404,3 +404,33 @@ class TestWhatInheritingWouldGive:
         read = await self._read(bot, BotSpeechToText(exposed=False, agent_name=None, resolved=None))
 
         assert read.inherited_speech_to_text is None
+
+
+class TestASelfHostedServer:
+    """A bot cannot name a self-hosted server of its own yet; it inherits the
+    organization's by naming no pair."""
+
+    async def test_a_bot_created_on_a_server_provider_is_refused(self, key_check):
+        with pytest.raises(BadRequestError) as refused:
+            await _created(
+                speech_to_text_provider="openai_compatible",
+                speech_to_text_model="whisper-large-v3",
+                speech_to_text_secret_id=KEY,
+            )
+
+        problem = refused.value.details["fields"][0]
+        assert problem["field"] == "speech_to_text_provider"
+        assert "organization's speech-to-text settings" in problem["message"]
+        key_check.assert_not_awaited()
+
+    async def test_a_bot_moved_onto_a_server_provider_is_refused(self, key_check):
+        with pytest.raises(BadRequestError) as refused:
+            await _updated(
+                _row(),
+                ChannelBotUpdate(
+                    speech_to_text_provider="openai_compatible",
+                    speech_to_text_model="whisper-large-v3",
+                ),
+            )
+
+        assert refused.value.details["fields"][0]["field"] == "speech_to_text_provider"

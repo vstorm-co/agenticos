@@ -128,6 +128,7 @@ def world() -> Iterator[SimpleNamespace]:
             speech_to_text_provider=None,
             speech_to_text_model=None,
             speech_to_text_secret_id=_ORG_KEY,
+            speech_to_text_service_id=None,
             speech_to_text_language=None,
             dictation_max_seconds=300,
         ),

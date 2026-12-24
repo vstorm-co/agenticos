@@ -1653,6 +1653,7 @@ class ChannelMessageRouter:
                     secret_id=resolved.secret_id,
                     shared_key=resolved.shared_key,
                     language=resolved.language,
+                    service_id=resolved.service_id,
                 )
             except AppException as exc:
                 await transcription_usage.record(

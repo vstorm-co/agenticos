@@ -240,6 +240,15 @@ class OrganizationUpdate(MonetaryInputSchema):
             "whose purpose is the provider. Required with a pair; null clears it."
         ),
     )
+    speech_to_text_service_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The `speech` service connection the pair is sent to, in place of a key, "
+            "when the provider is `openai_compatible`: a transcription server the "
+            "organization or the deployment runs. Required with such a pair, refused "
+            "with any other; null clears it."
+        ),
+    )
     speech_to_text_language: str | None = Field(
         default=None,
         max_length=8,
@@ -335,6 +344,14 @@ class OrganizationRead(BaseSchema, TimestampSchema):
         description=(
             "The vault key the pair is sent with, by id. Null with a pair means the "
             "key was deleted, and dictation waits for another to be chosen."
+        ),
+    )
+    speech_to_text_service_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The transcription server the pair is sent to, by id, for an "
+            "`openai_compatible` pair. Null with such a pair means the server was "
+            "deleted, and dictation waits for another to be chosen."
         ),
     )
     speech_to_text_language: str | None = None

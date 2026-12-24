@@ -92,6 +92,7 @@ def api_org() -> Any:
                 speech_to_text_provider="openai",
                 speech_to_text_model="whisper-1",
                 speech_to_text_secret_id=_ORG_KEY,
+                speech_to_text_service_id=None,
             )
         ),
     ) as get:
@@ -452,7 +453,9 @@ async def test_a_pair_named_by_the_caller_is_checked_against_the_catalog(
     """A caller who names both is taken at their word once the catalog agrees."""
     del recorded
     service = MLService(_db())
-    offered = SimpleNamespace(models=(SimpleNamespace(id="whisper-large-v3"),))
+    offered = SimpleNamespace(
+        models=(SimpleNamespace(id="whisper-large-v3"),), via_connection=False
+    )
     with (
         patch("app.services.ml.facade.speech_to_text.by_provider", return_value=offered),
         patch("app.services.ml.facade.speech_to_text.is_offered", return_value=True),
@@ -488,7 +491,9 @@ async def test_naming_only_a_provider_uses_that_providers_first_model() -> None:
     default pair is a different engine, and on this surface that can mean a
     vendor rather than the self-hosted server they configured.
     """
-    offered = SimpleNamespace(models=(SimpleNamespace(id="whisper-large-v3"),))
+    offered = SimpleNamespace(
+        models=(SimpleNamespace(id="whisper-large-v3"),), via_connection=False
+    )
     service = MLService(_db())
     with (
         patch("app.services.ml.facade.speech_to_text.by_provider", return_value=offered),
@@ -576,7 +581,7 @@ async def test_a_recording_is_held_to_the_transcription_clients_own_ceiling() ->
 
 async def test_a_provider_and_model_the_catalog_does_not_offer_is_refused() -> None:
     service = MLService(_db())
-    offered = SimpleNamespace(models=(SimpleNamespace(id="whisper-1"),))
+    offered = SimpleNamespace(models=(SimpleNamespace(id="whisper-1"),), via_connection=False)
     with (
         patch("app.services.ml.facade.speech_to_text.by_provider", return_value=offered),
         patch("app.services.ml.facade.speech_to_text.is_offered", return_value=False),
@@ -597,7 +602,10 @@ async def test_a_provider_and_model_the_catalog_does_not_offer_is_refused() -> N
 
 async def test_a_deployment_that_offers_no_transcription_says_so(api_org: AsyncMock) -> None:
     api_org.return_value = SimpleNamespace(
-        speech_to_text_provider=None, speech_to_text_model=None, speech_to_text_secret_id=None
+        speech_to_text_provider=None,
+        speech_to_text_model=None,
+        speech_to_text_secret_id=None,
+        speech_to_text_service_id=None,
     )
     service = MLService(_db())
     with (
@@ -656,7 +664,10 @@ async def test_an_organization_with_no_default_falls_back_to_the_deployments_fir
     key has to be named, since there is no default key for it."""
     del recorded
     api_org.return_value = SimpleNamespace(
-        speech_to_text_provider=None, speech_to_text_model=None, speech_to_text_secret_id=None
+        speech_to_text_provider=None,
+        speech_to_text_model=None,
+        speech_to_text_secret_id=None,
+        speech_to_text_service_id=None,
     )
     with (
         patch(
@@ -686,7 +697,9 @@ async def test_an_organization_with_no_default_falls_back_to_the_deployments_fir
 async def test_another_provider_with_no_key_named_is_not_configured(recorded: Any) -> None:
     """The organization's key is for the provider it was chosen beside, and
     never carries over to another one."""
-    offered = SimpleNamespace(models=(SimpleNamespace(id="whisper-large-v3"),))
+    offered = SimpleNamespace(
+        models=(SimpleNamespace(id="whisper-large-v3"),), via_connection=False
+    )
     with (
         patch("app.services.ml.facade.speech_to_text.by_provider", return_value=offered),
         patch(
@@ -717,6 +730,7 @@ async def test_an_organization_pair_whose_key_was_deleted_is_not_configured(
         speech_to_text_provider="openai",
         speech_to_text_model="whisper-1",
         speech_to_text_secret_id=None,
+        speech_to_text_service_id=None,
     )
     with pytest.raises(ConfigurationError) as caught:
         await MLService(_db()).transcribe(
@@ -822,6 +836,7 @@ def _speech_org(**overrides: object) -> SimpleNamespace:
         "speech_to_text_provider": "openai",
         "speech_to_text_model": "gpt-4o-transcribe",
         "speech_to_text_secret_id": _ORG_KEY,
+        "speech_to_text_service_id": None,
         "speech_to_text_language": "pl",
         "dictation_max_seconds": 300,
     }
@@ -838,8 +853,9 @@ def _has_key(keyed: set[str]) -> AsyncMock:
         provider: str,
         secret_id: uuid.UUID | None,
         shared_key: bool,
+        service_id: uuid.UUID | None,
     ) -> bool:
-        del shared_key
+        del shared_key, service_id
         return secret_id is not None and provider in keyed
 
     return AsyncMock(side_effect=has_key)
@@ -1876,3 +1892,181 @@ async def test_the_summary_reads_the_callers_organization_over_the_window() -> N
 
 def test_the_catalog_is_reachable_without_a_database() -> None:
     assert MLService(_db()).catalog()
+
+
+# -- a self-hosted transcription server ---------------------------------------
+
+_SERVER = uuid.uuid4()
+_NAMED = "app.services.ml.facade.ServiceConnectionService.get_visible"
+
+
+def _server_org(**overrides: object) -> SimpleNamespace:
+    fields: dict[str, object] = {
+        "speech_to_text_provider": "openai_compatible",
+        "speech_to_text_model": "whisper-large-v3",
+        "speech_to_text_secret_id": None,
+        "speech_to_text_service_id": _SERVER,
+    }
+    fields.update(overrides)
+    return SimpleNamespace(**fields)
+
+
+def _speech_row(**overrides: object) -> SimpleNamespace:
+    fields: dict[str, object] = {
+        "id": uuid.uuid4(),
+        "name": "Whisper",
+        "kind": "speech",
+        "provider": "openai_compatible",
+        "is_active": True,
+        "requires_key": False,
+    }
+    fields.update(overrides)
+    return SimpleNamespace(**fields)
+
+
+def _member() -> AuthContext:
+    return AuthContext(
+        user_id=_CALLER, organization_id=_ORG, role=OrgRoleName.MEMBER.value, is_app_admin=False
+    )
+
+
+async def _transcribe_on(ctx: AuthContext | None = None, **named: object) -> AsyncMock:
+    engine = AsyncMock(return_value=_heard("dzień dobry", 2.0))
+    arguments: dict[str, object] = {"provider": None, "model": None}
+    arguments.update(named)
+    with (
+        patch("app.services.ml.facade.TranscriptionService.transcribe", new=engine),
+        patch(f"{_REPO}.record", new=AsyncMock()),
+    ):
+        await MLService(_db()).transcribe(
+            ctx or _ctx(),
+            content=b"audio",
+            filename="voice.ogg",
+            mime_type="audio/ogg",
+            **arguments,
+        )
+    return engine
+
+
+async def test_the_organizations_default_server_takes_the_place_of_its_key(
+    api_org: AsyncMock,
+) -> None:
+    api_org.return_value = _server_org()
+
+    engine = await _transcribe_on()
+
+    assert engine.await_args.kwargs["provider"] == "openai_compatible"
+    assert engine.await_args.kwargs["model"] == "whisper-large-v3"
+    assert engine.await_args.kwargs["service_id"] == _SERVER
+    assert engine.await_args.kwargs["secret_id"] is None
+
+
+async def test_a_caller_names_a_server_of_the_organizations() -> None:
+    row = _speech_row()
+    with patch(_NAMED, new=AsyncMock(return_value=row)) as named:
+        engine = await _transcribe_on(
+            provider="openai_compatible", model="whisper-1", service_id=row.id
+        )
+
+    assert named.await_args.args[1] == row.id
+    assert engine.await_args.kwargs["service_id"] == row.id
+
+
+async def test_a_server_provider_takes_no_vendor_key() -> None:
+    with pytest.raises(BadRequestError) as caught:
+        await _transcribe_on(provider="openai_compatible", model="whisper-1", secret_id=_CALLER_KEY)
+
+    assert caught.value.details["fields"][0]["field"] == "secret_id"
+
+
+async def test_a_vendor_takes_no_server() -> None:
+    with pytest.raises(BadRequestError) as caught:
+        await _transcribe_on(provider="openai", model="whisper-1", service_id=_SERVER)
+
+    assert caught.value.details["fields"][0]["field"] == "service_id"
+
+
+async def test_a_server_provider_needs_the_model_named() -> None:
+    """It lists no models, so there is no first one to fall back to."""
+    with pytest.raises(BadRequestError) as caught:
+        await _transcribe_on(provider="openai_compatible")
+
+    assert caught.value.details["fields"][0]["field"] == "model"
+
+
+async def test_no_server_named_and_none_chosen_is_not_configured() -> None:
+    """The default `openai` pair's key is never carried over to a server either."""
+    with pytest.raises(ConfigurationError) as caught:
+        await _transcribe_on(provider="openai_compatible", model="whisper-1")
+
+    assert caught.value.details["reason"] == "not_configured"
+
+
+@pytest.mark.parametrize(
+    ("row", "says"),
+    [
+        pytest.param(_speech_row(kind="ocr"), "not a transcription server", id="another-kind"),
+        pytest.param(_speech_row(is_active=False), "turned off", id="turned-off"),
+    ],
+)
+async def test_a_server_that_may_not_be_named_is_refused(row: SimpleNamespace, says: str) -> None:
+    with patch(_NAMED, new=AsyncMock(return_value=row)), pytest.raises(BadRequestError) as caught:
+        await _transcribe_on(provider="openai_compatible", model="whisper-1", service_id=row.id)
+
+    field = caught.value.details["fields"][0]
+    assert field["field"] == "service_id"
+    assert says in field["message"]
+
+
+@pytest.mark.security
+async def test_a_keyed_server_needs_connections_view_unless_it_is_the_default(
+    api_org: AsyncMock,
+) -> None:
+    """Naming it spends its key; the organization's own default is already spent for all."""
+    keyed = _speech_row(requires_key=True)
+    with (
+        patch(_NAMED, new=AsyncMock(return_value=keyed)),
+        pytest.raises(AuthorizationError, match="connections:view"),
+    ):
+        await _transcribe_on(
+            _member(), provider="openai_compatible", model="whisper-1", service_id=keyed.id
+        )
+
+    api_org.return_value = _server_org(speech_to_text_service_id=keyed.id)
+    with patch(_NAMED, new=AsyncMock(return_value=keyed)):
+        engine = await _transcribe_on(
+            _member(), provider="openai_compatible", model="whisper-1", service_id=keyed.id
+        )
+    assert engine.await_args.kwargs["service_id"] == keyed.id
+
+
+async def test_dictation_sends_the_organizations_server_along() -> None:
+    """The composer resolves the organization's pair, server and all."""
+    from app.services.speech_to_text_settings import ResolvedSpeechToText
+
+    resolved = ResolvedSpeechToText(
+        provider="openai_compatible",
+        model="whisper-1",
+        secret_id=None,
+        language=None,
+        pair_source="organization",
+        language_source=None,
+        service_id=_SERVER,
+    )
+    with (
+        patch(
+            "app.services.ml.facade.SpeechToTextSettingsService.for_agent",
+            new=AsyncMock(return_value=resolved),
+        ),
+        patch(
+            "app.services.ml.facade.TranscriptionService.has_key", new=AsyncMock(return_value=True)
+        ) as has_key,
+        patch(
+            "app.services.ml.facade.DeploymentSettingsService.accepts_compressed_dictation",
+            new=AsyncMock(return_value=False),
+        ),
+    ):
+        server = await MLService(_db()).server_dictation(SimpleNamespace(organization_id=_ORG))
+
+    assert server.available
+    assert has_key.await_args.kwargs["service_id"] == _SERVER

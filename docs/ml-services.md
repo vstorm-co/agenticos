@@ -144,15 +144,8 @@ Every level that sets up speech to text works the same way: the model is a pick
 from the speech-to-text catalog, and the key is a vault secret named beside it.
 No model profile is read - profiles are what a text run uses - and nothing picks
 a key because it happens to be the only one for a provider. With two OpenAI keys
-in the vault, the one named is the one that pays.
-
-!!! note "No self-hosted speech-to-text server yet"
-
-    Every catalogued provider is reached at its own address, with a key. A
-    keyless server on your own network - a Whisper behind an OpenAI-compatible
-    API - is not reachable today. It is a planned follow-up: a
-    [service connection](configuration.md) of a new kind, `speech`, named in place of
-    a key, as collections already name an embedding or an OCR server.
+in the vault, the one named is the one that pays. The one exception is a
+[self-hosted server](#a-self-hosted-server), named in place of the key.
 
 A refusal says why in `details.reason`, here and on
 [dictation](#dictation-in-chat) alike. The provider's own error text is logged
@@ -167,6 +160,40 @@ all, in its message.
 | `too_large` | 400 | Over 25 MB, or over the organization's dictation cap in bytes or in measured length; `details.limit_seconds` names the limit |
 | `provider_error` | 503 | The provider refused or failed the request |
 | `timeout` | 503 | The provider did not answer within 60 seconds |
+
+#### A self-hosted server
+
+A Whisper on your own network, behind an OpenAI-compatible
+`/audio/transcriptions` route, is a [service connection](configuration.md) of kind
+`speech` with the provider `openai_compatible`, registered at
+`POST /api/v1/service-connections` like an embedding or an OCR server - a
+whisper.cpp server behind an OpenAI-compatible adapter, for example. The
+connection holds the address, an optional vault key - an `openai_compatible` key,
+for a server that wants one; a deployment-wide connection is keyless - and the
+`response_format` to ask for: `json`, `verbose_json` (how a Whisper server states
+the recording's length) or none, the server's default. The address follows the
+rule every connection address does: no credentials, no query string, never a
+link-local or instance-metadata host.
+
+The organization's speech-to-text default names the connection **in place of a
+key**: `speech_to_text_provider` `openai_compatible`, `speech_to_text_model` the
+name the server knows its model by - the catalog lists none, so any name is
+accepted - and `speech_to_text_service_id` the connection. Agents and channel bots
+that name no pair of their own inherit it, so dictation in the composer and voice
+notes on a channel go to the server too. Naming a connection that carries a key
+needs `connections:view`, since its key then pays for every recording.
+
+On this endpoint, `service_id` names the connection for `openai_compatible`; omit
+it to use the organization's default server, which is only used for that
+provider. A connection that is turned off, deleted, of another kind or whose key
+is gone is refused as `not_configured`, the same as a missing vendor key.
+
+Two things are not there yet. An agent or a channel bot cannot name a server of
+its own: one that names `openai_compatible` is refused with a pointer to the
+organization's settings. And the console's Voice card and connection form do not
+offer a server: register it and choose it through the API. The speech-to-text
+catalog route, `GET /api/v1/providers/speech-to-text-models`, lists vendors and
+their models only, so the console's pickers are unchanged.
 
 #### Dictation in chat
 

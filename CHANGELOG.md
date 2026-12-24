@@ -19,6 +19,25 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Transcribe on your own server. A Whisper on your network, behind an
+  OpenAI-compatible `/audio/transcriptions` route, is a service connection of
+  the new kind `speech` (provider `openai_compatible`), with an optional key
+  and the `response_format` to ask for. The organization's speech-to-text
+  default names it in place of a key (`speech_to_text_service_id`), so
+  dictation and channel voice notes inherit it, and
+  `POST /api/v1/ml/audio/transcriptions` takes it as `service_id`. Agents and
+  channel bots cannot name a server of their own yet, and the console does not
+  offer one yet: set it through the API. See
+  [the ML services](docs/ml-services.md#a-self-hosted-server).
+
+### Upgrading
+
+- Migration `0513_speech_service_connections` adds `speech` to the service
+  connection kinds, a `response_format` column on service connections and
+  `speech_to_text_service_id` on organizations. Nothing existing changes.
+
 ## [1.132.0] - 2026-12-23
 
 ### Added

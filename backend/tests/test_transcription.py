@@ -10,6 +10,8 @@ failing request URL in its exception message, and a URL carries a key in its
 query string.
 """
 
+import asyncio
+import json
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -596,3 +598,293 @@ async def test_elevenlabs_scribe_uses_its_header_endpoint_and_multipart_fields(l
     assert found.text == "Cześć"
     # A final word timestamp excludes trailing silence and is not recording duration.
     assert found.audio_seconds is None
+
+
+SERVER = uuid4()
+_GET_VISIBLE = "app.services.transcription.service_connection_repo.get_visible"
+
+
+def _server(**overrides: object) -> MagicMock:
+    """A `speech` connection of this organization: keyless, switched on."""
+    row = MagicMock(
+        id=SERVER,
+        organization_id=ORG,
+        kind="speech",
+        provider="openai_compatible",
+        base_url="http://whisper:8000/v1",
+        is_active=True,
+        secret_id=None,
+        requires_key=False,
+        response_format=None,
+    )
+    for key, value in overrides.items():
+        setattr(row, key, value)
+    return row
+
+
+def _streams(payload: object = None, *, status: int = 200, chunks: list[bytes] | None = None):
+    """An httpx client whose `stream` answers `payload` as JSON, or these raw chunks."""
+    body = chunks if chunks is not None else [json.dumps(payload).encode()]
+
+    async def aiter_bytes():
+        for chunk in body:
+            yield chunk
+
+    response = MagicMock()
+    response.aiter_bytes = aiter_bytes
+    response.raise_for_status = MagicMock(
+        side_effect=None
+        if status < 400
+        else httpx.HTTPStatusError("boom", request=MagicMock(), response=MagicMock())
+    )
+    stream = MagicMock()
+    stream.__aenter__ = AsyncMock(return_value=response)
+    stream.__aexit__ = AsyncMock(return_value=False)
+    client = MagicMock()
+    client.stream = MagicMock(return_value=stream)
+    client.post = AsyncMock()
+    client.__aenter__ = AsyncMock(return_value=client)
+    client.__aexit__ = AsyncMock(return_value=False)
+    return client
+
+
+async def _transcribe_on_server(client: MagicMock, **overrides: object):
+    arguments: dict[str, object] = {
+        "organization_id": ORG,
+        "secret_id": None,
+        "shared_key": True,
+        "provider": "openai_compatible",
+        "model": "whisper-large-v3",
+        "service_id": SERVER,
+    }
+    arguments.update(overrides)
+    with patch("app.services.transcription.httpx.AsyncClient", return_value=client):
+        return await TranscriptionService(MagicMock()).transcribe(_recording(), **arguments)
+
+
+class TestASelfHostedServer:
+    """A pair on `openai_compatible` goes to the `speech` connection named for it."""
+
+    async def test_a_keyless_server_is_called_at_its_address_with_no_credential(self, vault_key):
+        client = _streams({"text": "dzień dobry", "duration": 2.5})
+
+        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+            found = await _transcribe_on_server(client)
+
+        call = client.stream.call_args
+        assert call.args == ("POST", "http://whisper:8000/v1/audio/transcriptions")
+        assert call.kwargs["headers"] == {}
+        assert call.kwargs["data"]["model"] == "whisper-large-v3"
+        assert "response_format" not in call.kwargs["data"]
+        assert found.text == "dzień dobry"
+        assert found.audio_seconds == 2.5
+        vault_key.assert_not_awaited()
+
+    async def test_the_response_format_and_the_language_are_the_servers_to_receive(self):
+        client = _streams({"text": "hello"})
+
+        with patch(
+            _GET_VISIBLE, new=AsyncMock(return_value=_server(response_format="verbose_json"))
+        ):
+            await _transcribe_on_server(client, language="pl")
+
+        data = client.stream.call_args.kwargs["data"]
+        assert data["response_format"] == "verbose_json"
+        assert data["language"] == "pl"
+
+    @pytest.mark.security
+    async def test_a_keyed_server_is_sent_the_connections_key_not_the_pairs(
+        self, monkeypatch, vault_key
+    ):
+        """The key named next to a pair is never read for a server: only the
+        connection's own, opened as the connection's (not organization-wide) key."""
+        stored = MagicMock(endpoints=["http://whisper:8000/v1"])
+        usable = AsyncMock(return_value=stored)
+        monkeypatch.setattr(OrganizationSecretService, "usable_transcription_key", usable)
+        connection_key = uuid4()
+        client = _streams({"text": "hello"})
+
+        with patch(
+            _GET_VISIBLE,
+            new=AsyncMock(return_value=_server(requires_key=True, secret_id=connection_key)),
+        ):
+            await _transcribe_on_server(client, secret_id=KEY)
+
+        assert client.stream.call_args.kwargs["headers"] == {"Authorization": "Bearer sk-test-key"}
+        assert vault_key.await_args.args == (ORG, connection_key)
+        assert vault_key.await_args.kwargs == {"provider": "openai_compatible", "shared": False}
+        assert usable.await_args.kwargs["shared"] is False
+
+    @pytest.mark.parametrize(
+        "server",
+        [
+            pytest.param(None, id="not-visible"),
+            pytest.param(_server(kind="ocr"), id="another-kind"),
+            pytest.param(_server(provider="something_else"), id="another-provider"),
+            pytest.param(_server(is_active=False), id="turned-off"),
+            pytest.param(_server(requires_key=True, secret_id=None), id="key-deleted"),
+            pytest.param(
+                _server(requires_key=True, secret_id=uuid4(), organization_id=None),
+                id="keyed-but-not-this-organizations",
+            ),
+        ],
+    )
+    async def test_a_server_that_is_not_usable_is_not_configured(self, server):
+        client = _streams({"text": "never"})
+
+        with (
+            patch(_GET_VISIBLE, new=AsyncMock(return_value=server)),
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            await _transcribe_on_server(client)
+
+        assert raised.value.details["reason"] == "not_configured"
+        client.stream.assert_not_called()
+
+    async def test_no_server_named_is_not_configured(self):
+        client = _streams({"text": "never"})
+
+        with pytest.raises(ConfigurationError) as raised:
+            await _transcribe_on_server(client, service_id=None)
+
+        assert raised.value.details["reason"] == "not_configured"
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        "stored",
+        [
+            pytest.param(None, id="gone-or-wrong-purpose"),
+            pytest.param(MagicMock(endpoints=["http://elsewhere:8000/v1"]), id="other-address"),
+        ],
+    )
+    async def test_a_key_not_usable_at_the_servers_address_is_never_sent(
+        self, monkeypatch, vault_key, stored
+    ):
+        """A key stored for another host is not lent to this one, whoever moved it."""
+        monkeypatch.setattr(
+            OrganizationSecretService, "usable_transcription_key", AsyncMock(return_value=stored)
+        )
+        client = _streams({"text": "never"})
+
+        with (
+            patch(
+                _GET_VISIBLE,
+                new=AsyncMock(return_value=_server(requires_key=True, secret_id=uuid4())),
+            ),
+            pytest.raises(ConfigurationError),
+        ):
+            await _transcribe_on_server(client)
+
+        vault_key.assert_not_awaited()
+        client.stream.assert_not_called()
+
+    async def test_a_key_that_stops_opening_is_not_configured(self, monkeypatch, vault_key):
+        monkeypatch.setattr(
+            OrganizationSecretService,
+            "usable_transcription_key",
+            AsyncMock(return_value=MagicMock(endpoints=["http://whisper:8000/v1"])),
+        )
+        vault_key.return_value = None
+        client = _streams({"text": "never"})
+
+        with (
+            patch(
+                _GET_VISIBLE,
+                new=AsyncMock(return_value=_server(requires_key=True, secret_id=uuid4())),
+            ),
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            await _transcribe_on_server(client)
+
+        assert raised.value.details["reason"] == "not_configured"
+        client.stream.assert_not_called()
+
+    async def test_a_server_failure_keeps_its_text_out_of_the_answer(self):
+        client = _streams({}, status=500)
+
+        with (
+            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
+            pytest.raises(ExternalServiceError) as raised,
+        ):
+            await _transcribe_on_server(client)
+
+        assert raised.value.details["reason"] == "provider_error"
+        assert "whisper:8000" not in raised.value.message
+
+    async def test_a_server_answer_over_the_cap_is_abandoned_unread(self, monkeypatch):
+        """An untrusted server cannot make a worker hold an answer of any size."""
+        monkeypatch.setattr("app.services.transcription.MAX_SERVER_ANSWER_BYTES", 8)
+        client = _streams(chunks=[b'{"text": ', b'"far too long for the cap"}'])
+
+        with (
+            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
+            pytest.raises(ExternalServiceError) as raised,
+        ):
+            await _transcribe_on_server(client)
+
+        assert raised.value.details["reason"] == "provider_error"
+
+    async def test_a_server_that_keeps_sending_past_the_deadline_times_out(self, monkeypatch):
+        monkeypatch.setattr("app.services.transcription.TIMEOUT_SECONDS", 0.01)
+
+        async def trickle():
+            yield b'{"text": "'
+            await asyncio.sleep(1)
+            yield b'never"}'
+
+        client = _streams()
+        client.stream.return_value.__aenter__.return_value.aiter_bytes = trickle
+
+        with (
+            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
+            pytest.raises(ExternalServiceError) as raised,
+        ):
+            await _transcribe_on_server(client)
+
+        assert raised.value.details["reason"] == "timeout"
+
+    async def test_a_server_answer_that_is_not_json_is_a_provider_error(self):
+        client = _streams(chunks=[b"<html>oops</html>"])
+
+        with (
+            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
+            pytest.raises(ExternalServiceError) as raised,
+        ):
+            await _transcribe_on_server(client)
+
+        assert raised.value.details["reason"] == "provider_error"
+
+    async def test_a_server_transcript_is_cut_at_its_cap(self, monkeypatch):
+        monkeypatch.setattr("app.services.transcription.MAX_SERVER_TEXT_CHARS", 5)
+        client = _streams({"text": "abcdefghij"})
+
+        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+            found = await _transcribe_on_server(client)
+
+        assert found.text == "abcde"
+
+
+class TestWhetherAServerIsUsable:
+    async def test_a_usable_server_counts_as_a_key(self):
+        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+            found = await TranscriptionService(MagicMock()).has_key(
+                ORG,
+                provider="openai_compatible",
+                secret_id=None,
+                shared_key=True,
+                service_id=SERVER,
+            )
+
+        assert found is True
+
+    async def test_a_server_turned_off_does_not(self):
+        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server(is_active=False))):
+            found = await TranscriptionService(MagicMock()).has_key(
+                ORG,
+                provider="openai_compatible",
+                secret_id=KEY,
+                shared_key=True,
+                service_id=SERVER,
+            )
+
+        assert found is False
