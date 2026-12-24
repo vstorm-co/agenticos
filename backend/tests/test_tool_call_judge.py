@@ -529,6 +529,21 @@ async def test_a_row_cannot_be_both_a_persons_consent_and_a_judges() -> None:
         )
 
 
+async def test_a_row_cannot_be_both_a_reviewers_approval_and_a_judges() -> None:
+    with pytest.raises(ValueError, match="not also a reviewer"):
+        await agent_run_repo.create_approval(
+            MagicMock(),
+            approval_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            tool_id="run_shell",
+            tool_args=COMMAND,
+            reviewed_by="low-risk",
+            judged_by="injection",
+        )
+
+
 async def test_arguments_it_cannot_show_its_model_are_left_to_the_gate() -> None:
     model = _Judge(run_shell="yes")
     handler = AsyncMock(return_value="ok")
