@@ -1220,9 +1220,15 @@ class OrganizationService:
 
         The organization's own or the deployment's, of that provider, and switched
         on - the rules a collection's OCR or parser connection is held to.
+
+        Locked until the settings commit: moving a server unnames it
+        (`ServiceConnectionService.update`, which locks it too), so a choice
+        and a move of the same server take turns. Otherwise a move committed
+        between this read and the settings write would leave the organization
+        naming a server at an address nobody holding `org:settings` chose.
         """
         row = await service_connection_repo.get_visible(
-            self.db, service_id, organization_id=organization_id
+            self.db, service_id, organization_id=organization_id, for_update=True
         )
         if row is None:
             raise refused_field(field, "That service connection is not one this may name.")

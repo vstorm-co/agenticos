@@ -2374,7 +2374,8 @@ class TestASelfHostedTranscriptionServer:
         assert result.speech_to_text_service_id == self._SERVER
         assert result.speech_to_text_secret_id is None
         assert found.await_args.args[1] == self._SERVER
-        assert found.await_args.kwargs == {"organization_id": org.id}
+        # Locked, so a move of the same server waits for this choice to commit.
+        assert found.await_args.kwargs == {"organization_id": org.id, "for_update": True}
 
     @pytest.mark.anyio
     async def test_a_server_pair_without_a_server_is_refused(self) -> None:
