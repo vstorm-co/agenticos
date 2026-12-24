@@ -61,12 +61,10 @@ beforeEach(() => vi.clearAllMocks());
 
 function Actions({
   value = conversation(),
-  onReload,
   onDone,
   phone,
 }: {
   value?: Conversation;
-  onReload?: () => void;
   onDone?: () => void;
   phone?: boolean;
 }) {
@@ -77,7 +75,6 @@ function Actions({
         conversation={value}
         onRename={dialogs.rename}
         onShare={dialogs.share}
-        onReload={onReload}
         onDone={onDone}
         phone={phone}
       />
@@ -187,16 +184,4 @@ it("keeps phone sharing and status in reach and reveals other actions on demand"
   expect(screen.getByRole("button", { name: "Rename" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Archive" }));
   expect(actions.archiveConversation).toHaveBeenCalledWith("c1");
-});
-
-it("reloads the conversation from its own tile, closing the panel first", async () => {
-  const onReload = vi.fn();
-  const onDone = vi.fn();
-  render(<Actions onReload={onReload} onDone={onDone} />);
-  expect(document.querySelector("[data-open-conversation-actions]")).toHaveAttribute(
-    "data-columns",
-    "7",
-  );
-  await userEvent.click(screen.getByRole("button", { name: "Reload" }));
-  expect(onDone).toHaveBeenCalledBefore(onReload);
 });

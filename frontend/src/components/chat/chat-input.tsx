@@ -752,17 +752,14 @@ export function ChatInput({
     setPicked(mentions.includes(item) ? mentions : [...mentions, item]);
   };
   const canRegenerate = slashContext?.regenerateLast !== undefined;
-  const canReload = slashContext?.reloadConversation !== undefined;
   // The palette before the user's own commands have loaded: the built-ins, with their
   // copy resolved here because the registry holds keys (#446).
   const allCommands = useMemo(
     () =>
       (commands ?? BUILTIN_COMMANDS.map((command) => resolveBuiltin(command, tCommands))).filter(
-        ({ name, source }) =>
-          source !== "builtin" ||
-          ((name !== "regen" || canRegenerate) && (name !== "reload" || canReload)),
+        ({ name, source }) => name !== "regen" || source !== "builtin" || canRegenerate,
       ),
-    [commands, tCommands, canRegenerate, canReload],
+    [commands, tCommands, canRegenerate],
   );
   const filteredCommands = useMemo(
     () => (showPalette ? searchCommands(allCommands, message) : []),

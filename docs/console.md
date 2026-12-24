@@ -753,10 +753,6 @@ the run behaves exactly as it would in Slack or behind the API — same budget,
 same approval gate, same audit trail, because
 [every surface goes through one runner](channels.md).
 
-**Reload** in the conversation menu, or `/reload` in the composer, picks up what changed on the agent without leaving the conversation: the next message tells the agent to look at its tools and skills again instead of trusting what it said earlier about one being missing. Everything said so far stays. A chat runs the agent's published version, so a server or skill added to the draft is not there yet; if the draft holds unpublished changes, Reload tells an editor so and links to the agent. A run already at work keeps the tools it started with.
-
-The transcript follows an answer as it is written. Scrolling up stops that, and scrolling back to the end starts it again, also while the answer is still growing. Scrolling inside a code block, or clicking text without selecting any, does not stop it.
-
 **The list of conversations** says who each thread is with and when it last
 moved. One whose run is still at work shows a spinner and how long it has been
 going; one with an answer you have not seen since you last had it open carries a

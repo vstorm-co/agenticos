@@ -1681,19 +1681,10 @@
     "chunkNumber": "chunk {number}",
     "close": "Close",
     "closeSourcesPanel": "Close sources panel",
-    "reload": {
-      "label": "Reload",
-      "done": "Chat reloaded",
-      "doneDetail": "The next message uses the agent's current tools and skills.",
-      "unpublished": "This agent has unpublished changes",
-      "unpublishedDetail": "A tool or skill added to {agent} reaches this chat once you publish it.",
-      "openAgent": "Open agent"
-    },
     "commands": {
       "clearDescription": "Clear the screen",
       "explainDescription": "Explain the last answer simply",
       "explainPrompt": "Explain your last response again, in simpler terms - assume I don't have technical background.",
-      "reloadDescription": "Reload the agent's tools and skills",
       "regenDescription": "Answer again",
       "settingsDescription": "Chat settings",
       "summarizeDescription": "Summarize this chat",

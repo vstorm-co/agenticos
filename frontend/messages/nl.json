@@ -1681,19 +1681,10 @@
     "chunkNumber": "chunk {number}",
     "close": "Sluiten",
     "closeSourcesPanel": "Bronnenpaneel sluiten",
-    "reload": {
-      "label": "Herladen",
-      "done": "Gesprek herladen",
-      "doneDetail": "Het volgende bericht gebruikt de huidige tools en skills van de agent.",
-      "unpublished": "Deze agent heeft niet-gepubliceerde wijzigingen",
-      "unpublishedDetail": "Een tool of skill die je aan {agent} toevoegde, werkt in dit gesprek zodra je publiceert.",
-      "openAgent": "Agent openen"
-    },
     "commands": {
       "clearDescription": "Scherm leegmaken",
       "explainDescription": "Laatste antwoord eenvoudiger uitleggen",
       "explainPrompt": "Leg je laatste antwoord nog eens uit, in eenvoudiger bewoordingen - ga ervan uit dat ik geen technische achtergrond heb.",
-      "reloadDescription": "Tools en skills van de agent herladen",
       "regenDescription": "Opnieuw antwoorden",
       "settingsDescription": "Chatinstellingen",
       "summarizeDescription": "Deze chat samenvatten",

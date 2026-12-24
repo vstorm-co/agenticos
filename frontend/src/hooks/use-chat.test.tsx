@@ -3919,29 +3919,6 @@ describe("useChat - what goes out with a turn", () => {
 
     expect(frame(1)).toMatchObject({ page: { path: "/tables/t-1" } });
   });
-
-  it("says the conversation was reloaded on its next message, once", () => {
-    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
-    act(() => result.current.markReloaded());
-    act(() => result.current.sendMessage("first"));
-    expect(frame(0)).toMatchObject({ conversation_id: "c-1", reloaded: true });
-
-    receive("complete", {});
-    receive("session_ready", {});
-    act(() => result.current.sendMessage("second"));
-    expect(frame(1)).not.toHaveProperty("reloaded");
-  });
-
-  it("does not say it in another conversation", () => {
-    const { result, rerender } = renderHook(({ conversationId }) => useChat({ conversationId }), {
-      wrapper,
-      initialProps: { conversationId: "c-1" },
-    });
-    act(() => result.current.markReloaded());
-    rerender({ conversationId: "c-2" });
-    act(() => result.current.sendMessage("first"));
-    expect(frame(0)).not.toHaveProperty("reloaded");
-  });
 });
 
 describe("useChat - the Builder's test panel", () => {

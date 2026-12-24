@@ -1681,19 +1681,10 @@
     "chunkNumber": "trecho {number}",
     "close": "Fechar",
     "closeSourcesPanel": "Fechar painel de fontes",
-    "reload": {
-      "label": "Recarregar",
-      "done": "Conversa recarregada",
-      "doneDetail": "A próxima mensagem usa as ferramentas e skills atuais do agente.",
-      "unpublished": "Este agente tem alterações não publicadas",
-      "unpublishedDetail": "Uma ferramenta ou skill adicionada a {agent} chega a esta conversa quando você publicar.",
-      "openAgent": "Abrir agente"
-    },
     "commands": {
       "clearDescription": "Limpar a tela",
       "explainDescription": "Explicar a última resposta de forma simples",
       "explainPrompt": "Explique novamente sua última resposta, em termos mais simples - considere que eu não tenho formação técnica.",
-      "reloadDescription": "Recarregar as ferramentas e skills do agente",
       "regenDescription": "Responder de novo",
       "settingsDescription": "Configurações do chat",
       "summarizeDescription": "Resumir este chat",

@@ -99,7 +99,6 @@ from app.services.agent_chat import (
     requested_model_profile_id,
     requested_page_note,
     requested_project_execution_target,
-    requested_reload_note,
     requested_testing,
     requested_time_zone,
 )
@@ -1752,9 +1751,6 @@ class AgentSession:
             model_input = f"{model_input}\n\n{mention_note}"
         if page_note is not None:
             model_input = f"{model_input}\n\n{page_note}"
-        reload_note = requested_reload_note(data)
-        if reload_note is not None:
-            model_input = f"{model_input}\n\n{reload_note}"
         answered = await self._answer(
             data,
             agent_id=agent_id,

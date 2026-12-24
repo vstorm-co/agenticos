@@ -4245,56 +4245,6 @@ it("opens only the rendered chat settings entry point from the slash command", a
   }
 });
 
-it.each([
-  { chat: "an ordinary chat", testing: undefined, offered: true },
-  {
-    chat: "a chat testing the draft",
-    testing: { draft: true, environmentId: null },
-    offered: false,
-  },
-])("offers /reload in $chat: $offered", async ({ testing, offered }) => {
-  const base = get.getMockImplementation()!;
-  get.mockImplementation((url: string) =>
-    url === "/agents"
-      ? Promise.resolve({
-          items: [{ id: "a-1", slug: "a-1", name: "Agent", status: "published", can_run: true }],
-          total: 1,
-        })
-      : url === "/conversations/c-1/metadata"
-        ? Promise.resolve({ id: "c-1", user_id: SIGNED_IN.id })
-        : base(url),
-  );
-  useAgentSelectionStore.setState({ selectedAgentId: "a-1" });
-  useConversationStore.getState().setCurrentConversationId("c-1");
-  useConversationStore.getState().setCurrentMessages([
-    {
-      id: "saved-1",
-      conversation_id: "c-1",
-      role: "user",
-      content: "Existing prompt",
-      created_at: "2026-11-30T10:00:00Z",
-    },
-  ]);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={client}>
-      <ChatContainer testing={testing} />
-    </QueryClientProvider>,
-  );
-  const editor = await screen.findByRole("textbox");
-  await userEvent.type(editor, "/re");
-  await screen.findByText("/regen");
-  if (!offered) {
-    expect(screen.queryByText("/reload")).toBeNull();
-    return;
-  }
-  await userEvent.type(editor, "load");
-  await screen.findByText("/reload", { selector: "p" });
-  await userEvent.keyboard("{Enter}");
-  await userEvent.type(editor, "hi{Enter}");
-  expect(socket.send).toHaveBeenCalledWith(expect.objectContaining({ reloaded: true }));
-});
-
 describe("main-chat floating workspace entry", () => {
   const agentId = "11111111-1111-4111-8111-111111111111";
   function existingConversation(environment = false) {

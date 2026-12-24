@@ -1677,19 +1677,10 @@
     "chunkNumber": "Chunk {number}",
     "close": "Schließen",
     "closeSourcesPanel": "Quellenbereich schließen",
-    "reload": {
-      "label": "Neu laden",
-      "done": "Chat neu geladen",
-      "doneDetail": "Die nächste Nachricht nutzt die aktuellen Tools und Skills des Agenten.",
-      "unpublished": "Dieser Agent hat unveröffentlichte Änderungen",
-      "unpublishedDetail": "Ein Tool oder Skill, das du zu {agent} hinzugefügt hast, wirkt in diesem Chat, sobald du veröffentlichst.",
-      "openAgent": "Agent öffnen"
-    },
     "commands": {
       "clearDescription": "Bildschirm leeren",
       "explainDescription": "Letzte Antwort einfacher erklären",
       "explainPrompt": "Erkläre deine letzte Antwort noch einmal, in einfacheren Worten – geh davon aus, dass ich keinen technischen Hintergrund habe.",
-      "reloadDescription": "Tools und Skills des Agenten neu laden",
       "regenDescription": "Neu antworten",
       "settingsDescription": "Chat-Einstellungen",
       "summarizeDescription": "Diesen Chat zusammenfassen",

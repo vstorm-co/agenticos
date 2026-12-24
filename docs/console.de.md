@@ -1,5 +1,5 @@
 ---
-source_sha: "d7448dbb983b"
+source_sha: "715b3da66bd7"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -813,10 +813,6 @@ welcher Agent antwortet, und der Run verhält sich genau so, wie er es in Slack
 oder hinter der API täte — dasselbe Budget, dasselbe Tor für Freigaben, dieselbe
 Audit-Spur, weil [jede Oberfläche durch einen einzigen Runner
 läuft](channels.md).
-
-**Neu laden** im Gesprächsmenü oder `/reload` im Editor übernimmt Änderungen am Agenten, ohne das Gespräch zu verlassen: Die nächste Nachricht lässt den Agenten seine Tools und Skills erneut prüfen, statt seiner früheren Aussage zu vertrauen, dass eines fehlt. Alles bisher Gesagte bleibt erhalten. Ein Chat führt die veröffentlichte Version des Agenten aus, ein nur im Entwurf hinzugefügter Server oder Skill ist also noch nicht dabei; enthält der Entwurf unveröffentlichte Änderungen, weist Neu laden Bearbeitende darauf hin und verlinkt den Agenten. Ein bereits laufender Run behält die Tools, mit denen er gestartet ist.
-
-Das Transkript folgt einer Antwort, während sie geschrieben wird. Hochscrollen beendet das, Zurückscrollen ans Ende setzt es fort, auch während die Antwort noch wächst. Scrollen innerhalb eines Codeblocks oder ein Klick auf Text ohne Auswahl beendet es nicht.
 
 **Die Liste der Unterhaltungen** zeigt, mit wem jeder Thread ist und wann er
 sich zuletzt bewegt hat. Einer, dessen Run noch arbeitet, zeigt einen Spinner und

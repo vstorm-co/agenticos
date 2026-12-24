@@ -11871,19 +11871,10 @@
     "chunkNumber": "chunk {number}",
     "close": "Kapat",
     "closeSourcesPanel": "Kaynaklar panelini kapat",
-    "reload": {
-      "label": "Yenile",
-      "done": "Chat yenilendi",
-      "doneDetail": "Sonraki mesaj, Agent'ın güncel araçlarını ve skill'lerini kullanır.",
-      "unpublished": "Bu Agent'ın yayımlanmamış değişiklikleri var",
-      "unpublishedDetail": "{agent} için eklenen bir araç veya skill, yayımladığınızda bu chat'te kullanılabilir.",
-      "openAgent": "Agent'ı aç"
-    },
     "commands": {
       "clearDescription": "Ekranı temizle",
       "explainDescription": "Son yanıtı daha basit açıkla",
       "explainPrompt": "Son yanıtını teknik geçmişim olmadığını varsayarak daha basit şekilde yeniden açıkla.",
-      "reloadDescription": "Agent'ın araçlarını ve skill'lerini yenile",
       "regenDescription": "Yeniden yanıtla",
       "settingsDescription": "Sohbet ayarları",
       "summarizeDescription": "Bu sohbeti özetle",
