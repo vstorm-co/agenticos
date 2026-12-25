@@ -2058,7 +2058,8 @@ The judge's provider receives every call it judges, with each credential the
 platform recognises replaced by a placeholder. A call whose arguments held such a
 value, or something shaped like one, is not run on an answer the judge gave
 without seeing it: `yes` still refuses it, and otherwise a person is asked, who
-sees it whole, even for a tool that needs no approval.
+sees it whole, even for a tool that needs no approval. An approval remembered
+earlier does not answer for it; a conversation that approves everything does.
 
 There is no judge until you add one on the **Tool-call judge** card in the
 Builder, beside the limits, or name one in the spec. The card is shown only to

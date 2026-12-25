@@ -375,6 +375,29 @@ async def test_an_ungated_call_it_could_not_see_whole_waits_for_a_person(
     assert parked.judged_by is None
 
 
+@pytest.mark.parametrize("remembered", ["standing_consent_by", "tool_consent"])
+async def test_remembered_consent_does_not_answer_for_a_call_it_could_not_see_whole(
+    remembered: str,
+) -> None:
+    """Consent given earlier is not a person looking at this call's arguments."""
+    channel = _channel()
+    person = uuid.uuid4()
+    if remembered == "tool_consent":
+        channel.tool_consent = AsyncMock(return_value=person)
+    else:
+        channel.standing_consent_by = person
+    ran: list[str] = []
+
+    await _shell_agent(f"deploy {KEY}", ran, _Judge(run_shell="no")).run(
+        "deploy", deps=_deps(channel)
+    )
+
+    assert ran == []
+    [parked] = channel.requested
+    assert parked.always_asks
+    assert not parked.standing
+
+
 async def test_a_call_it_could_not_see_whole_is_still_refused_on_yes() -> None:
     channel = _channel()
     ran: list[str] = []

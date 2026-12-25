@@ -1,5 +1,5 @@
 ---
-source_sha: "de0160d8da51"
+source_sha: "7279347f9a3f"
 ---
 
 # Governance { #governance }
@@ -2178,7 +2178,9 @@ platformę poświadczenie jest w nim zastąpione placeholderem. Wywołanie, któ
 argumenty zawierały taką wartość albo coś w jej kształcie, nie wykona się na
 podstawie odpowiedzi, której sędzia udzielił, nie widząc jej: `yes` nadal je
 odrzuca, a w pozostałych przypadkach pytany jest człowiek, który widzi je w
-całości, także przy narzędziu, które nie wymaga zatwierdzenia.
+całości, także przy narzędziu, które nie wymaga zatwierdzenia. Wcześniej
+zapamiętane zatwierdzenie nie zastępuje tej decyzji; rozmowa, która zatwierdza
+wszystko, zastępuje.
 
 Sędziego nie ma, dopóki nie dodasz go na karcie **Sędzia wywołań narzędzi** (Tool-call
 judge) w Builderze, obok limitów, albo nie nazwiesz go w specu. Kartę widzą tylko

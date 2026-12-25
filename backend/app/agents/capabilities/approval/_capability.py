@@ -357,7 +357,11 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
     ) -> Any:
         """Ask before executing, and execute only what was asked about."""
         capability_id = tool_def.capability_id
-        always_asks = await self._always_asks(ctx, tool_def, args)
+        # A call the judge could not see whole needs a person who sees it now, so no
+        # exemption of a capability and no remembered consent may answer for one.
+        always_asks = await self._always_asks(ctx, tool_def, args) or needs_a_person(
+            call.tool_call_id
+        )
         continuation = active_code.get() == call.tool_call_id and (
             ctx.deps.code_continuations.requires_approval(call.tool_call_id)
         )
@@ -365,7 +369,6 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
             always_asks
             or self.gates(tool_def)
             or continuation
-            or needs_a_person(call.tool_call_id)
             or (self.escalated is not None and await self.escalated(call, tool_def))
         )
         try:
@@ -388,12 +391,7 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
             ctx,
             tool_def,
             args,
-            # The judge's own "a person has to see this" is a reason to ask that a
-            # capability's exemption knows nothing about.
-            stricter=always_asks
-            or continuation
-            or routine.required
-            or needs_a_person(call.tool_call_id),
+            stricter=always_asks or continuation or routine.required,
         ):
             return await handler(args)
         ask = ctx.deps.request_approval

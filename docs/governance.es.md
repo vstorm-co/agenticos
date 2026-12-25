@@ -1,5 +1,5 @@
 ---
-source_sha: "de0160d8da51"
+source_sha: "7279347f9a3f"
 ---
 
 # Governance { #governance }
@@ -2200,7 +2200,8 @@ plataforma reconoce sustituida por un marcador. Una llamada cuyos argumentos
 contenían un valor así, o algo con esa forma, no se ejecuta por una respuesta que
 el juez dio sin verlo: `yes` la sigue rechazando y, en los demás casos, se
 pregunta a una persona, que la ve entera, incluso con una herramienta que no
-requiere aprobación.
+requiere aprobación. Una aprobación recordada de antes no sustituye esa decisión;
+una conversación que lo aprueba todo, sí.
 
 No hay juez hasta que lo añades en la tarjeta **Tool-call judge** del Builder,
 junto a los límites, o lo nombras en la spec. La tarjeta solo la ven las personas

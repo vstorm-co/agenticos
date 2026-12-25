@@ -1,5 +1,5 @@
 ---
-source_sha: "de0160d8da51"
+source_sha: "7279347f9a3f"
 ---
 
 # Governance { #governance }
@@ -2306,7 +2306,9 @@ Zugangsangabe, die die Plattform erkennt, ist darin durch einen Platzhalter
 ersetzt. Ein Aufruf, dessen Argumente einen solchen Wert oder etwas in dieser Form
 enthielten, läuft nicht auf eine Antwort hin, die der Prüfer gegeben hat, ohne ihn
 zu sehen: `yes` lehnt ihn weiterhin ab, sonst wird eine Person gefragt, die ihn
-ganz sieht, auch bei einem Tool, das keine Freigabe braucht.
+ganz sieht, auch bei einem Tool, das keine Freigabe braucht. Eine früher
+gespeicherte Freigabe ersetzt diese Entscheidung nicht; eine Unterhaltung, die
+alles freigibt, schon.
 
 Einen Prüfer gibt es erst, wenn Sie ihn auf der Karte **Tool-Aufruf-Prüfer**
 (Tool-call judge) im Builder neben den Limits hinzufügen oder im Spec eintragen.
