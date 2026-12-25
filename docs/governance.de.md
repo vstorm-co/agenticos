@@ -1,5 +1,5 @@
 ---
-source_sha: "e587da070c09"
+source_sha: "ea295cd224b2"
 ---
 
 # Governance { #governance }
@@ -2297,9 +2297,11 @@ meisten Fragen brauchen das, aber es erweitert auch, was eine Prompt-Injection i
 der Unterhaltung erreichen kann. Der Provider des Prüfers erhält jeden Aufruf, den
 er prüft.
 
-Ohne Eintrag im Spec gibt es keinen Prüfer. Die Veröffentlichung lehnt einen Prüfer
-ohne Modell oder ohne Frage ab. Persönliche Modellschlüssel und System-Agenten
-unterstützen ihn noch nicht.
+Einen Prüfer gibt es erst, wenn Sie ihn auf der Karte **Tool-Aufruf-Prüfer**
+(Tool-call judge) im Builder neben den Limits hinzufügen oder im Spec eintragen.
+Die Karte sehen nur Personen, die den Agenten bearbeiten dürfen. Die
+Veröffentlichung lehnt einen Prüfer ohne Modell oder ohne Frage ab. Persönliche
+Modellschlüssel und System-Agenten unterstützen ihn noch nicht.
 
 ### Eine Entscheidung, die niemand trifft { #a-decision-nobody-makes }
 
