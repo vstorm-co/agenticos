@@ -3063,8 +3063,11 @@ request carries, and leaves each one a short pointer naming its call id. The age
 reads a call back with `recall_tool_call` when it needs it, a page of 20,000
 characters at a time. Calls set aside in the current run are read from memory;
 earlier ones from the conversation's own recorded tool calls, so nothing new is
-stored and the existing retention applies. The chat transcript is untouched:
-people still see every step.
+stored and the existing retention applies.
+
+Only a call the run's own history names
+can be read back, and never one another agent's author hid. The chat transcript is
+untouched: people still see every step.
 
 | Config | Default | |
 |---|---|---|

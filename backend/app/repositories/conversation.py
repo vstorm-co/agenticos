@@ -2122,14 +2122,20 @@ class RecordedToolCall(NamedTuple):
 
 
 async def recorded_tool_call(
-    db: AsyncSession, *, conversation_id: UUID, tool_call_id: str
+    db: AsyncSession,
+    *,
+    conversation_id: UUID,
+    tool_call_id: str,
+    tool_name: str,
+    agent_id: UUID | None,
 ) -> RecordedToolCall | None:
-    """The newest call with this provider id in one conversation, whatever its outcome.
+    """The newest call of this tool with this provider id, whatever its outcome.
 
     The conversation is the boundary, as in :func:`tool_call_in_conversation`: the
     id is the model's to name, and a call in another conversation is not one it may
     reach. A turn a guardrail refused is left out, as it is from the replayed
-    history. Newest first, because a provider may reuse an id across turns.
+    history, and so is a call another agent's author hid: `agent_id` may read back
+    only its own. Newest first, because a provider may reuse an id across turns.
     """
     result = await db.execute(
         select(ToolCall.tool_name, ToolCall.args, ToolCall.result, ToolCall.status)
@@ -2138,6 +2144,8 @@ async def recorded_tool_call(
             Message.conversation_id == conversation_id,
             Message.guardrail_refused.is_(False),
             ToolCall.tool_call_id == tool_call_id,
+            ToolCall.tool_name == tool_name,
+            or_(ToolCall.ui_visibility.is_(None), Message.agent_id == agent_id),
         )
         .order_by(ToolCall.started_at.desc())
         .limit(1)

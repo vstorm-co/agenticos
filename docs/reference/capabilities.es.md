@@ -1,5 +1,5 @@
 ---
-source_sha: "093da15ac35f"
+source_sha: "69dc06b362f0"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3256,8 +3256,11 @@ llamada. El agente vuelve a leer una llamada con `recall_tool_call` cuando la
 necesita, en páginas de 20.000 caracteres. Las llamadas apartadas en el run actual
 se leen de memoria; las anteriores, de las llamadas a herramientas ya registradas
 de la conversación, así que no se guarda nada nuevo y se aplica la retención
-existente. La transcripción del chat no cambia: las personas siguen viendo cada
-paso.
+existente.
+
+Solo se puede volver a leer una llamada que nombra el historial del
+propio run, y nunca una que ocultó el autor de otro agente. La transcripción del
+chat no cambia: las personas siguen viendo cada paso.
 
 | Config | Por defecto | |
 |---|---|---|

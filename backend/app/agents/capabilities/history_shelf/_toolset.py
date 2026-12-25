@@ -4,14 +4,15 @@ A shelved call reaches the model as a pointer: `{}` for its arguments and one li
 naming the call for its result. The original is never lost. A call shelved during
 this run is held in memory with the run; one shelved earlier is read from the
 conversation's transcript (`tool_calls`), which keeps every call's arguments and
-result. The conversation is the boundary - an id from anywhere else is not found.
+result. Only a call this run's own history still names can be read back: the history
+is what the run was allowed to see, and an id somebody typed into a message is not.
 """
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from uuid import UUID
 
+from pydantic_ai.messages import ModelMessage, ModelRequest, ToolReturnPart
 from pydantic_ai.tools import RunContext
 from pydantic_ai.toolsets import FunctionToolset
 
@@ -69,7 +70,9 @@ class HistoryShelfToolset(FunctionToolset[AgentDeps]):
             The tool name, its arguments as JSON and its result. A long call comes a
             page at a time; the last line says what `offset` to pass next.
         """
-        call = self._shelved.get(call_id) or await _recorded(ctx.deps.conversation_id, call_id)
+        call = self._shelved.get(call_id)
+        if call is None and (tool_name := _named_in(ctx.messages, call_id)) is not None:
+            call = await _recorded(ctx.deps, call_id, tool_name)
         if call is None:
             return steer(
                 ctx,
@@ -85,13 +88,31 @@ class HistoryShelfToolset(FunctionToolset[AgentDeps]):
         return page
 
 
-async def _recorded(conversation_id: UUID | None, call_id: str) -> ShelvedCall | None:
+def _named_in(messages: Sequence[ModelMessage], call_id: str) -> str | None:
+    """The tool whose answered call has this id in the run's history, or `None`."""
+    return next(
+        (
+            part.tool_name
+            for message in reversed(messages)
+            if isinstance(message, ModelRequest)
+            for part in message.parts
+            if isinstance(part, ToolReturnPart) and part.tool_call_id == call_id
+        ),
+        None,
+    )
+
+
+async def _recorded(deps: AgentDeps, call_id: str, tool_name: str) -> ShelvedCall | None:
     """The call as the conversation's transcript kept it, or `None` when it has none."""
-    if conversation_id is None:
+    if deps.conversation_id is None:
         return None
     async with get_db_context() as db:
         row = await conversation_repo.recorded_tool_call(
-            db, conversation_id=conversation_id, tool_call_id=call_id
+            db,
+            conversation_id=deps.conversation_id,
+            tool_call_id=call_id,
+            tool_name=tool_name,
+            agent_id=deps.agent_id,
         )
     if row is None:
         return None

@@ -1,5 +1,5 @@
 ---
-source_sha: "093da15ac35f"
+source_sha: "69dc06b362f0"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3166,8 +3166,11 @@ Odkłada argumenty i wyniki starszych wywołań narzędzi z historii, którą ni
 odczytuje wywołanie przez `recall_tool_call`, gdy go potrzebuje, po 20 000 znaków
 na stronę. Wywołania odłożone w bieżącym runie są czytane z pamięci, wcześniejsze z
 zapisanych wywołań narzędzi tej rozmowy, więc nic nowego nie jest przechowywane, a
-obowiązuje istniejąca retencja. Zapis czatu się nie zmienia: ludzie dalej widzą
-każdy krok.
+obowiązuje istniejąca retencja.
+
+Odczytać można tylko wywołanie, które wymienia
+historia tego runu, i nigdy takie, które ukrył autor innego agenta. Zapis czatu się
+nie zmienia: ludzie dalej widzą każdy krok.
 
 | Konfiguracja | Domyślnie | |
 |---|---|---|

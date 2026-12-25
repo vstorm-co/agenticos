@@ -421,10 +421,17 @@ class TestThreshold:
         assert await HistoryShelf().compact_history(SimpleNamespace(), request) is None  # type: ignore[arg-type]
 
 
+AGENT = uuid4()
+
+
 class TestRecall:
-    def _ctx(self, conversation_id: Any = None) -> Any:
+    def _ctx(self, conversation_id: Any = None, *, named: str | None = None) -> Any:
+        """A run whose history names the call `named`, as a pointer does."""
+        answered = ToolReturnPart("execute", "[Set aside]", tool_call_id=named or "other")
         return SimpleNamespace(
-            deps=SimpleNamespace(conversation_id=conversation_id), last_attempt=False
+            deps=SimpleNamespace(conversation_id=conversation_id, agent_id=AGENT),
+            messages=[ModelRequest(parts=[answered]), ModelResponse(parts=[TextPart("ok")])],
+            last_attempt=False,
         )
 
     async def test_what_it_reads_back_is_never_public(self):
@@ -454,9 +461,26 @@ class TestRecall:
             patch.object(toolset_module.conversation_repo, "recorded_tool_call", record),
         ):
             db.return_value.__aenter__.return_value = object()
-            text = await HistoryShelfToolset({}).recall_tool_call(self._ctx(conversation), "c9")
+            text = await HistoryShelfToolset({}).recall_tool_call(
+                self._ctx(conversation, named="c9"), "c9"
+            )
         assert "(no result recorded; the call failed)" in text
-        assert record.await_args.kwargs == {"conversation_id": conversation, "tool_call_id": "c9"}
+        assert record.await_args.kwargs == {
+            "conversation_id": conversation,
+            "tool_call_id": "c9",
+            "tool_name": "execute",
+            "agent_id": AGENT,
+        }
+
+    async def test_an_id_the_runs_history_does_not_name_is_never_looked_up(self):
+        """In a shared conversation a person may paste the id of a call hidden from them."""
+        record = AsyncMock()
+        with (
+            patch.object(toolset_module.conversation_repo, "recorded_tool_call", record),
+            pytest.raises(ModelRetry),
+        ):
+            await HistoryShelfToolset({}).recall_tool_call(self._ctx(uuid4()), "pasted")
+        record.assert_not_awaited()
 
     async def test_an_unknown_id_steers_the_model(self):
         record = AsyncMock(return_value=None)
@@ -466,11 +490,13 @@ class TestRecall:
         ):
             db.return_value.__aenter__.return_value = object()
             with pytest.raises(ModelRetry):
-                await HistoryShelfToolset({}).recall_tool_call(self._ctx(uuid4()), "nope")
+                await HistoryShelfToolset({}).recall_tool_call(
+                    self._ctx(uuid4(), named="nope"), "nope"
+                )
 
     async def test_without_a_conversation_nothing_is_recorded(self):
         with pytest.raises(ModelRetry):
-            await HistoryShelfToolset({}).recall_tool_call(self._ctx(None), "c1")
+            await HistoryShelfToolset({}).recall_tool_call(self._ctx(None, named="c1"), "c1")
 
     def test_the_pointer_names_the_call_and_nothing_it_said(self):
         part = ToolReturnPart("execute", COMMAND, tool_call_id="c1")

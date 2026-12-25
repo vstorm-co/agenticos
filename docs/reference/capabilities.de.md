@@ -1,5 +1,5 @@
 ---
-source_sha: "093da15ac35f"
+source_sha: "69dc06b362f0"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3401,8 +3401,12 @@ Anfrage trägt, und hinterlässt für jeden einen kurzen Verweis mit seiner Aufr
 Der Agent liest einen Aufruf mit `recall_tool_call` nach, wenn er ihn braucht, je
 Seite 20.000 Zeichen. Im laufenden Run zurückgelegte Aufrufe kommen aus dem
 Speicher, frühere aus den aufgezeichneten Tool-Aufrufen des Gesprächs, es wird also
-nichts Neues gespeichert, und die bestehende Aufbewahrung gilt. Das Chatprotokoll
-bleibt unberührt: Alle sehen weiterhin jeden Schritt.
+nichts Neues gespeichert, und die bestehende Aufbewahrung gilt.
+
+Nachlesen lässt sich
+nur ein Aufruf, den der Verlauf des Runs selbst nennt, und nie einer, den der Autor
+eines anderen Agents verborgen hat. Das Chatprotokoll bleibt unberührt: Alle sehen
+weiterhin jeden Schritt.
 
 | Konfiguration | Standard | |
 |---|---|---|
