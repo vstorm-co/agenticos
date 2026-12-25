@@ -113,6 +113,10 @@ Two things are versioned separately from this file and worth knowing about:
   agent calls one too early it is told which capabilities are still to load
   rather than the one the tool belongs to. Agent behaviour is otherwise
   unchanged.
+- The console holds less memory over a long session. Cached data is kept
+  10 minutes after its last use instead of 30, and when the window is hidden
+  the data no view is showing is released and fetched again on return. A
+  request still in flight, and state written straight into the cache, stay.
 
 ### Fixed
 
