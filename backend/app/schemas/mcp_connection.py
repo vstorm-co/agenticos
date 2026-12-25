@@ -1,10 +1,17 @@
 """Schemas for user-configured MCP server connections."""
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import ConfigDict, Field, SecretStr, model_validator
+from pydantic import (
+    ConfigDict,
+    Field,
+    SecretStr,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.core.secret_kinds import CredentialStr
 from app.db.models.mcp_connection import McpConnection
@@ -16,6 +23,8 @@ from app.schemas.resource_usage import AgentUsage
 # Slug-style names: lowercase letters, digits, hyphens. The name doubles as
 # the tool prefix in the agent (sanitized to snake_case), so keep it tight.
 NAME_PATTERN = r"^[a-z0-9][a-z0-9-]{0,31}$"
+
+PERSONAL_HEADER_PATTERN = r"^[Xx]-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+$"
 
 MAX_ALLOWED_TOOLS = 100
 
@@ -46,10 +55,36 @@ class McpPersonalField(BaseSchema):
     type: Literal["text", "password"] = "password"
     sensitive: bool = True
     required: bool = True
-    header: str = Field(
-        max_length=80,
-        pattern=r"(?i)^X-(?:Service|Tenant|Account|API|Client|User)-[A-Z0-9]+(?:-[A-Z0-9]+)*$",
-    )
+    header: Annotated[
+        str,
+        StringConstraints(strip_whitespace=False, max_length=80, pattern=PERSONAL_HEADER_PATTERN),
+    ]
+
+    @field_validator("header", mode="before")
+    @classmethod
+    def strip_header_spaces(cls, header: object) -> object:
+        # Keep legacy space padding without stripping control characters before validation.
+        return header.strip(" ") if isinstance(header, str) else header
+
+    @field_validator("header")
+    @classmethod
+    def reject_reserved_header(cls, header: str) -> str:
+        name = header.lower()
+        if name in {"x-real-ip", "x-method-override"} or name.startswith(
+            (
+                "x-forwarded-",
+                "x-original-",
+                "x-rewrite-",
+                "x-http-method",
+                "x-accel-",
+                "x-envoy-",
+                # The platform's own, such as the signed member assertion (#4267): a
+                # value a member typed must never arrive under that name.
+                "x-agenticos-",
+            )
+        ):
+            raise ValueError("Routing, request-control and platform headers cannot be mapped")
+        return header
 
 
 class McpFieldTemplate(BaseSchema):

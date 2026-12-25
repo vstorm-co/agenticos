@@ -1185,7 +1185,9 @@ class TestPrepare:
         """What a server returns for one member would be read by everyone in the room."""
         ctx = _ctx()
         service = AgentRunnerService(_db())
-        agent = MagicMock(id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None)
+        agent = MagicMock(
+            id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+        )
         spec = AgentSpec(name="Support", mcp_servers=[OrgMcpServerRef(connection_id=uuid.uuid4())])
         build = AsyncMock(side_effect=ConnectionError("stop here"))
         with (
@@ -1207,7 +1209,13 @@ class TestPrepare:
                 user_name=None,
                 acts_for_sender=True,
                 extra_toolsets=[],
+                existing_run=None,
                 exposure=None,
+                decided={},
+                resuming={},
+                already_spent={},
+                already_started={},
+                already_continuing={},
             )
         assert build.await_args.kwargs["identity_subject"] is None
 

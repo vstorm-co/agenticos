@@ -469,12 +469,20 @@ unterscheidet.
     `personal_fields` zu einem Token-Eintrag in
     `backend/app/core/catalog/mcp_servers.json` hinzufügen. Geben Sie eine feste
     HTTPS-URL für Streamable HTTP an. Jedes Feld definiert eine Variable und
-    einen Header, etwa `{"name":"KEY","label":"API key","header":"X-Service-Key"}`.
+    einen Header.
     Optional sind `description`, `type` (`text` oder `password`), `required` und
     `sensitive`. Standardmäßig sind die Felder maskierte Passwortpflichtfelder.
     Definieren Sie bis zu zwölf eindeutige Felder mit mindestens einem Pflichtfeld.
-    Header beginnen mit `X-Service-`, `X-Account-`, `X-API-`, `X-User-`,
-    `X-Client-` oder `X-Tenant-`.
+
+    Ordnen Sie für Atlassian `JIRA_PAT` dem Header `X-Atlassian-Jira-Personal-Token`
+    und `CONFLUENCE_PAT` dem Header `X-Atlassian-Confluence-Personal-Token` zu.
+    Verwenden Sie Headernamen im Format `X-<Namensraum>-<Name>` mit ASCII-Buchstaben
+    oder Ziffern pro Segment und einzelnen Bindestrichen zwischen den Segmenten.
+    Ein Name darf höchstens 80 Zeichen lang sein. Beim Vergleich spielt die Groß-
+    und Kleinschreibung keine Rolle. Reserviert sind `X-Forwarded-*`, `X-Real-IP`,
+    `X-Original-*`, `X-Rewrite-*`, `X-HTTP-Method*`, `X-Method-Override`,
+    `X-Accel-*`, `X-Envoy-*` und `X-AgenticOS-*`. Standardheader wie `Authorization`, `Host` und `Cookie` sind
+    ebenfalls ausgeschlossen.
 
     Jedes Mitglied gibt eigene Werte ein. Die Konsole sendet `auth_fields` und
     `field_revision` aus dem Katalog. Der Tresor verschlüsselt alle Felder,
