@@ -434,6 +434,7 @@ class TestRecall:
             last_attempt=False,
         )
 
+    @pytest.mark.security
     async def test_what_it_reads_back_is_never_public(self):
         """The call may be one its author hid, and a reader is told so by the original."""
         (tool,) = HistoryShelfToolset({}).tools.values()
@@ -472,6 +473,7 @@ class TestRecall:
             "agent_id": AGENT,
         }
 
+    @pytest.mark.security
     async def test_an_id_the_runs_history_does_not_name_is_never_looked_up(self):
         """In a shared conversation a person may paste the id of a call hidden from them."""
         record = AsyncMock()
