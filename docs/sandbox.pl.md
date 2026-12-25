@@ -1,5 +1,5 @@
 ---
-source_sha: "5e3261548c58"
+source_sha: "2d277c148532"
 ---
 
 # Sandbox { #the-sandbox }
@@ -255,6 +255,28 @@ Co oddziela jednego tenanta od drugiego:
   względem `SANDBOXD_MAX_SESSIONS_PER_TENANT` (10) w puli
   `SANDBOXD_MAX_SESSIONS` (20) — więc jedna organizacja nie zajmie całej
   instalacji. Powyżej pułapu usługa odrzuca z `already holds 10 of 10`.
+
+### Jego zegar jest zegarem tej osoby { #its-clock-is-the-persons }
+
+Obraz sandboxa trzyma UTC. Żeby `date`, `datetime.now()` w skrypcie i czas
+modyfikacji pliku pokazywały czas osoby, dla której jest run, każde polecenie
+uruchamiane tam przez narzędzia agenta - shell, wykonywanie kodu, coding agent,
+pulpit computer use - dostaje `TZ` ustawione na jedną strefę IANA, wybraną na
+starcie runu:
+
+1. własne `time_zone` agenta, gdy podaje strefę, a nie `system` ani `user`;
+2. strefa osoby: ta, którą jej przeglądarka zgłosiła dla tego czatu, albo zapisana
+   na jej koncie;
+3. [`TIMEZONE`](configuration.md) wdrożenia, czyli `UTC`, dopóki operator go nie ustawi.
+
+Strefa jedzie z każdym poleceniem, nie z kontenerem: `sandboxd` nie przyjmuje od
+klienta żadnych ustawień kontenera, a jedna sesja może obsługiwać runy osób w
+różnych strefach. Polecenie, które samo ustawia `TZ`, zachowuje swoje. Używana jest
+tylko nazwa zapisana tak, jak zapisuje ją baza tz, bo pliki stref w kontenerze
+rozróżniają wielkość liter, a nieznane `TZ` czyta się po cichu jako UTC. Własny
+komputer osoby zostaje bez zmian - i tak trzyma jej czas.
+[Przeglądarka](reference/capabilities.md#browser-automation) podaje tę samą strefę,
+gdy jej własne `timezone` jest puste.
 
 ## O jakie środowiska agent może poprosić { #which-environments-an-agent-may-ask-for }
 

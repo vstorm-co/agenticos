@@ -17371,7 +17371,7 @@
       },
       "timezone": {
         "title": "Time zone the browser reports",
-        "description": "An IANA time zone such as Europe/Warsaw. Set it to match the proxy's region: a browser whose clock and address disagree reads as a bot."
+        "description": "An IANA time zone such as Europe/Warsaw. Set it to match the proxy's region: a browser whose clock and address disagree reads as a bot. Empty: the person's own zone, or the deployment's."
       },
       "locale": {
         "title": "Language the browser reports",

@@ -1,5 +1,5 @@
 ---
-source_sha: "4ee891aa0901"
+source_sha: "8d8152dbd4ee"
 ---
 
 # Konfiguracja { #configuration }
@@ -56,7 +56,7 @@ Konfiguracja odrzuca nieustawiony `VAULT_MASTER_KEY` poza `local`/`development`.
 | `API_V1_STR` | `/api/v1` | Prefiks wersji API |
 | `DEBUG` | `false` | Włącza tryb debugowania (szczegółowe błędy, auto-reload) |
 | `ENVIRONMENT` | `local` | Jedno z: `development`, `local`, `staging`, `production` |
-| `TIMEZONE` | `UTC` | Strefa czasowa IANA (np. `UTC`, `Europe/Warsaw`, `America/New_York`) |
+| `TIMEZONE` | `UTC` | Strefa czasowa IANA (np. `UTC`, `Europe/Warsaw`, `America/New_York`). To także strefa, którą trzymają polecenia w sandboxie i przeglądarka runu, gdy ani agent, ani osoba żadnej nie podaje - zob. [zegar sandboxa](sandbox.md#its-clock-is-the-persons) |
 | `MODELS_CACHE_DIR` | `./models_cache` | Katalog na cache modeli ML |
 | `MEDIA_DIR` | `./media` | Katalog na przesłane pliki |
 | `MAX_UPLOAD_SIZE_MB` | `100` | Limit pojedynczego pliku projektu lub bazy wiedzy w MiB |

@@ -1,5 +1,5 @@
 ---
-source_sha: "17a635e41d97"
+source_sha: "88d9d14cf064"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1206,7 +1206,7 @@ strumieniu czatu.
 | `proxy_url` | puste | przy `proxy`: `http://`, `https://` albo `socks5://` z hostem i portem; sekret bindingu, jeśli jest, to jego `username:password` i musi być [zapisany dla tego adresu](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_url` | puste | przy `hosted`: adres CDP usługi, `wss://`; sekret bindingu to jej klucz, jest wymagany i musi być [zapisany dla tego adresu](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | jak hostowana przeglądarka nazywa swój klucz w zapytaniu adresu |
-| `timezone` | puste | strefa IANA, którą podaje przeglądarka - ustaw ją na region proxy |
+| `timezone` | puste | strefa IANA, którą podaje przeglądarka - ustaw ją na region proxy; puste podaje strefę runu (osoby, a bez niej `TIMEZONE` wdrożenia), z wyjątkiem własnej przeglądarki osoby |
 | `locale` | puste | tag języka, np. `pl-PL`, wysyłany jako `Accept-Language` i `navigator.language` |
 
 Dla `local` wybierz lokalne przeglądanie w **Pracuj na** w sparowanej [aplikacji desktopowej](../desktop.pl.md#local-browser-models-and-mcp). Endpoint CDP serwera nie jest potrzebny. Tymczasowy, widoczny profil Chromium korzysta z sieci komputera, również usług LAN po natywnej zgodzie; lista domen stron nadal obowiązuje. Bindingi proxy i hosted są odrzucane zamiast ignorowane. Nadpisanie strefy czasowej i języka jest obsługiwane. Poniższa konfiguracja przeglądarki wdrożenia dotyczy pozostałych trybów.

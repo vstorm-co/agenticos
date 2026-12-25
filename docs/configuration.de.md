@@ -1,5 +1,5 @@
 ---
-source_sha: "4ee891aa0901"
+source_sha: "8d8152dbd4ee"
 ---
 
 # Konfiguration { #configuration }
@@ -58,7 +58,7 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 | `API_V1_STR` | `/api/v1` | Präfix der API-Version |
 | `DEBUG` | `false` | Debug-Modus einschalten (ausführliche Fehler, Auto-Reload) |
 | `ENVIRONMENT` | `local` | Eines von: `development`, `local`, `staging`, `production` |
-| `TIMEZONE` | `UTC` | IANA-Zeitzone (z. B. `UTC`, `Europe/Warsaw`, `America/New_York`) |
+| `TIMEZONE` | `UTC` | IANA-Zeitzone (z. B. `UTC`, `Europe/Warsaw`, `America/New_York`). Auch die Zone, die die Sandbox-Befehle und der Webbrowser eines Runs halten, wenn weder der Agent noch die Person eine nennt - siehe [die Uhr der Sandbox](sandbox.md#its-clock-is-the-persons) |
 | `MODELS_CACHE_DIR` | `./models_cache` | Verzeichnis für zwischengespeicherte ML-Modelle |
 | `MEDIA_DIR` | `./media` | Verzeichnis für hochgeladene Dateien |
 | `MAX_UPLOAD_SIZE_MB` | `100` | Je Datei in Projekten und Wissensdatenbanken in MiB |

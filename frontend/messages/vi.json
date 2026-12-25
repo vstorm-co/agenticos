@@ -17326,7 +17326,7 @@
       },
       "timezone": {
         "title": "Múi giờ trình duyệt báo cáo",
-        "description": "Một múi giờ IANA như Europe/Warsaw. Hãy đặt khớp với khu vực của proxy: trình duyệt có đồng hồ và địa chỉ không khớp sẽ bị coi là bot."
+        "description": "Một múi giờ IANA như Europe/Warsaw. Hãy đặt khớp với khu vực của proxy: trình duyệt có đồng hồ và địa chỉ không khớp sẽ bị coi là bot. Để trống: dùng múi giờ của người dùng, hoặc của hệ thống."
       },
       "locale": {
         "title": "Ngôn ngữ trình duyệt báo cáo",

@@ -145,6 +145,7 @@ from app.agents.capabilities.approval import (
 from app.agents.capabilities.browser_use import (
     BROWSER_CAPABILITY_ID,
     BROWSER_STEP_MODEL_RESOURCE,
+    RUN_TIME_ZONE_RESOURCE,
     WebBrowserConfig,
 )
 from app.agents.capabilities.budget import (
@@ -2146,6 +2147,9 @@ class _RunRendering:
 
     variables: Callable[[AgentSpec], AgentSpec]
     person: Person | None
+    person_zone: str | None = None
+    """The person's own zone - as their surface reported it, or as their account
+    says - which the run's sandboxes and browser keep unless the agent names one."""
 
     def person_text(self) -> list[StandingText]:
         """The person's section, which they wrote, for the run's own agent only."""
@@ -4785,7 +4789,7 @@ class AgentRunnerService:
         def render(spec: AgentSpec) -> AgentSpec:
             return prompt_variables.render(spec, facts, person_zone=zone)
 
-        return _RunRendering(variables=render, person=about)
+        return _RunRendering(variables=render, person=about, person_zone=zone)
 
     async def _state_request(
         self,
@@ -5879,6 +5883,9 @@ class AgentRunnerService:
             ),
         )
         spec = rendering.variables(spec)
+        # One zone for every sandbox command and browser page this run starts, so
+        # `date` in a container and the clock a site reads agree with the person.
+        run_zone = prompt_variables.run_time_zone(spec.time_zone, rendering.person_zone)
 
         # Everything a capability needs but must not fetch itself. Resolved once,
         # server-side, so the model cannot influence what an agent reaches.
@@ -5925,6 +5932,7 @@ class AgentRunnerService:
             RUN_SKILL_BODIES_RESOURCE: dict(skill_bodies or {}),
             CONTEXT_BODIES_RESOURCE: dict(context_bodies or {}),
             SPECIALIST_SKILLS_RESOURCE: [],
+            RUN_TIME_ZONE_RESOURCE: run_zone,
             STANDING_TEXTS_RESOURCE: rendering.person_text(),
         }
         if routine is not None:
@@ -6616,6 +6624,7 @@ class AgentRunnerService:
             on_wait=on_sandbox_wait,
             local=local,
             defer_local=request_computer_access is not None and routine is None,
+            time_zone=run_zone,
         )
         if (
             project is not None
@@ -6625,7 +6634,9 @@ class AgentRunnerService:
             and not organization_mcp_only
             and (local is None or local.folder is None)
         ):
-            workspace = await self.workspaces.open_project(workspace_ctx, project)
+            workspace = await self.workspaces.open_project(
+                workspace_ctx, project, time_zone=run_zone
+            )
         # Defer the root's tools, preserving the author's shared requirements
         # when resolving delegates that may ask for this same computer first.
         delegation_capabilities = spec.capabilities
@@ -6871,6 +6882,7 @@ class AgentRunnerService:
                 config=personal_config,
                 agent_id=agent.id,
                 project_id=project.id if project is not None else None,
+                time_zone=run_zone,
             )
 
         resources["background_tasks.model_profile_id"] = model_spec.profile_id
@@ -7090,6 +7102,7 @@ class AgentRunnerService:
                 on_wait=on_sandbox_wait,
                 local=None,
                 defer_local=False,
+                time_zone=run_zone,
             )
 
             if opened is not None:
@@ -8479,6 +8492,8 @@ class AgentRunnerService:
             CONTEXT_FILES_RESOURCE: context_files,
             SKILL_BODIES_RESOURCE: projected,
             RUN_SKILL_BODIES_RESOURCE: run_bodies,
+            # A delegate works for the same person, so its browser keeps their clock.
+            RUN_TIME_ZONE_RESOURCE: parent_resources.get(RUN_TIME_ZONE_RESOURCE),
         }
         from app.services.conversation_environment_delegates import (
             NESTED_DESKTOP_AUTHORITY,

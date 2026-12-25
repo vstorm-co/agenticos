@@ -3508,6 +3508,48 @@ class TestContainerBackedWorkspaces:
         await workspace.workspace.write_text("notes.txt", "kept")
         assert (sandboxes.root / "notes.txt").read_text() == "kept"
 
+    @pytest.mark.parametrize(
+        ("zone", "seen"), [("Asia/Ho_Chi_Minh", "Asia/Ho_Chi_Minh"), (None, "")]
+    )
+    async def test_commands_keep_the_run_s_time_zone(
+        self, monkeypatch, mock_db_session, sandboxes, zone: str | None, seen: str
+    ):
+        """The image keeps UTC and `sandboxd` takes no container settings, so the
+        run's zone travels as `TZ` on each command, still recorded as it ran."""
+        _serve(monkeypatch, _resolved())
+        _a_row_is_created(monkeypatch)
+
+        workspace = await SandboxWorkspaceService(mock_db_session).open(
+            _spec(backend="service"), ctx=_ctx(), identity=_identity(), time_zone=zone
+        )
+
+        assert workspace is not None
+        assert isinstance(workspace.workspace, RecordingWorkspace)
+        result = await workspace.workspace.run(["sh", "-c", 'printf %s "$TZ"'])
+        assert result.stdout == seen
+        # Not a setting of the provider: one session serves runs in several zones.
+        assert "env" not in sandboxes.made[0]
+
+    async def test_a_project_container_keeps_the_run_s_time_zone(
+        self, monkeypatch, mock_db_session, sandboxes
+    ):
+        _serve(monkeypatch, _resolved())
+        _a_row_is_created(monkeypatch)
+        project = MagicMock(
+            id=uuid4(),
+            workspace_generation=uuid4(),
+            backend="service",
+            sandbox_connection_id=None,
+            runtime=None,
+        )
+
+        workspace = await SandboxWorkspaceService(mock_db_session).open_project(
+            _ctx(), project, time_zone="Asia/Ho_Chi_Minh"
+        )
+
+        result = await workspace.workspace.run(["sh", "-c", 'printf %s "$TZ"'])
+        assert result.stdout == "Asia/Ho_Chi_Minh"
+
     async def test_moving_an_agent_to_another_host_opens_a_new_workspace(
         self, monkeypatch, mock_db_session, sandboxes
     ):
