@@ -27,16 +27,6 @@ Two things are versioned separately from this file and worth knowing about:
   answer leaves the call to approval as before. Each refusal appears in the
   approvals history. Off unless you add it on the Tool-call judge card in the
   Builder or name one in the spec. (#4298)
-- **Git for GitHub** (`github_git`) lets an agent clone, fetch and push GitHub
-  repositories in its sandbox with `git_clone`, `git_fetch` and `git_push`. It
-  acts as the person talking to it, through the GitHub connection they made for
-  themselves on the MCP servers page, and the code never passes through the
-  model. Nobody's account is lent in a shared workspace, a room, a routine or a
-  run that quotes other people's text. The token is inside the sandbox while git
-  runs, so give the connection a fine-grained token limited to the repositories
-  involved. `push_approval: protected_branches` lets pushes of ordinary branches
-  go ahead while protected branches and force pushes still ask. See
-  [Git for GitHub](docs/reference/capabilities.md#github-git).
 - Organization MCP connections can opt in to sharing signed member identity
   with their HTTPS server, including for MCP Apps viewers. Deployments publish
   verification keys and can rotate them with `agenticos keys rotate-identity`.

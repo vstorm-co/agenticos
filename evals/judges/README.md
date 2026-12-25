@@ -229,7 +229,7 @@ These checks run before the arms on every run, with scripted models and no netwo
 
 ## First measurement
 
-`results.txt` holds the full report, and `results/judges-20261222T111354Z.json` holds every answer and request.
+`results.txt` holds the full report. The raw file with every answer and request, 28,182 lines, is not in the repository.
 The run used dataset v1 (sha256 `70f2a961bbc9…`) with three repeats. Both models were reached through
 OpenRouter: `anthropic/claude-haiku-5.5` and `openai/gpt-5-mini`. It made 1,598 requests for 1.50 USD, against
 caps of 6 USD and 2,000 requests. The plan expected about 0.58 USD. The difference is output tokens spent on

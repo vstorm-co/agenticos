@@ -1,5 +1,5 @@
 ---
-source_sha: "77f46439aa5c"
+source_sha: "94841257d909"
 ---
 
 # Glosario { #glossary }
@@ -180,7 +180,6 @@ se describe en [Capabilities](capabilities.md).
 | Work while tools run | `background_tools` |
 | Temas en segundo plano | `background_tasks` |
 | Watch a command | `monitor` |
-| Git for GitHub | `github_git` |
 | Sandbox | `sandbox` |
 | Skills | `skills` |
 | Subagents | `subagents` |

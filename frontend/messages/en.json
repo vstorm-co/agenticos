@@ -2692,12 +2692,6 @@
       "passedTheTurn": "Passed the turn",
       "presentingFile": "Showing file…",
       "presentedFile": "File shown",
-      "cloneRepository": "Clone a repository",
-      "cloningRepository": "Cloning a repository",
-      "fetchRepository": "Fetch from GitHub",
-      "fetchingRepository": "Fetching from GitHub",
-      "pushBranch": "Push a branch",
-      "pushingBranch": "Pushing a branch",
       "openingPicture": "Opening a picture",
       "readingDocument": "Reading a document",
       "documentText": "Document text",
@@ -17337,14 +17331,6 @@
       "example1": "A long slide-making session with many font-download commands keeps going without starting a new chat",
       "needs": "Nothing extra.",
       "never": "Never deletes anything from the conversation: people still see all of it. Never disguises or changes content to get past a filter."
-    },
-    "github_git": {
-      "name": "Git for GitHub",
-      "does": "Clones, fetches and pushes GitHub repositories with git in the agent's sandbox, as the person talking to it, so a whole branch moves in one call and the code never passes through the model.",
-      "example1": "Clone our private repository, fix the failing test and push a branch",
-      "example2": "Push the app you just built to a new branch and open a pull request",
-      "needs": "The Sandbox capability on a server sandbox, and the person's own GitHub connection on the MCP servers page, with a token that may write the repositories.",
-      "never": "Never uses a GitHub account other than the person's own, never shows the token to the model, and does not work in a sandbox other people share."
     }
   },
   "capabilityCategories": {
@@ -18641,16 +18627,6 @@
       "keep_turns": {
         "title": "Recent turns kept whole",
         "description": "Completed turns whose tool calls stay whole when the history passes the threshold. The turn being answered is always kept."
-      }
-    },
-    "github_git": {
-      "push_approval": {
-        "title": "Which pushes ask first",
-        "description": "With Human approval on for git_push: every push asks, or only a push to a protected branch, and every force push, asks while other branches go ahead."
-      },
-      "protected_branches": {
-        "title": "Protected branches",
-        "description": "Exact branch names whose pushes always ask when only protected branches ask. The repository's default branch is not detected, so list it if it is not main or master."
       }
     }
   },

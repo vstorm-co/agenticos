@@ -2688,12 +2688,6 @@
       "passedTheTurn": "Hat das Wort weitergegeben",
       "presentingFile": "Datei wird angezeigt…",
       "presentedFile": "Datei angezeigt",
-      "cloneRepository": "Repository klonen",
-      "cloningRepository": "Repository wird geklont",
-      "fetchRepository": "Von GitHub holen",
-      "fetchingRepository": "Wird von GitHub geholt",
-      "pushBranch": "Branch pushen",
-      "pushingBranch": "Branch wird gepusht",
       "openingPicture": "Bild wird geöffnet",
       "readingDocument": "Dokument wird gelesen",
       "documentText": "Dokumenttext",
@@ -16931,14 +16925,6 @@
       "example1": "Eine lange Foliensitzung mit vielen Befehlen zum Laden von Schriften läuft weiter, ohne ein neues Gespräch zu beginnen",
       "needs": "Nichts weiter.",
       "never": "Löscht nie etwas aus dem Gespräch: Alle sehen es weiterhin vollständig. Verschleiert oder ändert nie Inhalte, um einen Filter zu umgehen."
-    },
-    "github_git": {
-      "name": "Git für GitHub",
-      "does": "Klont, holt und pusht GitHub-Repositories mit git in der Sandbox des Agenten, als die Person, die mit ihm spricht, sodass ein ganzer Branch in einem Aufruf übertragen wird und der Code nie durch das Modell läuft.",
-      "example1": "Klone unser privates Repository, behebe den fehlschlagenden Test und pushe einen Branch",
-      "example2": "Pushe die gerade gebaute App auf einen neuen Branch und öffne einen Pull Request",
-      "needs": "Die Fähigkeit Sandbox auf einer Server-Sandbox und die eigene GitHub-Verbindung der Person auf der Seite MCP-Server, mit einem Token, das in die Repositories schreiben darf.",
-      "never": "Verwendet nie ein anderes GitHub-Konto als das eigene der Person, zeigt dem Modell nie das Token und arbeitet nicht in einer Sandbox, die andere mitbenutzen."
     }
   },
   "capabilityCategories": {
@@ -18235,16 +18221,6 @@
       "keep_turns": {
         "title": "Letzte Züge vollständig behalten",
         "description": "Abgeschlossene Züge, deren Werkzeugaufrufe vollständig bleiben, wenn der Verlauf die Schwelle überschreitet. Der laufende Zug bleibt immer erhalten."
-      }
-    },
-    "github_git": {
-      "push_approval": {
-        "title": "Welche Pushes zuerst fragen",
-        "description": "Wenn git_push menschliche Freigabe braucht: Jeder Push fragt, oder nur ein Push auf einen geschützten Branch und jeder Force-Push fragt, während andere Branches ohne Rückfrage laufen."
-      },
-      "protected_branches": {
-        "title": "Geschützte Branches",
-        "description": "Exakte Branch-Namen, deren Pushes immer fragen, wenn nur geschützte Branches fragen. Der Standard-Branch des Repositorys wird nicht erkannt; tragen Sie ihn ein, wenn er nicht main oder master heißt."
       }
     }
   },

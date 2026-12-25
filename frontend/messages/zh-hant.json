@@ -2508,12 +2508,6 @@
       "passedTheTurn": "已讓出回合",
       "presentingFile": "正在顯示檔案…",
       "presentedFile": "檔案已顯示",
-      "cloneRepository": "複製儲存庫",
-      "cloningRepository": "正在複製儲存庫",
-      "fetchRepository": "從 GitHub 擷取",
-      "fetchingRepository": "正在從 GitHub 擷取",
-      "pushBranch": "推送分支",
-      "pushingBranch": "正在推送分支",
       "openingPicture": "正在開啟圖片",
       "readingDocument": "正在閱讀文件",
       "documentText": "文件內文",
@@ -16921,14 +16915,6 @@
       "example1": "包含大量字型下載指令的長時間投影片工作階段無需另開對話即可繼續",
       "needs": "無需其他設定。",
       "never": "從不刪除對話中的任何內容：所有人仍能看到完整對話。從不為繞過過濾器而掩飾或修改內容。"
-    },
-    "github_git": {
-      "name": "Git for GitHub",
-      "does": "在 agent 的 sandbox 中用 git 複製、擷取和推送 GitHub 儲存庫，以正在與它交談的人的身分進行；整個分支一次呼叫即可傳輸，程式碼絕不經過模型。",
-      "example1": "複製我們的私有儲存庫，修復失敗的測試並推送一個分支",
-      "example2": "把你剛建置的應用程式推送到新分支，並開啟一個 pull request",
-      "needs": "在伺服器 sandbox 上啟用 Sandbox capability，並在「MCP 伺服器」頁面上連線本人自己的 GitHub，且 token 具有寫入相關儲存庫的權限。",
-      "never": "絕不使用本人以外的 GitHub 帳戶，絕不向模型顯示 token，也不能在與他人共享的 sandbox 中使用。"
     }
   },
   "capabilityCategories": {
@@ -18225,16 +18211,6 @@
       "keep_turns": {
         "title": "完整保留的最近輪次",
         "description": "歷史超過閾值時，工具呼叫仍完整保留的已完成輪次數。正在回答的輪次一律保留。"
-      }
-    },
-    "github_git": {
-      "push_approval": {
-        "title": "哪些推送需要先詢問",
-        "description": "為 git_push 開啟人工核准時：每次推送都詢問；或僅在推送到受保護分支以及每次強制推送時詢問，其他分支直接推送。"
-      },
-      "protected_branches": {
-        "title": "受保護分支",
-        "description": "僅受保護分支需要詢問時，推送到這些分支一律會詢問。請填寫準確的分支名稱。系統不會偵測儲存庫的預設分支，如果它不是 main 或 master，請在此列出。"
       }
     }
   },

@@ -4085,21 +4085,8 @@ class _PersonalMcpDelegation:
     shares_identity: bool = False
     discovered_agents: set[UUID] = field(default_factory=set)
 
-    async def require_for(
-        self, refs: Sequence[McpServerRef], capabilities: Sequence[CapabilityBindingSpec]
-    ) -> None:
-        """Retain the credential when a level binds personal MCP or git.
-
-        git speaks through the same person's own GitHub connection, so a git call
-        parked for approval needs the delegation to resume as that person.
-        """
-        from app.agents.capabilities.github_git import GITHUB_GIT_CAPABILITY_ID
-
-        self.required = (
-            self.required
-            or any(isinstance(ref, PersonalMcpServerRef) for ref in refs)
-            or any(binding.id == GITHUB_GIT_CAPABILITY_ID for binding in capabilities)
-        )
+    async def require_for(self, refs: Sequence[McpServerRef]) -> None:
+        self.required = self.required or any(isinstance(ref, PersonalMcpServerRef) for ref in refs)
         await self.check()
 
     async def check(self) -> None:
@@ -6211,7 +6198,7 @@ class AgentRunnerService:
                     agent_id=agent.id,
                 )
             )
-            await personal_mcp.require_for(spec.mcp_servers, spec.capabilities)
+            await personal_mcp.require_for(spec.mcp_servers)
             personal_mcp_user_id = person
         # Whether a signed-in person is behind this run even where a personal
         # binding may not speak through their account - true on the API, where a
@@ -7038,22 +7025,6 @@ class AgentRunnerService:
                 agent_id=agent.id,
                 project_id=project.id if project is not None else None,
                 time_zone=run_zone,
-            )
-
-        if personal_mcp_user_id is not None and routine is None and not quotes_others:
-            # git speaks as the same person a personal MCP binding speaks as, through
-            # the GitHub connection they made for themselves; nobody else's is used.
-            # A routine firing as its creator gets none: its review admitted
-            # particular connections, and the token lookup takes whichever is default.
-            # Nor does a run quoting other people's text: a push released from asking
-            # would let what they wrote publish as the person (`quoting`).
-            from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
-            from app.services.github_git import PersonalGithubToken
-
-            resources[GITHUB_CREDENTIALS] = PersonalGithubToken(
-                user_id=personal_mcp_user_id,
-                organization_id=ctx.organization_id,
-                authority=personal_mcp.check if personal_mcp is not None else None,
             )
 
         resources["background_tasks.model_profile_id"] = model_spec.profile_id
@@ -8533,7 +8504,7 @@ class AgentRunnerService:
         delegation.attribution[ref.agent_version_id] = model
         runnable, test_bindings = _with_test_secrets(runnable, delegation.test_connections.secrets)
         if delegation.personal_mcp is not None:
-            await delegation.personal_mcp.require_for(runnable.mcp_servers, runnable.capabilities)
+            await delegation.personal_mcp.require_for(runnable.mcp_servers)
         resolved = await build_toolsets_for_agent(
             self.db,
             organization_id=ctx.organization_id,
@@ -8725,13 +8696,6 @@ class AgentRunnerService:
             # filesystem must record its handles where the workspace's close can
             # delete them (#803).
             resources[SPILL_LOG_RESOURCE] = parent_resources.get(SPILL_LOG_RESOURCE)
-        from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
-
-        # A delegate acts for the same person as its parent, as its personal MCP
-        # bindings do, in the parent's sandbox or its own; a workspace other
-        # people's runs share still refuses it (`WORKSPACE_SHARED_RESOURCE`).
-        if GITHUB_CREDENTIALS in parent_resources:
-            resources[GITHUB_CREDENTIALS] = parent_resources[GITHUB_CREDENTIALS]
         await self._add_mirage_terminal(
             resources, ctx, spec, person_id=person_id, authorities=authorities, restoring=restoring
         )

@@ -1,5 +1,5 @@
 ---
-source_sha: "912c8119cd89"
+source_sha: "6f1c1db1925f"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1268,7 +1268,7 @@ Każde połączenie musi spełniać regułę `deployment`. Reguła dla UUID orga
 
 Każda reguła przyjmuje `mode` o wartości `all` (domyślnie) lub `allow-list` z kluczami katalogu `keys`. Własne adresy wymagają dokładnego wpisu w `custom_urls` lub `allow_custom: true`. Ta druga opcja z `all` dopuszcza wszystkie serwery. Przy ograniczeniach adres musi być identyczny z katalogowym. Dla zmiennych i prywatnych wpisów podaj w głównym polu `endpoints` mapę kluczy katalogu na dokładne adresy URL. Pomiń dane logowania.
 
-Kontrola obejmuje tworzenie połączeń, logowanie, testy, publikację agentów, wywołania workflow, MCP Apps oraz narzędzia agentów w czacie i API. Zablokowane połączenie zachowuje dane logowania i można je usunąć. Nadal obowiązują uprawnienia i kontrole ruchu wychodzącego. Wbudowany serwer platformy i natywne połączone konta działają osobno. Capability [Git dla GitHuba](reference/capabilities.md#github-git) używa osobistego połączenia GitHub, więc reguła blokująca `github` zatrzymuje też jej następne wywołanie.
+Kontrola obejmuje tworzenie połączeń, logowanie, testy, publikację agentów, wywołania workflow, MCP Apps oraz narzędzia agentów w czacie i API. Zablokowane połączenie zachowuje dane logowania i można je usunąć. Nadal obowiązują uprawnienia i kontrole ruchu wychodzącego. Wbudowany serwer platformy i natywne połączone konta działają osobno.
 
 ### Jak katalog jest utrzymywany { #how-the-catalog-is-kept }
 

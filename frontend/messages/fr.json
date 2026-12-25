@@ -2640,12 +2640,6 @@
       "passedTheTurn": "A passé la parole",
       "presentingFile": "Affichage du fichier…",
       "presentedFile": "Fichier affiché",
-      "cloneRepository": "Cloner un dépôt",
-      "cloningRepository": "Clonage d'un dépôt",
-      "fetchRepository": "Récupérer depuis GitHub",
-      "fetchingRepository": "Récupération depuis GitHub",
-      "pushBranch": "Pousser une branche",
-      "pushingBranch": "Poussée d'une branche",
       "openingPicture": "Ouverture d’une image",
       "readingDocument": "Lecture d’un document",
       "documentText": "Texte du document",
@@ -16433,14 +16427,6 @@
       "example1": "Une longue session de diapositives avec de nombreuses commandes de téléchargement de polices continue sans ouvrir de nouvelle conversation",
       "needs": "Rien de plus.",
       "never": "Ne supprime jamais rien de la conversation : tout le monde la voit en entier. Ne masque ni ne modifie jamais le contenu pour contourner un filtre."
-    },
-    "github_git": {
-      "name": "Git pour GitHub",
-      "does": "Clone, récupère et pousse des dépôts GitHub avec git dans le sandbox de l'agent, au nom de la personne qui lui parle : une branche entière passe en un seul appel et le code ne transite jamais par le modèle.",
-      "example1": "Clone notre dépôt privé, corrige le test qui échoue et pousse une branche",
-      "example2": "Pousse l'application que tu viens de créer sur une nouvelle branche et ouvre une pull request",
-      "needs": "La capability Sandbox sur un sandbox serveur, et la connexion GitHub personnelle de la personne sur la page des serveurs MCP, avec un token autorisé à écrire dans les dépôts.",
-      "never": "N'utilise jamais un autre compte GitHub que celui de la personne, ne montre jamais le token au modèle et ne fonctionne pas dans un sandbox partagé avec d'autres."
     }
   },
   "capabilityCategories": {
@@ -17186,16 +17172,6 @@
       "keep_turns": {
         "title": "Tours récents conservés en entier",
         "description": "Tours terminés dont les appels d’outils restent entiers quand l’historique dépasse le seuil. Le tour en cours est toujours conservé."
-      }
-    },
-    "github_git": {
-      "push_approval": {
-        "title": "Quelles poussées demandent d'abord",
-        "description": "Avec l'approbation humaine activée pour git_push : chaque poussée demande, ou seules une poussée vers une branche protégée et chaque poussée forcée demandent, les autres branches passant directement."
-      },
-      "protected_branches": {
-        "title": "Branches protégées",
-        "description": "Noms exacts des branches dont les poussées demandent toujours lorsque seules les branches protégées demandent. La branche par défaut du dépôt n'est pas détectée : ajoutez-la si elle ne s'appelle pas main ou master."
       }
     }
   },
