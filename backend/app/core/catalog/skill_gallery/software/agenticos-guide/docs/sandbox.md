@@ -263,9 +263,11 @@ container settings from a client, and one session can serve runs for people in
 different zones. A command that sets `TZ` itself keeps its own. Only a name spelled
 as the tz database spells it is used, since the container's zone files are
 case-sensitive and an unknown `TZ` reads as UTC without a word. The person's own
-computer is left alone; it already keeps their time. The
-[web browser](https://vstorm-co.github.io/agenticos/reference/capabilities/#browser-automation) reports the same zone
-when its own `timezone` is empty.
+computer is left alone; it already keeps their time.
+
+The [web browser](https://vstorm-co.github.io/agenticos/reference/capabilities/#browser-automation) reports the same zone
+when its own `timezone` is empty. A browser or desktop kept open with a private
+chat is not opened by the run, so it keeps its own clock.
 
 ## Which environments an agent may ask for
 

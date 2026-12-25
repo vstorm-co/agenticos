@@ -2128,12 +2128,17 @@ async def recorded_tool_call(
 
     The conversation is the boundary, as in :func:`tool_call_in_conversation`: the
     id is the model's to name, and a call in another conversation is not one it may
-    reach. Newest first, because a provider may reuse an id across turns.
+    reach. A turn a guardrail refused is left out, as it is from the replayed
+    history. Newest first, because a provider may reuse an id across turns.
     """
     result = await db.execute(
         select(ToolCall.tool_name, ToolCall.args, ToolCall.result, ToolCall.status)
         .join(Message, Message.id == ToolCall.message_id)
-        .where(Message.conversation_id == conversation_id, ToolCall.tool_call_id == tool_call_id)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.guardrail_refused.is_(False),
+            ToolCall.tool_call_id == tool_call_id,
+        )
         .order_by(ToolCall.started_at.desc())
         .limit(1)
     )

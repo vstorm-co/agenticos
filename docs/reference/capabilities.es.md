@@ -1,5 +1,5 @@
 ---
-source_sha: "25c348e2b18a"
+source_sha: "093da15ac35f"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1234,7 +1234,7 @@ socket de vista en directo, sin duplicarlas en el stream del chat.
 | `proxy_url` | vacío | con `proxy`: `http://`, `https://` o `socks5://` con host y puerto; el secreto del binding, si lo hay, es su `username:password` y debe estar [guardado para esta dirección](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_url` | vacío | con `hosted`: la dirección CDP `wss://` del servicio; el secreto del binding es su clave, es obligatorio y debe estar [guardado para esta dirección](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | cómo llama el navegador alojado a su clave en la query de la dirección |
-| `timezone` | vacío | una zona horaria IANA que declara el navegador - ajústala a la región del proxy; vacío declara la zona del run (la de la persona, si no el `TIMEZONE` del despliegue), salvo en el propio navegador de la persona |
+| `timezone` | vacío | una zona horaria IANA que declara el navegador - ajústala a la región del proxy; vacío declara la zona del run (la de la persona, si no el `TIMEZONE` del despliegue), salvo en el propio navegador de la persona y en uno que sigue abierto con un chat |
 | `locale` | vacío | una etiqueta de idioma como `pl-PL`, enviada como `Accept-Language` y `navigator.language` |
 
 Para `local`, selecciona navegación local en **Work on** de la [aplicación de escritorio](../desktop.es.md#local-browser-models-and-mcp) emparejada. No requiere un endpoint CDP del servidor. Un perfil temporal visible de Chromium utiliza la red del equipo, incluidos servicios LAN tras consentimiento nativo; sigue aplicándose la lista de dominios de página. Los bindings proxy y hosted se rechazan en lugar de ignorarse. Se admiten ajustes de zona horaria e idioma. La configuración siguiente del navegador del despliegue corresponde a los otros modos.

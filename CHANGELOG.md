@@ -95,7 +95,8 @@ Two things are versioned separately from this file and worth knowing about:
   own `time_zone` when it names one, else the zone the person's browser
   reported or their account saves, else the deployment's `TIMEZONE`. The web
   browser reports the same zone when its own `timezone` is empty, except in
-  the person's own browser. A deployment whose people have no saved zone can
+  the person's own browser. A browser or desktop kept open with a chat keeps
+  the clock it had. A deployment whose people have no saved zone can
   set `TIMEZONE` (for example `Asia/Ho_Chi_Minh`); left at `UTC`, a person
   with no zone of their own sees the time sandboxes showed before.
 - The `history_shelf` capability keeps a conversation going when a network filter in front of the model provider refuses its history. A web application firewall such as Cloudflare can refuse a request for what an earlier tool call carried (a shell command is enough) with a 403 page that read as an authentication error, after which every turn of that conversation failed. The page is now recognised, older tool calls are set aside with a pointer the agent can follow with `recall_tool_call`, and the request is sent again; what a filter still refuses ends the turn saying a filter refused it, with its Ray ID, and the chat says so in the reader's language. Content is never disguised to get past a filter. With `trigger_tokens` set, older calls are also set aside once the history passes that many tokens, at no model cost. Calls are read back from the conversation's recorded tool calls, so nothing new is stored.

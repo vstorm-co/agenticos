@@ -223,10 +223,12 @@ async def test_command_backend_uses_selected_project(setup: SimpleNamespace, tmp
 
     setup.service.open_project.return_value.workspace = Workspace(LocalWorkspaceBackend(tmp_path))
     setup.guard.return_value.backend = "service"
+    setup.selector.time_zone = "Asia/Ho_Chi_Minh"
     await setup.selector.select(uuid4())
     await setup.selector.select_execution("project")
     result = await setup.selector.workspace.run(["/bin/pwd"], timeout=5)
     assert result.exit_code == 0
+    assert setup.service.open_project.await_args.kwargs == {"time_zone": "Asia/Ho_Chi_Minh"}
     assert result.stdout.strip() == str(tmp_path.resolve())
     (tmp_path / "subfolder").mkdir()
     result = await setup.selector.workspace.run(["/bin/pwd"], cwd="subfolder", timeout=5)
@@ -994,7 +996,7 @@ async def test_root_closure_during_provider_attach_still_closes_the_attached_tra
     child = setup.selector.snapshot_for_delegate()
     opened = setup.service.open_project.return_value
 
-    async def attach_after_finish(*_args):
+    async def attach_after_finish(*_args, **_kwargs):
         await setup.selector.close_agent(keep_spills=False)
         return opened
 

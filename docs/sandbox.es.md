@@ -1,5 +1,5 @@
 ---
-source_sha: "2d277c148532"
+source_sha: "416abf973d1e"
 ---
 
 # La sandbox { #the-sandbox }
@@ -283,9 +283,11 @@ contenedor de un cliente, y una sesión puede atender runs de personas en zonas
 distintas. Un comando que fija `TZ` por sí mismo conserva el suyo. Solo se usa un
 nombre escrito como lo escribe la base de datos tz, porque los archivos de zona del
 contenedor distinguen mayúsculas y un `TZ` desconocido se lee como UTC sin aviso. El
-propio ordenador de la persona no se toca; ya mantiene su hora. El
-[navegador web](reference/capabilities.md#browser-automation) informa la misma zona
-cuando su propio `timezone` está vacío.
+propio ordenador de la persona no se toca; ya mantiene su hora.
+
+El [navegador web](reference/capabilities.md#browser-automation) informa la misma zona
+cuando su propio `timezone` está vacío. Un navegador o escritorio que sigue abierto
+con un chat privado no lo abre el run, así que conserva su propio reloj.
 
 ## Qué entornos puede pedir un agent { #which-environments-an-agent-may-ask-for }
 

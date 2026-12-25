@@ -43,6 +43,7 @@ from pydantic_ai import RunContext
 from pydantic_ai.capabilities import AbstractCapability, CompactionRequest, CompactionResult
 from pydantic_ai.exceptions import RetryModelRequest
 from pydantic_ai.messages import (
+    ERROR_OUTCOMES,
     ModelMessage,
     ModelRequest,
     ModelResponse,
@@ -63,6 +64,7 @@ from app.agents.compaction_events import CompactionEvent
 from app.agents.failures import filtered_request_summary
 from app.agents.proxy_block import ProxyBlock, proxy_block
 from app.core.exceptions import AppException
+from app.services.transcript import tool_failure_notice
 
 __all__ = [
     "FILTERED_REASON",
@@ -300,9 +302,17 @@ def _calls(messages: Sequence[ModelMessage]) -> dict[str, ShelvedCall]:
             if isinstance(request_part, ToolReturnPart) and request_part.tool_call_id in args:
                 name, arguments = args[request_part.tool_call_id]
                 calls[request_part.tool_call_id] = ShelvedCall(
-                    tool_name=name, args=arguments, result=request_part.model_response_str()
+                    tool_name=name, args=arguments, result=_result(request_part)
                 )
     return calls
+
+
+def _result(part: ToolReturnPart) -> str:
+    """The result to read back. A failure is masked as the transcript masks it: the
+    vendor's text may carry a credential, and would come back here as a success."""
+    return (
+        tool_failure_notice(part) if part.outcome in ERROR_OUTCOMES else part.model_response_str()
+    )
 
 
 def _tool_calls(parts: Sequence[ModelResponsePart]) -> list[ToolCallPart]:

@@ -1,5 +1,5 @@
 ---
-source_sha: "2d277c148532"
+source_sha: "416abf973d1e"
 ---
 
 # Sandbox { #the-sandbox }
@@ -275,8 +275,10 @@ różnych strefach. Polecenie, które samo ustawia `TZ`, zachowuje swoje. Używa
 tylko nazwa zapisana tak, jak zapisuje ją baza tz, bo pliki stref w kontenerze
 rozróżniają wielkość liter, a nieznane `TZ` czyta się po cichu jako UTC. Własny
 komputer osoby zostaje bez zmian - i tak trzyma jej czas.
+
 [Przeglądarka](reference/capabilities.md#browser-automation) podaje tę samą strefę,
-gdy jej własne `timezone` jest puste.
+gdy jej własne `timezone` jest puste. Przeglądarki ani pulpitu trzymanych otwartych
+przy prywatnym czacie run nie otwiera, więc zachowują własny zegar.
 
 ## O jakie środowiska agent może poprosić { #which-environments-an-agent-may-ask-for }
 

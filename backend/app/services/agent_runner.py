@@ -7147,6 +7147,7 @@ class AgentRunnerService:
                 granted_scopes=DEFAULT_GRANTED_SCOPES,
                 admitted_actor=project_actor if project is not None else None,
                 conversation_project_id=None if project is None else project.id,
+                time_zone=run_zone,
                 original_scope=(
                     exposure.session_scope
                     if exposure is not None and exposure.session_scope

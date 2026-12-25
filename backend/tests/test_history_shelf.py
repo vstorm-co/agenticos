@@ -380,6 +380,25 @@ class TestThreshold:
         ).run("next", message_history=_earlier_turn(), deps=_deps())
         assert _carries_trigger(seen[0])
 
+    async def test_a_failed_call_is_read_back_as_the_transcript_masks_it(self):
+        history = _earlier_turn()
+        history[2] = ModelRequest(
+            parts=[
+                ToolReturnPart(
+                    "execute",
+                    "GET https://x.test/?token=hunter2 failed",
+                    tool_call_id="c1",
+                    outcome="failed",
+                )
+            ]
+        )
+        shelf = _Watched(budget=RecoveryBudget())
+        await Agent(FunctionModel(_Filtered()), capabilities=[shelf]).run(
+            "next", message_history=history, deps=_deps()
+        )
+        assert "hunter2" not in shelf.runs[0].shelved["c1"].result
+        assert "execute" in shelf.runs[0].shelved["c1"].result
+
     async def test_nothing_to_set_aside_declines(self):
         shelf = HistoryShelf(trigger_tokens=1_000)
         result = await Agent(
@@ -407,6 +426,11 @@ class TestRecall:
         return SimpleNamespace(
             deps=SimpleNamespace(conversation_id=conversation_id), last_attempt=False
         )
+
+    async def test_what_it_reads_back_is_never_public(self):
+        """The call may be one its author hid, and a reader is told so by the original."""
+        (tool,) = HistoryShelfToolset({}).tools.values()
+        assert tool.ui_visibility == "redacted"
 
     async def test_a_call_set_aside_in_this_run_is_read_from_memory(self):
         tools = HistoryShelfToolset({"c1": ShelvedCall("execute", '{"command": "ls"}', "a.txt")})

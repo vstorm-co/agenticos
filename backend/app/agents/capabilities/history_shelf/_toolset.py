@@ -47,7 +47,9 @@ class HistoryShelfToolset(FunctionToolset[AgentDeps]):
     def __init__(self, shelved: Mapping[str, ShelvedCall]) -> None:
         super().__init__()
         self._shelved = shelved
-        self.add_function(self.recall_tool_call, name=RECALL_TOOL_NAME)
+        # What it returns may be a call its author hid from readers, so the result is
+        # never public; the call it came from still shows whatever it always showed.
+        self.add_function(self.recall_tool_call, name=RECALL_TOOL_NAME, ui_visibility="redacted")
 
     async def recall_tool_call(
         self, ctx: RunContext[AgentDeps], call_id: str, offset: int = 0

@@ -1,5 +1,5 @@
 ---
-source_sha: "2d277c148532"
+source_sha: "416abf973d1e"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -291,8 +291,12 @@ verschiedenen Zonen bedienen. Ein Befehl, der `TZ` selbst setzt, behält seine e
 Verwendet wird nur ein Name, wie die tz-Datenbank ihn schreibt, denn die Zonendateien
 im Container unterscheiden Groß- und Kleinschreibung, und ein unbekanntes `TZ` wird
 stillschweigend als UTC gelesen. Der eigene Computer der Person bleibt unberührt; er
-hält ihre Zeit ohnehin. Der [Webbrowser](reference/capabilities.md#browser-automation)
-meldet dieselbe Zone, wenn sein eigenes `timezone` leer ist.
+hält ihre Zeit ohnehin.
+
+Der [Webbrowser](reference/capabilities.md#browser-automation)
+meldet dieselbe Zone, wenn sein eigenes `timezone` leer ist. Einen Browser oder
+Desktop, der mit einem privaten Chat offen bleibt, öffnet der Run nicht; er behält
+seine eigene Uhr.
 
 ## Welche Umgebungen ein Agent anfordern darf { #which-environments-an-agent-may-ask-for }
 
