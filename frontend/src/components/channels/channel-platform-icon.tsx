@@ -17,6 +17,7 @@ const MARKS = {
   discord: brandMark("discord"),
   matrix: brandMark("matrix"),
   whatsapp: brandMark("whatsapp"),
+  feishu: brandMark("feishu"),
   google_chat: brandMark("googlechat"),
 } as const;
 

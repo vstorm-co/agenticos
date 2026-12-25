@@ -193,7 +193,7 @@ wersję i to ta wersja odpowiada.
 | **Profil modelu** | Który model odpowiada, z jakimi parametrami i na co przechodzi podczas awarii |
 | **Capabilities** | Co w ogóle wolno mu robić: przeszukać Twoją wiedzę, przeczytać stronę, uruchomić Pythona, narysować wykres |
 | **Wiedza** | Które kolekcje może przeszukiwać i nic poza nimi |
-| **Approval** | Które z tych akcji czekają na człowieka, zanim dotkną świata zewnętrznego |
+| **Zatwierdzenie** (Approval) | Które z tych akcji czekają na człowieka, zanim dotkną świata zewnętrznego |
 | **Budżet** | Ile może wydać w miesiącu, sprawdzane *przed* każdym żądaniem, a nie liczone po fakcie |
 
 Zmień którąkolwiek z nich, a nic nie ruszy, dopóki nie opublikujesz. Wersja,

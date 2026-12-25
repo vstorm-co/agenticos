@@ -14,7 +14,8 @@ entries:
       the memory routes are neither public nor assistant routes, so the key
       check refuses every organization key, run credential and MCP token before
       the service runs (deps.py:667). It becomes live if the route is ever
-      opened to keys.
+      opened to keys. Fixed by #3892: the self branch needs in_person_for, and a
+      run credential key is refused for every target (M-PLT-076).
     source_ids: [R-002, R-234]
     severity: security
     issue: 3892

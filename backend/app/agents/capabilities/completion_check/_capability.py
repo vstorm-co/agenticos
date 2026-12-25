@@ -40,6 +40,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings, ThinkingEffort
 from pydantic_ai.tools import RunContext
 from pydantic_ai_harness import Goal, RefineOutput
+from pydantic_ai_harness.refine_output._capability import _Rounds
 from pydantic_graph import End
 
 from app.agents.capabilities._ambient import AmbientCallSkipped, run_ambient_agent
@@ -190,19 +191,23 @@ class RunRefineOutput(RefineOutput[AgentDeps]):
 
     live: LiveRunCounts | None = None
     """Where the run's rounds and partial reasons are kept, by run id."""
+    _held: _Rounds | None = field(default=None, init=False, repr=False, compare=False)
+    """This run's rounds, which the harness keeps on the run: a park reads them from
+    here, where no run context reaches."""
 
     async def for_run(self, ctx: RunContext[AgentDeps]) -> RunRefineOutput:
         fresh = replace(self)
+        rounds = fresh._held = fresh._rounds(ctx)
         carried = ctx.deps.carried_counts
         if carried is not None:
-            fresh._rounds_started = carried.refine_rounds
+            rounds.started = carried.refine_rounds
         if self.live is not None:
             self.live.add_counter(ctx.run_id, REFINE_COUNTER, fresh)
         return fresh
 
     def snapshot(self) -> int:
         """What a continuation needs: the rounds already started."""
-        return self._rounds_started
+        return 0 if self._held is None else self._held.started
 
     async def after_node_run(
         self,
@@ -215,7 +220,7 @@ class RunRefineOutput(RefineOutput[AgentDeps]):
         if cause is None:
             return await super().after_node_run(ctx, node=node, result=result)
         would_review = (
-            self._rounds_started < self.rounds
+            self._rounds(ctx).started < self.rounds
             and isinstance(node, CallToolsNode)
             and node.model_response.model_name is not None
             and isinstance(result, End)

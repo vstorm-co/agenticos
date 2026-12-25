@@ -63,7 +63,7 @@ from app.agents.capabilities.approval import (
     ApprovalMode,
     ApprovalRejected,
 )
-from app.agents.capabilities.browser_use import BROWSER_STEP_MODEL_RESOURCE
+from app.agents.capabilities.browser_use import BROWSER_STEP_MODEL_RESOURCE, RUN_TIME_ZONE_RESOURCE
 from app.agents.capabilities.budget import (
     BudgetExceeded,
     BudgetScope,
@@ -84,7 +84,11 @@ from app.agents.computer_on_use import RequestComputerOnUse
 from app.agents.connect_on_use import ConnectionRequest, ConnectOnUse
 from app.agents.deps import AgentDeps
 from app.agents.failures import OUTPUT_RETRIES, SCHEMA_MISMATCH
-from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE, StandingText
+from app.agents.instruction_authority import (
+    STANDING_TEXTS_RESOURCE,
+    TURN_NOTICES_RESOURCE,
+    StandingText,
+)
 from app.agents.isolation import InterceptedCall, RecordedCall, RunIsolation, ToolRecording
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.memory_scope import may_inject_memory, memory_owner_key
@@ -105,6 +109,7 @@ from app.agents.tool_names import taken_tool_names
 from app.agents.tool_repair import RepairTally
 from app.agents.unanswered import NobodyAnswers
 from app.core.audit import set_impersonator
+from app.core.config import settings
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -150,6 +155,7 @@ from app.services.agent_runner import (
     _RunRendering,
     _spend_already_booked,
     _start_turn_on_first_use,
+    _turn_notices,
     _with_account_notes,
     _with_personal_service_gaps,
     _with_test_secrets,
@@ -1228,7 +1234,11 @@ class TestPrepare:
             ),
             patch(
                 "app.services.agent_runner.build_toolsets_for_agent",
-                new=AsyncMock(return_value=ResolvedMcpToolsets(["linear-toolset"], [])),
+                new=AsyncMock(
+                    return_value=ResolvedMcpToolsets(
+                        ["linear-toolset"], [UnavailableUnreachableServer("odoo", "b")]
+                    )
+                ),
             ) as toolsets,
             patch("app.services.agent_runner.build_agent") as build,
         ):
@@ -1264,6 +1274,10 @@ class TestPrepare:
                     extra_toolsets=["surface-toolset"],
                 )
 
+        # A new turn, a resume, a call and every channel tell the model of a server that is down.
+        (notice,) = build.call_args.kwargs["resources"][TURN_NOTICES_RESOURCE]
+        assert "The odoo server (b) is not available this turn" in notice
+        assert "odoo" not in build.call_args.args[0].instructions
         assert toolsets.await_args.kwargs == {
             "organization_id": ctx.organization_id,
             "refs": refs,
@@ -1698,12 +1712,18 @@ class TestPrepare:
     @pytest.mark.parametrize("project_backend", ["state", "service"])
     @pytest.mark.parametrize("explicit_project_executor", [False, True])
     async def test_a_chat_in_a_project_works_in_the_projects_container(
-        self, aside: bool, project_backend: str, explicit_project_executor: bool
+        self,
+        aside: bool,
+        project_backend: str,
+        explicit_project_executor: bool,
+        monkeypatch: pytest.MonkeyPatch,
     ):
         """Whichever agent answers, and whatever scope its own binding asks for:
-        the project's files are what the person put there for any agent to use."""
+        the project's files are what the person put there for any agent to use -
+        and each container its commands run in keeps the run's time zone."""
         from app.services.platform_mcp._projects import ProjectMcpContext
 
+        monkeypatch.setattr(settings, "TIMEZONE", "Asia/Ho_Chi_Minh")
         project_context = ProjectMcpContext()
         ctx = _ctx()
         service = AgentRunnerService(_db())
@@ -1797,6 +1817,7 @@ class TestPrepare:
                     assert args.kwargs["local"] is None
                     assert args.kwargs["defer_local"] is False
                     assert args.kwargs["scope_override"] is None
+                    assert args.kwargs["time_zone"] == "Asia/Ho_Chi_Minh"
                     identity = args.kwargs["identity"]
                     assert identity.user_id == (str(ctx.user_id) if actor is ctx else None)
 
@@ -1808,6 +1829,7 @@ class TestPrepare:
         assert opened.await_args.kwargs["scope_override"] == "project"
         # Handed to the open itself: preparing already opens the session (#2222).
         assert opened.await_args.kwargs["on_wait"] is heard
+        assert opened.await_args.kwargs["time_zone"] == "Asia/Ho_Chi_Minh"
         assert opened.await_args.kwargs["identity"].project_id == project.id
         opened_spec = opened.await_args.args[0]
         assert opened_spec.capabilities == []
@@ -1816,7 +1838,7 @@ class TestPrepare:
             assert build.call_args.args[0].capabilities == []
             assert build.call_args.kwargs["extra_toolsets"] == []
         else:
-            project_files.assert_awaited_once_with(ctx, project)
+            project_files.assert_awaited_once_with(ctx, project, time_zone="Asia/Ho_Chi_Minh")
         assert "## Project context" in opened_spec.instructions
         assert "Cite sources." not in opened_spec.instructions
         standing = build.call_args.kwargs["resources"][STANDING_TEXTS_RESOURCE]
@@ -9071,8 +9093,7 @@ class TestTellingTheAgentWhatItCannotReach:
         answer its probe, so "only GitHub is attached" is a fact, not a hope. It
         is not a personal gap - the author renames a connection - so it names no
         link."""
-        spec = _with_personal_service_gaps(
-            AgentSpec(name="Support", instructions="x"),
+        (notice,) = _turn_notices(
             [
                 UnavailablePrefixCollision(
                     server="github",
@@ -9085,40 +9106,34 @@ class TestTellingTheAgentWhatItCannotReach:
             RunSurface.WEB,
         )
 
-        assert "github server (the connection 'github') is not available this turn" in (
-            spec.instructions
-        )
-        assert "only GitHub is attached" in spec.instructions
-        assert "is bound to the account" not in spec.instructions
+        assert "github server (the connection 'github') is not available this turn" in (notice)
+        assert "only GitHub is attached" in notice
+        assert "is bound to the account" not in notice
 
     def test_a_server_that_did_not_answer_is_named_as_unreachable_not_empty(self):
         """Told nothing, the model reads a missing server as an empty answer and
         reports "no data"; told the server did not answer, it says so and that a
         retry may work. Not a personal gap - nobody connects an account to fix
         it - so it names no link."""
-        spec = _with_personal_service_gaps(
-            AgentSpec(name="Support", instructions="x"),
+        (notice,) = _turn_notices(
             [UnavailableUnreachableServer(server="semrush", binding="the connection 'semrush'")],
             RunSurface.WEB,
         )
 
-        assert "semrush server (the connection 'semrush') is not available this turn" in (
-            spec.instructions
-        )
-        assert "none of its semrush_* tools are attached" in spec.instructions
+        assert "semrush server (the connection 'semrush') is not available this turn" in (notice)
+        assert "none of its semrush_* tools are attached" in notice
         # A probe also fails on a refused token or a protocol error, not only a
         # timeout: a retry may work, and a failure that persists is the connection.
-        assert "did not answer, or refused the connection" in spec.instructions
-        assert "trying again may work" in spec.instructions
-        assert "if it keeps failing the connection needs checking" in spec.instructions
-        assert "is bound to the account" not in spec.instructions
+        assert "did not answer, or refused the connection" in notice
+        assert "trying again may work" in notice
+        assert "if it keeps failing the connection needs checking" in notice
+        assert "is bound to the account" not in notice
 
     def test_a_dead_server_whose_prefix_another_holds_names_whose_tools_those_are(self):
         """Its prefix's tools are attached from another account, so "none of its
         tools" would be false - and saying nothing lets the live account's
         results pass for the dead one's."""
-        spec = _with_personal_service_gaps(
-            AgentSpec(name="Support", instructions="x"),
+        (notice,) = _turn_notices(
             [
                 UnavailableUnreachableServer(
                     server="github",
@@ -9129,20 +9144,19 @@ class TestTellingTheAgentWhatItCannotReach:
             RunSurface.WEB,
         )
 
-        assert "github server (the connection 'github') is not available" in spec.instructions
-        assert "none of its github_* tools" not in spec.instructions
+        assert "github server (the connection 'github') is not available" in notice
+        assert "none of its github_* tools" not in notice
         assert (
             "the github_* tools that are attached belong to the connection 'GitHub', and "
             "what they return comes from that account, not this one"
-        ) in spec.instructions
+        ) in notice
 
     def test_same_named_bindings_are_told_apart_by_binding_not_by_name(self):
         """An organization `notion` and each person's own `notion` collide under
         one name. Briefed by name, the model would read that `notion` is both
         attached and unavailable and refuse the tools it holds; briefed by
         binding, it knows whose tools it has (#1442 review)."""
-        spec = _with_personal_service_gaps(
-            AgentSpec(name="Support", instructions="x"),
+        (notice,) = _turn_notices(
             [
                 UnavailablePrefixCollision(
                     server="notion",
@@ -9155,10 +9169,36 @@ class TestTellingTheAgentWhatItCannotReach:
             RunSurface.WEB,
         )
 
-        assert "both called notion" in spec.instructions
-        assert "only the connection 'notion' is attached" in spec.instructions
-        assert "The notion tools you have are that one's" in spec.instructions
-        assert "notion server is not available" not in spec.instructions
+        assert "both called notion" in notice
+        assert "only the connection 'notion' is attached" in notice
+        assert "The notion tools you have are that one's" in notice
+        assert "notion server is not available" not in notice
+
+    def test_only_a_gap_that_can_pass_by_the_next_turn_is_kept_out_of_the_instructions(self):
+        """The prompt cache and the model's thinking hang on the system prompt, so a
+        missed probe must leave it as it was; an account somebody has to connect
+        reads the same every turn until they do."""
+        spec = AgentSpec(name="Support", instructions="x")
+        passing = [
+            UnavailableUnreachableServer(server="semrush", binding="the connection 'semrush'"),
+            UnavailablePrefixCollision(
+                server="github",
+                prefix="github",
+                kept="GitHub",
+                server_binding="a",
+                kept_binding="b",
+            ),
+        ]
+        lasting = [
+            UnavailablePlatformServer(),
+            UnavailablePersonalService("notion", "not_connected"),
+        ]
+
+        assert _with_personal_service_gaps(spec, passing, RunSurface.WEB) is spec
+        assert _with_personal_service_gaps(
+            spec, [*passing, *lasting], RunSurface.WEB
+        ) == _with_personal_service_gaps(spec, lasting, RunSurface.WEB)
+        assert len(_turn_notices([*passing, *lasting], RunSurface.WEB)) == 2
 
 
 class TestWhichGapsAreAskedForOnUse:
@@ -9337,7 +9377,8 @@ class TestWhatAPreparedRunSaysThePersonCannotReach:
         ]
         briefed = build.call_args.args[0].instructions
         assert "has not connected their own Notion" not in briefed
-        assert "both called gh" in briefed
+        (notice,) = build.call_args.kwargs["resources"][TURN_NOTICES_RESOURCE]
+        assert "both called gh" in notice
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
@@ -14122,16 +14163,21 @@ async def test_shared_workspace_lends_its_personal_executor_to_the_delegate():
             AgentSpec(name="Helper"),
             agent_id=None,
             shared=[CapabilityBindingSpec(id="sandbox")],
-            parent_resources={PERSONAL_EXECUTOR: executor},
+            parent_resources={PERSONAL_EXECUTOR: executor, RUN_TIME_ZONE_RESOURCE: "Asia/Tokyo"},
             person_id=None,
         )
     assert resources[PERSONAL_EXECUTOR] is executor
+    # The delegate works for the same person, so its browser keeps their clock.
+    assert resources[RUN_TIME_ZONE_RESOURCE] == "Asia/Tokyo"
 
 
 @pytest.mark.anyio
-async def test_web_container_preparation_exposes_only_the_initiators_personal_executor():
+async def test_web_container_preparation_exposes_only_the_initiators_personal_executor(
+    monkeypatch: pytest.MonkeyPatch,
+):
     from app.agents.capabilities.coding_agent._personal import PERSONAL_EXECUTOR
 
+    monkeypatch.setattr(settings, "TIMEZONE", "Asia/Ho_Chi_Minh")
     service, ctx = AgentRunnerService(_db()), _ctx()
     agent = MagicMock(id=uuid.uuid4(), current_version_id=uuid.uuid4(), kind="agent")
     spec = AgentSpec(
@@ -14166,6 +14212,9 @@ async def test_web_container_preparation_exposes_only_the_initiators_personal_ex
         await service.prepare(ctx, agent.id, surface=RunSurface.WEB)
     executor = build.call_args.kwargs["resources"][PERSONAL_EXECUTOR]
     assert executor.ctx == ctx and executor.agent_id == agent.id
+    # Its private workspace keeps the run's clock, which the browser reports too.
+    assert executor.time_zone == "Asia/Ho_Chi_Minh"
+    assert build.call_args.kwargs["resources"][RUN_TIME_ZONE_RESOURCE] == "Asia/Ho_Chi_Minh"
 
     from contextlib import asynccontextmanager
 

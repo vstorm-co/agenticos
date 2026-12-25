@@ -42,15 +42,40 @@ export function parseRAGResults(result: string): RAGResultItem[] {
   return items;
 }
 
+/**
+ * The pages a `read_document` result holds, without a score: nothing ranked them.
+ *
+ * A parser of its own, which takes a source line only with the fence that follows
+ * it. The search one keeps requiring a score instead: with neither, a line of the
+ * text itself such as "[2] Source: City archive 1998" would become a source.
+ */
+export function parseDocumentText(result: string): RAGResultItem[] {
+  const block =
+    /^\[(\d+)\] Source: ([^\n]+?)(?:, page (\d+)|, chunk (\d+)) \[([^\]\n]+)\]\n(`{3,})\n([\s\S]*?)\n\6$/gm;
+  return Array.from(unframed(result).matchAll(block), (match) => ({
+    index: parseInt(match[1] ?? "0"),
+    source: match[2] ?? "",
+    page: match[3],
+    chunk: match[4],
+    collection: match[5],
+    score: "",
+    content: match[7] ?? "",
+  }));
+}
+
 /** Whether the knowledge search view has something to draw for this result. */
 export function drawsRAGResults(result: string): boolean {
   // i18n-exempt: matches the backend's own answer, which is not translated
   return parseRAGResults(result).length > 0 || result.includes("No relevant documents");
 }
 
+/** What `read_document` returned, page by page; nothing for an answer in words. */
+export function DocumentTextResult({ result }: { result: string }) {
+  return <RAGResultList items={parseDocumentText(result)} />;
+}
+
 export function RAGSearchResults({ result }: { result: string }) {
   const t = useTranslations("chat.tools");
-  const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const items = parseRAGResults(result);
 
   if (items.length === 0) {
@@ -65,6 +90,12 @@ export function RAGSearchResults({ result }: { result: string }) {
     }
     return null; // fallback to default renderer
   }
+  return <RAGResultList items={items} />;
+}
+
+function RAGResultList({ items }: { items: RAGResultItem[] }) {
+  const t = useTranslations("chat.tools");
+  const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
 
   // Group chunks by source filename so the same file doesn't render as N
   // duplicate cards. Preserve insertion order so the indices stay readable.
@@ -114,6 +145,7 @@ function RAGSourceGroup({
 }) {
   const t = useTranslations("chat.tools");
   const collection = chunks[0]?.collection;
+  const scored = chunks.some((c) => c.score !== "");
   const bestScore = Math.max(...chunks.map((c) => parseFloat(c.score) || 0));
   return (
     <div>
@@ -125,7 +157,7 @@ function RAGSourceGroup({
         <span className="text-muted-foreground ml-auto font-mono text-xs tracking-wider uppercase">
           {t("chunkCount", { count: chunks.length })}
         </span>
-        <ScoreDot score={bestScore} />
+        {scored && <ScoreDot score={bestScore} />}
         {collection && (
           <span
             className="border-foreground/15 text-muted-foreground hidden shrink-0 rounded-full border px-1.5 py-0.5 font-mono text-[10px] tracking-wider uppercase sm:inline"
@@ -175,10 +207,14 @@ function RAGSourceGroup({
                   )}
                 </div>
                 <div className="mt-0.5 flex shrink-0 items-center gap-1.5">
-                  <span className="text-muted-foreground font-mono text-xs tabular-nums">
-                    {parseFloat(chunk.score).toFixed(2)}
-                  </span>
-                  <ScoreDot score={parseFloat(chunk.score) || 0} />
+                  {chunk.score !== "" && (
+                    <>
+                      <span className="text-muted-foreground font-mono text-xs tabular-nums">
+                        {parseFloat(chunk.score).toFixed(2)}
+                      </span>
+                      <ScoreDot score={parseFloat(chunk.score) || 0} />
+                    </>
+                  )}
                   <ChevronDown
                     className={cn(
                       "text-muted-foreground h-3.5 w-3.5 transition-transform",

@@ -43,7 +43,12 @@ from app.core.redaction import holds_credential
 from app.db.models.skill import Skill
 from app.db.models.skill_proposal import ProposalStatus, SkillProposal
 from app.db.models.skill_version import SkillFork, SkillVersionSource
-from app.repositories import skill_proposal_repo, skill_repo, skill_version_repo
+from app.repositories import (
+    skill_github_repo,
+    skill_proposal_repo,
+    skill_repo,
+    skill_version_repo,
+)
 from app.schemas.resource_usage import ProposalDecision
 from app.schemas.skill import SkillUpdate
 from app.schemas.skill_proposal import SkillProposalRead
@@ -109,16 +114,29 @@ class SkillProposalService:
         A pending proposal for the same skill is overwritten rather than joined
         by a second: three turns of one conversation refining a checklist should
         leave a reviewer one decision, not three versions of the same one.
+
+        A change to a main line that follows a GitHub repository is dropped: nobody
+        could accept it. One to a fork of that skill is recorded as any other.
         """
         bases = await skill_version_repo.get_versions(
             self.db,
             {change.base_version_id for change in changes if change.base_version_id},
             organization_id=ctx.organization_id,
         )
+        linked = await skill_github_repo.get_many(
+            self.db,
+            {change.skill_id for change in changes if change.skill_id},
+            organization_id=ctx.organization_id,
+        )
         recorded: list[SkillProposal] = []
         for change in changes:
             base = bases.get(change.base_version_id) if change.base_version_id else None
             fork_id = (forks or {}).get(change.skill_id) or (None if base is None else base.fork_id)
+            if fork_id is None and change.skill_id in linked:
+                logger.info(
+                    "skill_change_dropped_github_linked", extra={"skill_id": str(change.skill_id)}
+                )
+                continue
             rewritten = await skill_proposal_repo.replace_pending(
                 self.db,
                 organization_id=ctx.organization_id,

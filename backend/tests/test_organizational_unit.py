@@ -103,7 +103,7 @@ class TestWhatAnUploadRecords:
             ),
             patch(
                 "app.services.rag_document.get_file_storage",
-                return_value=MagicMock(save=AsyncMock(return_value="rag/handbook/a.pdf")),
+                return_value=MagicMock(save_stream=AsyncMock(return_value="rag/handbook/a.pdf")),
             ),
         ):
             config_service.return_value.check_embedding_model = MagicMock()

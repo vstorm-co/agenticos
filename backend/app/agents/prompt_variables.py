@@ -28,7 +28,8 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from functools import cache
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from app.agents.spec import AgentSpec
 from app.core.config import PRODUCT_NAME, settings
@@ -134,6 +135,7 @@ _CHANNELS = {
     "mattermost": "Mattermost",
     "teams": "Microsoft Teams",
     "google_chat": "Google Chat",
+    "feishu": "Feishu / Lark",
     "sms": "SMS",
     "email": "e-mail",
     "whatsapp": "WhatsApp",
@@ -218,6 +220,39 @@ def time_zone(setting: str, person_zone: str | None) -> ZoneInfo:
     if name is None or name == SYSTEM_TIME_ZONE or not is_time_zone(name):
         return ZoneInfo(deployment)
     return ZoneInfo(name)
+
+
+@cache
+def _zone_names() -> frozenset[str]:
+    return frozenset(available_timezones())
+
+
+def is_zone_name(name: str) -> bool:
+    """Whether `name` is an IANA zone spelled exactly as the tz database spells it.
+
+    Stricter than :func:`is_time_zone`: `ZoneInfo` finds `europe/warsaw` on a
+    case-insensitive disk, but a container's zone files are case-sensitive, and a
+    `TZ` they do not have reads as UTC without a word.
+    """
+    return name in _zone_names()
+
+
+def run_time_zone(setting: str, person_zone: str | None) -> str:
+    """The zone a run's sandboxes keep their clock in, and its browser reports.
+
+    The agent's own when its `time_zone` names one; otherwise the person's - as
+    their surface reported it, or as their account says - and the deployment's
+    `TIMEZONE` when neither is known. `system`, the field's default, cannot tell
+    "the deployment's, on purpose" from "nobody chose", so here it defers to the
+    person: a command run for somebody in Hanoi should print Hanoi's time. A name
+    that is not a zone is passed over rather than failing a run over a clock, and
+    UTC is what is left, which is what a sandbox image keeps anyway.
+    """
+    named = None if setting in (SYSTEM_TIME_ZONE, PERSON_TIME_ZONE) else setting
+    for candidate in (named, person_zone, settings.TIMEZONE):
+        if candidate is not None and is_zone_name(candidate):
+            return candidate
+    return "UTC"
 
 
 def flattened(value: str) -> str:

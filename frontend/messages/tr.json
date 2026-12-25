@@ -1214,6 +1214,73 @@
       "text": "Metin",
       "download": "Dosyayı indir",
       "binaryHelp": "İkili dosyalar aynen korunur. Dosyayı indirin veya yükleyerek değiştirin."
+    },
+    "github": {
+      "title": "GitHub",
+      "import": "GitHub'dan içe aktar",
+      "importHint": "Herkese açık bir depodan skill seçin. Her biri GitHub'daki klasörünü izlemeyi sürdürür: oradaki bir değişiklik burada onay bekler. Depodaki hiçbir şey çalıştırılmaz.",
+      "repository": "Depo",
+      "branch": "Dal",
+      "defaultBranch": "Varsayılan dal",
+      "find": "Skill'leri bul",
+      "found": "{count, plural, =0 {SKILL.md içeren klasör yok} =1 {1 skill bulundu} other {# skill bulundu}}",
+      "foundMore": "Yalnızca ilk {count} tanesi listeleniyor.",
+      "root": "Deponun kökü",
+      "files": "{count, plural, =1 {1 dosya} other {# dosya}}, {size}",
+      "importedPrivate": "İçe aktarılan skill'ler özel olarak başlar. Var olan skill'lerin üzerine asla yazılmaz.",
+      "importChosen": "{count, plural, =0 {İçe aktar} =1 {1 skill'i içe aktar} other {# skill'i içe aktar}}",
+      "imported": "{count, plural, =1 {Skill içe aktarıldı} other {# skill içe aktarıldı}}",
+      "cancel": "İptal",
+      "retry": "Yeniden dene",
+      "check": "Şimdi denetle",
+      "checked": "Son okuma: {when}",
+      "noUpdate": "Bekleyen güncelleme yok.",
+      "keptAsIs": "Yayımlanan sürüm olduğu gibi kalır.",
+      "locked": "Talimatlar ve dosyalar GitHub'daki {repository} deposunu izler, bu yüzden burada salt okunurdur. Değiştirmek için bir fork oluşturun ya da skill'in sayfasında bağlantısını kesin.",
+      "state": {
+        "linked": "GitHub",
+        "update": "İncelenecek güncelleme",
+        "paused": "Otomatik yayımlama duraklatıldı",
+        "problem": "GitHub denetimi başarısız"
+      },
+      "problem": {
+        "not_found": "Depo yok ya da özel.",
+        "moved": "Deponun adı değişti, taşındı ya da yerine başkası geldi.",
+        "branch_missing": "Dal artık yok.",
+        "skill_missing": "Klasörde artık SKILL.md yok.",
+        "skill_renamed": "SKILL.md skill'e başka bir ad veriyor ve bir skill'in adı değiştirilemez.",
+        "invalid_skill": "SKILL.md ya da başka bir dosya skill kurallarına uymuyor.",
+        "unsupported_files": "Klasörde bir sembolik bağlantı ya da alt modül var.",
+        "too_large": "Bu, bir skill'in olabileceğinden büyük.",
+        "rate_limited": "GitHub şimdilik bu sunucudan başka istek kabul etmiyor. Denetim yaklaşık bir saat içinde yinelenir.",
+        "unavailable": "GitHub kullanılabilir bir yanıt vermedi. Denetim yaklaşık bir saat içinde yinelenir.",
+        "name_taken": "Kuruluşta bu adda bir skill zaten var."
+      },
+      "update": {
+        "title": "Bir güncelleme onay bekliyor",
+        "publish": "Onayla ve yayımla",
+        "reach": "Bu yalnızca bu commit'i onaylar. main'i izleyen Agent'lar onu hemen alır; sabitlenmiş Agent'lar ve fork'lar kendi sürümünde kalır.",
+        "waits": ".md ve .txt dosyalarındaki görünür metinden fazlasını değiştirdiği için otomatik yayımlanmadı.",
+        "change": {
+          "added": "eklendi",
+          "changed": "değişti",
+          "removed": "kaldırıldı"
+        },
+        "notComparable": "Çok büyük ya da metin değil, bu yüzden burada karşılaştırılamaz.",
+        "onGitHub": "GitHub'da aç",
+        "emptyFile": "Dosya boş."
+      },
+      "auto": {
+        "label": "Metin güncellemelerini otomatik yayımla",
+        "description": "Yalnızca değişen her dosyanın görünür bir .md ya da .txt olduğu güncellemeler. Diğer her şey onay bekler.",
+        "paused": "Duraklatıldı: bunu açan kişi artık skill'i yayımlayamaz. Bir sahip ya da yönetici yeniden açabilir."
+      },
+      "unlink": {
+        "button": "Bağlantıyı kes",
+        "title": "GitHub bağlantısı kesilsin mi?",
+        "description": "GitHub'dan gelen güncellemeler durur ve skill burada düzenlenebilir olur. Sürümleri, onların commit'leri ve skill'i kullanan Agent'lar kalır. Yeniden bağlanamaz; bunun için baştan içe aktarın.",
+        "done": "GitHub bağlantısı kesildi"
+      }
     }
   },
   "workflows": {
@@ -1923,7 +1990,7 @@
     "pickerHostOff": "kapalı",
     "pickerHostsEmpty": "Henüz bir sandbox host’u bağlı değil.",
     "pickerHostsAdd": "Bir host bağla",
-    "pickerHostOrphaned": "Bu adımın belirttiği host artık yok veya sandboxd host’u değil. Başka bir host seçin.",
+    "pickerHostOrphaned": "Bu adım için seçilen sunucu bulunamadı veya desteklenmiyor. Başka bir sunucu seçin.",
     "pickerHostNeedsPermission": "Host seçmek connections:view izni gerektirir. Adım, kuruluşun varsayılan host’unda çalışır.",
     "pickerMcpServerLabel": "MCP sunucusu",
     "pickerMcpServerPlaceholder": "Bir sunucu seçin",
@@ -4210,7 +4277,8 @@
       "deleteCustomRole": "Rolü sil",
       "customRoleCreated": "Rol oluşturuldu",
       "customRoleSaved": "Rol kaydedildi",
-      "customRoleDeleted": "Rol silindi"
+      "customRoleDeleted": "Rol silindi",
+      "deleteOrganizationDescription": "Bu işlem organizasyonu tüm üyeler için kalıcı olarak siler: ajanlar, sohbetler, odalar, dosyalar, bilgi tabanları, tablolar ve kayıtlı anahtarlar. Geri alınamaz."
     },
     "admin": {
       "activeSessions": "Etkin oturumlar",
@@ -4397,6 +4465,42 @@
       "defaultOrganizationCustomRole": "Özel rol"
     },
     "channels": {
+      "botTokenHintFeishu": "Geliştirici konsolundaki App Secret. Şifrelenerek saklanır ve bir daha gösterilmez.",
+      "feishuTransport": "Bağlantı yöntemi",
+      "feishuSocketRecommended": "WebSocket (önerilen)",
+      "feishuSocketHint": "Giden bağlantı için herkese açık bir URL gerekmez.",
+      "feishuWebhookHint": "Herkese açık bir HTTPS URL’si, Encrypt Key ve Verification Token gerekir.",
+      "feishuSocketSetup": "Bot bağlandıktan sonra olaylar ve geri çağrılar için kalıcı bağlantı seçin. İki aboneliği ayrı ayrı doğrulayın.",
+      "feishuSocketCallback": "WebSocket ile kart etkileşimlerine (card.action.trigger) abone olun.",
+      "feishuSwitch": "Kaydettikten sonra geliştirici konsolunda iki aboneliği de değiştirin. WebSocket’e geçiş webhook kimlik bilgilerini siler.",
+      "feishuSocket": "WebSocket",
+      "feishuAppSecret": "App Secret",
+      "feishuReplaceAppSecret": "App Secret değiştir",
+      "feishuRegion": "Sürüm",
+      "feishuRegionCn": "Feishu (Çin)",
+      "feishuRegionCnHint": "Uygulamanın oluşturulduğu adres: open.feishu.cn.",
+      "feishuRegionIntl": "Lark (uluslararası)",
+      "feishuRegionIntlHint": "Uygulamanın oluşturulduğu adres: open.larksuite.com.",
+      "feishuRegionFixed": "Kayıttan sonra sürüm değiştirilemez.",
+      "feishuAppId": "App ID",
+      "feishuAppIdHint": "Uygulama bilgilerinde bulunur. cli_ ile başlar.",
+      "feishuEncryptKey": "Encrypt Key",
+      "feishuEncryptKeyHint": "Olayları şifrelemek ve imzalamak için Events & Callbacks bölümünde bu anahtarı ayarlayın.",
+      "feishuVerificationToken": "Verification Token",
+      "feishuVerificationTokenHint": "Events & Callbacks güvenlik ayarlarından belirteci kopyalayın.",
+      "feishuEndpoint": "İstek URL’si",
+      "feishuEndpointHint": "Olaylar ve geri çağrılar için aynı adresi kullanın. Kaydederken ikisini de doğrulayın.",
+      "feishuSetupSteps": "Geliştirici konsolunda:",
+      "feishuStepEvents": "Gelen mesajlara abone olun (im.message.receive_v1).",
+      "feishuStepCallback": "Aynı adreste kart etkileşimlerini yapılandırın (card.action.trigger).",
+      "feishuStepPermissions": "Botu etkinleştirin, mesaj okuma ve gönderme, dosya okuma ve yükleme izinlerini verin.",
+      "feishuStepPublish": "Uygulama sürümünü yayımlayın.",
+      "feishuChina": "Feishu",
+      "feishuInternational": "Lark",
+      "feishuTenantKey": "Kiracı anahtarı",
+      "feishuTenantKeyHint": "Uygulamanın kiracısı. Kiracıyı değiştirmek için yeni bot oluşturun.",
+      "feishuConfigured": "Yapılandırıldı, bağlantı sınanmadı. İki aboneliği de kontrol edin, uygulamayı yayımlayın ve özel sohbette /link gönderin.",
+      "feishuIncomplete": "Uygulamayı, kiracıyı, Encrypt Key ve herkese açık HTTPS adresini kontrol edin.",
       "respondToBroadcasts": "Grup etiketlemelerine yanıt ver",
       "respondToBroadcastsHint": "Kapalı: yalnızca bu bot doğrudan çağrıldığında yanıt verir. Açık: @all, @here ve desteklenen grup etiketlerine de yanıt verir. Doğrudan mesajlarda etiket gerekmez.",
       "broadcastsTeamsHint": "Etkinleştirdikten sonra güncel Teams uygulama paketini indirin ve hedef ekipte veya sohbette yeniden yükleyin ya da yükseltin. Uygulamanın konuşma mesajlarını alabilmesi için sahibi izin vermelidir.",
@@ -6167,6 +6271,7 @@
       "runStepsReused": "{count, plural, one {# adım yeniden kullanıldı} other {# adım yeniden kullanıldı}}"
     },
     "runs": {
+      "surfaceFeishu": "Feishu / Lark",
       "aParkedRunIsStill": "Beklemeye alınmış run hâlâ beklemede. Hiçbir karar verilmedi ve hiçbir şeyin süresi dolmadı.",
       "activity": "Etkinlik",
       "activity2": "Etkinlik",
@@ -7087,6 +7192,10 @@
       "parent_context": {
         "title": "Çevredeki metni dahil et",
         "description": "Küçükten büyüğe retrieval: eşleşen her chunk'ı çevresindeki metinle döndürür. Eşleştirme ve sıralama her zaman küçük chunk'larda yapılır; eşleşen chunk kısaltılmaz ve eklenen bağlam sınırlıdır."
+      },
+      "read_documents": {
+        "title": "Belgede okumaya devam et",
+        "description": "Yanıt birkaç sayfa sürdüğünde, agent'a bir belgeyi aramanın bulduğu sayfadan başlayarak sırayla okuyan bir araç verir. Yalnızca agent'ın aradığı bilgi tabanlarını okur. Arama onay gerektiriyorsa bu araç için de aynısını ayarlayın."
       }
     },
     "compaction": {
@@ -7117,6 +7226,10 @@
       "fallback_context_window": {
         "title": "Yedek bağlam penceresi",
         "description": "Modelin kendi pencere boyutu belirlenemediğinde kullanılacak varsayılan değer"
+      },
+      "trigger_tokens": {
+        "title": "Bu kadar token aşılınca sıkıştır",
+        "description": "Modelin penceresi ne olursa olsun, aşıldığında geçmişin sıkıştırıldığı sabit token sayısı. Bu sayı ile pencere payından küçük olan uygulanır, böylece daha küçük pencereli bir model dolmadan sıkıştırır. Sohbetteki bağlam göstergesi de buna göre hesaplar. Boş bırakılırsa yalnızca pencere payına göre sıkıştırır"
       }
     },
     "subagents": {
@@ -7277,6 +7390,10 @@
       "inject_context": {
         "title": "Belleği otomatik ekle",
         "description": "Özel konuşmalarda kişisel anıların ve notların kısa bir özetini gösterir. Araçlar ve arka plan bakımı kullanılabilir kalır."
+      },
+      "index_limit": {
+        "title": "Başta listelenen notlar",
+        "description": "Asistanın özel bir sohbetin başında adı ve tek satırlık açıklamasıyla gördüğü not sayısı. Bir notun tam metnini yalnızca gerektiğinde okur; bu yüzden daha uzun liste not başına bir satıra mal olur, notların kendisine değil."
       }
     },
     "planning": {
@@ -8159,6 +8276,20 @@
         "title": "Kuruluş hesapları",
         "description": "Bu yeteneğin kullanabileceği kuruluş hesapları. Birden fazla hesap varsa ve istek belirsizse aracı hangi hesabın kullanılacağını sorar."
       }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Ağ filtrelerinden sonra devam et",
+        "description": "Model sağlayıcısının önündeki bir filtre (Cloudflare gibi bir web uygulama güvenlik duvarı) bir isteği reddettiğinde, turu başarısız saymak yerine önceki araç çağrılarını kenara koyarak yeniden gönder."
+      },
+      "trigger_tokens": {
+        "title": "Önceki araç çağrılarını şu sınırdan sonra kenara koy",
+        "description": "Geçmişte bu kadar token aşıldığında, tutulan turlardan eski araç çağrıları istek gönderilmeden önce kenara konur. Boş bırakılırsa yalnızca bir filtre isteği reddettiğinde kenara konur."
+      },
+      "keep_turns": {
+        "title": "Bütün tutulan son turlar",
+        "description": "Geçmiş eşiği aştığında araç çağrıları bütün kalan tamamlanmış turlar. Yanıtlanan tur her zaman tutulur."
+      }
     }
   },
   "capabilityGuide": {
@@ -8626,6 +8757,13 @@
       "example2": "Bir değişiklik hazırlayın ve onay isteyin",
       "needs": "Vault üzerinden bağlı bir Odoo 19+ hesabı, kurulu iş modülleri ve uygun Odoo erişim izinleri.",
       "never": "Başka bir kişinin hesabını okumaz; yazma işlemleri onay gerektirir."
+    },
+    "history_shelf": {
+      "name": "Geçmiş rafı",
+      "does": "Eski araç çağrılarının argümanlarını ve sonuçlarını modele gönderilenden kenara koyar; böylece bir ağ filtresi engellediğinde ya da sohbet çok uzadığında sohbet sürer. Asistan her adımı yine okuyabilir.",
+      "example1": "Çok sayıda yazı tipi indirme komutu içeren uzun bir slayt oturumu yeni sohbet açmadan devam eder",
+      "needs": "Başka bir şey gerekmez.",
+      "never": "Sohbetten hiçbir şey silmez: herkes onu tümüyle görmeye devam eder. Bir filtreyi atlatmak için içeriği asla gizlemez veya değiştirmez."
     }
   },
   "environmentConnection": {
@@ -10020,6 +10158,15 @@
           "map_tiles": "Sokak haritası altlığı"
         }
       },
+      "github-skills": {
+        "title": "GitHub'dan skill'ler",
+        "description": "GitHub'ı izleyen ve birini bekleyen skill'ler: incelenecek bir güncelleme, başarısız bir denetim ya da duraklatılmış otomatik yayımlama.",
+        "empty": {
+          "title": "Dikkat gerektiren bir şey yok",
+          "description": "İncelenecek güncellemeler, başarısız denetimler ve duraklatılmış otomatik yayımlamalar burada listelenir."
+        },
+        "more": "Ve Skill'ler sayfasında işaretlenmiş {count} tane daha."
+      },
       "knowledge-freshness": {
         "empty": {
           "description": "Drive veya S3’ten eşitlenen koleksiyonların güncelliği burada gösterilir.",
@@ -11150,6 +11297,10 @@
         "title": "İçeriğinde neler var?",
         "body": "Koleksiyondaki tüm belgeler ve ayrıştırılıp dizine eklenirken her birinin durumu. Buradan belge ekleyebilir, mevcut belgeleri önizleyebilir veya kaldırabilirsiniz."
       },
+      "kb-versions": {
+        "title": "Bir belgenin sürümleri",
+        "body": "Dosyalar, adları ne olursa olsun bir belgenin sürümleri olabilir. Arama o zaman yalnızca güncel olanı okur. Onları aşağıdaki listede elle veya adlarına göre gruplayın."
+      },
       "kb-header": {
         "title": "Bir koleksiyonun içeriği",
         "body": "Koleksiyonun adı, kapsamı ve kontrolleri üstte bulunur. Yenileyebilir, dosya ekleyebilir, okuma biçimini değiştirebilir veya koleksiyonu kaldırabilirsiniz."
@@ -11834,6 +11985,14 @@
       "flow-app-submit": {
         "title": "Düzenleyiciyi açın",
         "body": "Yeni uygulama seçeneğini belirleyin. Taslağınız siz paylaşana kadar gizli kalır."
+      },
+      "skills-github": {
+        "title": "GitHub'dan içe aktarın",
+        "body": "Herkese açık bir depodan skill seçin. Skill'ler depoyu izlemeyi sürdürür: oradaki her değişiklik, neyi değiştirdiğiyle birlikte, biri onaylayana kadar burada bekler."
+      },
+      "skill-github": {
+        "title": "GitHub'da neyi izliyor",
+        "body": "Bağlı bir skill metnini herkese açık bir depodan alır. Şimdi denetleyin, güncellemenin neyi değiştirdiğini okuyup onaylayın - ya da burada düzenlemek için skill'in bağlantısını kesin."
       }
     }
   },
@@ -11885,6 +12044,11 @@
     "sandboxPreparing": "Sandbox hazırlanıyor. Güncellemeden sonraki ilk run sandbox'ı oluşturur; bu birkaç dakika sürebilir…",
     "compactingCount": "Bağlamdaki mesaj sayısı · {count, number}",
     "compactionImpossible": "Bağlam yönetimi kapalı: talimatlar ve araçlar {window, number} token’lık pencerenin {overhead, number} kadarını kullanıyor. Toolbox’ta pencereyi veya oranı artırın.",
+    "requestFiltered": "Modele bağlantı bir ağ filtresi tarafından engellendi. Son mesajınızı farklı ifade etmeyi deneyin; sürerse yöneticinize bildirin.",
+    "historyShelved": {
+      "filtered": "Sohbetin devam edebilmesi için önceki {count, plural, other {# adım}} kenara kondu. Asistan gerektiğinde bunlara yine bakabilir.",
+      "threshold": "Sohbet uzuyor: önceki {count, plural, other {# adım}} kenara kondu. Asistan gerektiğinde bunlara yine bakabilir."
+    },
     "personalServices": {
       "intro": "Bu Agent bu hizmetlerde sizin hesaplarınız üzerinden çalışır. Hesapları bağlayıp yeniden sorun.",
       "dismiss": "Kapat",
@@ -12827,6 +12991,8 @@
       "presentingFile": "Dosya gösteriliyor…",
       "presentedFile": "Dosya gösterildi",
       "openingPicture": "Görsel açılıyor",
+      "readingDocument": "Belge okunuyor",
+      "documentText": "Belge metni",
       "documentPicture": "Belge görseli",
       "documentPictureFrom": "{document}, sayfa {page}",
       "resultHidden": "Sonuç gizli",
@@ -12837,7 +13003,9 @@
       "readingRoom": "Oda okunuyor",
       "readRoom": "Oda okundu",
       "openingRoomFile": "Odadan bir dosya açılıyor",
-      "openedRoomFile": "Odadan bir dosya açıldı"
+      "openedRoomFile": "Odadan bir dosya açıldı",
+      "recallingToolCall": "Önceki bir adım yeniden okunuyor",
+      "earlierStep": "Önceki adım"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -13731,8 +13899,11 @@
     "noConversationsFound": "Konuşma yok.",
     "owner": "Sahip",
     "permanentlyRemovesUserTheir": "Kullanıcıyı, konuşmalarını ve kredi bakiyesini kalıcı olarak siler. Bu işlem geri alınamaz.",
-    "grantAdminCli": "Dağıtım yöneticisi yetkisi vermek için sunucuda bu komutu çalıştırın. Bu işlem yalnızca komut satırından yapılabilir.",
-    "revokeAdminCli": "Dağıtım yöneticisi yetkisini kaldırmak için sunucuda bu komutu çalıştırın. Bu işlem yalnızca komut satırından yapılabilir.",
+    "grantAdmin": "Dağıtım yöneticisi yetkisi ver",
+    "revokeAdmin": "Dağıtım yöneticisi yetkisini kaldır",
+    "adminChangeHint": "Bu işlem {email} hesabının tüm dağıtımdaki yetkilerini değiştirir ve oturumlarını sonlandırır. Kendi parolanızla onaylayın.",
+    "grantAdminCli": "Dağıtım yöneticisi yetkisi vermek için sunucuda bu komutu çalıştırın.",
+    "revokeAdminCli": "Dağıtım yöneticisi yetkisini kaldırmak için sunucuda bu komutu çalıştırın.",
     "adminCliEmail": "EMAIL yerine bu hesabın e-posta adresini yazın.",
     "reactivate": "Yeniden etkinleştir",
     "recentConversations": "Son konuşmalar",
@@ -19069,7 +19240,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Host’un, kodun içinde çalışacağı ve Node içeren runtime’ı. Boşsa bağlantının varsayılanı."
+            "description": "Node.js içeren bir Docker çalışma zamanı ya da OpenSandbox imajı. Bağlantının varsayılanını kullanmak için boş bırakın."
           }
         },
         "input": {
@@ -19108,7 +19279,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Host’un, kodun içinde çalışacağı runtime’ı. Boşsa bağlantının varsayılanı."
+            "description": "Python 3 içeren bir Docker çalışma zamanı ya da OpenSandbox imajı. Bağlantının varsayılanını kullanmak için boş bırakın."
           }
         },
         "input": {
@@ -20096,6 +20267,14 @@
         "input": {
           "query": {
             "title": "Sorgu"
+          },
+          "document": {
+            "title": "Belge",
+            "description": "Adına veya adının bir bölümüne göre yalnızca tek bir belgede ara. Boş bırakılırsa hepsinde arar."
+          },
+          "edition": {
+            "title": "Sürüm",
+            "description": "O belgenin aranacak sürümünün etiketi. Boş bırakılırsa güncel sürüm."
           }
         }
       },
@@ -29688,6 +29867,119 @@
     "unexpectedEnd": "Satır {line}, sütun {column}: JSON erken bitiyor. Bir köşeli ayraç, küme parantezi veya tırnak kapatılmamış.",
     "unexpectedCharacter": "Satır {line}, sütun {column}: beklenmeyen karakter.",
     "format": "JSON’u biçimlendir"
+  },
+  "editions": {
+    "summary": "{count, plural, =1 {Birden çok sürümü olan 1 belge} other {Birden çok sürümü olan # belge}}",
+    "waitingCount": "{count, plural, =1 {1 dosya henüz gruplanmadı} other {# dosya henüz gruplanmadı}}",
+    "groupByName": "Ada göre grupla",
+    "loadFailed": "Sürümler yüklenemedi.",
+    "groupSelected": "{count, plural, =1 {Bu, bir belgenin sürümü} other {Bu # dosya bir belgenin sürümleri}}",
+    "byPattern": "Bir ad kalıbıyla gruplandı",
+    "byPerson": "Bir kişi tarafından gruplandı",
+    "editVersions": "Sürümleri düzenle",
+    "notAVersion": "Bu belgenin sürümü değil",
+    "addToDocument": "Bir belgeye ekle",
+    "handTitle": "Bir belgenin sürümleri",
+    "handDescription": "En yeni sürüm en üsttedir. Normal bir arama yalnızca güncel olanı okur. Agent'lar, istendiğinde eski sürümlere yine bakabilir.",
+    "patternTitle": "Dosyaları ada göre grupla",
+    "patternDescription": "Dosyalarınızın nasıl adlandırıldığını tanımlayın; aynı belgenin dosyaları onun sürümleri olarak gruplanır. Sonucu, bir şey kaydedilmeden önce görürsünüz.",
+    "template": "Dosya adı şöyle görünür",
+    "order": "Sürümler",
+    "orderLetters": "Harfler: A, B, Z, AA",
+    "orderNumbers": "Sayılar: 1.9, 1.10, 2",
+    "orderDates": "Tarihler: 2026, 2026-03, 31.03.2026",
+    "preview": "Önizle",
+    "liveNotice": "Yayımlanmış agent'lar ve iş akışları, kaydettiğiniz anda güncel sürümlerden yanıt verir.",
+    "automatic": "Yeni dosyaları otomatik grupla",
+    "automaticHint": "Uyan yeni bir dosya dizine eklenir eklenmez gruplanır ve en yenisiyse güncel sürüm olur. Dışarıdan kişilerin yazabildiği klasörlerde bunu kapalı bırakın.",
+    "totalDocuments": "{count, plural, =1 {Sürümleri olan 1 belge} other {Sürümleri olan # belge}}",
+    "totalLeaving": "{count, plural, =1 {1 dosya eski sürüm olur} other {# dosya eski sürüm olur}}",
+    "totalReturning": "{count, plural, =1 {1 dosya yeniden aranır} other {# dosya yeniden aranır}}",
+    "totalUnmatched": "{count, plural, =1 {1 dosya gruplanmadı} other {# dosya gruplanmadı}}",
+    "fileCount": "{count, plural, =1 {1 dosya} other {# dosya}}",
+    "documentName": "Belge adı",
+    "labelOf": "{name} sürüm etiketi",
+    "labelPlaceholder": "Addan",
+    "moveUp": "{name} dosyasını yukarı taşı",
+    "moveDown": "{name} dosyasını aşağı taşı",
+    "takeOut": "{name} dosyasını çıkar",
+    "takenOut": "Çıkarılanlar",
+    "takenOutHint": "Tek başlarına aranırlar. Hiçbir ad kalıbı onları yeniden gruplamaz, ama elle yine gruplayabilirsiniz.",
+    "putBack": "{name} dosyasını geri koy",
+    "current": "Güncel",
+    "open": "{name} dosyasını aç",
+    "select": "{name} dosyasını seç",
+    "addedOn": "Eklenme: {date}",
+    "noteTitleDiffers": "Farklı başlık",
+    "noteNotIndexed": "Henüz dizine eklenmedi",
+    "noteSizeDiffers": "Olağandışı boyut",
+    "noteLeavesGroup": "Başka bir belgeden ayrılıyor",
+    "find": "Belge veya dosya bul",
+    "noMatch": "Hiçbir şey bulunamadı.",
+    "searchFailed": "Arama başarısız oldu. Yeniden deneyin.",
+    "unmatchedHint": "Hiçbir kalıba uymuyorlar ve eskisi gibi aranıyorlar. Onları elle gruplayabilirsiniz.",
+    "unmatchedMore": "Burada yalnızca ilk {count} dosya listelenir.",
+    "nothingGrouped": "Gruplanmamış hiçbir dosya uymuyor. Kalıpları yeni dosyalar için yine de kaydedebilirsiniz.",
+    "outdated": "Siz açtıktan sonra burada bir şey değişmişti. Şu an böyle görünüyor. Kontrol edip yeniden kaydedin.",
+    "saved": "Sürümler kaydedildi",
+    "groupGone": "Bu belge artık yok. Bunu kapatıp listeye yeniden bakın.",
+    "addFile": "Başka bir dosya ekle",
+    "existingDocument": "Bunun yerine mevcut bir belgeye ekle",
+    "waitingTitle": "Henüz gruplanmamış dosyalar",
+    "waitingDescription": "Diğer dosyalar gibi aranırlar. Onları bir belgenin sürümleri olarak gruplayın ya da hiçbir şeyin sürümü olmadıklarını belirtin.",
+    "waitingEmpty": "Tüm dosyalara bakıldı.",
+    "notAVersionOfAnything": "Hiçbir şeyin sürümü değil",
+    "notAVersionTitle": "{count, plural, =1 {Bu dosya hiçbir şeyin sürümü değil mi?} other {Bu # dosya hiçbir şeyin sürümü değil mi?}}",
+    "notAVersionBody": "Aramalar değişmez. Hiçbir ad kalıbı bu dosyaları gruplamaz, ama istediğiniz zaman elle gruplayabilirsiniz.",
+    "removePattern": "{number}. kalıbı kaldır",
+    "filter": "Sürümleri göster",
+    "filterAll": "Tüm dosyalar",
+    "filterCurrent": "Yalnızca güncel sürümler",
+    "filterOlder": "Yalnızca eski sürümler",
+    "filterUngrouped": "Gruplanmamış",
+    "editPatterns": "{count, plural, =1 {1 ad kalıbı} other {# ad kalıbı}}",
+    "versionBadge": "v{number}",
+    "currentHint": "Normal bir arama bu dosyayı okur.",
+    "older": "Eski sürüm",
+    "olderHint": "Normal bir arama bunu atlar. Bu sürüm sorulduğunda bir agent yine bakabilir.",
+    "duplicate": "Kopya",
+    "duplicateHint": "Normal bir arama bu sürümün diğer kopyasını okur.",
+    "notIndexedHint": "Henüz aranamıyor, bu yüzden önceki sürüm okunur.",
+    "duplicateOf": "{name} dosyasının kopyası",
+    "sameVersionAs": "{name} ile aynı sürüm",
+    "patternNumber": "{number}. kalıp",
+    "addPattern": "Başka bir kalıp ekle",
+    "noPatterns": "Hiç kalıp kalmadı. Gruplanmış belgeler gruplu kalır; yeni dosyalar artık kendiliğinden gruplanmaz.",
+    "patternKind": "Tür",
+    "kindRegex": "Düzenli ifade",
+    "exampleOf": "Örnek:",
+    "hereItIs": "Burada:",
+    "fieldName": "Herhangi bir metin. Aynı ada sahip dosyalar tek bir belgenin sürümleridir.",
+    "fieldNumber": "Rakamlar. Aynı numaraya sahip dosyalar tek bir belgenin sürümleridir.",
+    "fieldVersion": "Sürümleri ayırt eden kısım. Her zaman gereklidir.",
+    "patternRest": "Geri kalan her şey dosya adında tam yazıldığı gibi bulunmalıdır. Dosya uzantısını yazmayın.",
+    "regexHelp": "Gruplara “name” ya da “number” (hangi belge olduğu) ve “version” (her zaman gerekli) adını verin. İfade, uzantısı dışında dosya adının tamamına uymalıdır; büyük küçük harf fark etmez.",
+    "unmatchedTitle": "{count, plural, =1 {1 dosya gruplanmadı} other {# dosya gruplanmadı}}",
+    "olderCount": "{count, plural, =1 {1 eski sürüm} other {# eski sürüm}}",
+    "olderNotRead": "Bu arama onları atladı. Aynı soruyu orada sormak için birini seçin.",
+    "patternsInOrder": "Bir dosyaya uyan ilk kalıp kullanılır.",
+    "kindPreset": "Hazır kalıp",
+    "fieldAny": "Herhangi bir metin. Sürümler arasında farklı olabilir.",
+    "tickHint": "Kopya ya da aynı sürüm olduklarını belirtmek için iki veya daha fazla dosyayı işaretleyin.",
+    "markDuplicates": "Kopya olarak işaretle",
+    "markDuplicatesHint": "Kopyalardan yalnızca en üstteki dosya aranır.",
+    "markSame": "Aynı sürüm, ikisini de ara",
+    "markSameHint": "Farklı dosyalardaki tek bir sürüm için, örneğin iki dilde.",
+    "ownVersion": "Geri al",
+    "ownVersionOf": "{name} dosyasını ayrı bir sürüm yap",
+    "searchInVersion": "Şu sürümde ara",
+    "searchingVersion": "{document}, sürüm {edition}",
+    "backToCurrent": "Güncel sürümlere dön",
+    "asAnAgentHint": "Bir agent'a bu sürüm sorulduğunda yaptığı arama budur.",
+    "passages": "Pasajlar",
+    "passagesHint": "Aramanın kaç pasaj döndüreceği, 1 ile {most} arasında. Bir agent, başka türlü ayarlanmadıysa 5 ister.",
+    "enabled": "Belge sürümleri",
+    "enabledHint": "Tek bir belgenin sürümleri olan dosyaları gruplayın; böylece aramalar ve agent'lar güncel olanı okur. Kapatıldığında her dosya aranır; gruplarınız yeniden açtığınızda kullanılmak üzere saklanır."
   },
   "presence": {
     "available": "Müsait",

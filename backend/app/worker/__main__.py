@@ -58,6 +58,7 @@ def executors_for(pools: list[Pool]) -> dict[Pool, Executor]:
                 handlers="app.worker.handlers:ingest",
                 memory_limit_bytes=settings.WORKER_INGEST_MEMORY_MB * 2**20,
                 max_jobs=settings.WORKER_INGEST_MAX_JOBS,
+                idle_timeout=settings.WORKER_INGEST_IDLE_SECONDS or None,
             )
         elif pool is Pool.AGENT:
             executors[pool] = InProcessExecutor(

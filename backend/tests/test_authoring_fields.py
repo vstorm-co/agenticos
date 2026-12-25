@@ -607,6 +607,7 @@ STAYS_INSIDE = frozenset(
         "drafts",
         "follow_ups",
         "guardrails",
+        "history_shelf",
         "image_generation",
         "knowledge",
         "media",

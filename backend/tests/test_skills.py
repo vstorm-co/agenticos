@@ -56,6 +56,9 @@ def _used_nowhere(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "app.services.skills.skill_version_repo.count_active_forks", AsyncMock(side_effect=no_forks)
     )
+    monkeypatch.setattr(
+        "app.services.skills.skill_github_repo.get_many", AsyncMock(return_value={})
+    )
 
 
 @pytest.fixture(autouse=True)

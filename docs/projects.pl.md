@@ -22,7 +22,7 @@ tym, z kim czat się zaczyna.
 
 ## Tabela zadań i automatyczne śledzenie { #task-table-and-automatic-tracking }
 
-**Task table** bezpośrednio tworzy lub otwiera wspólną tabelę zadań projektu. Sąsiednie menu **Opcje tabeli zadań** zawiera **Automatyczne śledzenie projektu**: sprawdź agenta źródłowego i jego zasoby, a następnie jawnie opublikuj prywatnego trackera i uruchom jego cykliczną rutynę. Tracker używa tej samej tabeli projektu; samo otwarcie menu lub tabeli nie publikuje agenta ani nie uruchamia rutyny.
+**Tabela zadań** (Task table) bezpośrednio tworzy lub otwiera wspólną tabelę zadań projektu. Sąsiednie menu **Opcje tabeli zadań** zawiera **Automatyczne śledzenie projektu**: sprawdź agenta źródłowego i jego zasoby, a następnie jawnie opublikuj prywatnego trackera i uruchom jego cykliczną rutynę. Tracker używa tej samej tabeli projektu; samo otwarcie menu lub tabeli nie publikuje agenta ani nie uruchamia rutyny.
 
 Do utworzenia tablicy zadań potrzebujesz `tables:create` i `tables:edit`.
 Aby skonfigurować automatyczne śledzenie, musisz mieć prawo do używania
@@ -35,7 +35,7 @@ tablicy. AgenticOS sprawdza je ponownie przy publikacji.
 Poproś Architecta o zaplanowanie badań, pisania, programowania lub analizy
 rozwijanej przez wiele rozmów w projekcie. Może znaleźć istniejący projekt albo
 po Twojej akceptacji stworzyć prywatny z uzgodnionymi instrukcjami. Samo pytanie
-„jak to zrobić” nie tworzy projektu. Otwórz otrzymany link i wybierz **New chat**;
+„jak to zrobić” nie tworzy projektu. Otwórz otrzymany link i wybierz **Nowy czat** (New chat);
 istniejącej rozmowy nie można przenieść do nowego projektu. Utworzenie projektu
 nie zapisuje jeszcze planowanych plików.
 
@@ -356,7 +356,7 @@ plików sandboxd trwa dłużej niż 50 ms.
 ## Workflow runs { #workflow-runs }
 
 Praca wykonana przez aplikację w zadaniu trzymanym w projekcie -
-[zadaniu aplikacji](artifacts.md#app-tasks) - jest wymieniona w **Workflow runs**,
+[zadaniu aplikacji](artifacts.md#app-tasks) - jest wymieniona w **Runy workflowów** (Workflow runs),
 od najnowszej aktywności, z aplikacją, osobą, która zaczęła zadanie, i jego statusem.
 Można zawęzić listę według statusu, workflowu i dni, w których zadanie było aktywne.
 
@@ -364,7 +364,7 @@ Otwórz zadanie, aby zobaczyć każdy jego run z workflowem, statusem, tym, kto 
 uruchomił i kiedy, ponowienie oznaczone jako ponowienie oraz pierwszy wiersz błędu.
 
 Run,
-którego wyników nie udało się zapisać, mówi dlaczego, a **Save again** zapisuje je jako
+którego wyników nie udało się zapisać, mówi dlaczego, a **Zapisz ponownie** (Save again) zapisuje je jako
 osoba, która go naciska, jeśli może używać projektu.
 Niżej są pliki, które dostało, liczba odpowiedzi zapisanych przez stronę i to, co
 dostarczyły runy, każdy plik otwierany jako własny plik projektu. **Open in** wraca do
@@ -377,7 +377,7 @@ czyta każdy, kto może oglądać projekt.
 
 ## Widok grafu { #graph-view }
 
-W eksploratorze plików wybierz **Graph view**, aby przeglądać powiązane notatki
+W eksploratorze plików wybierz **Widok grafu** (Graph view), aby przeglądać powiązane notatki
 Markdown. Widok działa dla współdzielonych plików projektu, workspace sandboxa
 i zatwierdzonego folderu Desktop. Każda lokalizacja ma osobny graf; lokalne
 notatki nie są wysyłane na serwer.
@@ -412,13 +412,13 @@ tytuł bądź alias; niejednoznaczne nazwy pozostają nierozwiązane. Linki Mark
 względne wobec notatki. Przykłady w kodzie i komentarze HTML są pomijane.
 
 Wyszukuj po tytule, ścieżce, aliasach lub tagach. Wybierz węzeł, aby zobaczyć jego
-linki, linki przychodzące i nierozwiązane odwołania; **Open note** otwiera notatkę.
-Współdzielone pliki projektu zachowują kontrolkę **Edit file** i dotychczasowe
+linki, linki przychodzące i nierozwiązane odwołania; **Otwórz notatkę** (Open note) otwiera notatkę.
+Współdzielone pliki projektu zachowują kontrolkę **Edytuj plik** (Edit file) i dotychczasowe
 uprawnienia. Przybliżaj przyciskami, przesuwaj graf przez przeciąganie pustego tła;
 lista notatek działa również z klawiatury.
 
 Widok odczytuje pliki co 30 sekund, gdy jest otwarty, po powrocie do okna lub
-wybraniu **Refresh**. Agenci aktualizują notatki i linki, bez generowania HTML.
+wybraniu **Odśwież** (Refresh). Agenci aktualizują notatki i linki, bez generowania HTML.
 Apps odświeżają już bindings do Tables i logów workflows, ale nie mają bindingu
 plików workspace; ten graf czyta notatki bezpośrednio. Odświeżenie grafu nie
 uruchamia agenta w celu weryfikacji faktów lub aktualizacji źródeł.

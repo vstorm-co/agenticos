@@ -28,7 +28,7 @@ Robi trzy rzeczy:
 
 W Agent Builderze **Budowa** zawiera konfigurację, a **Test** otwiera interaktywny panel wersji roboczej. Otwórz **Ewaluacje**, aby porównać wersję roboczą z opublikowaną wersją na datasecie lub uruchomić **Popraw**. Wycena pojawia się przed wykonaniem. Dawny endpoint sprawdzania na podstawie dowodów pozostaje dostępny dla zgodności API.
 
-**Improve** otwiera sesję ulepszania. Model ulepszania i ewentualne wskazówki datasetu należą do **Ustawień** wybranego datasetu; wskazówki dochodzą pod regułami platformy dla pomocnika i nigdy ich nie zastępują; pomocnicy mają domyślne instrukcje w kodzie i nie mają strony edycji w katalogu agentów. Dialog ulepszania pliku kontekstowego wybiera model bezpośrednio. Nadal obowiązują budżety i zapisy runów w Aktywności.
+**Popraw** (Improve) otwiera sesję ulepszania. Model ulepszania i ewentualne wskazówki datasetu należą do **Ustawień** wybranego datasetu; wskazówki dochodzą pod regułami platformy dla pomocnika i nigdy ich nie zastępują; pomocnicy mają domyślne instrukcje w kodzie i nie mają strony edycji w katalogu agentów. Dialog ulepszania pliku kontekstowego wybiera model bezpośrednio. Nadal obowiązują budżety i zapisy runów w Aktywności.
 
 ## Co czyta { #what-it-reads }
 
@@ -480,7 +480,7 @@ możliwością oceny, zadane w zestawie raz i niebędące kopią materiału sesj
 kopia materiału zajmuje miejsce tylko wtedy, gdy takich pytań jest za mało.
 
 Każda próba potrzebuje co najmniej pięciu ocenialnych pytań odłożonych do
-sprawdzenia. **Try again** sprawdza to, zanim cokolwiek zostanie wydane: gdy
+sprawdzenia. **Spróbuj ponownie** (Try again) sprawdza to, zanim cokolwiek zostanie wydane: gdy
 pytania sesji nie dadzą nowej próbie pięciu, jest odrzucane - pytania są
 ustalone w chwili startu sesji, więc dalsza droga to zakończyć ją i zacząć nową
 z większą liczbą pytań. Krok, który mimo to testowałby mniej, jest odrzucany z
@@ -492,7 +492,7 @@ jest mierzona: według jej testu, a przed nim według analizy albo losowania. Sz
 podaje `held_out` pierwszej próby, zanim sesja powstanie, liczone tak, jak policzy
 je jej analiza.
 
-Sesja, w której **Try again** zostałoby odrzucone, mówi dlaczego, zanim ktoś je
+Sesja, w której **Spróbuj ponownie** zostałoby odrzucone, mówi dlaczego, zanim ktoś je
 naciśnie, w `try_again_blocked`: `nothing_to_learn`, gdy żadna odpowiedź, którą
 przeczytałaby następna próba, już nie zawodzi, albo `missing_holdout` z liczbą
 pytań, których brakuje kolejnej próbie. Nic nie jest przy tym wyceniane.
@@ -631,7 +631,7 @@ odpowiedziało; następne zadaje resztę, więc każde pytanie jest opłacone ra
 Zachowana odpowiedź na pytanie usunięte w międzyczasie odpada razem z nim. Przed każdym zadaniem wyszukiwanie sprawdza, czy osoba,
 w której imieniu działa, nadal ma prawo edycji agenta, `runs:view` i prawo
 uruchamiania datasetu; inaczej sesja zatrzymuje się tak, jak zrobiłaby to w
-następnym kroku. Notatka podana przy **Try again** trafia też do helpera, który
+następnym kroku. Notatka podana przy **Spróbuj ponownie** trafia też do helpera, który
 pisze warianty.
 
 Treść wariantów, pisaną na podstawie pytań datasetu, czyta tylko ktoś, kto
@@ -660,9 +660,9 @@ wariantów skilla](skills.md#searching-variants-of-a-skill).
 
 Asystent może zaproponować **Warto utworzyć skill**, gdy procedura występuje w co najmniej trzech różnych odpowiedziach stanowiących materiał źródłowy. Każdy cytat musi występować w samej odpowiedzi; komentarze czytelników nie dowodzą powtarzającej się procedury. Karta pokazuje nazwę, opis, pełną treść, uzasadnienie i zweryfikowane cytaty. Ewaluacja przypina tymczasowy skill tylko do kandydata: nie tworzy rekordu skilla ani opublikowanej wersji.
 
-**Accept** tworzy prywatny skill i przypina go do wersji roboczej agenta w jednej transakcji. Wymaga `skills:create` oraz edycji agenta. Bez uprawnienia tworzenia można czytać i sprawdzać propozycję, ale wyłączone Accept wyjaśnia powód. **Dismiss** niczego nie tworzy. **Undo** usuwa przypięcie i zachowuje niezależny skill; kolejna akceptacja wykorzystuje go ponownie tylko wtedy, gdy nazwa i treść nadal pasują. Skill zawiera instrukcje i nie nadaje dostępu do narzędzi. Dodatkowy dostęp wymaga osobnych propozycji sprawdzanych przez politykę, z zatwierdzaniem narzędzi zapisujących.
+**Przyjmij** (Accept) tworzy prywatny skill i przypina go do wersji roboczej agenta w jednej transakcji. Wymaga `skills:create` oraz edycji agenta. Bez uprawnienia tworzenia można czytać i sprawdzać propozycję, ale wyłączone Accept wyjaśnia powód. **Odrzuć** (Dismiss) niczego nie tworzy. **Cofnij** (Undo) usuwa przypięcie i zachowuje niezależny skill; kolejna akceptacja wykorzystuje go ponownie tylko wtedy, gdy nazwa i treść nadal pasują. Skill zawiera instrukcje i nie nadaje dostępu do narzędzi. Dodatkowy dostęp wymaga osobnych propozycji sprawdzanych przez politykę, z zatwierdzaniem narzędzi zapisujących.
 
-Procedura z mniej niż trzech różnych odpowiedzi nie trafia do sugestii. Czeka w zakładce **Do decyzji**, w grupie Nowe skille, z pełną treścią. **Odrzuć** przenosi go do **Zdecydowane**, a Cofnij przywraca. **Create skill** otwiera podgląd: nazwę, opis i treść można edytować, a ostrzeżenie mówi, na ilu odpowiedziach się opiera. **Create skill** w podglądzie tworzy skill w bibliotece i przypina go do wersji roboczej agenta, nigdy do opublikowanej wersji. Wymaga tych samych uprawnień co Accept i nie wywołuje modelu. Drugie kliknięcie zwraca już utworzony skill.
+Procedura z mniej niż trzech różnych odpowiedzi nie trafia do sugestii. Czeka w zakładce **Do decyzji**, w grupie Nowe skille, z pełną treścią. **Odrzuć** przenosi go do **Zdecydowane**, a Cofnij przywraca. **Utwórz skill** (Create skill) otwiera podgląd: nazwę, opis i treść można edytować, a ostrzeżenie mówi, na ilu odpowiedziach się opiera. **Utwórz skill** w podglądzie tworzy skill w bibliotece i przypina go do wersji roboczej agenta, nigdy do opublikowanej wersji. Wymaga tych samych uprawnień co Accept i nie wywołuje modelu. Drugie kliknięcie zwraca już utworzony skill.
 
 Szacowany koszt uwzględnia pełną proponowaną treść dla każdej odpowiedzi kandydata i jej powtórzeń potwierdzających, oprócz historycznego kosztu odpowiedzi.
 

@@ -45,6 +45,7 @@ async def test_detail_serializes_effective_access(
         owner_user_id=uuid4(),
         visibility="private",
         is_default=False,
+        editions_enabled=True,
         ingestion_config={},
         embedding_model="text-embedding-3-small",
         embedding_provider="openrouter",

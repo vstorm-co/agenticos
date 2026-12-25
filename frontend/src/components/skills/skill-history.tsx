@@ -12,6 +12,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useSkillImprovementHistory } from "@/hooks/use-skill-improvement";
 import { useSkillVersions, useSkillVersionWrites } from "@/hooks/use-skill-versions";
 import { getErrorMessage } from "@/lib/api-error";
+import { gitHubAddress } from "@/lib/skill-github-api";
 import { cn, formatDateTime } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import type { SkillFork, SkillVersionSummary } from "@/types/skill-versions";
@@ -250,6 +251,21 @@ function VersionLine({
           agents: version.agents,
         })}
       </p>
+      {version.origin && (
+        <a
+          className="text-xs underline underline-offset-4"
+          href={gitHubAddress(
+            "tree",
+            version.origin.repository,
+            version.origin.commit_sha,
+            version.origin.path,
+          )}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {version.origin.repository}@{version.origin.commit_sha.slice(0, 7)}
+        </a>
+      )}
       {session !== null && (
         <Link className="text-xs underline underline-offset-4" href={session}>
           {t("fromSession")}

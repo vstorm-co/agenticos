@@ -1,6 +1,6 @@
 {
- "written_by": "2.81.0",
- "read_by": "2.80.0",
+ "written_by": "2.84.0",
+ "read_by": "2.81.0",
  "history": [
   {
    "parts": [
@@ -401,6 +401,7 @@
      "timestamp": "2026-12-01T12:00:00Z",
      "outcome": "success",
      "retry": null,
+     "answered_by": null,
      "part_kind": "tool-return",
      "content_file_digests": []
     },
@@ -414,6 +415,7 @@
      "timestamp": "2026-12-01T12:00:00Z",
      "outcome": "retried",
      "retry": null,
+     "answered_by": null,
      "part_kind": "tool-return"
     }
    ],

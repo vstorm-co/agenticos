@@ -208,6 +208,7 @@ export function EditSkillDialogBody({
             draft ? { ...shown, description: draft.description, content: draft.content } : shown
           }
           fork={fork !== null}
+          followed={fork === null ? skill.github?.repository : undefined}
           canEdit={skill.can_edit === true}
           isSaving={edit.isPending || save.isPending}
           categorySuggestions={categorySuggestions(categories, suggestedCategories)}

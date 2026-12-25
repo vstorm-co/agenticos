@@ -60,7 +60,7 @@ deren Rolle jede Ressource erreicht - standardmäßig Owner, Admin und Builder -
 sehen weiterhin alles; siehe [Berechtigungen](permissions.md).
 
 Apps veröffentlichen Agents, und sie sind zunächst privat für die Person, für die
-der Run lief; mit einer Gruppe teilt man eine im Bereich **Share**. Der Bereich
+der Run lief; mit einer Gruppe teilt man eine im Bereich **Teilen** (Share). Der Bereich
 **Sharing** jeder Ressource fügt Gruppen auch nach dem Anlegen hinzu oder
 entfernt sie.
 

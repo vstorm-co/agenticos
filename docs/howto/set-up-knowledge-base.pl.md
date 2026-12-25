@@ -32,7 +32,7 @@ zaindeksowane.
     by tego nie robić, a jeśli go masz, zobacz
     [Wybór modelu](../choosing-models.md#embeddings-are-a-separate-permanent-choice).
 
-W sekcji **Embeddings** wybierz providera, który serwuje model, oraz klucz w
+W sekcji **Embeddingi** (Embeddings) wybierz providera, który serwuje model, oraz klucz w
 vault, który za niego płaci. Oba są wymagane: nie ma klucza embeddingowego na
 poziomie wdrożenia, więc kolekcja bez klucza jest tutaj odrzucana, zamiast
 powstać i zostać bez możliwości zaindeksowania pierwszego dokumentu. Klucz musi
@@ -106,7 +106,7 @@ jego kopią. Zobacz
 
 W Builderze, na agencie:
 
-1. Włącz capability **Knowledge search**.
+1. Włącz capability **Wyszukiwanie wiedzy** (Knowledge search).
 2. Podepnij kolekcję — agent przeszukuje kolekcje, które nazwiesz, i nic poza
    nimi.
 3. Ustaw `default_top_k`, czyli liczbę chunków, które zwraca wyszukiwanie.

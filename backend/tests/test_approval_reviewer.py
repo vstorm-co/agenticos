@@ -55,16 +55,21 @@ class _Reviewer:
     def __init__(self, answer: str) -> None:
         self.answer = answer
         self.asked: list[str] = []
+        self.instructions: list[str | None] = []
 
     def __call__(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         self.asked.append(str(messages[-1].parts[-1]))
+        self.instructions.append(info.instructions)
         return ModelResponse(
             parts=[ToolCallPart(info.output_tools[0].name, {"answer": self.answer})]
         )
 
 
 def _reviewer(
-    model: _Reviewer, *, tools: frozenset[str] = frozenset({"send_email"})
+    model: _Reviewer,
+    *,
+    tools: frozenset[str] = frozenset({"send_email"}),
+    include_conversation: bool = False,
 ) -> ChannelApprovalReviewer:
     return ChannelApprovalReviewer(
         name="low-risk",
@@ -72,6 +77,7 @@ def _reviewer(
         model_settings=None,
         question="Could this send anything outside the company?",
         tools=tools,
+        include_conversation=include_conversation,
     )
 
 
@@ -137,6 +143,27 @@ async def test_a_call_the_reviewer_clears_runs_once_with_the_parked_arguments() 
     assert len(released) == 1
     assert released[0].reviewed_by == "low-risk"
     assert released[0].tool_args == ARGS
+
+
+@pytest.mark.parametrize("include_conversation", [False, True])
+async def test_the_reviewer_is_told_its_question_and_that_only_no_approves(
+    include_conversation: bool,
+) -> None:
+    """The harness's instruction template renders, so a review is asked rather than skipped."""
+    from pydantic_ai_harness.compaction._shared import HARNESS_HISTORY_NOTE
+
+    import app.agents.factory  # noqa: F401  # the reviewer is built from there
+
+    model = _Reviewer("no")
+    reviewer = _reviewer(model, include_conversation=include_conversation)
+
+    await _agent([], reviewer).run("email the team", deps=_deps(_channel()))
+
+    [instructions] = model.instructions
+    assert instructions is not None
+    assert instructions.startswith("Could this send anything outside the company?")
+    assert "A `no` answer approves the call without asking the person" in instructions
+    assert (HARNESS_HISTORY_NOTE in instructions) is include_conversation
 
 
 @pytest.mark.parametrize("answer", ["yes", "unsure"])

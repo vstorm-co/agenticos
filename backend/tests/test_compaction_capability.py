@@ -219,6 +219,19 @@ class TestConfiguration:
         assert (tiered.context_window, tiered.fallback_context_window) == (32_000, 8_000)
         assert (trigger.context_window, trigger.fallback_context_window) == (32_000, 8_000)
 
+    def test_a_fixed_trigger_sets_the_tiered_target_under_it(self):
+        """`tiered` aims under `max_fraction` of its window; with a fixed trigger
+        that aim lands on the trigger, or under the real window where it is smaller."""
+        fixed = build_strategy(CompactionConfig(strategy="tiered", trigger_tokens=200_000))
+        smaller = build_strategy(
+            CompactionConfig(strategy="tiered", trigger_tokens=200_000), recorded_window=128_000
+        )
+
+        assert isinstance(fixed, TieredCompaction)
+        assert isinstance(smaller, TieredCompaction)
+        assert fixed.context_window == 222_223
+        assert smaller.context_window == 128_000
+
     def test_the_profiles_recorded_window_is_used_when_nobody_overrode_it(self):
         """The provider's own number beats resolving one from the pricing snapshot.
 
@@ -350,6 +363,23 @@ class TestTheTriggerFiresWhereItAlwaysDid:
             assert trigger.limit(model) == limit
             assert not await self._asks_at(trigger, model, limit)
             assert await self._asks_at(trigger, model, limit + 1)
+
+    @pytest.mark.parametrize(
+        ("config", "recorded", "limit"),
+        [
+            pytest.param({"trigger_tokens": 200_000}, 1_000_000, 200_000, id="fixed-under-window"),
+            pytest.param({"trigger_tokens": 200_000}, 128_000, 115_200, id="window-under-fixed"),
+            pytest.param({"trigger_tokens": 150_000}, None, 150_000, id="fixed-against-fallback"),
+        ],
+    )
+    async def test_a_fixed_trigger_asks_at_the_lower_of_the_two(self, config, recorded, limit):
+        """A fixed count bounds what a turn sends however large the window; the
+        share of the window still applies where the window is the smaller."""
+        trigger = build_trigger(CompactionConfig.model_validate(config), recorded_window=recorded)
+
+        assert trigger.limit(TestModel()) == limit
+        assert not await self._asks_at(trigger, TestModel(), limit)
+        assert await self._asks_at(trigger, TestModel(), limit + 1)
 
     @staticmethod
     async def _asks_at(trigger: Any, model: Model, tokens: int) -> bool:
@@ -849,6 +879,36 @@ class TestAWindowWithNoRoomForASummary:
         capability, history = self._wrapper(5_000, 3_865, strategy="sliding_window")
 
         assert await self._asks(capability, history)
+
+    async def test_a_fixed_trigger_is_the_line_without_a_window(self):
+        """No window is known, but a fixed trigger is a line all the same - and an
+        overhead past it buys a summary on every request just as surely."""
+        seen: list[CompactionEvent] = []
+
+        async def sink(event: CompactionEvent) -> None:
+            seen.append(event)
+
+        history: list[ModelMessage] = [_user("x" * 2_000) for _ in range(12)]
+        config = CompactionConfig(keep_messages=2, trigger_tokens=3_000)
+        capability = MeteredCompaction(
+            trigger=build_trigger(config),
+            wrapped=build_strategy(config),
+            gauge=ContextGauge(overhead=3_865),
+        )
+
+        assert not await self._asks(capability, history, sink)
+        assert (seen[0].overhead_tokens, seen[0].window_tokens) == (3_865, 3_000)
+
+    async def test_a_fixed_trigger_under_the_window_is_the_line(self):
+        history: list[ModelMessage] = [_user("x" * 2_000) for _ in range(12)]
+        config = CompactionConfig(keep_messages=2, context_window=100_000, trigger_tokens=3_000)
+        capability = MeteredCompaction(
+            trigger=build_trigger(config),
+            wrapped=build_strategy(config),
+            gauge=ContextGauge(overhead=3_865),
+        )
+
+        assert not await self._asks(capability, history)
 
     async def test_a_window_that_could_not_be_resolved_skips_nothing(self):
         """No window is no line to be past, and a run that silently stops

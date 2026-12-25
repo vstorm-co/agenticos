@@ -7,6 +7,11 @@ another tenant's rows or an unselected same-named base - but handed back as
 than a citation string a model reads. No results is an answer, not a failure:
 an empty `sources` flows on like any other.
 
+A document kept in several editions is searched in its current one, and
+`older_editions` says which others there are. A bound `document` searches that
+document alone; a name that fits several, or none, fails the step with
+`DOCUMENT_AMBIGUOUS` or `DOCUMENT_NOT_FOUND` and the names that would work.
+
 Access is checked twice. Publishing refuses a collection the graph's author
 cannot read (`check_resources`); a run re-checks every collection against the
 run's own principal before searching, since a grant can be withdrawn between
@@ -19,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.budget import (
@@ -68,6 +73,41 @@ class KnowledgeSearchInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     query: str = Field(min_length=1, max_length=4000)
+    document: str | None = Field(
+        default=None,
+        max_length=255,
+        description="Search one document only, by its name or part of it. Blank searches all.",
+    )
+    edition: str | None = Field(
+        default=None,
+        max_length=64,
+        description="The label of the edition of that document to search. Blank is the current one.",
+    )
+
+    @field_validator("document", "edition")
+    @classmethod
+    def _blank_is_none(cls, value: str | None) -> str | None:
+        """An upstream field somebody left empty names nothing."""
+        return (value or "").strip() or None
+
+
+class DocumentOlderEditions(BaseModel):
+    """One document whose older editions the search did not read."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", from_attributes=True)
+
+    document: str
+    editions: tuple[str, ...]
+    more: int = 0
+
+
+class OlderEditions(BaseModel):
+    """The older editions the search left out, of the documents its passages come from."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", from_attributes=True)
+
+    documents: tuple[DocumentOlderEditions, ...] = ()
+    more: int = 0
 
 
 class KnowledgeSearchOutput(BaseModel):
@@ -76,6 +116,9 @@ class KnowledgeSearchOutput(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     sources: tuple[SourceRef, ...] = ()
+    older_editions: OlderEditions | None = Field(
+        default=None, description="Absent when no older edition was left out."
+    )
 
 
 _SHARES_STORAGE = (
@@ -203,12 +246,17 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
     ledger = SpendLedger()
     try:
         with metered_by(ledger), guarded_by(BudgetGuard(ledger=ledger, limits=limits)):
+            reading = await service.reading(
+                scopes, document=node_input.document, edition=node_input.edition
+            )
+            names = list(reading.selections)
             if len(names) == 1:
                 results = await service.retrieve(
                     query=node_input.query,
                     collection_name=names[0],
                     scope=scopes[names[0]],
                     limit=config.top_k,
+                    selection=reading.selections[names[0]],
                 )
             else:
                 results = await service.retrieve_multi(
@@ -216,6 +264,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
                     collection_names=names,
                     scopes=scopes,
                     limit=config.top_k,
+                    selections=reading.selections,
                 )
     except BudgetExceeded:
         return Failed(
@@ -246,6 +295,10 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         )
     finally:
         context.report_cost(ledger.total_usd, partial=ledger.has_unpriced_models)
+    left_out = reading.left_out(results)
     return Completed[KnowledgeSearchOutput](
-        output=KnowledgeSearchOutput(sources=tuple(_source(r, names[0]) for r in results))
+        output=KnowledgeSearchOutput(
+            sources=tuple(_source(r, names[0]) for r in results),
+            older_editions=None if left_out is None else OlderEditions.model_validate(left_out),
+        )
     )

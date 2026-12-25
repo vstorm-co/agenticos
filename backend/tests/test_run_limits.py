@@ -824,14 +824,14 @@ class TestWhyAnAnswerIsPartial:
 def test_the_harness_fields_budgets_carry_still_have_the_shape_we_read() -> None:
     """Pinned to the harness release: a change in what these hold fails here, loudly."""
     from collections import Counter
-    from dataclasses import fields
 
     from pydantic_ai_harness.tool_budgets import ToolBudgets
+    from pydantic_ai_harness.tool_budgets._capability import _Spent
 
-    assert {"_calls", "_ran"} <= {each.name for each in fields(ToolBudgets)}
-    budgets = ToolBudgets()
-    assert isinstance(budgets._calls, Counter)
-    assert type(budgets._ran) is dict
+    assert ToolBudgets._spent.factory is _Spent
+    spent = _Spent()
+    assert isinstance(spent.calls, Counter)
+    assert type(spent.ran) is dict
 
 
 def test_per_tool_budgets_are_edited_with_the_tool_budget_widget() -> None:
