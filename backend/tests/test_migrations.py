@@ -5103,7 +5103,7 @@ class TestCalendarPresenceStartsOffForExistingCalendars:
 
 
 def test_rooms_enabled_defaults_on_for_existing_organizations() -> None:
-    for action, revision in (("upgrade", "head"), ("downgrade", "0515_document_groups")):
+    for action, revision in (("upgrade", "head"), ("downgrade", "0517_mcp_identity")):
         result = _alembic(action, revision)
         assert result.returncode == 0, result.stderr
     engine = create_engine(_url(MIGRATION_DATABASE))
@@ -5134,7 +5134,7 @@ def test_rooms_enabled_defaults_on_for_existing_organizations() -> None:
                 ).scalar_one()
                 is True
             )
-        down = _alembic("downgrade", "0515_document_groups")
+        down = _alembic("downgrade", "0517_mcp_identity")
         assert down.returncode == 0, down.stderr
         with engine.connect() as connection:
             assert (

@@ -4,8 +4,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0516_rooms_enabled"
-down_revision = "0515_document_groups"
+revision = "0518_rooms_enabled"
+down_revision = "0517_mcp_identity"
 branch_labels = None
 depends_on = None
 

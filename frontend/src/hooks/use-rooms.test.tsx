@@ -4,8 +4,15 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useRoomActions, useRoomMembers, useRoomPeople, useRooms } from "./use-rooms";
+import {
+  useRoomActions,
+  useRoomDirectory,
+  useRoomMembers,
+  useRoomPeople,
+  useRooms,
+} from "./use-rooms";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores/org-store";
 
 vi.mock("@/lib/api-client", async () => {
@@ -66,6 +73,35 @@ describe("useRooms", () => {
     const { result } = renderHook(() => useRooms({ enabled: false }), { wrapper });
 
     expect(result.current.rooms).toEqual([]);
+    expect(apiClient.get).not.toHaveBeenCalled();
+  });
+
+  it("hides cached room data and stops fetching when the organization turns Rooms off", () => {
+    const client = new QueryClient();
+    client.setQueryData(qk.organizations.list(), [{ id: "o-1", rooms_enabled: false }]);
+    client.setQueryData(qk.rooms.list("o-1"), [ROOM]);
+    client.setQueryData(qk.rooms.directory("o-1", 0), { items: [ROOM], total: 1 });
+    client.setQueryData(qk.rooms.members("r-1", "o-1"), { items: [MEMBER], total: 1 });
+
+    const { result } = renderHook(
+      () => ({
+        joined: useRooms(),
+        directory: useRoomDirectory(0),
+        members: useRoomMembers("r-1"),
+        people: useRoomPeople("r-1"),
+      }),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+
+    expect(result.current.joined.rooms).toEqual([]);
+    expect(result.current.directory).toMatchObject({ rooms: [], total: 0 });
+    expect(result.current.members.members).toEqual([]);
+    expect(result.current.people.people.size).toBe(0);
+    expect(result.current.people.readers).toEqual([]);
     expect(apiClient.get).not.toHaveBeenCalled();
   });
 });
