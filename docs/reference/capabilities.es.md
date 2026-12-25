@@ -1,5 +1,5 @@
 ---
-source_sha: "8fdabae71149"
+source_sha: "17a635e41d97"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2883,10 +2883,10 @@ paso, o un lote, sin sustituir el plan._
 las dependencias, ofrecida solo bajo `enable_subtasks`._
 
 El modelo mantiene una lista de pasos completados, activos y pendientes. Las
-herramientas que cambian el plan lo devuelven en un marco `<plan_reminder>`.
-Cuando el plan visible difiere del almacén, por ejemplo tras la compactación o
-al iniciar un run, el harness lo registra como contenido del canal de usuario
-en el historial del run. Nunca se convierte en un system prompt. Los ajustes del
+herramientas que cambian el plan lo devuelven. Cuando el plan visible difiere del
+almacén, por ejemplo tras la compactación o al iniciar un run, el harness lo
+registra como contenido del canal de usuario en un marco
+`<pyai:data kind="planning.plan_reminder">` en el historial del run. Nunca se convierte en un system prompt. Los ajustes del
 modelo controlan la caché. Si un agente usaba `planning.cache_ttl`, traslade la
 retención al ajuste del modelo `cache`, por ejemplo `cache: "1h"`; el campo
 anterior de la capability se sigue aceptando, pero se ignora.

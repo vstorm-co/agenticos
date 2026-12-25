@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app.core.redaction import holds_credential, redact_secrets
+from app.core.redaction import UNSCANNED_PLACEHOLDER, holds_credential, redact_secrets, scrubbed
 from app.services.dataset import redact_json
 
 pytestmark = pytest.mark.security
@@ -83,6 +83,22 @@ def test_a_vendor_key_in_a_query_goes_with_its_parameter() -> None:
     redacted = _redacted("https://x.test/?api_key=sk-proj-" + "A1b2" * 10 + "&page=2")
 
     assert redacted == "https://x.test/?[redacted:query_secret]&page=2"
+
+
+def test_a_plain_secret_in_a_query_is_redacted_with_its_name() -> None:
+    assert _redacted("https://x.test/?password=hunter2&page=2") == (
+        "https://x.test/?[redacted:query_secret]&page=2"
+    )
+
+
+def test_text_too_long_to_scan_is_redacted_whole() -> None:
+    """NFKC would grow it past the harness's limit, so no pass can tell where a key is."""
+    leaked = "\ufdfa" * 60_000 + " use sk-ant-api03-" + "A1b2" * 24
+
+    assert _redacted(leaked) == UNSCANNED_PLACEHOLDER
+    assert scrubbed(leaked) == UNSCANNED_PLACEHOLDER
+    assert holds_credential(leaked)
+    assert holds_credential({"notes": [leaked]})
 
 
 def test_a_credential_in_a_key_is_found_and_redacted() -> None:

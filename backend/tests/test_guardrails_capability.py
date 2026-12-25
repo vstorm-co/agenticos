@@ -548,7 +548,8 @@ async def test_a_parallel_guard_takes_the_harness_path():
         capabilities=[ScreenedPrompt(guard=_recording_guard(calls), parallel=True)],
     )
     await agent.run(["look", PICTURE])
-    assert calls == [str(["look", PICTURE])]
+    assert len(calls) == 1
+    assert calls[0].startswith("look BinaryContent(")
 
 
 async def test_a_redaction_is_traced_by_its_text_never_the_pictures_bytes(monkeypatch):

@@ -1,5 +1,5 @@
 ---
-source_sha: "8fdabae71149"
+source_sha: "17a635e41d97"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2809,9 +2809,9 @@ step, or a batch, without replacing the plan._
 offered only under `enable_subtasks`._
 
 Model prowadzi listę ukończonych, aktywnych i pozostałych kroków. Narzędzia
-zmieniające plan zwracają go w ramce `<plan_reminder>`. Gdy widoczny plan różni
-się od magazynu, np. po kompakcji lub na początku runa, harness zapisuje go jako
-treść kanału użytkownika w historii runa. Plan nie staje się promptem systemowym.
+zmieniające plan zwracają go. Gdy widoczny plan różni się od magazynu, np. po
+kompakcji lub na początku runa, harness zapisuje go jako treść kanału użytkownika
+w ramce `<pyai:data kind="planning.plan_reminder">` w historii runa. Plan nie staje się promptem systemowym.
 Cache kontrolują ustawienia modelu. Jeśli agent używał `planning.cache_ttl`,
 przenieś czas przechowywania do ustawienia modelu `cache`, np. `cache: "1h"`;
 poprzednie pole capability nadal jest akceptowane, ale ignorowane.

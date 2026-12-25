@@ -6,6 +6,7 @@ carries a prefix of a provider the harness does not list, so these patterns are
 added to its own and every caller uses this detector rather than the harness's.
 """
 
+from pydantic_ai_harness import GuardrailResult
 from pydantic_ai_harness.guardrails.detectors import secret_data
 
 PLATFORM_SECRET_PATTERNS: dict[str, str] = {
@@ -34,7 +35,29 @@ PLATFORM_SECRET_PATTERNS: dict[str, str] = {
     "telegram_bot_token": r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b",
 }
 
-redact_secrets = secret_data(extra=PLATFORM_SECRET_PATTERNS)
+UNSCANNED_PLACEHOLDER = "[redacted:unscanned]"
+"""What replaces text too long for the detector to normalize and scan."""
+
+_vendor_keys = secret_data()
+_platform_shapes = secret_data(only=(), extra=PLATFORM_SECRET_PATTERNS)
+
+
+def redact_secrets(text: str) -> GuardrailResult:
+    """Redact vendor key shapes, then the platform's shapes around what is left.
+
+    One detector merges overlapping matches under the earliest, so a vendor key
+    in `api_key=...` would take the parameter's label. Run apart, the key keeps
+    its vendor's label and the parameter's name stays readable. Text the detector
+    refuses to scan is replaced whole, so every caller fails closed.
+    """
+    cleaned = text
+    for detect in (_vendor_keys, _platform_shapes):
+        verdict = detect(cleaned)
+        if verdict.action == "block":
+            return GuardrailResult.replace(UNSCANNED_PLACEHOLDER)
+        if verdict.action == "replace":
+            cleaned = str(verdict.replacement)
+    return GuardrailResult.replace(cleaned) if cleaned != text else GuardrailResult.allow()
 
 
 def scrubbed(text: str) -> str:

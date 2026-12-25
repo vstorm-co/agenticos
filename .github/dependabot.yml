@@ -62,9 +62,9 @@ updates:
           - pydantic-graph
           - logfire*
           - genai-prices
-      # `fastmcp` holds no code and wraps `fastmcp-slim`, whose exact pin the
-      # override in backend/pyproject.toml replaces, so only a shared group keeps
-      # the two on one release. The slim one is written with extras.
+      # `fastmcp` holds no code and pins `fastmcp-slim`, which the backend also
+      # declares, to its own release, so only a shared group moves the two
+      # together. The slim one is written with extras.
       mcp-server:
         applies-to: version-updates
         patterns:
