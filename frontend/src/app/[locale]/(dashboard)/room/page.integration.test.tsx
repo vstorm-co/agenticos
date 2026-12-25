@@ -167,6 +167,7 @@ it("closes an open room when the organization disables Rooms, even with cached d
 });
 
 it("guards a linked room while Rooms are disabled before any room reads", async () => {
+  env.phone = true;
   const read = vi.mocked(apiClient.get).getMockImplementation()!;
   vi.mocked(apiClient.get).mockImplementation(async (url, options) =>
     url === "/orgs"
@@ -177,6 +178,7 @@ it("guards a linked room while Rooms are disabled before any room reads", async 
   open("/room?id=r-launch");
 
   expect(await screen.findByText("Rooms are disabled for this organization.")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Chat" })).toHaveAttribute("href", "/chat");
   expect(reads("/rooms")).toEqual([]);
   expect(reads("/conversations")).toEqual([]);
   expect(screen.queryByRole("article", { name: "Transcript" })).toBeNull();

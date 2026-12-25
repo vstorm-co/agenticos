@@ -162,6 +162,7 @@ export async function readThrough<K extends RecordName>(
     value: OfflineRecords[K],
     stillCurrent: () => boolean,
   ) => Promise<void>,
+  canUseCopy?: (store: SealedStore<OfflineRecords>) => Promise<boolean>,
 ): Promise<OfflineRecords[K]> {
   const asked = ticket();
   try {
@@ -176,7 +177,9 @@ export async function readThrough<K extends RecordName>(
     if (!asked || !isNetworkFailure(error)) throw error;
     let kept;
     try {
-      kept = await (await storeFor(asked.owner)).get(name, KEEP_FOR_MS);
+      const store = await storeFor(asked.owner);
+      kept = await store.get(name, KEEP_FOR_MS);
+      if (kept && canUseCopy && !(await canUseCopy(store))) kept = null;
     } catch (readError) {
       // i18n-exempt: a developer's log label, never shown
       report(`read ${name}`, readError);
@@ -188,24 +191,40 @@ export async function readThrough<K extends RecordName>(
   }
 }
 
+async function hasCachedChat(store: SealedStore<OfflineRecords>, id: string): Promise<boolean> {
+  for (const name of await store.names("list:")) {
+    const list = await store.get(name as `list:${string}`, KEEP_FOR_MS);
+    if (list?.value.items.some((row) => row.id === id && row.kind === "chat")) return true;
+  }
+  return false;
+}
+
 /** One conversation's messages, read through - and the conversation moved to the front of the recent ones. */
 export function readConversation(
   id: string,
   fetch: () => Promise<ConversationMessagesResponse>,
+  roomsEnabled = true,
 ): Promise<ConversationMessagesResponse> {
-  return readThrough(`messages:${id}`, fetch, async (store, thread, stillCurrent) => {
-    const recent = (await store.get("recent"))?.value ?? [];
-    const next = [id, ...recent.filter((kept) => kept !== id)];
-    for (const dropped of next.slice(RECENT_CONVERSATIONS)) {
-      await store.delete(`messages:${dropped}`);
-      for (const file of (await store.get(`attachments:${dropped}`))?.value ?? []) {
-        await store.delete(`file:${file}`);
+  return readThrough(
+    `messages:${id}`,
+    fetch,
+    async (store, thread, stillCurrent) => {
+      const recent = (await store.get("recent"))?.value ?? [];
+      const next = [id, ...recent.filter((kept) => kept !== id)];
+      for (const dropped of next.slice(RECENT_CONVERSATIONS)) {
+        await store.delete(`messages:${dropped}`);
+        for (const file of (await store.get(`attachments:${dropped}`))?.value ?? []) {
+          await store.delete(`file:${file}`);
+        }
+        await store.delete(`attachments:${dropped}`);
       }
-      await store.delete(`attachments:${dropped}`);
-    }
-    await store.put("recent", next.slice(0, RECENT_CONVERSATIONS));
-    await keepAttachments(store, id, thread, stillCurrent);
-  });
+      await store.put("recent", next.slice(0, RECENT_CONVERSATIONS));
+      await keepAttachments(store, id, thread, stillCurrent);
+    },
+    // Legacy transcript records lack a kind. When Rooms are disabled, only use
+    // offline history if a saved conversation row identifies it as a chat.
+    roomsEnabled ? undefined : (store) => hasCachedChat(store, id),
+  );
 }
 
 async function base64(blob: Blob): Promise<string> {

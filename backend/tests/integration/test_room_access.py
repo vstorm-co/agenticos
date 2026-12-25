@@ -37,6 +37,7 @@ from app.services import conversation_search
 from app.services.conversation import ConversationService
 from app.services.conversation_share import ConversationShareService
 from app.services.room import RoomService
+from app.services.task_access import scope_allows
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -332,6 +333,8 @@ async def test_disabling_rooms_refuses_existing_rooms_until_reenabled(
 
         assert await search() == set(messages)
         await assert_transcripts()
+        for room_id in room_ids:
+            assert await scope_allows(db, owner, "room", room_id, edit=False)
         settings_path = f"/orgs/{org_id}"
         disabled = await http.patch(settings_path, json={"rooms_enabled": False})
         assert (await http.get("/rooms")).status_code == 403
@@ -344,6 +347,7 @@ async def test_disabling_rooms_refuses_existing_rooms_until_reenabled(
         for room_id in room_ids:
             assert (await http.get(f"/rooms/{room_id}")).status_code == 404
             assert (await transcript(str(room_id))).status_code == 404
+            assert not await scope_allows(db, owner, "room", room_id, edit=False)
         assert await search() == {str(chat.id)}
 
         context = other.ctx(other.owner, "owner")

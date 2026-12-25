@@ -186,7 +186,7 @@ export default function RoomPage() {
   const roomsEnabled = useRoomsEnabled();
   const { isPending } = useOrganizationList();
   if (isPending) return <LoadingState variant="pending" />;
-  if (!roomsEnabled) return <RoomsDisabled />;
+  if (!roomsEnabled) return <RoomsDisabled showChatLink />;
   return (
     <ChatScope key={JSON.stringify([org, user])} agentId={null} roomPage>
       <RoomWorkspace />

@@ -50,7 +50,7 @@ from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.skill import Skill
 from app.db.models.user import User
 from app.main import app
-from app.repositories import dataset_repo, project_repo
+from app.repositories import dataset_repo, organization_repo, project_repo
 from app.repositories._visibility import reached_by_scope, shared_with_caller, visible_to_caller
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.dataset import (
@@ -743,6 +743,17 @@ async def test_room_cases_require_membership_and_keep_the_actual_exchange(
     assert extra.source_run_id == later.id
     assert not (await service.read_case(ctx, dataset.id, extra.case_id)).masked
     await service.update_case(ctx, dataset.id, case.case_id, DatasetCaseUpdate(note="Revised"))
+    organization = await db.get(Organization, ctx.organization_id)
+    assert organization is not None
+    await organization_repo.set_rooms_enabled(db, organization, enabled=False)
+    for version in (1, None):
+        assert (await service.read_case(ctx, dataset.id, case.case_id, version=version)).masked
+        for fmt in ("jsonl", "csv"):
+            exported = await service.export(ctx, dataset.id, version=version, fmt=fmt)
+            assert prompt.content not in exported.content
+            assert answer.content not in exported.content
+    await organization_repo.set_rooms_enabled(db, organization, enabled=True)
+    assert not (await service.read_case(ctx, dataset.id, case.case_id)).masked
     membership = await db.scalar(
         select(ConversationMember).where(ConversationMember.conversation_id == room.id)
     )

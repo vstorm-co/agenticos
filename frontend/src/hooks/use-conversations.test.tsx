@@ -1,6 +1,8 @@
 import { useWorkOnStore } from "@/stores/work-on-store";
+import { webcrypto } from "node:crypto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { IDBFactory } from "fake-indexeddb";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
@@ -14,6 +16,8 @@ import {
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import * as invalidation from "@/lib/coalesced-invalidation";
+import { wipeDeviceCache, type OfflineRecords } from "@/lib/offline/device-cache";
+import { SealedStore } from "@/lib/offline/sealed-store";
 import { qk } from "@/lib/query-keys";
 import {
   useAgentSelectionStore,
@@ -24,16 +28,25 @@ import {
   useLiveFeedStore,
   useWorkingStore,
 } from "@/stores";
+import type { User } from "@/types";
 
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-function wrapper({ children }: { children: ReactNode }) {
+function wrapper({
+  children,
+  roomsEnabled = true,
+}: {
+  children: ReactNode;
+  roomsEnabled?: boolean;
+}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryDefaults(qk.organizations.list(), { staleTime: Infinity });
-  client.setQueryData(qk.organizations.list(), [{ id: "fallback", is_personal: true }]);
+  client.setQueryData(qk.organizations.list(), [
+    { id: "fallback", is_personal: true, rooms_enabled: roomsEnabled },
+  ]);
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
@@ -440,6 +453,66 @@ describe("the conversation list", () => {
 });
 
 describe("the conversation named in the address bar", () => {
+  it("opens cached chat links offline while Rooms are disabled and blocks cached room links", async () => {
+    const auth = useAuthStore.getState();
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    vi.stubGlobal("crypto", webcrypto);
+    vi.stubGlobal("__AGENTICOS_SHELL__", {
+      platform: "android",
+      version: "0.1.0",
+      window: "main",
+      vibrancy: false,
+    });
+    wipeDeviceCache();
+    useAuthStore.setState({ user: { id: "offline-reader" } as User, isAuthenticated: true });
+    try {
+      const chat = { ...conversation("c-1"), kind: "chat" } as const;
+      const room = { ...conversation("r-1"), kind: "room" } as const;
+      const store = await SealedStore.open<OfflineRecords>("offline-reader");
+      try {
+        await store.put("list:offline", { items: [chat, room], total: 2 });
+        for (const row of [chat, room]) {
+          await store.put(`messages:${row.id}`, {
+            items: [
+              {
+                id: `m-${row.id}`,
+                conversation_id: row.id,
+                role: "user",
+                content: row.title,
+                created_at: row.created_at,
+              },
+            ],
+            total: 1,
+            cost: null,
+          });
+        }
+      } finally {
+        store.close();
+      }
+      vi.mocked(apiClient.get).mockRejectedValue(new TypeError("Failed to fetch"));
+      const { result, unmount } = renderHook(() => useConversations({}, false), {
+        wrapper: ({ children }) => wrapper({ children, roomsEnabled: false }),
+      });
+      try {
+        window.history.replaceState({}, "", "/chat?id=c-1");
+        await act(async () => result.current.fetchConversations());
+        expect(result.current.currentConversationId).toBe("c-1");
+        expect(result.current.currentMessages[0]?.content).toBe(chat.title);
+
+        window.history.replaceState({}, "", "/chat?id=r-1");
+        await act(async () => result.current.fetchConversations());
+        expect(result.current.currentConversationId).toBe("c-1");
+        expect(result.current.currentMessages[0]?.content).toBe(chat.title);
+      } finally {
+        unmount();
+      }
+    } finally {
+      wipeDeviceCache();
+      useAuthStore.setState(auth);
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("opens the transcript without waiting for sidebar invalidation", async () => {
     window.history.replaceState({}, "", "/chat?id=c-9");
     const result = await hook();

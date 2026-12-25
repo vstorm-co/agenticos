@@ -687,7 +687,9 @@ async def test_a_routine_answers_in_its_creators_room_whatever_chat_it_runs_in(
     assert message.content == "**My report**\n\nAll green"
 
 
-@pytest.mark.parametrize("change", ["left", "archived", "paused", "agent", "lost-agent", "gone"])
+@pytest.mark.parametrize(
+    "change", ["left", "archived", "disabled", "paused", "agent", "lost-agent", "gone"]
+)
 async def test_a_routine_stops_answering_in_a_room_its_creator_may_not_post_in(
     db: AsyncSession, world: World, change: str
 ) -> None:
@@ -697,6 +699,8 @@ async def test_a_routine_stops_answering_in_a_room_its_creator_may_not_post_in(
         await db.execute(delete(ConversationMember))
     elif change == "archived":
         room.is_archived = True
+    elif change == "disabled":
+        world.org.rooms_enabled = False
     elif change == "paused":
         world.trigger.is_active = False
     elif change == "agent":

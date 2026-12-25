@@ -163,14 +163,19 @@ class TestWhoMayRead:
         with pytest.raises(ModelRetry):
             await reader._open(CTX, str(file.id))
 
-    async def test_leaving_the_room_ends_the_reading(self, world):
+    @pytest.mark.parametrize("change", ["left", "disabled"])
+    async def test_losing_access_to_the_room_ends_the_reading(self, world, change: str):
         await world.say("ada", "Private")
         reader = _reader(world, "grace")
         assert "Private" in await reader._read(CTX)
 
-        await RoomService(world.db).remove_member(
-            world.ctx("ada"), world.room.id, world.id("grace")
-        )
+        if change == "disabled":
+            world.organization.rooms_enabled = False
+            await world.db.flush()
+        else:
+            await RoomService(world.db).remove_member(
+                world.ctx("ada"), world.room.id, world.id("grace")
+            )
 
         assert "can no longer be read" in await reader._read(CTX)
 
