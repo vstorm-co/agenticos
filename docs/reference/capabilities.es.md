@@ -1,5 +1,5 @@
 ---
-source_sha: "c80883103f09"
+source_sha: "beb171bd6016"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3254,7 +3254,7 @@ paso.
 |---|---|---|
 | `recover_filtered_requests` | `true` | reenviar una petición que rechazó un filtro de red, con las llamadas antiguas apartadas |
 | `trigger_tokens` | sin poner | tokens de historial a partir de los cuales se apartan las llamadas antiguas antes de enviar |
-| `keep_turns` | 1 | turnos completados cuyas llamadas quedan enteras; el turno en curso siempre |
+| `keep_turns` | 1 | turnos completados cuyas llamadas quedan enteras; el turno en curso siempre. Si así no se aparta nada —un único turno largo—, se apartan todas menos las 3 llamadas más recientes |
 
 **Un filtro de red no es el proveedor.** Un firewall de aplicaciones web delante de
 una pasarela puede rechazar una petición por lo que lleva —basta un comando de

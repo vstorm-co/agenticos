@@ -152,6 +152,14 @@ _LADDER: Final = (
 )
 """What each resend of a refused request sets aside: earlier turns' calls, then all of them."""
 
+RECENT_CALLS_KEPT: Final = 3
+"""Calls a threshold keeps whole when keeping whole turns sets nothing aside.
+
+One long working turn - a slide deck built over forty tool calls - is a whole
+history in itself, and keeping the latest turn whole would leave nothing to set
+aside, handing every threshold to the summary that costs a model call. The
+recent calls are what the next step reads; the rest stay a pointer away."""
+
 
 @dataclass
 class HistoryShelf(AbstractCapability[Any]):
@@ -210,15 +218,12 @@ class HistoryShelf(AbstractCapability[Any]):
         if pending is None:
             return None
         before = _calls(request.messages)
-        clearing: ClearToolResults[Any] = ClearToolResults(
-            keep_turns=pending.keep_turns,
-            keep_pairs=pending.keep_pairs
-            if pending.keep_turns is None
-            else ClearToolResults.keep_pairs,
-            clear_tool_inputs=True,
-            placeholder=pointer,
-        )
-        result = await clearing.compact_history(ctx, request)
+        result = await _clear(ctx, request, pending)
+        if result is None and pending.reason == THRESHOLD_REASON:
+            # The latest turn holds every call there is: keep its newest instead.
+            result = await _clear(
+                ctx, request, _Shelving(THRESHOLD_REASON, keep_pairs=RECENT_CALLS_KEPT)
+            )
         if result is None:
             return None
         after = _calls(result.messages)
@@ -258,6 +263,21 @@ class HistoryShelf(AbstractCapability[Any]):
             },
         )
         raise RetryModelRequest()
+
+
+async def _clear(
+    ctx: RunContext[Any], request: CompactionRequest, shelving: _Shelving
+) -> CompactionResult | None:
+    """The history with what `shelving` spares kept and every other call set aside."""
+    clearing: ClearToolResults[Any] = ClearToolResults(
+        keep_turns=shelving.keep_turns,
+        keep_pairs=shelving.keep_pairs
+        if shelving.keep_turns is None
+        else ClearToolResults.keep_pairs,
+        clear_tool_inputs=True,
+        placeholder=pointer,
+    )
+    return await clearing.compact_history(ctx, request)
 
 
 def _calls(messages: Sequence[ModelMessage]) -> dict[str, ShelvedCall]:

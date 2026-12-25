@@ -3060,7 +3060,7 @@ people still see every step.
 |---|---|---|
 | `recover_filtered_requests` | `true` | resend a request a network filter refused, with older calls set aside |
 | `trigger_tokens` | unset | tokens of history past which older calls are set aside before a request is sent |
-| `keep_turns` | 1 | completed turns whose calls stay whole; the turn being answered always does |
+| `keep_turns` | 1 | completed turns whose calls stay whole; the turn being answered always does. When that sets nothing aside — one long turn — all but its 3 newest calls are set aside |
 
 **A network filter is not the provider.** A web application firewall in front of
 a gateway can refuse a request for what it carries — a shell command in an earlier

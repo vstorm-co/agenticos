@@ -304,6 +304,44 @@ class TestThreshold:
         assert calls == {"old": "{}", "recent": json.dumps({"command": "y"}, separators=(",", ":"))}
         assert events[0].reason == THRESHOLD_REASON
 
+    async def test_one_long_turn_keeps_only_its_newest_calls(self):
+        """A history that is one working turn has no earlier turn to set aside, and
+        handing it to the summary would buy a model call clearing could have saved."""
+        seen: list[list[ModelMessage]] = []
+
+        def answer(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+            seen.append(messages)
+            return ModelResponse(parts=[TextPart("ok")])
+
+        calls = [f"c{i}" for i in range(6)]
+        history: list[ModelMessage] = [ModelRequest(parts=[UserPromptPart("build the deck")])]
+        for call_id in calls:
+            history.append(
+                ModelResponse(
+                    parts=[ToolCallPart("execute", {"command": "x" * 3_000}, tool_call_id=call_id)]
+                )
+            )
+            history.append(
+                ModelRequest(parts=[ToolReturnPart("execute", "r" * 3_000, tool_call_id=call_id)])
+            )
+        history.append(ModelResponse(parts=[TextPart("done")]))
+        events: list[CompactionEvent] = []
+
+        await Agent(
+            FunctionModel(answer), capabilities=[HistoryShelf(trigger_tokens=1_000, keep_turns=1)]
+        ).run("next", message_history=history, deps=_deps(events))
+
+        cleared = {
+            part.tool_call_id
+            for message in seen[0]
+            for part in message.parts
+            if isinstance(part, ToolCallPart) and part.args_as_json_str() == "{}"
+        }
+        assert cleared == {"c0", "c1", "c2"}
+        assert events == [
+            CompactionEvent(kind="history_shelved", reason=THRESHOLD_REASON, calls_shelved=3)
+        ]
+
     async def test_under_the_threshold_nothing_is_set_aside(self):
         seen: list[list[ModelMessage]] = []
 

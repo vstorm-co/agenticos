@@ -24,7 +24,9 @@ read as an authentication error.
   filter and its Ray ID, and the chat frame carries `code: request_filtered`.
 - **At a threshold** (`trigger_tokens`, unset by default): past it, calls older
   than the last `keep_turns` completed turns are set aside before the request
-  goes out. Costs no model call, so it is the step before a summary.
+  goes out. When that sets nothing aside, because the history is one long
+  working turn, every call but the 3 newest is set aside instead. Costs no
+  model call, so it is the step before a summary.
 - Resends share a per-process budget: 20 in five minutes.
 
 Every setting aside emits a `history_shelved` compaction event with the reason

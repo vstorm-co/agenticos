@@ -1,5 +1,5 @@
 ---
-source_sha: "c80883103f09"
+source_sha: "beb171bd6016"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3398,7 +3398,7 @@ bleibt unberührt: Alle sehen weiterhin jeden Schritt.
 |---|---|---|
 | `recover_filtered_requests` | `true` | eine von einem Netzwerkfilter abgelehnte Anfrage mit zurückgelegten älteren Aufrufen erneut senden |
 | `trigger_tokens` | ungesetzt | Tokens im Verlauf, ab denen ältere Aufrufe vor dem Senden zurückgelegt werden |
-| `keep_turns` | 1 | abgeschlossene Züge, deren Aufrufe vollständig bleiben; der laufende Zug immer |
+| `keep_turns` | 1 | abgeschlossene Züge, deren Aufrufe vollständig bleiben; der laufende Zug immer. Legt das nichts zurück — ein einziger langer Zug —, werden alle außer den 3 neuesten Aufrufen zurückgelegt |
 
 **Ein Netzwerkfilter ist nicht der Anbieter.** Eine Web Application Firewall vor
 einem Gateway kann eine Anfrage wegen ihres Inhalts ablehnen — ein Shell-Befehl in

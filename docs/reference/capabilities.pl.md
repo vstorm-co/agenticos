@@ -1,5 +1,5 @@
 ---
-source_sha: "c80883103f09"
+source_sha: "beb171bd6016"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3164,7 +3164,7 @@ każdy krok.
 |---|---|---|
 | `recover_filtered_requests` | `true` | ponów żądanie odrzucone przez filtr sieciowy, z odłożonymi starszymi wywołaniami |
 | `trigger_tokens` | nieustawione | tokeny historii, powyżej których starsze wywołania są odkładane przed wysłaniem żądania |
-| `keep_turns` | 1 | zakończone tury, których wywołania zostają w całości; bieżąca tura zawsze |
+| `keep_turns` | 1 | zakończone tury, których wywołania zostają w całości; bieżąca tura zawsze. Gdy to niczego nie odkłada — jedna długa tura — odkładane są wszystkie poza 3 najnowszymi wywołaniami |
 
 **Filtr sieciowy to nie dostawca.** Zapora aplikacji webowych przed bramką może
 odrzucić żądanie z powodu jego treści — wystarczy polecenie powłoki we wcześniejszym
