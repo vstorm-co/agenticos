@@ -2,7 +2,7 @@
 title: "Sprachgespräche"
 seo_title: "Sprachgespräche: mit einem veröffentlichten Agent sprechen"
 description: "Einen veröffentlichten Agent anrufen und mit ihm sprechen: Realtime-Modelle, Freigaben im Anruf, Zeitlimits und Budgets, Auflege-Sicherungen, Transkripte als Text."
-source_sha: "f34af69a7c6e"
+source_sha: "400808c9e2a1"
 ---
 
 # Sprachgespräche { #voice-conversations }
@@ -20,7 +20,7 @@ Anruf ist ein [Run](concepts.md) mit dem Namen des Realtime-Modells darauf, also
 sehen **Aktivität** (Activity), der Kostenbildschirm und der Audit-Trail ihn wie
 jeden anderen Run.
 
-In `/chat` ist der Anruf eine Pille, die über dem Eingabefeld schwebt, das sich
+In `/chat` ist der Anruf eine Leiste über dem Eingabefeld, das sich
 nicht ändert: Status, Zeit, eine Wellenform, Stummschalten, Push-to-Talk und
 Beenden. Der Anruf findet in der Unterhaltung statt, jeder Turn als die
 Nachricht gezeichnet, die er wird, mit Tool-Ausführungen und Freigabekarten

@@ -2866,4 +2866,21 @@ describe("a message in a room (#3902)", () => {
     expect(container.querySelector("[data-message-id]")).toHaveClass("items-end");
     expect(screen.queryByText("agent")).toBeNull();
   });
+
+  it("greys the last words of somebody still speaking, and says it is them now", () => {
+    const { container, unmount } = item({
+      role: "user",
+      content: "Write to them that",
+      speaking: { unsettled: "the invoice is late" },
+    });
+    expect(screen.getByText("You, speaking now")).toBeVisible();
+    expect(container.querySelector(".chat-bubble")).toHaveTextContent(
+      "Write to them that the invoice is late",
+    );
+    expect(container.querySelector("[data-unsettled]")).toHaveTextContent("the invoice is late");
+    unmount();
+
+    const first = item({ role: "user", content: "", speaking: { unsettled: "Write" } });
+    expect(first.container.querySelector(".chat-bubble")).toHaveTextContent("Write");
+  });
 });

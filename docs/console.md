@@ -1213,14 +1213,18 @@ focusing or pressing it says why. Somebody who may edit the agent gets **Open in
 the Agent Builder**, which opens its Voice card on the Calls tab; anybody else is
 told to ask someone who can.
 
-During a call a **pill** floats above the composer, which stays as it was, a
-draft and attachments included: what the call is doing, its time, a waveform of
-both voices, push-to-talk, mute and **End**. Only End ends a call; opening
+During a call a **bar** as wide as the composer sits above it, and the composer
+stays as it was, a draft and attachments included. The bar shows the agent's face
+and name, what the call is doing, its time, a waveform of both voices,
+push-to-talk, **Mute** and **End**. On a phone the waveform is left out, and a tap
+on the face opens a larger view with the words being spoken.
+
+Only End ends a call; opening
 another conversation or a new chat hangs it up. Talking is hands-free by
 default; **push-to-talk** (hold the button or Space) is a choice remembered in
 your browser. With reduced motion a stepped level meter replaces the waveform.
 
-A call moves through states the pill names: connecting, listening, you
+A call moves through states the bar names: connecting, listening, you
 speaking, thinking, the agent speaking, interrupted, working on a tool, waiting
 for your approval, an approval you cannot give, almost out of time, and ended -
 by you, by a limit, a dropped connection or a failure.
@@ -1231,6 +1235,10 @@ once it is final, and the saved message takes its place without anything
 moving, so the call is in your history afterwards and you can carry on typing.
 While the agent thinks or runs a tool, the conversation says so where its answer
 will appear.
+
+While you speak, your message is headed **You, speaking now**, and its last few
+words are grey: the recogniser may still change them. They darken as you go on,
+and the whole message settles when you finish.
 
 **Approvals** are decided in the call: a card in the conversation shows the
 tool, its exact arguments and what you were heard to say, with a 60-second

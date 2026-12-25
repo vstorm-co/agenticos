@@ -3049,7 +3049,9 @@
           "turns": "{count, plural, =0 {Aucun échange enregistré.} =1 {1 échange enregistré comme message.} other {# échanges enregistrés comme messages.}}",
           "newCall": "Démarrer un nouvel appel"
         },
-        "mediaFailed": "<strong>L’audio de l’appel n’a pas pu passer,</strong> l’appel s’est donc terminé. Votre réseau le bloque peut-être. Tout ce qui a été dit jusque-là est enregistré ci-dessus."
+        "mediaFailed": "<strong>L’audio de l’appel n’a pas pu passer,</strong> l’appel s’est donc terminé. Votre réseau le bloque peut-être. Tout ce qui a été dit jusque-là est enregistré ci-dessus.",
+        "youNow": "Vous, en train de parler",
+        "speaking": "Parle"
       },
       "openBuilder": "Ouvrir dans l’Agent Builder",
       "askEditor": "Demandez à quelqu’un qui peut modifier cet agent de le configurer.",

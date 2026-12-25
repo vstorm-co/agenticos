@@ -103,6 +103,21 @@ describe("VoiceWaveform", () => {
     expect(container.querySelector("canvas")).toHaveClass("h-6");
   });
 
+  it("draws one violet wave with a paler tail in the call bar", () => {
+    const { context, fills } = fakeContext();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element) =>
+      element instanceof HTMLCanvasElement
+        ? ({ color: "violet", getPropertyValue: () => "" } as unknown as CSSStyleDeclaration)
+        : real(element),
+    );
+    render(<VoiceWaveform visual="user" levels={{ input: 1, output: 0 }} accent />);
+    tick();
+    expect(new Set(fills.map((fill) => fill.style))).toEqual(new Set(["violet"]));
+    expect(fills.at(-1)?.alpha).toBeLessThan(fills[0]?.alpha as number);
+  });
+
   it("draws quiet bars faintly and never at less than three pixels", () => {
     const { context, fills } = fakeContext();
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);

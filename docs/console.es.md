@@ -1,5 +1,5 @@
 ---
-source_sha: "bc675dee7dad"
+source_sha: "f85cd6631498"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1289,15 +1289,20 @@ pasar por encima, enfocarlo o pulsarlo dice por qué. Quien puede editar el agen
 recibe **Open in the Agent Builder**, que abre su tarjeta Voice en la pestaña de
 llamadas; a cualquier otra persona se le dice que pregunte a quien pueda.
 
-Durante una llamada flota una **píldora** sobre el compositor, que se queda como
-estaba, borrador y adjuntos incluidos: lo que hace la llamada, su tiempo, una
-forma de onda de ambas voces, pulsar para hablar, silenciar y **End call**. Solo
+Durante una llamada hay una **barra** tan ancha como el compositor encima de él, y
+el compositor se queda como estaba, borrador y adjuntos incluidos. La barra
+muestra la cara y el nombre del agent, lo que hace la llamada, su tiempo, una
+forma de onda de ambas voces, pulsar para hablar, **Mute** y **End**. En un
+teléfono no hay forma de onda, y tocar la cara abre una vista mayor con las
+palabras que se dicen.
+
+Solo
 End call termina una llamada; abrir otra conversación o un chat nuevo la cuelga.
 Por defecto se habla sin manos; **pulsar para hablar** (mantener el botón o la
 barra espaciadora) es una elección que recuerda tu navegador. Con movimiento
 reducido, un medidor de nivel escalonado sustituye a la forma de onda.
 
-Una llamada pasa por estados que la píldora nombra: conectando, escuchando,
+Una llamada pasa por estados que la barra nombra: conectando, escuchando,
 hablas tú, pensando, habla el agent, interrumpido, trabajando con una
 herramienta, esperando tu aprobación, una aprobación que no puedes dar, casi sin
 tiempo y terminada - por ti, por un límite, una conexión caída o un fallo.
@@ -1308,6 +1313,10 @@ pantalla oye cada línea cuando es definitiva, y el mensaje guardado ocupa su
 lugar sin que nada se mueva, así que la llamada queda en tu historial y puedes
 seguir escribiendo. Mientras el agent piensa o ejecuta una herramienta, la
 conversación lo dice donde aparecerá su respuesta.
+
+Mientras hablas, tu mensaje lleva el título **You, speaking now** y sus últimas
+palabras están en gris: el reconocimiento de voz aún puede cambiarlas. Se
+oscurecen a medida que sigues, y el mensaje entero queda fijo cuando terminas.
 
 Las **aprobaciones** se deciden en la llamada: una tarjeta en la conversación
 muestra la herramienta, sus argumentos exactos y lo que se te oyó decir, con una

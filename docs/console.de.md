@@ -1,5 +1,5 @@
 ---
-source_sha: "bc675dee7dad"
+source_sha: "f85cd6631498"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1324,16 +1324,20 @@ bekommt **Im Agent Builder öffnen**, was seine Karte Stimme (Voice) auf dem
 Reiter Anrufe öffnet; allen anderen wird gesagt, jemanden zu fragen, der das
 darf.
 
-Während eines Anrufs schwebt eine **Pille** über dem Eingabefeld, das bleibt, wie
-es war, Entwurf und Anhänge eingeschlossen: was der Anruf gerade tut, seine
-Zeit, eine Wellenform beider Stimmen, Push-to-Talk, Stummschalten und **Anruf
-beenden**. Nur Anruf beenden beendet einen Anruf; eine andere Unterhaltung oder
+Während eines Anrufs steht eine **Leiste** in der Breite des Eingabefelds darüber,
+und das Eingabefeld bleibt, wie es war, Entwurf und Anhänge eingeschlossen. Die
+Leiste zeigt Gesicht und Namen des Agents, was der Anruf gerade tut, seine Zeit,
+eine Wellenform beider Stimmen, Push-to-Talk, **Stummschalten** und **Beenden**.
+Auf dem Telefon fehlt die Wellenform, und ein Tippen auf das Gesicht öffnet eine
+größere Ansicht mit den gesprochenen Worten.
+
+Nur Anruf beenden beendet einen Anruf; eine andere Unterhaltung oder
 einen neuen Chat zu öffnen, legt ihn auf. Gesprochen wird standardmäßig
 freihändig; **Push-to-Talk** (die Taste oder die Leertaste halten) ist eine Wahl,
 die Ihr Browser sich merkt. Bei reduzierter Bewegung ersetzt eine gestufte
 Pegelanzeige die Wellenform.
 
-Ein Anruf durchläuft Zustände, die die Pille benennt: Verbinden, Zuhören, Sie
+Ein Anruf durchläuft Zustände, die die Leiste benennt: Verbinden, Zuhören, Sie
 sprechen, Denken, der Agent spricht, unterbrochen, arbeitet an einem Tool,
 wartet auf Ihre Freigabe, eine Freigabe, die Sie nicht erteilen können, fast
 keine Zeit mehr und beendet - von Ihnen, durch ein Limit, eine abgebrochene
@@ -1346,6 +1350,11 @@ Nachricht tritt an ihre Stelle, ohne dass sich etwas bewegt, sodass der Anruf
 danach in Ihrem Verlauf steht und Sie weitertippen können. Während der Agent
 nachdenkt oder ein Tool ausführt, sagt die Unterhaltung das dort, wo seine
 Antwort erscheinen wird.
+
+Während Sie sprechen, steht über Ihrer Nachricht **Du sprichst gerade**, und ihre
+letzten Wörter sind grau: Die Spracherkennung kann sie noch ändern. Sie werden
+dunkel, während Sie weitersprechen, und die ganze Nachricht steht fest, wenn Sie
+fertig sind.
 
 **Freigaben** werden im Anruf entschieden: Eine Karte in der Unterhaltung zeigt
 das Tool, seine genauen Argumente und was Sie gesagt haben sollen, mit einem

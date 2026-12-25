@@ -13273,7 +13273,9 @@
           "turns": "{count, plural, =0 {Hiçbir konuşma kaydedilmedi.} =1 {1 konuşma mesaj olarak kaydedildi.} other {# konuşma mesaj olarak kaydedildi.}}",
           "newCall": "Yeni çağrı başlat"
         },
-        "mediaFailed": "<strong>Çağrının sesi iletilemedi</strong> ve çağrı sona erdi. Ağınız bunu engelliyor olabilir. O ana kadar söylenen her şey yukarıda kaydedildi."
+        "mediaFailed": "<strong>Çağrının sesi iletilemedi</strong> ve çağrı sona erdi. Ağınız bunu engelliyor olabilir. O ana kadar söylenen her şey yukarıda kaydedildi.",
+        "youNow": "Sen, şu an konuşuyorsun",
+        "speaking": "Konuşuyor"
       },
       "openBuilder": "Agent Builder'da aç",
       "askEditor": "Kurulum için bu Agent'ı düzenleyebilecek birinden yardım isteyin.",

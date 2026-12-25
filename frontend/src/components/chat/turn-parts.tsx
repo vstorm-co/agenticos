@@ -502,8 +502,11 @@ export function TextBubble({
   afterWork = false,
   replyTo,
   replyAgents = [],
+  unsettled,
 }: {
   text: string;
+  /** Words still being spoken, after `text` and greyed: they may yet change. */
+  unsettled?: string;
   replyTo?: MessageReply;
   replyAgents?: readonly DelegateRef[];
   showCursor: boolean;
@@ -554,6 +557,12 @@ export function TextBubble({
           )}
         >
           <RichText text={text} mentions={mentions ?? []} />
+          {unsettled && (
+            <span data-unsettled className="text-muted-foreground">
+              {text ? " " : ""}
+              {unsettled}
+            </span>
+          )}
         </p>
       </div>
     );

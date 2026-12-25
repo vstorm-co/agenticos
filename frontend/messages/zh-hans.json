@@ -2919,7 +2919,9 @@
           "turns": "{count, plural, =0 {没有保存任何回合。} =1 {1 个回合已保存为消息。} other {# 个回合已保存为消息。}}",
           "newCall": "开始新通话"
         },
-        "mediaFailed": "<strong>通话音频无法传输，</strong>因此通话已结束。可能是网络阻止了它。此前说过的所有内容都已保存在上方。"
+        "mediaFailed": "<strong>通话音频无法传输，</strong>因此通话已结束。可能是网络阻止了它。此前说过的所有内容都已保存在上方。",
+        "youNow": "你，正在说话",
+        "speaking": "正在说话"
       },
       "openBuilder": "在 Agent Builder 中打开",
       "askEditor": "请联系有权编辑此 agent 的人来设置。",

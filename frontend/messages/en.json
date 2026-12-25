@@ -3117,7 +3117,9 @@
           "turns": "{count, plural, =0 {No turns were saved.} =1 {1 turn saved as a message.} other {# turns saved as messages.}}",
           "newCall": "Start a new call"
         },
-        "mediaFailed": "<strong>The call's audio couldn't get through,</strong> so the call has ended. Your network may block it. Everything said until then is saved above."
+        "mediaFailed": "<strong>The call's audio couldn't get through,</strong> so the call has ended. Your network may block it. Everything said until then is saved above.",
+        "youNow": "You, speaking now",
+        "speaking": "Speaking"
       },
       "openBuilder": "Open in the Agent Builder",
       "askEditor": "Ask someone who can edit this agent to set it up.",

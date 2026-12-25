@@ -2355,7 +2355,15 @@ function ChatUIContent({
                     message={{
                       id: `voice-${turn.turnId}`,
                       role: turn.role === "user" ? "user" : "assistant",
-                      content: turn.text,
+                      // While it is spoken, the last words are the ones still in doubt.
+                      content:
+                        turn.role === "user"
+                          ? turn.text.slice(0, turn.settledLength).trimEnd()
+                          : turn.text,
+                      speaking:
+                        turn.role === "user" && turn.live
+                          ? { unsettled: turn.text.slice(turn.settledLength).trim() }
+                          : undefined,
                       timestamp: callStartedAt,
                       turnId: turn.turnId,
                       agentId: turn.role === "user" ? undefined : callAgent?.id,
@@ -2570,6 +2578,7 @@ function ChatUIContent({
                     <div className="relative">
                       <FloatingPill
                         embedded={mainChat}
+                        wide={onCall}
                         pill={
                           onCall
                             ? {
@@ -2587,7 +2596,7 @@ function ChatUIContent({
                                           slug={callAgent.slug}
                                           hasAvatar={callAgent.has_avatar}
                                           colorSlot={callAgent.avatar_color}
-                                          size="sm"
+                                          size="md"
                                           className="rounded-full"
                                         />
                                       ) : undefined

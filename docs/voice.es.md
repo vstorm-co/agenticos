@@ -1,5 +1,5 @@
 ---
-source_sha: "f34af69a7c6e"
+source_sha: "400808c9e2a1"
 title: "Conversaciones de voz"
 seo_title: "Conversaciones de voz: habla con un agent publicado"
 description: "Llama a un agent publicado y habla con él: modelos realtime, aprobaciones en la llamada, límites de tiempo y budgets, redes de seguridad y transcripciones."
@@ -19,7 +19,7 @@ página alojada cuando el interruptor propio del embed está activado. Cada llam
 es un [run](concepts.md), con el nombre del modelo realtime, así que Activity, la
 pantalla de coste y el registro de auditoría la ven como cualquier otro run.
 
-En `/chat` la llamada es una píldora que flota sobre el composer, que no cambia:
+En `/chat` la llamada es una barra sobre el composer, que no cambia:
 estado, tiempo, una forma de onda, silenciar, push-to-talk y End. La llamada
 transcurre en la propia conversación, con cada turno dibujado como el mensaje en
 que se convertirá y las herramientas que se ejecutan y las tarjetas de

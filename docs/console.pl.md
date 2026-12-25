@@ -1,5 +1,5 @@
 ---
-source_sha: "bc675dee7dad"
+source_sha: "f85cd6631498"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1243,15 +1243,19 @@ najechanie, fokus albo naciśnięcie mówi dlaczego. Ktoś, kto może edytować
 agenta, dostaje **Otwórz w Agent Builderze**, co otwiera jego kartę Głos (Voice)
 na zakładce Rozmowy; każdy inny słyszy, żeby poprosił kogoś, kto może.
 
-W trakcie rozmowy nad kompozytorem, który zostaje taki, jaki był, razem z wersją
-roboczą i załącznikami, unosi się **pigułka**: co robi rozmowa, jej czas, fala
-dźwięku obu głosów, push-to-talk, wyciszenie i **Zakończ rozmowę**. Rozmowę kończy tylko
+W trakcie rozmowy nad kompozytorem stoi **pasek** tej samej szerokości, a sam
+kompozytor zostaje taki, jaki był, razem z wersją roboczą i załącznikami. Pasek
+pokazuje twarz i nazwę agenta, co robi rozmowa, jej czas, falę dźwięku obu głosów,
+push-to-talk, **Wycisz** i **Zakończ**. Na telefonie fali nie ma, a dotknięcie
+twarzy otwiera większy widok z wypowiadanymi słowami.
+
+Rozmowę kończy tylko
 Zakończ rozmowę; otwarcie innej konwersacji albo nowego czatu ją rozłącza. Domyślnie
 mówi się bez trzymania przycisku; **push-to-talk** (przytrzymaj przycisk albo
 Spację) to wybór zapamiętywany w przeglądarce. Przy ograniczonym ruchu falę
 zastępuje schodkowy miernik poziomu.
 
-Rozmowa przechodzi przez stany, które nazywa pigułka: łączenie, słuchanie, ty
+Rozmowa przechodzi przez stany, które nazywa pasek: łączenie, słuchanie, ty
 mówisz, myślenie, agent mówi, przerwanie, praca nad narzędziem, czekanie na twoje
 zatwierdzenie, zatwierdzenie, którego nie możesz udzielić, prawie koniec czasu i
 zakończenie - przez ciebie, przez limit, zerwane połączenie albo awarię.
@@ -1262,6 +1266,10 @@ linię, gdy jest ostateczna, a zapisana wiadomość zajmuje jej miejsce bez
 żadnego przesunięcia, więc rozmowa zostaje potem w historii i możesz dalej
 pisać. Gdy agent myśli albo uruchamia narzędzie, konwersacja mówi o tym tam,
 gdzie pojawi się jego odpowiedź.
+
+Gdy mówisz, twoja wiadomość ma nagłówek **Ty, mówisz teraz**, a jej kilka
+ostatnich słów jest szarych: rozpoznawanie mowy może je jeszcze zmienić. Ciemnieją,
+gdy mówisz dalej, a cała wiadomość ustala się, gdy skończysz.
 
 **Zatwierdzenia** zapadają w rozmowie: karta w konwersacji pokazuje narzędzie,
 jego dokładne argumenty i to, co usłyszano, że powiedziałeś, z odliczaniem 60

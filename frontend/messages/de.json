@@ -3113,7 +3113,9 @@
           "turns": "{count, plural, =0 {Keine Beiträge gespeichert.} =1 {1 Beitrag als Nachricht gespeichert.} other {# Beiträge als Nachrichten gespeichert.}}",
           "newCall": "Neuen Anruf starten"
         },
-        "mediaFailed": "<strong>Die Audioverbindung kam nicht zustande,</strong> daher wurde der Anruf beendet. Möglicherweise blockiert Ihr Netzwerk sie. Alles bis dahin Gesagte ist oben gespeichert."
+        "mediaFailed": "<strong>Die Audioverbindung kam nicht zustande,</strong> daher wurde der Anruf beendet. Möglicherweise blockiert Ihr Netzwerk sie. Alles bis dahin Gesagte ist oben gespeichert.",
+        "youNow": "Du sprichst gerade",
+        "speaking": "Spricht"
       },
       "openBuilder": "Im Agent Builder öffnen",
       "askEditor": "Bitten Sie jemanden, der diesen Agent bearbeiten darf, ihn einzurichten.",

@@ -292,7 +292,9 @@ export const MessageItem = memo(function MessageItem({
     : former
       ? t("rail.formerMember")
       : isUser
-        ? (flat && authUser?.full_name) || t("rail.you")
+        ? message.speaking
+          ? t("voice.view.youNow")
+          : (flat && authUser?.full_name) || t("rail.you")
         : (agent?.name ?? t("rail.agent"));
   const voice: BubbleVoice = flat
     ? { kind: "room" }
@@ -1012,9 +1014,10 @@ function MessageBody({
       ) : (
         /* Legacy fallback: user / pre-parts messages. */
         <>
-          {(message.content || quote) && (
+          {(message.content || quote || message.speaking) && (
             <TextBubble
               text={message.content}
+              unsettled={message.speaking?.unsettled}
               replyTo={quote}
               replyAgents={agents}
               showCursor={!isUser && Boolean(message.isStreaming)}

@@ -40,6 +40,10 @@ Two things are versioned separately from this file and worth knowing about:
   paste a key that is tried first, or pick a model from the Ollama it finds. A
   message sent before that waits and starts by itself once the model is there. A
   member who cannot connect one gets a ready request to an available administrator.
+- A voice call in the chat has a bar as wide as the composer: the agent's face and
+  name, what it is doing and for how long, a waveform, Mute and End. What you say
+  appears as your own message while you speak, with the words that may still
+  change in grey.
 - `GET /providers/local-models` lists the chat models of an Ollama near the
   deployment, and `POST /rooms/direct` can carry the first message.
 - On phones, a bar at the bottom opens Chat, Inbox, a new chat, Agents and the

@@ -3073,7 +3073,9 @@
           "turns": "{count, plural, =0 {Không có lượt nào được lưu.} =1 {Đã lưu 1 lượt thành tin nhắn.} other {Đã lưu # lượt thành tin nhắn.}}",
           "newCall": "Bắt đầu cuộc gọi mới"
         },
-        "mediaFailed": "<strong>Âm thanh của cuộc gọi không truyền được,</strong> nên cuộc gọi đã kết thúc. Có thể mạng của bạn đang chặn nó. Mọi điều đã nói cho đến lúc đó đều được lưu ở trên."
+        "mediaFailed": "<strong>Âm thanh của cuộc gọi không truyền được,</strong> nên cuộc gọi đã kết thúc. Có thể mạng của bạn đang chặn nó. Mọi điều đã nói cho đến lúc đó đều được lưu ở trên.",
+        "youNow": "Bạn, đang nói",
+        "speaking": "Đang nói"
       },
       "openBuilder": "Mở trong Agent Builder",
       "askEditor": "Hãy nhờ người có quyền chỉnh sửa agent này thiết lập.",

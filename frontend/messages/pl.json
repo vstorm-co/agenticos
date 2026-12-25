@@ -2055,7 +2055,9 @@
           "turns": "{count, plural, =0 {Nie zapisano żadnej wypowiedzi.} one {Zapisano # wypowiedź jako wiadomość.} few {Zapisano # wypowiedzi jako wiadomości.} many {Zapisano # wypowiedzi jako wiadomości.} other {Zapisano # wypowiedzi jako wiadomości.}}",
           "newCall": "Zacznij nową rozmowę"
         },
-        "mediaFailed": "<strong>Nie udało się przesłać dźwięku rozmowy,</strong> więc rozmowa została zakończona. Twoja sieć może go blokować. Wszystko, co zostało powiedziane do tej chwili, jest zapisane powyżej."
+        "mediaFailed": "<strong>Nie udało się przesłać dźwięku rozmowy,</strong> więc rozmowa została zakończona. Twoja sieć może go blokować. Wszystko, co zostało powiedziane do tej chwili, jest zapisane powyżej.",
+        "youNow": "Ty, mówisz teraz",
+        "speaking": "Mówi"
       },
       "openBuilder": "Otwórz w Agent Builderze",
       "askEditor": "Poproś kogoś, kto może edytować tego agenta, o konfigurację.",

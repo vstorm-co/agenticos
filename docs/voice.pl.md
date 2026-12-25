@@ -1,5 +1,5 @@
 ---
-source_sha: "f34af69a7c6e"
+source_sha: "400808c9e2a1"
 title: "Rozmowy głosowe"
 seo_title: "Rozmowy głosowe: rozmawiaj z opublikowanym agentem"
 description: "Zadzwoń do opublikowanego agenta i porozmawiaj z nim: modele realtime, zatwierdzenia w rozmowie, limity czasu i budżety, bezpieczne rozłączanie i transkrypcje."
@@ -19,7 +19,7 @@ gdy włączony jest własny przełącznik embeda. Każda rozmowa to jeden
 [run](concepts.md) z nazwą modelu realtime, więc **Aktywność** (Activity), ekran
 kosztów i ślad audytowy widzą ją jak każdy inny run.
 
-W `/chat` rozmowa to pigułka unosząca się nad polem wiadomości, które się nie
+W `/chat` rozmowa to pasek nad polem wiadomości, które się nie
 zmienia: stan, czas, wykres fali dźwiękowej, wyciszenie, „naciśnij, aby mówić” i
 Zakończ. Rozmowa toczy się w konwersacji, a każda tura jest rysowana jako
 wiadomość, którą się stanie, z uruchomieniami narzędzi i kartami zatwierdzeń
