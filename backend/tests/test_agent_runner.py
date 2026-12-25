@@ -1179,6 +1179,39 @@ class TestPrepare:
         ]
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize("surface", [RunSurface.WEB, RunSurface.API])
+    async def test_a_room_run_names_no_member_to_mcp_servers(self, surface: RunSurface) -> None:
+        """What a server returns for one member would be read by everyone in the room."""
+        ctx = _ctx()
+        service = AgentRunnerService(_db())
+        agent = MagicMock(id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None)
+        spec = AgentSpec(name="Support", mcp_servers=[OrgMcpServerRef(connection_id=uuid.uuid4())])
+        build = AsyncMock(side_effect=ConnectionError("stop here"))
+        with (
+            patch.object(AgentRunnerService, "_in_room", new=AsyncMock(return_value=True)),
+            patch.object(
+                service.models, "resolve", new=AsyncMock(return_value=_resolved_model("gpt-4.1"))
+            ),
+            patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch("app.services.agent_runner.build_toolsets_for_agent", new=build),
+            pytest.raises(ConnectionError, match="stop here"),
+        ):
+            await service._assemble(
+                ctx,
+                agent=agent,
+                spec=spec,
+                owner_user_id=ctx.user_id,
+                surface=surface,
+                conversation_id=None,
+                user_name=None,
+                acts_for_sender=True,
+                extra_toolsets=[],
+                exposure=None,
+            )
+        assert build.await_args.kwargs["identity_subject"] is None
+
+    @pytest.mark.anyio
     @pytest.mark.parametrize("linked", [False, True])
     @pytest.mark.parametrize("resumed", [False, True, "voice"])
     @pytest.mark.parametrize(
@@ -1202,7 +1235,15 @@ class TestPrepare:
         the run's own organization - an agent's reach is a property of the agent,
         not of whichever session happens to run it.
         """
-        ctx = replace(_ctx(), subject_is_publisher_fallback=not linked)
+        channel = surface not in {RunSurface.WEB, RunSurface.API}
+        acts_for_sender = surface is not RunSurface.API
+        channel_identity_id = uuid.uuid4() if channel else None
+        ctx = replace(
+            _ctx(),
+            subject_is_publisher_fallback=not linked,
+            channel_identity_id=channel_identity_id,
+        )
+        run_id = uuid.uuid4()
         service = AgentRunnerService(_db())
         agent = MagicMock(
             id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
@@ -1248,8 +1289,11 @@ class TestPrepare:
                     ctx,
                     agent=agent,
                     spec=spec,
+                    owner_user_id=ctx.user_id,
                     existing_run=_parked_run(
+                        id=run_id,
                         user_id=ctx.user_id,
+                        channel_identity_id=channel_identity_id,
                         initiated_by_publisher_fallback=not linked,
                         surface=surface.value,
                         modality="voice" if resumed == "voice" else "text",
@@ -1257,7 +1301,7 @@ class TestPrepare:
                     surface=surface,
                     conversation_id=None,
                     user_name=None,
-                    acts_for_sender=True,
+                    acts_for_sender=acts_for_sender,
                     extra_toolsets=["surface-toolset"],
                     exposure=None,
                     decided={},
@@ -1271,7 +1315,7 @@ class TestPrepare:
                     ctx,
                     agent.id,
                     surface=surface,
-                    acts_for_sender=True,
+                    acts_for_sender=acts_for_sender,
                     extra_toolsets=["surface-toolset"],
                 )
 
@@ -1279,10 +1323,24 @@ class TestPrepare:
         (notice,) = build.call_args.kwargs["resources"][TURN_NOTICES_RESOURCE]
         assert "The odoo server (b) is not available this turn" in notice
         assert "odoo" not in build.call_args.args[0].instructions
+        identity = toolsets.await_args.kwargs.pop("identity_subject")
+        if linked and resumed != "voice":
+            assert identity.user_id == ctx.user_id
+            assert identity.organization_id == ctx.organization_id
+            assert identity.surface == (
+                "channel" if channel else "dashboard" if surface is RunSurface.WEB else "api"
+            )
+            assert identity.check_delegation is None
+            assert identity.channel_identity_id == channel_identity_id
+            if resumed:
+                assert identity.run_id == run_id
+        else:
+            assert identity is None
         assert toolsets.await_args.kwargs == {
+            "identity_agent_name": "Support",
             "organization_id": ctx.organization_id,
             "refs": refs,
-            "sender_user_id": ctx.user_id if linked else None,
+            "sender_user_id": ctx.user_id if linked and acts_for_sender else None,
             "recheck_sources": False,
             # A run naming no environment is production, which swaps nothing.
             "test_connections": {},
@@ -1435,10 +1493,18 @@ class TestPrepare:
         assert opened.await_args.kwargs["identity"].user_id is None
 
         assert toolsets.await_args.kwargs["sender_user_id"] == (ctx.user_id if delegated else None)
+        identity = toolsets.await_args.kwargs["identity_subject"]
+        if delegated:
+            assert identity.user_id == ctx.user_id
+            assert identity.surface == "api"
+            assert identity.check_delegation is not None
+            await identity.check_delegation()
+        else:
+            assert identity is None
         assert prepared.admitted_as.personal_mcp_key_id == (
             ctx.api_key_id if delegated and personal_binding else None
         )
-        assert check.await_count == int(delegated and personal_binding)
+        assert check.await_count == int(delegated and personal_binding) + int(delegated)
         assert prepared.admitted_as.acts_for_sender is False
 
         assert terminal.await_args.kwargs["person_id"] is None

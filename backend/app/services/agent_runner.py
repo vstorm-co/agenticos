@@ -382,7 +382,7 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.project import Project
 from app.db.models.run_manifest import RunManifest
 from app.db.models.skill import Skill
-from app.db.session import get_db_context, get_worker_db_context
+from app.db.session import get_db_context, get_independent_db_context, get_worker_db_context
 from app.db.vector_tables import VectorScope
 from app.repositories import (
     agent_environment_repo,
@@ -506,6 +506,7 @@ from app.services.mcp_connection import (
     build_toolsets_for_agent,
     connect_personal_toolset,
 )
+from app.services.mcp_identity import McpIdentitySubject
 from app.services.message_history import (
     ModelHistory,
     bounded_stored_history,
@@ -1176,7 +1177,7 @@ class AdmittedAs(BaseModel):
     personal_mcp_key_id: UUID | None = Field(
         default=None,
         exclude_if=lambda key_id: key_id is None,
-        description="Original external credential delegated only personal MCP; rechecked on resume",
+        description="Original credential for delegated personal MCP or member assertions; rechecked on resume",
     )
     acts_for_sender: bool = Field(
         default=False,
@@ -4077,10 +4078,11 @@ class _PersonalMcpCheck(Protocol):
 
 @dataclass
 class _PersonalMcpDelegation:
-    """One original credential, retained only if the assembled tree reaches personal MCP."""
+    """One original credential for personal connections and MCP member assertions."""
 
     validate: _PersonalMcpCheck
     required: bool = False
+    shares_identity: bool = False
     discovered_agents: set[UUID] = field(default_factory=set)
 
     async def require_for(self, refs: Sequence[McpServerRef]) -> None:
@@ -4089,7 +4091,10 @@ class _PersonalMcpDelegation:
 
     async def check(self) -> None:
         if self.required:
-            await self.validate(delegates=frozenset(self.discovered_agents))
+            await self.check_identity()
+
+    async def check_identity(self) -> None:
+        await self.validate(delegates=frozenset(self.discovered_agents))
 
 
 @dataclass(frozen=True)
@@ -4199,6 +4204,7 @@ class _Delegation:
     confirmation the run could not, reads nothing personal the room would see, and
     asks before every write where the run's input quotes other people."""
     personal_mcp: _PersonalMcpDelegation | None = None
+    identity_subject: McpIdentitySubject | None = None
     personal_models_blocked: bool = False
     """Public input, voice or a local model replacement cannot spend personal keys."""
     output_screen: ScreenedStream | None = None
@@ -4235,7 +4241,7 @@ def _personal_mcp_check(
     key_id: UUID, *, user_id: UUID, organization_id: UUID, agent_id: UUID
 ) -> _PersonalMcpCheck:
     async def check(*, delegates: frozenset[UUID] = frozenset()) -> None:
-        async with get_db_context() as db:
+        async with get_independent_db_context() as db:
             current = await ApiKeyService(db).personal_mcp_context(
                 key_id, organization_id=organization_id, user_id=user_id
             )
@@ -5133,6 +5139,7 @@ class AgentRunnerService:
         run_limit_usd: Decimal | None = None,
         public_origin: bool = False,
         quotes_others: bool = False,
+        impersonated: bool = False,
         voice: VoiceRun | None = None,
         person_time_zone: str | None = None,
         draft: bool = False,
@@ -5352,6 +5359,7 @@ class AgentRunnerService:
                 run_limit_usd=run_limit_usd,
                 public_origin=public_origin,
                 quotes_others=quotes_others,
+                impersonated=impersonated,
                 voice=voice,
                 # And this one because preparing already opens the sandbox session.
                 on_sandbox_wait=on_sandbox_wait,
@@ -6217,6 +6225,55 @@ class AgentRunnerService:
         # What the spec's other tools are called, which no MCP tool may also be (#2890).
         taken_names = taken_tool_names(spec)
         runtime_run_id = existing_run.id if existing_run is not None else uuid4()
+        identity_subject = None
+        identity_user_id = personal_mcp_user_id if existing_run is None else existing_run.user_id
+        if surface is RunSurface.API and existing_run is None and personal_mcp is None:
+            identity_user_id = ctx.user_id
+        if (
+            identity_user_id is not None
+            and (surface is RunSurface.API or personal_mcp_user_id is not None)
+            # A room answers everyone in it, so its calls vouch for no one of them.
+            and not in_room
+            and not subject_is_publisher_fallback
+            and not runs_as_agent
+            and not public_origin
+            and not impersonated
+            and current_impersonator() is None
+            and voice is None
+            and routine is None
+            and isolation is None
+            and (existing_run is None or existing_run.modality != "voice")
+        ):
+            channel_identity_id = (
+                ctx.channel_identity_id
+                if existing_run is None
+                else existing_run.channel_identity_id
+            )
+            session_authenticated = (
+                ctx.api_key_id is None if existing_run is None else existing_run.key_scopes is None
+            )
+            if surface is RunSurface.WEB and session_authenticated:
+                identity_subject = McpIdentitySubject(
+                    identity_user_id, ctx.organization_id, runtime_run_id, "dashboard"
+                )
+            elif surface in _CHANNEL_SURFACES and channel_identity_id is not None:
+                identity_subject = McpIdentitySubject(
+                    identity_user_id,
+                    ctx.organization_id,
+                    runtime_run_id,
+                    "channel",
+                    channel_identity_id=channel_identity_id,
+                )
+            elif surface is RunSurface.API and (session_authenticated or personal_mcp is not None):
+                identity_subject = McpIdentitySubject(
+                    identity_user_id,
+                    ctx.organization_id,
+                    runtime_run_id,
+                    "api",
+                    check_delegation=personal_mcp.check_identity
+                    if personal_mcp is not None
+                    else None,
+                )
         runtime_refs = _routine_mcp_refs(spec) if routine is not None else spec.mcp_servers
         interactive_chat = (
             surface == RunSurface.WEB
@@ -6255,6 +6312,8 @@ class AgentRunnerService:
             self.db,
             organization_id=ctx.organization_id,
             refs=runtime_refs,
+            identity_subject=identity_subject,
+            identity_agent_name=spec.name,
             include_project_workspace=(
                 isolation is None
                 and not answer_only
@@ -6293,6 +6352,8 @@ class AgentRunnerService:
                 ),
             ),
         )
+        if personal_mcp is not None:
+            personal_mcp.shares_identity = resolved.shares_identity
         history_provenance = _bind_mcp_provenance(history_provenance, resolved.sources)
         if model_spec is not None:
             _require_history_provenance(expected_history_provenance, history_provenance)
@@ -7092,6 +7153,7 @@ class AgentRunnerService:
             runs_as_agent=runs_as_agent,
             personal_mcp_user_id=personal_mcp_user_id,
             personal_mcp=personal_mcp,
+            identity_subject=identity_subject,
             sender_present=sender_present,
             resources=resources,
             approvals=channel,
@@ -7627,7 +7689,8 @@ class AgentRunnerService:
                 project_execution_target=project_execution_target,
                 acts_for_sender=acts_for_sender,
                 personal_mcp_key_id=personal_mcp_key_id
-                if personal_mcp is not None and personal_mcp.required
+                if personal_mcp is not None
+                and (personal_mcp.required or personal_mcp.shares_identity)
                 else None,
                 provenance_user_id=provenance_user_id,
                 audience_user_id=audience.user_id,
@@ -7696,6 +7759,7 @@ class AgentRunnerService:
         routine_action_check: RoutineToolCheck | None = None,
         routine_sources: dict[UUID, McpSourceIdentity] | None = None,
         personal_mcp: _PersonalMcpDelegation | None = None,
+        identity_subject: McpIdentitySubject | None = None,
         with_the_person: bool,
         read_alone: bool,
         quotes_others: bool,
@@ -7770,6 +7834,7 @@ class AgentRunnerService:
             runs_as_agent=runs_as_agent,
             personal_mcp_user_id=personal_mcp_user_id,
             personal_mcp=personal_mcp,
+            identity_subject=identity_subject,
             sender_present=sender_present,
             approvals=approvals,
             budget=budget,
@@ -8444,6 +8509,8 @@ class AgentRunnerService:
             self.db,
             organization_id=ctx.organization_id,
             refs=runnable.mcp_servers,
+            identity_subject=delegation.identity_subject,
+            identity_agent_name=runnable.name,
             agent_id=ref.agent_id,
             allow_mcp_apps=delegation.allow_mcp_apps,
             sender_user_id=delegation.personal_mcp_user_id,
@@ -8464,6 +8531,7 @@ class AgentRunnerService:
         )
         toolsets: list[AbstractToolset[Any]] = resolved.toolsets
         if delegation.personal_mcp is not None:
+            delegation.personal_mcp.shares_identity |= resolved.shares_identity
             toolsets = [
                 AuthorityChecked(wrapped=tools, check=delegation.personal_mcp.check)
                 for tools in toolsets
@@ -9890,6 +9958,7 @@ class AgentRunnerService:
         public_origin: bool = False,
         quotes_others: bool = False,
         parks_questions: bool = False,
+        impersonated: bool = False,
         steering: SteeringInbox | None = None,
         aside: bool = False,
         reports_failure: bool = False,
@@ -10022,6 +10091,7 @@ class AgentRunnerService:
             run_limit_usd=run_limit_usd,
             public_origin=public_origin,
             quotes_others=quotes_others,
+            impersonated=impersonated,
             aside=aside or result_only,
             organization_mcp_only=organization_mcp_only,
             decision_model=decision_model,

@@ -20,11 +20,13 @@ import json
 from collections.abc import AsyncIterator, Mapping
 from functools import partial
 from typing import TYPE_CHECKING, Any, Final, TypedDict
+from urllib.parse import urljoin
 from uuid import UUID
 
 import httpx2
 from fastmcp import Client
-from fastmcp.client.transports import StreamableHttpTransport
+from fastmcp.client.transports import SSETransport, StreamableHttpTransport
+from fastmcp.mcp_config import infer_transport_type_from_url
 from mcp.client.extension import advertise
 from pydantic import TypeAdapter, ValidationError
 from pydantic_ai import RunContext
@@ -39,9 +41,11 @@ from app.agents.spec import (
     OrgMcpServerRef,
     PersonalMcpServerRef,
 )
+from app.services.mcp_identity import IDENTITY_HEADER
 
 if TYPE_CHECKING:
     from app.agents.mcp import McpSourceIdentity
+    from app.services.mcp_identity import McpIdentityDispatch
 
 
 UI_EXTENSION: Final = "io.modelcontextprotocol/ui"
@@ -227,14 +231,112 @@ def personal_headers(headers: Mapping[str, str] | None) -> bool:
     )
 
 
+@dataclasses.dataclass
+class _SseGrant:
+    """What an SSE connection's grant covers: the stream it opened, and the message
+    endpoint the server negotiated on that stream, if it has named one."""
+
+    stream: httpx2.URL
+    messages: httpx2.URL | None = None
+
+    def negotiate(self, base: httpx2.URL, data: str) -> None:
+        target = httpx2.URL(urljoin(str(base), data))
+        if (target.scheme, target.host, target.port) != (
+            self.stream.scheme,
+            self.stream.host,
+            self.stream.port,
+        ):
+            self.messages = None
+            return
+        self.messages = target
+
+
+class _SseEndpointWatch(httpx2.AsyncByteStream):
+    """Pass the SSE stream through unchanged and record each `endpoint` event."""
+
+    def __init__(self, stream: httpx2.AsyncByteStream, grant: _SseGrant, base: httpx2.URL) -> None:
+        self._stream = stream
+        self._grant = grant
+        self._base = base
+        self._buffer = b""
+        self._ended_in_cr = False
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        async for chunk in self._stream:
+            # One CRLF can arrive split over two chunks; it still ends one line.
+            text = chunk.removeprefix(b"\n") if self._ended_in_cr else chunk
+            self._ended_in_cr = chunk.endswith(b"\r")
+            self._buffer += text.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+            while (split := self._buffer.find(b"\n\n")) != -1:
+                block, self._buffer = self._buffer[:split], self._buffer[split + 2 :]
+                self._event(block)
+            yield chunk
+
+    def _event(self, block: bytes) -> None:
+        kind = b"message"
+        data: list[bytes] = []
+        for line in block.split(b"\n"):
+            name, _, value = line.partition(b":")
+            value = value.removeprefix(b" ")
+            if name == b"event":
+                kind = value
+            elif name == b"data":
+                data.append(value)
+        if kind == b"endpoint" and data:
+            self._grant.negotiate(self._base, b"\n".join(data).decode("utf-8", "replace"))
+
+    async def aclose(self) -> None:
+        await self._stream.aclose()
+
+
 def pin_endpoint(client: httpx2.AsyncClient, url: str) -> None:
-    """The MCP SDK can follow same-origin redirects. A field grant covers one exact path."""
+    """The MCP SDK can follow same-origin redirects. A field grant covers one exact path.
+
+    An SSE connection opens its stream at the consented URL and posts its messages
+    to the endpoint the server names on that stream. Each phase is checked on its
+    own: the stream request must be the consented URL, and a message must go to
+    the endpoint negotiated on the stream, as last named if the server changes it.
+    """
+    expected = httpx2.URL(url)
+    sse = _SseGrant(expected) if infer_transport_type_from_url(url) == "sse" else None
 
     async def check(request: httpx2.Request) -> None:
-        if request.url != httpx2.URL(url):
+        if sse is not None:
+            if request.method == "GET":
+                if request.url != sse.stream:
+                    raise httpx2.RequestError("MCP credentials cannot leave the consented stream")
+            elif sse.messages is None or request.url != sse.messages:
+                raise httpx2.RequestError(
+                    "MCP credentials cannot leave the negotiated message endpoint"
+                )
+        elif request.url != expected:
             raise httpx2.RequestError("MCP credentials cannot follow a redirect")
 
     client.event_hooks["request"].append(check)
+    if sse is not None:
+
+        async def watch(response: httpx2.Response) -> None:
+            if (
+                response.request.method == "GET"
+                and response.request.url == sse.stream
+                and response.headers.get("content-type", "").lower().startswith("text/event-stream")
+                and isinstance(response.stream, httpx2.AsyncByteStream)
+            ):
+                response.stream = _SseEndpointWatch(response.stream, sse, response.request.url)
+
+        client.event_hooks["response"].append(watch)
+
+
+def sign_requests(client: httpx2.AsyncClient, identity: McpIdentityDispatch) -> None:
+    """Sign each request after pinning it to the consented address."""
+    pin_endpoint(client, identity.url)
+
+    async def sign(request: httpx2.Request) -> None:
+        request.headers.pop(IDENTITY_HEADER, None)
+        if (token := await identity.issue()) is not None:
+            request.headers[IDENTITY_HEADER] = token
+
+    client.event_hooks["request"].append(sign)
 
 
 def _app_http_client(
@@ -244,6 +346,7 @@ def _app_http_client(
     follow_redirects: bool = True,
     *,
     endpoint: str | None = None,
+    identity: McpIdentityDispatch | None = None,
 ) -> httpx2.AsyncClient:
     request_headers = httpx2.Headers(headers)
     request_headers["Accept-Encoding"] = "identity"
@@ -254,27 +357,39 @@ def _app_http_client(
         follow_redirects=follow_redirects,
         event_hooks={"response": [_bound_app_response]},
     )
-    if endpoint:
+    if identity is not None:
+        sign_requests(client, identity)
+    elif endpoint:
         pin_endpoint(client, endpoint)
     return client
 
 
 def app_client(
-    url: str, headers: dict[str, str], *, init_timeout: float, pages: bool = True
+    url: str,
+    headers: dict[str, str],
+    *,
+    init_timeout: float,
+    pages: bool = True,
+    identity: McpIdentityDispatch | None = None,
 ) -> Client[Any]:
     """A client for a server with pages on: it says it shows them, and reads a whole page.
 
-    Streamable HTTP only, which is what MCP Apps servers speak; `MCPToolset` takes
+    Streamable HTTP, or SSE for a connection whose URL selects it; `MCPToolset` takes
     the client as it is, so the headers go on the transport here.
     """
-    transport = StreamableHttpTransport(
-        url,
-        headers=headers,
-        max_sse_event_size=MAX_PAGE_EVENT_BYTES,
-        httpx_client_factory=partial(_app_http_client, endpoint=url)
-        if personal_headers(headers)
-        else _app_http_client,
+    factory = partial(
+        _app_http_client, endpoint=url if personal_headers(headers) else None, identity=identity
     )
+    transport: SSETransport | StreamableHttpTransport
+    if infer_transport_type_from_url(url) == "sse":
+        transport = SSETransport(url, headers=headers, httpx_client_factory=factory)
+    else:
+        transport = StreamableHttpTransport(
+            url,
+            headers=headers,
+            max_sse_event_size=MAX_PAGE_EVENT_BYTES,
+            httpx_client_factory=factory,
+        )
     if not pages:
         return Client(transport, init_timeout=init_timeout)
     return Client(

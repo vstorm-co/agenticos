@@ -168,6 +168,7 @@ class McpConnectionRead(TimestampSchema, BaseSchema):
     is_enabled: bool
     include_instructions: bool = False
     mcp_apps: bool = False
+    send_identity: bool = False
     mcp_app_domains: list[str] = Field(default_factory=list)
     # "bearer" or "oauth".
     auth_type: str
@@ -227,6 +228,7 @@ class McpConnectionRead(TimestampSchema, BaseSchema):
             is_enabled=connection.is_enabled,
             include_instructions=connection.include_instructions,
             mcp_apps=connection.mcp_apps,
+            send_identity=bool(connection.send_identity),
             mcp_app_domains=connection.mcp_app_domains,
             auth_type=connection.auth_type,
             oauth_authorized=oauth_authorized,
@@ -365,6 +367,20 @@ class OrgMcpConnectionUpdate(BaseSchema):
             "Show the page a tool of this server comes with (MCP Apps) under the answer "
             "in web chat, and let it call the server's tools through the console. Off "
             "by default: the page is the server operator's code."
+        ),
+    )
+    send_identity: bool | None = Field(
+        default=None,
+        description="Send a signed member assertion to this HTTPS Streamable HTTP or SSE server.",
+    )
+    send_identity_endpoint: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=2048,
+        description=(
+            "The endpoint the administrator reviewed when changing member identity "
+            "sharing. Required with `send_identity`; the change is refused with a "
+            "conflict when the connection's endpoint (after this patch) differs."
         ),
     )
     label: str | None = Field(
