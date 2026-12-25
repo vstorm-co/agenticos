@@ -200,10 +200,13 @@ class RunProjectWorkspace(Workspace):
         conversation_id: UUID | None = None,
         filesystem_binding_id: UUID | None = None,
         agent_workspace_id: UUID | None = None,
+        time_zone: str | None = None,
     ) -> None:
         super().__init__(original or Workspace(_UnavailableWorkspace()))
         self.original = original
         self.agent_workspace_id = agent_workspace_id
+        self.time_zone = time_zone
+        """The run's zone, which commands in the project's container keep."""
         self.ctx = ctx
         self.require_project = require_project
         self.audience = audience
@@ -304,6 +307,7 @@ class RunProjectWorkspace(Workspace):
             agent_execution_available=self.agent_execution_available,
             admitted_actor=self.admitted_actor,
             agent_workspace_id=self.agent_workspace_id,
+            time_zone=self.time_zone,
         )
         selected.restore(
             self.project_id,
@@ -442,7 +446,7 @@ class RunProjectWorkspace(Workspace):
                     return
             try:
                 service = SandboxWorkspaceService(db)
-                opened = await service.open_project(ctx, project)
+                opened = await service.open_project(ctx, project, time_zone=self.time_zone)
                 if opened.row_id is not None:
                     self.origins[opened.row_id] = {
                         "kind": "project",
@@ -691,7 +695,7 @@ class RunProjectWorkspace(Workspace):
         summary = await run_blocking(project_csv_metadata, data, delimiter)
         return json.dumps({"project_id": str(project_id), "path": relative, **summary})
 
-    async def read_file(self, path: str) -> str:
+    async def read_text_file(self, path: str) -> str:
         project_id = self._require_selection()
         generation = self.project_generation
         async with self._open() as workspace:

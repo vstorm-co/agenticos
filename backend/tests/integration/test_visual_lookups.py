@@ -136,6 +136,48 @@ class TestToolCalls:
         assert found.agent_id is None
         assert reached is None
 
+    async def test_a_call_is_read_back_within_its_conversation_and_not_from_a_refused_turn(
+        self, db
+    ) -> None:
+        _, mine = await _thread(db)
+        _, theirs = await _thread(db)
+        await _call(db, theirs, "theirs", at=1)
+        await _call(db, mine, "mine", at=1)
+
+        async def read(call_id: str, *, tool_name: str = "draw", agent_id=None):
+            return await conversation_repo.recorded_tool_call(
+                db,
+                conversation_id=mine.conversation_id,
+                tool_call_id=call_id,
+                tool_name=tool_name,
+                agent_id=agent_id,
+            )
+
+        found = await read("mine")
+        assert found is not None
+        assert (found.tool_name, found.args, found.result) == (
+            "draw",
+            {"title": "mine"},
+            "Drew it.",
+        )
+        assert await read("theirs") is None
+        assert await read("mine", tool_name="execute") is None
+
+        # A call its author hid belongs to the agent that made it.
+        thread = await db.get(Conversation, mine.conversation_id)
+        assert thread is not None
+        agent = Agent(organization_id=thread.organization_id, slug="reader", name="Reader")
+        db.add(agent)
+        await db.flush()
+        mine.agent_id = agent.id
+        await _call(db, mine, "hidden", at=2, ui_visibility="private")
+        assert await read("hidden", agent_id=uuid.uuid4()) is None
+        assert await read("hidden", agent_id=agent.id) is not None
+
+        mine.guardrail_refused = True
+        await db.flush()
+        assert await read("mine") is None
+
 
 @pytest.mark.security
 async def test_listing_is_scoped_to_the_runs_conversation(

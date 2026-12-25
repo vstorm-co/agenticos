@@ -106,6 +106,5 @@ def _build(ctx: CapabilityBuildContext) -> Planning:
     config = ctx.config if isinstance(ctx.config, PlanningConfig) else PlanningConfig()
     return build_planning(
         enable_subtasks=config.enable_subtasks,
-        cache_ttl=config.cache_ttl,
         store=ctx.resources.get(PLANNING_STORE_RESOURCE),
     )

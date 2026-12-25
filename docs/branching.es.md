@@ -1,5 +1,5 @@
 ---
-source_sha: "25ba8e1da2d4"
+source_sha: "28afea3d3ce0"
 ---
 
 # Ramas y qué las protege { #branches-and-what-protects-them }
@@ -299,9 +299,8 @@ un camino de release que nadie sabe describir.
 El backend corre semanalmente, con los frameworks de agentes agrupados aparte de
 todo lo demás — se mueven rápido y este código está pensado para seguirles el
 paso. `fastmcp` y `fastmcp-slim` forman un grupo propio: `fastmcp` no contiene
-código y fija `fastmcp-slim` a su propia versión, una fijación que el override de
-uv del backend sustituye, así que ambos se proponen juntos y
-`tests/test_fastmcp_override.py` falla si se separan. El frontend corre
+código y fija `fastmcp-slim` a su propia versión, y el backend declara ambos, así
+que se proponen juntos y `tests/test_mcp_transport.py` falla si se separan. El frontend corre
 mensualmente, tras un enfriamiento de siete días.
 
 Dependabot propone actualizaciones de las dependencias **directas**. Todo lo que

@@ -98,7 +98,7 @@ In Build, Instructions has its own writing surface; Model and the optional Varia
 
 In Build, First messages previews cards with the icon, title and message. Open a card to edit it. Saving a built-in example as a custom message keeps the other examples in the draft. The Skills, Context and Knowledge search pickers in Toolbox use selectable rows. Previously used models remain in the single Models list.
 
-Variables, Voice, First messages, Run reviewers, Approval reviewer, Alerts and Tracing start collapsed, with the current configuration visible in each summary. Open the section you want to change; required setup and validation errors remain reachable. Model stays open, and Voice setup links open its matching tab.
+Variables, Voice, First messages, Run reviewers, Approval reviewer, Tool-call judge, Alerts and Tracing start collapsed, with the current configuration visible in each summary. Open the section you want to change; required setup and validation errors remain reachable. Model stays open, and Voice setup links open its matching tab.
 
 The inline instructions editor scales to the window height; drag its lower edge to make it taller. For an existing model, Provider and Model stay visible while **Connection settings** holds its endpoint, authorization, API and region; missing required setup or a refused field opens it.
 
@@ -1532,6 +1532,10 @@ opens its wizard to be read, with what was decided on its last step; see
 [Improvement history](authoring.md#improvement-history).
 
 **Organization settings** puts Members, AI & services, Groups, Directory, Budget and approvals, Security, Data retention, Reports, Account activity and Roles in one row. The visible tabs follow your permissions. Members has name and email search, a role filter, and the latest audited action in the workspace. Open a member to see their joining date and the actions available to you. **Edit workspace** opens the name and avatar dialog. The AI & services cards keep drafts when you switch between the Members, Budget and approvals, Security, and AI & services tabs. Existing `?tab=profile`, `?tab=voice`, and `?tab=proactivity` links still open their settings.
+
+To permanently delete a shared workspace you own, open **Organization settings → Security**
+and choose **Delete organization**. Type the organization’s slug to confirm.
+Personal workspaces are exempt from organization deletion.
 
 **Roles** starts with your assigned organization role when available. Choose **All roles** to compare columns. In **Directory**, search by directory group, organization group, or assigned role. **Data retention** distinguishes an inherited period from an explicit request to keep data indefinitely and shows the effective policy alongside it.
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UserMinus } from "lucide-react";
+import { Crown, UserMinus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ForgetMemberMemory } from "@/components/memory/forget-member-memory";
@@ -78,6 +78,7 @@ export function MemberDetails({
   onClose,
   onRoleChange,
   onRemove,
+  onTransfer,
 }: {
   member: OrganizationMember;
   self: boolean;
@@ -89,6 +90,7 @@ export function MemberDetails({
   onClose: () => void;
   onRoleChange: (role: string) => Promise<void>;
   onRemove: () => void;
+  onTransfer?: () => Promise<boolean>;
 }) {
   const t = useTranslations("pages.orgs");
   const common = useTranslations("common");
@@ -101,6 +103,7 @@ export function MemberDetails({
   const locale = useLocale();
   const [nextRole, setNextRole] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [transferring, setTransferring] = useState(false);
   const name = member.full_name || member.email;
   const currentRole = heldRoleKey(member);
   const canRemove = canManage && !self && member.role !== "owner";
@@ -233,6 +236,14 @@ export function MemberDetails({
                 <DetailAction description={memory("forgetMemberConfirm", { name })}>
                   <ForgetMemberMemory userId={member.user_id} name={name} />
                 </DetailAction>
+                {canRemove && onTransfer && (
+                  <DetailAction description={t("transferOwnershipHint", { email: member.email })}>
+                    <Button variant="outline" size="sm" onClick={() => setTransferring(true)}>
+                      <Crown aria-hidden />
+                      {t("transferOwnershipNamed", { name })}
+                    </Button>
+                  </DetailAction>
+                )}
                 {canRemove && (
                   <DetailAction description={t("removeMemberHint", { name })}>
                     <Button variant="destructive-ghost" size="sm" onClick={onRemove}>
@@ -259,6 +270,25 @@ export function MemberDetails({
           if (nextRole && !saving) await change(nextRole);
         }}
       />
+      {canRemove && onTransfer && (
+        <ConfirmDialog
+          open={transferring}
+          onOpenChange={setTransferring}
+          title={t("transferOwnershipConfirm", { name })}
+          description={t("transferOwnershipHint", { email: member.email })}
+          confirmLabel={t("transferOwnership")}
+          loading={saving}
+          destructive
+          onConfirm={async () => {
+            setSaving(true);
+            try {
+              if (await onTransfer()) onClose();
+            } finally {
+              setSaving(false);
+            }
+          }}
+        />
+      )}
     </Sheet>
   );
 }

@@ -709,9 +709,16 @@ async def published_compaction_windows(
         for binding in bindings or []:
             if binding.get("id") != "compaction":
                 continue
-            window = (binding.get("config") or {}).get("context_window")
-            if isinstance(window, int):
-                found[version_id] = window
+            config = binding.get("config") or {}
+            # A fixed trigger is the ceiling the chat should be measured against
+            # too: the gauge reads "full" where compaction starts, not past it.
+            limits = [
+                value
+                for value in (config.get("context_window"), config.get("trigger_tokens"))
+                if isinstance(value, int) and not isinstance(value, bool)
+            ]
+            if limits:
+                found[version_id] = min(limits)
     return found
 
 

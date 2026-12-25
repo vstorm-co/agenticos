@@ -1,5 +1,5 @@
 ---
-source_sha: "ae5830169f5d"
+source_sha: "755aee4272b7"
 ---
 
 # Funciones { #features }
@@ -177,6 +177,9 @@ Publica una vez. El mismo runner responde en todas estas:
   la persona que la envió — no como el bot
 - **WhatsApp**, en chats directos, con respuestas en texto y un miembro vinculado con
   un código enviado desde el chat
+- **Feishu** y **Lark**, mediante WebSocket o webhooks cifrados, en chats directos
+  y en hilos de grupo, con respuestas en tarjetas cuyos botones sirven para
+  aprobaciones y preguntas
 
 La transcripción de voz también funciona en ellas con el propio provider de la
 organización: dictado en el chat web, en una página alojada y en el widget, y

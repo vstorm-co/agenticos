@@ -8,6 +8,7 @@ import catalog from "../../../../../messages/en.json";
 import KBPage from "./page";
 import KBDetailPage from "./[id]/page";
 import { apiClient } from "@/lib/api-client";
+import { NO_EDITIONS } from "@/test-utils/editions";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import type { KBDocument, KnowledgeBase } from "@/types";
 import { Perm } from "@/types/permissions";
@@ -96,6 +97,7 @@ const COLLECTION: KnowledgeBase = {
   scope: "org",
   visibility: "org",
   is_default: true,
+  editions_enabled: true,
   ingestion_config: DEFAULT_INGESTION_CONFIG,
   embedding_model: "text-embedding-3-small",
   embedding_provider: "openrouter",
@@ -161,6 +163,7 @@ function serve() {
         ],
       };
     }
+    if (path.includes("/editions")) return NO_EDITIONS;
     if (path.includes("/documents")) return { items: [DOCUMENT], total: 57 };
     if (path.endsWith("/connectors")) return { items: [] };
     if (path.endsWith("/sync-sources")) return { items: [SOURCE], total: 1 };

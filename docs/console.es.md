@@ -1,5 +1,5 @@
 ---
-source_sha: "371f500095dd"
+source_sha: "e1a117fe441f"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -108,7 +108,7 @@ En Build, Instrucciones tiene su propia superficie de escritura; Modelo y las op
 
 En Build, First messages muestra tarjetas con icono, título y mensaje. Abre una tarjeta para editarla. Al guardar un ejemplo editado, los demás ejemplos se conservan en el borrador. Skills, Context y Knowledge search en Toolbox usan listas seleccionables. Los modelos utilizados siguen visibles en una única lista Models. Desactiva las sugerencias para ver más elementos de Inbox en el chat nuevo.
 
-Variables, Voice, First messages, Run reviewers, Approval reviewer, Alerts y Tracing empiezan plegados; sus resúmenes muestran la configuración actual. Abre la sección que quieras cambiar. Los ajustes necesarios y los errores de validación siguen accesibles. Model permanece abierto y los enlaces de configuración de Voice abren la pestaña correspondiente.
+Variables, Voice, First messages, Run reviewers, Approval reviewer, Tool-call judge, Alerts y Tracing empiezan plegados; sus resúmenes muestran la configuración actual. Abre la sección que quieras cambiar. Los ajustes necesarios y los errores de validación siguen accesibles. Model permanece abierto y los enlaces de configuración de Voice abren la pestaña correspondiente.
 
 El editor de instrucciones adapta su altura a la ventana; arrastra su borde inferior para alargarlo. Para un modelo existente, Proveedor y Modelo permanecen visibles; **Configuración de conexión** agrupa endpoint, autorización, API y región. Una configuración obligatoria pendiente o un campo rechazado abre la sección.
 
@@ -1620,6 +1620,11 @@ abre su asistente solo para leer, con lo decidido en su último paso; consulte e
 [historial de mejoras](authoring.md#improvement-history).
 
 **Ajustes de la organización** reúne en una fila Miembros, IA y servicios, Grupos, Directorio, Presupuesto y aprobaciones, Seguridad, Retención de datos, Informes, Actividad de cuentas y Roles. Las pestañas visibles dependen de tus permisos. Busca miembros por nombre o correo, filtra por rol y consulta su última acción auditada. Abre los detalles de un miembro para ver su fecha de incorporación y las acciones disponibles. **Editar espacio de trabajo** abre el diálogo de nombre y avatar. Los borradores se conservan al alternar entre Miembros, Presupuesto y aprobaciones, Seguridad e IA y servicios. Los enlaces existentes con `?tab=profile`, `?tab=voice` y `?tab=proactivity` siguen abriendo sus ajustes.
+
+Para eliminar de forma permanente un espacio de trabajo compartido del que eres propietario,
+abre **Ajustes de la organización → Seguridad** y elige **Eliminar organización**. Escribe
+el slug de la organización para confirmar. Los espacios de trabajo personales quedan excluidos
+de esta opción.
 
 **Roles** muestra inicialmente tu rol asignado en la organización, si está disponible. Elige **Todos los roles** para comparar las columnas. En **Directorio**, busca por grupo del directorio, grupo de la organización o rol asignado. **Retención de datos** distingue los plazos heredados de una solicitud explícita de conservación indefinida y muestra al lado la política efectiva.
 

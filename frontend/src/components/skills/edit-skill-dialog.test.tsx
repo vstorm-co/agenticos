@@ -77,13 +77,14 @@ const RETURNS: SkillFork = {
 function mount(
   fork: SkillFork | null = null,
   draft?: { description: string; content: string; baseVersionId: string },
+  skill: Skill = SKILL,
 ) {
   const onClose = vi.fn();
   const onDelete = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <EditSkillDialog
-      skill={SKILL}
+      skill={skill}
       fork={fork}
       followers={3}
       readers={["Support", "Billing"]}
@@ -193,12 +194,19 @@ describe("EditSkillDialog", () => {
 
   it("edits a fork's own text only, over the fork's newest version", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ id: "r3", number: 3 });
-    mount(RETURNS);
+    const flagged = {
+      location: "SKILL.md",
+      threat: "html_comment",
+      pattern: "html_comment",
+      excerpt: "<!-- main only -->",
+    } as const;
+    mount(RETURNS, undefined, { ...SKILL, scan: { findings: [flagged], complete: true } });
 
     expect(await screen.findByDisplayValue("Returns, fork wording.")).toBeInTheDocument();
     expect(apiClient.get).toHaveBeenCalledWith("/skills/s1/versions/r2");
     expect(screen.queryByText("form.md")).toBeNull();
     expect(screen.queryByRole("button", { name: /More actions/ })).toBeNull();
+    expect(screen.queryByText("HTML comment hidden when rendered")).toBeNull();
     expect(screen.getByLabelText("Category")).toHaveAttribute("readonly");
 
     await userEvent.clear(description());

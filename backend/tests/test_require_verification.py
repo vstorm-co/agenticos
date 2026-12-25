@@ -730,17 +730,14 @@ class TestAttemptsAcrossAResume:
 
     def test_the_harness_fields_we_carry_still_have_the_shape_we_read(self) -> None:
         """Pinned to the harness release: a change in what these hold fails here, loudly."""
-        from dataclasses import fields
+        from pydantic_ai_harness.require_verification._capability import _Ledger
 
-        verification = RequireVerification()
-
-        assert {"_attempts", "_results", "_reported"} <= {
-            each.name for each in fields(RequireVerification)
-        }
-        assert verification._attempts == 0 and isinstance(verification._attempts, int)
-        assert verification._reported is False
-        assert type(verification._results) is dict
-        assert verification.max_attempts == 2
+        assert RequireVerification._ledger.factory is _Ledger
+        ledger = _Ledger()
+        assert ledger.attempts == 0 and isinstance(ledger.attempts, int)
+        assert ledger.reported is False
+        assert type(ledger.results) is dict
+        assert RequireVerification().max_attempts == 2
 
     def test_the_private_harness_modules_we_import_still_hold_the_names(self) -> None:
         from pydantic_ai_harness._shell_command import shell_command_arg

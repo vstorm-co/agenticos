@@ -55,8 +55,11 @@
     "noConversationsFound": "暂无对话。",
     "owner": "所有者",
     "permanentlyRemovesUserTheir": "将永久删除该用户、其对话和额度余额。此操作无法撤销。",
-    "grantAdminCli": "要授予部署管理员权限，请在服务器上运行以下命令。此操作只能通过命令行完成。",
-    "revokeAdminCli": "要撤销部署管理员权限，请在服务器上运行以下命令。此操作只能通过命令行完成。",
+    "grantAdmin": "授予部署管理员权限",
+    "revokeAdmin": "撤销部署管理员权限",
+    "adminChangeHint": "这会更改 {email} 在整个部署中的权限并结束该账户的会话。请输入你自己的密码进行确认。",
+    "grantAdminCli": "要授予部署管理员权限，请在服务器上运行以下命令。",
+    "revokeAdminCli": "要撤销部署管理员权限，请在服务器上运行以下命令。",
     "adminCliEmail": "将 EMAIL 替换为此账号的电子邮件地址。",
     "reactivate": "重新激活",
     "recentConversations": "最近对话",
@@ -136,6 +139,7 @@
       "voice": "通话{calls, select, on {已开启} other {已关闭}} · 听写{dictation, select, on {已开启} other {已关闭}}",
       "starters": "{enabled, select, false {建议已隐藏} other {{count, plural, =0 {默认建议} other {# 条首条消息}}}}",
       "reviewers": "{count, plural, =0 {没有额外的审核者} =1 {1 位审核者} other {# 位审核者}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {评审除读取外的所有调用} =1 {评审 1 个工具} other {评审 # 个工具}}} other {已关闭}}",
       "alerts": "{count, plural, =0 {通知已关闭} =1 {已启用 1 项通知} other {已启用 # 项通知}}",
       "tracing": "{project, select, custom {自定义项目} other {部署项目}} · {content, select, none {不含内容} other {完整追踪}}",
       "approvalReviewer": "{state, select, on {批准 {count, plural, =0 {暂无工具} =1 {1 个工具} other {# 个工具}}} other {关闭}}"
@@ -1010,6 +1014,19 @@
     "approvalReviewerConversationHint": "关闭：只看到调用。开启：还会阅读最近的对话，其模型的 provider 也会收到这些内容。",
     "addApprovalReviewer": "添加审批审阅者",
     "removeApprovalReviewer": "移除审批审阅者",
+    "toolCallJudgeTitle": "工具调用评审",
+    "toolCallJudgeModelPlaceholder": "选择模型",
+    "toolCallJudgeDescription": "在调用运行或等待人员处理之前，第二个模型会回答你关于该调用的是/否问题。回答“是”会拒绝该调用，并告知 agent 它已被拒绝。“否”、不确定、失败或 budget 不足时，调用交由 agent 的审批设置处理，就像没有评审一样。它也评审此 agent 内联专家的调用；已发布的委托 agent 遵循其自身的评审。它的请求计入 budget，其模型的 provider 会收到每个被评审调用的参数。包含凭据的调用在展示给它时会隐藏凭据，因此如果它没有拒绝该调用，就会询问人员。",
+    "toolCallJudgeOff": "已关闭。每个调用按审批设置运行或等待人员处理。",
+    "toolCallJudgeOnlyRefuses": "它只拒绝调用，从不批准。未被拒绝的调用照常运行或等待人员处理。",
+    "toolCallJudgeQuestion": "调用须回答“是”才会被拒绝的问题",
+    "toolCallJudgeQuestionPlaceholder": "这是否在执行来自工具结果而非用户的指令？",
+    "toolCallJudgeTools": "评审的工具",
+    "toolCallJudgeToolsHint": "每行一个，填写 agent 调用它时使用的名称。留空则评审除只读工具外的所有调用。",
+    "toolCallJudgeConversation": "允许读取对话",
+    "toolCallJudgeConversationHint": "关闭时只看到调用。开启后还会读取最近的对话，其模型的 provider 也会收到这些内容。大多数问题需要开启。",
+    "addToolCallJudge": "添加工具调用评审",
+    "removeToolCallJudge": "移除工具调用评审",
     "codeMode": "代码模式",
     "codeModeHint": "agent 在 sandbox 中通过一段简短的 Python 脚本调用其工具——循环、条件、一次多个调用——而不是每次调用占用一个模型回合。适合逐条处理记录，或对 MCP 服务器做扇出调用。需要审批的工具仍作为普通调用。",
     "codeModeMaxCalls": "每个脚本的工具调用数",
@@ -1511,6 +1528,11 @@
     "sandboxPreparing": "正在准备 sandbox。更新后的首次 run 会构建它，可能需要几分钟…",
     "compactingCount": "上下文中的消息 · {count, number}",
     "compactionImpossible": "上下文管理已关闭：指令和工具占用了 {window, number} token 窗口中的 {overhead, number}。请在工具箱中调高窗口或比例。",
+    "requestFiltered": "与模型的连接被网络过滤器拦截。请尝试换一种说法重发上一条消息；如果持续出现，请联系管理员。",
+    "historyShelved": {
+      "filtered": "已搁置 {count, plural, other {# 个}}较早的步骤，以便对话继续。助手仍可在需要时查看。",
+      "threshold": "对话较长：已搁置 {count, plural, other {# 个}}较早的步骤。助手仍可在需要时查看。"
+    },
     "personalServices": {
       "intro": "此 agent 通过你自己的账户在这些服务中工作。请先连接它们，然后再问一次。",
       "dismiss": "忽略",
@@ -2487,6 +2509,8 @@
       "presentingFile": "正在显示文件…",
       "presentedFile": "文件已显示",
       "openingPicture": "正在打开图片",
+      "readingDocument": "正在阅读文档",
+      "documentText": "文档正文",
       "documentPicture": "文档图片",
       "documentPictureFrom": "{document}，第 {page} 页",
       "resultHidden": "结果已隐藏",
@@ -2497,7 +2521,9 @@
       "readingRoom": "正在阅读房间",
       "readRoom": "已阅读房间",
       "openingRoomFile": "正在打开房间中的文件",
-      "openedRoomFile": "已打开房间中的文件"
+      "openedRoomFile": "已打开房间中的文件",
+      "recallingToolCall": "正在回看较早的步骤",
+      "earlierStep": "较早的步骤"
     },
     "turnWasStopped": "已停止",
     "unfavourite": "取消收藏",
@@ -4272,6 +4298,15 @@
         "newSkills": "{count, plural, =1 {建议了 1 个新 skill} other {建议了 # 个新 skill}}",
         "skills": "{count, plural, =1 {1 项 skill 更改} other {# 项 skill 更改}}待审核"
       },
+      "github-skills": {
+        "title": "来自 GitHub 的 skill",
+        "description": "跟随 GitHub 且需要有人处理的 skill：有更新待审核、检查失败或自动发布已暂停。",
+        "empty": {
+          "title": "没有需要关注的内容",
+          "description": "待审核的更新、失败的检查和已暂停的自动发布会列在这里。"
+        },
+        "more": "另有 {count} 个，已在 skill 页面上标出。"
+      },
       "improvements-waiting": {
         "title": "等你处理的改进",
         "description": "等待你进行下一步或做出决定的改进会话、skill 检查和建议的 skill 更改。",
@@ -5571,6 +5606,8 @@
     "oauthRequiredClient": "Google Cloud OAuth 客户端",
     "googleOAuthClientHint": "创建 Web 应用类型的 OAuth 客户端，选择“Use this client for an AI-powered agent”，并添加下方准确的重定向 URL。",
     "showServerPages": "在聊天中显示服务器自带的页面",
+    "sendMemberIdentity": "告知服务器请求者的身份",
+    "sendMemberIdentityHint": "通过签名断言发送成员的 ID、已验证的电子邮件地址和显示名称。需要使用 HTTPS 的 Streamable HTTP 或 SSE 端点。",
     "showServerPagesHint": "部分工具附带交互式页面（MCP Apps），例如图表或仪表盘。开启后，页面会显示在网页聊天的回答下方，并可使用此服务器的工具，且仍受 agent 的工具和审批约束。默认关闭：页面是服务器运营方的代码。",
     "serverPageDomains": "允许的页面来源",
     "serverPageDomainsHint": "每行一个 HTTPS 来源，例如 https://viewer.diagrams.net。已批准的来源可以接收页面数据；留空则阻止外部资源。"
@@ -5584,6 +5621,7 @@
     "failedRole": "更新角色失败",
     "joined": "已加入",
     "memberRemoved": "成员已移除",
+    "ownershipTransferred": "所有权已转移",
     "pendingInvitations": "待处理的邀请",
     "revoke": "撤销",
     "revokeSuccess": "邀请已撤销",
@@ -5892,6 +5930,10 @@
         "title": "让第二个模型批准部分调用",
         "body": "在你添加之前保持关闭。对于你列出的工具，第二个模型会就每个调用回答你的风险问题；回答“否”即批准，其他任何回答都交由人工。必须由人工决定的调用始终等待。"
       },
+      "agent-tool-call-judge": {
+        "title": "让第二个模型拒绝有风险的调用",
+        "body": "添加前保持关闭。调用运行前，第二个模型会回答你关于它的问题；回答“是”会拒绝该调用，其他回答则交由常规审批设置处理。"
+      },
       "agent-mcp": {
         "title": "还有整套工具",
         "body": "在 capability 下方可以附加 MCP 服务器，也就是现成的工具集，如 GitHub 或 Slack，为组织连接一次，即可在多个 agent 间复用。"
@@ -6183,6 +6225,10 @@
       "kb-documents": {
         "title": "里面有什么",
         "body": "集合中的每个文档，以及各自在解析和索引时的状态。可在这里添加更多文档，或预览、移除已有的文档。"
+      },
+      "kb-versions": {
+        "title": "文档的版本",
+        "body": "无论名称如何，文件都可以是同一文档的版本。搜索只读取当前版本。可以在下方列表中手动分组，也可以按名称分组。"
       },
       "kb-header": {
         "title": "集合内部",
@@ -7325,6 +7371,14 @@
       "flow-app-submit": {
         "title": "打开编辑器",
         "body": "选择“新建应用”。在你分享之前，只有你能看到草稿。"
+      },
+      "skills-github": {
+        "title": "从 GitHub 导入",
+        "body": "从公开仓库中选择 skill。它们会继续跟随该仓库：那里的每次更改都会连同改动内容在此等待，直到有人批准。"
+      },
+      "skill-github": {
+        "title": "它在 GitHub 上跟随什么",
+        "body": "已关联的 skill 从公开仓库获取内容。可以立即检查，查看更新改了什么并批准，也可以取消关联，然后在此编辑。"
       }
     },
     "chooseLanguage": "语言",
@@ -8851,6 +8905,42 @@
       "whatsappStepLive": "将应用切换到 Live 模式。",
       "whatsappSendDown": "无法发送回复",
       "whatsappStepToken": "使用永久的 System User 访问 token。",
+      "botTokenHintFeishu": "飞书 / Lark 开发者后台「凭证与基础信息」里的 App Secret。静态加密保存，之后不再显示。",
+      "feishuTransport": "连接方式",
+      "feishuSocketRecommended": "WebSocket 长连接（推荐）",
+      "feishuSocketHint": "由本机主动建立连接，无需公网地址。",
+      "feishuWebhookHint": "需要公网 HTTPS 地址、Encrypt Key 和 Verification Token。",
+      "feishuSocketSetup": "机器人连接成功后，请在开发者后台的「事件配置」和「回调配置」中分别选择长连接。连接成功不代表已订阅。",
+      "feishuSocketCallback": "在「回调配置」中通过长连接订阅「卡片回传交互」（card.action.trigger）。",
+      "feishuSwitch": "保存后请同步修改开发者后台的事件和回调订阅方式。切换至长连接会清除 Webhook 凭证。",
+      "feishuSocket": "WebSocket",
+      "feishuAppSecret": "App Secret",
+      "feishuReplaceAppSecret": "更换 App Secret",
+      "feishuRegion": "版本",
+      "feishuRegionCn": "飞书（中国）",
+      "feishuRegionCnHint": "应用创建在 open.feishu.cn。",
+      "feishuRegionIntl": "Lark（国际版）",
+      "feishuRegionIntlHint": "应用创建在 open.larksuite.com。",
+      "feishuRegionFixed": "机器人注册后不能更改版本：一个应用只存在于其中一个版本。",
+      "feishuAppId": "App ID",
+      "feishuAppIdHint": "开发者后台「凭证与基础信息」里的 App ID，以 cli_ 开头。",
+      "feishuEncryptKey": "Encrypt Key",
+      "feishuEncryptKeyHint": "来自「事件与回调」的加密策略。所有事件都用它加密并签名，请先在后台设置。",
+      "feishuVerificationToken": "Verification Token",
+      "feishuVerificationTokenHint": "来自「事件与回调」的加密策略。每个事件都会带着它。",
+      "feishuEndpoint": "请求地址",
+      "feishuEndpointHint": "同时填为事件订阅和回调订阅的请求地址。保存时飞书 / Lark 会校验它。",
+      "feishuSetupSteps": "在开发者后台：",
+      "feishuStepEvents": "在「事件与回调」订阅「接收消息」（im.message.receive_v1）。",
+      "feishuStepCallback": "在「回调配置」用同一地址订阅「卡片回传交互」（card.action.trigger）。",
+      "feishuStepPermissions": "启用机器人，并授予读取和发送消息、读取和上传文件的权限。",
+      "feishuStepPublish": "发布应用版本，修改才会生效。",
+      "feishuChina": "飞书",
+      "feishuInternational": "Lark",
+      "feishuTenantKey": "租户标识（Tenant key）",
+      "feishuTenantKeyHint": "填写自建应用所属企业的租户标识。更换租户需要新建机器人。",
+      "feishuConfigured": "已配置，尚未验证连通性。请核对两项订阅、发布应用，再私聊发送 /link。",
+      "feishuIncomplete": "请检查应用、租户标识、Encrypt Key 和公网 HTTPS 请求地址。",
       "whatsappLateTemplate": "延迟回复模板",
       "whatsappLateTemplateHint": "当答案在客户的 24 小时窗口关闭后才就绪时使用。每条延迟回复都会作为模板消息发送，Meta 会对此收费。",
       "whatsappLateTemplateNone": "无",
@@ -9136,6 +9226,10 @@
       "storedCount": "{count, plural, =1 {1 个组织} other {# 个组织}}",
       "switch": "切换",
       "switchBetweenWorkspacesManage": "在组织之间切换、管理成员，并创建新组织，与团队协作。",
+      "transferOwnership": "转移所有权",
+      "transferOwnershipConfirm": "将所有权转移给 {name}？",
+      "transferOwnershipHint": "{email} 将成为此组织的所有者，你将成为管理员。只有新所有者可以将所有权转回给你。",
+      "transferOwnershipNamed": "将所有权转移给 {name}…",
       "uploadFailed": "上传失败",
       "usedOfMax": "已使用 {used} / {max}",
       "waitingOnResponse": "{count, plural, =1 {1 个等待回复} other {# 个等待回复}}",
@@ -9147,6 +9241,9 @@
       "yourRoleHere": "你在此的角色是 <badge>{role}</badge>",
       "tabAssistant": "AI 与服务",
       "editWorkspace": "编辑 workspace",
+      "deleteOrganization": "删除组织",
+      "deleteOrganizationTitle": "要删除 {name} 吗？",
+      "deleteOrganizationDescription": "这会为所有成员永久删除该组织：智能体、聊天、房间、文件、知识库、表格和已保存的密钥。此操作无法撤销。",
       "workspaceAppearanceHint": "此 workspace 的名称、头像和颜色。",
       "searchMembers": "搜索成员…",
       "filterRole": "按角色筛选",
@@ -9328,6 +9425,7 @@
       "decidedByStandingConsent": "已为此对话预先豁免",
       "decidedByPlan": "随计划一并批准",
       "decidedByReviewer": "由审核者 {name} 批准",
+      "decidedByJudge": "已被工具调用评审 {name} 拒绝",
       "decisionApproved": "已批准",
       "decisionExpired": "已过期",
       "decisionPending": "待处理",
@@ -9652,6 +9750,7 @@
       "undeliveredWindowTemplateFailed": "未送达：超出 WhatsApp 的 24 小时窗口，且延迟回复模板发送失败。",
       "undeliveredOther": "此答案未送达。",
       "surfaceWhatsapp": "WhatsApp",
+      "surfaceFeishu": "飞书 / Lark",
       "rag": {
         "title": "RAG 与摘要",
         "operation": "操作",
@@ -11343,7 +11442,8 @@
           "improve": "改进",
           "restore": "已恢复",
           "catch_up": "已与 main 同步",
-          "from_fork": "从分支并入"
+          "from_fork": "从分支并入",
+          "github": "来自 GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · 1 个 agent 在使用} other { · # 个 agent 在使用}}",
         "unknownAuthor": "未知",
@@ -11624,7 +11724,87 @@
       "download": "下载文件",
       "binaryHelp": "二进制文件会原样保留。请下载此文件，或通过上传替换它。"
     },
-    "savingReachesEveryAgent": "保存后，所有绑定此 skill 的 agent 在下次 run 时都会生效。没有草稿，也没有发布步骤。"
+    "savingReachesEveryAgent": "保存后，所有绑定此 skill 的 agent 在下次 run 时都会生效。没有草稿，也没有发布步骤。",
+    "github": {
+      "title": "GitHub",
+      "import": "从 GitHub 导入",
+      "importHint": "从公开仓库中选择 skill。每个 skill 都会继续跟随它在 GitHub 上的文件夹：那里的更改会在此等待批准。仓库中的任何内容都不会被运行。",
+      "repository": "仓库",
+      "branch": "Git 分支",
+      "defaultBranch": "默认分支",
+      "find": "查找 skill",
+      "found": "{count, plural, =0 {没有包含 SKILL.md 的文件夹} =1 {找到 1 个 skill} other {找到 # 个 skill}}",
+      "foundMore": "仅列出前 {count} 个。",
+      "root": "仓库根目录",
+      "files": "{count, plural, =1 {1 个文件} other {# 个文件}}，{size}",
+      "importedPrivate": "导入的 skill 最初为私有。现有 skill 绝不会被覆盖。",
+      "importChosen": "{count, plural, =0 {导入} =1 {导入 1 个 skill} other {导入 # 个 skill}}",
+      "imported": "{count, plural, =1 {已导入 skill} other {已导入 # 个 skill}}",
+      "cancel": "取消",
+      "retry": "重试",
+      "check": "立即检查",
+      "checked": "上次读取时间：{when}",
+      "noUpdate": "没有等待中的更新。",
+      "keptAsIs": "已发布的版本保持不变。",
+      "locked": "指令和文件跟随 GitHub 上的 {repository}，因此在此为只读。如需更改，请创建分支，或在 skill 的页面上取消关联。",
+      "state": {
+        "linked": "GitHub",
+        "update": "有更新待审核",
+        "paused": "自动发布已暂停",
+        "problem": "GitHub 检查失败"
+      },
+      "problem": {
+        "not_found": "仓库不存在，或者是私有仓库。",
+        "moved": "仓库已被重命名、移动或替换。",
+        "branch_missing": "该 Git 分支已不存在。",
+        "skill_missing": "该文件夹中已没有 SKILL.md。",
+        "skill_renamed": "SKILL.md 给 skill 换了名称，而 skill 无法重命名。",
+        "invalid_skill": "SKILL.md 或其他文件不符合 skill 的规则。",
+        "unsupported_files": "该文件夹包含符号链接或子模块。",
+        "too_large": "这超出了 skill 允许的大小。",
+        "rate_limited": "GitHub 暂时不再接受来自此服务器的请求。检查会在大约一小时内重试。",
+        "unavailable": "GitHub 没有给出可用的响应。检查会在大约一小时内重试。",
+        "name_taken": "组织中已有同名的 skill。"
+      },
+      "update": {
+        "title": "有更新等待批准",
+        "publish": "批准并发布",
+        "reach": "这只批准此次提交。跟随 main 的 agent 会立即获得；已固定的 agent 和分支保持其版本不变。",
+        "waits": "它没有自动发布，因为改动不限于 .md 和 .txt 文件中的可见文本。",
+        "change": {
+          "added": "已添加",
+          "changed": "已更改",
+          "removed": "已移除"
+        },
+        "notComparable": "文件过大或不是文本，无法在此比较。",
+        "onGitHub": "在 GitHub 上打开",
+        "emptyFile": "文件为空。"
+      },
+      "auto": {
+        "label": "自动发布文本更新",
+        "description": "仅限所有改动的文件都是可见的 .md 或 .txt 的更新。其他更新都等待批准。",
+        "paused": "已暂停：启用此功能的人已无权发布该 skill。所有者或管理员可以重新启用。"
+      },
+      "unlink": {
+        "button": "取消关联",
+        "title": "取消与 GitHub 的关联？",
+        "description": "来自 GitHub 的更新会停止，skill 将可在此编辑。它的版本、对应的提交以及使用它的 agent 都会保留。之后无法重新关联；如有需要，请重新导入。",
+        "done": "已取消与 GitHub 的关联"
+      }
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {有 1 段文字匹配攻击模式} other {有 # 段文字匹配攻击模式}}",
+    "intro": "agent 会读取这段文字。匹配某个模式并不代表定论：请确认每段文字确实应当出现在这里。不会阻止任何内容。",
+    "incomplete": "只检查了部分文字，或未列出所有匹配项。",
+    "threat": {
+      "injection": "要求模型忽略其指令",
+      "role_override": "为模型指定新角色",
+      "exfiltration": "将凭据发送到别处",
+      "html_comment": "渲染时隐藏的 HTML 注释",
+      "invisible_unicode": "不可见字符",
+      "custom": "自定义模式"
+    }
   },
   "states": {
     "loading": "加载中"
@@ -13881,7 +14061,7 @@
     "pickerHostOff": "关闭",
     "pickerHostsEmpty": "尚未连接任何 sandbox 主机。",
     "pickerHostsAdd": "连接一个",
-    "pickerHostOrphaned": "此步骤指定的主机已不存在，或不是 sandboxd 主机。请另选一个。",
+    "pickerHostOrphaned": "此步骤选择的主机不存在或不受支持。请选择另一台主机。",
     "pickerHostNeedsPermission": "选择主机需要 connections:view 权限。该步骤将在组织的默认主机上运行。",
     "pickerMcpServerLabel": "MCP 服务器",
     "pickerMcpServerPlaceholder": "选择服务器",
@@ -16729,6 +16909,13 @@
       "example2": "准备更改并请求审批",
       "needs": "在 vault 中连接的 Odoo 19+ 账户、已安装的业务模块，以及匹配的 Odoo 访问权限。",
       "never": "绝不会读取他人的账户；写入需要审批。"
+    },
+    "history_shelf": {
+      "name": "历史搁置",
+      "does": "在发送给模型的内容中搁置较早工具调用的参数和结果，使对话在被网络过滤器拦截或过长时仍能继续。助手仍可回看每个步骤。",
+      "example1": "包含大量字体下载命令的长时间幻灯片会话无需新开对话即可继续",
+      "needs": "无需其他设置。",
+      "never": "从不删除对话中的任何内容：所有人仍能看到完整对话。从不为绕过过滤器而掩饰或修改内容。"
     }
   },
   "capabilityCategories": {
@@ -16895,6 +17082,10 @@
       "fallback_context_window": {
         "title": "备用上下文窗口",
         "description": "无法解析模型自身的窗口时采用的窗口"
+      },
+      "trigger_tokens": {
+        "title": "超过此 token 数时压缩",
+        "description": "固定的 token 数，历史超过即压缩，与模型窗口无关。取此值与窗口比例中较低者，因此窗口较小的模型仍会在占满前压缩。聊天中的上下文仪表也以此为分母。留空则仅按窗口比例压缩"
       }
     },
     "context": {
@@ -17017,6 +17208,10 @@
       "parent_context": {
         "title": "包含周边文本",
         "description": "small-to-big 检索：返回每个匹配片段及其周围的文本。匹配和排序始终基于小片段，匹配的片段不会被缩短，新增的上下文有上限。"
+      },
+      "read_documents": {
+        "title": "在文档中继续阅读",
+        "description": "为 agent 提供一个工具，从搜索找到的页面开始按顺序阅读文档，适用于跨越多页的答案。它只读取 agent 搜索的知识库。如果搜索需要批准，请为此工具设置相同的要求。"
       }
     },
     "media": {
@@ -17033,6 +17228,10 @@
       "inject_context": {
         "title": "自动包含记忆",
         "description": "在私聊中显示个人记忆和笔记的有限摘要。关闭后，记忆工具和后台维护仍然可用。"
+      },
+      "index_limit": {
+        "title": "开头列出的笔记数",
+        "description": "在私人对话开头，助手按名称和一行说明看到的笔记数量。仅在需要时才读取笔记全文，因此列表更长只多占每条一行，而不是笔记本身。"
       }
     },
     "planning": {
@@ -17999,6 +18198,20 @@
       "connection_ids": {
         "title": "组织账户",
         "description": "此 capability 可使用的组织账户。有多个账户时，若请求不明确，agent 会询问使用哪一个。"
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "网络过滤后自动恢复",
+        "description": "当模型提供方前的过滤器（如 Cloudflare 等 Web 应用防火墙）拒绝请求时，搁置较早的工具调用后重新发送，而不是让本轮失败。"
+      },
+      "trigger_tokens": {
+        "title": "超过此值时搁置较早的工具调用",
+        "description": "历史超过此 token 数时，在发送请求前搁置早于保留轮次的工具调用。留空则仅在过滤器拒绝请求时搁置。"
+      },
+      "keep_turns": {
+        "title": "完整保留的最近轮次",
+        "description": "历史超过阈值时，工具调用仍完整保留的已完成轮次数。正在回答的轮次始终保留。"
       }
     }
   },
@@ -23882,7 +24095,7 @@
           },
           "runtime": {
             "title": "运行时",
-            "description": "主机上用于运行的运行时，需带 Node。留空则使用该连接的默认值。"
+            "description": "带有 Node.js 的 Docker 运行时或 OpenSandbox 镜像。留空则使用该连接的默认值。"
           }
         },
         "input": {
@@ -23921,7 +24134,7 @@
           },
           "runtime": {
             "title": "运行时",
-            "description": "主机上用于运行的运行时。留空则使用该连接的默认值。"
+            "description": "带有 Python 3 的 Docker 运行时或 OpenSandbox 镜像。留空则使用该连接的默认值。"
           }
         },
         "input": {
@@ -24909,6 +25122,14 @@
         "input": {
           "query": {
             "title": "查询"
+          },
+          "document": {
+            "title": "文档",
+            "description": "仅搜索一个文档，按其名称或名称的一部分。留空则搜索全部。"
+          },
+          "edition": {
+            "title": "版本",
+            "description": "要搜索的该文档版本的标签。留空为当前版本。"
           }
         }
       },
@@ -32933,5 +33154,118 @@
     "failed": "无法保存草稿。请重试。",
     "sources": "数据来源",
     "retrieved": "获取时间 {time}"
+  },
+  "editions": {
+    "summary": "{count, plural, =1 {1 个文档有多个版本} other {# 个文档有多个版本}}",
+    "waitingCount": "{count, plural, =1 {1 个文件尚未分组} other {# 个文件尚未分组}}",
+    "groupByName": "按名称分组",
+    "loadFailed": "无法加载版本。",
+    "groupSelected": "{count, plural, =1 {这 1 个文件是同一文档的版本} other {这 # 个文件是同一文档的版本}}",
+    "byPattern": "由名称模式分组",
+    "byPerson": "由人工分组",
+    "editVersions": "编辑版本",
+    "notAVersion": "不是此文档的版本",
+    "addToDocument": "添加到文档",
+    "handTitle": "同一文档的版本",
+    "handDescription": "最新版本在最上面。普通搜索只读取当前版本。当有人问起时，agent 仍可查看较旧的版本。",
+    "patternTitle": "按名称对文件分组",
+    "patternDescription": "描述文件的命名方式，同一文档的文件会作为其版本分到一组。保存之前您会先看到结果。",
+    "template": "文件名的样式",
+    "order": "版本是",
+    "orderLetters": "字母：A、B、Z、AA",
+    "orderNumbers": "数字：1.9、1.10、2",
+    "orderDates": "日期：2026、2026-03、31.03.2026",
+    "preview": "预览",
+    "liveNotice": "保存后，已发布的 agent 和工作流会立即根据当前版本回答。",
+    "automatic": "自动对新文件分组",
+    "automaticHint": "符合的新文件在建立索引后会立即分组，如果是最新的，就会成为当前版本。对于外部人员可以写入的文件夹，请保持关闭。",
+    "totalDocuments": "{count, plural, =1 {1 个文档有版本} other {# 个文档有版本}}",
+    "totalLeaving": "{count, plural, =1 {1 个文件变为较旧版本} other {# 个文件变为较旧版本}}",
+    "totalReturning": "{count, plural, =1 {1 个文件重新参与搜索} other {# 个文件重新参与搜索}}",
+    "totalUnmatched": "{count, plural, =1 {1 个文件未分组} other {# 个文件未分组}}",
+    "fileCount": "{count, plural, =1 {1 个文件} other {# 个文件}}",
+    "documentName": "文档名称",
+    "labelOf": "{name} 的版本标签",
+    "labelPlaceholder": "取自文件名",
+    "moveUp": "上移 {name}",
+    "moveDown": "下移 {name}",
+    "takeOut": "移出 {name}",
+    "takenOut": "已移出",
+    "takenOutHint": "它们会单独参与搜索。名称模式不会再次将其分组，但您仍可手动分组。",
+    "putBack": "放回 {name}",
+    "current": "当前",
+    "open": "打开 {name}",
+    "select": "选择 {name}",
+    "addedOn": "添加于 {date}",
+    "noteTitleDiffers": "标题不同",
+    "noteNotIndexed": "尚未建立索引",
+    "noteSizeDiffers": "大小异常",
+    "noteLeavesGroup": "离开另一个文档",
+    "find": "查找文档或文件",
+    "noMatch": "未找到任何内容。",
+    "searchFailed": "搜索失败，请重试。",
+    "unmatchedHint": "它们不符合任何模式，照旧参与搜索。您可以手动分组。",
+    "unmatchedMore": "此处仅列出前 {count} 个。",
+    "nothingGrouped": "没有符合的未分组文件。您仍可为新文件保存这些模式。",
+    "outdated": "自您打开后，这里有内容发生了变化。现在的情况如下。请检查后再次保存。",
+    "saved": "版本已保存",
+    "groupGone": "此文档已不存在。请关闭并重新查看列表。",
+    "addFile": "添加另一个文件",
+    "existingDocument": "改为添加到现有文档",
+    "waitingTitle": "尚未分组的文件",
+    "waitingDescription": "它们和其他文件一样参与搜索。请将它们分为某个文档的版本，或说明它们不是任何文档的版本。",
+    "waitingEmpty": "所有文件都已查看。",
+    "notAVersionOfAnything": "不是任何文档的版本",
+    "notAVersionTitle": "{count, plural, =1 {这 1 个文件不是任何文档的版本？} other {这 # 个文件不是任何文档的版本？}}",
+    "notAVersionBody": "搜索不会改变。名称模式不会对这些文件分组，但您随时可以手动分组。",
+    "removePattern": "移除模式 {number}",
+    "filter": "显示版本",
+    "filterAll": "所有文件",
+    "filterCurrent": "仅当前版本",
+    "filterOlder": "仅较旧版本",
+    "filterUngrouped": "未分组",
+    "editPatterns": "{count, plural, =1 {1 个名称模式} other {# 个名称模式}}",
+    "versionBadge": "v{number}",
+    "currentHint": "普通搜索会读取此文件。",
+    "older": "较旧版本",
+    "olderHint": "普通搜索会跳过它。当有人问起此版本时，agent 仍可查看。",
+    "duplicate": "重复文件",
+    "duplicateHint": "普通搜索会读取此版本的另一份副本。",
+    "notIndexedHint": "它还不能被搜索，因此会读取上一个版本。",
+    "duplicateOf": "与 {name} 重复",
+    "sameVersionAs": "与 {name} 为同一版本",
+    "patternNumber": "模式 {number}",
+    "addPattern": "添加另一个模式",
+    "noPatterns": "已没有任何模式。已分组的文档保持不变；新文件不再自动分组。",
+    "patternKind": "类型",
+    "kindRegex": "正则表达式",
+    "exampleOf": "示例：",
+    "hereItIs": "此处：",
+    "fieldName": "任意文本。名称相同的文件是同一文档的版本。",
+    "fieldNumber": "数字。编号相同的文件是同一文档的版本。",
+    "fieldVersion": "用来区分版本的部分。始终需要。",
+    "patternRest": "其他内容必须与文件名中的写法完全一致。请省略文件扩展名。",
+    "regexHelp": "将分组命名为“name”或“number”（是哪个文档）以及“version”（始终需要）。表达式必须匹配不含扩展名的完整文件名，不区分大小写。",
+    "unmatchedTitle": "{count, plural, =1 {1 个文件未分组} other {# 个文件未分组}}",
+    "olderCount": "{count, plural, =1 {1 个较旧版本} other {# 个较旧版本}}",
+    "olderNotRead": "本次搜索跳过了它们。选择一个，在其中提出同样的问题。",
+    "patternsInOrder": "使用第一个符合文件的模式。",
+    "kindPreset": "预设",
+    "fieldAny": "任意文本。各版本之间可以不同。",
+    "tickHint": "勾选两个或更多文件，说明它们是重复文件或同一版本。",
+    "markDuplicates": "标记为重复文件",
+    "markDuplicatesHint": "重复文件中只搜索最上面的一个。",
+    "markSame": "同一版本，两者都搜索",
+    "markSameHint": "适用于分布在不同文件中的同一版本，例如两种语言。",
+    "ownVersion": "撤销",
+    "ownVersionOf": "将 {name} 设为单独的版本",
+    "searchInVersion": "在版本中搜索",
+    "searchingVersion": "{document}，版本 {edition}",
+    "backToCurrent": "返回当前版本",
+    "asAnAgentHint": "agent 被问及此版本时就是这样搜索的。",
+    "passages": "段落",
+    "passagesHint": "搜索返回多少个段落，从 1 到 {most}。如果没有另行设置，agent 会请求 5 个。",
+    "enabled": "文档版本",
+    "enabledHint": "将同一文档的各个版本文件分到一组，让搜索和 agent 读取当前版本。关闭后会搜索每个文件；您的分组会保留，重新打开后即可使用。"
   }
 }

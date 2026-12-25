@@ -63,7 +63,7 @@ helm template smoke "$root/charts/agenticos" -n agenticos-smoke -f "$root/script
 helm install smoke "$root/charts/agenticos" -n agenticos-smoke -f "$root/scripts/kubernetes/smoke-values.yaml" "${image_options[@]}" --wait --timeout 15m
 kubectl -n agenticos-smoke-deps exec deployment/postgres -- psql -U agenticos -d agenticos -Atc \
   "SELECT count(*) > 0 AND bool_and(ssl) FROM pg_stat_ssl JOIN pg_stat_activity USING (pid) WHERE client_addr IS NOT NULL AND usename = 'agenticos'" | grep -qx t
-kubectl -n agenticos-smoke exec deployment/smoke-agenticos-worker -- python -c 'from app.core.config import settings; assert settings.WORKER_INGEST_CHILDREN == 1; assert settings.WORKER_INGEST_MEMORY_MB == 512'
+kubectl -n agenticos-smoke exec deployment/smoke-agenticos-worker -- python -c 'from app.core.config import settings; assert settings.WORKER_INGEST_CHILDREN == 1; assert settings.WORKER_INGEST_MEMORY_MB == 640'
 kubectl -n agenticos-smoke exec deployment/smoke-agenticos-api -- python -c 'from app.services.file_storage import build_s3_client; build_s3_client().create_bucket(Bucket="uploads")'
 kubectl -n agenticos-smoke exec deployment/smoke-agenticos-api -- agenticos cmd bootstrap --email smoke@example.com --password smoke-password-2872 --org 'Kubernetes smoke'
 kubectl -n agenticos-smoke port-forward service/smoke-agenticos-api 18000:8000 > "$scratch/api-forward.log" 2>&1 &

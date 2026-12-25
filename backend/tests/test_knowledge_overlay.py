@@ -11,6 +11,7 @@ from app.core.exceptions import ConfigurationError
 from app.services.rag.filters import AppScope, RetrievalQuery, TenantScope, UnscopedScope
 from app.services.rag.models import SearchResult
 from app.services.rag.overlay import KnowledgeOverlay, OverlayDocument, active_overlay, with_overlay
+from tests.retrieval_fakes import reads_everything
 
 
 def _doc():
@@ -114,6 +115,7 @@ async def test_a_refused_search_marks_the_overlay_failed_and_keeps_its_own_refus
     doc = _doc()
     overlay = KnowledgeOverlay((doc,))
     service = MagicMock()
+    service.reading = AsyncMock(side_effect=reads_everything)
     service.resolve_scope = AsyncMock(return_value=TenantScope(organization_id=doc.organization_id))
     service.retrieve = AsyncMock(
         side_effect=ConfigurationError(message="No embedding credential is configured")

@@ -464,11 +464,29 @@ CALLS: tuple[Call, ...] = (
         upload=True,
         upload_field="files",
     ),
+    Call(
+        "POST",
+        "/skills/github/preview",
+        Perm.SKILLS_CREATE,
+        body={"repository": "octo/skills"},
+    ),
+    Call(
+        "POST",
+        "/skills/github/import",
+        Perm.SKILLS_CREATE,
+        body={
+            "repository": "octo/skills",
+            "branch": "main",
+            "commit_sha": "a" * 40,
+            "paths": ["review"],
+        },
+    ),
     Call("GET", "/skills", Perm.SKILLS_VIEW),
     Call("GET", "/skills/sections", Perm.SKILLS_VIEW, query="?arrange=agent"),
     Call("GET", "/skills/gallery", Perm.SKILLS_VIEW),
     Call("GET", "/skills/gallery/preview", Perm.SKILLS_VIEW, query="?key=healthcare/consent"),
     Call("GET", "/skills/behind-main", Perm.SKILLS_VIEW),
+    Call("GET", "/skills/github/attention", Perm.SKILLS_VIEW),
     Call(
         "POST",
         "/skills/gallery/install",
@@ -2303,6 +2321,8 @@ V1 = settings.API_V1_STR
 # in the diff of this list is a route a reviewer will look at.
 UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
     {
+        # MCP servers fetch these public keys to verify identity assertions without a session.
+        ("GET", "/.well-known/agenticos/identity-jwks.json"),
         # Sandbox supervisors use an exact workspace binding token, never session JWTs.
         # Every file RPC additionally reauthorizes the live run and Project lease.
         ("GET", f"{V1}/project-filesystem/bindings/{{binding_id}}"),
@@ -2490,6 +2510,10 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # would simply mean the integration never worked.
         ("POST", f"{V1}/slack/{{bot_id}}/events"),
         ("POST", f"{V1}/telegram/{{bot_id}}/webhook"),
+        # Feishu / Lark encrypts and signs each event with the app's Encrypt Key and
+        # names the app and its Verification Token in the body; the handler checks
+        # the signature, token, application and tenant before admitting any work.
+        ("POST", f"{V1}/feishu/{{bot_id}}/events"),
         # SMS and e-mail are the same arrangement: Twilio signs its request with the
         # account's auth token, and a mail relay signs its own with the bot's secret;
         # each handler verifies that against the bot named in the path (#2082).

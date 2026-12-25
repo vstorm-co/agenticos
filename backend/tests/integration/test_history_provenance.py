@@ -287,3 +287,80 @@ async def test_a_parked_run_refuses_changed_live_mcp_before_rebuilding_the_agent
     build.assert_not_called()
     await db.refresh(prepared.run)
     assert prepared.run.status == RunStatus.AWAITING_ANSWER.value
+
+
+@pytest.mark.security
+async def test_a_parked_run_continues_when_an_mcp_server_misses_one_probe(
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A server that times out between park and resume is the same destination.
+
+    The continuation of a run a person approved used to be refused as a changed
+    destination, and the run stayed parked on a decision already made.
+    """
+    from pydantic_ai.messages import ModelRequest, ToolCallPart, UserPromptPart
+    from pydantic_ai.toolsets import FunctionToolset
+
+    from app.agents.mcp import McpServerSpec
+    from app.agents.spec import OrgMcpServerRef
+    from app.db.models.agent_run import RunStatus, RunSurface
+    from app.services.agent_runner import PausedRunState
+    from tests.integration.test_platform_flows import _mcp_connection
+
+    reachable = True
+
+    async def probe(
+        specs: list[McpServerSpec],
+    ) -> list[tuple[McpServerSpec, FunctionToolset[object] | None]]:
+        return [(spec, FunctionToolset() if reachable else None) for spec in specs]
+
+    async def respond(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        return ModelResponse(parts=[TextPart("CONTINUED")])
+
+    monkeypatch.setattr("app.services.mcp_connection.probe_toolsets", probe)
+    monkeypatch.setattr(ModelRequestSpec, "build", lambda self: FunctionModel(respond))
+    tenant = await _tenant(db, name="Flaky MCP history")
+    model = await _keyed_model_profile(db, tenant)
+    connection = await _mcp_connection(db, tenant, name="records", scope="org")
+    agent = await _published_agent(
+        db,
+        tenant,
+        spec=AgentSpec(
+            name="Reader",
+            model_profile_id=model.id,
+            mcp_servers=[OrgMcpServerRef(connection_id=connection.id)],
+        ),
+    )
+    runner = AgentRunnerService(db)
+    prepared = await runner.prepare(tenant.ctx, agent.id, surface=RunSurface.WEB)
+    question = {
+        "questions": [
+            {
+                "header": "Tone",
+                "question": "How formal?",
+                "options": [{"label": "Formal"}, {"label": "Casual"}],
+            }
+        ]
+    }
+    state = PausedRunState(
+        messages=ModelMessagesTypeAdapter.dump_python(
+            [
+                ModelRequest(parts=[UserPromptPart("Draft a reply")]),
+                ModelResponse(
+                    parts=[ToolCallPart("ask_user_question", question, tool_call_id="ask-1")]
+                ),
+            ],
+            mode="json",
+        ),
+        tool_call_ids={},
+        questions=["ask-1"],
+    )
+    await runner.finish(prepared, status=RunStatus.AWAITING_ANSWER, paused_state=state)
+    await db.commit()
+    reachable = False
+    segment = await runner.resume(
+        tenant.ctx, prepared.run.id, answers={"ask-1": {"Tone": ["Formal"]}}
+    )
+    assert segment.output == "CONTINUED"
+    assert segment.run.status == RunStatus.COMPLETED.value

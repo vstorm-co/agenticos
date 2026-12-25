@@ -55,16 +55,21 @@ class _Reviewer:
     def __init__(self, answer: str) -> None:
         self.answer = answer
         self.asked: list[str] = []
+        self.instructions: list[str | None] = []
 
     def __call__(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         self.asked.append(str(messages[-1].parts[-1]))
+        self.instructions.append(info.instructions)
         return ModelResponse(
             parts=[ToolCallPart(info.output_tools[0].name, {"answer": self.answer})]
         )
 
 
 def _reviewer(
-    model: _Reviewer, *, tools: frozenset[str] = frozenset({"send_email"})
+    model: _Reviewer,
+    *,
+    tools: frozenset[str] = frozenset({"send_email"}),
+    include_conversation: bool = False,
 ) -> ChannelApprovalReviewer:
     return ChannelApprovalReviewer(
         name="low-risk",
@@ -72,6 +77,7 @@ def _reviewer(
         model_settings=None,
         question="Could this send anything outside the company?",
         tools=tools,
+        include_conversation=include_conversation,
     )
 
 
@@ -137,6 +143,108 @@ async def test_a_call_the_reviewer_clears_runs_once_with_the_parked_arguments() 
     assert len(released) == 1
     assert released[0].reviewed_by == "low-risk"
     assert released[0].tool_args == ARGS
+
+
+@pytest.mark.parametrize("include_conversation", [False, True])
+async def test_the_reviewer_is_told_its_question_and_that_only_no_approves(
+    include_conversation: bool,
+) -> None:
+    """The harness's instruction template renders, so a review is asked rather than skipped."""
+    from pydantic_ai_harness.compaction._shared import HARNESS_HISTORY_NOTE
+
+    import app.agents.factory  # noqa: F401  # the reviewer is built from there
+
+    model = _Reviewer("no")
+    reviewer = _reviewer(model, include_conversation=include_conversation)
+
+    await _agent([], reviewer).run("email the team", deps=_deps(_channel()))
+
+    [instructions] = model.instructions
+    assert instructions is not None
+    assert instructions.startswith("Could this send anything outside the company?")
+    assert "A `no` answer approves the call without asking the person" in instructions
+    assert (HARNESS_HISTORY_NOTE in instructions) is include_conversation
+
+
+KEY = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+
+
+def _single_call(to: str) -> FunctionModel:
+    def caller(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if any(isinstance(part, ToolReturnPart) for message in messages for part in message.parts):
+            return ModelResponse(parts=[TextPart("done")])
+        return ModelResponse(parts=[ToolCallPart("send_email", {"to": to}, tool_call_id="call-1")])
+
+    return FunctionModel(caller)
+
+
+def _reading_reviewer(model: _Reviewer) -> ChannelApprovalReviewer:
+    return ChannelApprovalReviewer(
+        name="low-risk",
+        model=FunctionModel(model),
+        model_settings=None,
+        question="Could this send anything outside the company?",
+        tools=frozenset({"send_email"}),
+        include_conversation=True,
+    )
+
+
+def _one_tool_agent(
+    to: str, sent: list[str], reviewer: ChannelApprovalReviewer
+) -> Agent[AgentDeps, object]:
+    agent: Agent[AgentDeps, object] = Agent(
+        _single_call(to),
+        deps_type=AgentDeps,
+        output_type=[str, DeferredToolRequests],
+        capabilities=[ApprovalGate(), reviewer],
+    )
+
+    @agent.tool_plain(metadata={NEEDS_APPROVAL: True})
+    def send_email(to: str) -> str:
+        sent.append(to)
+        return "sent"
+
+    return agent
+
+
+@pytest.mark.parametrize(
+    "to",
+    [f"https://ann:{KEY}@hooks.example/notify", "password=someone@mail.example"],
+    ids=["key", "credential-shaped"],
+)
+async def test_a_call_whose_arguments_hold_a_credential_waits_for_a_person_unasked(
+    to: str,
+) -> None:
+    """Redacted, the reviewer would approve arguments it never saw, so it is not asked."""
+    channel = _channel()
+    model = _Reviewer("no")
+    sent: list[str] = []
+
+    result = await _one_tool_agent(to, sent, _reading_reviewer(model)).run(
+        "Notify the team", deps=_deps(channel)
+    )
+
+    assert model.asked == []
+    assert sent == []
+    assert isinstance(result.output, DeferredToolRequests)
+    assert _pending(channel) == ["call-1"]
+    assert all(entry.reviewed_by is None for entry in channel.requested)
+
+
+async def test_a_credential_in_the_conversation_reaches_the_reviewer_redacted() -> None:
+    channel = _channel()
+    model = _Reviewer("no")
+    sent: list[str] = []
+
+    result = await _one_tool_agent("team@example.com", sent, _reading_reviewer(model)).run(
+        f"Notify the team, the key is {KEY}", deps=_deps(channel)
+    )
+
+    (prompt,) = model.asked
+    assert KEY not in prompt
+    assert "the key is [redacted:" in prompt
+    assert result.output == "done"
+    assert sent == ["team@example.com"]
 
 
 @pytest.mark.parametrize("answer", ["yes", "unsure"])

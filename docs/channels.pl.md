@@ -1,5 +1,5 @@
 ---
-source_sha: "10977944fe0e"
+source_sha: "55f69db6d369"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -20,6 +20,7 @@ kontrole tenanta — zmienia się powierzchnia, nie agent.
 | **Telegram** | token bota | konto Telegrama, opcjonalnie powiązane |
 | **Mattermost** | token bota i URL twojego serwera | konto Mattermosta, opcjonalnie powiązane |
 | **WhatsApp** | aplikacja Mety, numer firmowy i token dostępu | konto WhatsApp, powiązane kodem wysłanym z czatu |
+| **Feishu / Lark** | własna aplikacja z wychodzącym połączeniem WebSocket lub publicznym webhookiem HTTPS | konto Feishu lub Lark, powiązane linkiem wysłanym z czatu |
 
 Dashboard otwiera się też jako [aplikacja desktopowa](desktop.md): okno wokół tej
 samej konsoli, ładowanej z tego samego serwera, bez niczego w paczce.
@@ -101,9 +102,9 @@ Najkrótsza droga. Opublikuj agenta, utwórz embed, wklej dwie linijki.
 
 ### 1. Utwórz embed { #1-create-the-embed }
 
-W Builderze otwórz agenta → **Availability** → *Website widget*. Wybierasz:
+W Builderze otwórz agenta → **Dostępność** (Availability) → *Website widget*. Wybierasz:
 
-- **Allowed sites** — strony, z których ten widget może zostać otwarty. **Pusta
+- **Dozwolone witryny** (Allowed sites) — strony, z których ten widget może zostać otwarty. **Pusta
   lista nie pozwala na nic**, więc publikacja bez niej jest odrzucana, zamiast
   dawać widget, który nigdzie nie odpowiada. Klucz w tagu skryptu jest publiczny
   z natury, więc to lista originów jest tym, co faktycznie powstrzymuje kogoś
@@ -124,7 +125,7 @@ W Builderze otwórz agenta → **Availability** → *Website widget*. Wybierasz:
   na stronie z cennikiem"*, *„Odpowiadaj po polsku"*. Nigdy nie zastępuje
   własnych instrukcji agenta, które należą do opublikowanej wersji.
 - **Rate limit** — wiadomości na odwiedzającego na minutę.
-- **Voice input** — `off`, `browser` albo `server`, co decyduje, dokąd trafia
+- **Wprowadzanie głosowe** (Voice input) — `off`, `browser` albo `server`, co decyduje, dokąd trafia
   głos odwiedzającego. Zobacz
   [dyktowanie w widgecie lub na hostowanej stronie](#dictation-on-a-widget-or-a-hosted-page).
 
@@ -229,7 +230,7 @@ wss://your-api.example.com/api/v1/embed/PUBLIC_KEY/ws[?token=SIGNED_JWT]
 ```
 
 **Nie musisz składać go samodzielnie.** Opublikuj taki socket z Buildera — agent
-→ **Availability** → *Raw WebSocket* — a jego wiersz wypisze URL, zbudowany
+→ **Dostępność** → *Raw WebSocket* — a jego wiersz wypisze URL, zbudowany
 z własnego bazowego URL-a deploymentu, z przyciskiem kopiowania. **Widget**
 wypisuje to samo obok swojego tagu skryptu, bo widget jest klientem tego
 protokołu: przejście na własny interfejs to krok, a nie przepisywanie od nowa.
@@ -464,7 +465,7 @@ bramkowany przez `approvals:decide`, i należy do powierzchni, która wie, kto p
 Najkrótsza integracja, jaka istnieje: **wyślij komuś link.** Żadnej własnej
 strony, żadnego tagu `<script>`, żadnego klienta do napisania, żadnego logowania.
 
-W Builderze otwórz agenta → **Availability** → *Hosted page*. Nie ma tu żadnej
+W Builderze otwórz agenta → **Dostępność** → *Hosted page*. Nie ma tu żadnej
 strony do wskazania ani niczego do wklejenia — formularz pyta o tytuł, powitanie,
 kolor akcentu i logo, wszystko opcjonalne, i publikuje:
 
@@ -564,7 +565,7 @@ strona włączyłaby sobie sama, byłaby taką, której nikt nie mógłby wyłą
 - **Przycisk do rozpoczęcia świeżego wątku**, domyślnie włączony. Wybija nowy
   klucz ciągłości, więc stary wątek nie jest usuwany: przestaje być tym, który ta
   przeglądarka wznawia.
-- **Voice input**, domyślnie wyłączony: `browser` dyktuje przez własną
+- **Wprowadzanie głosowe**, domyślnie wyłączony: `browser` dyktuje przez własną
   przeglądarkę odwiedzającego, a `server` przez providera speech-to-text
   organizacji. Wybór decyduje, dokąd trafia głos odwiedzającego — zobacz
   [dyktowanie w widgecie lub na hostowanej stronie](#dictation-on-a-widget-or-a-hosted-page).
@@ -1044,7 +1045,7 @@ wywołujący — wartością `RATE_LIMIT_RUN_PER_MINUTE`.
 Agent innego systemu może wysyłać agentowi zadania przez
 [protokół Agent2Agent](https://a2a-protocol.org). Dla każdego agenta jest to
 wyłączone, dopóki ktoś, kto może go publikować, nie włączy **Agent2Agent (A2A)** w
-zakładce **Availability**, która pokazuje dwa adresy do przekazania drugiej stronie:
+zakładce **Dostępność**, która pokazuje dwa adresy do przekazania drugiej stronie:
 
 - **agent card** pod `/api/v1/a2a/{agent_id}/.well-known/agent-card.json`, czytelny
   bez klucza — nazwa agenta, opis, wersja, jego jedna umiejętność i sposób
@@ -1254,12 +1255,12 @@ Przychodzące `references` muszą być listą ciągów bez CR i LF; zachowane wp
      - **Events API.** **Najpierw** wklej signing secret z *Basic Information →
        App Credentials* w ustawieniach bota, a dopiero potem ustaw slackowy
        *Request URL* na `https://your-api.example.com/api/v1/slack/BOT_ID/events`
-       — id bota jest w jego wierszu pod **Channels**.
+       — id bota jest w jego wierszu pod **Kanały** (Channels).
 7. **App Home → Messages Tab**: włącz go i zaznacz *Allow users to send Slash
    commands and messages from the messages tab*. Bez tego Slack ukrywa pole
    wiadomości bota i wiadomość bezpośrednia jest niemożliwa.
-8. Opublikuj agenta, a potem go podepnij: Builder → agent → **Availability** →
-   bot albo **Channels** → wiersz bota → **Bind agent**.
+8. Opublikuj agenta, a potem go podepnij: Builder → agent → **Dostępność** →
+   bot albo **Kanały** → wiersz bota → **Powiąż agenta** (Bind agent).
 9. Zaproś bota na kanał — `/invite @your-bot` — i wspomnij o nim.
 
 !!! tip "Albo wklej manifest i pomiń kroki 2, 4, 6 i 7"
@@ -1441,8 +1442,8 @@ wklej i ten, bo inaczej bot zachowa dostęp, który miał.
 !!! info "Bot, który na nic nie odpowiada: co jest raportowane, a co nie"
 
     Połączenie jest. Bot pollujący, którego strumień się nie otworzył albo
-    wciąż zawodzi, ma na swoim wierszu pod **Channels** plakietkę **Not
-    connected** wraz z powodem — supervisor wie, a do #1351 wpisywał to do logu
+    wciąż zawodzi, ma na swoim wierszu pod **Kanały** plakietkę
+    **Niepołączony** (Not connected) wraz z powodem — supervisor wie, a do #1351 wpisywał to do logu
     kontenera i nigdzie indziej.
 
     Reszta nadal milczy, a to jest kolejność, w jakiej należy to sprawdzać: brak
@@ -1584,7 +1585,7 @@ tego deploymentu.
 1. W Mattermoście *Integrations → Bot Accounts → Add Bot Account*. Skopiuj token,
    który zostanie pokazany raz — to jest **token bota**.
 2. Zarejestruj go: **Channels → Add channel**, platforma `mattermost`, wklej token
-   i ustaw **Server URL** na swój Mattermost, np.
+   i ustaw **URL serwera** (Server URL) na swój Mattermost, np.
    `https://mattermost.acme.internal` albo `http://mattermost:8065` wewnątrz
    compose. Pole tokena webhooka zostaw puste.
 3. Dodaj bota do **zespołu**, czego *Integrations → Bot Accounts* nie robi:
@@ -1691,7 +1692,7 @@ Developer → Allow untrusted internal connections to*.
 Komenda slash pyta agenta tam, gdzie ją wpisano, tak jak `/agent` w Slacku. W
 Mattermost: *Integrations → Slash Commands → Add Slash Command*: słowo wyzwalające
 `agent`, metoda `POST` i adres żądania, który pokazują ustawienia bota. Mattermost
-pokaże wtedy token; wklej go w pole **Slash command token** bota. Każde żądanie go
+pokaże wtedy token; wklej go w pole **Token komendy slash** (Slash command token) bota. Każde żądanie go
 niesie, a bot bez niego odrzuca wszystkie.
 
 ## Microsoft Teams { #microsoft-teams }
@@ -1742,7 +1743,7 @@ grupowym albo na kanale odpowiedź go wymienia, bo Teams nie przyjmuje tam plik�
 bota. Wykres jest rysowany w wiadomości.
 
 **Rutyna może publikować swoją odpowiedź w Teams.** Każda rozmowa, w której jest
-bot, jest zapamiętywana. W polu **Also post the answer to Teams** rutyna wskazuje
+bot, jest zapamiętywana. W polu **Publikuj odpowiedź także w Teams** (Also post the answer to Teams) rutyna wskazuje
 kanał zespołu, w którym jest bot jej agenta, albo czat grupowy, w którym jest ten
 bot i w którym Teams pokazuje Ciebie. Odpowiedź z każdego uruchomienia bot publikuje tam
 jako nową wiadomość, pod nazwą rutyny, bez wspominania go przez nikogo. Czat
@@ -2290,7 +2291,7 @@ powodu okna uznaje za rozstrzygającą.
 **utility**, którego treść ma dokładnie jedną zmienną, ze stałym tekstem przed nią i
 po niej, na przykład `Oto odpowiedź na Twoją wcześniejszą wiadomość: {{1}} Napisz tu,
 jeśli potrzebujesz czegoś jeszcze.` Poczekaj na zatwierdzenie przez Meta, a potem
-wybierz go w polu **Late-answer template** (szablon późnej odpowiedzi), edytując
+wybierz go w polu **Szablon późnej odpowiedzi** (Late-answer template), edytując
 bota. Konsola pokazuje tylko szablony, które się nadają: zatwierdzone, utility, z
 jedną zmienną w treści, bez niczego innego, co się zmienia, i z co najwyżej jednym
 przyciskiem szybkiej odpowiedzi. Kliknięcie go po nadejściu odpowiedzi nie jest
@@ -2433,10 +2434,95 @@ audytu zapisuje liczby. To, czego nie obejmuje, opisuje
     zaparkowany, a klient nie dostaje o nim żadnej wiadomości. Rozstrzygnij go albo
     anuluj w konsoli.
 
+## Feishu i Lark { #feishu }
+
+Bot Feishu lub Lark to jedna **własna aplikacja** (self-built app) w jednej **wersji**: **Feishu**
+(`cn`, `open.feishu.cn`) albo **Lark** (`intl`, `open.larksuite.com`). Obie
+działają na tym samym API z różnych hostów i nigdy nie współdzielą aplikacji,
+więc wersję wybiera się przy rejestracji bota i nie można jej potem zmienić: bot
+dla drugiej wersji to nowy bot. Każde wywołanie trafia na host wersji własnej bota
+i nigdy nie jest ponawiane na drugim. Odpowiedzi zawsze wychodzą przez Open API.
+Nowe boty domyślnie używają **WebSocket**. Istniejące webhooki nie zmieniają się.
+
+1. W konsoli deweloperskiej swojej wersji ([Feishu](https://open.feishu.cn/app) albo
+   [Lark](https://open.larksuite.com/app)) utwórz **własną aplikację** (custom app) i
+   włącz jej możliwość **bota**. Skopiuj **App ID** i **App Secret** z *Credentials &
+   Basic Info*.
+2. W **Channels → Add channel** wybierz `feishu`, wersję i sposób połączenia. Podaj
+   App ID, App Secret oraz **klucz dzierżawy** organizacji. Inna aplikacja, wersja lub
+   dzierżawa wymaga nowego bota i powiązania. [CLI](commands.md) ukrywa sekrety.
+3. **WebSocket:** zapisz bota i zezwól na wychodzące HTTPS i WSS na porcie 443.
+   Po nawiązaniu połączenia w *Events & Callbacks* wybierz stałe połączenie osobno
+   dla zdarzeń i wywołań zwrotnych. Publiczny adres URL nie jest potrzebny.
+   **Webhook:** przed zapisaniem podaj też **Encrypt Key** i **Verification Token**
+   z *Encryption Strategy*. Użyj tego samego publicznego adresu HTTPS
+   (`/api/v1/feishu/{bot_id}/events`) dla obu subskrypcji.
+4. W zdarzeniach zasubskrybuj **Receive message** (`im.message.receive_v1`),
+   a w wywołaniach zwrotnych **Card interaction** (`card.action.trigger`).
+5. Nadaj poniższe uprawnienia (scopes), a następnie **opublikuj** wersję aplikacji. Zmiana
+   zaczyna działać dopiero po publikacji.
+
+| Uprawnienie | Po co |
+|---|---|
+| `im:message.p2p_msg:readonly` | Odbieranie wiadomości wysłanych do bota na czacie prywatnym |
+| `im:message.group_at_msg:readonly` | Odbieranie wiadomości grupowych, które wspominają bota |
+| `im:message:send_as_bot` | Wysyłanie wiadomości i odpowiedzi oraz aktualizowanie karty z odpowiedzią |
+| `im:message:readonly` | Pobieranie obrazu lub pliku, który ktoś wysłał |
+| `im:resource` | Wysyłanie obrazu lub pliku, który wysyła agent |
+
+Dwa ostatnie uprawnienia są opcjonalne dla tekstu. Przejście na WebSocket usuwa
+sekrety webhooka. Przy powrocie wprowadź oba ponownie. Zaktualizuj obie subskrypcje
+i opublikuj zmiany. Zmiana unieważnia oczekujące zadania i stare przyciski zatwierdzania.
+WebSocket uwierzytelnia połączenie oraz sprawdza bota, aplikację i dzierżawę.
+Tylko dla webhooków przy sprawdzaniu adresu obu
+subskrypcji usługa odszyfrowuje żądanie, sprawdza token i zwraca wyłącznie wyzwanie. Dla
+zdarzeń najpierw sprawdza podpis oryginalnych bajtów i pięciominutowe okno czasowe, a po
+odszyfrowaniu token, App ID i dzierżawę. Zdarzenia bez szyfrowania lub podpisu nie
+uruchamiają zadań.
+
+**Sprawdź połączenie.** Powiąż jednego opublikowanego agenta. `channel-feishu-check
+--bot-id UUID` sprawdza tylko konfigurację lokalną, nic nie wysyła i nie potwierdza
+połączenia. Sprawdź obie subskrypcje w konsoli programisty. Wyślij prywatnie `/link` i
+dokończ łączenie konta. Osobno dla każdej wersji sprawdź prywatną wiadomość,
+bezpośrednią wzmiankę w grupie, odpowiedź w tym samym wątku, zatwierdzenie i plik.
+
+Aktywne połączenie WebSocket nie oznacza, że wiadomości docierają. Jeśli ich
+nie ma, poszukaj `feishu_socket_event_refused` w logach API. Przy niezgodności
+subskrypcji sprawdź wersję, App ID i dzierżawę bota. Przy nieprawidłowych danych
+sprawdź format zdarzenia. Konto połączone z inną aplikacją nie liczy się dla tego bota.
+
+**Czyje uprawnienia obowiązują?** Członkowie z połączonym kontem działają we
+własnym imieniu. Czat prywatny wymaga połączenia konta. Przy domyślnej polityce
+`open` osoba bez połączonego konta może wspomnieć o bocie w grupie. Uruchomienie
+korzysta z roli osoby, która powiązała agenta z botem, a konto nadawcy na czacie
+jest zapisywane osobno. Aby wymagać połączenia konta również w grupach, włącz
+`require_link` lub wybierz `jwt_linked` w polityce dostępu bota.
+
+Bot przyjmuje wiadomości tylko od ludzi. Tożsamość obejmuje organizację, wersję,
+aplikację, dzierżawę i `open_id`, nigdy wyświetlaną nazwę. Rozmowy prywatne i wątki
+grupowe są oddzielne. Wzmianka o wszystkich nie wystarcza. Odpowiedzi, załączniki i
+dalsze wiadomości trafiają do pierwotnego wątku. Jeśli brakuje pierwszej wiadomości lub
+dostarczenie się nie uda, nic nie trafia na główny czat.
+
+**Karty i pliki.** Bot czyta tekst zwykły i formatowany, obrazy, pliki, filmy i
+wiadomości głosowe. Aktualizuje kartę i kontynuuje długie odpowiedzi w tej samej
+rozmowie. Obrazy powyżej 10 MB wysyła jako pliki, a pliki powyżej 30 MB tylko wymienia.
+Nie czyta historii, nie wyświetla listy członków i nie dodaje reakcji.
+
+Identyfikator wiadomości zapobiega duplikatom, a identyfikator zdarzenia powtórnym
+kliknięciom. Kliknięcie wymaga bieżącego potwierdzenia karty i uprawnień powiązanego
+członka. Karta zastąpiona lub bez potwierdzenia nie pozwala na decyzję. Jeśli
+dostarczenie jest niepewne, użyj konsoli.
+
+**Rotacja lub zatrzymanie.** Zmień tylko odpowiedni App Secret, Encrypt Key lub
+Verification Token i zaktualizuj ustawienie aplikacji. Poprzednie zadania i karty tracą
+autoryzację. Poproś o ponowne wysłanie i sprawdź oczekujące zatwierdzenia w konsoli. Aby
+zatrzymać bota, wstrzymaj go i usuń obie subskrypcje.
+
 ## Bot, który nie może wystartować, zatrzymuje się, zamiast ponawiać { #a-bot-that-cannot-start-stops-rather-than-retrying }
 
 Polling Telegrama, Socket Mode Slacka, strumień eventów Mattermosta, Gateway
-Discorda i synchronizacja Matrixa chodzą pod jednym supervisorem, który ponownie łączy zerwaną sesję. Brakująca albo odrzucona
+Discorda, WebSocket Feishu / Lark i synchronizacja Matrixa chodzą pod jednym supervisorem, który ponownie łączy zerwaną sesję. Brakująca albo odrzucona
 wartość konfiguracyjna nie jest zerwaną sesją i supervisor traktuje ją inaczej:
 zapisuje bota jako położonego wraz z powodem, loguje raz i zatrzymuje się. Nic,
 co by zrobił, nie zmieniłoby tego wiersza — operator musi dodać slackowy token
@@ -2491,8 +2577,8 @@ Akceptacja brzmi jak prośba agenta, jego własnym głosem: co chce zrobić i je
 argument, który mówi, czego to dotyczy — *I need your approval to **search in
 Notion**: “what's new in releases”*. Narzędzie z serwera MCP jest nazwane usługą i
 czynnością, a nie identyfikatorem z prefiksem, a pozostałe argumenty zostają w
-**Approvals** w konsoli, gdzie ta sama prośba zaczyna się od tej jednej linii, a
-resztę chowa pod **Details**.
+**Zatwierdzenia** (Approvals) w konsoli, gdzie ta sama prośba zaczyna się od tej jednej linii, a
+resztę chowa pod **Szczegóły** (Details).
 
 Naciśnięcie działa jako osoba, która nacisnęła, przez jej powiązane konto:
 decyzja wymaga `approvals:decide`, a na pytanie może odpowiedzieć tylko osoba,
@@ -2517,7 +2603,7 @@ której działa run, albo kogoś, kto może edytować agenta.
 
 ### Rozstrzygnięte poza czatem { #decided-outside-the-chat }
 
-Prośbę zadaną na czacie można też rozstrzygnąć w **Approvals** w konsoli, w czacie
+Prośbę zadaną na czacie można też rozstrzygnąć w **Zatwierdzenia** w konsoli, w czacie
 webowym albo przez API HTTP. Gdy osoba to zrobi i rozstrzygnie ostatnią rzecz, na
 którą run czekał, serwer kontynuuje run jako ona i wysyła odpowiedź na czat, na
 którym padła prośba. Konsola mówi o tym zamiast sama wznawiać run, więc run jest
@@ -2549,7 +2635,7 @@ Kontynuacja może zostać odrzucona, na przykład gdy czat zaczął się od nowa
 czasu pytania, jego polityka dostępu odmawia teraz osobie, która pytała, osoba
 rozstrzygająca nie może już rozstrzygać zatwierdzeń, bot został usunięty z agenta
 albo agenta nie da się już zbudować. Czat dostaje wtedy raz: „That was decided
-outside the chat, but the run could not continue." **Resume** na stronie runa nadal
+outside the chat, but the run could not continue." **Wznów** (Resume) na stronie runa nadal
 działa, do około godziny od ostatniej decyzji. Działa jak dawniej, bez sprawdzenia pokoju, i wysyła
 odpowiedź tylko na czat, który nadal wpuszcza pytającego. Sprawdzenie członkostwa,
 na które platforma nie umie odpowiedzieć, nie zatrzymuje kontynuacji.
@@ -2691,8 +2777,8 @@ Diagnostyka usług osobistych obejmuje powiązania MCP oraz natywne produkty, ta
     powiązań niesie własne instrukcje, własne odpytania o kanał i własny zakres
     workspace'u.
 
-    Powiąż lub odłącz agenta na jego zakładce **Availability** albo w wierszu
-    bota w **Channels**. Channels oferuje tylko agentów, których możesz
+    Powiąż lub odłącz agenta na jego zakładce **Dostępność** albo w wierszu
+    bota w **Kanały**. Channels oferuje tylko agentów, których możesz
     opublikować (`agents:publish` na tym agencie), i wiąże w domyślnym środowisku
     agenta; środowisko, wstrzymanie, odpytania i instrukcje zostają na zakładce
     Availability. Wiersz pokazuje agenta, którego nie możesz opublikować, bez
@@ -2719,13 +2805,13 @@ Diagnostyka usług osobistych obejmuje powiązania MCP oraz natywne produkty, ta
     trzyma nagranie w roli cytatu, a nie instrukcji, którą ktoś wpisał. Notatka
     głosowa z podpisem zostaje jedną wiadomością, bo tym właśnie ktoś ją wysłał.
 
-    Formularz każdego bota pod **Channels** daje trzy odpowiedzi. **Inherit**,
+    Formularz każdego bota pod **Kanały** daje trzy odpowiedzi. **Dziedzicz** (Inherit),
     domyślna, bierze providera i model agenta, którego bot obsługuje, potem
     organizacji, oraz język agenta, potem organizacji
-    ([kolejność](ml-services.md#which-engine-a-recording-reaches)). **Choose**
+    ([kolejność](ml-services.md#which-engine-a-recording-reaches)). **Wybierz** (Choose)
     wskazuje własną parę bota — providera i jeden z jego modeli,
     z `app/core/catalog/speech_to_text_models.json` — oraz klucz z vaultu,
-    z którym jest wysyłana. **Off** nigdy nie transkrybuje, cokolwiek mówią
+    z którym jest wysyłana. **Wyłączona** (Off) nigdy nie transkrybuje, cokolwiek mówią
     agent czy organizacja. Obok wyboru Inherit pokazuje, do czego się
     rozwiązuje, które z tych dwojga je wybrało i czy ten poziom nadal
     potrzebuje klucza.
@@ -3654,11 +3740,11 @@ Automatyczny kontekst kanału zawiera nazwę, cel i ograniczoną listę widoczny
 
 ## Bot, którego wiadomości uruchamiają workflow { #a-bot-whose-messages-start-a-workflow }
 
-Workflow z wyzwalaczem **Channel message** przejmuje wiadomości bota zamiast jego
+Workflow z wyzwalaczem **Wiadomość na kanale** (Channel message) przejmuje wiadomości bota zamiast jego
 agenta. Docierają do niego tylko wiadomości, na które agent by odpowiedział, a z nich
 tylko te pasujące do filtra wyzwalacza: wiadomość wskazująca innego agenta przez
 `@handle` nadal trafia do niego, a tę, którą filtr pomija, obsługuje agent bota jak
-dotąd. Workflow odpowiada własnym krokiem **Send a message** w wątku, z którego
+dotąd. Workflow odpowiada własnym krokiem **Wyślij wiadomość** (Send a message) w wątku, z którego
 przyszła wiadomość. Zobacz [Z wiadomości na kanale](workflows.md#from-a-channel-message).
 
 ## Wybór { #choosing }
@@ -3667,7 +3753,7 @@ przyszła wiadomość. Zobacz [Z wiadomości na kanale](workflows.md#from-a-chan
 flowchart TD
     A{a site of your own?} -->|no| L{a link will do?}
     L -->|yes| H[a hosted page]
-    L -->|no| T[Slack, Teams, Telegram, Mattermost, Discord or WhatsApp]
+    L -->|no| T[Slack, Teams, Telegram, Mattermost, Discord, WhatsApp or Feishu]
     A -->|yes| U{your own interface?}
     U -->|yes| WS[the raw WebSocket]
     U -->|no| P{visitors signed in to your product?}
@@ -3680,7 +3766,7 @@ flowchart TD
 - Wewnątrz twojego produktu, per użytkownik → **widget, tryb `jwt`**.
 - Całkowicie własny interfejs → **WebSocket**.
 - Brak własnej strony, a link wystarczy → **hostowana strona**.
-- Tam, gdzie zespół już rozmawia → **Slack, Teams, Telegram, Mattermost, Discord albo WhatsApp**.
+- Tam, gdzie zespół już rozmawia → **Slack, Teams, Telegram, Mattermost, Discord, WhatsApp albo Feishu / Lark**.
 - Zupełnie inny system → REST API (`POST /api/v1/agents/{id}/run`).
 
 !!! success "Pierwsze cztery to jeden obiekt"
@@ -3693,10 +3779,11 @@ flowchart TD
 ## Podsumowanie { #recap }
 
 - **Jeden runner za każdą powierzchnią.** Czat webowy, hostowana strona, widget,
-  API, Slack, Teams, Telegram, Mattermost, Discord i WhatsApp docierają do tego samego kodu, więc
+  API, Slack, Teams, Telegram, Mattermost, Discord, WhatsApp i Feishu / Lark docierają do tego samego kodu, więc
   governance nie jest czymś, co wywołujący może objechać.
-- Bot odpowiada jako **jeden agent**, a wzmianka wykonuje się jako **nadawca** —
-  nigdy jako bot.
+- Bot odpowiada jako **jeden agent**. Wzmianka w grupie uruchamia agenta
+  w imieniu członka z połączonym kontem. Jeśli nadawca bez połączonego konta
+  ma dostęp, obowiązuje rola osoby, która powiązała agenta z botem.
 - Co obcemu wolno, wolno mu w pewnym tempie: powierzchnie publiczne niosą limity
   na wywołującego i na adres, liczone w Redisie.
 - Zapisywane jest **to, co napisał człowiek**, a nie prompt złożony wokół tego.
@@ -3794,7 +3881,7 @@ Długie zadania strumieniują tekst i rzeczywiste etapy narzędzi. W komunikator
 
 ### Reakcje wybierane przez agenta { #agent-chosen-reactions }
 
-Nowe podpięcia botów włączają wszystkie narzędzia obsługiwane przez daną platformę, w tym **React with emoji**, jeśli jest dostępne. Istniejące podpięcia zachowują wybrane ustawienia. Reakcjom towarzyszy odpowiedź tekstowa: krótkie potwierdzenie prostej prośby albo pełny raport, gdy jest potrzebny. Bot nie usuwa swojej wiadomości po dodaniu reakcji. Może reagować na kilka wcześniejszych wiadomości odczytanych z historii bieżącego kanału; niepowiązany nadawca nie uzyskuje dostępu do innych kanałów. Nieudane i częściowe reakcje są komunikowane zgodnie z wynikiem narzędzia.
+Nowe podpięcia botów włączają wszystkie narzędzia obsługiwane przez daną platformę, w tym **Odpowiadaj reakcjami emoji** (React with emoji), jeśli jest dostępne. Istniejące podpięcia zachowują wybrane ustawienia. Reakcjom towarzyszy odpowiedź tekstowa: krótkie potwierdzenie prostej prośby albo pełny raport, gdy jest potrzebny. Bot nie usuwa swojej wiadomości po dodaniu reakcji. Może reagować na kilka wcześniejszych wiadomości odczytanych z historii bieżącego kanału; niepowiązany nadawca nie uzyskuje dostępu do innych kanałów. Nieudane i częściowe reakcje są komunikowane zgodnie z wynikiem narzędzia.
 
 | Platforma | Natywne reakcje przez to połączenie | Limit i zakres |
 | --- | --- | --- |

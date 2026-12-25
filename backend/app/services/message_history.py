@@ -27,10 +27,11 @@ from pydantic_ai.messages import (
 from pydantic_ai.usage import RequestUsage
 
 from app.agents.ephemeral_media import dump_messages
+from app.core.config import settings
 from app.schemas.conversation import HistoryCheckpointFrontier, HistoryProvenance, HistorySource
 
-MODEL_HISTORY_MESSAGES = 200
-MODEL_HISTORY_BYTES = 2 * 1024 * 1024
+MODEL_HISTORY_MESSAGES = settings.MODEL_HISTORY_MESSAGES
+MODEL_HISTORY_BYTES = settings.MODEL_HISTORY_MAX_BYTES
 CHANNEL_AUTHORS = "agenticos_channel_authors"
 _LEGACY_SUMMARY_PREFIX = "Summary of previous conversation:\n\n"
 HISTORY_TRIMMED = (

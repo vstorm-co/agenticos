@@ -225,6 +225,7 @@ def test_a_seeded_spec_holds_nothing_a_system_agent_may_not_use() -> None:
         ("starters", {"starters": ["Hello"]}),
         ("code_mode", {"code_mode": {"enabled": True}}),
         ("reviewers", {"reviewers": [{"name": "second-look", "instructions": "Check it."}]}),
+        ("tool_call_judge", {"tool_call_judge": {"name": "injection"}}),
         ("approval_reviewer", {"approval_reviewer": {"name": "low-risk"}}),
     ],
 )

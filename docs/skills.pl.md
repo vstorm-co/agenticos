@@ -1,5 +1,5 @@
 ---
-source_sha: "0b36dc41b1da"
+source_sha: "fb503dd901b4"
 ---
 
 # Skille { #skills }
@@ -54,7 +54,7 @@ południu. Bez deployu, bez pull requesta, bez inżyniera.
 
 W kreatorze agenta wybierz **Skills → New skill**, aby napisać skill bez opuszczania panelu zdolności. Zapis tworzy wpis w bibliotece, dołącza go do bieżącego szkicu i włącza zdolność Skills. Publikacja pozostaje osobnym krokiem. Potrzebujesz prawa do edycji agenta i uprawnienia `skills:create` do utworzenia skilla.
 
-Gdy dodajesz pliki w oknie **New skill**, konsola wysyła instrukcje razem z plikami do `POST /skills/with-files`. Wszystkie trafiają do pierwszej wersji. Jeśli serwer odrzuci plik, skill nie powstanie. Późniejsze zmiany plików wymagają prawa do edycji tego skilla.
+Gdy dodajesz pliki w oknie **Nowy skill** (New skill), konsola wysyła instrukcje razem z plikami do `POST /skills/with-files`. Wszystkie trafiają do pierwszej wersji. Jeśli serwer odrzuci plik, skill nie powstanie. Późniejsze zmiany plików wymagają prawa do edycji tego skilla.
 
 ## Import kompletnego pakietu skilla { #importing-a-package }
 
@@ -66,11 +66,109 @@ Pakiet może zawierać skrypty, dokumenty, obrazy i szablony binarne. Import wy�
 
 Zasoby binarne zachowują dokładne bajty i ich hashe w wersjach, pinach, przywracaniu i pakietach przenośnych. Otwórz zasób, aby pobrać plik; base64 nigdy nie jest edytorem tekstowym. Pobieranie wersji odczytuje wskazaną, autoryzowaną wersję. Workspace otrzymuje bajty zasobów wybranej wersji obok `SKILL.md`; brak wymaganego zasobu przerywa przygotowanie. Późniejsze uruchomienie skryptu wymaga osobno włączonego wykonywania i zwykłych uprawnień. Propozycje tekstowe zachowują zasoby binarne; zmienia się je jawnym uploadem.
 
+Podgląd pokazuje też tekst pasujący do znanego wzorca ataku, na przykład polecenie
+zignorowania instrukcji agenta albo komentarz HTML w `SKILL.md`. Edytorzy skilla widzą
+to samo ostrzeżenie na jego stronie, a recenzenci przy oczekującej zmianie. Nie blokuje
+ono ani importu, ani zmiany. Zobacz [ostrzeżenia o wzorcach](security.md#pattern-warnings).
+
 Forki i Check zachowują frontmatter. Catch-up łączy rozłączne zmiany metadanych, ale odmawia zgadywania przy konflikcie tego samego klucza. Rozwiąż taki konflikt jawnie przed ponowieniem. Downgrade odmawia usunięcia danych binarnych lub frontmatter.
+
+## Podążanie za publicznym repozytorium GitHuba { #following-github }
+
+**Skills → Importuj z GitHuba** przyjmuje adres publicznego repozytorium na github.com
+i, jeśli ją podasz, gałąź; w przeciwnym razie czyta gałąź domyślną. Wypisuje znalezione
+skille z nazwą, opisem i plikami oraz commit, z którego je odczytano. Wybierz te, które
+chcesz: nic nie jest zaznaczone z góry, a skill dodany do repozytorium później nie
+importuje się sam.
+
+- Każdy widoczny folder z plikiem `SKILL.md` to jeden skill, z katalogiem głównym
+  włącznie. Plik należy do najbliższego takiego folderu nad nim, więc skill zagnieżdżony
+  w innym jest osobny.
+- Foldery zaczynające się od kropki, takie jak `.claude`, nie są proponowane. Wtyczki
+  i ich hooki nie są czytane.
+- Każdy wybrany folder staje się **prywatnym** skillem z własnymi plikami, dokładnie
+  z pokazanego commita. Jeśli gałąź się od tego czasu przesunęła, najpierw spójrz
+  ponownie.
+- Nazwa, której organizacja już używa, powoduje odmowę, nigdy nadpisanie. Odmawiamy też
+  folderu z dowiązaniem symbolicznym lub submodułem oraz takiego, który przekracza
+  [limity pakietu](#importing-a-package) albo ma `SKILL.md` większy niż 256 KiB.
+
+Import wymaga `skills:create`. Pliki są zapisywane, nigdy uruchamiane, i nie jest
+instalowane nic, o co prosi repozytorium.
+
+### Dopóki podąża { #while-it-follows }
+
+GitHub jest jedynym autorem głównej linii połączonego skilla. Edycja, dodanie pliku,
+przywrócenie wersji, zastosowanie zmiany od agenta lub asystenta i przeniesienie forka
+do main są odrzucane. Aby zmienić go tutaj, utwórz [fork](#forks), który pozostaje
+edytowalny i nadrabia main jak zwykle, albo odłącz skill. Jego kategoria, udostępnianie
+i agenci pozostają twoje.
+
+Każda gałąź jest czytana raz dziennie, dla wszystkich skilli, które za nią podążają,
+a **Sprawdź teraz** czyta ją od razu. Aktualizację tworzy tylko zmiana instrukcji lub
+plików samego skilla; inny commit w repozytorium nie.
+
+Aktualizacja czeka na stronie skilla z każdym plikiem, który dodaje, zmienia lub usuwa,
+a tekst każdego jest porównany linia po linii. **Zatwierdź i opublikuj** czyni ją
+najnowszą wersją main, dokładnie dla przeczytanego commita. Gdy w trakcie czytania
+nowszy commit zmieni skill, zatwierdzenie jest odrzucane i widać nowszą aktualizację.
+Agenci na main dostają wersję od razu; przypięci agenci i forki zachowują swoją.
+
+**Skille z GitHuba** to karta na dashboardzie z listą wszystkich widocznych dla ciebie
+skilli, które mają aktualizację do przejrzenia, nieudane sprawdzenie albo wstrzymaną
+automatyczną publikację, z linkiem do każdego. Dodaj ją do dashboardu organizacji przez
+**Dostosuj**, a potem **Dodaj widget**.
+
+Każda taka wersja zapisuje repozytorium, gałąź, folder i pełny commit, a **History**
+do niego linkuje. Zapis zostaje po odłączeniu skilla.
+
+### Samodzielne publikowanie aktualizacji tekstu { #publishing-text-updates-by-themselves }
+
+Domyślnie jest to wyłączone. Właściciel lub administrator, który może edytować skill,
+może włączyć **Publikuj aktualizacje tekstu automatycznie**. Wtedy aktualizacja trafia
+na żywo bez zatwierdzania, gdy wszystko, co dodaje, zmienia lub usuwa względem
+opublikowanej wersji, to widoczne pliki `.md` lub `.txt`. Skrypt, plik binarny, plik
+ukryty albo ukryte znaki w tekście sprawiają, że czeka cała aktualizacja.
+
+Liczy się to, co plik zawiera, przed zmianą i po niej, a nie tylko jego nazwa. Usunięcie
+albo zastąpienie pliku binarnego o nazwie `notes.md` też czeka. Plik, który git oznacza
+jako wykonywalny albo który zaczyna się od `#!`, jest skryptem.
+
+Każda taka publikacja ponownie sprawdza, czy osoba, która to włączyła, nadal jest
+właścicielem lub administratorem i nadal może edytować skill. Jeśli nie, publikowanie
+zostaje wstrzymane, a strona o tym mówi, dopóki ktoś uprawniony nie włączy go ponownie.
+
+### Gdy nie da się odczytać GitHuba { #when-github-cannot-be-read }
+
+Strona i lista podają powód: repozytorium zniknęło lub jest prywatne, zmieniło nazwę
+lub zostało zastąpione, brakuje gałęzi albo `SKILL.md` w folderze, skill zmienił nazwę
+albo jego pliki łamią regułę. Opublikowana wersja pozostaje bez zmian. Komunikat znika
+po następnym udanym sprawdzeniu. Sprawdzenie, na które GitHub nie odpowiedział, jest
+ponawiane w ciągu mniej więcej godziny.
+
+GitHub odpowiada na 60 żądań na godzinę z jednego adresu serwera bez konta, więc
+instalacja sprawdza do 15 gałęzi na godzinę, 360 dziennie. Na liście jest pierwszych
+200 skilli repozytorium. Prywatne repozytoria, inne hosty i łączenie istniejącego już
+skilla nie są obsługiwane.
+
+**Odłącz** zatrzymuje aktualizacje i oddaje ci main. Skill, jego wersje i używający go
+agenci pozostają.
+
+| Trasa | Co robi |
+|---|---|
+| `POST /api/v1/skills/github/preview` | Wypisuje skille repozytorium; niczego nie tworzy |
+| `POST /api/v1/skills/github/import` | Importuje wybrane foldery (`paths`) z pokazanego `commit_sha`, wszystkie albo żaden |
+| `GET /api/v1/skills/github/attention` | Widoczne dla ciebie skille z aktualizacją do przejrzenia, nieudanym sprawdzeniem albo wstrzymaną automatyczną publikacją, bez ich tekstu |
+| `GET /api/v1/skills/{id}/github` | Za czym skill podąża, jak poszło ostatnie sprawdzenie i jaka aktualizacja czeka |
+| `GET /api/v1/skills/{id}/github/update/file?name=&commit_sha=` | Jeden plik tej aktualizacji obok opublikowanego |
+| `POST /api/v1/skills/{id}/github/check` | Czyta GitHuba teraz |
+| `POST /api/v1/skills/{id}/github/publish` | Zatwierdza i publikuje aktualizację z `commit_sha` |
+| `PUT /api/v1/skills/{id}/github/auto-publish` | Włącza lub wyłącza samodzielne publikowanie; klucz API może je tylko wyłączyć |
+| `DELETE /api/v1/skills/{id}/github` | Odłącza skill |
 
 ## Jak znaleźć skill w bibliotece { #finding-a-skill }
 
-Strona **Skills** domyślnie pokazuje zwykłą siatkę ze stronicowaniem, **Bez sekcji**.
+Strona **Skille** (Skills) domyślnie pokazuje zwykłą siatkę ze stronicowaniem, **Bez sekcji**.
 **Układ** obok wyszukiwarki pozwala opcjonalnie uporządkować bibliotekę:
 
 | Układ | Sekcje |
@@ -253,7 +351,7 @@ kto ma `skills:create`. Nikt inny nie może jej zobaczyć na liście ani otworzy
 - **Przetestuj przed zastosowaniem (opcjonalnie)** sprawdza zmianę na agentach tej
   linii. Wynik pokazuje regresje i agentów, których nie udało się sprawdzić,
   przed ostateczną decyzją. Zobacz [Sprawdzanie zmiany na każdym agencie](#checking-a-change-on-every-agent).
-- **Discard** zachowuje zapis. Agent proponujący w kółko tę samą zmianę mówi
+- **Odrzuć** (Discard) zachowuje zapis. Agent proponujący w kółko tę samą zmianę mówi
   komuś coś o skillu, a usunięty wiersz czyni to niewidocznym.
 
 !!! warning "Decyzja o propozycji jest ostateczna"
@@ -298,7 +396,7 @@ agentów. Decyzja wskazuje wersję zmiany, którą przeczytałeś: zmiana przepi
 od tego czasu - przez późniejszą turę albo nową prośbę - jest odrzucana z
 komunikatem „The proposal changed since you opened it”, a z dwóch decyzji
 podjętych naraz liczy się tylko jedna. Skill, który agent napisał od zera, nie ma
-jeszcze agentów, więc **Apply** tworzy go od razu.
+jeszcze agentów, więc **Zastosuj** (Apply) tworzy go od razu.
 
 ## Sprawdzanie zmiany na każdym agencie { #checking-a-change-on-every-agent }
 
@@ -476,20 +574,21 @@ agent, bo nie zmierzyło żadnego z nich.
 
 Każda zapisana zmiana skilla tworzy nową wersję, a wersji nie zmienia się już
 potem. Tworzy ją edycja treści albo opisu, a także dodanie, zmiana lub usunięcie
-pliku, odświeżenie z biblioteki oraz zastosowana zmiana z workspace agenta albo od
-[asystenta authoringu](authoring.md#skills). Sama nowa kategoria jej nie tworzy, bo
+pliku, odświeżenie z biblioteki, zastosowana zmiana z workspace agenta albo od
+[asystenta authoringu](authoring.md#skills) oraz aktualizacja z
+[GitHuba](#following-github). Sama nowa kategoria jej nie tworzy, bo
 żaden agent jej nie czyta.
 
-**History** na stronie skilla pokazuje wersje od najnowszej. Przy każdej widać, co
+**Historia** (History) na stronie skilla pokazuje wersje od najnowszej. Przy każdej widać, co
 ją utworzyło (`backfill`, `created`, `edit`, `resources`, `library`, `workspace`,
-`improve`, `restore`, `catch_up` albo `from_fork`) i kiedy, a temu, kto może widzieć członków organizacji,
+`improve`, `restore`, `catch_up`, `from_fork` albo `github`) i kiedy, a temu, kto może widzieć członków organizacji,
 także kto ją zapisał. Wersja zachowuje swoje pliki takie, jakie były, więc
 późniejsza zmiana pliku nie zmienia wcześniejszej wersji.
 
 Skill, który istniał przed wersjami, ma jedną wersję, v1: treść i pliki z chwili,
 gdy wersjonowanie się zaczęło. Nic wcześniejszego nie zostało zapisane.
 
-**Restore** przywraca wcześniejszą wersję jako nową wersję, więc historia zostaje
+**Przywróć** (Restore) przywraca wcześniejszą wersję jako nową wersję, więc historia zostaje
 kompletna, a nowa wersja mówi, z której pochodzi.
 
 Edycja zapisuje się względem wersji, którą edytujący przeczytał. Jeśli ktoś w tym
@@ -545,7 +644,7 @@ roboczej, jest oznaczony osobno. Agentów, których nie widzisz, strona tylko li
 przywrócenie tego samego tekstu nie jest zmianą, a gdy main wróci do treści, którą
 agent czyta, agent nie jest w tyle wcale.
 
-**Change version** przesuwa jednego agenta na main, wersję main albo fork, i jest to
+**Zmień wersję** (Change version) przesuwa jednego agenta na main, wersję main albo fork, i jest to
 zmiana agenta. To, czy agent używa skilla sam, wynika z jego wersji roboczej, tak
 jak pokazuje ją Builder; skill, który wiąże tylko jeden z jego specjalistów, zmienia
 się w Builderze. Z prawem publikacji najnowszy opublikowany spec agenta, w którym
@@ -597,7 +696,7 @@ które main zostawił w tyle. Przez API:
 opiera, najnowszą wersję forka i najnowszą wersję main. Fragment zmieniony tylko po
 jednej stronie bierze tekst tej strony, a fragment zmieniony po obu stronach tak samo
 jest brany raz. Fragment zmieniony po obu stronach różnie to konflikt, dla którego
-model proponuje jeden tekst. Na kroku **Changes** osoba może przepisać każdy
+model proponuje jeden tekst. Na kroku **Zmiany** (Changes) osoba może przepisać każdy
 fragment, także propozycję modelu (`GET …/improvements/{run_id}/merge`, a potem
 `PATCH …/merge/description` albo `…/merge/parts/{index}`). Dla pliku zmienionego po
 obu stronach różnie osoba wybiera jedną stronę (`PATCH …/merge/files`); model nigdy
@@ -821,11 +920,11 @@ agent — przestało jednak być jedynym sposobem na pozbycie się built-ina.
 
 Dodanie skilla do dostarczanej biblioteki albo do galerii to deploy.
 
-Alternatywa — import z URL-a gita — kosztuje ruch wychodzący z backendu, parser
-wycelowany w czyjeś repozytorium i obietnicę dotyczącą treści, której nikt tutaj
-nie przeczytał. Każdy katalog w `app/core/catalog/skills/` i
-`app/core/catalog/skill_gallery/` jest tą samą małą obietnicą, którą składa
-[katalog MCP](mcp.md#the-catalog): ktoś na to spojrzał.
+Organizacja, która chce cudzych skilli,
+[podąża za ich repozytorium](#following-github), a to, co przychodzi, czyta ktoś z niej
+samej. Te dwa zbiory trafiają do organizacji, w których nikt ich jeszcze nie czytał, więc
+każdy katalog w `app/core/catalog/skills/` i `app/core/catalog/skill_gallery/` jest tą
+samą małą obietnicą, którą składa [katalog MCP](mcp.md#the-catalog): ktoś na to spojrzał.
 
 ## Strona skilla { #a-skills-page }
 
@@ -924,7 +1023,7 @@ nie zaakceptujesz.
 
 Krok, który nie może się wykonać - jego helper jest zarchiwizowany albo poza
 zasięgiem, albo zniknęły dowody, które dostał - kończy się błędem z powodem
-zapisanym w sesji, a **Retry this step within the spending limit** wykonuje go
+zapisanym w sesji, a **Ponów ten krok w ramach limitu** (Retry this step within the spending limit) wykonuje go
 ponownie, jako osoba, która ponawia, gdy przyczyna zostanie usunięta. Krok ponad
 limitem wydatków zatrzymuje się na budżecie. Żaden nie jest ponawiany sam.
 
@@ -1142,14 +1241,16 @@ aby usunąć przypisanie, albo przypisz inną wersję.
   czasie runa nic nie jest sprawdzane ponownie.
 - **Galeria** to siedemdziesiąt gotowych skilli według branż, instalowanych na
   życzenie — w odróżnieniu od wbudowanej biblioteki, która przychodzi sama.
+- Skill może **podążać** za folderem publicznego repozytorium na GitHubie. Jego
+  aktualizacje czekają, aż człowiek zatwierdzi dokładny commit.
 
 ### Propozycja nowego skilla { #proposing-a-new-skill }
 
 Asystent może zaproponować **Warto utworzyć skill**, gdy procedura występuje w co najmniej trzech różnych odpowiedziach stanowiących materiał źródłowy. Każdy cytat musi występować w samej odpowiedzi; komentarze czytelników nie dowodzą powtarzającej się procedury. Karta pokazuje nazwę, opis, pełną treść, uzasadnienie i zweryfikowane cytaty. Ewaluacja przypina tymczasowy skill tylko do kandydata: nie tworzy rekordu skilla ani opublikowanej wersji.
 
-**Accept** tworzy prywatny skill i przypina go do draftu agenta w jednej transakcji. Wymaga `skills:create` oraz edycji agenta. Bez uprawnienia tworzenia można czytać i sprawdzać propozycję, ale wyłączone Accept wyjaśnia powód. **Dismiss** niczego nie tworzy. **Undo** usuwa przypięcie i zachowuje niezależny skill; kolejna akceptacja wykorzystuje go ponownie tylko wtedy, gdy nazwa i treść nadal pasują. Skill zawiera instrukcje i nie nadaje dostępu do narzędzi. Dodatkowy dostęp wymaga osobnych propozycji sprawdzanych przez politykę, z zatwierdzaniem narzędzi zapisujących.
+**Przyjmij** (Accept) tworzy prywatny skill i przypina go do draftu agenta w jednej transakcji. Wymaga `skills:create` oraz edycji agenta. Bez uprawnienia tworzenia można czytać i sprawdzać propozycję, ale wyłączone Accept wyjaśnia powód. **Odrzuć** (Dismiss) niczego nie tworzy. **Cofnij** (Undo) usuwa przypięcie i zachowuje niezależny skill; kolejna akceptacja wykorzystuje go ponownie tylko wtedy, gdy nazwa i treść nadal pasują. Skill zawiera instrukcje i nie nadaje dostępu do narzędzi. Dodatkowy dostęp wymaga osobnych propozycji sprawdzanych przez politykę, z zatwierdzaniem narzędzi zapisujących.
 
-Procedura z mniej niż trzech różnych odpowiedzi nie trafia do sugestii. Pojawia się z pełną treścią na liście **pomysły czekają na Twoją decyzję**. **Create skill** otwiera podgląd: nazwę, opis i treść można edytować, a ostrzeżenie mówi, na ilu odpowiedziach się opiera. **Create skill** w podglądzie tworzy skill w bibliotece i przypina go do wersji roboczej agenta, nigdy do opublikowanej wersji. Wymaga tych samych uprawnień co Accept i nie wywołuje modelu. Drugie kliknięcie zwraca już utworzony skill.
+Procedura z mniej niż trzech różnych odpowiedzi nie trafia do sugestii. Pojawia się z pełną treścią na liście **pomysły czekają na Twoją decyzję**. **Utwórz skill** (Create skill) otwiera podgląd: nazwę, opis i treść można edytować, a ostrzeżenie mówi, na ilu odpowiedziach się opiera. **Utwórz skill** w podglądzie tworzy skill w bibliotece i przypina go do wersji roboczej agenta, nigdy do opublikowanej wersji. Wymaga tych samych uprawnień co Accept i nie wywołuje modelu. Drugie kliknięcie zwraca już utworzony skill.
 
 Szacowany koszt uwzględnia pełną proponowaną treść dla każdej odpowiedzi kandydata i jej powtórzeń potwierdzających, oprócz historycznego kosztu odpowiedzi.
 

@@ -225,6 +225,7 @@ class ApprovalService:
         mcp_app_requester_id: UUID | None = None,
         tool_call_id: str | None = None,
         reviewed_by: str | None = None,
+        judged_by: str | None = None,
     ) -> ToolApproval:
         """Park a tool call until a human decides - or record one already decided.
 
@@ -276,6 +277,9 @@ class ApprovalService:
             reviewed_by: The in-run approval reviewer that approved the call, by its
                 spec name. The row is written `approved`, decided via `reviewer`,
                 with no person as decider.
+            judged_by: The tool-call judge that refused the call, by its spec name.
+                The row is written `rejected`, decided via `judge`, with no person
+                as decider.
         """
         approval = await agent_run_repo.create_approval(
             self.db,
@@ -298,6 +302,7 @@ class ApprovalService:
             mcp_app_requester_id=mcp_app_requester_id,
             tool_call_id=tool_call_id,
             reviewed_by=reviewed_by,
+            judged_by=judged_by,
         )
         logger.info(
             "Approval %s requested for tool %s on run %s (delegate: %s)",

@@ -196,7 +196,7 @@ potrzebuje klucza, klucz potrzebuje organizacji — a to przechodzi ten łańcuc
 | Agenta | **AgenticOS**, opublikowanego, jeśli jest klucz. **Architekt** jest domyślnie wyłączony; włącza go **Organizacja → AI i usługi** |
 
 Teraz otwórz <http://localhost:3000>, zaloguj się jako `admin@example.com` /
-`admin123` i zapytaj o coś **AgenticOS** w **Chat**.
+`admin123` i zapytaj o coś **AgenticOS** w **Czat** (Chat).
 
 AgenticOS to agent ogólnego przeznaczenia: czyta, zanim zacznie działać, planuje
 pracę w kilku krokach, edytuje pliki i uruchamia polecenia w swoim sandboksie,
@@ -217,7 +217,7 @@ którą ktoś włączył, a instrukcje agenta to pole tekstowe, które możesz z
 !!! tip "Nie masz jeszcze klucza providera?"
 
     Pomiń `BOOTSTRAP_API_KEY`. Wszystko i tak zostanie utworzone, a AgenticOS
-    zostanie zapisany jako **draft**, a nie opublikowany — agent bez modelu nie
+    zostanie zapisany jako **wersja robocza** (draft), a nie opublikowany — agent bez modelu nie
     potrafi odpowiedzieć, a opublikowanie takiego, który zawiedzie na pierwszej
     wiadomości, jest gorsze niż nieopublikowanie go.
 

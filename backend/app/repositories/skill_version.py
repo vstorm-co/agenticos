@@ -16,7 +16,13 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent_run import AgentRun
-from app.db.models.skill_version import ManifestEntry, SkillFile, SkillFork, SkillVersion
+from app.db.models.skill_version import (
+    ManifestEntry,
+    SkillFile,
+    SkillFork,
+    SkillVersion,
+    VersionOrigin,
+)
 
 
 async def create_version(
@@ -36,6 +42,7 @@ async def create_version(
     created_by_user_id: UUID | None,
     merged_from_id: UUID | None = None,
     manifest_metadata: dict[str, JsonValue] | None = None,
+    origin: VersionOrigin | None = None,
 ) -> SkillVersion:
     version = SkillVersion(
         organization_id=organization_id,
@@ -51,6 +58,7 @@ async def create_version(
         merged_from_id=merged_from_id,
         proposal_id=proposal_id,
         library_fingerprint=library_fingerprint,
+        origin=origin,
         created_by_user_id=created_by_user_id,
     )
     db.add(version)

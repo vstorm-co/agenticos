@@ -35,6 +35,11 @@ import { submitFailure } from "@/lib/api-error";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
 import type { AnswerStyle, ChannelBot, ChannelBotUpdate, ChannelPlatform } from "@/types/channels";
+import {
+  FEISHU_MIN_SECRET,
+  FeishuSetup,
+  FeishuTransport,
+} from "@/components/channels/feishu-setup";
 import { MentionPolicyFields } from "./mention-policy-fields";
 import { DiscordGuildsField, parseDiscordGuilds, validDiscordGuilds } from "./discord-guilds-field";
 import { useTranslations } from "next-intl";
@@ -57,6 +62,8 @@ const PLATFORM_LABEL: Record<ChannelPlatform, string> = {
   whatsapp: "WhatsApp",
   // i18n-exempt: a product's own name, written the same in every language
   google_chat: "Google Chat",
+  // i18n-exempt: a product's own name, written the same in every language
+  feishu: "Feishu / Lark",
 };
 
 const MAX_NAME = 255;
@@ -78,6 +85,8 @@ export interface ChannelBotDraft {
   whatsappPhoneNumberId: string;
   whatsappAccountId: string;
   whatsappVerifyToken: string;
+  /** Feishu / Lark: a replacement Verification Token; the App Secret is `token`, the Encrypt Key `webhookSecret`. */
+  feishuVerificationToken: string;
   /** WhatsApp: the template a late answer goes out in, by name and language; null for none. */
   whatsappLateTemplate: { name: string; language: string } | null;
   /** Slack: whether Slack calls this deployment, or the deployment connects out. */
@@ -155,6 +164,16 @@ export function botPatch(bot: ChannelBot, draft: ChannelBotDraft): ChannelBotUpd
     const chosen = draft.whatsappLateTemplate;
     if (stored?.name !== chosen?.name || stored?.language !== chosen?.language) {
       patch.whatsapp_late_template = chosen;
+    }
+  }
+
+  if (bot.platform === "feishu") {
+    if (draft.webhookMode !== bot.webhook_mode) patch.webhook_mode = draft.webhookMode;
+    if (draft.webhookMode) {
+      const encryptKey = draft.webhookSecret.trim();
+      if (encryptKey) patch.webhook_secret = encryptKey;
+      const verificationToken = draft.feishuVerificationToken.trim();
+      if (verificationToken) patch.feishu_verification_token = verificationToken;
     }
   }
 
@@ -264,6 +283,7 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
     whatsappPhoneNumberId: bot.whatsapp_phone_number_id ?? "",
     whatsappAccountId: bot.whatsapp_account_id ?? "",
     whatsappVerifyToken: "",
+    feishuVerificationToken: "",
     whatsappLateTemplate: bot.whatsapp_late_template
       ? { name: bot.whatsapp_late_template.name, language: bot.whatsapp_late_template.language }
       : null,
@@ -296,7 +316,8 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
       | "commandToken"
       | "whatsappPhoneNumberId"
       | "whatsappAccountId"
-      | "whatsappVerifyToken",
+      | "whatsappVerifyToken"
+      | "feishuVerificationToken",
     value: string,
   ) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -317,6 +338,14 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
       (draft.webhookSecret.trim().length > 0 && draft.webhookSecret.trim().length < MIN_SECRET) ||
       (draft.whatsappVerifyToken.trim().length > 0 &&
         draft.whatsappVerifyToken.trim().length < MIN_SECRET));
+  const feishu = bot.platform === "feishu";
+  const badFeishu =
+    feishu &&
+    draft.webhookMode &&
+    (((!bot.webhook_mode || draft.webhookSecret.trim().length > 0) &&
+      draft.webhookSecret.trim().length < FEISHU_MIN_SECRET) ||
+      ((!bot.webhook_mode || draft.feishuVerificationToken.trim().length > 0) &&
+        draft.feishuVerificationToken.trim().length < FEISHU_MIN_SECRET));
   const nothingToSave = Object.keys(patch).length === 0;
   const badReaction =
     draft.answerStyle.ack_reaction !== null &&
@@ -341,6 +370,7 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
             "whatsapp_phone_number_id",
             "whatsapp_account_id",
             "whatsapp_verify_token",
+            "feishu_verification_token",
             "whatsapp_late_template",
             "access_policy.answer_unlinked_direct",
             "access_policy.accept_customer_files",
@@ -366,7 +396,11 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
           <legend className="sr-only">{t("editChannel")}</legend>
           <div className="text-muted-foreground flex items-center gap-2.5 text-sm">
             <ChannelPlatformIcon platform={bot.platform} />
-            <span>{PLATFORM_LABEL[bot.platform]}</span>
+            <span>
+              {feishu && bot.feishu_region
+                ? t(bot.feishu_region === "cn" ? "feishuChina" : "feishuInternational")
+                : PLATFORM_LABEL[bot.platform]}
+            </span>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -386,7 +420,7 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
             </FormField>
 
             <FormField
-              label={t("replaceBotToken")}
+              label={t(feishu ? "feishuReplaceAppSecret" : "replaceBotToken")}
               htmlFor="edit-channel-token"
               error={errors.token ?? (shortToken ? t("tokenTooShort") : undefined)}
               description={t("credentialStored")}
@@ -536,6 +570,63 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
               </FormField>
             ))}
 
+          {feishu && (
+            <>
+              <FeishuTransport
+                webhookMode={draft.webhookMode}
+                onChange={(webhookMode) =>
+                  setDraft((current) => ({
+                    ...current,
+                    webhookMode,
+                    webhookSecret: "",
+                    feishuVerificationToken: "",
+                  }))
+                }
+              />
+              <FeishuSetup bot={bot} webhookMode={draft.webhookMode} />
+            </>
+          )}
+          {feishu && draft.webhookMode && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                label={t("feishuEncryptKey")}
+                htmlFor="edit-channel-feishu-encrypt-key"
+                error={errors.webhook_secret}
+                required={!bot.webhook_mode}
+                description={
+                  bot.webhook_mode ? stored(bot.has_webhook_secret) : t("feishuEncryptKeyHint")
+                }
+              >
+                <Input
+                  id="edit-channel-feishu-encrypt-key"
+                  type="password"
+                  value={draft.webhookSecret}
+                  onChange={(event) => set("webhookSecret", event.target.value)}
+                  autoComplete="off"
+                  maxLength={MAX_NAME}
+                />
+              </FormField>
+              <FormField
+                label={t("feishuVerificationToken")}
+                htmlFor="edit-channel-feishu-verification-token"
+                error={errors.feishu_verification_token}
+                required={!bot.webhook_mode}
+                description={
+                  bot.webhook_mode ? t("credentialStored") : t("feishuVerificationTokenHint")
+                }
+              >
+                <Input
+                  id="edit-channel-feishu-verification-token"
+                  type="password"
+                  value={draft.feishuVerificationToken}
+                  onChange={(event) => set("feishuVerificationToken", event.target.value)}
+                  autoComplete="off"
+                  maxLength={MAX_NAME}
+                />
+              </FormField>
+            </div>
+          )}
+
           {whatsapp && <WhatsAppSetup bot={bot} />}
 
           {whatsapp && (
@@ -622,7 +713,7 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
               onChange={(discordGuilds) => setDraft((current) => ({ ...current, discordGuilds }))}
             />
           )}
-          {!whatsapp && (
+          {!whatsapp && !feishu && (
             <MentionPolicyFields
               idPrefix="edit-channel"
               platform={bot.platform}
@@ -632,12 +723,14 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
               }
             />
           )}
-          <AnswerStyleFields
-            idPrefix="edit-channel"
-            platform={bot.platform}
-            value={draft.answerStyle}
-            onChange={(answerStyle) => setDraft((current) => ({ ...current, answerStyle }))}
-          />
+          {!feishu && (
+            <AnswerStyleFields
+              idPrefix="edit-channel"
+              platform={bot.platform}
+              value={draft.answerStyle}
+              onChange={(answerStyle) => setDraft((current) => ({ ...current, answerStyle }))}
+            />
+          )}
           {whatsapp && (
             <PublicLineField
               botId={bot.id}
@@ -677,6 +770,7 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
             shortToken ||
             badReaction ||
             badWhatsapp ||
+            badFeishu ||
             (bot.platform === "discord" && !validDiscordGuilds(draft.discordGuilds))
           }
         >

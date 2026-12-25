@@ -26,7 +26,7 @@ Dies sind erfundene Richtlinien-Fakten. Es ist kein Ausgabenlimit angegeben.
 1. Öffnen Sie unter **Knowledge → Collections** den Erstellen-Dialog und erweitern Sie **Embeddings**. Wählen Sie einen kompatiblen Embedding-Anbieter/Modell sowie dessen Vault-Zugangsdaten oder lokalen Endpunkt, erstellen Sie dann die Sammlung und laden Sie die Datei hoch. Ein Chatmodell allein reicht nicht aus. Warten Sie auf die Verarbeitung und prüfen Sie den Dokumentstatus.
 2. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
 3. Aktivieren Sie unter **Toolbox** knowledge und binden Sie nur die Testsammlung. Setzen Sie die folgenden Instruktionen.
-4. Setzen Sie ein für den Versuch passendes Budget- und Schrittlimit und veröffentlichen Sie mit **Publish** die Version, die Sie testen werden.
+4. Setzen Sie ein für den Versuch passendes Budget- und Schrittlimit und veröffentlichen Sie mit **Veröffentlichen** (Publish) die Version, die Sie testen werden.
 
 ```text
 Answer equipment-policy questions from the bound handbook.

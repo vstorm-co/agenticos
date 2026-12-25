@@ -61,6 +61,7 @@ from app.services.channels.base import (
     press_value,
     read_press,
 )
+from app.services.channels.feishu_cards import send_with_receipt
 from app.services.channels.formatting import (
     LINK_ACCOUNT_INSTRUCTION,
     PICTURE_DELIVERY_UNCONFIRMED,
@@ -69,10 +70,15 @@ from app.services.channels.formatting import (
 )
 from app.services.channels.handback import for_the_run, notice_key
 from app.services.channels.identity_scope import identity_scope, vouch_requires_manual_link
-from app.services.channels.ingress import conversation_queue
+from app.services.channels.ingress import conversation_queue, queue_message
 from app.services.channels.live_reply import with_preview_links
 from app.services.channels.mentions import drawn_picture
-from app.services.channels.next_steps import buttons_of, offer_after_resume
+from app.services.channels.next_steps import (
+    ChannelNextSteps,
+    buttons_of,
+    offer_after_resume,
+    read_next,
+)
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.mcp_catalog import CATALOG
 from app.services.tool_visibility import shown_as
@@ -453,7 +459,11 @@ class ChannelPrompts:
                 )
             elif prompt.answered_at is not None or not resend:
                 continue
-            await adapter.send_prompt(
+            await send_with_receipt(
+                self.db,
+                bot,
+                prompt,
+                adapter,
                 token,
                 self._message(
                     bot,
@@ -487,7 +497,11 @@ class ChannelPrompts:
                     offered.append(prompt)
                     heading = f"*{question.header}* - " if question.header else ""
                     typed = f"\n{TYPE_IT}" if prompt.allow_custom else ""
-                    await adapter.send_prompt(
+                    await send_with_receipt(
+                        self.db,
+                        bot,
+                        prompt,
+                        adapter,
                         token,
                         self._message(
                             bot, prompt, f"{heading}{question.question}{typed}", skippable=True
@@ -616,7 +630,8 @@ class ChannelPrompts:
         Everything is read again: the prompt may have been answered, the presser
         unlinked or the bot reconnected while the press waited in the queue.
         """
-        parsed = read_press(job.value)
+        step = read_next(job.value) if job.platform == "feishu" else None
+        parsed = step or read_press(job.value)
         if parsed is None:
             return
         _prompt_id, choice = parsed
@@ -643,6 +658,39 @@ class ChannelPrompts:
             delivery_id=job.delivery_id,
             locale=job.locale,
         )
+        if job.platform == "feishu":
+            if bot.platform != "feishu" or not job.message_id or not job.delivery_id:
+                return
+            current = await channel_prompt_repo.current_card(
+                self.db,
+                organization_id=bot.organization_id,
+                bot_id=bot.id,
+                generation=bot.authorization_generation,
+                message_id=job.message_id,
+                lock=True,
+            )
+            if (
+                current is None
+                or current.id != prompt.id
+                or current.id.hex != _prompt_id
+                or current.platform_chat_id != job.platform_chat_id
+                or not await channel_prompt_repo.consume_card_event(
+                    self.db, prompt=current, event_id=job.delivery_id
+                )
+            ):
+                return
+            if step is not None:
+                if (
+                    await linked_member(self.db, bot, press.platform, press.platform_user_id)
+                    is None
+                ):
+                    return
+                incoming = await ChannelNextSteps(self.db).take(press)
+                if incoming is not None:
+                    await queue_message(self.db, bot, incoming)
+            else:
+                await self.press(press, in_chat_queue=True)
+            return
         adapter = get_adapter(press.platform)
         if press.platform == "mattermost":
             # A worker's adapter has not seen this bot: settling patches the post
@@ -809,7 +857,9 @@ class ChannelPrompts:
         try:
             native_id = await adapter.send_message(token, message)
         except Exception:
-            if picture is None:
+            # A Feishu card and its attachments are separate sends. Even when
+            # the image failed, the text and other files may already be visible.
+            if picture is None or platform == "feishu":
                 raise
             logger.exception("Could not confirm resumed channel picture delivery: bot=%s", bot.id)
             await adapter.send_message(

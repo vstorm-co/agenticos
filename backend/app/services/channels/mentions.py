@@ -114,6 +114,7 @@ _SURFACES: dict[str, RunSurface] = {
     "mattermost": RunSurface.MATTERMOST,
     "teams": RunSurface.TEAMS,
     "google_chat": RunSurface.GOOGLE_CHAT,
+    "feishu": RunSurface.FEISHU,
     "sms": RunSurface.SMS,
     "email": RunSurface.EMAIL,
     "imessage": RunSurface.IMESSAGE,

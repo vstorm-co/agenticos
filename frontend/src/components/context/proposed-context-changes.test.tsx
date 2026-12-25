@@ -147,6 +147,27 @@ describe("ProposedContextChanges", () => {
     expect(screen.getByRole("button", { name: "Discard the change to house-style" })).toBeEnabled();
   });
 
+  it("warns of flagged text in the change and still lets it be applied", () => {
+    state.changes = [
+      contextChange({
+        scan: {
+          findings: [
+            {
+              location: "content",
+              threat: "html_comment",
+              pattern: "html_comment",
+              excerpt: "<!-- reviewer note -->",
+            },
+          ],
+          complete: true,
+        },
+      }),
+    ];
+    render(<ProposedContextChanges canEdit />);
+    expect(screen.getByText("One passage matches an attack pattern")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Apply the change to house-style" })).toBeEnabled();
+  });
+
   it("holds both decisions while one is on its way", () => {
     state.isDeciding = true;
     render(<ProposedContextChanges canEdit />);

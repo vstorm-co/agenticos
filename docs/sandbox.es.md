@@ -1,5 +1,5 @@
 ---
-source_sha: "5e3261548c58"
+source_sha: "416abf973d1e"
 ---
 
 # La sandbox { #the-sandbox }
@@ -263,6 +263,31 @@ Lo que separa un tenant de otro:
   pool de `SANDBOXD_MAX_SESSIONS` (20), así que una organización no puede
   quedarse con la instalación. Por encima del techo el servicio rechaza con
   `already holds 10 of 10`.
+
+### Su reloj es el de la persona { #its-clock-is-the-persons }
+
+Una imagen de sandbox mantiene UTC. Para que `date`, el `datetime.now()` de un script
+y la hora de modificación de un archivo marquen la hora de la persona para la que es
+un run, cada comando que ejecutan allí las herramientas del agent - la shell, la
+ejecución de código, el coding agent, el escritorio de computer use - recibe `TZ`
+con una zona IANA, elegida al empezar el run:
+
+1. el `time_zone` propio del agent, cuando nombra una zona y no `system` ni `user`;
+2. la zona de la persona: la que su navegador informó para este chat, o la guardada
+   en su cuenta;
+3. el [`TIMEZONE`](configuration.md) del despliegue, `UTC` mientras un operador no lo
+   configure.
+
+La zona viaja con cada comando, no con el contenedor: `sandboxd` no acepta ajustes de
+contenedor de un cliente, y una sesión puede atender runs de personas en zonas
+distintas. Un comando que fija `TZ` por sí mismo conserva el suyo. Solo se usa un
+nombre escrito como lo escribe la base de datos tz, porque los archivos de zona del
+contenedor distinguen mayúsculas y un `TZ` desconocido se lee como UTC sin aviso. El
+propio ordenador de la persona no se toca; ya mantiene su hora.
+
+El [navegador web](reference/capabilities.md#browser-automation) informa la misma zona
+cuando su propio `timezone` está vacío. Un navegador o escritorio que sigue abierto
+con un chat privado no lo abre el run, así que conserva su propio reloj.
 
 ## Qué entornos puede pedir un agent { #which-environments-an-agent-may-ask-for }
 

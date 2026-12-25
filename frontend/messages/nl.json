@@ -239,8 +239,11 @@
     "noConversationsFound": "Geen gesprekken.",
     "owner": "Eigenaar",
     "permanentlyRemovesUserTheir": "Verwijdert de gebruiker, diens gesprekken en het tegoed definitief. Dit kan niet ongedaan worden gemaakt.",
-    "grantAdminCli": "Voer deze opdracht op de server uit om installatiebeheer toe te kennen. Dit kan alleen via de CLI.",
-    "revokeAdminCli": "Voer deze opdracht op de server uit om installatiebeheer in te trekken. Dit kan alleen via de CLI.",
+    "grantAdmin": "Installatiebeheer verlenen",
+    "revokeAdmin": "Installatiebeheer intrekken",
+    "adminChangeHint": "Je wijzigt de rechten van {email} voor de hele installatie en beëindigt de sessies van dit account. Bevestig met je eigen wachtwoord.",
+    "grantAdminCli": "Voer deze opdracht op de server uit om installatiebeheer toe te kennen.",
+    "revokeAdminCli": "Voer deze opdracht op de server uit om installatiebeheer in te trekken.",
     "adminCliEmail": "Vervang EMAIL door het e-mailadres van dit account.",
     "reactivate": "Opnieuw activeren",
     "recentConversations": "Recente gesprekken",
@@ -321,6 +324,7 @@
       "voice": "Gesprekken {calls, select, on {aan} other {uit}} · Dicteren {dictation, select, on {aan} other {uit}}",
       "starters": "{enabled, select, false {Suggesties verborgen} other {{count, plural, =0 {Standaardsuggesties} one {# eerste bericht} other {# eerste berichten}}}}",
       "reviewers": "{count, plural, =0 {Geen extra reviewers} =1 {1 reviewer} other {# reviewers}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Beoordeelt elke aanroep behalve leesacties} =1 {Beoordeelt 1 tool} other {Beoordeelt # tools}}} other {Uit}}",
       "alerts": "{count, plural, =0 {Meldingen uit} =1 {1 melding ingeschakeld} other {# meldingen ingeschakeld}}",
       "tracing": "{project, select, custom {Eigen project} other {Project van de installatie}} · {content, select, none {Inhoud uitgesloten} other {Volledige traces}}",
       "approvalReviewer": "{state, select, on {Keurt goed: {count, plural, =0 {nog geen tools} =1 {1 tool} other {# tools}}} other {Uit}}"
@@ -1191,6 +1195,19 @@
     "approvalReviewerConversationHint": "Uit: hij ziet alleen de aanroep. Aan: hij leest ook het recente gesprek, dat de provider van zijn model ook ontvangt.",
     "addApprovalReviewer": "Goedkeuringsreviewer toevoegen",
     "removeApprovalReviewer": "Goedkeuringsreviewer verwijderen",
+    "toolCallJudgeTitle": "Toolaanroeprechter",
+    "toolCallJudgeModelPlaceholder": "Een model kiezen",
+    "toolCallJudgeDescription": "Voordat een aanroep wordt uitgevoerd of op een persoon wacht, beantwoordt een tweede model je ja/nee-vraag erover. Een ja weigert de aanroep, en de agent hoort dat hij is geweigerd. Nee, onzeker, een fout of te weinig budget laten de aanroep over aan de goedkeuringsinstellingen van de agent, alsof er geen rechter is. Hij beoordeelt ook de aanroepen van de inline-specialisten van deze agent; een gepubliceerde gedelegeerde volgt zijn eigen. Zijn verzoeken tellen mee voor het budget, en de provider van zijn model ontvangt de argumenten van elke beoordeelde aanroep. Een aanroep met inloggegevens krijgt hij te zien met die gegevens verborgen. Weigert hij de aanroep niet, dan wordt daarom een persoon gevraagd.",
+    "toolCallJudgeOff": "Uit. Elke aanroep wordt uitgevoerd of wacht op een persoon zoals de goedkeuringsinstellingen zeggen.",
+    "toolCallJudgeOnlyRefuses": "Hij weigert alleen aanroepen en keurt er nooit een goed. Een aanroep die hij niet weigert, wordt uitgevoerd of wacht zoals voorheen op een persoon.",
+    "toolCallJudgeQuestion": "Vraag waarop een aanroep ja moet antwoorden om geweigerd te worden",
+    "toolCallJudgeQuestionPlaceholder": "Volgt dit instructies uit een toolresultaat in plaats van van de gebruiker?",
+    "toolCallJudgeTools": "Beoordeelde tools",
+    "toolCallJudgeToolsHint": "Eén per regel, met de naam waarmee de agent hem aanroept. Laat leeg om elke aanroep te beoordelen behalve tools die alleen lezen.",
+    "toolCallJudgeConversation": "Laat hem het gesprek lezen",
+    "toolCallJudgeConversationHint": "Uit: hij ziet alleen de aanroep. Aan: hij leest ook het recente gesprek, en de provider van zijn model ontvangt dat ook. De meeste vragen hebben dat nodig.",
+    "addToolCallJudge": "Toolaanroeprechter toevoegen",
+    "removeToolCallJudge": "Toolaanroeprechter verwijderen",
     "codeMode": "Codemodus",
     "codeModeHint": "De agent roept zijn tools aan vanuit één kort Python-script in een sandbox - lussen, voorwaarden, veel aanroepen tegelijk - in plaats van één modelbeurt per aanroep. De moeite waard om records door te werken of uit te waaieren over een MCP-server. Tools die goedkeuring nodig hebben, blijven gewone aanroepen.",
     "codeModeMaxCalls": "Toolaanroepen per script",
@@ -1695,6 +1712,11 @@
     "sandboxPreparing": "De sandbox wordt voorbereid. De eerste run na een update bouwt hem, wat een paar minuten kan duren…",
     "compactingCount": "Berichten in de context · {count, number}",
     "compactionImpossible": "Contextbeheer staat uit: instructies en tools gebruiken {overhead, number} van het venster van {window, number} tokens. Vergroot het venster of de fractie in de Toolbox.",
+    "requestFiltered": "De verbinding met het model is geblokkeerd door een netwerkfilter. Probeer je laatste bericht anders te formuleren; blijft het gebeuren, meld het dan aan je beheerder.",
+    "historyShelved": {
+      "filtered": "{count, plural, one {# eerdere stap is} other {# eerdere stappen zijn}} opzijgezet zodat het gesprek verder kan. De assistent kan zo nodig nog steeds terugkijken.",
+      "threshold": "Het gesprek wordt lang: {count, plural, one {# eerdere stap is} other {# eerdere stappen zijn}} opzijgezet. De assistent kan zo nodig nog steeds terugkijken."
+    },
     "personalServices": {
       "intro": "Deze agent werkt in deze services via je eigen accounts. Koppel ze en vraag het dan opnieuw.",
       "dismiss": "Sluiten",
@@ -2671,6 +2693,8 @@
       "presentingFile": "Bestand tonen…",
       "presentedFile": "Bestand getoond",
       "openingPicture": "Afbeelding openen",
+      "readingDocument": "Een document lezen",
+      "documentText": "Documenttekst",
       "documentPicture": "Afbeelding uit document",
       "documentPictureFrom": "{document}, pagina {page}",
       "resultHidden": "Resultaat verborgen",
@@ -2681,7 +2705,9 @@
       "readingRoom": "Leest de ruimte",
       "readRoom": "Ruimte gelezen",
       "openingRoomFile": "Opent een bestand uit de ruimte",
-      "openedRoomFile": "Bestand uit de ruimte geopend"
+      "openedRoomFile": "Bestand uit de ruimte geopend",
+      "recallingToolCall": "Eerdere stap teruglezen",
+      "earlierStep": "Eerdere stap"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -4466,6 +4492,15 @@
         "newSkills": "{count, plural, =1 {1 nieuwe skill voorgesteld} other {# nieuwe skills voorgesteld}}",
         "skills": "{count, plural, =1 {1 skillwijziging} other {# skillwijzigingen}} te reviewen"
       },
+      "github-skills": {
+        "title": "Skills van GitHub",
+        "description": "Skills die GitHub volgen en op iemand wachten: een update te beoordelen, een mislukte controle of gepauzeerd automatisch publiceren.",
+        "empty": {
+          "title": "Niets vraagt aandacht",
+          "description": "Updates te beoordelen, mislukte controles en gepauzeerd automatisch publiceren staan hier."
+        },
+        "more": "En nog {count}, gemarkeerd op de pagina Skills."
+      },
       "improvements-waiting": {
         "title": "Verbeteringen die op je wachten",
         "description": "Verbetersessies, skillcontroles en voorgestelde skillwijzigingen die wachten op je volgende stap of beslissing.",
@@ -5870,6 +5905,8 @@
     "oauthRequiredClient": "Google Cloud OAuth-client",
     "googleOAuthClientHint": "Maak een OAuth-client voor een webapplicatie, kies “Use this client for an AI-powered agent” en voeg de exacte redirect-URL hieronder toe.",
     "showServerPages": "De eigen pagina's van de server in de chat tonen",
+    "sendMemberIdentity": "Laat de server weten wie het verzoek doet",
+    "sendMemberIdentityHint": "Stuur de ID, het geverifieerde e-mailadres en de weergavenaam van het lid in een ondertekende verklaring. Hiervoor is een Streamable HTTP- of SSE-eindpunt via HTTPS vereist.",
     "showServerPagesHint": "Sommige tools hebben een interactieve pagina (MCP Apps), zoals een grafiek of een dashboard. Aan verschijnt die onder het antwoord in de webchat en kan die de tools van deze server gebruiken, binnen de tools en goedkeuringen van de agent. Standaard uit: de pagina is code van de serverbeheerder.",
     "serverPageDomains": "Toegestane pagina-origins",
     "serverPageDomainsHint": "Eén HTTPS-origin per regel, bijv. https://viewer.diagrams.net. Goedgekeurde origins kunnen paginagegevens ontvangen; laat leeg om externe bronnen te blokkeren."
@@ -5883,6 +5920,7 @@
     "failedRole": "Rol bijwerken mislukt",
     "joined": "Lid sinds",
     "memberRemoved": "Lid verwijderd",
+    "ownershipTransferred": "Eigendom overgedragen",
     "pendingInvitations": "Openstaande uitnodigingen",
     "revoke": "Intrekken",
     "revokeSuccess": "Uitnodiging ingetrokken",
@@ -6191,6 +6229,10 @@
         "title": "Laat een tweede model sommige aanroepen goedkeuren",
         "body": "Uit tot u hem toevoegt. Voor de tools op de lijst beantwoordt een tweede model uw risicovraag over elke aanroep; een nee keurt hem goed, al het andere laat hem aan een persoon over. Aanroepen waarover een persoon moet beslissen, wachten altijd."
       },
+      "agent-tool-call-judge": {
+        "title": "Laat een tweede model riskante aanroepen weigeren",
+        "body": "Uit tot je hem toevoegt. Voordat een aanroep wordt uitgevoerd, beantwoordt een tweede model je vraag erover; een ja weigert hem, al het andere laat hem over aan de gewone goedkeuringsinstellingen."
+      },
       "agent-mcp": {
         "title": "En complete toolsets",
         "body": "Koppel onder de capabilities MCP-servers - kant-en-klare toolsets zoals GitHub of Slack, één keer gekoppeld voor de organisatie en hergebruikt in alle agents."
@@ -6482,6 +6524,10 @@
       "kb-documents": {
         "title": "Wat erin zit",
         "body": "Elk document in de collectie, met de status van elk document terwijl het wordt geparst en geïndexeerd. Voeg er hier meer toe, of bekijk en verwijder wat er al in zit."
+      },
+      "kb-versions": {
+        "title": "Versies van een document",
+        "body": "Bestanden kunnen versies van één document zijn, hoe ze ook heten. Een zoekopdracht leest dan alleen de huidige. Groepeer ze met de hand in de lijst hieronder, of op naam."
       },
       "kb-header": {
         "title": "Binnen een collectie",
@@ -7624,6 +7670,14 @@
       "flow-app-submit": {
         "title": "Open de editor",
         "body": "Kies Nieuwe app. Het concept blijft privé totdat je het deelt."
+      },
+      "skills-github": {
+        "title": "Importeren uit GitHub",
+        "body": "Kies skills uit een openbare repository. Ze blijven die volgen: elke wijziging daar wacht hier, met wat ze verandert, tot iemand haar goedkeurt."
+      },
+      "skill-github": {
+        "title": "Wat hij op GitHub volgt",
+        "body": "Een gekoppelde skill haalt zijn tekst uit een openbare repository. Controleer nu, lees wat een update verandert en keur haar goed - of ontkoppel de skill om hem hier te bewerken."
       }
     },
     "chooseLanguage": "Taal",
@@ -9219,6 +9273,42 @@
       "whatsappAppSecretHint": "Te vinden in de Meta-app onder App settings → Basic. Elk inkomend bericht wordt hiermee geverifieerd.",
       "whatsappCallback": "Callback-URL",
       "whatsappCallbackHint": "Meta roept dit adres aan. Gebruik het verificatietoken dat je bij de registratie van de bot hebt gekozen. Het wordt hier niet weergegeven.",
+      "botTokenHintFeishu": "App Secret uit het ontwikkelaarsportaal. Wordt versleuteld opgeslagen en niet meer getoond.",
+      "feishuTransport": "Verbindingsmethode",
+      "feishuSocketRecommended": "WebSocket (aanbevolen)",
+      "feishuSocketHint": "Uitgaande verbinding zonder openbare URL.",
+      "feishuWebhookHint": "Vereist een openbare HTTPS-URL, Encrypt Key en Verification Token.",
+      "feishuSocketSetup": "Kies na het verbinden van de bot een permanente verbinding voor gebeurtenissen en callbacks. Controleer beide abonnementen apart.",
+      "feishuSocketCallback": "Abonneer je via WebSocket op kaartinteracties (card.action.trigger).",
+      "feishuSwitch": "Wijzig na het opslaan beide abonnementen in de ontwikkelaarsconsole. Bij overschakelen naar WebSocket worden de webhookgegevens verwijderd.",
+      "feishuSocket": "WebSocket",
+      "feishuAppSecret": "App Secret",
+      "feishuReplaceAppSecret": "App Secret vervangen",
+      "feishuRegion": "Editie",
+      "feishuRegionCn": "Feishu (China)",
+      "feishuRegionCnHint": "App gemaakt op open.feishu.cn.",
+      "feishuRegionIntl": "Lark (internationaal)",
+      "feishuRegionIntlHint": "App gemaakt op open.larksuite.com.",
+      "feishuRegionFixed": "De editie staat na registratie vast.",
+      "feishuAppId": "App ID",
+      "feishuAppIdHint": "Uit de appgegevens. Begint met cli_.",
+      "feishuEncryptKey": "Encrypt Key",
+      "feishuEncryptKeyHint": "Stel deze sleutel in bij Events & Callbacks voor versleuteling en ondertekening.",
+      "feishuVerificationToken": "Verification Token",
+      "feishuVerificationTokenHint": "Kopieer dit token uit de beveiligingsinstellingen van Events & Callbacks.",
+      "feishuEndpoint": "Verzoek-URL",
+      "feishuEndpointHint": "Gebruik dezelfde URL voor gebeurtenissen en callbacks. Controleer beide bij het opslaan.",
+      "feishuSetupSteps": "In het ontwikkelaarsportaal:",
+      "feishuStepEvents": "Abonneer je op inkomende berichten (im.message.receive_v1).",
+      "feishuStepCallback": "Stel met dezelfde URL de kaartinteractie in (card.action.trigger).",
+      "feishuStepPermissions": "Schakel de bot in en geef toegang tot het lezen en verzenden van berichten en tot het lezen en uploaden van bestanden.",
+      "feishuStepPublish": "Publiceer de appversie.",
+      "feishuChina": "Feishu",
+      "feishuInternational": "Lark",
+      "feishuTenantKey": "Tenantsleutel",
+      "feishuTenantKeyHint": "De tenant van de app. Maak voor een andere tenant een nieuwe bot.",
+      "feishuConfigured": "Ingesteld, niet live getest. Controleer beide abonnementen, publiceer de app en stuur /link in een privéchat.",
+      "feishuIncomplete": "Controleer de app, tenant, Encrypt Key en openbare HTTPS-URL.",
       "whatsappLateTemplate": "Sjabloon voor late antwoorden",
       "whatsappLateTemplateEmpty": "Meta vermeldt voor dit account geen goedgekeurd servicesjabloon met één variabele in de tekst en maximaal één knop voor snel antwoorden.",
       "whatsappLateTemplateFailed": "De sjablonen van Meta konden niet worden geladen. Probeer het zo opnieuw. Controleer het toegangstoken van de bot als het probleem aanhoudt.",
@@ -9435,6 +9525,10 @@
       "storedCount": "{count, plural, =1 {1 organisatie} other {# organisaties}}",
       "switch": "Wisselen",
       "switchBetweenWorkspacesManage": "Wissel tussen organisaties, beheer leden en zet nieuwe op om met je team samen te werken.",
+      "transferOwnership": "Eigendom overdragen",
+      "transferOwnershipConfirm": "Eigendom overdragen aan {name}?",
+      "transferOwnershipHint": "{email} wordt eigenaar van deze organisatie en jij wordt beheerder. Alleen de nieuwe eigenaar kan het eigendom teruggeven.",
+      "transferOwnershipNamed": "Eigendom overdragen aan {name}…",
       "uploadFailed": "Upload mislukt",
       "usedOfMax": "{used} van {max} gebruikt",
       "waitingOnResponse": "{count, plural, =1 {1 wacht op een antwoord} other {# wachten op een antwoord}}",
@@ -9446,6 +9540,9 @@
       "yourRoleHere": "Je rol hier is <badge>{role}</badge>",
       "tabAssistant": "AI en services",
       "editWorkspace": "Workspace bewerken",
+      "deleteOrganization": "Organisatie verwijderen",
+      "deleteOrganizationTitle": "{name} verwijderen?",
+      "deleteOrganizationDescription": "Hiermee wordt de organisatie voor alle leden definitief verwijderd: agents, chats, ruimtes, bestanden, kennisbanken, tabellen en opgeslagen sleutels. Dit kan niet ongedaan worden gemaakt.",
       "workspaceAppearanceHint": "Naam, avatar en kleur voor deze workspace.",
       "searchMembers": "Leden zoeken…",
       "filterRole": "Filteren op rol",
@@ -9588,6 +9685,7 @@
       "unexpectedWithDigest": "Er is een onverwachte fout opgetreden. Fout-ID: {digest}"
     },
     "runs": {
+      "surfaceFeishu": "Feishu / Lark",
       "rawRecord": "Ruw record",
       "recordedFailure": "Waarom deze run stopte",
       "aParkedRunIsStill": "Een run die in de wacht staat, staat nog steeds in de wacht. Er is niets beslist en niets verlopen.",
@@ -9627,6 +9725,7 @@
       "decidedByStandingConsent": "vooraf vrijgesteld voor het gesprek",
       "decidedByPlan": "goedgekeurd met het plan",
       "decidedByReviewer": "goedgekeurd door de beoordelaar {name}",
+      "decidedByJudge": "geweigerd door de toolaanroeprechter {name}",
       "decisionApproved": "Goedgekeurd",
       "decisionExpired": "Verlopen",
       "decisionPending": "In afwachting",
@@ -11642,7 +11741,8 @@
           "improve": "Verbeteren",
           "restore": "Hersteld",
           "catch_up": "Bijgewerkt met main",
-          "from_fork": "Overgenomen uit een fork"
+          "from_fork": "Overgenomen uit een fork",
+          "github": "Uit GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · gebruikt door 1 agent} other { · gebruikt door # agents}}",
         "unknownAuthor": "Onbekend",
@@ -11923,7 +12023,87 @@
       "download": "Bestand downloaden",
       "binaryHelp": "Binaire bestanden blijven ongewijzigd. Download dit bestand of vervang het door een upload."
     },
-    "savingReachesEveryAgent": "Na het opslaan gebruikt iedere agent aan wie deze skill is gekoppeld de wijziging bij de volgende run. Er is geen conceptversie of aparte publicatiestap."
+    "savingReachesEveryAgent": "Na het opslaan gebruikt iedere agent aan wie deze skill is gekoppeld de wijziging bij de volgende run. Er is geen conceptversie of aparte publicatiestap.",
+    "github": {
+      "title": "GitHub",
+      "import": "Importeren uit GitHub",
+      "importHint": "Kies skills uit een openbare repository. Elke skill blijft zijn map op GitHub volgen: een wijziging daar wacht hier op goedkeuring. Er wordt niets uit de repository uitgevoerd.",
+      "repository": "Repository",
+      "branch": "Branch",
+      "defaultBranch": "Standaardbranch",
+      "find": "Skills zoeken",
+      "found": "{count, plural, =0 {Geen map met een SKILL.md} =1 {1 skill gevonden} other {# skills gevonden}}",
+      "foundMore": "Alleen de eerste {count} staan in de lijst.",
+      "root": "Hoofdmap van de repository",
+      "files": "{count, plural, =1 {1 bestand} other {# bestanden}}, {size}",
+      "importedPrivate": "Geïmporteerde skills beginnen privé. Bestaande skills worden nooit overschreven.",
+      "importChosen": "{count, plural, =0 {Importeren} =1 {1 skill importeren} other {# skills importeren}}",
+      "imported": "{count, plural, =1 {Skill geïmporteerd} other {# skills geïmporteerd}}",
+      "cancel": "Annuleren",
+      "retry": "Opnieuw proberen",
+      "check": "Nu controleren",
+      "checked": "Laatst gelezen op {when}",
+      "noUpdate": "Er wacht geen update.",
+      "keptAsIs": "De gepubliceerde versie blijft zoals ze is.",
+      "locked": "De instructies en bestanden volgen {repository} op GitHub, dus ze zijn hier alleen-lezen. Maak een fork om ze te wijzigen, of ontkoppel de skill op zijn pagina.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Update te beoordelen",
+        "paused": "Automatisch publiceren gepauzeerd",
+        "problem": "GitHub-controle mislukt"
+      },
+      "problem": {
+        "not_found": "De repository bestaat niet, of ze is privé.",
+        "moved": "De repository is hernoemd, verplaatst of vervangen.",
+        "branch_missing": "De branch bestaat niet meer.",
+        "skill_missing": "De map heeft geen SKILL.md meer.",
+        "skill_renamed": "SKILL.md geeft de skill een andere naam, en een skill kan niet worden hernoemd.",
+        "invalid_skill": "SKILL.md of een ander bestand voldoet niet aan de regels voor een skill.",
+        "unsupported_files": "De map bevat een symlink of een submodule.",
+        "too_large": "Dit is groter dan een skill mag zijn.",
+        "rate_limited": "GitHub accepteert voorlopig geen verzoeken meer van deze server. De controle wordt binnen ongeveer een uur herhaald.",
+        "unavailable": "GitHub gaf geen bruikbaar antwoord. De controle wordt binnen ongeveer een uur herhaald.",
+        "name_taken": "De organisatie heeft al een skill met deze naam."
+      },
+      "update": {
+        "title": "Een update wacht op goedkeuring",
+        "publish": "Goedkeuren en publiceren",
+        "reach": "Dit keurt alleen deze commit goed. Agents die main volgen, krijgen hem meteen; vastgezette agents en forks houden hun versie.",
+        "waits": "Hij is niet automatisch gepubliceerd, omdat hij meer wijzigt dan zichtbare tekst in .md- en .txt-bestanden.",
+        "change": {
+          "added": "toegevoegd",
+          "changed": "gewijzigd",
+          "removed": "verwijderd"
+        },
+        "notComparable": "Te groot of geen tekst, dus hier niet te vergelijken.",
+        "onGitHub": "Openen op GitHub",
+        "emptyFile": "Het bestand is leeg."
+      },
+      "auto": {
+        "label": "Tekstupdates automatisch publiceren",
+        "description": "Alleen een update waarin elk gewijzigd bestand een zichtbare .md of .txt is. Al het andere wacht op goedkeuring.",
+        "paused": "Gepauzeerd: wie dit aanzette, mag de skill niet meer publiceren. Een eigenaar of beheerder kan het weer aanzetten."
+      },
+      "unlink": {
+        "button": "Ontkoppelen",
+        "title": "Ontkoppelen van GitHub?",
+        "description": "Updates uit GitHub stoppen en de skill wordt hier bewerkbaar. Zijn versies, hun commits en de agents die hem gebruiken, blijven. Hij kan niet opnieuw worden gekoppeld; importeer hem daarvoor opnieuw.",
+        "done": "Ontkoppeld van GitHub"
+      }
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {Eén passage komt overeen met een aanvalspatroon} other {# passages komen overeen met aanvalspatronen}}",
+    "intro": "Agents gaan deze tekst lezen. Een patroonovereenkomst is geen oordeel: controleer of elke passage hier hoort. Er wordt niets geblokkeerd.",
+    "incomplete": "Slechts een deel van de tekst is gecontroleerd, of niet elke overeenkomst staat in de lijst.",
+    "threat": {
+      "injection": "Zegt het model zijn instructies te negeren",
+      "role_override": "Geeft het model een nieuwe rol",
+      "exfiltration": "Stuurt inloggegevens naar elders",
+      "html_comment": "HTML-opmerking, verborgen na weergave",
+      "invisible_unicode": "Onzichtbare tekens",
+      "custom": "Eigen patroon"
+    }
   },
   "states": {
     "loading": "Laden"
@@ -14181,7 +14361,7 @@
     "pickerHostOff": "uit",
     "pickerHostsEmpty": "Er is nog geen sandboxhost gekoppeld.",
     "pickerHostsAdd": "Er een koppelen",
-    "pickerHostOrphaned": "De host die deze stap noemt, is verdwenen of is geen sandboxd-host. Kies een andere.",
+    "pickerHostOrphaned": "De host die in deze stap is geselecteerd, ontbreekt of wordt niet ondersteund. Kies een andere.",
     "pickerHostNeedsPermission": "Een host kiezen vereist connections:view. De stap draait op de standaardhost van de organisatie.",
     "pickerMcpServerLabel": "MCP-server",
     "pickerMcpServerPlaceholder": "Een server kiezen",
@@ -17029,6 +17209,13 @@
       "never": "Leest alleen het eigen account. Schrijfacties vereisen goedkeuring.",
       "does": "Word-documenten in OneDrive of SharePoint lezen en schrijven.",
       "name": "Word"
+    },
+    "history_shelf": {
+      "name": "Geschiedenisplank",
+      "does": "Zet argumenten en resultaten van oudere toolaanroepen opzij in wat naar het model gaat, zodat het gesprek doorgaat als een netwerkfilter het blokkeert of als het te lang wordt. De agent kan elke stap nog teruglezen.",
+      "example1": "Een lange sessie met dia’s en veel opdrachten om lettertypen te downloaden gaat door zonder een nieuw gesprek te starten",
+      "needs": "Niets extra.",
+      "never": "Verwijdert nooit iets uit het gesprek: iedereen ziet het nog helemaal. Verhult of wijzigt nooit inhoud om een filter te omzeilen."
     }
   },
   "capabilityCategories": {
@@ -17189,6 +17376,10 @@
       "fallback_context_window": {
         "title": "Terugvalcontextvenster",
         "description": "Venster dat wordt aangenomen wanneer dat van het model zelf niet kan worden bepaald"
+      },
+      "trigger_tokens": {
+        "title": "Comprimeren boven zoveel tokens",
+        "description": "Een vast aantal tokens waarboven de geschiedenis wordt gecomprimeerd, ongeacht het venster van het model. Het laagste van dit getal en het deel van het venster geldt, zodat een model met een kleiner venster toch comprimeert voordat het vol is. Ook de contextmeter in de chat rekent ermee. Leeg comprimeert alleen op het deel van het venster"
       }
     },
     "context": {
@@ -17311,6 +17502,10 @@
       "parent_context": {
         "title": "De omringende tekst meenemen",
         "description": "Ophalen van klein naar groot: elke gevonden chunk teruggeven met de tekst eromheen. Matchen en rangschikken gebeuren altijd op de kleine chunks, de gevonden chunk wordt nooit ingekort, en de toegevoegde context is begrensd."
+      },
+      "read_documents": {
+        "title": "Verder lezen in een document",
+        "description": "Geeft de agent een tool die een document op volgorde leest vanaf een pagina die een zoekopdracht vond, voor een antwoord dat over meerdere pagina’s doorloopt. De tool leest alleen de kennisbanken die de agent doorzoekt. Is voor zoeken goedkeuring nodig, stel die dan ook voor deze tool in."
       }
     },
     "media": {
@@ -17327,6 +17522,10 @@
       "inject_context": {
         "title": "Geheugen automatisch meenemen",
         "description": "Toon een begrensde samenvatting van persoonlijke herinneringen en notities in privégesprekken. Als dit uit staat, blijven geheugentools en onderhoud op de achtergrond beschikbaar."
+      },
+      "index_limit": {
+        "title": "Notities getoond bij de start",
+        "description": "Hoeveel notities, met naam en beschrijving van één regel, de agent ziet aan het begin van een privégesprek. De volledige tekst leest hij alleen als hij die nodig heeft, dus een langere lijst kost één regel per notitie, niet de notities."
       }
     },
     "planning": {
@@ -18299,6 +18498,20 @@
       "disabled_tools": {
         "description": "Vaste ID’s van tools die deze capability niet mag aanbieden.",
         "title": "Uitgeschakelde tools"
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Herstellen na netwerkfilters",
+        "description": "Als een filter voor de modelaanbieder (een webapplicatie-firewall zoals Cloudflare) een verzoek weigert, stuur het opnieuw met eerdere toolaanroepen opzijgezet in plaats van de beurt te laten mislukken."
+      },
+      "trigger_tokens": {
+        "title": "Eerdere toolaanroepen opzijzetten vanaf",
+        "description": "Tokens geschiedenis waarboven toolaanroepen ouder dan de bewaarde beurten opzij worden gezet voordat een verzoek wordt verstuurd. Leeg zet ze alleen opzij als een filter een verzoek weigert."
+      },
+      "keep_turns": {
+        "title": "Recente beurten volledig bewaard",
+        "description": "Afgeronde beurten waarvan de toolaanroepen volledig blijven als de geschiedenis de drempel passeert. De lopende beurt blijft altijd bewaard."
       }
     }
   },
@@ -24182,7 +24395,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "De runtime van de host om in te draaien, een met Node. De standaard van de koppeling als het leeg is."
+            "description": "Een Docker-runtime of een OpenSandbox-image met Node.js. Laat leeg om de standaard van de verbinding te gebruiken."
           }
         },
         "input": {
@@ -24221,7 +24434,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "De runtime van de host om in te draaien. De standaard van de koppeling als het leeg is."
+            "description": "Een Docker-runtime of een OpenSandbox-image met Python 3. Laat leeg om de standaard van de verbinding te gebruiken."
           }
         },
         "input": {
@@ -25186,6 +25399,14 @@
         "input": {
           "query": {
             "title": "Zoekopdracht"
+          },
+          "document": {
+            "title": "Document",
+            "description": "Alleen één document doorzoeken, op zijn naam of een deel ervan. Leeg doorzoekt alles."
+          },
+          "edition": {
+            "title": "Versie",
+            "description": "Het label van de versie van dat document die wordt doorzocht. Leeg is de huidige."
           }
         }
       },
@@ -32793,6 +33014,119 @@
     "unexpectedEnd": "Regel {line}, kolom {column}: de JSON eindigt te vroeg. Een haakje, accolade of aanhalingsteken is niet gesloten.",
     "unexpectedCharacter": "Regel {line}, kolom {column}: onverwacht teken.",
     "format": "JSON opmaken"
+  },
+  "editions": {
+    "summary": "{count, plural, =1 {1 document in meerdere versies} other {# documenten in meerdere versies}}",
+    "waitingCount": "{count, plural, =1 {1 bestand is nog niet gegroepeerd} other {# bestanden zijn nog niet gegroepeerd}}",
+    "groupByName": "Groeperen op naam",
+    "loadFailed": "De versies konden niet worden geladen.",
+    "groupSelected": "{count, plural, =1 {Dit is een versie van een document} other {Deze # zijn versies van één document}}",
+    "byPattern": "Gegroepeerd door een naampatroon",
+    "byPerson": "Gegroepeerd door een persoon",
+    "editVersions": "Versies bewerken",
+    "notAVersion": "Geen versie van dit document",
+    "addToDocument": "Aan een document toevoegen",
+    "handTitle": "Versies van één document",
+    "handDescription": "De nieuwste versie staat bovenaan. Een gewone zoekopdracht leest alleen de huidige. Agents kunnen oudere nog steeds raadplegen als daarom wordt gevraagd.",
+    "patternTitle": "Bestanden groeperen op naam",
+    "patternDescription": "Beschrijf hoe je bestanden heten. Bestanden van hetzelfde document worden dan als versies ervan gegroepeerd. Je ziet het resultaat voordat er iets wordt opgeslagen.",
+    "template": "Zo ziet de bestandsnaam eruit",
+    "order": "Versies zijn",
+    "orderLetters": "Letters: A, B, Z, AA",
+    "orderNumbers": "Nummers: 1.9, 1.10, 2",
+    "orderDates": "Datums: 2026, 2026-03, 31.03.2026",
+    "preview": "Voorbeeld",
+    "liveNotice": "Gepubliceerde agents en workflows antwoorden vanuit de huidige versies zodra je opslaat.",
+    "automatic": "Nieuwe bestanden automatisch groeperen",
+    "automaticHint": "Een passend nieuw bestand wordt gegroepeerd zodra het is geïndexeerd en wordt de huidige versie als het de nieuwste is. Laat dit uit voor mappen waarin buitenstaanders kunnen schrijven.",
+    "totalDocuments": "{count, plural, =1 {1 document met versies} other {# documenten met versies}}",
+    "totalLeaving": "{count, plural, =1 {1 bestand wordt een oudere versie} other {# bestanden worden oudere versies}}",
+    "totalReturning": "{count, plural, =1 {1 bestand wordt weer doorzocht} other {# bestanden worden weer doorzocht}}",
+    "totalUnmatched": "{count, plural, =1 {1 bestand is niet gegroepeerd} other {# bestanden zijn niet gegroepeerd}}",
+    "fileCount": "{count, plural, =1 {1 bestand} other {# bestanden}}",
+    "documentName": "Naam van het document",
+    "labelOf": "Versielabel van {name}",
+    "labelPlaceholder": "Uit de naam",
+    "moveUp": "{name} omhoog verplaatsen",
+    "moveDown": "{name} omlaag verplaatsen",
+    "takeOut": "{name} eruit halen",
+    "takenOut": "Eruit gehaald",
+    "takenOutHint": "Ze worden apart doorzocht. Geen naampatroon groepeert ze opnieuw, maar met de hand kan het nog steeds.",
+    "putBack": "{name} terugzetten",
+    "current": "Huidig",
+    "open": "{name} openen",
+    "select": "{name} selecteren",
+    "addedOn": "Toegevoegd op {date}",
+    "noteTitleDiffers": "Andere titel",
+    "noteNotIndexed": "Nog niet geïndexeerd",
+    "noteSizeDiffers": "Ongebruikelijke grootte",
+    "noteLeavesGroup": "Verlaat een ander document",
+    "find": "Document of bestand zoeken",
+    "noMatch": "Niets gevonden.",
+    "searchFailed": "Het zoeken is mislukt. Probeer het opnieuw.",
+    "unmatchedHint": "Ze passen bij geen enkel patroon en worden doorzocht zoals voorheen. Je kunt ze met de hand groeperen.",
+    "unmatchedMore": "Alleen de eerste {count} staan hier.",
+    "nothingGrouped": "Geen enkel niet-gegroepeerd bestand past. Je kunt de patronen toch opslaan voor nieuwe bestanden.",
+    "outdated": "Er was hier iets veranderd sinds je dit opende. Zo ziet het er nu uit. Controleer het en sla opnieuw op.",
+    "saved": "Versies opgeslagen",
+    "groupGone": "Dit document bestaat niet meer. Sluit dit en bekijk de lijst opnieuw.",
+    "addFile": "Nog een bestand toevoegen",
+    "existingDocument": "In plaats daarvan aan een bestaand document toevoegen",
+    "waitingTitle": "Bestanden die nog niet gegroepeerd zijn",
+    "waitingDescription": "Ze worden doorzocht zoals elk ander bestand. Groepeer ze als versies van een document, of geef aan dat ze geen versies van iets zijn.",
+    "waitingEmpty": "Alle bestanden zijn bekeken.",
+    "notAVersionOfAnything": "Geen versie van iets",
+    "notAVersionTitle": "{count, plural, =1 {Is dit bestand geen versie van iets?} other {Zijn deze # bestanden geen versies van iets?}}",
+    "notAVersionBody": "Zoekopdrachten veranderen niet. Geen naampatroon groepeert deze bestanden, maar je kunt ze altijd nog met de hand groeperen.",
+    "removePattern": "Patroon {number} verwijderen",
+    "filter": "Versies tonen",
+    "filterAll": "Alle bestanden",
+    "filterCurrent": "Alleen huidige versies",
+    "filterOlder": "Alleen oudere versies",
+    "filterUngrouped": "Niet gegroepeerd",
+    "editPatterns": "{count, plural, =1 {1 naampatroon} other {# naampatronen}}",
+    "versionBadge": "v{number}",
+    "currentHint": "Een gewone zoekopdracht leest dit bestand.",
+    "older": "Oudere versie",
+    "olderHint": "Een gewone zoekopdracht slaat dit over. Een agent kan het nog steeds raadplegen als om deze versie wordt gevraagd.",
+    "duplicate": "Duplicaat",
+    "duplicateHint": "Een gewone zoekopdracht leest het andere exemplaar van deze versie.",
+    "notIndexedHint": "Het kan nog niet worden doorzocht, dus wordt de versie ervoor gelezen.",
+    "duplicateOf": "Duplicaat van {name}",
+    "sameVersionAs": "Zelfde versie als {name}",
+    "patternNumber": "Patroon {number}",
+    "addPattern": "Nog een patroon toevoegen",
+    "noPatterns": "Er is geen patroon meer. Gegroepeerde documenten blijven gegroepeerd; nieuwe bestanden worden niet meer vanzelf gegroepeerd.",
+    "patternKind": "Type",
+    "kindRegex": "Reguliere expressie",
+    "exampleOf": "Voorbeeld:",
+    "hereItIs": "Hier:",
+    "fieldName": "Willekeurige tekst. Bestanden met dezelfde naam zijn versies van één document.",
+    "fieldNumber": "Cijfers. Bestanden met hetzelfde nummer zijn versies van één document.",
+    "fieldVersion": "Wat de versies onderscheidt. Altijd nodig.",
+    "patternRest": "Al het andere moet precies zo in de bestandsnaam staan. Laat de extensie weg.",
+    "regexHelp": "Noem de groepen ‘name’ of ‘number’ (welk document het is) en ‘version’ (altijd nodig). De expressie moet passen op de hele bestandsnaam zonder extensie, in hoofdletters of kleine letters.",
+    "unmatchedTitle": "{count, plural, =1 {1 bestand is niet gegroepeerd} other {# bestanden zijn niet gegroepeerd}}",
+    "olderCount": "{count, plural, =1 {1 oudere versie} other {# oudere versies}}",
+    "olderNotRead": "Deze zoekopdracht heeft ze overgeslagen. Kies er een om daar dezelfde vraag te stellen.",
+    "patternsInOrder": "Het eerste patroon dat bij een bestand past, wordt gebruikt.",
+    "kindPreset": "Voorinstelling",
+    "fieldAny": "Willekeurige tekst. Die mag per versie verschillen.",
+    "tickHint": "Vink twee of meer bestanden aan om aan te geven dat het duplicaten of dezelfde versie zijn.",
+    "markDuplicates": "Als duplicaten markeren",
+    "markDuplicatesHint": "Van duplicaten wordt alleen het bovenste bestand doorzocht.",
+    "markSame": "Zelfde versie, beide doorzoeken",
+    "markSameHint": "Voor één versie in verschillende bestanden, zoals in twee talen.",
+    "ownVersion": "Ongedaan maken",
+    "ownVersionOf": "{name} tot een eigen versie maken",
+    "searchInVersion": "Zoeken in versie",
+    "searchingVersion": "{document}, versie {edition}",
+    "backToCurrent": "Terug naar huidige versies",
+    "asAnAgentHint": "Zo zoekt een agent als hem naar deze versie wordt gevraagd.",
+    "passages": "Passages",
+    "passagesHint": "Hoeveel passages de zoekopdracht oplevert, van 1 tot {most}. Een agent vraagt er 5, tenzij anders ingesteld.",
+    "enabled": "Documentversies",
+    "enabledHint": "Groepeer bestanden die versies van één document zijn, zodat zoekopdrachten en agents de huidige lezen. Staat dit uit, dan wordt elk bestand doorzocht; je groepen blijven bewaard voor later."
   },
   "presence": {
     "available": "Beschikbaar",

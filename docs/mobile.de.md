@@ -54,7 +54,7 @@ Der Begrüßungsbildschirm bietet **Scan a code** und **Enter the address**, dar
 **I don't have a server**. Dieser Bildschirm erklärt, dass AgenticOS auf einem
 Server läuft, mit dem sich das Telefon verbindet, dass eine Firma vielleicht schon
 einen betreibt und dass die Desktop-App AgenticOS auf einem Computer ausführt.
-**Get the desktop app** öffnet das
+**Desktop-App herunterladen** (Get the desktop app) öffnet das
 [GitHub-Release](https://github.com/vstorm-co/agenticos/releases/latest) im
 Systembrowser. Der lokale Workspace der Desktop-App antwortet nur auf dem Loopback
 dieses Computers; deshalb sagt der Bildschirm klar, dass das Telefon einen Server
