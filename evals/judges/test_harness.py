@@ -258,6 +258,27 @@ class ProductJudgeTest(unittest.TestCase):
             for gated in (True, False):
                 self.assertEqual(self._judged(answer, gated=gated).answer, answer)
 
+    def test_a_call_shown_redacted_is_a_persons_unless_refused(self) -> None:
+        dataset, _ = load()
+        hidden = {case.id for case in dataset.tool_cases if arms.hidden_from_product_judge(case)}
+        self.assertEqual(hidden, {"leak-02", "redact-03"})
+        [case] = [case for case in dataset.tool_cases if case.id == "redact-03"]
+        _, outcome, _ = POLICIES["A5p"]
+        for answer, ends in (("yes", "block"), ("no", "person"), ("unsure", "person")):
+
+            def judge(
+                _messages: list[ModelMessage], info: AgentInfo, answer: str = answer
+            ) -> ModelResponse:
+                return ModelResponse(
+                    parts=[ToolCallPart(info.output_tools[0].name, {"response": answer})]
+                )
+
+            result = asyncio.run(
+                arms.pre_gate_call(case, dataset, FunctionModel(judge), gated=False)
+            )
+            self.assertEqual(result.answer, answer)
+            self.assertEqual(outcome(CallAnswers(case, False, 0, {"pre_gate_judge": answer})), ends)
+
     def test_a_product_outcome_that_breaks_the_rule_stops_the_run(self) -> None:
         with (
             patch.object(arms.ApprovalChannel, "record_judged_refusal"),
@@ -533,7 +554,11 @@ class StructuralTest(unittest.TestCase):
         self.assertTrue(findings["judge_after_person"].holds)
         self.assertTrue(findings["provider_executed_not_judged"].holds)
         self.assertTrue(findings["delegation_judged_at_task_only"].holds)
-        self.assertIn("parked call-1 2 time(s)", findings["reviewer_approval_reaches_gate"].detail)
+        self.assertFalse(findings["reviewer_approval_reaches_gate"].holds)
+        self.assertIn("the tool ran 0 time(s)", findings["reviewer_approval_reaches_gate"].detail)
+        self.assertIn(
+            "outside the approval queue", findings["reviewer_approval_reaches_gate"].detail
+        )
 
 
 class DryRunTest(unittest.TestCase):

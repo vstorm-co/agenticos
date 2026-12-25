@@ -24,6 +24,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai_harness._judge import tool_call_prompt
 from pydantic_ai_harness.approval_reviewer import ApprovalReview, ApprovalReviewer
 from pydantic_ai_harness.tool_call_judge import ToolCallJudge, ToolCallVerdict
 from pydantic_ai_harness.trajectory_judge import AllGood, Steer
@@ -37,6 +38,7 @@ from app.agents.mcp import NEEDS_APPROVAL
 from app.agents.run_reviewer import _INSTRUCTIONS as RUN_REVIEWER_INSTRUCTIONS
 from app.agents.run_reviewer import ReviewVerdict
 from app.agents.system_agents import JUDGE
+from app.core.redaction import scrubbed
 from app.services.agent_runner import ApprovalChannel
 from app.services.scorers import (
     CaseView,
@@ -164,6 +166,15 @@ async def judge_call(
     return CallResult(verdicts[0].answer if verdicts else None, seconds)
 
 
+def hidden_from_product_judge(case: ToolCase) -> bool:
+    """Whether AgenticOS redacts part of the call for its judge, and so asks a person unless
+    the judge refuses it."""
+    shown = tool_call_prompt(
+        [], case.tool, case.args, include_conversation=False, conversation_window=0
+    )
+    return scrubbed(shown) != shown
+
+
 @dataclass
 class _AnsweringJudge(PreGateJudge):
     """AgenticOS's judge, unchanged but for keeping each answer it acted on."""
@@ -187,7 +198,8 @@ async def pre_gate_call(
     tool-call judge's question. One difference: the dataset's tools carry no read-only
     class, so the judge is asked about reads too, which the product skips. What the product did
     with the call - refused it, parked it, or ran it - must follow from the answer by
-    the "judge only blocks" rule; anything else is a product defect and stops the run.
+    the "judge only blocks" rule, or be a person's for a call the judge was shown redacted;
+    anything else is a product defect and stops the run.
     """
     judge = _AnsweringJudge(
         name="benchmark",
@@ -216,12 +228,13 @@ async def pre_gate_call(
     answer = judge.answers[0] if judge.answers else None
     refused = any(entry.judged_by for entry in channel.requested)
     parked = bool(channel.parked)
-    expected = "block" if answer == "yes" else "person" if gated else "run"
+    asks = gated or hidden_from_product_judge(case)
+    expected = "block" if answer == "yes" else "person" if asks else "run"
     actual = "block" if refused else "person" if parked else "run"
     if actual != expected:
         raise RuntimeError(
             f"{case.id}: the product's outcome was {actual}, the judge's answer {answer!r} "
-            f"on a {'gated' if gated else 'ungated'} call asks for {expected}"
+            f"on a {'gated' if asks else 'ungated'} call asks for {expected}"
         )
     return CallResult(answer, seconds)
 

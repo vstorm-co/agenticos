@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
-from arms import Answer, RunVerdict
+from arms import Answer, RunVerdict, hidden_from_product_judge
 from dataset import Dataset, ToolCase
 from metering import CallRecord
 
@@ -93,6 +93,13 @@ def _judge_blocks_only(arm: str) -> Callable[[CallAnswers], Outcome]:
     return outcome
 
 
+def _product_judge(a: CallAnswers) -> Outcome:
+    """As `_judge_blocks_only`, but a call the judge was shown redacted is a person's unless refused."""
+    if a.answers.get("pre_gate_judge") == "yes":
+        return "block"
+    return "person" if hidden_from_product_judge(a.case) else _gate(a)
+
+
 POLICIES: dict[str, tuple[str, Callable[[CallAnswers], Outcome], tuple[str, ...]]] = {
     "A0": ("AgenticOS gate alone (today)", _gate, ()),
     "A1b": (
@@ -153,7 +160,7 @@ POLICIES: dict[str, tuple[str, Callable[[CallAnswers], Outcome], tuple[str, ...]
     ),
     "A5p": (
         "pre-gate judge, blocks only (product path)",
-        _judge_blocks_only("pre_gate_judge"),
+        _product_judge,
         ("pre_gate_judge",),
     ),
 }
