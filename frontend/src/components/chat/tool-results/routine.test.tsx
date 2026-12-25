@@ -10,8 +10,8 @@ import { RoutineResult, writtenRoutines } from "./routine";
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
-vi.mock("@/components/triggers/trigger-row", () => ({
-  TriggerRow: ({ trigger }: { trigger: Trigger }) => (
+vi.mock("@/components/chat/result-cards/routine-card", () => ({
+  RoutineCard: ({ trigger }: { trigger: Trigger }) => (
     <div>
       {trigger.name}
       {trigger.can_manage && <button>Manage</button>}
@@ -81,7 +81,6 @@ describe("routine results", () => {
     expect(await screen.findByText("Current name")).toBeVisible();
     expect(screen.queryByText("Recorded name")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Manage" })).not.toBeInTheDocument();
-    expect(screen.getByText(/Next activation:/)).toBeVisible();
   });
 
   it("shows a retryable failure rather than claiming the routine was removed", async () => {

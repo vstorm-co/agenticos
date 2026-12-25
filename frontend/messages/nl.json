@@ -3221,7 +3221,8 @@
       "agent": "Agent",
       "workflow": "Workflow",
       "skill": "Skill",
-      "context": "Contextbestand"
+      "context": "Contextbestand",
+      "knowledge": "Kennisbank"
     },
     "drafts": {
       "versions": "Versies van dit concept",
@@ -3554,6 +3555,106 @@
       "waiting": "Wacht op goedkeuring",
       "fullScreen": "Openen op volledig scherm",
       "exitFullScreen": "Volledig scherm sluiten"
+    },
+    "resultCards": {
+      "loading": "Resultaat laden",
+      "untitled": "Naamloos",
+      "unavailable": "{name} is verwijderd of je hebt er geen toegang meer toe.",
+      "failed": "{name} kon niet worden geladen.",
+      "retry": "Opnieuw proberen",
+      "open": "Openen",
+      "undo": "Ongedaan maken",
+      "draft": "Concept",
+      "published": "Gepubliceerd",
+      "publish": "Publiceren",
+      "tryIt": "Uitproberen",
+      "usedByNobody": "Nog door geen agent gebruikt",
+      "usedBy": "{count, plural, one {Gebruikt door #} other {Gebruikt door # agents}}",
+      "audience": {
+        "private": "Alleen zichtbaar voor mensen met toegang",
+        "team": "Gedeeld met het team",
+        "org": "Zichtbaar voor iedereen in de organisatie"
+      },
+      "agent": {
+        "tools": "Tools",
+        "noTools": "Geen",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "Kennis",
+        "bases": "{count, plural, =0 {Geen} one {# kennisbank} other {# kennisbanken}}",
+        "budget": "Budget",
+        "noLimit": "Geen limiet",
+        "perMonth": "{amount} per maand",
+        "open": "Editor openen"
+      },
+      "table": {
+        "columns": "{count, plural, one {Tabel, # kolom} other {Tabel, # kolommen}}",
+        "open": "Tabel openen",
+        "empty": "Nog geen records",
+        "more": "De eerste records, de rest staat in de tabel."
+      },
+      "record": {
+        "added": "{count, plural, one {# record toegevoegd} other {# records toegevoegd}}",
+        "changed": "{count, plural, one {# record gewijzigd} other {# records gewijzigd}}",
+        "both": "{changed} gewijzigd, {added} toegevoegd",
+        "new": "Nieuw",
+        "emptied": "leeg",
+        "undone": "{count, plural, one {# record hersteld} other {# records hersteld}}"
+      },
+      "task": {
+        "title": "Taken",
+        "count": "{count, plural, one {# taak} other {# taken}}",
+        "countOn": "{count, plural, one {# taak, bord {board}} other {# taken, bord {board}}}",
+        "open": "Bord openen",
+        "markDone": "“{title}” als klaar markeren"
+      },
+      "workflow": {
+        "steps": "{count, plural, one {# stap} other {# stappen}}",
+        "open": "Editor openen"
+      },
+      "knowledge": {
+        "files": "{count, plural, one {Kennisbank, # bestand} other {Kennisbank, # bestanden}}",
+        "more": "{count, plural, one {en nog # bestand} other {en nog # bestanden}}",
+        "open": "Kennisbank openen"
+      },
+      "skill": {
+        "version": "Versie {version}",
+        "open": "Skill openen"
+      },
+      "project": {
+        "kind": "Project",
+        "open": "Project openen",
+        "files": "Bestanden",
+        "unknown": "Niet beschikbaar",
+        "chats": "Chats",
+        "agent": "Agent",
+        "anyAgent": "Willekeurig",
+        "instructions": "Instructies voor agents in dit project"
+      },
+      "routine": {
+        "untitled": "Routine",
+        "active": "{name} uitvoeren",
+        "on": "Actief",
+        "next": "Volgende, {time}",
+        "agent": "Uitgevoerd door",
+        "answer": "Antwoord gaat naar",
+        "answerTo": {
+          "run_log": "Uitvoeringsgeschiedenis",
+          "primary": "Chat met de agent",
+          "conversation": "Een gekozen chat"
+        },
+        "spent": "Kosten deze maand",
+        "spentOf": "{spent} van {limit}",
+        "change": "Wijzigen",
+        "runs": "Eerdere uitvoeringen"
+      },
+      "access": {
+        "title": "Wie toegang heeft tot {name}",
+        "untitled": "Wie toegang heeft",
+        "count": "{count, plural, one {# persoon of groep} other {# personen en groepen}}",
+        "new": "Nieuw",
+        "more": "{count, plural, one {En nog #.} other {En nog #.}}"
+      },
+      "usedByOne": "Gebruikt door {name}"
     }
   },
   "approvalFeedback": {
@@ -12753,7 +12854,6 @@
     "routineLoadError": "De routine kon niet worden geladen.",
     "retryRoutine": "Opnieuw proberen",
     "routineUnavailable": "Deze routine is niet meer beschikbaar.",
-    "nextActivation": "Volgende activering: {at}",
     "versionPolicy": "Versiebeleid",
     "followPublishedVersion": "De gepubliceerde versie volgen",
     "pinPublishedVersion": "Een gepubliceerde versie vastzetten",

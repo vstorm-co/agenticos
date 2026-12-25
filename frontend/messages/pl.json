@@ -2175,7 +2175,8 @@
       "agent": "Agent",
       "workflow": "Workflow",
       "skill": "Umiejętność",
-      "context": "Plik kontekstu"
+      "context": "Plik kontekstu",
+      "knowledge": "Baza wiedzy"
     },
     "drafts": {
       "versions": "Warianty tej wersji roboczej",
@@ -2492,6 +2493,106 @@
       "waiting": "Oczekuje na zatwierdzenie",
       "fullScreen": "Otwórz na pełnym ekranie",
       "exitFullScreen": "Zamknij pełny ekran"
+    },
+    "resultCards": {
+      "loading": "Wczytuję wynik",
+      "untitled": "Bez nazwy",
+      "unavailable": "{name}: usunięto albo nie masz już dostępu.",
+      "failed": "Nie udało się wczytać: {name}.",
+      "retry": "Spróbuj ponownie",
+      "open": "Otwórz",
+      "undo": "Cofnij",
+      "draft": "Szkic",
+      "published": "Opublikowany",
+      "publish": "Opublikuj",
+      "tryIt": "Wypróbuj",
+      "usedByNobody": "Żaden agent jeszcze z tego nie korzysta",
+      "usedBy": "{count, plural, one {Używa go #} few {Używają go # agenci} many {Używa go # agentów} other {Używają go # agenci}}",
+      "audience": {
+        "private": "Widzą to tylko osoby z dostępem",
+        "team": "Udostępnione zespołowi",
+        "org": "Widzi to cała organizacja"
+      },
+      "agent": {
+        "tools": "Narzędzia",
+        "noTools": "Brak",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "Wiedza",
+        "bases": "{count, plural, =0 {Brak} one {# baza} few {# bazy} many {# baz} other {# bazy}}",
+        "budget": "Budżet",
+        "noLimit": "Bez limitu",
+        "perMonth": "{amount} miesięcznie",
+        "open": "Otwórz w edytorze"
+      },
+      "table": {
+        "columns": "{count, plural, one {Tabela, # kolumna} few {Tabela, # kolumny} many {Tabela, # kolumn} other {Tabela, # kolumny}}",
+        "open": "Otwórz tabelę",
+        "empty": "Nie ma jeszcze rekordów",
+        "more": "Pierwsze rekordy, reszta jest w tabeli."
+      },
+      "record": {
+        "added": "{count, plural, one {Dodany # rekord} few {Dodane # rekordy} many {Dodane # rekordów} other {Dodane # rekordy}}",
+        "changed": "{count, plural, one {Zmieniony # rekord} few {Zmienione # rekordy} many {Zmienione # rekordów} other {Zmienione # rekordy}}",
+        "both": "Zmienione: {changed}, dodane: {added}",
+        "new": "Nowy",
+        "emptied": "puste",
+        "undone": "{count, plural, one {Przywrócony # rekord} few {Przywrócone # rekordy} many {Przywrócone # rekordów} other {Przywrócone # rekordy}}"
+      },
+      "task": {
+        "title": "Zadania",
+        "count": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}",
+        "countOn": "{count, plural, one {# zadanie, tablica {board}} few {# zadania, tablica {board}} many {# zadań, tablica {board}} other {# zadania, tablica {board}}}",
+        "open": "Otwórz tablicę",
+        "markDone": "Oznacz „{title}” jako zrobione"
+      },
+      "workflow": {
+        "steps": "{count, plural, one {# krok} few {# kroki} many {# kroków} other {# kroki}}",
+        "open": "Otwórz w edytorze"
+      },
+      "knowledge": {
+        "files": "{count, plural, one {Baza wiedzy, # plik} few {Baza wiedzy, # pliki} many {Baza wiedzy, # plików} other {Baza wiedzy, # pliki}}",
+        "more": "{count, plural, one {i jeszcze # plik} few {i jeszcze # pliki} many {i jeszcze # plików} other {i jeszcze # pliki}}",
+        "open": "Otwórz bazę"
+      },
+      "skill": {
+        "version": "Wersja {version}",
+        "open": "Otwórz skill"
+      },
+      "project": {
+        "kind": "Projekt",
+        "open": "Otwórz projekt",
+        "files": "Pliki",
+        "unknown": "Niedostępne",
+        "chats": "Czaty",
+        "agent": "Agent",
+        "anyAgent": "Dowolny",
+        "instructions": "Instrukcja dla agentów w tym projekcie"
+      },
+      "routine": {
+        "untitled": "Rutyna",
+        "active": "Uruchamiaj: {name}",
+        "on": "Włączona",
+        "next": "Następna, {time}",
+        "agent": "Wykonuje",
+        "answer": "Wynik trafia do",
+        "answerTo": {
+          "run_log": "Historia uruchomień",
+          "primary": "Czat z agentem",
+          "conversation": "Wybrany czat"
+        },
+        "spent": "Koszt w tym miesiącu",
+        "spentOf": "{spent} z {limit}",
+        "change": "Zmień",
+        "runs": "Uruchomienia"
+      },
+      "access": {
+        "title": "Kto ma dostęp do: {name}",
+        "untitled": "Kto ma dostęp",
+        "count": "{count, plural, one {# osoba lub grupa} few {# osoby i grupy} many {# osób i grup} other {# osoby i grupy}}",
+        "new": "Nowe",
+        "more": "{count, plural, one {I jeszcze #.} few {I jeszcze #.} many {I jeszcze #.} other {I jeszcze #.}}"
+      },
+      "usedByOne": "Używa go {name}"
     }
   },
   "errors": {
@@ -11447,7 +11548,6 @@
     "routineLoadError": "Nie udało się wczytać rutyny.",
     "retryRoutine": "Spróbuj ponownie",
     "routineUnavailable": "Ta rutyna nie jest już dostępna.",
-    "nextActivation": "Następna aktywacja: {at}",
     "versionPolicy": "Wersja agenta",
     "followPublishedVersion": "Śledź opublikowaną wersję",
     "pinPublishedVersion": "Przypnij opublikowaną wersję",

@@ -75,6 +75,30 @@ export function useRecordRevisions(tableId: string, recordId: string) {
   };
 }
 
+/**
+ * Put several records back as they were before one turn changed them.
+ *
+ * Each restore names the revision the turn left, so a record somebody changed
+ * since is refused rather than overwritten. One after another, so a refusal
+ * stops there and says why.
+ */
+export function useUndoRecordChanges(tableId: string) {
+  const t = useTranslations("chat.resultCards");
+  const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (changes: { id: string; from: number; to: number }[]) => {
+      for (const change of changes)
+        await restoreRecordRevision(tableId, change.id, change.from - 1, change.to);
+      return changes.length;
+    },
+    onSuccess: (count) => toast.success(t("record.undone", { count })),
+    onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
+    // A refusal half way still leaves the earlier records restored.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: qk.tables.detail(tableId) }),
+  });
+}
+
 /** A record's comments, oldest first, and writing, changing and deleting one. */
 export function useRecordComments(tableId: string, recordId: string) {
   const t = useTranslations("pages.tables.record.comments");

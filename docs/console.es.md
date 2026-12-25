@@ -1,5 +1,5 @@
 ---
-source_sha: "371f500095dd"
+source_sha: "ae429714fdd9"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -95,6 +95,8 @@ Las categorías, los iconos y las etiquetas de datasets usan estilos neutros; lo
 Compartir usa los mismos campos, menús y filas compactos que el resto de la consola. Un primer fallo de lectura muestra un error y Reintentar. Un fallo posterior de servicio o red puede conservar las personas ya cargadas; una denegación de autorización o un recurso eliminado oculta las filas de acceso en caché y la edición. Una búsqueda de miembros fallida ofrece su propio reintento en lugar de sugerir que no hay personas.
 
 Apps resuelve los destinos disponibles del recorrido antes del primer paso; el contador excluye los controles ausentes. El último paso visible ofrece Finalizar. La ayuda permanece en la cabecera fija del visor incluso con las demás opciones plegadas.
+
+Cuando un agente crea o cambia algo en la plataforma, su respuesta muestra el objeto como una tarjeta: un agente, una rutina, una tabla, registros, tareas, un workflow, una base de conocimiento, un skill, un proyecto o quién tiene acceso. La tarjeta muestra el estado actual y solo las acciones que puedes realizar. Los registros modificados muestran el valor anterior y el nuevo, y **Deshacer** recupera el anterior; los registros que añadió el agente se quedan. En un chat compartido por enlace, las tarjetas muestran solo el nombre y el tipo de cada objeto.
 
 En una pantalla ancha, las tarjetas empiezan con una imagen de lo que contienen: la cara de un agente, las primeras filas de una tabla, los tipos de archivo de una base de conocimiento, los primeros pasos de un workflow. El estado o el número de documentos aparece en la esquina; en el móvil estas listas son filas sencillas y un anillo alrededor del avatar o del icono muestra el estado.
 

@@ -21,6 +21,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- When an agent creates or changes something on the platform, the chat answer
+  shows the object itself: an agent, routine, table, records, tasks, workflow,
+  knowledge base, skill, project or who has access. Changed records show the old
+  and the new value and can be put back; a routine can be paused, run or edited
+  there, and tasks ticked off. Each card shows what the object is now, and only
+  the actions you may take.
 - On phones, a bar at the bottom opens Chat, Inbox, a new chat, Agents and the
   full menu. It steps aside in an open conversation and while you type.
 - Cards on wide screens show what they hold: an agent's face and status, a

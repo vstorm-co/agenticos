@@ -3039,7 +3039,8 @@
       "agent": "Agent",
       "workflow": "工作流",
       "skill": "Skill",
-      "context": "上下文件案"
+      "context": "上下文件案",
+      "knowledge": "知識庫"
     },
     "drafts": {
       "versions": "此草稿的各個版本",
@@ -3370,6 +3371,106 @@
       "unavailable": "此裝置無法朗讀這則訊息。",
       "play": "播放",
       "seek": "播放位置"
+    },
+    "resultCards": {
+      "loading": "正在載入結果",
+      "untitled": "未命名",
+      "unavailable": "{name} 已被移除，或你已無權存取。",
+      "failed": "無法載入 {name}。",
+      "retry": "重試",
+      "open": "開啟",
+      "undo": "復原",
+      "draft": "草稿",
+      "published": "已發布",
+      "publish": "發布",
+      "tryIt": "試用",
+      "usedByNobody": "還沒有智慧體使用",
+      "usedBy": "{count, plural, other {# 個智慧體在使用}}",
+      "audience": {
+        "private": "僅有權限的人可見",
+        "team": "已與團隊共用",
+        "org": "組織內所有人可見"
+      },
+      "agent": {
+        "tools": "工具",
+        "noTools": "無",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "知識",
+        "bases": "{count, plural, =0 {無} other {# 個知識庫}}",
+        "budget": "預算",
+        "noLimit": "無上限",
+        "perMonth": "每月 {amount}",
+        "open": "在編輯器中開啟"
+      },
+      "table": {
+        "columns": "{count, plural, other {表格，# 欄}}",
+        "open": "開啟表格",
+        "empty": "還沒有記錄",
+        "more": "最前面的記錄，其餘在表格中。"
+      },
+      "record": {
+        "added": "{count, plural, other {已新增 # 筆記錄}}",
+        "changed": "{count, plural, other {已變更 # 筆記錄}}",
+        "both": "變更 {changed} 筆，新增 {added} 筆",
+        "new": "新增",
+        "emptied": "空",
+        "undone": "{count, plural, other {已還原 # 筆記錄}}"
+      },
+      "task": {
+        "title": "任務",
+        "count": "{count, plural, other {# 個任務}}",
+        "countOn": "{count, plural, other {# 個任務，{board} 看板}}",
+        "open": "開啟看板",
+        "markDone": "將「{title}」標為已完成"
+      },
+      "workflow": {
+        "steps": "{count, plural, other {# 個步驟}}",
+        "open": "在編輯器中開啟"
+      },
+      "knowledge": {
+        "files": "{count, plural, other {知識庫，# 個檔案}}",
+        "more": "{count, plural, other {還有 # 個檔案}}",
+        "open": "開啟知識庫"
+      },
+      "skill": {
+        "version": "版本 {version}",
+        "open": "開啟技能"
+      },
+      "project": {
+        "kind": "專案",
+        "open": "開啟專案",
+        "files": "檔案",
+        "unknown": "無法取得",
+        "chats": "對話",
+        "agent": "智慧體",
+        "anyAgent": "任意",
+        "instructions": "給此專案中智慧體的說明"
+      },
+      "routine": {
+        "untitled": "例行任務",
+        "active": "執行 {name}",
+        "on": "已啟用",
+        "next": "下次，{time}",
+        "agent": "執行者",
+        "answer": "回答傳送到",
+        "answerTo": {
+          "run_log": "執行紀錄",
+          "primary": "與智慧體的對話",
+          "conversation": "選定的對話"
+        },
+        "spent": "本月費用",
+        "spentOf": "{spent} / {limit}",
+        "change": "變更",
+        "runs": "過往執行"
+      },
+      "access": {
+        "title": "誰可以存取 {name}",
+        "untitled": "誰可以存取",
+        "count": "{count, plural, other {# 個人員和群組}}",
+        "new": "新增",
+        "more": "{count, plural, other {還有 # 個。}}"
+      },
+      "usedByOne": "{name} 正在使用"
     }
   },
   "approvalFeedback": {
@@ -12456,7 +12557,6 @@
     "routineLoadError": "無法載入此例行任務。",
     "retryRoutine": "重試",
     "routineUnavailable": "此例行任務已不可用。",
-    "nextActivation": "下次啟用：{at}",
     "versionPolicy": "版本政策",
     "followPublishedVersion": "跟隨已發布版本",
     "pinPublishedVersion": "固定某個已發布版本",

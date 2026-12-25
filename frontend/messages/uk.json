@@ -3194,7 +3194,8 @@
       "agent": "Агент",
       "workflow": "Робочий процес",
       "skill": "Навичка",
-      "context": "Контекстний файл"
+      "context": "Контекстний файл",
+      "knowledge": "База знань"
     },
     "drafts": {
       "copyAll": "Копіювати все",
@@ -3527,6 +3528,106 @@
       "waiting": "Очікування на схвалення",
       "fullScreen": "Відкрити на весь екран",
       "exitFullScreen": "Вийти з повноекранного режиму"
+    },
+    "resultCards": {
+      "loading": "Завантажую результат",
+      "untitled": "Без назви",
+      "unavailable": "{name}: видалено або ви вже не маєте доступу.",
+      "failed": "Не вдалося завантажити: {name}.",
+      "retry": "Спробувати ще раз",
+      "open": "Відкрити",
+      "undo": "Скасувати",
+      "draft": "Чернетка",
+      "published": "Опубліковано",
+      "publish": "Опублікувати",
+      "tryIt": "Спробувати",
+      "usedByNobody": "Жоден агент ще не використовує",
+      "usedBy": "{count, plural, one {Використовує #} few {Використовують # агенти} many {Використовують # агентів} other {Використовують # агенти}}",
+      "audience": {
+        "private": "Бачать лише люди з доступом",
+        "team": "Спільне з командою",
+        "org": "Бачить уся організація"
+      },
+      "agent": {
+        "tools": "Інструменти",
+        "noTools": "Немає",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "Знання",
+        "bases": "{count, plural, =0 {Немає} one {# база} few {# бази} many {# баз} other {# бази}}",
+        "budget": "Бюджет",
+        "noLimit": "Без ліміту",
+        "perMonth": "{amount} на місяць",
+        "open": "Відкрити в редакторі"
+      },
+      "table": {
+        "columns": "{count, plural, one {Таблиця, # стовпець} few {Таблиця, # стовпці} many {Таблиця, # стовпців} other {Таблиця, # стовпці}}",
+        "open": "Відкрити таблицю",
+        "empty": "Записів ще немає",
+        "more": "Перші записи, решта в таблиці."
+      },
+      "record": {
+        "added": "{count, plural, one {Додано # запис} few {Додано # записи} many {Додано # записів} other {Додано # записи}}",
+        "changed": "{count, plural, one {Змінено # запис} few {Змінено # записи} many {Змінено # записів} other {Змінено # записи}}",
+        "both": "Змінено: {changed}, додано: {added}",
+        "new": "Новий",
+        "emptied": "порожньо",
+        "undone": "{count, plural, one {Відновлено # запис} few {Відновлено # записи} many {Відновлено # записів} other {Відновлено # записи}}"
+      },
+      "task": {
+        "title": "Завдання",
+        "count": "{count, plural, one {# завдання} few {# завдання} many {# завдань} other {# завдання}}",
+        "countOn": "{count, plural, one {# завдання, дошка {board}} few {# завдання, дошка {board}} many {# завдань, дошка {board}} other {# завдання, дошка {board}}}",
+        "open": "Відкрити дошку",
+        "markDone": "Позначити «{title}» як виконане"
+      },
+      "workflow": {
+        "steps": "{count, plural, one {# крок} few {# кроки} many {# кроків} other {# кроки}}",
+        "open": "Відкрити в редакторі"
+      },
+      "knowledge": {
+        "files": "{count, plural, one {База знань, # файл} few {База знань, # файли} many {База знань, # файлів} other {База знань, # файли}}",
+        "more": "{count, plural, one {і ще # файл} few {і ще # файли} many {і ще # файлів} other {і ще # файли}}",
+        "open": "Відкрити базу"
+      },
+      "skill": {
+        "version": "Версія {version}",
+        "open": "Відкрити навичку"
+      },
+      "project": {
+        "kind": "Проєкт",
+        "open": "Відкрити проєкт",
+        "files": "Файли",
+        "unknown": "Недоступно",
+        "chats": "Чати",
+        "agent": "Агент",
+        "anyAgent": "Будь-який",
+        "instructions": "Інструкція для агентів у цьому проєкті"
+      },
+      "routine": {
+        "untitled": "Рутина",
+        "active": "Запускати: {name}",
+        "on": "Активна",
+        "next": "Наступна, {time}",
+        "agent": "Виконує",
+        "answer": "Відповідь надходить у",
+        "answerTo": {
+          "run_log": "Історія запусків",
+          "primary": "Чат з агентом",
+          "conversation": "Вибраний чат"
+        },
+        "spent": "Вартість цього місяця",
+        "spentOf": "{spent} з {limit}",
+        "change": "Змінити",
+        "runs": "Попередні запуски"
+      },
+      "access": {
+        "title": "Хто має доступ до: {name}",
+        "untitled": "Хто має доступ",
+        "count": "{count, plural, one {# особа або група} few {# особи та групи} many {# осіб і груп} other {# особи та групи}}",
+        "new": "Новий",
+        "more": "{count, plural, one {І ще #.} few {І ще #.} many {І ще #.} other {І ще #.}}"
+      },
+      "usedByOne": "Використовує {name}"
     }
   },
   "approvalFeedback": {
@@ -12613,7 +12714,6 @@
     "routineLoadError": "Не вдалося завантажити регулярне завдання.",
     "retryRoutine": "Спробувати ще раз",
     "routineUnavailable": "Це регулярне завдання більше недоступне.",
-    "nextActivation": "Наступна активація: {at}",
     "versionPolicy": "Правила версій",
     "followPublishedVersion": "Слідувати за опублікованою версією",
     "pinPublishedVersion": "Pin - друкована версія",

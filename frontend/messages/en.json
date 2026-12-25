@@ -3237,7 +3237,8 @@
       "agent": "Agent",
       "workflow": "Workflow",
       "skill": "Skill",
-      "context": "Context file"
+      "context": "Context file",
+      "knowledge": "Knowledge base"
     },
     "drafts": {
       "versions": "Versions of this draft",
@@ -3554,6 +3555,106 @@
       "waiting": "Waiting for approval",
       "fullScreen": "Open full screen",
       "exitFullScreen": "Exit full screen"
+    },
+    "resultCards": {
+      "loading": "Loading the result",
+      "untitled": "Untitled",
+      "unavailable": "{name} was removed, or you no longer have access to it.",
+      "failed": "{name} could not be loaded.",
+      "retry": "Try again",
+      "open": "Open",
+      "undo": "Undo",
+      "draft": "Draft",
+      "published": "Published",
+      "publish": "Publish",
+      "tryIt": "Try it",
+      "usedByNobody": "No agent uses it yet",
+      "usedBy": "{count, plural, one {Used by #} other {Used by # agents}}",
+      "audience": {
+        "private": "Only people with access can see it",
+        "team": "Shared with the team",
+        "org": "Everyone in the organization can see it"
+      },
+      "agent": {
+        "tools": "Tools",
+        "noTools": "None",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "Knowledge",
+        "bases": "{count, plural, =0 {None} one {# knowledge base} other {# knowledge bases}}",
+        "budget": "Budget",
+        "noLimit": "No limit",
+        "perMonth": "{amount} a month",
+        "open": "Open the editor"
+      },
+      "table": {
+        "columns": "{count, plural, one {Table, # column} other {Table, # columns}}",
+        "open": "Open table",
+        "empty": "No records yet",
+        "more": "The first records. The rest are in the table."
+      },
+      "record": {
+        "added": "{count, plural, one {Added # record} other {Added # records}}",
+        "changed": "{count, plural, one {Changed # record} other {Changed # records}}",
+        "both": "{changed} changed, {added} added",
+        "new": "New",
+        "emptied": "empty",
+        "undone": "{count, plural, one {# record is back as it was} other {# records are back as they were}}"
+      },
+      "task": {
+        "title": "Tasks",
+        "count": "{count, plural, one {# task} other {# tasks}}",
+        "countOn": "{count, plural, one {# task, {board} board} other {# tasks, {board} board}}",
+        "open": "Open board",
+        "markDone": "Mark “{title}” as done"
+      },
+      "workflow": {
+        "steps": "{count, plural, one {# step} other {# steps}}",
+        "open": "Open the editor"
+      },
+      "knowledge": {
+        "files": "{count, plural, one {Knowledge base, # file} other {Knowledge base, # files}}",
+        "more": "{count, plural, one {and # more file} other {and # more files}}",
+        "open": "Open base"
+      },
+      "skill": {
+        "version": "Version {version}",
+        "open": "Open skill"
+      },
+      "project": {
+        "kind": "Project",
+        "open": "Open project",
+        "files": "Files",
+        "unknown": "Not available",
+        "chats": "Chats",
+        "agent": "Agent",
+        "anyAgent": "Any",
+        "instructions": "Instructions for agents in this project"
+      },
+      "routine": {
+        "untitled": "Routine",
+        "active": "Run {name}",
+        "on": "Active",
+        "next": "Next, {time}",
+        "agent": "Run by",
+        "answer": "Answer goes to",
+        "answerTo": {
+          "run_log": "Run history",
+          "primary": "Chat with the agent",
+          "conversation": "A chosen chat"
+        },
+        "spent": "Cost this month",
+        "spentOf": "{spent} of {limit}",
+        "change": "Change",
+        "runs": "Past runs"
+      },
+      "access": {
+        "title": "Who has access to {name}",
+        "untitled": "Who has access",
+        "count": "{count, plural, one {# person or group} other {# people and groups}}",
+        "new": "New",
+        "more": "{count, plural, one {And # more.} other {And # more.}}"
+      },
+      "usedByOne": "Used by {name}"
     }
   },
   "approvalFeedback": {
@@ -12871,7 +12972,6 @@
     "routineLoadError": "The routine could not be loaded.",
     "retryRoutine": "Try again",
     "routineUnavailable": "This routine is no longer available.",
-    "nextActivation": "Next activation: {at}",
     "versionPolicy": "Version policy",
     "followPublishedVersion": "Follow published version",
     "pinPublishedVersion": "Pin a published version",

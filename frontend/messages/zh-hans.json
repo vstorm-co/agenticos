@@ -3039,7 +3039,8 @@
       "agent": "Agent",
       "workflow": "工作流",
       "skill": "Skill",
-      "context": "上下文文件"
+      "context": "上下文文件",
+      "knowledge": "知识库"
     },
     "drafts": {
       "versions": "此草稿的各个版本",
@@ -3370,6 +3371,106 @@
       "unavailable": "此设备无法朗读这条消息。",
       "play": "播放",
       "seek": "播放位置"
+    },
+    "resultCards": {
+      "loading": "正在加载结果",
+      "untitled": "未命名",
+      "unavailable": "{name} 已被移除，或你已无权访问。",
+      "failed": "无法加载 {name}。",
+      "retry": "重试",
+      "open": "打开",
+      "undo": "撤销",
+      "draft": "草稿",
+      "published": "已发布",
+      "publish": "发布",
+      "tryIt": "试用",
+      "usedByNobody": "还没有智能体使用",
+      "usedBy": "{count, plural, other {# 个智能体在使用}}",
+      "audience": {
+        "private": "仅有权限的人可见",
+        "team": "已与团队共享",
+        "org": "组织内所有人可见"
+      },
+      "agent": {
+        "tools": "工具",
+        "noTools": "无",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "知识",
+        "bases": "{count, plural, =0 {无} other {# 个知识库}}",
+        "budget": "预算",
+        "noLimit": "无上限",
+        "perMonth": "每月 {amount}",
+        "open": "在编辑器中打开"
+      },
+      "table": {
+        "columns": "{count, plural, other {表格，# 列}}",
+        "open": "打开表格",
+        "empty": "还没有记录",
+        "more": "最前面的记录，其余在表格中。"
+      },
+      "record": {
+        "added": "{count, plural, other {已添加 # 条记录}}",
+        "changed": "{count, plural, other {已更改 # 条记录}}",
+        "both": "更改 {changed} 条，添加 {added} 条",
+        "new": "新增",
+        "emptied": "空",
+        "undone": "{count, plural, other {已恢复 # 条记录}}"
+      },
+      "task": {
+        "title": "任务",
+        "count": "{count, plural, other {# 个任务}}",
+        "countOn": "{count, plural, other {# 个任务，{board} 看板}}",
+        "open": "打开看板",
+        "markDone": "将“{title}”标为已完成"
+      },
+      "workflow": {
+        "steps": "{count, plural, other {# 个步骤}}",
+        "open": "在编辑器中打开"
+      },
+      "knowledge": {
+        "files": "{count, plural, other {知识库，# 个文件}}",
+        "more": "{count, plural, other {还有 # 个文件}}",
+        "open": "打开知识库"
+      },
+      "skill": {
+        "version": "版本 {version}",
+        "open": "打开技能"
+      },
+      "project": {
+        "kind": "项目",
+        "open": "打开项目",
+        "files": "文件",
+        "unknown": "不可用",
+        "chats": "对话",
+        "agent": "智能体",
+        "anyAgent": "任意",
+        "instructions": "给此项目中智能体的说明"
+      },
+      "routine": {
+        "untitled": "例行任务",
+        "active": "运行 {name}",
+        "on": "已启用",
+        "next": "下次，{time}",
+        "agent": "执行者",
+        "answer": "回答发送到",
+        "answerTo": {
+          "run_log": "运行历史",
+          "primary": "与智能体的对话",
+          "conversation": "选定的对话"
+        },
+        "spent": "本月费用",
+        "spentOf": "{spent} / {limit}",
+        "change": "更改",
+        "runs": "历史运行"
+      },
+      "access": {
+        "title": "谁可以访问 {name}",
+        "untitled": "谁可以访问",
+        "count": "{count, plural, other {# 个人员和群组}}",
+        "new": "新增",
+        "more": "{count, plural, other {还有 # 个。}}"
+      },
+      "usedByOne": "{name} 正在使用"
     }
   },
   "approvalFeedback": {
@@ -12456,7 +12557,6 @@
     "routineLoadError": "无法加载此例行任务。",
     "retryRoutine": "重试",
     "routineUnavailable": "此例行任务已不可用。",
-    "nextActivation": "下次激活：{at}",
     "versionPolicy": "版本策略",
     "followPublishedVersion": "跟随已发布版本",
     "pinPublishedVersion": "固定某个已发布版本",

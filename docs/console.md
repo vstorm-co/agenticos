@@ -86,6 +86,8 @@ Sharing uses the same compact fields, menus and rows as the rest of the console.
 
 Apps resolve which walkthrough targets exist before showing the first step, so its count excludes unavailable controls. The last visible step offers Finish. Help remains in the persistent viewer header even when other options are folded away.
 
+When an agent creates or changes something on the platform, its answer shows the object as a card: an agent, routine, table, set of records, tasks, workflow, knowledge base, skill, project or who has access. A card reads the object as it is now and offers only what you may do. Changed records show the old and the new value, and **Undo** puts them back; records the agent added stay. In a chat shared by link, cards show only the name and kind of each object.
+
 On a wide screen, cards open with a picture of what they hold: an agent's face, a table's first rows, the kinds of file in a knowledge base, a workflow's first steps. The status or the number of documents sits in the corner; on a phone these lists are plain rows, where a ring round the avatar or icon shows the status.
 
 Needs attention uses a small amber indicator whose reason is available on hover, keyboard focus or tap. Workflow cards focus on name, description, access, publication and existing actions; triggers, nodes, tags and run statistics remain in their editor, filters or history. Tag entry uses one field and preserves keyboard and duplicate handling.

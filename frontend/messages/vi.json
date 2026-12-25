@@ -3193,7 +3193,8 @@
       "agent": "Agent",
       "workflow": "Quy trình",
       "skill": "Skill",
-      "context": "Tệp ngữ cảnh"
+      "context": "Tệp ngữ cảnh",
+      "knowledge": "Kho kiến thức"
     },
     "drafts": {
       "copyAll": "Sao chép tất cả",
@@ -3527,6 +3528,106 @@
       "waiting": "Đang chờ phê duyệt",
       "fullScreen": "Mở toàn màn hình",
       "exitFullScreen": "Thoát toàn màn hình"
+    },
+    "resultCards": {
+      "loading": "Đang tải kết quả",
+      "untitled": "Chưa đặt tên",
+      "unavailable": "{name} đã bị xóa hoặc bạn không còn quyền truy cập.",
+      "failed": "Không tải được {name}.",
+      "retry": "Thử lại",
+      "open": "Mở",
+      "undo": "Hoàn tác",
+      "draft": "Bản nháp",
+      "published": "Đã xuất bản",
+      "publish": "Xuất bản",
+      "tryIt": "Dùng thử",
+      "usedByNobody": "Chưa agent nào dùng",
+      "usedBy": "{count, plural, other {# agent đang dùng}}",
+      "audience": {
+        "private": "Chỉ người có quyền mới xem được",
+        "team": "Đã chia sẻ với nhóm",
+        "org": "Mọi người trong tổ chức đều xem được"
+      },
+      "agent": {
+        "tools": "Công cụ",
+        "noTools": "Không có",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "Kiến thức",
+        "bases": "{count, plural, =0 {Không có} other {# kho kiến thức}}",
+        "budget": "Ngân sách",
+        "noLimit": "Không giới hạn",
+        "perMonth": "{amount} mỗi tháng",
+        "open": "Mở trình chỉnh sửa"
+      },
+      "table": {
+        "columns": "{count, plural, other {Bảng, # cột}}",
+        "open": "Mở bảng",
+        "empty": "Chưa có bản ghi",
+        "more": "Các bản ghi đầu tiên, phần còn lại nằm trong bảng."
+      },
+      "record": {
+        "added": "{count, plural, other {Đã thêm # bản ghi}}",
+        "changed": "{count, plural, other {Đã sửa # bản ghi}}",
+        "both": "Đã sửa {changed}, đã thêm {added}",
+        "new": "Mới",
+        "emptied": "trống",
+        "undone": "{count, plural, other {Đã khôi phục # bản ghi}}"
+      },
+      "task": {
+        "title": "Nhiệm vụ",
+        "count": "{count, plural, other {# nhiệm vụ}}",
+        "countOn": "{count, plural, other {# nhiệm vụ, bảng {board}}}",
+        "open": "Mở bảng việc",
+        "markDone": "Đánh dấu “{title}” đã xong"
+      },
+      "workflow": {
+        "steps": "{count, plural, other {# bước}}",
+        "open": "Mở trình chỉnh sửa"
+      },
+      "knowledge": {
+        "files": "{count, plural, other {Kho kiến thức, # tệp}}",
+        "more": "{count, plural, other {và # tệp nữa}}",
+        "open": "Mở kho"
+      },
+      "skill": {
+        "version": "Phiên bản {version}",
+        "open": "Mở skill"
+      },
+      "project": {
+        "kind": "Dự án",
+        "open": "Mở dự án",
+        "files": "Tệp",
+        "unknown": "Không có",
+        "chats": "Cuộc trò chuyện",
+        "agent": "Agent",
+        "anyAgent": "Bất kỳ",
+        "instructions": "Hướng dẫn cho agent trong dự án này"
+      },
+      "routine": {
+        "untitled": "Tác vụ định kỳ",
+        "active": "Chạy {name}",
+        "on": "Đang bật",
+        "next": "Kế tiếp, {time}",
+        "agent": "Thực hiện bởi",
+        "answer": "Câu trả lời gửi đến",
+        "answerTo": {
+          "run_log": "Lịch sử chạy",
+          "primary": "Trò chuyện với agent",
+          "conversation": "Cuộc trò chuyện đã chọn"
+        },
+        "spent": "Chi phí tháng này",
+        "spentOf": "{spent} / {limit}",
+        "change": "Thay đổi",
+        "runs": "Các lần chạy"
+      },
+      "access": {
+        "title": "Ai có quyền truy cập {name}",
+        "untitled": "Ai có quyền truy cập",
+        "count": "{count, plural, other {# người và nhóm}}",
+        "new": "Mới",
+        "more": "{count, plural, other {Và # nữa.}}"
+      },
+      "usedByOne": "{name} đang dùng"
     }
   },
   "common": {
@@ -12832,7 +12933,6 @@
     "routineLoadError": "Không tải được tác vụ định kỳ.",
     "retryRoutine": "Thử lại",
     "routineUnavailable": "Tác vụ định kỳ này không còn khả dụng.",
-    "nextActivation": "Lần kích hoạt tiếp theo: {at}",
     "versionPolicy": "Chính sách phiên bản",
     "followPublishedVersion": "Theo phiên bản đã xuất bản",
     "pinPublishedVersion": "Ghim một phiên bản đã xuất bản",

@@ -3221,7 +3221,8 @@
       "agent": "Agente",
       "workflow": "Workflow",
       "skill": "Skill",
-      "context": "Arquivo de contexto"
+      "context": "Arquivo de contexto",
+      "knowledge": "Base de conhecimento"
     },
     "drafts": {
       "versions": "Versões deste rascunho",
@@ -3554,6 +3555,106 @@
       "waiting": "Aguardando aprovação",
       "fullScreen": "Abrir em tela cheia",
       "exitFullScreen": "Sair da tela cheia"
+    },
+    "resultCards": {
+      "loading": "A carregar o resultado",
+      "untitled": "Sem nome",
+      "unavailable": "{name} foi removido ou já não tem acesso.",
+      "failed": "Não foi possível carregar {name}.",
+      "retry": "Tentar novamente",
+      "open": "Abrir",
+      "undo": "Desfazer",
+      "draft": "Rascunho",
+      "published": "Publicado",
+      "publish": "Publicar",
+      "tryIt": "Experimentar",
+      "usedByNobody": "Nenhum agente o usa ainda",
+      "usedBy": "{count, plural, one {Usado por #} other {Usado por # agentes}}",
+      "audience": {
+        "private": "Visível apenas para quem tem acesso",
+        "team": "Partilhado com a equipa",
+        "org": "Visível para toda a organização"
+      },
+      "agent": {
+        "tools": "Ferramentas",
+        "noTools": "Nenhuma",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "Conhecimento",
+        "bases": "{count, plural, =0 {Nenhum} one {# base} other {# bases}}",
+        "budget": "Orçamento",
+        "noLimit": "Sem limite",
+        "perMonth": "{amount} por mês",
+        "open": "Abrir no editor"
+      },
+      "table": {
+        "columns": "{count, plural, one {Tabela, # coluna} other {Tabela, # colunas}}",
+        "open": "Abrir tabela",
+        "empty": "Ainda sem registos",
+        "more": "Os primeiros registos, o resto está na tabela."
+      },
+      "record": {
+        "added": "{count, plural, one {# registo adicionado} other {# registos adicionados}}",
+        "changed": "{count, plural, one {# registo alterado} other {# registos alterados}}",
+        "both": "Alterados: {changed}, adicionados: {added}",
+        "new": "Novo",
+        "emptied": "vazio",
+        "undone": "{count, plural, one {# registo reposto} other {# registos repostos}}"
+      },
+      "task": {
+        "title": "Tarefas",
+        "count": "{count, plural, one {# tarefa} other {# tarefas}}",
+        "countOn": "{count, plural, one {# tarefa, quadro {board}} other {# tarefas, quadro {board}}}",
+        "open": "Abrir quadro",
+        "markDone": "Marcar “{title}” como concluída"
+      },
+      "workflow": {
+        "steps": "{count, plural, one {# passo} other {# passos}}",
+        "open": "Abrir no editor"
+      },
+      "knowledge": {
+        "files": "{count, plural, one {Base de conhecimento, # ficheiro} other {Base de conhecimento, # ficheiros}}",
+        "more": "{count, plural, one {e mais # ficheiro} other {e mais # ficheiros}}",
+        "open": "Abrir base"
+      },
+      "skill": {
+        "version": "Versão {version}",
+        "open": "Abrir skill"
+      },
+      "project": {
+        "kind": "Projeto",
+        "open": "Abrir projeto",
+        "files": "Ficheiros",
+        "unknown": "Indisponível",
+        "chats": "Conversas",
+        "agent": "Agente",
+        "anyAgent": "Qualquer",
+        "instructions": "Instruções para os agentes deste projeto"
+      },
+      "routine": {
+        "untitled": "Rotina",
+        "active": "Executar {name}",
+        "on": "Ativa",
+        "next": "Próxima, {time}",
+        "agent": "Executada por",
+        "answer": "Resposta vai para",
+        "answerTo": {
+          "run_log": "Histórico de execuções",
+          "primary": "Conversa com o agente",
+          "conversation": "Uma conversa escolhida"
+        },
+        "spent": "Custo este mês",
+        "spentOf": "{spent} de {limit}",
+        "change": "Alterar",
+        "runs": "Execuções anteriores"
+      },
+      "access": {
+        "title": "Quem tem acesso a {name}",
+        "untitled": "Quem tem acesso",
+        "count": "{count, plural, one {# pessoa ou grupo} other {# pessoas e grupos}}",
+        "new": "Novo",
+        "more": "{count, plural, one {E mais #.} other {E mais #.}}"
+      },
+      "usedByOne": "Usado por {name}"
     }
   },
   "approvalFeedback": {
@@ -12753,7 +12854,6 @@
     "routineLoadError": "Não foi possível carregar a rotina.",
     "retryRoutine": "Tentar novamente",
     "routineUnavailable": "Esta rotina não está mais disponível.",
-    "nextActivation": "Próxima ativação: {at}",
     "versionPolicy": "Política de versão",
     "followPublishedVersion": "Seguir a versão publicada",
     "pinPublishedVersion": "Fixar uma versão publicada",

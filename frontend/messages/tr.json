@@ -13390,7 +13390,8 @@
       "agent": "Ajan",
       "workflow": "İş akışı",
       "skill": "Beceri",
-      "context": "Bağlam dosyası"
+      "context": "Bağlam dosyası",
+      "knowledge": "Bilgi tabanı"
     },
     "approvalRememberOptions": "Diğer onay seçenekleri",
     "approvalRememberChat": "Bu sohbette bu araca izin ver",
@@ -13691,6 +13692,106 @@
       "waiting": "Onay bekliyor",
       "fullScreen": "Tam ekranda aç",
       "exitFullScreen": "Tam ekrandan çık"
+    },
+    "resultCards": {
+      "loading": "Sonuç yükleniyor",
+      "untitled": "Adsız",
+      "unavailable": "{name} kaldırılmış ya da artık erişiminiz yok.",
+      "failed": "{name} yüklenemedi.",
+      "retry": "Yeniden dene",
+      "open": "Aç",
+      "undo": "Geri al",
+      "draft": "Taslak",
+      "published": "Yayında",
+      "publish": "Yayınla",
+      "tryIt": "Dene",
+      "usedByNobody": "Henüz hiçbir ajan kullanmıyor",
+      "usedBy": "{count, plural, one {# kullanıyor} other {# ajan kullanıyor}}",
+      "audience": {
+        "private": "Yalnızca erişimi olanlar görebilir",
+        "team": "Ekiple paylaşıldı",
+        "org": "Kuruluştaki herkes görebilir"
+      },
+      "agent": {
+        "tools": "Araçlar",
+        "noTools": "Yok",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "Bilgi",
+        "bases": "{count, plural, =0 {Yok} one {# bilgi tabanı} other {# bilgi tabanı}}",
+        "budget": "Bütçe",
+        "noLimit": "Sınırsız",
+        "perMonth": "Ayda {amount}",
+        "open": "Düzenleyicide aç"
+      },
+      "table": {
+        "columns": "{count, plural, one {Tablo, # sütun} other {Tablo, # sütun}}",
+        "open": "Tabloyu aç",
+        "empty": "Henüz kayıt yok",
+        "more": "İlk kayıtlar, gerisi tabloda."
+      },
+      "record": {
+        "added": "{count, plural, one {# kayıt eklendi} other {# kayıt eklendi}}",
+        "changed": "{count, plural, one {# kayıt değiştirildi} other {# kayıt değiştirildi}}",
+        "both": "{changed} değiştirildi, {added} eklendi",
+        "new": "Yeni",
+        "emptied": "boş",
+        "undone": "{count, plural, one {# kayıt eski haline döndü} other {# kayıt eski haline döndü}}"
+      },
+      "task": {
+        "title": "Görevler",
+        "count": "{count, plural, one {# görev} other {# görev}}",
+        "countOn": "{count, plural, one {# görev, {board} panosu} other {# görev, {board} panosu}}",
+        "open": "Panoyu aç",
+        "markDone": "“{title}” görevini tamamlandı işaretle"
+      },
+      "workflow": {
+        "steps": "{count, plural, one {# adım} other {# adım}}",
+        "open": "Düzenleyicide aç"
+      },
+      "knowledge": {
+        "files": "{count, plural, one {Bilgi tabanı, # dosya} other {Bilgi tabanı, # dosya}}",
+        "more": "{count, plural, one {ve # dosya daha} other {ve # dosya daha}}",
+        "open": "Tabanı aç"
+      },
+      "skill": {
+        "version": "Sürüm {version}",
+        "open": "Skill’i aç"
+      },
+      "project": {
+        "kind": "Proje",
+        "open": "Projeyi aç",
+        "files": "Dosyalar",
+        "unknown": "Yok",
+        "chats": "Sohbetler",
+        "agent": "Ajan",
+        "anyAgent": "Herhangi biri",
+        "instructions": "Bu projedeki ajanlar için talimatlar"
+      },
+      "routine": {
+        "untitled": "Rutin",
+        "active": "{name} çalışsın",
+        "on": "Etkin",
+        "next": "Sıradaki, {time}",
+        "agent": "Çalıştıran",
+        "answer": "Yanıtın gideceği yer",
+        "answerTo": {
+          "run_log": "Çalıştırma geçmişi",
+          "primary": "Ajanla sohbet",
+          "conversation": "Seçilen sohbet"
+        },
+        "spent": "Bu ayki maliyet",
+        "spentOf": "{spent} / {limit}",
+        "change": "Değiştir",
+        "runs": "Geçmiş çalıştırmalar"
+      },
+      "access": {
+        "title": "{name} erişimi olanlar",
+        "untitled": "Erişimi olanlar",
+        "count": "{count, plural, one {# kişi veya grup} other {# kişi ve grup}}",
+        "new": "Yeni",
+        "more": "{count, plural, one {Ve # tane daha.} other {Ve # tane daha.}}"
+      },
+      "usedByOne": "{name} kullanıyor"
     }
   },
   "admin": {

@@ -1,5 +1,5 @@
 ---
-source_sha: "371f500095dd"
+source_sha: "ae429714fdd9"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -96,6 +96,8 @@ Kategorien, Symbole und Tags von Datensätzen sind neutral gestaltet; Fehler beh
 Die Freigabe verwendet dieselben kompakten Felder, Menüs und Zeilen wie die übrige Konsole. Ein fehlgeschlagener erster Abruf zeigt einen Fehler und Erneut versuchen. Ein späterer Dienst- oder Netzwerkfehler kann bereits geladene Personen erhalten. Eine verweigerte Berechtigung oder entfernte Ressource blendet zwischengespeicherte Zugriffszeilen und Bearbeitung aus. Eine fehlgeschlagene Mitgliedersuche bietet einen eigenen Wiederholungsversuch statt eine leere Personenliste zu behaupten.
 
 Apps ermittelt vor dem ersten Rundgangschritt die tatsächlich vorhandenen Ziele; der Zähler enthält keine nicht verfügbaren Bedienelemente. Der letzte sichtbare Schritt bietet Fertig. Hilfe bleibt im festen Kopfbereich der App-Ansicht erreichbar, auch wenn andere Optionen eingeklappt sind.
+
+Wenn ein Agent etwas auf der Plattform anlegt oder ändert, zeigt seine Antwort das Objekt als Karte: einen Agent, eine Routine, eine Tabelle, Einträge, Aufgaben, einen Workflow, eine Wissensbasis, einen Skill, ein Projekt oder wer Zugriff hat. Die Karte zeigt den aktuellen Stand und nur die Aktionen, die du ausführen darfst. Geänderte Einträge zeigen den alten und den neuen Wert, und **Rückgängig** stellt den alten wieder her; vom Agent hinzugefügte Einträge bleiben. In einem per Link geteilten Chat zeigen die Karten nur Name und Art des Objekts.
 
 Auf breiten Bildschirmen beginnen Karten mit einem Bild ihres Inhalts: dem Gesicht eines Agenten, den ersten Zeilen einer Tabelle, den Dateiarten einer Wissensbasis, den ersten Schritten eines Workflows. Der Status oder die Anzahl der Dokumente steht in der Ecke; auf dem Telefon sind diese Listen einfache Zeilen, und ein Ring um Avatar oder Symbol zeigt den Status.
 

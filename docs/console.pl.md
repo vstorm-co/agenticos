@@ -1,5 +1,5 @@
 ---
-source_sha: "371f500095dd"
+source_sha: "ae429714fdd9"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -90,6 +90,8 @@ Kategorie, ikony i tagi datasetów mają neutralny wygląd; błędy zachowują k
 Udostępnianie korzysta z tych samych zwartych pól, menu i wierszy co reszta konsoli. Błąd pierwszego odczytu pokazuje komunikat i Ponów. Późniejszy błąd usługi lub sieci może zachować wczytane osoby; odmowa autoryzacji lub usunięcie zasobu ukrywa zapisane w cache wiersze dostępu i edycję. Błąd wyszukiwania członków ma własne ponowienie zamiast sugerować, że nikogo nie ma.
 
 Apps ustala dostępne cele przewodnika przed pierwszym krokiem, więc licznik nie obejmuje niewidocznych kontrolek. Ostatni widoczny krok proponuje Zakończ. Pomoc pozostaje w stałym nagłówku przeglądarki aplikacji także po zwinięciu pozostałych opcji.
+
+Gdy agent utworzy lub zmieni coś na platformie, jego odpowiedź pokazuje ten obiekt jako kartę: agenta, rutynę, tabelę, rekordy, zadania, workflow, bazę wiedzy, skill, projekt albo listę osób z dostępem. Karta pokazuje obecny stan obiektu i tylko te działania, do których masz prawo. Zmienione rekordy mają starą i nową wartość, a **Cofnij** przywraca poprzednią; rekordy dodane przez agenta zostają. W czacie udostępnionym linkiem karty pokazują tylko nazwę i rodzaj obiektu.
 
 Na szerokim ekranie karty zaczynają się obrazkiem tego, co zawierają: twarzą agenta, pierwszymi wierszami tabeli, rodzajami plików w bazie wiedzy, pierwszymi krokami workflow. Status albo liczba dokumentów jest w rogu; na telefonie te listy to zwykłe wiersze, a status pokazuje obwódka wokół awatara lub ikony.
 
