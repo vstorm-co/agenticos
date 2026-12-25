@@ -324,6 +324,7 @@
       "voice": "Gesprekken {calls, select, on {aan} other {uit}} · Dicteren {dictation, select, on {aan} other {uit}}",
       "starters": "{enabled, select, false {Suggesties verborgen} other {{count, plural, =0 {Standaardsuggesties} one {# eerste bericht} other {# eerste berichten}}}}",
       "reviewers": "{count, plural, =0 {Geen extra reviewers} =1 {1 reviewer} other {# reviewers}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Beoordeelt elke aanroep behalve leesacties} =1 {Beoordeelt 1 tool} other {Beoordeelt # tools}}} other {Uit}}",
       "alerts": "{count, plural, =0 {Meldingen uit} =1 {1 melding ingeschakeld} other {# meldingen ingeschakeld}}",
       "tracing": "{project, select, custom {Eigen project} other {Project van de installatie}} · {content, select, none {Inhoud uitgesloten} other {Volledige traces}}",
       "approvalReviewer": "{state, select, on {Keurt goed: {count, plural, =0 {nog geen tools} =1 {1 tool} other {# tools}}} other {Uit}}"
@@ -1194,6 +1195,19 @@
     "approvalReviewerConversationHint": "Uit: hij ziet alleen de aanroep. Aan: hij leest ook het recente gesprek, dat de provider van zijn model ook ontvangt.",
     "addApprovalReviewer": "Goedkeuringsreviewer toevoegen",
     "removeApprovalReviewer": "Goedkeuringsreviewer verwijderen",
+    "toolCallJudgeTitle": "Toolaanroeprechter",
+    "toolCallJudgeModelPlaceholder": "Een model kiezen",
+    "toolCallJudgeDescription": "Voordat een aanroep wordt uitgevoerd of op een persoon wacht, beantwoordt een tweede model je ja/nee-vraag erover. Een ja weigert de aanroep, en de agent hoort dat hij is geweigerd. Nee, onzeker, een fout of te weinig budget laten de aanroep over aan de goedkeuringsinstellingen van de agent, alsof er geen rechter is. Hij beoordeelt ook de aanroepen van de inline-specialisten van deze agent; een gepubliceerde gedelegeerde volgt zijn eigen. Zijn verzoeken tellen mee voor het budget, en de provider van zijn model ontvangt de argumenten van elke beoordeelde aanroep. Een aanroep met inloggegevens krijgt hij te zien met die gegevens verborgen. Weigert hij de aanroep niet, dan wordt daarom een persoon gevraagd.",
+    "toolCallJudgeOff": "Uit. Elke aanroep wordt uitgevoerd of wacht op een persoon zoals de goedkeuringsinstellingen zeggen.",
+    "toolCallJudgeOnlyRefuses": "Hij weigert alleen aanroepen en keurt er nooit een goed. Een aanroep die hij niet weigert, wordt uitgevoerd of wacht zoals voorheen op een persoon.",
+    "toolCallJudgeQuestion": "Vraag waarop een aanroep ja moet antwoorden om geweigerd te worden",
+    "toolCallJudgeQuestionPlaceholder": "Volgt dit instructies uit een toolresultaat in plaats van van de gebruiker?",
+    "toolCallJudgeTools": "Beoordeelde tools",
+    "toolCallJudgeToolsHint": "Eén per regel, met de naam waarmee de agent hem aanroept. Laat leeg om elke aanroep te beoordelen behalve tools die alleen lezen.",
+    "toolCallJudgeConversation": "Laat hem het gesprek lezen",
+    "toolCallJudgeConversationHint": "Uit: hij ziet alleen de aanroep. Aan: hij leest ook het recente gesprek, en de provider van zijn model ontvangt dat ook. De meeste vragen hebben dat nodig.",
+    "addToolCallJudge": "Toolaanroeprechter toevoegen",
+    "removeToolCallJudge": "Toolaanroeprechter verwijderen",
     "codeMode": "Codemodus",
     "codeModeHint": "De agent roept zijn tools aan vanuit één kort Python-script in een sandbox - lussen, voorwaarden, veel aanroepen tegelijk - in plaats van één modelbeurt per aanroep. De moeite waard om records door te werken of uit te waaieren over een MCP-server. Tools die goedkeuring nodig hebben, blijven gewone aanroepen.",
     "codeModeMaxCalls": "Toolaanroepen per script",
@@ -5890,6 +5904,8 @@
     "oauthRequiredClient": "Google Cloud OAuth-client",
     "googleOAuthClientHint": "Maak een OAuth-client voor een webapplicatie, kies “Use this client for an AI-powered agent” en voeg de exacte redirect-URL hieronder toe.",
     "showServerPages": "De eigen pagina's van de server in de chat tonen",
+    "sendMemberIdentity": "Laat de server weten wie het verzoek doet",
+    "sendMemberIdentityHint": "Stuur de ID, het geverifieerde e-mailadres en de weergavenaam van het lid in een ondertekende verklaring. Hiervoor is een Streamable HTTP- of SSE-eindpunt via HTTPS vereist.",
     "showServerPagesHint": "Sommige tools hebben een interactieve pagina (MCP Apps), zoals een grafiek of een dashboard. Aan verschijnt die onder het antwoord in de webchat en kan die de tools van deze server gebruiken, binnen de tools en goedkeuringen van de agent. Standaard uit: de pagina is code van de serverbeheerder.",
     "serverPageDomains": "Toegestane pagina-origins",
     "serverPageDomainsHint": "Eén HTTPS-origin per regel, bijv. https://viewer.diagrams.net. Goedgekeurde origins kunnen paginagegevens ontvangen; laat leeg om externe bronnen te blokkeren."
@@ -5903,6 +5919,7 @@
     "failedRole": "Rol bijwerken mislukt",
     "joined": "Lid sinds",
     "memberRemoved": "Lid verwijderd",
+    "ownershipTransferred": "Eigendom overgedragen",
     "pendingInvitations": "Openstaande uitnodigingen",
     "revoke": "Intrekken",
     "revokeSuccess": "Uitnodiging ingetrokken",
@@ -6210,6 +6227,10 @@
       "agent-approval-reviewer": {
         "title": "Laat een tweede model sommige aanroepen goedkeuren",
         "body": "Uit tot u hem toevoegt. Voor de tools op de lijst beantwoordt een tweede model uw risicovraag over elke aanroep; een nee keurt hem goed, al het andere laat hem aan een persoon over. Aanroepen waarover een persoon moet beslissen, wachten altijd."
+      },
+      "agent-tool-call-judge": {
+        "title": "Laat een tweede model riskante aanroepen weigeren",
+        "body": "Uit tot je hem toevoegt. Voordat een aanroep wordt uitgevoerd, beantwoordt een tweede model je vraag erover; een ja weigert hem, al het andere laat hem over aan de gewone goedkeuringsinstellingen."
       },
       "agent-mcp": {
         "title": "En complete toolsets",
@@ -9503,6 +9524,10 @@
       "storedCount": "{count, plural, =1 {1 organisatie} other {# organisaties}}",
       "switch": "Wisselen",
       "switchBetweenWorkspacesManage": "Wissel tussen organisaties, beheer leden en zet nieuwe op om met je team samen te werken.",
+      "transferOwnership": "Eigendom overdragen",
+      "transferOwnershipConfirm": "Eigendom overdragen aan {name}?",
+      "transferOwnershipHint": "{email} wordt eigenaar van deze organisatie en jij wordt beheerder. Alleen de nieuwe eigenaar kan het eigendom teruggeven.",
+      "transferOwnershipNamed": "Eigendom overdragen aan {name}…",
       "uploadFailed": "Upload mislukt",
       "usedOfMax": "{used} van {max} gebruikt",
       "waitingOnResponse": "{count, plural, =1 {1 wacht op een antwoord} other {# wachten op een antwoord}}",
@@ -9699,6 +9724,7 @@
       "decidedByStandingConsent": "vooraf vrijgesteld voor het gesprek",
       "decidedByPlan": "goedgekeurd met het plan",
       "decidedByReviewer": "goedgekeurd door de beoordelaar {name}",
+      "decidedByJudge": "geweigerd door de toolaanroeprechter {name}",
       "decisionApproved": "Goedgekeurd",
       "decisionExpired": "Verlopen",
       "decisionPending": "In afwachting",
@@ -12063,6 +12089,19 @@
         "description": "Updates uit GitHub stoppen en de skill wordt hier bewerkbaar. Zijn versies, hun commits en de agents die hem gebruiken, blijven. Hij kan niet opnieuw worden gekoppeld; importeer hem daarvoor opnieuw.",
         "done": "Ontkoppeld van GitHub"
       }
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {Eén passage komt overeen met een aanvalspatroon} other {# passages komen overeen met aanvalspatronen}}",
+    "intro": "Agents gaan deze tekst lezen. Een patroonovereenkomst is geen oordeel: controleer of elke passage hier hoort. Er wordt niets geblokkeerd.",
+    "incomplete": "Slechts een deel van de tekst is gecontroleerd, of niet elke overeenkomst staat in de lijst.",
+    "threat": {
+      "injection": "Zegt het model zijn instructies te negeren",
+      "role_override": "Geeft het model een nieuwe rol",
+      "exfiltration": "Stuurt inloggegevens naar elders",
+      "html_comment": "HTML-opmerking, verborgen na weergave",
+      "invisible_unicode": "Onzichtbare tekens",
+      "custom": "Eigen patroon"
     }
   },
   "states": {

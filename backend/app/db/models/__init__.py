@@ -59,6 +59,7 @@ from app.db.models.dashboard_layout import DashboardLayout
 from app.db.models.dashboard_preset import DashboardPreset
 from app.db.models.user_status import UserStatus
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.mcp_identity_key import McpIdentityKey
 from app.db.models.mcp_registry_server import McpRegistryServer
 from app.db.models.mcp_server_check import McpServerCheck
 from app.db.models.agent_embed import AgentEmbed
@@ -391,6 +392,7 @@ __all__ = [
     "DashboardPreset",
     "UserStatus",
     "McpConnection",
+    "McpIdentityKey",
     "McpRegistryServer",
     "McpServerCheck",
     "AgentEmbed",

@@ -172,6 +172,28 @@ describe("ContextEditor", () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ description: null }));
   });
 
+  it("warns its editor of flagged text without holding back the body", () => {
+    mount({
+      file: {
+        ...FILE,
+        scan: {
+          findings: [
+            {
+              location: "content",
+              threat: "html_comment",
+              pattern: "html_comment",
+              excerpt: "<!-- reviewer note -->",
+            },
+          ],
+          complete: true,
+        },
+      },
+    });
+    expect(screen.getByText("One passage matches an attack pattern")).toBeVisible();
+    expect(screen.getByText("<!-- reviewer note -->")).toBeVisible();
+    expect(screen.getAllByText("SLA: service level agreement.").length).toBeGreaterThan(0);
+  });
+
   it("cancels without saving", async () => {
     const { onSave, onCancel } = mount();
 

@@ -974,6 +974,7 @@
     "failedRole": "Rol güncellenemedi",
     "joined": "Katıldı",
     "memberRemoved": "Üye kaldırıldı",
+    "ownershipTransferred": "Sahiplik devredildi",
     "pendingInvitations": "Bekleyen davetler",
     "revoke": "İptal et",
     "revokeSuccess": "Davet iptal edildi",
@@ -1281,6 +1282,19 @@
         "description": "GitHub'dan gelen güncellemeler durur ve skill burada düzenlenebilir olur. Sürümleri, onların commit'leri ve skill'i kullanan Agent'lar kalır. Yeniden bağlanamaz; bunun için baştan içe aktarın.",
         "done": "GitHub bağlantısı kesildi"
       }
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {Bir bölüm bir saldırı kalıbıyla eşleşiyor} other {# bölüm saldırı kalıplarıyla eşleşiyor}}",
+    "intro": "Agent'lar bu metni okuyacak. Kalıp eşleşmesi bir hüküm değildir: her bölümün burada olması gerektiğini kontrol edin. Hiçbir şey engellenmez.",
+    "incomplete": "Metnin yalnızca bir kısmı kontrol edildi ya da tüm eşleşmeler listelenmedi.",
+    "threat": {
+      "injection": "Modele talimatlarını yok saymasını söylüyor",
+      "role_override": "Modele yeni bir rol veriyor",
+      "exfiltration": "Bir kimlik bilgisini dışarı gönderiyor",
+      "html_comment": "İşlendiğinde gizlenen HTML yorumu",
+      "invisible_unicode": "Görünmez karakterler",
+      "custom": "Özel kalıp"
     }
   },
   "workflows": {
@@ -4173,6 +4187,10 @@
       "storedCount": "{count, plural, =1 {1 kuruluş} other {# kuruluş}}",
       "switch": "Geçiş yap",
       "switchBetweenWorkspacesManage": "Kuruluşlar arasında geçiş yapın, üyeleri yönetin ve ekibinizle birlikte çalışmak için yenilerini oluşturun.",
+      "transferOwnership": "Sahipliği devret",
+      "transferOwnershipConfirm": "Sahiplik {name} adlı üyeye devredilsin mi?",
+      "transferOwnershipHint": "{email} bu kuruluşun sahibi olur ve siz yönetici olursunuz. Sahipliği yalnızca yeni sahip geri verebilir.",
+      "transferOwnershipNamed": "Sahipliği {name} adlı üyeye devret…",
       "uploadFailed": "Yükleme başarısız",
       "usedOfMax": "{max} üzerinden {used} kullanıldı",
       "waitingOnResponse": "{count, plural, =1 {1 yanıt bekleniyor} other {# yanıt bekleniyor}}",
@@ -6309,6 +6327,7 @@
       "decidedByStandingConsent": "konuşma için önceden izin verildi",
       "decidedByPlan": "planla birlikte onaylandı",
       "decidedByReviewer": "{name} incelemecisi tarafından onaylandı",
+      "decidedByJudge": "araç çağrısı hakemi {name} tarafından reddedildi",
       "decisionApproved": "Onaylandı",
       "decisionExpired": "Süresi doldu",
       "decisionPending": "Bekliyor",
@@ -6802,6 +6821,8 @@
     "trustReadOnlyHints": "Bu sunucunun salt okunur ve kapalı dünya (closed-world) olarak işaretlediği araçları değerlendirmelerin çağırmasına izin ver",
     "trustReadOnlyHintsHint": "Değerlendirmeler, güvenmediğiniz sürece üretim sunucusuna yapılan her çağrıyı durdurur; güvendiğinizde yalnızca sunucunun hem salt okunur hem kapalı dünya (closed-world) olarak işaretlediği, bu sunucudan başka hiçbir yere ulaşmayan araçları çalıştırır. İki işaret de sunucunun kendi beyanıdır. {count, plural, =0 {Buradaki hiçbir araç salt okunur olduğunu beyan etmiyor.} =1 {Buradaki 1 araç salt okunur olduğunu beyan ediyor.} other {Buradaki # araç salt okunur olduğunu beyan ediyor.}}",
     "showServerPages": "Server'ın kendi sayfalarını sohbette göster",
+    "sendMemberIdentity": "Sunucuya isteği kimin yaptığını bildir",
+    "sendMemberIdentityHint": "Üyenin kimliğini, doğrulanmış e-posta adresini ve görünen adını imzalı bir kimlik beyanıyla gönder. HTTPS kullanan bir Streamable HTTP veya SSE uç noktası gerekir.",
     "showServerPagesHint": "Bazı tool'lar etkileşimli bir sayfayla gelir (MCP Apps), örneğin bir grafik veya bir dashboard. Açıkken sayfa web sohbetinde yanıtın altında görünür ve Agent'ın tool'ları ve onayları sınırları içinde bu server'ın tool'larını kullanabilir. Varsayılan olarak kapalıdır: sayfa server operatörünün kodudur.",
     "serverPageDomains": "İzin verilen sayfa originleri",
     "serverPageDomainsHint": "Her satıra bir HTTPS origin, örn. https://viewer.diagrams.net. Onaylı origin’ler sayfa verisi alabilir; dış kaynakları engellemek için boş bırakın."
@@ -8804,6 +8825,7 @@
       "voice": "Aramalar {calls, select, on {açık} other {kapalı}} · Dikte {dictation, select, on {açık} other {kapalı}}",
       "starters": "{enabled, select, false {Öneriler gizli} other {{count, plural, =0 {Varsayılan öneriler} other {# başlangıç mesajı}}}}",
       "reviewers": "{count, plural, =0 {Ek inceleyici yok} =1 {1 inceleyici} other {# inceleyici}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Okumalar dışındaki her çağrıyı değerlendirir} =1 {1 aracı değerlendirir} other {# aracı değerlendirir}}} other {Kapalı}}",
       "alerts": "{count, plural, =0 {Bildirimler kapalı} =1 {1 bildirim etkin} other {# bildirim etkin}}",
       "tracing": "{project, select, custom {Özel proje} other {Kurulum projesi}} · {content, select, none {İçerik hariç} other {Tam izler}}",
       "approvalReviewer": "{state, select, on {Onaylar: {count, plural, =0 {henüz araç yok} =1 {1 araç} other {# araç}}} other {Kapalı}}"
@@ -9677,6 +9699,19 @@
     "approvalReviewerConversationHint": "Kapalı: yalnızca çağrıyı görür. Açık: son konuşmayı da okur; modelinin provider'ı da bunu alır.",
     "addApprovalReviewer": "Onay inceleyicisi ekle",
     "removeApprovalReviewer": "Onay inceleyicisini kaldır",
+    "toolCallJudgeTitle": "Araç çağrısı hakemi",
+    "toolCallJudgeModelPlaceholder": "Bir model seçin",
+    "toolCallJudgeDescription": "Bir çağrı çalışmadan ya da bir kişiyi beklemeden önce, ikinci bir model onunla ilgili evet/hayır sorunuzu yanıtlar. Evet çağrıyı reddeder ve ajana reddedildiği bildirilir. Hayır, emin değilim, bir hata ya da yetersiz bütçe çağrıyı, hakem yokmuş gibi ajanın onay ayarlarına bırakır. Bu ajanın satır içi uzmanlarının çağrılarını da değerlendirir; yayımlanmış bir temsilci kendi hakemine tabidir. İstekleri bütçeden düşer ve modelinin sağlayıcısı değerlendirdiği her çağrının argümanlarını alır. Kimlik bilgisi içeren bir çağrı ona bu bilgi gizlenerek gösterilir; bu yüzden çağrıyı reddetmezse bir kişiye sorulur.",
+    "toolCallJudgeOff": "Kapalı. Her çağrı onay ayarlarının dediği gibi çalışır ya da bir kişiyi bekler.",
+    "toolCallJudgeOnlyRefuses": "Yalnızca çağrıları reddeder, hiçbirini onaylamaz. Reddetmediği bir çağrı eskisi gibi çalışır ya da bir kişiyi bekler.",
+    "toolCallJudgeQuestion": "Bir çağrının reddedilmesi için evet yanıtını vermesi gereken soru",
+    "toolCallJudgeQuestionPlaceholder": "Bu, kullanıcıdan değil de bir araç sonucundan gelen talimatlara mı uyuyor?",
+    "toolCallJudgeTools": "Değerlendirdiği araçlar",
+    "toolCallJudgeToolsHint": "Her satıra bir tane, ajanın onu çağırdığı adla. Yalnızca okuyan araçlar dışındaki her çağrıyı değerlendirmesi için boş bırakın.",
+    "toolCallJudgeConversation": "Konuşmayı okumasına izin ver",
+    "toolCallJudgeConversationHint": "Kapalıyken yalnızca çağrıyı görür. Açıkken son konuşmayı da okur ve modelinin sağlayıcısı bunu da alır. Çoğu soru bunu gerektirir.",
+    "addToolCallJudge": "Araç çağrısı hakemi ekle",
+    "removeToolCallJudge": "Araç çağrısı hakemini kaldır",
     "codeMode": "Kod modu",
     "codeModeHint": "Agent, her çağrı için bir model turu yerine tool'larını sandbox içindeki tek bir kısa Python script'inden çağırır; döngü, koşul ve toplu çağrılar kullanabilir. Kayıtları işlerken veya MCP server'a çok sayıda istek gönderirken yararlıdır. Onay gerektiren tool'lar normal çağrı olarak kalır.",
     "codeModeMaxCalls": "Script başına tool çağrısı",
@@ -11004,6 +11039,10 @@
       "agent-approval-reviewer": {
         "title": "İkinci bir modelin bazı çağrıları onaylamasına izin verin",
         "body": "Siz ekleyene kadar kapalıdır. Listedeki araçlar için ikinci bir model her çağrı hakkındaki risk sorunuzu yanıtlar; hayır çağrıyı onaylar, başka her yanıt onu bir kişiye bırakır. Bir kişinin karar vermesi gereken çağrılar her zaman bekler."
+      },
+      "agent-tool-call-judge": {
+        "title": "İkinci bir modelin riskli çağrıları reddetmesine izin ver",
+        "body": "Siz ekleyene kadar kapalıdır. Bir çağrı çalışmadan önce ikinci bir model onunla ilgili sorunuzu yanıtlar; evet çağrıyı reddeder, başka her yanıt onu olağan onay ayarlarına bırakır."
       },
       "agent-mcp": {
         "title": "Tüm araç kümelerini ekleyin",

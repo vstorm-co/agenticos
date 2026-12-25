@@ -1,5 +1,5 @@
 ---
-source_sha: "f0d97fb66daa"
+source_sha: "da8724af8b24"
 ---
 
 # Uprawnienia { #permissions }
@@ -337,6 +337,15 @@ pytający, więc Adminowi oferowano Admina i odrzucano go po wpisaniu adresu e-m
 (#1028).
 
 Szczegóły członka pozwalają zmienić jego rolę, gdy serwer zezwala na tę operację, a w katalogu jest rola, którą można nadać. Zmiana roli nadanej przez katalog lub Discord wymaga potwierdzenia przejścia na ręczne zarządzanie członkostwem.
+
+Na stronie **Członkowie** otwórz szczegóły innego członka i wybierz
+**Działania na koncie** → **Przekaż własność**. Przed potwierdzeniem sprawdź imię
+i nazwisko oraz adres e-mail. Otrzymasz rolę Admin. Tylko nowy Owner może oddać ci własność.
+
+Tylko Owner działający osobiście może przekazać organizację, która nie jest osobista.
+`POST /orgs/{id}/transfer-ownership` wymaga niedawnego logowania. Jeśli konto odbiorcy
+jest wyłączone lub osiągnęło limit organizacji w tym wdrożeniu, zobaczysz powód,
+a obie role pozostają bez zmian.
 
 ### Role własne { #custom-roles }
 

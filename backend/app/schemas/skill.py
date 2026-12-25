@@ -16,6 +16,7 @@ from app.core.skill_files import (
     encode_skill_file,
     validate_skill_metadata,
 )
+from app.schemas.artifact_scan import ArtifactScanRead
 from app.schemas.base import BaseSchema
 from app.schemas.resource_grant import AudienceChoice
 from app.schemas.resource_usage import AgentUsage
@@ -162,6 +163,13 @@ class SkillRead(BaseSchema):
         description=(
             "The GitHub repository main follows, which is then changed there alone; null for "
             "a skill written here"
+        ),
+    )
+    scan: ArtifactScanRead | None = Field(
+        default=None,
+        description=(
+            "Text in this version that matches an attack pattern - a warning for whoever may "
+            "edit it, and None for anyone else. It changes nothing about how agents read it"
         ),
     )
     created_at: datetime | None = None

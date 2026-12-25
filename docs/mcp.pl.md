@@ -1,5 +1,5 @@
 ---
-source_sha: "ce470e180f93"
+source_sha: "6f1c1db1925f"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -448,11 +448,20 @@ Trzy tryby — i to jedyne, co naprawdę różni serwery między sobą.
     Jeśli serwer wymaga kilku nagłówków, administrator instalacji może dodać
     `personal_fields` do wpisu z tokenem w `backend/app/core/catalog/mcp_servers.json`.
     Ustaw stały adres HTTPS dla Streamable HTTP. Każdy element określa zmienną
-    i nagłówek, np. `{"name":"KEY","label":"API key","header":"X-Service-Key"}`.
+    i nagłówek.
     Możesz też ustawić `description`, `type` (`text` lub `password`), `required`
     i `sensitive`. Domyślnie pola są wymagane i maskowane jak hasła. Zdefiniuj
-    do dwunastu unikatowych pól, w tym przynajmniej jedno wymagane. Nagłówki
-    mają prefiks `X-Service-`, `X-Account-`, `X-API-`, `X-User-`, `X-Client-` lub `X-Tenant-`.
+    do dwunastu unikatowych pól, w tym przynajmniej jedno wymagane.
+
+    W przypadku Atlassian przypisz `JIRA_PAT` do `X-Atlassian-Jira-Personal-Token`
+    i `CONFLUENCE_PAT` do `X-Atlassian-Confluence-Personal-Token`. Używaj nazw
+    nagłówków w formacie `X-<przestrzeń nazw>-<nazwa>`. Każdy segment może zawierać
+    litery ASCII i cyfry, a segmenty muszą być rozdzielone pojedynczymi łącznikami.
+    Nazwa może mieć najwyżej 80 znaków. Przy porównywaniu nazw wielkość liter nie
+    ma znaczenia. Zastrzeżone nazwy i prefiksy to `X-Forwarded-*`, `X-Real-IP`,
+    `X-Original-*`, `X-Rewrite-*`, `X-HTTP-Method*`, `X-Method-Override`,
+    `X-Accel-*`, `X-Envoy-*` i `X-AgenticOS-*`.
+    Standardowe nagłówki, takie jak `Authorization`, `Host` i `Cookie`, są również niedostępne.
 
     Każdy użytkownik wpisuje własne wartości. Konsola wysyła `auth_fields`
     i `field_revision` z katalogu. Sejf szyfruje cały zestaw wraz z polami
@@ -641,6 +650,135 @@ z tokenem bearer, zanim istniało flow OAuth, dostaje ten sam wiersz autoryzowan
 ponownie w miejscu — odnajdywany po swoim kluczu katalogowym, niezależnie od
 nazwy — zamiast odmowy albo duplikatu, a token bearer działa dalej, dopóki nie
 wyląduje nowa zgoda.
+
+### Weryfikacja tożsamości członka { #verify-member-identity }
+
+W ustawieniach połączenia organizacji włącz **Informuj serwer, kto pyta**,
+aby wysyłać opcjonalny nagłówek `X-AgenticOS-Identity`. Ustawienie jest
+domyślnie wyłączone i dotyczy dokładnie skonfigurowanego adresu HTTPS z
+transportem
+Streamable HTTP lub SSE. Zmiana adresu wymaga ponownej zgody. Nagłówek
+uzupełnia zwykłe uwierzytelnianie połączenia i zawiera nowy JWT ES256 w
+każdym żądaniu.
+
+Poświadczenie zawiera stały identyfikator członka (`sub`), zweryfikowany
+adres `email`, opcjonalną nazwę wyświetlaną (`name`), identyfikator
+organizacji (`org`), identyfikator i nazwę agenta (`agent`), identyfikator
+głównego runu (`run`) i `surface` (`dashboard`, `channel`, `api` lub `page`).
+W powiązanym kanale liczy się autor wiadomości. Runy API wskazują zalogowanego
+członka lub wystawcę klucza API z delegacją `mcp:personal:use`. MCP Apps podają
+bieżącego odbiorcę strony. Wywołania agenta w [pokoju](console.md#rooms) nie
+wskazują nikogo, bo odpowiedź trafia do wszystkich jego uczestników.
+Żądania bez uprawnionej tożsamości członka zawierają tylko zwykłe
+uwierzytelnienie połączenia.
+
+Sprawdzaj dane uwierzytelniające połączenia przy każdym żądaniu. Weryfikuj
+JWT za pomocą publicznego JWKS pod adresem
+`<PUBLIC_BASE_URL>/.well-known/agenticos/identity-jwks.json`. Skonfiguruj
+zaufanego wystawcę (`PUBLIC_BASE_URL`), dokładny adres punktu końcowego jako
+odbiorcę i organizację dla uwierzytelnionego połączenia. Dopuść tylko ES256,
+wymagaj `typ=agenticos-identity+jwt`, wybierz klucz według `kid` i zweryfikuj
+`iat`, `nbf` oraz `exp`. Dopuść najwyżej 30 sekund różnicy zegarów i odrzuć
+okres ważności dłuższy niż pięć minut. Po weryfikacji zapisz `(iss, jti)`
+atomowo we współdzielonym magazynie do wygaśnięcia z uwzględnieniem różnicy
+zegarów. Odrzucaj powtórzenia oraz błędy weryfikacji lub magazynu. Powiąż
+lokalne konta według `(iss, org, sub)` i zastosuj uprawnienia serwera. Jeśli
+narzędzie wymaga tożsamości członka, odrzuć żądanie bez poświadczenia.
+
+Przykłady korzystają z PyJWT z rozszerzeniem do kryptografii lub z jose
+oraz ze współdzielonego Redis. Zaimplementuj `authenticate_connection` /
+`authenticateConnection`, aby zweryfikować token Bearer lub OAuth i powiązać
+z nim skonfigurowanego wystawcę i organizację.
+
+```python
+import time
+import jwt
+ISSUER = "https://agenticos.example.com"
+AUDIENCE = "https://mcp.example.com/mcp"
+ORG = "27d291dd-b5ab-489d-be27-f72eba90aac0"
+SKEW = 30
+jwks = jwt.PyJWKClient(
+    f"{ISSUER}/.well-known/agenticos/identity-jwks.json", lifespan=3600, timeout=5
+)
+def verify_identity(headers, redis):
+    authenticate_connection(headers)  # Application code. Raises on failure.
+    token = headers["X-AgenticOS-Identity"]
+    header = jwt.get_unverified_header(token)
+    if header.get("typ") != "agenticos-identity+jwt" or header.get("alg") != "ES256":
+        raise ValueError("Unexpected assertion type or algorithm")
+    if not isinstance(header.get("kid"), str) or not header["kid"]:
+        raise ValueError("Missing key ID")
+    claims = jwt.decode(
+        token,
+        jwks.get_signing_key(header["kid"]),
+        algorithms=["ES256"],
+        issuer=ISSUER,
+        audience=AUDIENCE,
+        leeway=SKEW,
+        options={
+            "strict_aud": True,
+            "require": ["iss", "aud", "sub", "org", "iat", "nbf", "exp", "jti"],
+        },
+    )
+    if (
+        claims["org"] != ORG
+        or not claims["sub"]
+        or not claims["jti"]
+        or not all(type(claims[k]) is int for k in ("iat", "nbf", "exp"))
+        or not claims["iat"] <= claims["nbf"] < claims["exp"] <= claims["iat"] + 300
+    ):
+        raise ValueError("Invalid member assertion")
+    ttl = max(1, claims["exp"] + SKEW - int(time.time()) + 1)
+    if not redis.set(f"mcp:identity:{ISSUER}:{claims['jti']}", "1", nx=True, ex=ttl):
+        raise ValueError("Replayed member assertion")
+    return claims
+```
+
+```typescript
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import type { RedisClientType } from "redis";
+const issuer = "https://agenticos.example.com";
+const audience = "https://mcp.example.com/mcp";
+const org = "27d291dd-b5ab-489d-be27-f72eba90aac0";
+const skew = 30;
+const jwks = createRemoteJWKSet(
+  new URL(`${issuer.replace(/\/+$/, "")}/.well-known/agenticos/identity-jwks.json`),
+  { cacheMaxAge: 3_600_000, timeoutDuration: 5_000 },
+);
+async function verifyIdentity(headers: Headers, redis: RedisClientType) {
+  await authenticateConnection(headers); // Application code. Throws on failure.
+  const token = headers.get("X-AgenticOS-Identity");
+  if (!token) throw new Error("Missing member assertion");
+  const { payload, protectedHeader } = await jwtVerify(token, jwks, {
+    algorithms: ["ES256"],
+    typ: "agenticos-identity+jwt",
+    issuer,
+    audience,
+    clockTolerance: skew,
+    maxTokenAge: 300,
+    requiredClaims: ["sub", "org", "iat", "nbf", "exp", "jti"],
+  });
+  const { aud, sub, iat, nbf, exp, jti } = payload;
+  if (
+    !protectedHeader.kid || aud !== audience || payload.org !== org ||
+    typeof sub !== "string" || !sub || typeof jti !== "string" || !jti ||
+    typeof iat !== "number" || typeof nbf !== "number" || typeof exp !== "number" ||
+    ![iat, nbf, exp].every(Number.isInteger) || iat > nbf || nbf >= exp || exp - iat > 300
+  ) {
+    throw new Error("Invalid member assertion");
+  }
+  const ttl = Math.max(1, exp + skew - Math.floor(Date.now() / 1000) + 1);
+  if (!(await redis.set(`mcp:identity:${issuer}:${jti}`, "1", { NX: true, EX: ttl }))) {
+    throw new Error("Replayed member assertion");
+  }
+  return payload;
+}
+```
+
+Aby obrócić klucz podpisujący, uruchom na wdrożeniu
+`agenticos keys rotate-identity`. Pierwszy klucz działa od razu, a kolejne są
+publikowane godzinę przed aktywacją. Przechowuj JWKS w pamięci podręcznej
+najwyżej godzinę. Poprzedni klucz pozostaje dostępny w okresie przejściowym.
 
 ## Co dzieje się w turze { #what-happens-on-a-turn }
 

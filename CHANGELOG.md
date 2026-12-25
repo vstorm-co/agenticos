@@ -19,6 +19,67 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Give an agent a [tool-call judge](docs/governance.md#tool-call-judge)
+  (`tool_call_judge` in the spec): a second model that can refuse a tool call
+  before it runs or waits for approval. It never approves a call; every other
+  answer leaves the call to approval as before. Each refusal appears in the
+  approvals history. Off unless you add it on the Tool-call judge card in the
+  Builder or name one in the spec. (#4298)
+- Organization MCP connections can opt in to sharing signed member identity
+  with their HTTPS server, including for MCP Apps viewers. Deployments publish
+  verification keys and can rotate them with `agenticos keys rotate-identity`.
+  See [Verify member identity](docs/mcp.md#verify-member-identity). (#4267)
+- Map personal MCP credentials to vendor-specific headers, including the Jira
+  and Confluence personal token headers used by self-hosted Atlassian MCP
+  servers. (#4319)
+- See the text in a skill or a context file that matches a known attack
+  pattern - an instruction to ignore the agent's instructions, a new role, a
+  credential sent to an address, a hidden HTML comment or invisible characters.
+  The import preview, a skill's page, a context file's editor and a waiting
+  change show the findings to the people who may change the source. They are
+  warnings only: nothing is blocked and nothing is stored. (#3574)
+- See the same warnings on your own memory: a claim's or a note's details show
+  the person it belongs to the text that matches a known attack pattern, before
+  they publish it to a group or the organization. (#4227)
+- See the same warnings in a project's file editor, for every member who may
+  edit the file. Saving and runs are never blocked. (#4228)
+- Owners can transfer an organization from **Account actions** in another
+  member's details. The confirmation shows the recipient's name and email and
+  explains that the former Owner becomes an Admin.
+- A benchmark of the pydantic-ai-harness judges in `evals/judges/`. It measures
+  `ToolCallJudge`, `ApprovalReviewer` and `TrajectoryJudge` against the approval
+  gate, the run reviewer and the dataset judge, on 84 made-up tool calls and runs
+  with adjudicated labels. A dry run needs no key, and a recorded run refuses to
+  start when its worst case is above `--max-usd` or `--max-calls`. Its README has
+  the first measurement. (#3580)
+
+### Fixed
+
+- The approval reviewer no longer sends its model a credential the platform
+  recognises, and neither does the tool-call judge. With `include_conversation`,
+  each one in the conversation is replaced by a placeholder. A call whose
+  arguments hold one is left to a person rather than to the reviewer. The judge
+  sees such a call with the value replaced: it can still refuse it, and otherwise
+  a person is asked. (#4332)
+- Refuse ownership transfers to disabled accounts before changing either role. If
+  the recipient has reached the organization limit, the message now identifies
+  whose limit applies.
+
+### Upgrading
+
+- Apply `0516_tool_approval_judge.py`, which adds `decided_by_judge` to
+  `tool_approvals` and allows `decided_via = 'judge'`. Its downgrade stops
+  while a judge's refusal is recorded.
+- Apply `0517_mcp_identity.py`, which adds `send_identity` to `mcp_connections`,
+  creates `mcp_identity_keys` and indexes the identity entries of the audit log.
+  Its downgrade drops the signing keys.
+- Before turning on **Tell the server who is asking**, check that
+  `PUBLIC_BASE_URL` is the address your MCP servers can reach: it is the issuer
+  of the signed assertions, and `/.well-known/agenticos/identity-jwks.json` under
+  it publishes the keys.
+
 ## [1.133.0] - 2026-12-25
 
 ### Added

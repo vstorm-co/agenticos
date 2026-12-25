@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Download, EyeOff, RotateCcw, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
@@ -17,10 +18,13 @@ import {
   DialogFooter,
 } from "@/components/ui";
 import { FileEditor } from "@/components/files/file-editor";
+import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import { DIALOG_WIDE, DIALOG_COLUMN, DIALOG_BODY } from "@/lib/dialog-sizes";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
-import { shareMemoryNote, type MemoryNote } from "@/lib/memory-api";
+import { getMemoryNoteScan, shareMemoryNote, type MemoryNote } from "@/lib/memory-api";
+import { qk } from "@/lib/query-keys";
+import { useOrgStore } from "@/stores";
 import type { AgentUsage } from "@/types/agents";
 import { MemoryAgentAvatar } from "./memory-agent-avatar";
 import { MemoryPublication } from "./memory-publication";
@@ -57,6 +61,11 @@ export function NoteDetail({
   const manual = note.manually_created && !note.written_at;
   const stamp = note.written_at ?? note.created_at;
   const agentName = note.agent_name ?? t("anAgent");
+  const org = useOrgStore((state) => state.activeOrgId) ?? "current";
+  const { data: scan } = useQuery({
+    queryKey: qk.memory.noteScan(org, note.id),
+    queryFn: () => getMemoryNoteScan(note.id),
+  });
   const save = async (): Promise<boolean> => {
     if (busy || !content.trim()) return false;
     setBusy(true);
@@ -97,6 +106,7 @@ export function NoteDetail({
               </p>
               {note.deactivated_at && <Badge variant="outline">{t("suppressed")}</Badge>}
             </div>
+            <ArtifactFindings scan={scan} />
             {note.description && (
               <p className="text-muted-foreground text-sm">{note.description}</p>
             )}

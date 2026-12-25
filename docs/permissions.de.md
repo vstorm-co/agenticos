@@ -1,5 +1,5 @@
 ---
-source_sha: "f0d97fb66daa"
+source_sha: "da8724af8b24"
 ---
 
 # Berechtigungen { #permissions }
@@ -357,6 +357,15 @@ fragte, sodass einem Admin Admin angeboten und er nach dem Tippen der
 E-Mail-Adresse abgelehnt wurde (#1028).
 
 Die Mitgliederdetails bieten eine Rollenänderung an, wenn der Server die Änderung für dieses Mitglied erlaubt und eine zuweisbare Rolle im Katalog steht. Wer eine durch Verzeichnis oder Discord vergebene Rolle ändert, bestätigt den Wechsel zur manuellen Verwaltung.
+
+Öffne unter **Mitglieder** die Details eines anderen Mitglieds und wähle
+**Kontoaktionen** → **Eigentum übertragen**. Prüfe vor dem Bestätigen den Namen
+und die E-Mail-Adresse. Du wirst Admin. Nur der neue Owner kann dir das Eigentum zurückgeben.
+
+Nur der Owner selbst kann eine nicht persönliche Organisation übertragen.
+`POST /orgs/{id}/transfer-ownership` erfordert eine kürzlich erfolgte Anmeldung.
+Ist das Zielkonto deaktiviert oder hat es das Organisationslimit der Installation
+erreicht, siehst du den Grund. Beide Rollen bleiben unverändert.
 
 ### Benutzerdefinierte Rollen { #custom-roles }
 

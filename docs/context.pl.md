@@ -1,5 +1,5 @@
 ---
-source_sha: "c133d4c99855"
+source_sha: "c1cc038d6618"
 ---
 
 # Pliki kontekstowe { #context-files }
@@ -139,6 +139,10 @@ warstwy](permissions.md) co wszędzie indziej.
 Nic naprawdę tajnego nie trafia do takiego pliku — plik kontekstowy to tekst,
 który agent czyta na głos, gdy zadać mu właściwe pytanie. Poświadczenia należą do
 [vaultu](secrets.md).
+
+Edytorzy pliku widzą tekst, który pasuje do znanego wzorca ataku - w edytorze pliku i
+przy oczekującej zmianie. Ostrzeżenie niczego nie blokuje. Zobacz
+[ostrzeżenia o wzorcach](security.md#pattern-warnings).
 
 ## Podsumowanie { #recap }
 

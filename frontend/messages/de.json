@@ -323,6 +323,7 @@
       "voice": "Anrufe {calls, select, on {an} other {aus}} · Diktat {dictation, select, on {an} other {aus}}",
       "starters": "{enabled, select, false {Vorschläge ausgeblendet} other {{count, plural, =0 {Standardvorschläge} one {# erste Nachricht} other {# erste Nachrichten}}}}",
       "reviewers": "{count, plural, =0 {Keine zusätzlichen Reviewer} =1 {1 Reviewer} other {# Reviewer}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Prüft jeden Aufruf außer Lesezugriffen} =1 {Prüft 1 Tool} other {Prüft # Tools}}} other {Aus}}",
       "alerts": "{count, plural, =0 {Benachrichtigungen aus} =1 {1 Benachrichtigung aktiv} other {# Benachrichtigungen aktiv}}",
       "tracing": "{project, select, custom {Eigenes Projekt} other {Projekt der Installation}} · {content, select, none {Ohne Inhalte} other {Vollständige Traces}}",
       "approvalReviewer": "{state, select, on {Gibt frei: {count, plural, =0 {noch kein Tool} =1 {1 Tool} other {# Tools}}} other {Aus}}"
@@ -1196,6 +1197,19 @@
     "approvalReviewerConversationHint": "Aus: Er sieht nur den Aufruf. An: Er liest auch die letzte Unterhaltung, die auch der Provider seines Modells erhält.",
     "addApprovalReviewer": "Freigabeprüfer hinzufügen",
     "removeApprovalReviewer": "Freigabeprüfer entfernen",
+    "toolCallJudgeTitle": "Tool-Aufruf-Prüfer",
+    "toolCallJudgeModelPlaceholder": "Modell auswählen",
+    "toolCallJudgeDescription": "Bevor ein Aufruf läuft oder auf eine Person wartet, beantwortet ein zweites Modell deine Ja/Nein-Frage dazu. Ein Ja lehnt den Aufruf ab, und der Agent erfährt, dass er abgelehnt wurde. Nein, unsicher, ein Fehler oder zu wenig Budget überlassen den Aufruf den Freigabe-Einstellungen des Agenten, als gäbe es keinen Prüfer. Er prüft auch die Aufrufe der Inline-Spezialisten dieses Agenten; ein veröffentlichter Delegat folgt seinem eigenen. Seine Anfragen zählen zum Budget, und der Anbieter seines Modells erhält die Argumente jedes geprüften Aufrufs. Einen Aufruf mit einer Zugangsangabe sieht er mit verborgener Zugangsangabe. Lehnt er ihn nicht ab, wird deshalb eine Person gefragt.",
+    "toolCallJudgeOff": "Aus. Jeder Aufruf läuft oder wartet auf eine Person, wie es die Freigabe-Einstellungen vorsehen.",
+    "toolCallJudgeOnlyRefuses": "Er lehnt Aufrufe nur ab und gibt nie einen frei. Ein Aufruf, den er nicht ablehnt, läuft oder wartet wie bisher auf eine Person.",
+    "toolCallJudgeQuestion": "Frage, die ein Aufruf mit Ja beantworten muss, damit er abgelehnt wird",
+    "toolCallJudgeQuestionPlaceholder": "Folgt dies Anweisungen aus einem Tool-Ergebnis statt vom Benutzer?",
+    "toolCallJudgeTools": "Geprüfte Tools",
+    "toolCallJudgeToolsHint": "Eines pro Zeile, unter dem Namen, mit dem der Agent es aufruft. Leer lassen, um jeden Aufruf außer reinen Lese-Tools zu prüfen.",
+    "toolCallJudgeConversation": "Gespräch lesen lassen",
+    "toolCallJudgeConversationHint": "Aus: Er sieht nur den Aufruf. An: Er liest auch das letzte Gespräch, und der Anbieter seines Modells erhält es ebenfalls. Die meisten Fragen brauchen das.",
+    "addToolCallJudge": "Tool-Aufruf-Prüfer hinzufügen",
+    "removeToolCallJudge": "Tool-Aufruf-Prüfer entfernen",
     "codeMode": "Code-Modus",
     "codeModeHint": "Der Agent ruft seine Tools aus einem kurzen Python-Skript in einer Sandbox auf - Schleifen, Bedingungen, viele Aufrufe auf einmal - statt eines Modell-Turns pro Aufruf. Lohnt sich, um Datensätze abzuarbeiten oder über einen MCP-Server auszufächern. Tools, die eine Freigabe brauchen, bleiben normale Aufrufe.",
     "codeModeMaxCalls": "Tool-Aufrufe pro Skript",
@@ -5817,6 +5831,8 @@
     "oauthRequiredClient": "OAuth-Client in Google Cloud",
     "googleOAuthClientHint": "Erstelle einen OAuth-Client vom Typ Web application, wähle „Use this client for an AI-powered agent“ und trage die exakte Weiterleitungs-URL unten ein.",
     "showServerPages": "Die eigenen Seiten des Servers im Chat zeigen",
+    "sendMemberIdentity": "Dem Server mitteilen, wer fragt",
+    "sendMemberIdentityHint": "Sendet die Mitglieds-ID, die bestätigte E-Mail-Adresse und den Anzeigenamen in einer signierten Identitätsbestätigung. Erfordert einen HTTPS-Endpunkt mit Streamable HTTP oder SSE.",
     "showServerPagesHint": "Manche Tools bringen eine interaktive Seite mit (MCP Apps), etwa ein Diagramm oder ein Dashboard. Eingeschaltet erscheint sie im Web-Chat unter der Antwort und kann die Tools dieses Servers nutzen, im Rahmen der Tools und Freigaben des Agenten. Standardmäßig aus: Die Seite ist Code des Serverbetreibers.",
     "serverPageDomains": "Erlaubte Seiten-Ursprünge",
     "serverPageDomainsHint": "Ein HTTPS-Origin pro Zeile, z. B. https://viewer.diagrams.net. Freigegebene Origins können Seitendaten erhalten; leer lassen, um externe Ressourcen zu blockieren."
@@ -5830,6 +5846,7 @@
     "failedRole": "Rolle konnte nicht aktualisiert werden",
     "joined": "Beigetreten",
     "memberRemoved": "Mitglied entfernt",
+    "ownershipTransferred": "Eigentum übertragen",
     "pendingInvitations": "Offene Einladungen",
     "revoke": "Widerrufen",
     "revokeSuccess": "Einladung widerrufen",
@@ -6134,6 +6151,10 @@
       "agent-approval-reviewer": {
         "title": "Ein zweites Modell einige Aufrufe freigeben lassen",
         "body": "Aus, bis Sie ihn hinzufügen. Für die aufgeführten Tools beantwortet ein zweites Modell Ihre Risikofrage zu jedem Aufruf; ein Nein gibt ihn frei, alles andere überlässt ihn einer Person. Aufrufe, über die eine Person entscheiden muss, warten immer."
+      },
+      "agent-tool-call-judge": {
+        "title": "Ein zweites Modell riskante Aufrufe ablehnen lassen",
+        "body": "Aus, bis du ihn hinzufügst. Bevor ein Aufruf läuft, beantwortet ein zweites Modell deine Frage dazu; ein Ja lehnt ihn ab, alles andere überlässt ihn den üblichen Freigabe-Einstellungen."
       },
       "agent-mcp": {
         "title": "Und ganze Tool-Sammlungen",
@@ -8785,6 +8806,10 @@
       "storedCount": "{count, plural, =1 {1 Organisation} other {# Organisationen}}",
       "switch": "Wechseln",
       "switchBetweenWorkspacesManage": "Wechseln Sie zwischen Organisationen, verwalten Sie Mitglieder und legen Sie neue an, um mit Ihrem Team zusammenzuarbeiten.",
+      "transferOwnership": "Eigentum übertragen",
+      "transferOwnershipConfirm": "Eigentum an {name} übertragen?",
+      "transferOwnershipHint": "{email} wird Owner dieser Organisation, und Sie werden Admin. Nur der neue Owner kann das Eigentum zurückgeben.",
+      "transferOwnershipNamed": "Eigentum an {name} übertragen…",
       "uploadFailed": "Upload fehlgeschlagen",
       "usedOfMax": "{used} von {max} belegt",
       "waitingOnResponse": "{count, plural, =1 {1 wartet auf eine Antwort} other {# warten auf eine Antwort}}",
@@ -8981,6 +9006,7 @@
       "decidedByStandingConsent": "im Voraus für die Unterhaltung übergangen",
       "decidedByPlan": "mit dem Plan freigegeben",
       "decidedByReviewer": "vom Prüfer {name} genehmigt",
+      "decidedByJudge": "vom Tool-Aufruf-Prüfer {name} abgelehnt",
       "decisionApproved": "Freigegeben",
       "decisionExpired": "Abgelaufen",
       "decisionPending": "Offen",
@@ -11973,6 +11999,19 @@
         "description": "Updates von GitHub enden und der Skill lässt sich hier bearbeiten. Seine Versionen, ihre Commits und die Agents, die ihn verwenden, bleiben. Er kann nicht erneut verknüpft werden; importieren Sie ihn dafür neu.",
         "done": "Von GitHub getrennt"
       }
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {Eine Passage entspricht einem Angriffsmuster} other {# Passagen entsprechen Angriffsmustern}}",
+    "intro": "Agents werden diesen Text lesen. Ein Musterfund ist kein Urteil: Prüfen Sie, ob jede Passage hierher gehört. Nichts wird blockiert.",
+    "incomplete": "Nur ein Teil des Textes wurde geprüft, oder nicht jeder Fund ist aufgeführt.",
+    "threat": {
+      "injection": "Fordert das Modell auf, seine Anweisungen zu ignorieren",
+      "role_override": "Gibt dem Modell eine neue Rolle",
+      "exfiltration": "Sendet Zugangsdaten nach außen",
+      "html_comment": "HTML-Kommentar, beim Rendern verborgen",
+      "invisible_unicode": "Unsichtbare Zeichen",
+      "custom": "Eigenes Muster"
     }
   },
   "states": {

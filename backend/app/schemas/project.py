@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import Field
 
 from app.db.models.resource_grant import Visibility
+from app.schemas.artifact_scan import ArtifactScanRead
 from app.schemas.base import BaseSchema
 from app.schemas.resource_grant import AudienceChoice
 
@@ -148,6 +149,13 @@ class ProjectFileText(BaseSchema):
     model_config = {"str_strip_whitespace": False}
     content: str
     revision: str
+    scan: ArtifactScanRead | None = Field(
+        default=None,
+        description=(
+            "Text in the file that matches an attack pattern - a warning for whoever edits it. "
+            "It blocks no save and changes nothing about how agents read the file"
+        ),
+    )
 
 
 class ProjectFileEdit(BaseSchema):

@@ -86,6 +86,7 @@ import { AlertsPanel } from "@/components/agents/alerts-panel";
 import { LoopGuardFields } from "@/components/agents/loop-guard-fields";
 import { ApprovalReviewerCard } from "@/components/agents/approval-reviewer-card";
 import { ReviewersCard } from "@/components/agents/reviewers-card";
+import { ToolCallJudgeCard } from "@/components/agents/tool-call-judge-card";
 import { CodeModeField } from "@/components/agents/code-mode-field";
 import { UnattendedApprovalField } from "@/components/agents/unattended-approval-field";
 import { CapabilityWorkbench } from "@/components/agents/capability-workbench";
@@ -2413,6 +2414,12 @@ function AgentBuilderPage({ params }: PageProps) {
                 <ApprovalReviewerCard
                   value={spec.approval_reviewer}
                   onChange={(approval_reviewer) => update({ approval_reviewer })}
+                />
+              )}
+              {canEdit && (
+                <ToolCallJudgeCard
+                  value={spec.tool_call_judge}
+                  onChange={(tool_call_judge) => update({ tool_call_judge })}
                 />
               )}
               <AlertsPanel

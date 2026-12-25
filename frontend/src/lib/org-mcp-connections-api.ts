@@ -88,6 +88,9 @@ export interface OrgMcpConnectionPatch {
   is_enabled?: boolean;
   include_instructions?: boolean;
   mcp_apps?: boolean;
+  send_identity?: boolean;
+  /** The endpoint the administrator reviewed when changing `send_identity`; a mismatch is a conflict. */
+  send_identity_endpoint?: string;
   mcp_app_domains?: string[];
   /** `""` clears it, back to showing the slug. */
   label?: string;

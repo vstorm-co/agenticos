@@ -9,6 +9,7 @@
  */
 
 import type { AgentUsage } from "./agents";
+import type { ArtifactScan } from "./artifact-scan";
 
 import type { SecretKind } from "./secrets";
 import type { SkillGitHubStatus } from "./skill-github";
@@ -188,6 +189,8 @@ export interface Skill {
    * that assumed the field would crash rather than degrade.
    */
   resources?: SkillResourceSummary[];
+  /** Attack-pattern findings in main's newest version, for an editor; null for anyone else. */
+  scan?: ArtifactScan | null;
 }
 
 export interface SkillSummary {
@@ -290,6 +293,8 @@ export interface ContextFile {
   enabled: boolean;
   visibility: string;
   owner_user_id: string | null;
+  /** Attack-pattern findings in the file, for an editor; null for anyone else. */
+  scan?: ArtifactScan | null;
 }
 
 /** A context file as the listing shows it - the body is a byte count only. */

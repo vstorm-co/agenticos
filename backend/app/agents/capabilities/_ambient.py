@@ -27,6 +27,7 @@ from typing import Any, cast
 
 from pydantic_ai import Agent
 from pydantic_ai.models import Model
+from pydantic_ai.output import OutputSpec
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import RunContext
 
@@ -74,7 +75,7 @@ def run_model_settings(ctx: RunContext[Any]) -> ModelSettings | None:
 async def run_ambient_agent[OutputT](
     ctx: RunContext[Any],
     *,
-    output_type: type[OutputT],
+    output_type: OutputSpec[OutputT],
     user_prompt: str,
     instructions: str | None = None,
     model: Model | None = None,
