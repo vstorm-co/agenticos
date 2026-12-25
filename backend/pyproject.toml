@@ -88,10 +88,10 @@ dependencies = [
     # search all build and send their own requests.
     "mcp>=2.3.0",
     # The platform's own MCP server and its OAuth endpoints (#2058, #2059).
-    "fastmcp>=4.2.10",
+    "fastmcp>=4.2.11",
     # The code `fastmcp` wraps, with the extras the platform's server needs;
     # `fastmcp` pins it to its own release.
-    "fastmcp-slim[client,server]>=4.2.10",
+    "fastmcp-slim[client,server]>=4.2.11",
     # Wrapped by three capabilities: `guardrails` (the ready-made secret/PII
     # detectors and the input/output/tool guard edges), `planning` (the plan
     # store, tools and cache-safe tail reminder) and `compaction` (the
