@@ -1,5 +1,5 @@
 import { toolLookupName } from "@/lib/tool-identity";
-import { parseRAGResults } from "@/components/chat/tool-results/rag";
+import { parseDocumentText, parseRAGResults } from "@/components/chat/tool-results/rag";
 import { parseWebSearch } from "@/components/chat/tool-results/web-search";
 import type { Translate } from "@/lib/agent-step-captions";
 import { hostOf } from "@/lib/link-brands";
@@ -42,8 +42,10 @@ export function extractSources(message: ChatMessage, t: Translate): SourceItem[]
     const result = typeof tc.result === "string" ? tc.result : "";
     if (!result) continue;
 
-    if (toolLookupName(tc) === "search_documents") {
-      for (const item of parseRAGResults(result)) {
+    const tool = toolLookupName(tc);
+    if (tool === "search_documents" || tool === "read_document") {
+      const parse = tool === "read_document" ? parseDocumentText : parseRAGResults;
+      for (const item of parse(result)) {
         const source: SourceItem = {
           index: item.index,
           type: "rag",
@@ -62,7 +64,7 @@ export function extractSources(message: ChatMessage, t: Translate): SourceItem[]
         };
         if (fresh(source)) sources.push(source);
       }
-    } else if (toolLookupName(tc) === "web_search") {
+    } else if (tool === "web_search") {
       const payload = parseWebSearch(result);
       if (payload?.results) {
         payload.results.forEach((hit, i) => {

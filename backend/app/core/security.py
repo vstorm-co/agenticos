@@ -301,6 +301,31 @@ def create_embedding_probe_token(
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
+def create_grouping_token(
+    *,
+    subject: UUID,
+    organization_id: UUID | None,
+    purpose: str,
+    fingerprint: str,
+    expires_in: timedelta,
+) -> str:
+    """A short-lived proof that one caller was shown the preview of a grouping of files.
+
+    `aud` is the purpose, and `fp` a digest of the change and of every file and
+    document it showed. It names neither, and it authenticates nothing - an access
+    token is `type="access"` and this is not.
+    """
+    to_encode: dict[str, Any] = {
+        "exp": datetime.now(UTC) + expires_in,
+        "sub": str(subject),
+        "type": "document_grouping",
+        "aud": purpose,
+        "org": None if organization_id is None else str(organization_id),
+        "fp": fingerprint,
+    }
+    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
 ArtifactTokenAudience = Literal["member", "public"]
 """Who an artifact content address was minted for: a signed-in member, or a public link."""
 

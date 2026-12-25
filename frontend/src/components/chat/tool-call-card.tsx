@@ -12,7 +12,12 @@ import { cn } from "@/lib/utils";
 import { RawToolView } from "./tool-results/generic";
 import { ReadableToolResult } from "./tool-results/readable";
 import { RunPythonResult } from "./tool-results/run-python";
-import { RAGSearchResults, drawsRAGResults } from "./tool-results/rag";
+import {
+  DocumentTextResult,
+  RAGSearchResults,
+  drawsRAGResults,
+  parseDocumentText,
+} from "./tool-results/rag";
 import { WebSearchResults, parseWebSearch } from "./tool-results/web-search";
 import { MemoryToolResult } from "./tool-results/memory";
 import { PlanToolResult } from "./tool-results/plan";
@@ -239,6 +244,10 @@ function toolView(
   switch (renderer) {
     case "rag":
       return drawsRAGResults(resultText) ? <RAGSearchResults result={resultText} /> : null;
+    case "document-text":
+      return parseDocumentText(resultText).length > 0 ? (
+        <DocumentTextResult result={resultText} />
+      ) : null;
     case "web-search": {
       const found = parseWebSearch(resultText);
       return found === null ? null : <WebSearchResults data={found} />;

@@ -1,5 +1,5 @@
 ---
-source_sha: "00ddb20777bd"
+source_sha: "8d8152dbd4ee"
 ---
 
 # Configuración { #configuration }
@@ -59,7 +59,7 @@ La configuración rechaza un `VAULT_MASTER_KEY` sin fijar fuera de
 | `API_V1_STR` | `/api/v1` | Prefijo de la versión de la API |
 | `DEBUG` | `false` | Activa el modo de depuración (errores detallados, recarga automática) |
 | `ENVIRONMENT` | `local` | Uno de: `development`, `local`, `staging`, `production` |
-| `TIMEZONE` | `UTC` | Zona horaria IANA (p. ej. `UTC`, `Europe/Warsaw`, `America/New_York`) |
+| `TIMEZONE` | `UTC` | Zona horaria IANA (p. ej. `UTC`, `Europe/Warsaw`, `America/New_York`). También la zona que mantienen los comandos del sandbox y el navegador web de un run cuando ni el agent ni la persona nombran una - ver [el reloj del sandbox](sandbox.md#its-clock-is-the-persons) |
 | `MODELS_CACHE_DIR` | `./models_cache` | Directorio para los modelos de ML cacheados |
 | `MEDIA_DIR` | `./media` | Directorio para los archivos subidos |
 | `MAX_UPLOAD_SIZE_MB` | `100` | Por archivo de proyecto o base de conocimiento en MiB |
@@ -554,6 +554,7 @@ proceso de worker.
 | `WORKER_INGEST_CHILDREN` | `2` (`1` en los archivos compose que se distribuyen) | Procesos hijos para parseo y embeddings, cada uno con un job a la vez |
 | `WORKER_INGEST_MEMORY_MB` | `1536` | Lo que puede ocupar un proceso hijo, con todo lo que haya arrancado, antes de que el watchdog lo detenga |
 | `WORKER_INGEST_MAX_JOBS` | `100` | Jobs que ejecuta un proceso hijo antes de ser sustituido |
+| `WORKER_INGEST_IDLE_SECONDS` | `0` | Segundos sin jobs tras los que se detiene un proceso hijo y se libera su memoria. El siguiente archivo espera a que uno nuevo arranque e importe la aplicación. `0` mantiene los procesos hijos en ejecución |
 | `WORKER_LEASE_SECONDS` | `60` | Cuánto tiempo se retiene un job recogido sin heartbeat |
 | `WORKER_BREAKER_DEATHS` | `5` | Muertes seguidas del worker, en los jobs de un tipo, que pausan ese tipo |
 | `WORKER_HEALTH_FILE` | `/tmp/agenticos-worker-alive` | El archivo que lee la sonda del contenedor |

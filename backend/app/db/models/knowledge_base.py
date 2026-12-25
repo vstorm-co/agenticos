@@ -3,7 +3,7 @@
 import enum
 import uuid
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, String
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, String, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -48,6 +48,16 @@ class KnowledgeBase(TimestampMixin, Base):
     # documents ingested afterwards.
     ingestion_config: Mapped[dict[str, object]] = mapped_column(
         JSONB, nullable=False, server_default="{}"
+    )
+    # Whether files are editions of documents here at all. Off, a search reads every
+    # file and nothing is grouped; what was grouped is kept for when it is on again.
+    editions_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    # The name patterns that group this base's files as editions, as
+    # `EditionPattern`s, in the order they are asked. Null until somebody sets one up.
+    edition_patterns: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
     )
     # The embedding model this collection's vectors were produced by, and the
     # width of the column they live in. Recorded rather than configured, and

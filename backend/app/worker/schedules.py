@@ -149,6 +149,9 @@ SCHEDULES: tuple[Schedule, ...] = (
     Schedule("send-diagnostics", jobs.SEND_DIAGNOSTICS, _HOUR),
     Schedule("proactive-sweep", jobs.PROACTIVE_SWEEP, _HOUR),
     Schedule("expire-invitations", jobs.EXPIRE_INVITATIONS, _HOUR),
+    # Look at the GitHub branches skills follow. Each is due once a day; the sweep is
+    # hourly so one GitHub did not answer for is tried again, and so many are spread out.
+    Schedule("sweep-github-skills", jobs.SWEEP_GITHUB_SKILLS, _HOUR),
     # Spent refresh tokens are kept only as long as a session may live.
     Schedule("sweep-refresh-history", jobs.SWEEP_REFRESH_HISTORY, _HOUR),
     # A teardown reservation whose drop failed for good blocks its collection's

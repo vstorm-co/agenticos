@@ -1722,6 +1722,47 @@ class TestToolsetsForAgent:
         ]
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("other", "same_boundary"),
+        [("linear", True), ("GitHub", False), ("github_work", False), ("git", True)],
+    )
+    async def test_an_outage_keeps_the_boundary_unless_another_server_can_take_the_name(
+        self, monkeypatch, other, same_boundary
+    ):
+        """A parked run resumes only on the same sources. One missed probe must not
+        change them, except where the server that answered could present a tool under
+        the name a person approved on the one that is down: the approval is matched
+        by call id, so it would run against the other account."""
+        first = _connection(name="github", url="https://ws.example/mcp")
+        second = _connection(name=other, url="https://user.example/mcp")
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={first.id: first, second.id: second}),
+        )
+
+        async def sources(down: set[str]):
+            async def probe(specs):
+                return [(s, None if s.name in down else FunctionToolset()) for s in specs]
+
+            monkeypatch.setattr(mcp_connection_service, "probe_toolsets", probe)
+            resolved = await mcp_connection_service.build_toolsets_for_agent(
+                MagicMock(info={}),
+                organization_id=uuid4(),
+                refs=[
+                    OrgMcpServerRef(connection_id=first.id),
+                    OrgMcpServerRef(connection_id=second.id),
+                ],
+            )
+            return resolved.sources
+
+        parked = await sources(set())
+
+        assert (await sources({"github"}) == parked) is same_boundary
+        assert first.id in parked
+
+    @pytest.mark.anyio
     async def test_the_platform_with_nobody_to_act_as_is_briefed_not_silent(self, monkeypatch):
         """A visitor or a schedule acting as nobody gets no platform server - and
         the model is told, rather than reaching for tools it lacks."""
@@ -2550,6 +2591,43 @@ class TestEachPersonsOwnAccount:
         ]
         # An organization's connection is named on an approval by its label alone.
         assert [spec.account for spec in seen[0]] == ["Company", None]
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("down", [{"outlook"}, {"outlook-info"}, {"outlook", "outlook-info"}])
+    async def test_an_account_that_missed_its_probe_is_still_told_apart(self, monkeypatch, down):
+        """The rule for choosing an account is in the system prompt, so one missed
+        probe must not take it away; that the server is down is told on its own."""
+        main = _connection(name="outlook", label="Company", catalog_key="outlook", scope="org")
+        info = _connection(name="outlook-info", catalog_key="outlook", scope="org")
+        # Collides with the first: only one of the two holds the prefix, whichever answers.
+        twin = _connection(name="Outlook", catalog_key="outlook", scope="org")
+        silent: set[str] = set()
+
+        async def fake_probe(specs: list[McpServerSpec]) -> list[tuple[McpServerSpec, str | None]]:
+            return [(spec, None if spec.name in silent else spec.name) for spec in specs]
+
+        monkeypatch.setattr(mcp_connection_service, "probe_toolsets", fake_probe)
+        monkeypatch.setattr(
+            mcp_connection_service, "spawn_after_commit", lambda db, coro, *, name: coro.close()
+        )
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={main.id: main, info.id: info, twin.id: twin}),
+        )
+
+        async def prefixes() -> list[str]:
+            resolved = await mcp_connection_service.build_toolsets_for_agent(
+                AsyncMock(),
+                organization_id=uuid4(),
+                refs=[OrgMcpServerRef(connection_id=one.id) for one in (main, info, twin)],
+            )
+            return sorted(note.prefix for note in resolved.accounts)
+
+        answering = await prefixes()
+        silent |= down
+
+        assert await prefixes() == answering == ["outlook", "outlook_info"]
 
     @pytest.mark.parametrize(
         ("name", "label", "expected"),

@@ -78,10 +78,10 @@ Kryterium: diff między wersjami ma dokładnie dwa prawdziwe defekty. `return to
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Sandbox**. Wybierz **Container**, swoje połączenie sandboksa i runtime `workbench`, a zakres zostaw na poziomie rozmowy.
-3. Włącz **Skills** i przypisz `code-review`.
+2. W **Narzędzia** (Toolbox) włącz **Sandbox**. Wybierz **Kontener** (Container), swoje połączenie sandboksa i runtime `workbench`, a zakres zostaw na poziomie rozmowy.
+3. Włącz **Skille** (Skills) i przypisz `code-review`.
 4. Ustaw budżet na czas próby. Zapisany run użył około 40 kroków i kosztował około 0,18 USD, głównie przez powtarzane zatwierdzenia poleceń powłoki.
-5. Wpisz poniższe instrukcje, a potem **Publish**.
+5. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You review a change in a git repository using the bound code-review skill.
@@ -110,7 +110,7 @@ Set up a tiny git repository in your workspace and review one change in it.
    about a line the diff did not change.
 ```
 
-Każde wywołanie `execute`, które zrobi agent (`git init`, każdy commit, diff), pokazuje w czacie **Tool approval required**. Przeczytaj polecenie i przy każdym kliknij **Approve**. Run wznawia się tam, gdzie się zatrzymał. Żeby pominąć ten krok dla zaufanego agenta testowego, zmień ustawienie zatwierdzania `execute` w Builderze. Zobacz [zatwierdzenia](../governance.md#approvals).
+Każde wywołanie `execute`, które zrobi agent (`git init`, każdy commit, diff), pokazuje w czacie **Wymagane zatwierdzenie narzędzia** (Tool approval required). Przeczytaj polecenie i przy każdym kliknij **Zatwierdź** (Approve). Run wznawia się tam, gdzie się zatrzymał. Żeby pominąć ten krok dla zaufanego agenta testowego, zmień ustawienie zatwierdzania `execute` w Builderze. Zobacz [zatwierdzenia](../governance.md#approvals).
 
 ## Sprawdź wynik { #check-the-result }
 
@@ -133,8 +133,8 @@ Przeczytaj diff samodzielnie, zanim zaufasz review. `git diff HEAD~1 HEAD` w pan
 
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
-- **Agent mówi, że nie ma powłoki.** Capability używa **Files** zamiast **Container**. Przełącz na Container i wybierz runtime `workbench`.
-- **Run zatrzymuje się po `git init` albo commicie.** Czeka na zatwierdzenie `execute`. Otwórz czat albo zakładkę **Approvals** w **Activity**.
+- **Agent mówi, że nie ma powłoki.** Capability używa **Pliki** (Files) zamiast **Kontener**. Przełącz na Container i wybierz runtime `workbench`.
+- **Run zatrzymuje się po `git init` albo commicie.** Czeka na zatwierdzenie `execute`. Otwórz czat albo zakładkę **Zatwierdzenia** (Approvals) w **Aktywność** (Activity).
 - **Review zgłasza coś w niezmienionym kodzie.** Zaostrz instrukcje: ma przeglądać tylko to, co pokazuje `git diff`, a nie cały plik.
 - **Uwaga nie ma file:line.** Poproś agenta, żeby jeszcze raz przeczytał szablony komentarzy z listy kontrolnej, które zawsze podają miejsce.
 - **Pierwsza tura jest powolna.** Buduje się obraz `workbench`. Kolejne sesje używają go ponownie. Zobacz [sandbox](../sandbox.md#when-a-build-is-paid-for).

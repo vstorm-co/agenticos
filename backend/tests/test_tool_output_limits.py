@@ -55,7 +55,9 @@ CAPABILITY_ID = "tool_output_limits"
 
 
 def _run_context(usage: RunUsage | None = None) -> RunContext[None]:
-    return RunContext(deps=None, model=TestModel(), usage=usage or RunUsage())
+    return RunContext(
+        deps=None, model=TestModel(), usage=usage or RunUsage()
+    ).with_capability_state()
 
 
 def _call(tool_call_id: str = "call-1", name: str = "grep") -> ToolCallPart:
@@ -488,7 +490,9 @@ class TestRegistration:
 
 async def test_tool_output_summary_books_the_provider_bill_for_an_unlisted_model() -> None:
     ledger = SpendLedger()
-    ctx = RunContext(deps=None, model=TestModel(model_name="stav/unlisted-model"), usage=RunUsage())
+    ctx = RunContext(
+        deps=None, model=TestModel(model_name="stav/unlisted-model"), usage=RunUsage()
+    ).with_capability_state()
     capability = MeteredToolOutputLimits(
         wrapped=_Spender(input_tokens=43, billed_usd=Decimal("0.5"))
     )

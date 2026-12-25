@@ -1,5 +1,5 @@
 ---
-source_sha: "ab9ef45c9c19"
+source_sha: "601a9ef01c1e"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -287,7 +287,7 @@ auch für standardmäßig freie Aktionen Bestätigung zu verlangen. `tool_approv
 speichert dies unter dem ursprünglichen Servernamen: `required` fragt, `never`
 umgeht das gewöhnliche Binding-Gate. `all` fragt bei jeder sonst standardmäßigen
 Operation einschließlich Lesezugriffen. Verbindliche und bedingte Ausführungsgrenzen
-gehen `never` vor. Gemischte Gruppen zeigen **Per tool**. Neue Tools folgen dem
+gehen `never` vor. Gemischte Gruppen zeigen **Pro Tool** (Per tool). Neue Tools folgen dem
 Binding; unbekannte Plattform-Schreibzugriffe fragen bis zur expliziten Einstufung.
 
 Diese Regeln gelten auch für Kanäle und Routinenaktionen. Sie gewähren weder eine
@@ -418,7 +418,7 @@ nicht ein.
 Die Konten der Organisation binden auf dieselbe Weise nebeneinander: Jede ihrer
 Connections zu einem Server ist ein eigenes Binding unter eigenem Namen, mit
 eigenen Tools. Im Builder listen die Einstellungen eines Servers seine
-gebundenen Konten mit **Add another account**. Wähle unter **Tools** das Konto,
+gebundenen Konten mit **Weiteres Konto hinzufügen** (Add another account). Wähle unter **Tools** das Konto,
 dessen Tools und Freigaben du bearbeiten möchtest. Die anderen Konten bleiben
 unverändert. Wo ein Run einen Dienst über mehr
 als ein Konto erreicht, nennt eine Zeile seiner Anweisungen jedes Konto neben
@@ -709,13 +709,19 @@ Server wird weiterhin unter seinem echten Namen aufgerufen.
     Connection legte jeden Agent lahm, der sie benennt, auch die, die sie nie
     gebraucht haben.
 
-    Das Modell antwortet dann **ohne** diese Tools und erfährt das: Die
-    Anweisungen des Zugs nennen den Server, sagen, dass er nicht geantwortet oder
-    die Verbindung abgelehnt hat, und bitten das Modell zu sagen, dass er gerade
-    nicht erreichbar war, statt ein leeres Ergebnis zu melden. Das gilt auch für
-    einen Server, der eben noch geantwortet hat und beim Verbinden des Zugs
-    scheitert. Richtig für einen Chat-Zug, falsch, wenn Sie angenommen haben, ein
-    Tool sei immer da.
+    Das Modell antwortet dann **ohne** diese Tools und erfährt das: Ein Hinweis
+    der Plattform neben der Nachricht der Person nennt den Server, sagt, dass er
+    nicht geantwortet oder die Verbindung abgelehnt hat, und bittet das Modell zu
+    sagen, dass er gerade nicht erreichbar war, statt ein leeres Ergebnis zu
+    melden. Das gilt auch für einen Server, der eben noch geantwortet hat und beim
+    Verbinden des Zugs scheitert. Richtig für einen Chat-Zug, falsch, wenn Sie
+    angenommen haben, ein Tool sei immer da.
+
+    Der Hinweis steht weder im System-Prompt noch in der gespeicherten
+    Unterhaltung, eine verpasste Prüfung lässt den System-Prompt also unverändert.
+    Die Tools des Servers fehlen in diesem Zug jedoch in der Anfrage, sodass der
+    Prompt-Cache des Anbieters trotzdem verfehlt werden kann. Ein Anruf erhält den
+    Hinweis in seinen Anweisungen.
 
 Das ist ein bewusster Kompromiss. Der `/test`-Endpunkt und `last_status` sind der
 Weg, es herauszufinden, und der [Audit-Trail](governance.md#audit) hält fest, was
@@ -901,9 +907,9 @@ Seiten.
 #### Beispiele mit Excalidraw und Figma { #design-mcp-apps }
 
 **Excalidraw:** Wähle den vorhandenen Katalogeintrag und verbinde ihn ohne
-Zugangsdaten. Aktiviere **Show the server's own pages in the chat**. Der öffentliche
+Zugangsdaten. Aktiviere **Die eigenen Seiten des Servers im Chat zeigen** (Show the server's own pages in the chat). Der öffentliche
 Endpunkt ist `https://mcp.excalidraw.com/mcp`. Genehmige `https://esm.sh` unter
-**Allowed page origins** nur, wenn die Ressource es weiterhin deklariert: Die aktuelle
+**Erlaubte Seiten-Ursprünge** (Allowed page origins) nur, wenn die Ressource es weiterhin deklariert: Die aktuelle
 Seite lädt dort Abhängigkeiten. Kein Ursprung wird automatisch genehmigt.
 
 Binde die Verbindung an deinen Agenten, veröffentliche ihn und bitte im Webchat
@@ -938,7 +944,7 @@ ein Link ist keine interaktive Seite.
 
 ### Einen aus dem Builder heraus verbinden { #connecting-one-from-the-builder }
 
-Der Tab **MCP servers** eines Agents listet den gesamten Katalog, nicht nur das,
+Der Tab **MCP-Server** (MCP servers) eines Agents listet den gesamten Katalog, nicht nur das,
 wofür es Zugangsdaten gibt. Ein Server ohne welche ist kein Kontrollkästchen — es
 gibt keine Connection-Id, die der Spec halten könnte — also öffnet die Karte den
 Verbindungsdialog **an Ort und Stelle**.
@@ -1142,7 +1148,7 @@ und keine Auflistung:
   Kategorien, also bekommt jeder Eintrag beim Sync eine aus seinem eigenen Namen
   und seiner Beschreibung, gezählt an den Wörtern, an denen man jede Kategorie
   erkennt; ein Eintrag, der keines davon nennt, landet unter _other_, statt in
-  eine Überschrift geraten zu werden. Der Filter **Sign-in** fragt danach, was ein
+  eine Überschrift geraten zu werden. Der Filter **Anmeldung** (Sign-in) fragt danach, was ein
   Server verlangt - OAuth, ein Token, nichts -, und für einen gespiegelten Eintrag
   ist das, was die Katalogprüfung herausgefunden hat.
 - **Lokale Symbole.** Kuratierte Dienste verwenden mitgelieferte Markenlogos. Registereinträge ohne bekanntes Logo erhalten Dienst- oder Kategoriesymbole, statt für jeden Server ein Favicon abzurufen. Private, nicht klassifizierte Verbindungen behalten ein Monogramm. Der Katalog funktioniert offline und gibt die betrachteten Serverdomains nicht an einen externen Favicon-Dienst weiter.
@@ -1158,7 +1164,7 @@ und keine Auflistung:
   hundert, bis der Sync läuft — was sie vor all dem war, es geht also nichts
   verloren, während jemand dazu kommt.
 
-Ein Server in keiner der beiden Listen ist trotzdem erreichbar: **Custom server**
+Ein Server in keiner der beiden Listen ist trotzdem erreichbar: **Eigener Server** (Custom server)
 nimmt jede URL und braucht überhaupt keinen Katalogeintrag.
 
 !!! info "Vier davon sind Gateways, und sie sind ein anderes Versprechen"
@@ -1224,7 +1230,7 @@ kuratierter Server, der nicht geantwortet hat, sagt das in Rot und bleibt
 gelistet, weil jemand ihn gewählt hat; ein gespiegelter Eintrag, der nicht
 geantwortet hat oder einen anderen wiederholt, wird nicht mehr angeboten. Ein
 kuratierter Eintrag, der OAuth verspricht und die Metadaten dafür nicht
-veröffentlicht hat, gilt nicht als geprüft, denn sein **Connect** ist der Knopf,
+veröffentlicht hat, gilt nicht als geprüft, denn sein **Verbinden** (Connect) ist der Knopf,
 der scheitern würde.
 
 Die Prüfung läuft vor jedem Release mit `--snapshot`, das
@@ -1362,6 +1368,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 | Lucid | oauth | `https://mcp.lucid.app/mcp` |
 | Excalidraw | none | `https://mcp.excalidraw.com/mcp` |
 | Canva | oauth | `https://mcp.canva.com/mcp` |
+| Mint | oauth | `https://mcp.mint.gg/mcp` |
 | Klaviyo | oauth | `https://mcp.klaviyo.com/mcp` |
 
 ### Automatisierung, Speicher, Produktivität, Medien { #automation-storage-productivity-media }
@@ -1376,6 +1383,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 | Calendly | oauth | `https://mcp.calendly.com/` |
 | Typeform | oauth | `https://api.typeform.com/mcp` |
 | SurveyMonkey | oauth | `https://mcp.surveymonkey.com/mcp` |
+| QuestionPunk | oauth | `https://app.questionpunk.com/api/v1` |
 | DeepL | oauth | `https://mcp.deepl.com/v1/mcp` |
 | ElevenLabs | oauth | `https://api.elevenlabs.io/v1/mcp` |
 | Magic Hour | token | `https://mcp.magichour.ai/?profile=core` |
@@ -1394,7 +1402,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 darüber erreichten Server sind das, was dieses Konto bei Smithery installiert hat,
 was der Agent also tun kann, wird dort entschieden und nicht hier.
 
-**Custom server** — jeder per URL erreichbare MCP-Server. Seine Tools werden beim
+**Eigener Server** — jeder per URL erreichbare MCP-Server. Seine Tools werden beim
 Verbinden introspiziert, und nichts an ihm muss vorher im Katalog stehen. Der
 Katalog erspart jemandem das Nachschlagen einer URL; er ist kein Tor.
 
@@ -1635,7 +1643,7 @@ innerhalb der Berechtigungen des Schlüssels. Jedes Tool ist ein Aufruf der
 begrenzt und auditiert wie dieselbe Anfrage über HTTP; eine Ablehnung kommt als
 Tool-Fehler zurück, der die fehlende Berechtigung nennt.
 
-Für das Genehmigen persönlicher Routinen und Watches ist der ausdrückliche Scope `personal:consent` nötig, ausgewählt unter **Custom** beim Ausstellen eines Schlüssels oder Autorisieren eines MCP-Clients. Er ist in keiner Voreinstellung enthalten, auch nicht in **Full access**. Die Bestätigung erlaubt dem Zugang, dauerhafte Routinen und Watches mit Ihren persönlichen Verbindungen und Daten zu genehmigen; die üblichen Scopes `agents:run` und `runs:view` erlauben das nicht. Bestehende Schlüssel und MCP-Autorisierungen erhalten diese persönliche Zustimmung nicht automatisch.
+Für das Genehmigen persönlicher Routinen und Watches ist der ausdrückliche Scope `personal:consent` nötig, ausgewählt unter **Benutzerdefiniert** (Custom) beim Ausstellen eines Schlüssels oder Autorisieren eines MCP-Clients. Er ist in keiner Voreinstellung enthalten, auch nicht in **Full access**. Die Bestätigung erlaubt dem Zugang, dauerhafte Routinen und Watches mit Ihren persönlichen Verbindungen und Daten zu genehmigen; die üblichen Scopes `agents:run` und `runs:view` erlauben das nicht. Bestehende Schlüssel und MCP-Autorisierungen erhalten diese persönliche Zustimmung nicht automatisch.
 
 Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb wartet `test_my_connection` bei jedem Aufruf auf eine neue Bestätigung.
 
@@ -1748,7 +1756,7 @@ Ein Agent lässt sich hier von Anfang bis Ende bauen: entwerfen, bearbeiten, mit
 `test_agent_draft` als unveröffentlichter Entwurf ausprobieren - ein Test-Run,
 budgetiert und aufgezeichnet, mit Begründung abgelehnt, wenn der Entwurf nicht
 veröffentlicht werden könnte - und mit `publish_agent` veröffentlichen, das
-dieselben Prüfungen ausführt wie der Button **Publish** der Konsole. Der
+dieselben Prüfungen ausführt wie der Button **Veröffentlichen** (Publish) der Konsole. Der
 `cron_expression` einer Routine gilt in UTC. `set_my_language` stellt die Sprache
 der Konsole für den Aufrufer um (`en`, `pl` oder `de`), auf jedem Gerät, auf dem
 er sich anmeldet, und `set_my_profile` speichert seine Rolle und woran er

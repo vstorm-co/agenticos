@@ -1,5 +1,5 @@
 ---
-source_sha: "e331e3e6e586"
+source_sha: "396d35797f23"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -179,7 +179,7 @@ Agent bez workspace'u nie ma gdzie go rozpakować. Model dowiaduje się, że nie
 może otworzyć archiwum, i nie dostaje listy elementów, bo lista ścieżek
 pozwoliłaby mu odpowiadać na pytania o kod, którego nie może przeczytać.
 
-Żeby wydobyć pliki z powrotem, panel **Files** w czacie oferuje każdy folder i
+Żeby wydobyć pliki z powrotem, panel **Pliki** (Files) w czacie oferuje każdy folder i
 cały workspace jako `.zip` — zob.
 [Sandbox: pobieranie folderu](sandbox.md#downloading-a-folder-as-a-zip).
 
@@ -340,7 +340,7 @@ ustawieniach (*Czytanie załączników czatu*, `attachment_reader` w
 | Połączenie parsera (`connection`) | Połączenie usługi *Parser dokumentów* czyta plik w zadaniu w tle: Docling Serve, [model wizyjny](#vision-model-options) albo [serwer Markdown](#markdown-http). Przesłanie odpowiada od razu z `read_status: pending`. |
 | Brak (`none`) | Nic go nie czyta. Plik jest zapisywany i trafia do agenta jako plik. |
 
-Agent może wybrać inaczej w swoim specu (`attachment_reader`, w **Build** →
+Agent może wybrać inaczej w swoim specu (`attachment_reader`, w **Budowa** (Build) →
 *Czytanie załączników czatu*): agent od skanów na modelu wizyjnym, agent
 programistyczny na braku czytnika. Pominięte pole oznacza wybór organizacji.
 Wskazane tam połączenie jest sprawdzane przy publikacji agenta i odrzucane już
@@ -1232,7 +1232,7 @@ adresów, bo żaden zapisany wynik nie musi się z nim zgadzać.
 Wpis katalogu `openai_compatible`, widoczny jako **Custom (OpenAI-compatible)**, nie
 wymienia żadnych modeli. Embeduje przez dowolny endpoint zgodny z OpenAI, który
 organizacja rejestruje jako **połączenie usługi** (Knowledge → Integrations →
-**Add server**, styl API *OpenAI-compatible*), a model wpisuje się jako dowolny tekst.
+**Dodaj serwer** (Add server), styl API *OpenAI-compatible*), a model wpisuje się jako dowolny tekst.
 Połączenie może nieść klucz z vaultu organizacji (przeznaczenie `openai_compatible`):
 klucz może mieć tylko połączenie należące do organizacji, a przypięcie klucza
 użycza go każdej kolekcji na tym połączeniu, więc jego wybór wymaga `secrets:view`
@@ -1249,7 +1249,7 @@ Własny endpoint może serwować dowolny model, więc o niczym nie wolno zakład
 Testy chronią przestrzeń wektorów kolekcji przed przypadkowym przesunięciem:
 
 - **Tworzenie kolekcji.** **Test** wykonuje jedno wywołanie na stałym tekście i mierzy
-  szerokość, która musi mieścić się między 1 a 4000 (limit indeksu). **Create** pozostaje
+  szerokość, która musi mieścić się między 1 a 4000 (limit indeksu). **Utwórz** (Create) pozostaje
   nieaktywne, dopóki Test dokładnie tego endpointu i modelu z formularza nie przejdzie.
   Przy tworzeniu nie ma obejścia.
 - **Zmiana istniejącej.** Każda zmiana, która mogłaby przesunąć przestrzeń wektorów,
@@ -1281,7 +1281,7 @@ Co robi Test:
   klucza albo podpięcie kolejnej bazy wiedzy do połączenia go unieważnia. Serwer nie
   testuje ponownie przy zapisie, więc zapis nic nie kosztuje.
 
-**Save without testing** wysyła `unverified: true` po potwierdzeniu. Jest zapisywane w
+**Zapisz bez testu** (Save without testing) wysyła `unverified: true` po potwierdzeniu. Jest zapisywane w
 audycie jako `knowledge_base.embedding_changed_unverified` albo
 `service_connection.updated_unverified`, z poprzednimi i nowymi ustawieniami, które nie
 są sekretne. Nie ma cofnięcia i nic poza wpisem audytu nie jest przechowywane. Przeniesienie
@@ -1391,6 +1391,8 @@ kompilacja znała *szerokość*, a trzy z nich to były wagi sentence-transforme
 których nic tutaj nie umie wywołać.
 
 W przypadku hostowanych embeddingów wybierz w sejfie organizacji poświadczenia OpenRouter, OpenAI, Mistral lub Amazon Bedrock. Modele embeddingowe Gemini są dostępne przez OpenRouter. Bedrock korzysta z klucza dostępu AWS, opcjonalnego tokena sesji i regionu zapisanych w poświadczeniach. Wybrany model lub profil wnioskowania musi być dostępny w tym regionie, a poświadczenia muszą mieć uprawnienie `bedrock:InvokeModel`.
+
+Wywołanie Bedrock odrzucone przed wykonaniem jakiejkolwiek pracy - przez ograniczenie liczby żądań, błąd 503 lub brak połączenia - jest powtarzane do trzech razy w ciągu około ośmiu sekund i nic nie kosztuje, dopóki nie dostanie odpowiedzi. Wywołanie, które nadal jest ograniczane, kończy się błędem `rate_limited`, a agent dowiaduje się, że baza wiedzy jest zajęta, a nie pusta. Przekroczenie czasu odczytu ani inny błąd serwera nie są powtarzane, bo wywołanie mogło już zostać naliczone.
 
 Bazy wiedzy wysyłają wyodrębniony tekst do modeli Titan, Cohere Embed, Nova Multimodal i TwelveLabs Marengo. Jeśli model korzysta z wielu regionów, wybierz jawnie profil geograficzny. Na przykład `eu.cohere.embed-v4:0` kieruje żądania z obsługiwanego regionu do regionów UE. Marengo 2.7 wymaga profilu geograficznego do żądań synchronicznych. Dostosuj długość fragmentów do limitu modelu. Cohere Embed v3 przyjmuje do 512 tokenów, a Marengo 2.7 i 3.0 odpowiednio 77 i 500.
 
@@ -1869,6 +1871,67 @@ embeduje: przesłanie w kolejce lub synchronizacja do niej zatrzymuje się bez k
 bo ten wymiar jest tym, co napisali autorzy: zgadnięta wartość zwraca po cichu pustkę,
 co czyta się jako „nic na ten temat", a nie „nie ma takiej jednostki".
 
+### Wydania jednego dokumentu { #editions-of-one-document }
+
+Baza wiedzy często przechowuje wszystkie wydania dokumentu, każde jako osobny plik. To, które pliki należą do siebie i w jakiej kolejności, jest zapisane: nazwa pliku nie może o tym decydować, bo ludzie zapisują `doc_1`, a potem `doc_1_final`. Osoba z prawem zapisu do bazy grupuje pliki, nadaje każdemu etykietę i miejsce oraz nazywa dokument.
+
+- Grupa zawiera pliki jednej bazy, niezależnie od ich nazw, a plik należy najwyżej do jednej grupy. Pliku, który nie jest przypisany do żadnej bazy, nie można zgrupować.
+- Pliki mogą dzielić miejsce, na przykład PDF i DOCX albo dwie wersje językowe. Przeszukiwane są wszystkie oprócz **duplikatów**: plik oznaczony `is_duplicate` powtarza inny plik z tego miejsca i jest przeszukiwany tylko wtedy, gdy żadnego innego nie można przeszukać. Ten sam plik dodany dwa razy nie wymaga oznaczenia, przeszukiwana jest tylko jego późniejsza kopia.
+- **Bieżące** wydanie to ostatnie w kolejności, które ma tekst do przeszukania. Dopóki nowy plik nie zostanie zindeksowany, bieżące pozostaje poprzednie.
+- Grupa, w której został jeden plik, pozostaje. Rozwiązany dokument uwalnia swoje pliki, a wzorzec nazw nie zgrupuje ich ponownie.
+
+**Wyszukiwanie czyta tylko bieżące wydanie.** Starsze wydania zgrupowanego dokumentu są pomijane już w samym zapytaniu, zanim zostaną wybrane najlepsze fragmenty, więc nie zajmują miejsca w wynikach. Dotyczy to tak samo narzędzia agenta, `POST /rag/search` i kroku Knowledge search w workflow. Plik, który nie należy do żadnej grupy, jest zawsze przeszukiwany, więc baza bez grup odpowiada tak jak dotąd.
+
+Bieżące wydanie jest wybierane przed pozostałymi filtrami: zakres dat, w którym mieści się tylko starsze wydanie, nie znajdzie nic zamiast nieaktualnego tekstu. `filters.parent_doc_id` wskazuje jeden zapisany dokument i czyta go niezależnie od wydania. Polecenie operatora `rag-search` czyta wszystkie wydania.
+
+**`document` i `edition` przeszukują jeden dokument.** Przyjmują je narzędzie agenta, `POST /rag/search` i krok Knowledge search. `document` to nazwa dokumentu, nazwa pliku albo część jednej z nich; wielkość liter, spacje, `-` i `_` nie mają znaczenia. Samo `document` czyta bieżące wydanie, a `edition` wybiera inne według etykiety. Nazwa pasująca do kilku dokumentów albo do żadnego nigdy nie jest zgadywana: API odpowiada 400, a nazwy, które zadziałają, są w `details.names`. Pola `document` nie można łączyć z `filters.parent_doc_id`.
+
+`older_editions` w odpowiedzi wymienia te dokumenty spośród wyników, których starsze wydania pominięto, najwyżej pięć po dziesięć wydań. Każdy wynik ma też własne `older_editions` z polami `document` i `editions`, o które można zapytać dalej. Wyszukiwanie zwraca do 50 fragmentów (`limit`), tyle, ile można ustawić agentowi.
+
+`GET /kb/{id}/editions` zwraca dokumenty z ich plikami oraz zindeksowane pliki, o których nikt nie zdecydował. **Niczego nie zapisuje się bez podglądu**: `POST /kb/{id}/editions/preview` pokazuje, które pliki są przeszukiwane przed zmianą i po niej, z uwagami o tym, co wygląda dziwnie, i zwraca `preview_token`. `POST /kb/{id}/editions` przyjmuje tę samą zmianę z tym tokenem w ciągu 30 minut. Jeśli plik lub dokument z podglądu zmienił się w międzyczasie, odpowiedzią jest 409 z kodem `GROUPING_CHANGED`. Pliki, które doszły w tym czasie, nie blokują zapisu.
+
+**Nowa kopia zachowuje miejsce tej, którą zastępuje.** Chodzi o plik zsynchronizowany ponownie spod tego samego adresu albo przesłany z `replace` pod tą samą nazwą. Plik, którego nazwę zmieniono w źródle, zachowuje miejsce tam, gdzie źródło ma stałe identyfikatory, jak Google Drive i Dropbox. W S3 i w folderze lokalnym plik o zmienionej nazwie jest nowym plikiem i nie należy do żadnej grupy, dopóki ktoś go nie doda. Tak samo jest z plikiem przesłanym bez `replace`.
+
+Pakiet rozwiązania przenosi grupy razem z dokumentami bazy. Każdy zapis trafia do dziennika audytu.
+
+**W konsoli** nazywają się **wersjami** i są na karcie **Dokumenty** bazy wiedzy. Zaznacz pliki i wybierz, że są wersjami jednego dokumentu, albo otwórz menu pliku i wybierz **Dodaj do dokumentu**. Najnowsza wersja jest na górze. Przesuwaj pliki w górę lub w dół i sprawdź etykiety. Zaznacz co najmniej dwa, aby wybrać **Oznacz jako duplikaty** albo **Ta sama wersja, przeszukuj oba**. Każda zmiana jest sprawdzana sama, a potem włącza się **Zapisz**. Tabela pokazuje wersję każdego pliku, czy jest bieżąca i którego dokumentu dotyczy. Filtr nad tabelą pokazuje tylko bieżące wersje, tylko starsze albo pliki niezgrupowane. **Edytuj wersje** i **To nie jest wersja tego dokumentu** w menu pliku pozwalają poprawić grupowanie. Plik, który nie jest wersją niczego, można później zgrupować ręcznie.
+
+Na karcie **Szukaj** wynik podaje, ile starszych wersji ma jego dokument. Wybierz jedną, aby zadać w niej to samo pytanie: tak szuka agent, gdy używa `document` i `edition`. **Fragmenty** określają, ile wyników wraca, na początku 5, jak u agenta.
+
+**Można to wyłączyć dla danej bazy** przełącznikiem **Wersje dokumentów** w jej ustawieniach albo polem `editions_enabled` w `PATCH /kb/{id}`. Domyślnie jest włączone. Po wyłączeniu wyszukiwanie czyta każdy plik, żaden wzorzec niczego nie grupuje, a elementy sterujące są ukryte. Grupy zostają zachowane i działają znowu po włączeniu. Pliki, które doszły w tym czasie, nie są grupowane same.
+
+#### Grupowanie według wzorca nazw { #group-by-a-name-pattern }
+
+Osoba, która wie, jak nazywają się pliki bazy, może zostawić grupowanie wzorcom nazw. Podgląd i zapis to te same dwa wywołania, ze wszystkimi wzorcami bazy w polu `patterns`, najwyżej 20. Plik odczytuje pierwszy wzorzec, do którego pasuje:
+
+```json
+{"patterns": [
+  {"template": "{name} rev {version}", "order": "letters", "automatic": true},
+  {"kind": "regex", "template": "(?P<name>.+) v(?P<version>[\\d.]+).*", "order": "numbers"}
+]}
+```
+
+| Część | Znaczenie |
+|---|---|
+| `{name}`, `{number}` | Który to dokument. Wymagane jest co najmniej jedno; `{number}` to cyfry |
+| `{any}` | Dowolny tekst, który może się różnić między wydaniami |
+| `{version}` | Wymagane. `order` określa, czym jest: `letters` (Z przed AA), `numbers` (1.9 przed 1.10) lub `dates` (2026, 2026-03, 2026-03-31, 31.03.2026) |
+| Cała reszta | Dopasowywana dosłownie, bez względu na wielkość liter. Rozszerzenie pliku jest pomijane |
+
+Dla nazw, których prosty wzorzec nie opisze, ustaw `kind` na `regex` (w konsoli **Wyrażenie regularne**, a prosty wzorzec to **Szablon**). Nazwij grupy `name` lub `number` oraz `version`. Wyrażenie musi pasować do całej nazwy pliku bez rozszerzenia, bez względu na wielkość liter, a `version` musi być tego rodzaju, który podaje `order`. Wyrażenie, które działa zbyt długo albo zbyt wiele razy powtarza swoje części, jest odrzucane.
+
+Podgląd dodaje każdy zindeksowany plik, który pasuje i o którym nikt nie zdecydował. To, co ktoś tam zmieni lub wyjmie, zapisuje się jako jego decyzja, a **wzorzec nigdy nie zmienia decyzji człowieka**. Zmiana lub usunięcie wzorców zostawia utworzone przez nie dokumenty. Dwa wzorce nigdy nie dzielą dokumentu.
+
+Przy włączonym `automatic` każdy nowy pasujący plik jest grupowany po zindeksowaniu. Dołącza do dokumentu, który ma plik o tej samej nazwie lub numerze, albo zaczyna nowy. Starsze wydanie dodane późno trafia na swoje miejsce w kolejności i nie staje się bieżące.
+
+Plik **czeka na decyzję**, a do tego czasu jest przeszukiwany, gdy jego nazwa nie pasuje, gdy pasują dwa dokumenty, gdy nazwa dokumentu jest zajęta albo gdy jego miejsce jest niejasne. Tak jest po pliku w rodzaju „B final” albo w kolejności, którą ktoś zmienił.
+
+!!! warning "Zostaw to wyłączone dla folderów, do których mogą pisać osoby z zewnątrz"
+
+    Plik o pasującej nazwie staje się bieżącym wydaniem zaraz po zindeksowaniu. Każde automatyczne umieszczenie trafia do dziennika audytu wraz z plikami, które przestały być przeszukiwane, i można je cofnąć jednym krokiem.
+
+Plik umieszczony przez wzorzec jest umieszczany ponownie, gdy zmieni nazwę w źródle ze stałymi identyfikatorami, albo wypuszczany, gdy nowa nazwa już nie pasuje. Pakiet rozwiązania przenosi grupy, ale nie wzorce.
+
 ### Skąd bierze się jednostka organizacyjna { #where-the-organizational-unit-comes-from }
 
 Zapisują ją dwa miejsca i nic poza nimi. **Źródło synchronizacji** niesie wartość
@@ -2022,16 +2085,16 @@ przez synchronizację — jest odrzucany z 400, zamiast być przestawiony na
 `processing`
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
-Własne ustawienia kolekcji są pod **Edit** w nagłówku jej strony: nazwa,
+Własne ustawienia kolekcji są pod **Edytuj** (Edit) w nagłówku jej strony: nazwa,
 provider embeddingów, klucz i adres (model zostaje taki jak przy tworzeniu, a
 zmiana jest najpierw testowana) oraz sposób parsowania dokumentów. Kto może ją
-przeszukiwać, jest pokazane, ale niezmienne; **Share** daje dostęp osobom i grupom. **Upload with different
-settings…** w menu przycisku **Upload** ustawia zmiany tylko dla kolejnych
+przeszukiwać, jest pokazane, ale niezmienne; **Udostępnij** (Share) daje dostęp osobom i grupom.
+**Prześlij z innymi ustawieniami…** (Upload with different settings…) w menu przycisku **Wgraj** (Upload) ustawia zmiany tylko dla kolejnych
 uploadów i zostawia kolekcję bez zmian. Administrator wdrożenia, tworząc
-kolekcję, widzi też **Every organization (deployment-wide)**: kolekcję app-scoped,
+kolekcję, widzi też **Każda organizacja (całe wdrożenie)** (Every organization (deployment-wide)): kolekcję app-scoped,
 która może wskazywać tylko połączenia całego wdrożenia i providerów bez klucza.
 
-W konsoli nieudany dokument ma ikonę ponowienia obok **Failed** dla każdego, kto
+W konsoli nieudany dokument ma ikonę ponowienia obok **Niepowodzenie** (Failed) dla każdego, kto
 może edytować kolekcję. Ponowienie parsuje z ustawieniami kolekcji takimi, jakie
 są w chwili kliknięcia, i zapisuje je na dokumencie. Skan, który zawiódł przy
 wyłączonym OCR, ponawia się więc po włączeniu OCR, bez ponownego uploadu.
@@ -2039,15 +2102,15 @@ Ponowienie jest odrzucane, gdy obecny parser nie czyta już formatu pliku, a
 dokument zachowuje swoje ustawienia. Ponowienie zastępuje tylko to, co zostawiła
 jego własna nieudana próba; inny upload tego samego pliku zostaje na liście.
 
-Zmiany oczekujące dla kolejnych uploadów (**Upload with different settings…** w menu przycisku **Upload**, potem **Apply**)
+Zmiany oczekujące dla kolejnych uploadów (**Upload with different settings…** w menu przycisku **Wgraj**, potem **Zastosuj** (Apply))
 dotyczą też ponowienia, zamiast tych, z którymi plik został przesłany. Gdy żadne
-nie czekają - po **Revert** - ponowienie czyta z samymi ustawieniami kolekcji.
+nie czekają - po **Cofnij** (Revert) - ponowienie czyta z samymi ustawieniami kolekcji.
 
 Przez API `POST /rag/documents/{id}/retry` bez treści zachowuje zmiany, z
 którymi plik został przesłany; `ingestion_override` w treści je zastępuje, a
 pusty oznacza same ustawienia kolekcji. Ponowienie nigdy nie zastępuje innego
 uploadu tego samego pliku, nawet gdy pierwotny upload prosił o zastąpienie: do
-tego prześlij plik ponownie z `replace=true`. **Revert** w banerze usuwa oczekujące zmiany.
+tego prześlij plik ponownie z `replace=true`. **Cofnij** w banerze usuwa oczekujące zmiany.
 
 Ponowienie odrzuca też dokument organizacji nieprzypisany do żadnej bazy wiedzy: jego
 chunki zostałyby zapisane dla całego wdrożenia, gdzie baza organizacji, która go

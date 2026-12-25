@@ -223,6 +223,28 @@ async def test_an_app_collection_checks_its_docling_connection_as_the_collection
     assert lookup.await_args.kwargs["organization_id"] is None
 
 
+@pytest.mark.parametrize("path", _PATHS)
+async def test_an_upload_is_handed_on_as_a_stream_and_never_read_whole(
+    client: AsyncClient, documents: MagicMock, path: str
+) -> None:
+    """`UploadFile.read()` would hold the whole file in the API worker's memory."""
+    received: list[bytes] = []
+    accepted = documents.dispatch_upload.return_value
+
+    async def dispatch(**kwargs: Any) -> RAGIngestResponse:
+        received.append(kwargs["file_data"].read())
+        return accepted
+
+    documents.dispatch_upload.side_effect = dispatch
+    whole = AsyncMock(side_effect=AssertionError("the route read the upload whole"))
+    with patch("starlette.datastructures.UploadFile.read", whole):
+        response = await client.post(path, files=_upload())
+
+    assert response.status_code == 202
+    assert received == [b"%PDF-1.4"]
+    whole.assert_not_awaited()
+
+
 async def test_a_kb_upload_can_ask_not_to_be_indexed(
     client: AsyncClient, documents: MagicMock
 ) -> None:

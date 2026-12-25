@@ -55,7 +55,12 @@ from pydantic_ai.toolsets import AbstractToolset, WrapperToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
 
 from app.agents.deps import AgentDeps
-from app.agents.instruction_authority import InstructionSource, lowered_text
+from app.agents.instruction_authority import (
+    TURN_NOTICE,
+    InstructionSource,
+    lowered_text,
+    turn_notice,
+)
 from app.agents.mcp_apps import (
     McpAppResults,
     app_client,
@@ -1023,7 +1028,7 @@ class ResilientMcpToolset[DepsT](WrapperToolset[DepsT]):
                 return await super().get_instructions(ctx)
             except (Exception, BaseExceptionGroup) as error:
                 self._unavailable(error)
-        return unreachable_briefing(self.name, binding=None)
+        return turn_notice(unreachable_briefing(self.name, binding=None))
 
     async def call_tool(
         self,
@@ -1090,7 +1095,7 @@ class LeftOutOnClash(WrapperToolset[Any]):
         if self.clash is None:
             return await super().get_instructions(ctx)
         tool, holder = self.clash
-        return (
+        return turn_notice(
             f"The {self.server} server ({self.binding}) is not available this turn: its "
             f"tool `{tool}` has the name of a tool {holder} already gives you. Two tools "
             "cannot share one name, so none of its tools are attached. If asked for "
@@ -1263,24 +1268,28 @@ class InstructionsApart(WrapperToolset[Any]):
     The server's operator wrote them, not the agent's publisher, so the run sends
     them as information (`none` authority). They are read through the whole
     chain of wrappers, which can still withhold them - a server left out on a
-    name clash, or one whose authorization lapsed.
+    name clash, or one whose authorization lapsed. What a wrapper says instead is
+    the platform's own notice, which stays at the platform's level.
     """
 
     async def get_instructions(
         self, ctx: RunContext[Any]
     ) -> str | InstructionPart | Sequence[str | InstructionPart] | None:
-        return None
+        return [part for part in await self._parts(ctx) if part.name == TURN_NOTICE]
 
     async def server_instructions(self, ctx: RunContext[Any]) -> str | None:
         """What the server tells its clients, or nothing."""
+        text = "\n\n".join(
+            part.content for part in await self._parts(ctx) if part.name != TURN_NOTICE
+        ).strip()
+        return text or None
+
+    async def _parts(self, ctx: RunContext[Any]) -> list[InstructionPart]:
         found = await self.wrapped.get_instructions(ctx)
         parts = (
             [] if found is None else [found] if isinstance(found, str | InstructionPart) else found
         )
-        text = "\n\n".join(
-            part if isinstance(part, str) else part.content for part in parts
-        ).strip()
-        return text or None
+        return [InstructionPart(part) if isinstance(part, str) else part for part in parts]
 
 
 def instructions_apart(

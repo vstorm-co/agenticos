@@ -76,7 +76,7 @@ Odpowiedź referencyjna, żeby sprawdzić odpowiedź ze źródłowymi wierszami:
 
 ## Podłącz serwer { #connect-the-server }
 
-1. W **Toolbox → MCP servers** agenta wybierz **Connect a server** i z katalogu **PostgreSQL** albo podłącz go raz w **MCP servers** w ustawieniach organizacji, żeby mogło go przypisać więcej niż jednego agenta.
+1. W **Toolbox → MCP servers** agenta wybierz **Podłącz serwer** (Connect a server) i z katalogu **PostgreSQL** albo podłącz go raz w **Serwery MCP** (MCP servers) w ustawieniach organizacji, żeby mogło go przypisać więcej niż jednego agenta.
 2. Skieruj połączenie na własny działający serwer MCP dla Postgresa (na przykład [`crystaldba/postgres-mcp`](https://github.com/crystaldba/postgres-mcp)) skonfigurowany z connection stringiem `shop_readonly` i w ograniczonym trybie tylko do odczytu. Jako token połączenia wklej token bearer, który sprawdza ten serwer, a nie hasło do bazy.
 3. W przypisaniu agenta zawęź `allowed_tools` do narzędzi tylko do odczytu, które udostępnia serwer, dodatkowo względem tego, na co pozwala już samo połączenie.
 4. Przypisz tylko to połączenie, ustaw budżet i instrukcje, które nazywają dwa widoki i każą agentowi powiedzieć, gdy pytanie wymaga kolumny albo tabeli, której widoki nie mają, zamiast zgadywać.

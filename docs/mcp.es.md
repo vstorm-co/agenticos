@@ -1,5 +1,5 @@
 ---
-source_sha: "ab9ef45c9c19"
+source_sha: "601a9ef01c1e"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -698,13 +698,19 @@ siendo dos herramientas. Al servidor se le sigue llamando por su nombre real.
     conexión tumbaría todos los agents que la nombran, incluidos los que nunca la
     necesitaron.
 
-    El modelo responde entonces **sin** esas herramientas, y lo sabe: las
-    instrucciones del turno nombran el servidor, dicen que no respondió o rechazó
-    la conexión, y piden al modelo que diga que no se pudo contactar en vez de
-    informar de un resultado vacío. Vale también para un servidor que respondió
-    hace un momento y falla cuando el turno se conecta. Lo correcto para un turno
-    de chat, lo incorrecto si dabas por hecho que una herramienta siempre estaba
-    ahí.
+    El modelo responde entonces **sin** esas herramientas, y lo sabe: una nota de
+    la plataforma junto al mensaje de la persona nombra el servidor, dice que no
+    respondió o rechazó la conexión, y pide al modelo que diga que no se pudo
+    contactar en vez de informar de un resultado vacío. Vale también para un
+    servidor que respondió hace un momento y falla cuando el turno se conecta. Lo
+    correcto para un turno de chat, lo incorrecto si dabas por hecho que una
+    herramienta siempre estaba ahí.
+
+    La nota no entra ni en el prompt de sistema ni en la conversación guardada, así
+    que una comprobación fallida deja el prompt de sistema como estaba. Las
+    herramientas del servidor sí salen de la petición en ese turno, por lo que la
+    caché de prompts del proveedor aún puede fallar. Una llamada recibe la nota en
+    sus instrucciones.
 
 Es un intercambio deliberado. El endpoint `/test` y `last_status` son cómo te
 enteras, y el [rastro de auditoría](governance.md#audit) registra lo que se
@@ -1342,6 +1348,7 @@ el proveedor emite un endpoint por cuenta.
 | Lucid | oauth | `https://mcp.lucid.app/mcp` |
 | Excalidraw | none | `https://mcp.excalidraw.com/mcp` |
 | Canva | oauth | `https://mcp.canva.com/mcp` |
+| Mint | oauth | `https://mcp.mint.gg/mcp` |
 | Klaviyo | oauth | `https://mcp.klaviyo.com/mcp` |
 
 ### Automatización, almacenamiento, productividad, medios { #automation-storage-productivity-media }
@@ -1356,6 +1363,7 @@ el proveedor emite un endpoint por cuenta.
 | Calendly | oauth | `https://mcp.calendly.com/` |
 | Typeform | oauth | `https://api.typeform.com/mcp` |
 | SurveyMonkey | oauth | `https://mcp.surveymonkey.com/mcp` |
+| QuestionPunk | oauth | `https://app.questionpunk.com/api/v1` |
 | DeepL | oauth | `https://mcp.deepl.com/v1/mcp` |
 | ElevenLabs | oauth | `https://api.elevenlabs.io/v1/mcp` |
 | Magic Hour | token | `https://mcp.magichour.ai/?profile=core` |

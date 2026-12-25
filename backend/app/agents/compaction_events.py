@@ -27,6 +27,11 @@ measured against, which is the pair somebody needs to pick a number that works. 
 is sent once per run rather than per request, because it describes a setting
 rather than an event.
 
+**And `history_shelved`**, from `capabilities/history_shelf`: earlier tool calls were
+set aside, either because a filter in front of the provider refused the request
+(`reason` `request_filtered`) or because the history passed its threshold. No
+model request is spent, so there is no start frame to pair it with.
+
 **The finish frame is sent whatever the outcome.** A summary that raised leaves a
 spinner running for ever otherwise, and the run itself carries on - the strategy
 either returns a compacted history or the request goes out uncompacted, and
@@ -48,7 +53,9 @@ class CompactionEvent(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    kind: Literal["compaction_started", "compaction_finished", "compaction_impossible"]
+    kind: Literal[
+        "compaction_started", "compaction_finished", "compaction_impossible", "history_shelved"
+    ]
 
     messages_before: int | None = Field(
         default=None,
@@ -69,6 +76,13 @@ class CompactionEvent(BaseModel):
     window_tokens: int | None = Field(
         default=None,
         description="On `compaction_impossible`: the window the trigger was measured against.",
+    )
+    calls_shelved: int | None = Field(
+        default=None,
+        description=(
+            "On `history_shelved`: how many earlier tool calls were set aside - their "
+            "arguments and results replaced by a note the agent can read them back from."
+        ),
     )
     reason: str | None = Field(
         default=None,

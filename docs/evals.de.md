@@ -354,7 +354,7 @@ Abbrechen (`POST /api/v1/eval-runs/{id}/cancel`, durch die Person, die ihn
 gestartet hat, oder jeden, der den Agent bearbeiten darf) stoppt, was noch nicht
 begonnen hat: Bereits laufende Fälle laufen zu Ende und werden behalten, und
 kein weiterer Fall startet. Wer den Job eines Runs unter **Admin** → **System** →
-**Background jobs** abbricht, bevor ein Worker ihn übernommen hat, bricht den
+**Hintergrund-Jobs** (Background jobs) abbricht, bevor ein Worker ihn übernommen hat, bricht den
 Run ebenso ab, binnen Sekunden.
 
 Ein Run, den sein Worker nicht beenden kann - etwa weil ihm mitten im Run die

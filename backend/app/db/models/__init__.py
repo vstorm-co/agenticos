@@ -27,6 +27,7 @@ from app.db.models.room_activity import (
 from app.db.models.run_outcome import RunOutcomeReport
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
+from app.db.models.rag_document_group import RAGDocumentGroup
 from app.db.models.rag_document_picture import RAGDocumentPicture
 from app.db.models.rag_image_description import RAGImageDescription
 from app.db.models.rag_model_call import RagModelCall
@@ -166,6 +167,7 @@ from app.db.models.table_import import TableImport
 from app.db.models.record_comment import RecordComment, RecordCommentAnswer
 from app.db.models.table_view import TableView
 from app.db.models.skill import Skill, SkillResource
+from app.db.models.skill_github import SkillGitHubSource
 from app.db.models.skill_usage import RunSkillUse
 from app.db.models.skill_improvement import SkillImprovementIteration, SkillImprovementRun
 from app.db.models.skill_check import SkillCheck, SkillCheckAgent
@@ -189,7 +191,7 @@ from app.db.models.apns_device import ApnsDevice
 from app.db.models.announcement import Announcement
 from app.db.models.api_key import ApiKey
 from app.db.models.organization_assistant import OrganizationAssistant
-from app.db.models.channel_prompt import ChannelPrompt
+from app.db.models.channel_prompt import ChannelPrompt, FeishuCardEvent, FeishuCardReceipt
 from app.db.models.external_agent import ExternalAgent
 from app.db.models.project import Project
 from app.db.models.project_filesystem import ProjectFilesystemBinding, ProjectFilesystemLease
@@ -306,6 +308,8 @@ __all__ = [
     "PersonalModelGeneration",
     "OrganizationAssistant",
     "ChannelPrompt",
+    "FeishuCardEvent",
+    "FeishuCardReceipt",
     "ExternalAgent",
     "RoutineFindingRevision",
     "Suggestion",
@@ -357,6 +361,7 @@ __all__ = [
     "RunOutcomeReport",
     "RAGDocument",
     "RAGDocumentClaim",
+    "RAGDocumentGroup",
     "RAGDocumentPicture",
     "RAGImageDescription",
     "RagModelCall",
@@ -506,6 +511,7 @@ __all__ = [
     "SkillCheck",
     "SkillCheckAgent",
     "SkillMerge",
+    "SkillGitHubSource",
     "SkillVersion",
     "SkillVersionSource",
     "SkillFork",

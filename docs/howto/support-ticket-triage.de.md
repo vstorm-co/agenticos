@@ -27,7 +27,7 @@ Referenz: T-1001 betrifft die Abrechnung, mittlere Priorität. T-1002 ist techni
 ## Den Agent bauen { #build-the-agent }
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil. Für diesen Versuch ist keine Capability nötig.
-2. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+2. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You triage inbound support tickets for a small SaaS product.
@@ -63,7 +63,7 @@ curl -sS -X POST "$URL" \
   --data-raw "$BODY"
 ```
 
-Wiederholen Sie das für T-1002 und T-1003. Jede angenommene Zustellung antwortet mit `202`, also angenommen, nicht fertig. Die ausgelösten Runs lesen Sie in **Activity** oder in der eigenen Konversation des Triggers unter **Routines**.
+Wiederholen Sie das für T-1002 und T-1003. Jede angenommene Zustellung antwortet mit `202`, also angenommen, nicht fertig. Die ausgelösten Runs lesen Sie in **Aktivität** (Activity) oder in der eigenen Konversation des Triggers unter **Routinen** (Routines).
 
 ## Das Ergebnis prüfen { #check-the-result }
 
@@ -89,7 +89,7 @@ Wiederholen Sie das für T-1002 und T-1003. Jede angenommene Zustellung antworte
 - **Jede Zustellung kommt als `403` zurück.** Die Signatur deckt die *genauen* gesendeten Bytes ab. `echo` hängt einen abschließenden Zeilenumbruch an, der zum Signierten passen kann oder nicht. Verwenden Sie `printf '%s'` und `curl --data-raw`, und lassen Sie nie zu, dass ein Client ein Dictionary neu kodiert, nachdem Sie den String signiert haben.
 - **`202`, aber kein Run erscheint.** Das heißt angenommen, nicht fertig: Ein Job führt ihn im Worker aus. Geben Sie ihm ein paar Sekunden und prüfen Sie Activity, gefiltert auf den Agent; erscheint nie etwas, suchen Sie den `fire-trigger`-Job auf der Seite Background jobs.
 - **Die Sicherheitsmarkierung hat nicht ausgelöst.** Die Markierung kommt aus den Instruktionen, nicht aus einem eingebauten Klassifikator. Lesen Sie den Prompt des Triggers erneut und schärfen Sie, was als Sicherheitsmeldung zählt, wenn ein synthetischer Fall wie T-1003 übersehen wird.
-- **Sie wollen nur den Prompt testen, nicht den Zustellweg.** Nutzen Sie zuerst **Run now** am Trigger. Es löst den Basis-Prompt des Agents ohne Zustellungskontext, ohne Signatur und ohne Webhook aus. Das prüft die Klassifizierung nicht, weil es kein Ticket-JSON zum Klassifizieren gibt, bestätigt aber, dass Agent, Budget und Veröffentlichungsstatus funktionieren.
+- **Sie wollen nur den Prompt testen, nicht den Zustellweg.** Nutzen Sie zuerst **Jetzt ausführen** (Run now) am Trigger. Es löst den Basis-Prompt des Agents ohne Zustellungskontext, ohne Signatur und ohne Webhook aus. Das prüft die Klassifizierung nicht, weil es kein Ticket-JSON zum Klassifizieren gibt, bestätigt aber, dass Agent, Budget und Veröffentlichungsstatus funktionieren.
 - **Zapier oder Make statt eines Skripts.** Keines von beiden hat eine eingebaute HMAC-Aktion. Planen Sie eine Stunde für einen Code-Schritt ein, der den Body signiert, nicht fünf Minuten Klicken. Siehe [Trigger](../triggers.md#zapier-and-make-cannot-do-this-without-a-code-step).
 
 ## Den Versuch festhalten { #record-the-trial }

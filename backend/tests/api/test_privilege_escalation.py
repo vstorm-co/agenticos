@@ -2,8 +2,8 @@
 
 `is_app_admin` reaches every organization on the deployment: `AuthContext`
 returns every permission at `Scope.ALL` for whoever holds it. It is granted from
-the CLI (`agenticos cmd create-app-admin`) and from `bootstrap`, and by nothing
-that speaks HTTP.
+the CLI, bootstrap or the dedicated admin confirmation endpoint. Profile
+and account updates must never carry this field.
 
 That used to be enforced by a guard. `PATCH /users/me` stripped `role` from the
 body when the caller was not an admin, because `UserUpdate` carried a privilege

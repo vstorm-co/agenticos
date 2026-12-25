@@ -64,7 +64,7 @@ ob sie gesendet oder als Entwurf behalten wird. Bauen Sie ihn in dieser Reihenfo
 2. **Braucht sie eine Antwort?** [`ai.classify`](../reference/workflow-nodes.md#model-steps)
    mit drei Kategorien, `needs_reply`, `fyi` (Newsletter, Belege, Benachrichtigungen,
    Dank) und `spam`, und `text`, gebunden an Absender, Betreff und Text. Setzen Sie
-   **Minimum confidence**, zum Beispiel `0.7`: Eine Mail, bei der das Modell sich weniger
+   **Mindestkonfidenz** (Minimum confidence), zum Beispiel `0.7`: Eine Mail, bei der das Modell sich weniger
    sicher ist, verlässt den Schritt über `unsure`, sodass eine Person entscheidet statt
    des Modells. Die Konfidenz ist die Selbstauskunft des Modells und nicht kalibriert;
    prüfen Sie den Schwellenwert an Ihrer eigenen Mail mit den
@@ -85,7 +85,7 @@ ob sie gesendet oder als Entwurf behalten wird. Bauen Sie ihn in dieser Reihenfo
    mit eingeschaltetem `editable`, `proposal`, gebunden an die entworfene Antwort, der
    Mail selbst in `details` und zwei **Auswahlmöglichkeiten (choices)**: `send` (**Send now**)
    und `draft` (**Save as draft**). Die freigebende Person bearbeitet den Text und drückt
-   die Schaltfläche für das, was damit geschehen soll, oder **Reject**.
+   die Schaltfläche für das, was damit geschehen soll, oder **Ablehnen** (Reject).
 6. **In das Postfach schreiben.** Je ein
    [`mcp.call`](../reference/workflow-nodes.md#mcp-call) an der Connection zu Google
    Workspace pro Auswahl:
@@ -104,11 +104,11 @@ ob sie gesendet oder als Entwurf behalten wird. Bauen Sie ihn in dieser Reihenfo
    selbst, der mit `MCP_ENABLE_OAUTH21=true` läuft; im Einzelnutzer-Modus binden Sie es an
    die Adresse des Postfachs.
 
-   Wählen Sie im Schrittwähler in der Gmail-Gruppe unter dem Gmail-Trigger **Create draft**
-   oder **Send message**, sind `thread_id`, `in_reply_to` und beim Senden `to` schon
+   Wählen Sie im Schrittwähler in der Gmail-Gruppe unter dem Gmail-Trigger **Entwurf erstellen** (Create draft)
+   oder **Nachricht senden** (Send message), sind `thread_id`, `in_reply_to` und beim Senden `to` schon
    gebunden; `body` binden Sie selbst, und jede Bindung ändern Sie wie gewohnt.
 
-   Setzen Sie **Ask for approval** beider Schritte auf **Never**. Eine Person hat den
+   Setzen Sie **Freigabe anfordern** (Ask for approval) beider Schritte auf **Nie** (Never). Eine Person hat den
    genauen Text einen Schritt zuvor freigegeben und würde sonst ein zweites Mal
    gefragt.
 
@@ -133,7 +133,7 @@ Kategorie, der Entscheidung und dem gesendeten Text.
 1. **Outlook**-Trigger ([`trigger.outlook`](../reference/workflow-nodes.md#trigger-outlook)).
    Seine Ausgabe enthält `message_id` und, bei einem gemeinsamen Postfach, `mailbox`.
 2. Derselbe Entwurfsschritt und dasselbe bearbeitbare `human.approval` wie oben.
-3. **Den Text der Antwort bauen.** Ein **Map fields**-Schritt ([`data.map`](../reference/workflow-nodes.md#data-map))
+3. **Den Text der Antwort bauen.** Ein **Felder zuordnen**-Schritt (Map fields) ([`data.map`](../reference/workflow-nodes.md#data-map))
    baut ein Feld, `reply_body`, vom Typ `json` aus dem `final` der Freigabe:
 
    ```text
@@ -177,16 +177,15 @@ Kategorie, der Entscheidung und dem gesendeten Text.
    `result` dieses Schritts (`send-shared-mailbox-draft` für ein gemeinsames
    Postfach, das zusätzlich `userId` nimmt, gebunden an `mailbox` des Triggers).
 
-Setzen Sie **Ask for approval** jedes `mcp.call`-Schritts nach einer bearbeitbaren
-Freigabe auf **Never**. Wurde vor dem Schritt nichts freigegeben, behalten Sie den
-Standard, **Before a tool that can change something**. Diese Regel fragt vor jedem
+Setzen Sie **Freigabe anfordern** jedes `mcp.call`-Schritts nach einer bearbeitbaren
+Freigabe auf **Nie**. Wurde vor dem Schritt nichts freigegeben, behalten Sie den
+Standard, **Vor einem Tool, das etwas ändern kann** (Before a tool that can change something). Diese Regel fragt vor jedem
 Tool, das der Server nicht als nur lesend markiert, also auch vor
 `create-reply-draft` und vor `draft_gmail_message` von Gmail.
 
 ### Was eine Wiederholung tut { #what-a-repeat-does }
 
-Keiner der Server nimmt einen Idempotenzschlüssel an; lassen Sie **Idempotency key
-argument** bei diesen Schritten also leer. Die folgenden Wege machen eine
+Keiner der Server nimmt einen Idempotenzschlüssel an; lassen Sie **Argument für Idempotenzschlüssel** (Idempotency key argument) bei diesen Schritten also leer. Die folgenden Wege machen eine
 Wiederholung auch ohne ihn harmlos.
 
 - **Microsoft 365: anlegen, dann über die ID des Entwurfs senden.** Ein zweites

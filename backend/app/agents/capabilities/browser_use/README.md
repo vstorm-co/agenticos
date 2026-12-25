@@ -177,3 +177,11 @@ wins and must pass the operator host allowlist. Missing deployment configuration
 does not remove the capability or prevent publication. Browser connections open
 only on a tool call, and an absent endpoint or unreachable container is returned
 as a browser-tool failure while the agent can continue other work.
+
+## The time zone a page reads
+
+An empty `timezone` setting makes the browser report the run's zone, the same one
+its sandbox commands keep, so a page that shows or records times agrees with
+what the agent says. A configured value still wins: it exists to match a proxy's
+region, and a browser whose clock disagrees with its address reads as a bot. The
+person's own browser is left alone; it already reports their real clock.

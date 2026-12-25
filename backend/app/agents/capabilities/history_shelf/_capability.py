@@ -1,0 +1,326 @@
+"""Setting earlier tool calls aside: when a network filter refuses the history, or when it grows too big.
+
+**Why calls.** In an agent's history the bulk, and the risk, is what its tools were
+given and gave back: scripts, shell commands, file contents, query results. A web
+application firewall in front of a model gateway matches exactly that kind of text
+("`); curl -sL `" in a command run three turns ago was enough), and it only reads
+the first part of a body - so a conversation works for hours and then refuses
+every request once the history's cut point slides an old command into that part.
+Starting a new conversation fixed it, which is not an answer a customer should get.
+
+**What is done.** A call is set aside the way `ClearToolResults` clears one, with
+its inputs too: its arguments become `{}` and its result one line naming the call.
+The pairing stays valid, the note carries no text of the original, and the
+original stays readable through `recall_tool_call` - from memory for a call set
+aside in this run, from the transcript for an earlier one. Nothing is summarised,
+so nothing costs a model request.
+
+**When.**
+
+- A request a filter refused (`app.agents.proxy_block`): the request is sent again
+  on the same step, which the model never sees. First with every call of earlier
+  turns set aside, then with every call set aside. A third refusal means what is
+  left - the instructions, the latest message, the model's own words - is what the
+  filter matches, and the run stops with a sentence saying so. Because the set-aside
+  history is what the run stores, the next turn starts from it and is not refused
+  for the same content again.
+- A history past `trigger_tokens`: every call older than the last `keep_turns`
+  completed turns is set aside before the request is sent. A summary, if the
+  `compaction` capability is bound, comes after, and only when this was not enough.
+
+**Not done.** Content is never disguised to get past a filter: a filter is somebody
+else's security control. What it refuses is simply not sent.
+"""
+
+import logging
+import time
+from collections import deque
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from typing import Any, Final
+
+from pydantic_ai import RunContext
+from pydantic_ai.capabilities import AbstractCapability, CompactionRequest, CompactionResult
+from pydantic_ai.exceptions import RetryModelRequest
+from pydantic_ai.messages import (
+    ERROR_OUTCOMES,
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    ModelResponsePart,
+    ToolCallPart,
+    ToolReturnPart,
+)
+from pydantic_ai.models import ModelRequestContext
+from pydantic_ai.toolsets import AbstractToolset
+from pydantic_ai_harness.compaction import ClearToolResults, estimate_context_tokens
+
+from app.agents.capabilities.history_shelf._toolset import (
+    RECALL_TOOL_NAME,
+    HistoryShelfToolset,
+    ShelvedCall,
+)
+from app.agents.compaction_events import CompactionEvent
+from app.agents.failures import filtered_request_summary
+from app.agents.proxy_block import ProxyBlock, proxy_block
+from app.core.exceptions import AppException
+from app.services.transcript import tool_failure_notice
+
+__all__ = [
+    "FILTERED_REASON",
+    "RECOVERIES_PER_WINDOW",
+    "RECOVERY_WINDOW_SECONDS",
+    "SHELF_HANDLER",
+    "THRESHOLD_REASON",
+    "HistoryShelf",
+    "RecoveryBudget",
+    "RequestFilteredError",
+    "pointer",
+]
+
+logger = logging.getLogger(__name__)
+
+SHELF_HANDLER = "history_shelf"
+FILTERED_REASON = "request_filtered"
+THRESHOLD_REASON = "threshold"
+
+RECOVERIES_PER_WINDOW: Final = 20
+RECOVERY_WINDOW_SECONDS: Final = 300.0
+"""At most this many filtered requests are sent again per process in the window.
+
+A filter that keeps matching is also a filter keeping score, and some block the
+caller's address after enough hits. Past the budget a refusal is reported at once,
+the way it was before this capability, until the window moves on."""
+
+
+def pointer(part: ToolReturnPart) -> str:
+    """What a set-aside call's result reads as: which call it was, never what it said.
+
+    Deterministic, so every later request sends the same bytes and is cached in
+    turn. Free of the original on purpose: the note goes through the same filter.
+    """
+    return (
+        f"[Set aside: the arguments and result of this {part.tool_name} call are not "
+        f'shown. Call {RECALL_TOOL_NAME} with call_id "{part.tool_call_id}" if you need them.]'
+    )
+
+
+class RequestFilteredError(AppException):
+    """A filter refused the request after every earlier call was set aside."""
+
+    code = "REQUEST_FILTERED"
+    status_code = 502
+
+    def __init__(self, block: ProxyBlock) -> None:
+        super().__init__(
+            message=filtered_request_summary(block),
+            details={"code": FILTERED_REASON, "ray_id": block.ray_id},
+        )
+
+
+@dataclass
+class RecoveryBudget:
+    """How many filtered requests this process may still send again, in a sliding window."""
+
+    limit: int = RECOVERIES_PER_WINDOW
+    window_seconds: float = RECOVERY_WINDOW_SECONDS
+    _spent: deque[float] = field(default_factory=deque)
+
+    def take(self, now: float) -> bool:
+        """Spend one resend at `now`, or answer `False` when the window has none left."""
+        while self._spent and now - self._spent[0] >= self.window_seconds:
+            self._spent.popleft()
+        if len(self._spent) >= self.limit:
+            return False
+        self._spent.append(now)
+        return True
+
+
+_BUDGET = RecoveryBudget()
+
+
+@dataclass(frozen=True)
+class _Shelving:
+    """One setting-aside a request asked for: why, and how much of the history it spares."""
+
+    reason: str
+    keep_turns: int | None = None
+    keep_pairs: int = 0
+
+
+_LADDER: Final = (
+    _Shelving(FILTERED_REASON, keep_turns=0),
+    _Shelving(FILTERED_REASON, keep_pairs=0),
+)
+"""What each resend of a refused request sets aside: earlier turns' calls, then all of them."""
+
+RECENT_CALLS_KEPT: Final = 3
+"""Calls a threshold keeps whole when keeping whole turns sets nothing aside.
+
+One long working turn - a slide deck built over forty tool calls - is a whole
+history in itself, and keeping the latest turn whole would leave nothing to set
+aside, handing every threshold to the summary that costs a model call. The
+recent calls are what the next step reads; the rest stay a pointer away."""
+
+
+@dataclass
+class HistoryShelf(AbstractCapability[Any]):
+    """Sets earlier tool calls aside, readable back by id, so a history stays sendable and small.
+
+    ```python
+    from pydantic_ai import Agent
+    from app.agents.capabilities.history_shelf import HistoryShelf
+
+    agent = Agent('openai:gpt-5', capabilities=[HistoryShelf(trigger_tokens=200_000)])
+    ```
+    """
+
+    recover_filtered_requests: bool = True
+    trigger_tokens: int | None = None
+    keep_turns: int = 1
+    budget: RecoveryBudget = field(default_factory=lambda: _BUDGET, repr=False)
+
+    _resends: int = field(default=0, init=False, repr=False)
+    _pending: _Shelving | None = field(default=None, init=False, repr=False)
+    _shelved: dict[str, ShelvedCall] = field(default_factory=dict, init=False, repr=False)
+    _toolset: AbstractToolset[Any] | None = field(
+        default=None, init=False, repr=False, compare=False
+    )
+
+    async def for_run(self, ctx: RunContext[Any]) -> HistoryShelf:
+        """A shelf of its own for each run: an agent run twice, as a delegate is, must
+        not spend another run's resends or read back its calls."""
+        return replace(self)
+
+    def get_toolset(self) -> AbstractToolset[Any]:
+        """`recall_tool_call`, reading this run's set-aside calls first."""
+        if self._toolset is None:
+            self._toolset = HistoryShelfToolset(self._shelved)
+        return self._toolset
+
+    @property
+    def shelved(self) -> Mapping[str, ShelvedCall]:
+        """The calls this run set aside, by id, as they were."""
+        return self._shelved
+
+    async def prepare_model_request(
+        self, ctx: RunContext[Any], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        """Ask for the setting-aside a refusal or the history's size calls for."""
+        if self._pending is None and self.trigger_tokens is not None:
+            size = estimate_context_tokens(
+                ctx.messages, model_request_parameters=request_context.model_request_parameters
+            )
+            if size > self.trigger_tokens:
+                self._pending = _Shelving(THRESHOLD_REASON, keep_turns=self.keep_turns)
+        if self._pending is not None:
+            ctx.request_compaction(reason=self._pending.reason, capability=self)
+        return request_context
+
+    async def compact_history(
+        self, ctx: RunContext[Any], request: CompactionRequest
+    ) -> CompactionResult | None:
+        """Set aside what the pending request asked for, or decline when none is pending."""
+        pending, self._pending = self._pending, None
+        if pending is None:
+            return None
+        before = _calls(request.messages)
+        result = await _clear(ctx, request, pending)
+        if result is None and pending.reason == THRESHOLD_REASON:
+            # The latest turn holds every call there is: keep its newest instead.
+            result = await _clear(
+                ctx, request, _Shelving(THRESHOLD_REASON, keep_pairs=RECENT_CALLS_KEPT)
+            )
+        if result is None:
+            return None
+        after = _calls(result.messages)
+        shelved = {call_id: call for call_id, call in before.items() if after.get(call_id) != call}
+        self._shelved.update(shelved)
+        await _tell(ctx, pending.reason, len(shelved))
+        return result
+
+    async def on_model_request_error(
+        self, ctx: RunContext[Any], *, request_context: ModelRequestContext, error: Exception
+    ) -> ModelResponse:
+        """Send a filtered request again with less of the history, or stop with a sentence that says why."""
+        block = proxy_block(error)
+        if block is None or not self.recover_filtered_requests:
+            raise error
+        conversation = getattr(ctx.deps, "conversation_id", None)
+        if self._resends >= len(_LADDER):
+            logger.warning(
+                "Request still filtered with every tool call set aside",
+                extra={"conversation_id": str(conversation), "ray_id": block.ray_id},
+            )
+            raise RequestFilteredError(block) from error
+        if not self.budget.take(time.monotonic()):
+            logger.error(
+                "Filtered-request resends exhausted for this process; reporting the refusal",
+                extra={"conversation_id": str(conversation), "ray_id": block.ray_id},
+            )
+            raise RequestFilteredError(block) from error
+        self._pending = _LADDER[self._resends]
+        self._resends += 1
+        logger.warning(
+            "Request filtered in front of the model provider; sending it again with tool calls set aside",
+            extra={
+                "conversation_id": str(conversation),
+                "ray_id": block.ray_id,
+                "attempt": self._resends,
+            },
+        )
+        raise RetryModelRequest()
+
+
+async def _clear(
+    ctx: RunContext[Any], request: CompactionRequest, shelving: _Shelving
+) -> CompactionResult | None:
+    """The history with what `shelving` spares kept and every other call set aside."""
+    clearing: ClearToolResults[Any] = ClearToolResults(
+        keep_turns=shelving.keep_turns,
+        keep_pairs=shelving.keep_pairs
+        if shelving.keep_turns is None
+        else ClearToolResults.keep_pairs,
+        clear_tool_inputs=True,
+        placeholder=pointer,
+    )
+    return await clearing.compact_history(ctx, request)
+
+
+def _calls(messages: Sequence[ModelMessage]) -> dict[str, ShelvedCall]:
+    """Every tool call in `messages` with its arguments and result, by id."""
+    args: dict[str, tuple[str, str]] = {}
+    for message in messages:
+        if isinstance(message, ModelResponse):
+            for part in _tool_calls(message.parts):
+                args[part.tool_call_id] = (part.tool_name, part.args_as_json_str())
+    calls: dict[str, ShelvedCall] = {}
+    for message in messages:
+        if not isinstance(message, ModelRequest):
+            continue
+        for request_part in message.parts:
+            if isinstance(request_part, ToolReturnPart) and request_part.tool_call_id in args:
+                name, arguments = args[request_part.tool_call_id]
+                calls[request_part.tool_call_id] = ShelvedCall(
+                    tool_name=name, args=arguments, result=_result(request_part)
+                )
+    return calls
+
+
+def _result(part: ToolReturnPart) -> str:
+    """The result to read back. A failure is masked as the transcript masks it: the
+    vendor's text may carry a credential, and would come back here as a success."""
+    return (
+        tool_failure_notice(part) if part.outcome in ERROR_OUTCOMES else part.model_response_str()
+    )
+
+
+def _tool_calls(parts: Sequence[ModelResponsePart]) -> list[ToolCallPart]:
+    return [part for part in parts if isinstance(part, ToolCallPart)]
+
+
+async def _tell(ctx: RunContext[Any], reason: str, count: int) -> None:
+    """Say on the surface showing the run that calls were set aside, and why."""
+    sink = getattr(ctx.deps, "on_compaction", None)
+    if sink is not None:
+        await sink(CompactionEvent(kind="history_shelved", reason=reason, calls_shelved=count))

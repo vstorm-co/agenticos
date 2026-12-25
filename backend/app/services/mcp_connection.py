@@ -4606,7 +4606,8 @@ class ResolvedMcpToolsets:
     accounts: list[AccountNote] = field(default_factory=list)
     """The accounts of each service reached through more than one, by prefix."""
     sources: dict[UUID, McpSourceIdentity] = field(default_factory=dict)
-    """The concrete accounts admitted by reachable bindings, without credentials."""
+    """The concrete accounts this turn is bound to, without credentials: those attached,
+    and those that missed their probe while no attached server can take their tool names."""
     origins: dict[str, UUID] = field(default_factory=dict)
     """Each tool an organization connection serves, by the name the model calls,
     mapped to that connection. Filled as the run lists its tools, so read it once
@@ -4924,6 +4925,11 @@ async def build_toolsets_for_agent(
                 server=spec.name, binding=bindings[id(spec)], held_by=holder
             )
         )
+    # Counted over every account bound, not those that answered: the rule for
+    # choosing one is in the system prompt, which an outage must not change.
+    holders: dict[str, McpServerSpec] = {}
+    for spec, _ in [*attached, *probed]:
+        holders.setdefault(tool_prefix(spec.name), spec)
     toolsets: list[Any] = []
     project_context = None
     for spec, toolset in attached:
@@ -4954,20 +4960,45 @@ async def build_toolsets_for_agent(
         toolsets=toolsets,
         unavailable=unavailable,
         accounts=_several_accounts(
-            [reaches[id(spec)] for spec, _ in attached if id(spec) in reaches]
+            [
+                reaches[id(spec)]
+                for spec, _ in probed
+                if id(spec) in reaches and holders[tool_prefix(spec.name)] is spec
+            ]
         ),
         origins=origins,
         project_context=project_context,
+        # A server that misses one probe stays in: a parked run's replay is bound to
+        # this set, and a timeout must not refuse the run a person just approved.
+        # Not where an attached server could present a tool under its name - the
+        # approval is matched by call id alone, and would run on the other account.
         sources={
             spec.source_connection_id: McpSourceIdentity(
                 endpoint_hash=hashlib.sha256(spec.url.encode()).hexdigest(),
                 authorization_generation=spec.authorization_generation,
                 tool_prefix=tool_prefix(spec.name),
             )
-            for spec, _ in attached
+            for spec in [
+                *(spec for spec, _ in attached),
+                *(
+                    spec
+                    for spec, toolset in probed
+                    if toolset is None
+                    and not any(_prefixes_overlap(tool_prefix(spec.name), taken) for taken in held)
+                ),
+            ]
             if spec.source_connection_id is not None and spec.authorization_generation is not None
         },
     )
+
+
+def _prefixes_overlap(first: str, second: str) -> bool:
+    """Whether servers under these prefixes could present a tool of the same name.
+
+    `github` serving `work_read` and `github_work` serving `read` both present
+    `github_work_read`.
+    """
+    return f"{first}_".startswith(f"{second}_") or f"{second}_".startswith(f"{first}_")
 
 
 def _delegated_source_check(
@@ -5136,7 +5167,7 @@ async def _test_spec(
 
 
 def _several_accounts(notes: list[AccountNote]) -> list[AccountNote]:
-    """The notes of every service this turn reaches through more than one account."""
+    """The notes of every service this turn holds more than one account on."""
     per_service = Counter(note.service for note in notes)
     return [note for note in notes if per_service[note.service] > 1]
 

@@ -13,10 +13,12 @@ way whichever ran it:
 
 import asyncio
 import contextlib
+import itertools
 import logging
 import signal
 import sys
-from collections.abc import Sequence
+import time
+from collections.abc import Coroutine, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Protocol
@@ -161,6 +163,7 @@ class _Child:
     process: asyncio.subprocess.Process
     jobs_run: int = 0
     healthy: bool = True
+    idle_since: float = field(default_factory=time.monotonic)
 
 
 def describe_exit(returncode: int) -> str:
@@ -200,6 +203,11 @@ class ChildPool:
     A child that dies, is stopped by the watchdog or times out is replaced in
     the background, and so is one that has run `max_jobs` jobs - a parser that
     leaks a little per document is bounded by the recycling, not by luck.
+
+    With `idle_timeout` set, a child that has run nothing for that long is stopped
+    and its place kept empty; the next job to take the place starts a child first.
+    Idleness is judged when a slot comes back, which the dispatcher's poll does
+    every few seconds whether or not it found a job.
     """
 
     size: int
@@ -210,10 +218,19 @@ class ChildPool:
     start_timeout: float = 300.0
     watch_every: float = 0.5
     respawn_backoff: float = 5.0
+    idle_timeout: float | None = None
+    """Seconds without a job before a child is stopped; `None` keeps it for good."""
+    start_attempts: int = 3
+    """Tries at starting a child for a job already claimed, before the job is failed."""
     command: Sequence[str] = field(
         default_factory=lambda: (sys.executable, "-m", "app.worker.child")
     )
-    _idle: asyncio.Queue[_Child] = field(default_factory=asyncio.Queue, init=False)
+    # Ordered so that a running child is handed out before an empty place: the
+    # first field is whether the place is empty, the second keeps arrival order.
+    _idle: asyncio.PriorityQueue[tuple[bool, int, _Child | None]] = field(
+        default_factory=asyncio.PriorityQueue, init=False
+    )
+    _arrivals: Iterator[int] = field(default_factory=itertools.count, init=False)
     _children: set[_Child] = field(default_factory=set, init=False)
     _respawning: set[asyncio.Task[None]] = field(default_factory=set, init=False)
     _closed: bool = field(default=False, init=False)
@@ -237,18 +254,48 @@ class ChildPool:
             await self.close()
             raise
         for child in children:
-            self._idle.put_nowait(child)
+            self._offer(child)
+
+    def _offer(self, child: _Child | None) -> None:
+        self._idle.put_nowait((child is None, next(self._arrivals), child))
 
     async def acquire(self) -> Slot:
-        return _ChildSlot(self, await self._idle.get())
+        _, _, child = await self._idle.get()
+        return _ChildSlot(self, child)
 
     def release(self, slot: Slot) -> None:
         assert isinstance(slot, _ChildSlot)
         child = slot.child
-        if child.healthy and child.jobs_run < self.max_jobs and child.process.returncode is None:
-            self._idle.put_nowait(child)
-            return
-        self._retire(child)
+        if child is None:
+            self._offer(None)
+        elif (
+            not child.healthy
+            or child.jobs_run >= self.max_jobs
+            or child.process.returncode is not None
+        ):
+            self._retire(self._replace(child))
+        elif (
+            self.idle_timeout is not None
+            and time.monotonic() - child.idle_since >= self.idle_timeout
+        ):
+            self._retire(self._park(child))
+        else:
+            self._offer(child)
+
+    async def start_for_job(self) -> _Child:
+        """Start a child for a job that took an empty place.
+
+        Raises:
+            ChildStartFailed: Every attempt failed.
+            OSError: The system refused the process on every attempt.
+        """
+        for _ in range(self.start_attempts - 1):
+            try:
+                return await self._spawn()
+            except ChildStartFailed, OSError:
+                logger.exception("background_child_start_failed")
+                await asyncio.sleep(self.respawn_backoff)
+        return await self._spawn()
 
     async def run_on(
         self,
@@ -258,14 +305,18 @@ class ChildPool:
         *,
         timeout: timedelta,
         attempt: Attempt | None = None,
+        spent: timedelta = timedelta(),
     ) -> Outcome:
-        """Send one job to `child` and watch it until it answers, dies, outgrows its limit or runs out of time."""
+        """Send one job to `child` and watch it until it answers, dies, outgrows its limit or runs out of time.
+
+        `spent` is how much of `timeout` went on starting the child.
+        """
         process = child.process
         assert process.stdin is not None
         assert process.stdout is not None
         request = _request(kind, payload, attempt).model_dump_json()
         loop = asyncio.get_running_loop()
-        deadline = loop.time() + timeout.total_seconds()
+        deadline = loop.time() + (timeout - spent).total_seconds()
         reading = asyncio.create_task(process.stdout.readline())
         sending = asyncio.create_task(_write_request(process.stdin, request.encode() + b"\n"))
         waiting = {reading, sending}
@@ -323,6 +374,7 @@ class ChildPool:
             await self._stop(child)
             return Failed(f"the child process answered something unreadable: {line[:200]!r}")
         child.jobs_run += 1
+        child.idle_since = time.monotonic()
         return _outcome(reply)
 
     async def _died(self, child: _Child) -> Died:
@@ -345,10 +397,11 @@ class ChildPool:
             await asyncio.wait_for(asyncio.shield(child.process.wait()), timeout=10)
         self._children.discard(child)
 
-    def _retire(self, child: _Child) -> None:
+    def _retire(self, retiring: Coroutine[None, None, None]) -> None:
         if self._closed:
+            retiring.close()
             return
-        task = asyncio.create_task(self._replace(child), name="background-child-respawn")
+        task = asyncio.create_task(retiring, name="background-child-respawn")
         self._respawning.add(task)
         task.add_done_callback(self._respawned)
 
@@ -356,6 +409,11 @@ class ChildPool:
         self._respawning.discard(task)
         if not task.cancelled() and (error := task.exception()) is not None:
             logger.error("background_child_respawn_failed", exc_info=error)
+
+    async def _park(self, child: _Child) -> None:
+        await self._stop(child)
+        logger.info("background_child_idle_stopped")
+        self._offer(None)
 
     async def _replace(self, child: _Child) -> None:
         await self._stop(child)
@@ -370,7 +428,7 @@ class ChildPool:
                 logger.exception("background_child_start_failed")
                 await asyncio.sleep(self.respawn_backoff)
             else:
-                self._idle.put_nowait(child)
+                self._offer(child)
                 return
 
     async def _spawn(self) -> _Child:
@@ -406,7 +464,8 @@ class ChildPool:
 @dataclass
 class _ChildSlot:
     pool: ChildPool
-    child: _Child
+    child: _Child | None
+    """`None` for a place whose child was stopped for idleness."""
 
     async def run(
         self,
@@ -416,4 +475,18 @@ class _ChildSlot:
         timeout: timedelta,
         attempt: Attempt | None = None,
     ) -> Outcome:
-        return await self.pool.run_on(self.child, kind, payload, timeout=timeout, attempt=attempt)
+        # The job is claimed already, so a child that is slow to start, or never
+        # does, spends the job's own time rather than time nobody bounds.
+        began = time.monotonic()
+        if self.child is None:
+            try:
+                async with asyncio.timeout(timeout.total_seconds()):
+                    self.child = await self.pool.start_for_job()
+            except TimeoutError:
+                return Failed(f"timed out after {timeout}; no child process was ready for the job")
+            except (ChildStartFailed, OSError) as exc:
+                return Failed(f"no child process could be started for the job: {exc}")
+        spent = timedelta(seconds=time.monotonic() - began)
+        return await self.pool.run_on(
+            self.child, kind, payload, timeout=timeout, attempt=attempt, spent=spent
+        )
