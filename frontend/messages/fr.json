@@ -9357,6 +9357,7 @@
       "decidedByStandingConsent": "dispensé d’avance pour la conversation",
       "decidedByPlan": "approuvé avec le plan",
       "decidedByReviewer": "approuvé par le réviseur {name}",
+      "decidedByJudge": "refusé par le juge d'appels d'outils {name}",
       "decisionApproved": "Approuvé",
       "decisionExpired": "Expiré",
       "decisionPending": "En attente",

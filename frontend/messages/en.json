@@ -9814,6 +9814,7 @@
       "decidedByStandingConsent": "waived in advance for the conversation",
       "decidedByPlan": "approved with the plan",
       "decidedByReviewer": "approved by the reviewer {name}",
+      "decidedByJudge": "refused by the tool-call judge {name}",
       "decisionApproved": "Approved",
       "decisionExpired": "Expired",
       "decisionPending": "Pending",

@@ -307,6 +307,7 @@ from app.agents.spec import (
     SkillBindingSpec,
     SpecialistSpec,
     SubagentRef,
+    ToolCallJudgeSpec,
     TraceContent,
     trace_content_block,
 )
@@ -1527,6 +1528,12 @@ class ParkedApproval:
     written `approved` rather than `pending`, and nothing about it is resumable -
     the run never stopped."""
 
+    judged_by: str | None = None
+    """The tool-call judge that refused this call, by its spec name, or `None`.
+
+    Like `standing`, nothing waits on it, so its row is written `rejected` from the
+    terminal write and survives a run that fails later; unlike it, no person decided."""
+
     reviewed_by: str | None = None
     """The in-run approval reviewer that approved this call, by its spec name, or `None`.
 
@@ -1800,6 +1807,41 @@ class ApprovalChannel:
         if consenting is not None:
             return ApprovalGranted(request.tool_args)
         return ApprovalPending()
+
+    def already_decided(self, request: ApprovalRequest) -> bool:
+        """Whether a resume carries a person's decision on `request`'s call, or the call is
+        the replay of one released inside the run at the asking level."""
+        delegate = acting_delegate()
+        level = None if delegate is None else delegate.task_id
+        return (
+            request.tool_call_id in self.decided
+            or self._continues(request)
+            or (level, request.tool_call_id) in self.released
+        )
+
+    def record_judged_refusal(self, request: ApprovalRequest, *, judge: str) -> None:
+        """Record the call as refused by the tool-call judge `judge`, to be written `rejected`.
+
+        Synchronous for the reason `__call__` is: concurrent calls of one model step
+        reach here together, and nothing may await the run's shared session.
+        """
+        delegate = acting_delegate()
+        self.requested.append(
+            ParkedApproval(
+                approval_id=uuid4(),
+                tool_call_id=request.tool_call_id,
+                tool_name=request.tool_name,
+                tool_args=request.tool_args,
+                capability_tool_id=request.capability_tool_id,
+                account=request.account,
+                always_asks=request.always_asks,
+                platform_call=request.platform_call,
+                judged_by=judge,
+                subagent=None if delegate is None else delegate.name,
+                subagent_agent_id=None if delegate is None else delegate.agent_id,
+                task_id=None if delegate is None else delegate.task_id,
+            )
+        )
 
     def _is_parked(self, request: ApprovalRequest) -> bool:
         """Whether this run already parked `request`'s call, at the level asking about it.
@@ -2924,11 +2966,8 @@ class _NewRunRow:
     row: AgentRun | None = None
 
 
-def _history_provenance(
-    agent_id: UUID, spec: AgentSpec, model: ModelRequestSpec, user_id: UUID | None
-) -> HistoryProvenance:
-    """Bind replay to resolved configuration without reading or retaining credential values."""
-    destinations = [
+def _destinations(model: ModelRequestSpec) -> list[dict[str, object]]:
+    return [
         {
             "provider": credential.provider,
             "endpoint": credential.base_url,
@@ -2946,16 +2985,43 @@ def _history_provenance(
             *((entry.credential, entry.model) for entry in model.fallbacks),
         ]
     ]
-    configuration = {
+
+
+def _conversation_judge(
+    spec: AgentSpec, models: Mapping[UUID, ModelRequestSpec]
+) -> ModelRequestSpec | None:
+    """The tool-call judge's resolved model, when the judge is shown the conversation."""
+    judge = spec.tool_call_judge
+    if judge is None or not judge.include_conversation or judge.model_profile_id is None:
+        return None
+    return models.get(judge.model_profile_id)
+
+
+def _history_provenance(
+    agent_id: UUID,
+    spec: AgentSpec,
+    model: ModelRequestSpec,
+    user_id: UUID | None,
+    *,
+    judge: ModelRequestSpec | None = None,
+) -> HistoryProvenance:
+    """Bind replay to resolved configuration without reading or retaining credential values.
+
+    `judge` is a second recipient of the conversation - the tool-call judge's model,
+    when it reads the conversation - so its destinations bind replay as the agent's do.
+    """
+    configuration: dict[str, object] = {
         "spec": spec.model_dump(mode="json"),
         "profile_id": str(model.profile_id),
         "secret_id": str(model.secret_id) if model.secret_id is not None else None,
         "user_id": str(user_id) if user_id is not None else None,
         "params": model.params,
-        "destinations": destinations,
+        "destinations": _destinations(model),
     }
     if model.fallbacks:
         configuration["fallback_params"] = [dict(entry.params) for entry in model.fallbacks]
+    if judge is not None:
+        configuration["judge_destinations"] = _destinations(judge)
     return HistoryProvenance(
         agent_id=agent_id,
         mcp_destination_digest=_mcp_destination_digest({}) if not spec.mcp_servers else None,
@@ -5368,16 +5434,20 @@ class AgentRunnerService:
     async def _reviewer_models(
         self, ctx: AuthContext, spec: AgentSpec
     ) -> dict[UUID, ModelRequestSpec]:
-        """Each run reviewer's and the approval reviewer's model, by profile id - those that still resolve.
+        """Each run reviewer's, the approval reviewer's and the tool-call judge's model, by profile id - those that still resolve.
 
         A reviewer is optional to the run it watches: one whose profile was deleted
         since publish, or whose key no longer unseals, is left out with a warning
         rather than taking the agent offline.
         """
         models: dict[UUID, ModelRequestSpec] = {}
-        reviewers: list[RunReviewerSpec | ApprovalReviewerSpec] = list(spec.reviewers)
+        reviewers: list[RunReviewerSpec | ApprovalReviewerSpec | ToolCallJudgeSpec] = list(
+            spec.reviewers
+        )
         if spec.approval_reviewer is not None:
             reviewers.append(spec.approval_reviewer)
+        if spec.tool_call_judge is not None:
+            reviewers.append(spec.tool_call_judge)
         for reviewer in reviewers:
             profile_id = reviewer.model_profile_id
             if profile_id is None or profile_id in models:
@@ -5751,6 +5821,7 @@ class AgentRunnerService:
                 or spec.output_schema is not None
                 or spec.reviewers
                 or spec.approval_reviewer is not None
+                or spec.tool_call_judge is not None
                 or spec.code_mode.enabled
                 or bool(spec.model_settings.model_dump())
                 or any(
@@ -5814,10 +5885,19 @@ class AgentRunnerService:
         # A key's audience can be empty and account deletion clears the run's
         # owner. Keep the original caller for the fingerprint across every pause.
         provenance_user_id = ctx.user_id if existing_run is None else restored_provenance_user_id
+        # Resolved here, where the vault and the session are, and handed to the factory
+        # apart from `resources`: a resolved model holds its unsealed credential.
+        reviewer_models = await self._reviewer_models(models_ctx, spec)
         history_provenance = (
             None
             if model_spec is None
-            else _history_provenance(agent.id, spec, model_spec, provenance_user_id)
+            else _history_provenance(
+                agent.id,
+                spec,
+                model_spec,
+                provenance_user_id,
+                judge=_conversation_judge(spec, reviewer_models),
+            )
         )
         if model_spec is not None and expected_history_provenance is not None:
             assert history_provenance is not None
@@ -5998,11 +6078,6 @@ class AgentRunnerService:
             spec = with_actions(spec, granted_actions, ask_before_sending=routine is None)
             if granted_actions:
                 resources["channel_actions"] = channel_actions
-        # Resolved here for the reason the browser's step model is: the vault and
-        # the session are here, and the factory has neither. Handed to it apart
-        # from `resources`, which every capability reads and a log line may carry:
-        # a resolved model holds its unsealed credential.
-        reviewer_models = await self._reviewer_models(models_ctx, spec)
         completion_judge = await self._completion_judge(models_ctx, spec, surface=surface)
         step_profile = _browser_step_profile(spec)
         if step_profile is not None:
@@ -6700,7 +6775,13 @@ class AgentRunnerService:
                 service = await describe_service(session_id, service_id, "model")
                 model_spec = local_model_spec(profile_id, session_id, service)
                 history_provenance = _bind_mcp_provenance(
-                    _history_provenance(agent.id, spec, model_spec, provenance_user_id),
+                    _history_provenance(
+                        agent.id,
+                        spec,
+                        model_spec,
+                        provenance_user_id,
+                        judge=_conversation_judge(spec, reviewer_models),
+                    ),
                     resolved.sources,
                 )
                 _require_history_provenance(expected_history_provenance, history_provenance)
@@ -8115,6 +8196,10 @@ class AgentRunnerService:
         about the run rather than about one agent in it, and a specialist whose
         spec carried no observability block at all was instrumented by the
         deployment's global default with content on (#1699).
+
+        The parent's tool-call judge comes with it too. A specialist is part of the
+        parent's own spec, so the calls it makes - with its own tools or with the
+        ones the parent shares - are judged as the parent's would be.
         """
         ctx = delegation.ctx
         spec = _without_delegation(
@@ -8126,7 +8211,12 @@ class AgentRunnerService:
                 shared,
             )
         )
-        spec = spec.model_copy(update={"model_credential_mode": parent.model_credential_mode})
+        spec = spec.model_copy(
+            update={
+                "model_credential_mode": parent.model_credential_mode,
+                "tool_call_judge": parent.tool_call_judge,
+            }
+        )
         spec = await TextToSpeechSettingsService(self.db).for_run(
             ctx.organization_id, spec, delegation.run
         )
@@ -8160,6 +8250,7 @@ class AgentRunnerService:
                 # specialist nobody published is the wrong door - bind it on the
                 # parent and share it.
                 extra_toolsets=[],
+                reviewer_models=await self._reviewer_models(delegation.models_ctx, spec),
             ),
             max_steps=specialist.max_steps,
             preferred_mode=specialist.preferred_mode,
@@ -9063,8 +9154,13 @@ class AgentRunnerService:
         """
         channel = prepared.approvals
         # A workspace failure can turn a parked run into a terminal failure.
-        # Keep standing-consent audit records, but never enqueue an impossible decision.
-        requested = [p for p in channel.requested if include_pending or p.standing or p.reviewed_by]
+        # Keep standing-consent, reviewer and judge audit records, but never enqueue an
+        # impossible decision.
+        requested = [
+            p
+            for p in channel.requested
+            if include_pending or p.standing or p.reviewed_by or p.judged_by
+        ]
         named = {p.subagent_agent_id for p in requested if p.subagent_agent_id is not None}
         present = await agent_repo.existing_ids_locked(
             self.db, named, organization_id=channel.organization_id
@@ -9105,6 +9201,7 @@ class AgentRunnerService:
                 ),
                 plan_approval_id=parked.plan_approval_id,
                 reviewed_by=parked.reviewed_by,
+                judged_by=parked.judged_by,
             )
 
     @staticmethod

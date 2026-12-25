@@ -8981,6 +8981,7 @@
       "decidedByStandingConsent": "im Voraus für die Unterhaltung übergangen",
       "decidedByPlan": "mit dem Plan freigegeben",
       "decidedByReviewer": "vom Prüfer {name} genehmigt",
+      "decidedByJudge": "vom Tool-Aufruf-Prüfer {name} abgelehnt",
       "decisionApproved": "Freigegeben",
       "decisionExpired": "Abgelaufen",
       "decisionPending": "Offen",

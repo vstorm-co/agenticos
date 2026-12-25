@@ -170,6 +170,18 @@ describe("PendingApproval - a request a person reads", () => {
       />,
     );
     expect(screen.getByText("approved with the plan")).toBeVisible();
+
+    inIntl(
+      <DecidedApproval
+        approval={approval({
+          status: "rejected",
+          decided_via: "judge",
+          decided_by_judge: "injection",
+        })}
+        onOpenRun={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("refused by the tool-call judge injection")).toBeVisible();
   });
 
   it("names the approval reviewer that decided a call, with no person", () => {

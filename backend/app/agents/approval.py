@@ -177,6 +177,25 @@ class PlanSteps(Protocol):
 
 
 @runtime_checkable
+class JudgedCalls(Protocol):
+    """A channel that records a tool-call judge's refusals and knows a person's decisions.
+
+    The judge asks before the gate, so it has to know which calls are not its to
+    judge any more, and its refusal has to land in the approvals queue beside a
+    person's, decided by the judge rather than by anybody's click.
+    """
+
+    def already_decided(self, request: ApprovalRequest) -> bool:
+        """Whether the run already holds a decision on `request`'s call: a person's, for a
+        resume that replays it, or a grant given inside the run, for a released call's replay."""
+        ...
+
+    def record_judged_refusal(self, request: ApprovalRequest, *, judge: str) -> None:
+        """Record `request`'s call as refused by the tool-call judge `judge`."""
+        ...
+
+
+@runtime_checkable
 class ReviewedRelease(Protocol):
     """A channel that lets an in-run approval reviewer decide a call it parked.
 

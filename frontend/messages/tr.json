@@ -6309,6 +6309,7 @@
       "decidedByStandingConsent": "konuşma için önceden izin verildi",
       "decidedByPlan": "planla birlikte onaylandı",
       "decidedByReviewer": "{name} incelemecisi tarafından onaylandı",
+      "decidedByJudge": "araç çağrısı hakemi {name} tarafından reddedildi",
       "decisionApproved": "Onaylandı",
       "decisionExpired": "Süresi doldu",
       "decisionPending": "Bekliyor",

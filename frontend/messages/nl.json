@@ -9699,6 +9699,7 @@
       "decidedByStandingConsent": "vooraf vrijgesteld voor het gesprek",
       "decidedByPlan": "goedgekeurd met het plan",
       "decidedByReviewer": "goedgekeurd door de beoordelaar {name}",
+      "decidedByJudge": "geweigerd door de toolaanroeprechter {name}",
       "decisionApproved": "Goedgekeurd",
       "decisionExpired": "Verlopen",
       "decisionPending": "In afwachting",

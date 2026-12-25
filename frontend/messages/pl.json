@@ -4534,6 +4534,7 @@
       "decidedByStandingConsent": "pominięte z góry dla konwersacji",
       "decidedByPlan": "zatwierdzone razem z planem",
       "decidedByReviewer": "zatwierdzone przez recenzenta {name}",
+      "decidedByJudge": "odrzucone przez sędziego wywołań narzędzi {name}",
       "decisionApproved": "Zatwierdzono",
       "decisionExpired": "Wygasło",
       "decisionPending": "Oczekuje",
