@@ -82,7 +82,10 @@ async def update_organization(
     service: OrganizationSvc,
     ctx: PathOrgAuth,
 ) -> Any:
-    """Update organization name, avatar or speech-to-text default. Requires Admin or Owner role.
+    """Update organization settings.
+
+    `rooms_enabled` requires `org:settings`. Turning it off suspends access to
+    Rooms, Global and direct messages and keeps their history for re-enabling.
 
     The speech-to-text default - `speech_to_text_provider`,
     `speech_to_text_model`, `speech_to_text_secret_id`, `speech_to_text_language`

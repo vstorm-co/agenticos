@@ -3,7 +3,7 @@
 from collections.abc import Collection, Mapping
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, or_, select, true
+from sqlalchemy import ColumnElement, and_, func, or_, select, true
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
@@ -13,6 +13,7 @@ from app.db.models.conversation import Conversation, Message, RoomMessageHide
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.user import User
+from app.repositories.organization import rooms_allowed
 
 
 def sources_visible(
@@ -29,7 +30,10 @@ def sources_visible(
         )
         .scalar_subquery()
     )
-    return or_(column.is_(None), column.contained_by(rooms).is_(True))
+    return or_(
+        column.is_(None),
+        and_(rooms_allowed(organization_id), column.contained_by(rooms).is_(True)),
+    )
 
 
 async def missing_source_room(
@@ -48,6 +52,7 @@ async def missing_source_room(
             ConversationMember.organization_id == organization_id,
             ConversationMember.user_id == user_id,
             ConversationMember.conversation_id.in_(required),
+            rooms_allowed(organization_id),
         )
     )
     return memberships != len(required)
@@ -147,6 +152,7 @@ async def room_recipients(
                 ConversationMember.organization_id == organization_id,
                 ConversationMember.conversation_id == room_id,
                 ConversationMember.user_id.in_(recipients),
+                rooms_allowed(organization_id),
             )
         )
     )

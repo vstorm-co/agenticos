@@ -1,5 +1,6 @@
 "use client";
 
+import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -39,6 +40,7 @@ import type { DashboardPreset } from "@/lib/dashboard-preset-api";
 import { useOrgStore } from "@/stores";
 import {
   ARRANGED_GRID_CLASS,
+  isDivider,
   resolveAudience,
   ROW_CLASS,
   SPAN_CLASS,
@@ -88,6 +90,7 @@ import styles from "./dashboard.module.css";
  * thing persisted, per user and per organization.
  */
 export default function DashboardPage() {
+  const roomsEnabled = useRoomsEnabled();
   const t = useTranslations("dashboard");
   const common = useTranslations("common");
   const tNav = useTranslations("nav");
@@ -225,7 +228,12 @@ export default function DashboardPage() {
   const effective = arrangeable
     ? resolveEffectiveLayout(audience, sourceEntries)
     : viewLayout(view, audience);
-  const visible = visibleSections(effective, can, isAppAdmin);
+  const allowedSections = visibleSections(effective, can, isAppAdmin);
+  const visible = roomsEnabled
+    ? allowedSections
+    : allowedSections
+        .map((section) => ({ ...section, entries: section.entries.filter((entry) => entry.widget !== "rooms") }))
+        .filter((section) => section.entries.length > 0);
 
   const changePeriod = (next: Period) => {
     setUrlParam("period", formatPeriodParam(next));
@@ -253,7 +261,14 @@ export default function DashboardPage() {
 
   const handleSave = async (entries: StoredEntry[]): Promise<boolean> => {
     try {
-      await save(entries);
+      // Keep a temporarily hidden Rooms placement when the rest of the layout is edited.
+      const next = [...entries];
+      if (!roomsEnabled) {
+        for (const [index, entry] of (sourceEntries ?? []).entries()) {
+          if (entry.widget === "rooms") next.splice(index, 0, entry);
+        }
+      }
+      await save(next);
       setEditing(false);
       return true;
     } catch {
@@ -300,7 +315,9 @@ export default function DashboardPage() {
   const initialItems = startBlank
     ? []
     : sourceEntries !== null
-      ? visibleItems(sanitizeEntries(sourceEntries), can, isAppAdmin)
+      ? visibleItems(sanitizeEntries(sourceEntries), can, isAppAdmin).filter(
+          (item) => roomsEnabled || isDivider(item) || item.widget !== "rooms",
+        )
       : flattenDefaultToItems(visible, resolveSectionTitle);
 
   if (editing) {
@@ -311,7 +328,7 @@ export default function DashboardPage() {
         <PageHeader title={tNav("dashboard")} />
         <DashboardEditor
           initialEntries={initialItems}
-          catalog={widgetCatalog(can, isAppAdmin)}
+          catalog={widgetCatalog(can, isAppAdmin).filter((widget) => roomsEnabled || widget.id !== "rooms")}
           period={period}
           onSave={handleSave}
           onCancel={() => setEditing(false)}

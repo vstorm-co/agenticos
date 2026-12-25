@@ -27,6 +27,7 @@ from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.user import User
 from app.repositories.conversation_member import is_member, sources_visible
+from app.repositories.organization import rooms_allowed
 from app.repositories.room_activity import shown_in_room
 
 SEARCH_CONFIG = "simple"
@@ -85,7 +86,7 @@ def readable_by(
         ways_in.append(Conversation.project_id.in_(project_ids))
     is_room = Conversation.kind == "room"
     return or_(
-        and_(is_room, is_member(user_id)),
+        and_(is_room, rooms_allowed(Conversation.organization_id), is_member(user_id)),
         and_(
             ~is_room,
             Conversation.origin.is_distinct_from("workflow"),

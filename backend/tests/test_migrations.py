@@ -5100,3 +5100,55 @@ class TestCalendarPresenceStartsOffForExistingCalendars:
             engine.dispose()
             top = _alembic("upgrade", "head")
             assert top.returncode == 0, top.stderr
+
+
+def test_rooms_enabled_defaults_on_for_existing_organizations() -> None:
+    for action, revision in (("upgrade", "head"), ("downgrade", "0512_chat_source_rooms")):
+        result = _alembic(action, revision)
+        assert result.returncode == 0, result.stderr
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    creator, organization = uuid4(), uuid4()
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO users (id, email, is_active, is_app_admin) "
+                    "VALUES (:id, :email, true, false)"
+                ),
+                {"id": creator, "email": f"{creator}@example.com"},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO organizations (id, name, slug, is_personal, created_by_user_id) "
+                    "VALUES (:id, 'Rooms', :slug, false, :creator)"
+                ),
+                {"id": organization, "slug": str(organization), "creator": creator},
+            )
+        upgraded = _alembic("upgrade", "head")
+        assert upgraded.returncode == 0, upgraded.stderr
+        with engine.connect() as connection:
+            assert (
+                connection.execute(
+                    text("SELECT rooms_enabled FROM organizations WHERE id = :id"),
+                    {"id": organization},
+                ).scalar_one()
+                is True
+            )
+        down = _alembic("downgrade", "0512_chat_source_rooms")
+        assert down.returncode == 0, down.stderr
+        with engine.connect() as connection:
+            assert (
+                connection.execute(
+                    text(
+                        "SELECT count(*) FROM information_schema.columns "
+                        "WHERE table_name = 'organizations' AND column_name = 'rooms_enabled'"
+                    )
+                ).scalar_one()
+                == 0
+            )
+        upgraded = _alembic("upgrade", "head")
+        assert upgraded.returncode == 0, upgraded.stderr
+        checked = _alembic("check")
+        assert checked.returncode == 0, checked.stderr
+    finally:
+        engine.dispose()

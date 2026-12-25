@@ -684,6 +684,21 @@ describe("organization settings tabs", () => {
     expect(limit).toBeVisible();
   });
 
+  it("saves the Rooms switch in governance and reflects the updated setting", async () => {
+    const org = { id: "org-1", name: "Acme", rooms_enabled: true };
+    serve("owner", [{ permission: Perm.orgSettings, scope: "all" }], org);
+    query.mockReturnValue(new URLSearchParams("tab=governance"));
+    vi.mocked(apiClient.patch).mockResolvedValue({ ...org, rooms_enabled: false });
+    await mount();
+
+    const toggle = await screen.findByRole("switch", { name: "Rooms" });
+    expect(toggle).toBeChecked();
+    await userEvent.click(toggle);
+
+    expect(apiClient.patch).toHaveBeenCalledWith("/orgs/org-1", { rooms_enabled: false });
+    await waitFor(() => expect(toggle).not.toBeChecked());
+  });
+
   it("clears the old section anchor when opening a different organization tab", async () => {
     serve("owner", [{ permission: Perm.orgSettings, scope: "all" }]);
     query.mockReturnValue(new URLSearchParams("tab=voice"));

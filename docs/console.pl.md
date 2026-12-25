@@ -1,5 +1,5 @@
 ---
-source_sha: "715b3da66bd7"
+source_sha: "536cd7492893"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1375,6 +1375,8 @@ Przycisk tablicy u góry listy otwiera **Tablicę czatów**: kolumnę na każdy 
 
 ### Pokoje { #rooms }
 
+Pokoje są domyślnie włączone. Właściciele i administratorzy mogą wyłączyć opcję **Pokoje** w ustawieniach zarządzania organizacją. Wstrzymuje to dostęp do wszystkich pokoi, w tym do pokoju **Global** i wiadomości bezpośrednich, oraz ukrywa je w konsoli i wynikach wyszukiwania. Ponowne włączenie przywraca te same pokoje, historię wiadomości i stan nieprzeczytanych wiadomości zgodnie z zasadami przechowywania danych i członkostwa.
+
 Pokój to rozmowa, którą ludzie dzielą przez członkostwo. **Pokoje** mają własne miejsce w nawigacji, pod adresem `/room`, osobno od rozmów z agentami pod `/chat`. Lista pokazuje pokoje, w których jesteś. Kłódka oznacza pokój prywatny. Link, który otwierał pokój w czacie, nadal działa i prowadzi do pokoju.
 
 Jedno wyszukiwanie znajduje pokój albo osobę po nazwie. **Filtruj i sortuj** obok nagłówka zostawia same otwarte lub prywatne pokoje i układa je według nazwy, nieprzeczytanych wiadomości lub wzmianek. Wybór jest zapamiętywany dla twojego konta w tej przeglądarce, osobno od listy czatów. Na telefonie lista zajmuje cały ekran, a strzałka w otwartym pokoju do niej wraca.
@@ -1384,7 +1386,7 @@ Jedno wyszukiwanie znajduje pokój albo osobę po nazwie. **Filtruj i sortuj** o
 - Menu pokoju na liście ma **Członkowie**: wszystkich w pokoju i **Opuść pokój**. Właściciel dodaje tam i usuwa osoby, a w **Ustawieniach** zmienia nazwę, opis i widoczność albo archiwizuje pokój.
 - **Wycisz powiadomienia** w menu pokoju sprawia, że jego wiadomości nie trafiają na Twój telefon i do przeglądarki. Pokój nadal pokazuje, ile ich nie przeczytano, ale nie dolicza ich do liczby obok **Pokoje**, a o wiadomości, która Cię wymienia, i tak się dowiesz. Pokój **Global** jest na początku wyciszony u wszystkich. Zobacz [push](mobile.md#push).
 
-**Global** to pokój całej organizacji, oznaczony globusem i zawsze na górze listy. Istnieje od pierwszego dnia organizacji i są w nim wszyscy: dołączenie do organizacji dodaje cię do pokoju, a jej opuszczenie z niego usuwa. Organizacja osobista dostaje go razem z drugim członkiem. Nikt nie może sam go opuścić ani zostać z niego usunięty; nie da się go też zmienić na prywatny ani zarchiwizować. Właściciele pokoju, na początku właściciele organizacji, mogą zmienić jego nazwę i opis.
+**Global** to pokój całej organizacji, oznaczony globusem i zawsze na górze listy. Istnieje od pierwszego dnia organizacji i są w nim wszyscy: dołączenie do organizacji dodaje cię do pokoju, a jej opuszczenie z niego usuwa. Organizacja osobista dostaje go razem z drugim członkiem. Nikt nie może sam go opuścić ani zostać z niego usunięty; nie da się go też zmienić na prywatny ani zarchiwizować. Właściciele pokoju, na początku właściciele organizacji, mogą zmienić jego nazwę i opis. Członkostwo i własność pokoju Global nadal odzwierciedlają zmiany w organizacji, gdy pokoje są wyłączone. W tym czasie komunikaty o dołączeniu i opuszczeniu pokoju są wstrzymane.
 
 Pokój informuje, kto dołączył i kto wyszedł, jedną dyskretną linią między wiadomościami; kilka osób, które dołączają razem, dzieli jedną linię. Te linie nie liczą się jako nieprzeczytane i nie widzą ich agenci pytani w pokoju.
 

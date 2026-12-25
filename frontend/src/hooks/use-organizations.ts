@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import { invalidateSpeechSettings } from "@/lib/dictation-api";
 import { readThrough } from "@/lib/offline/device-cache";
+import { roomPolicyQueries } from "@/lib/live-updates";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
@@ -62,6 +63,13 @@ export function useTenantId(): string | null {
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const { data: orgs } = useOrganizationList();
   return activeOrgId ?? (orgs ? serverFallbackOrg(orgs)?.id : null) ?? null;
+}
+
+/** Whether the active organization's Rooms are available. */
+export function useRoomsEnabled(): boolean {
+  const tenant = useTenantId();
+  const { data: orgs } = useOrganizationList();
+  return orgs?.find((org) => org.id === tenant)?.rooms_enabled !== false;
 }
 
 /**
@@ -325,6 +333,19 @@ export function useOrganizations() {
     [writeCache],
   );
 
+  const setRoomsEnabled = useCallback(
+    async (id: string, enabled: boolean): Promise<Organization> => {
+      const updated = await apiClient.patch<Organization>(`/orgs/${id}`, {
+        rooms_enabled: enabled,
+      });
+      await queryClient.cancelQueries({ queryKey: qk.organizations.list() });
+      writeCache((prev) => prev.map((o) => (o.id === id ? updated : o)));
+      await Promise.all(roomPolicyQueries().map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+      return updated;
+    },
+    [writeCache, queryClient],
+  );
+
   // Five fields in one request, because the server validates them together: a
   // provider without its model, or `server` without either, is refused whole.
   const setVoiceSettings = useCallback(
@@ -392,6 +413,7 @@ export function useOrganizations() {
     setRoutinesMayTrustAgent,
     setPublicAttribution,
     setPublicLiveData,
+    setRoomsEnabled,
     setMfaPolicy,
     setVoiceSettings,
     deleteOrg,

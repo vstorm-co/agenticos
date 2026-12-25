@@ -9,6 +9,7 @@ import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { apiClient } from "@/lib/api-client";
 import { invalidateSoon } from "@/lib/coalesced-invalidation";
+import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { readConversation, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import type { MobilePushPreferences } from "@/lib/mobile/notifications";
@@ -205,6 +206,7 @@ export function useWidgetConversations(
 }
 
 export function useConversations(query: Partial<ConversationQuery> = {}, enabled = true) {
+  const roomsEnabled = useRoomsEnabled();
   const tErrors = useTranslations("errors");
   const t = useTranslations("chat");
   const queryClient = useQueryClient();
@@ -428,9 +430,11 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           const stillSelected = () =>
             conversationApi.getState().currentConversationId === selectedBefore;
           try {
-            const msgs = await readConversation(urlId, () =>
-              apiClient.get<ConversationMessagesResponse>(transcriptPath(urlId), { signal }),
-            );
+            const fetch = () =>
+              apiClient.get<ConversationMessagesResponse>(transcriptPath(urlId), { signal });
+            // Old room links use the same address as private chats. Require a server
+            // decision before opening an unknown transcript while Rooms are disabled.
+            const msgs = await (roomsEnabled ? readConversation(urlId, fetch) : fetch());
             if (!stillCurrent() || !stillAddressed() || !stillSelected()) return;
             clearMessages();
             setCurrentConversationId(urlId);
@@ -469,6 +473,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       conversationApi,
       scoped,
       tenant,
+      roomsEnabled,
       stillSameTenant,
       setError,
       t,

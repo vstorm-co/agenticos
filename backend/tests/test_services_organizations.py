@@ -61,6 +61,7 @@ def _org_row(*, name: str) -> Organization:
         routines_may_trust_agent=False,
         ai_assistance_enabled=True,
         public_live_data=False,
+        rooms_enabled=True,
         public_agenticos_attribution=True,
         proactive_enabled=False,
         proactive_days=[1, 2, 3, 4, 5],

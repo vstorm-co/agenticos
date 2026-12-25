@@ -1561,6 +1561,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     activate: "org-tab-governance",
     permission: Perm.orgSettings,
   },
+  {
+    id: "org-rooms",
+    page: ORG_MEMBERS,
+    target: "org-rooms",
+    activate: "org-tab-governance",
+    permission: Perm.orgSettings,
+  },
   // Activate each settings tab before locating its card. Gated like
   // the card, which is hidden from anybody who may not change settings.
   {

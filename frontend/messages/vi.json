@@ -4476,6 +4476,7 @@
         "paused": "Đã tạm dừng"
       },
       "rooms": {
+    "disabled": "Tổ chức này đã tắt phòng.",
         "title": "Phòng",
         "description": "Các phòng của bạn, phòng nhắc đến bạn và phòng có nhiều tin chưa đọc nhất ở trên cùng.",
         "empty": {
@@ -7071,6 +7072,10 @@
       "org-public-attribution": {
         "title": "AgenticOS trên các trang được chia sẻ",
         "body": "Hiển thị một huy hiệu AgenticOS nhỏ nổi kèm liên kết GitHub trên các ứng dụng, bảng điều khiển và báo cáo công khai, và bên dưới các hội thoại được chia sẻ."
+      },
+      "org-rooms": {
+        "title": "Phòng",
+        "body": "Bật hoặc tắt phòng, Global và tin nhắn trực tiếp cho cả tổ chức."
       },
       "org-public-live-data": {
         "title": "Dữ liệu trực tiếp trên trang công khai",
@@ -12130,6 +12135,9 @@
     "publicAttributionSaved": "Đã lưu thương hiệu trang chia sẻ",
     "publicAttributionFailed": "Không thể cập nhật thương hiệu trang chia sẻ",
     "publicLiveData": "Trang công khai có dữ liệu trực tiếp",
+    "roomsDescription": "Cho phép thành viên sử dụng phòng, bao gồm Global và tin nhắn trực tiếp.",
+    "roomsSaved": "Đã lưu cài đặt phòng.",
+    "roomsSaveFailed": "Không thể lưu cài đặt phòng.",
     "publicLiveDataDescription": "Có cho phép trang công khai hiện dữ liệu bảng cho người không có tài khoản hay không.",
     "publicLiveDataHint": "Mặc định tắt. Khi bật, liên kết công khai và bản nhúng của trang sẽ hiện dữ liệu bảng của nó sau khi chủ sở hữu xác nhận. Tắt sẽ ẩn dữ liệu ở mọi nơi nhưng vẫn giữ các xác nhận.",
     "publicLiveDataOn": "Trang công khai giờ có thể hiện dữ liệu trực tiếp",

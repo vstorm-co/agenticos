@@ -13,21 +13,30 @@ renaming, archiving and deleting go through the room's own routes.
 """
 
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from unittest.mock import MagicMock
 
 import pytest
+from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api import deps
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.conversation import Conversation
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
+from app.main import app
 from app.repositories import conversation as conversation_repo
 from app.repositories import conversation_search as search_repo
+from app.repositories import room as room_repo
+from app.services import conversation_search
 from app.services.conversation import ConversationService
 from app.services.conversation_share import ConversationShareService
+from app.services.room import RoomService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -61,7 +70,11 @@ async def _org(db: AsyncSession) -> _Org:
     await db.flush()
     for person in (owner, member, outsider):
         db.add(
-            OrganizationMember(organization_id=organization.id, user_id=person.id, role="member")
+            OrganizationMember(
+                organization_id=organization.id,
+                user_id=person.id,
+                role="owner" if person is owner else "member",
+            )
         )
     await db.flush()
     return _Org(organization, owner, member, outsider)
@@ -255,3 +268,102 @@ async def test_a_members_metadata_says_the_conversation_is_a_room(db: AsyncSessi
 
     assert ConversationRead.model_validate(read_room).kind == "room"
     assert ConversationRead.model_validate(read_chat).kind == "chat"
+
+
+async def test_disabling_rooms_refuses_existing_rooms_until_reenabled(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, mock_redis: MagicMock
+) -> None:
+    org = await _org(db)
+    other = await _org(db)
+    rooms = RoomService(db)
+    org_id = org.organization.id
+    owner = org.ctx(org.owner, "owner")
+    room = await _room(db, org, title="Launch", visibility="private")
+    await rooms.join_global(org_id)
+    global_room = await room_repo.global_room(db, org_id)
+    assert global_room is not None
+    dm = await rooms.direct(owner, org.member.id)
+    chat = Conversation(organization_id=org_id, user_id=org.owner.id, title="Private chat")
+    db.add(chat)
+    await db.flush()
+
+    room_ids = {room.id, global_room.id, dm.id}
+    messages = {}
+    for conversation_id in room_ids | {chat.id}:
+        message = await conversation_repo.create_message(
+            db, conversation_id=conversation_id, role="user", content="A searchable lighthouse"
+        )
+        messages[str(conversation_id)] = (str(message.id), message.content)
+
+    context = owner
+
+    @asynccontextmanager
+    async def search_session() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    monkeypatch.setattr(conversation_search, "get_db_context", search_session)
+    for dependency, override in (
+        (deps.get_db_session, lambda: db),
+        (deps.get_redis, lambda: mock_redis),
+        (deps.get_auth_context, lambda: context),
+        (deps.get_path_org_context, lambda: context),
+        (deps.get_current_user, lambda: org.owner),
+        (deps.get_active_organization, lambda: org.organization),
+    ):
+        monkeypatch.setitem(app.dependency_overrides, dependency, override)
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test/api/v1") as http:
+
+        async def search() -> set[str]:
+            response = await http.get("/conversations/search", params={"query": "lighthouse"})
+            assert response.status_code == 200, response.text
+            return {item["conversation_id"] for item in response.json()["items"]}
+
+        async def transcript(conversation_id: str) -> Response:
+            return await http.get(f"/conversations/{conversation_id}/messages")
+
+        async def assert_transcripts() -> None:
+            for conversation_id, expected in messages.items():
+                response = await transcript(conversation_id)
+                assert response.status_code == 200, response.text
+                assert [(item["id"], item["content"]) for item in response.json()["items"]] == [
+                    expected
+                ]
+
+        assert await search() == set(messages)
+        await assert_transcripts()
+        settings_path = f"/orgs/{org_id}"
+        disabled = await http.patch(settings_path, json={"rooms_enabled": False})
+        assert (await http.get("/rooms")).status_code == 403
+        assert disabled.status_code == 200, disabled.text
+        assert disabled.json()["rooms_enabled"] is False
+        assert (await http.post("/rooms", json={"name": "New"})).status_code == 403
+        assert (
+            await http.post("/rooms/direct", json={"user_id": str(org.member.id)})
+        ).status_code == 403
+        for room_id in room_ids:
+            assert (await http.get(f"/rooms/{room_id}")).status_code == 404
+            assert (await transcript(str(room_id))).status_code == 404
+        assert await search() == {str(chat.id)}
+
+        context = other.ctx(other.owner, "owner")
+        assert (await http.get("/rooms")).status_code == 200
+        context = org.ctx(org.member)
+        assert (await http.patch(settings_path, json={"rooms_enabled": True})).status_code == 403
+
+        newcomer = await _user(db)
+        db.add(OrganizationMember(organization_id=org_id, user_id=newcomer.id, role="member"))
+        await db.flush()
+        await rooms.join_global(org_id, newcomer.id)
+
+        context = owner
+        unchanged = await http.patch(settings_path, json={"rooms_enabled": None})
+        assert unchanged.json()["rooms_enabled"] is False
+        enabled = await http.patch(settings_path, json={"rooms_enabled": True})
+        assert enabled.status_code == 200, enabled.text
+        assert enabled.json()["rooms_enabled"] is True
+        listed = await http.get("/rooms")
+        assert {item["id"] for item in listed.json()["items"]} == {str(id_) for id_ in room_ids}
+        assert await search() == set(messages)
+        await assert_transcripts()
+        assert await rooms.has_member(org_id, global_room.id, newcomer.id)

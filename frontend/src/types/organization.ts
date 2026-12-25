@@ -156,6 +156,8 @@ export interface Organization {
   public_agenticos_attribution?: boolean;
   /** Whether a page's data may reach anonymous visitors of its public link or embeds. */
   public_live_data: boolean;
+  /** Enabled by default, including snapshots saved before the setting existed. */
+  rooms_enabled?: boolean;
   /**
    * A provider from the speech-to-text catalog: the default agents and channel
    * bots inherit when they transcribe with a provider.

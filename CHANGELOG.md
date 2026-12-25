@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Organization owners and admins can pause Rooms, including Global and direct
+  messages, from governance settings. Re-enabling restores the retained rooms
+  and message history. (#4358)
+
 ## [1.132.0] - 2026-12-23
 
 ### Added

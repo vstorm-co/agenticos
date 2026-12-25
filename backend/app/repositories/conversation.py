@@ -63,6 +63,7 @@ from app.db.models.room_activity import RoomMark, RoomPoll
 from app.db.models.user import User
 from app.repositories._search import contains_ci
 from app.repositories.conversation_member import is_member, sources_visible
+from app.repositories.organization import rooms_allowed
 from app.schemas.conversation import HistoryCheckpointFrontier, WorkStatusFilter
 
 # What `MessageFileRead` serializes, plus the key selectin groups rows by. A
@@ -2876,7 +2877,9 @@ def visible_to_run_reviewer(reader_id: UUID | None) -> ColumnElement[bool]:
         Conversation.kind != "room",
         sources_visible(Conversation.source_room_ids, Conversation.organization_id, reader_id),
     )
-    return ordinary if reader_id is None else or_(ordinary, is_member(reader_id))
+    if reader_id is None:
+        return ordinary
+    return or_(ordinary, and_(rooms_allowed(Conversation.organization_id), is_member(reader_id)))
 
 
 async def rooms_quoted_in(db: AsyncSession, conversation_id: UUID) -> tuple[UUID | None, ...]:

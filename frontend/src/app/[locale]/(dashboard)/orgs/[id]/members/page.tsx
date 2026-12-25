@@ -23,6 +23,7 @@ import {
   OrgSpendingLimit,
   OrgVoiceSettings,
 } from "@/components/teams";
+import { OrgRooms } from "@/components/teams/org-rooms";
 import { useTenantId } from "@/hooks/use-organizations";
 import { useOrganizationSettings } from "@/components/orgs/organization-settings-layout";
 import { MemberDetails, MemberRole, MemberRoleBadge } from "@/components/orgs/member-details";
@@ -486,6 +487,7 @@ export default function OrgMembersPage({ params }: PageProps) {
           {org && <OrgRoutineTrust org={org} />}
           {org && <OrgPublicAttribution org={org} />}
           {org && <OrgPublicLiveData org={org} />}
+          {org && canSettings && <OrgRooms org={org} />}
         </SettingsDrafts>
       </section>
       {tab === "security" && org && canSettings && <OrgMfaPolicy org={org} />}

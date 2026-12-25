@@ -4495,6 +4495,7 @@
         "description": "Deine delegierten Aufgaben und Ergebnisse"
       },
       "rooms": {
+    "disabled": "Räume sind für diese Organisation deaktiviert.",
         "title": "Räume",
         "description": "Ihre Räume, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.",
         "empty": {
@@ -6942,6 +6943,10 @@
       "org-public-attribution": {
         "title": "AgenticOS auf geteilten Seiten",
         "body": "Ein dezentes schwebendes AgenticOS-Badge mit GitHub-Link auf öffentlichen Apps, Dashboards und Berichten sowie unter geteilten Unterhaltungen anzeigen."
+      },
+      "org-rooms": {
+        "title": "Räume",
+        "body": "Mit dem Schalter Räume schalten Sie Räume, Global und Direktnachrichten für die gesamte Organisation ein oder aus."
       },
       "org-public-live-data": {
         "title": "Live-Daten auf öffentlichen Seiten",
@@ -11963,6 +11968,9 @@
     "publicAttributionSaved": "Kennzeichnung geteilter Seiten gespeichert",
     "publicAttributionFailed": "Kennzeichnung geteilter Seiten konnte nicht gespeichert werden",
     "publicLiveData": "Öffentliche Seiten mit Live-Daten",
+    "roomsDescription": "Mitglieder können Räume, den Raum Global und Direktnachrichten nutzen.",
+    "roomsSaved": "Raumeinstellung gespeichert.",
+    "roomsSaveFailed": "Die Raumeinstellung konnte nicht gespeichert werden.",
     "publicLiveDataDescription": "Ob öffentliche Seiten Tabellendaten Personen ohne Konto zeigen dürfen.",
     "publicLiveDataHint": "Standardmäßig aus. Ist es an, zeigen der öffentliche Link und die Einbettungen einer Seite ihre Tabellendaten, sobald der Eigentümer sie bestätigt hat. Das Ausschalten blendet die Daten überall aus, behält aber die Bestätigungen.",
     "publicLiveDataOn": "Öffentliche Seiten dürfen jetzt Live-Daten zeigen",

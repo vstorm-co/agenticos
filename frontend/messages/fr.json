@@ -4406,6 +4406,7 @@
         "paused": "En pause"
       },
       "rooms": {
+    "disabled": "Les salons sont désactivés pour cette organisation.",
         "title": "Salons",
         "description": "Vos salons, avec en tête ceux où l'on vous mentionne et ceux qui ont le plus de messages non lus.",
         "empty": {
@@ -6814,6 +6815,10 @@
       "org-public-attribution": {
         "title": "AgenticOS sur les pages partagées",
         "body": "Affichez un petit badge AgenticOS flottant avec un lien GitHub sur les applications, tableaux de bord et rapports publics, et sous les conversations partagées."
+      },
+      "org-rooms": {
+        "title": "Salons",
+        "body": "Activez ou désactivez les salons, Global et les messages directs pour toute l’organisation."
       },
       "org-public-live-data": {
         "title": "Données en direct sur les pages publiques",
@@ -11586,6 +11591,9 @@
     "publicAttributionSaved": "Marque des pages partagées enregistrée",
     "publicAttributionFailed": "Impossible de mettre à jour la marque des pages partagées",
     "publicLiveData": "Pages publiques avec données en direct",
+    "roomsDescription": "Autoriser les membres à utiliser les salons, y compris Global et les messages directs.",
+    "roomsSaved": "Paramètre des salons enregistré.",
+    "roomsSaveFailed": "Impossible d’enregistrer le paramètre des salons.",
     "publicLiveDataDescription": "Indique si les pages publiques peuvent afficher des données de table à des personnes sans compte.",
     "publicLiveDataHint": "Désactivé par défaut. Activé, le lien public d’une page et ses intégrations affichent ses données de table une fois que le propriétaire l’a confirmé. Le désactiver masque les données partout mais conserve les confirmations.",
     "publicLiveDataOn": "Les pages publiques peuvent désormais afficher des données en direct",

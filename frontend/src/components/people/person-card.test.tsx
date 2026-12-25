@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PersonCard } from "./person-card";
 import type { PersonCard as Card } from "@/lib/people-api";
+import { qk } from "@/lib/query-keys";
 import { ApiError } from "@/lib/api-client";
 import { useOrgStore } from "@/stores";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
@@ -42,14 +43,14 @@ function answer(card: Card | Error, presence: Record<string, unknown> = { state:
   http.get.mockImplementation(async (path: string) => {
     if (path === "/me/permissions")
       return { permissions: [{ permission: "members:view", scope: "all" }] };
+    if (path === "/orgs") return { items: [{ id: "org-1", rooms_enabled: true }] };
     if (path === "/presence") return { items: [{ user_id: "anna", ...presence }] };
     if (card instanceof Error) throw card;
     return card;
   });
 }
 
-function draw() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function draw(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return render(
     <QueryClientProvider client={client}>
       <PersonCard userId="anna" />
@@ -168,6 +169,26 @@ describe("PersonCard", () => {
     useUnsavedChangesStore.getState().unregister("queue");
     await waitFor(() => expect(push).toHaveBeenCalledWith("/room?id=d-1"));
     expect(http.post).toHaveBeenCalledWith("/rooms/direct", { user_id: "anna" });
+  });
+
+  it("hides Message when the active organization disables Rooms", async () => {
+    answer(ANNA);
+    const read = http.get.getMockImplementation()!;
+    http.get.mockImplementation(async (path: string) =>
+      path === "/me/permissions"
+        ? { permissions: [{ permission: "rooms:create", scope: "all" }] }
+        : read(path),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    draw(client);
+    expect(await screen.findByRole("button", { name: "Message" })).toBeVisible();
+
+    act(() => {
+      client.setQueryData(qk.organizations.list(), [{ id: "org-1", rooms_enabled: false }]);
+    });
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Message" })).toBeNull());
+    expect(screen.getByRole("heading", { name: "Anna Nowak" })).toBeVisible();
   });
 
   it("leaves out a time zone the browser does not know", async () => {

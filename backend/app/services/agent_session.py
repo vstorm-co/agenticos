@@ -3065,8 +3065,9 @@ class AgentSession:
     async def _signal_call(self, data: dict[str, Any]) -> None:
         """Pass this browser's connection details to one other in the same call."""
         to, signal = data.get("to"), data.get("signal")
+        call = self._call
         if (
-            self._call is None
+            call is None
             or not isinstance(to, str)
             or not isinstance(signal, dict)
             or len(json.dumps(signal)) > CALL_SIGNAL_MAX_CHARS
@@ -3078,7 +3079,16 @@ class AgentSession:
         if self._signals_left <= 0:
             return
         self._signals_left -= 1
-        await chat_room.call_signal(self._call, sender=self._socket, to=to, signal=signal)
+        allowed = await self._still_reads(call)
+        if self._call != call:
+            return
+        if not allowed:
+            listener = self._room_task
+            await self._lose_room_access(call)
+            await _cancelled(listener)
+            await chat_room.leave(call, self.user.id, self._socket)
+            return
+        await chat_room.call_signal(call, sender=self._socket, to=to, signal=signal)
 
     async def _hear_call(self, conversation_id: str, event: dict[str, Any]) -> None:
         """Pass on what the call says to this browser: who came, who went, a peer's details."""
@@ -3191,12 +3201,13 @@ class AgentSession:
             in_call = event["type"] in (chat_room.CALL_PEER, chat_room.CALL_SIGNAL)
             if in_call and not self._concerns_call(event):
                 continue
-            # Only typing, reading, heartbeat and call notices can reuse a recent check.
+            # Typing, reading, presence and peer rosters can reuse a recent check.
+            # Connection details always require current access.
             # A departure also interrupts the active turn follower immediately.
             check = (
                 self._reads_lately
-                if in_call
-                or event["type"] in (chat_room.PRESENCE, chat_room.TYPING, chat_room.READ)
+                if event["type"]
+                in (chat_room.CALL_PEER, chat_room.PRESENCE, chat_room.TYPING, chat_room.READ)
                 else self._still_reads
             )
             if not await check(conversation_id):

@@ -875,6 +875,7 @@ export const qk = {
     list: (orgId: string) => ["invitations", orgId] as const,
   },
   conversations: {
+    searches: () => ["conversations", "search"] as const,
     search: (term: string) => ["conversations", "search", term] as const,
     waitingQuestions: () => ["conversations", "waiting-questions"] as const,
     unreadCount: (org: string | null) => ["conversations", "unread-count", org] as const,
