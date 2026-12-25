@@ -1,5 +1,5 @@
 ---
-source_sha: "7c021e78c246"
+source_sha: "32b36ac52e27"
 ---
 
 # Bezpieczeństwo { #security }

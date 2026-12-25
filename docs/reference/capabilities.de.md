@@ -1,5 +1,5 @@
 ---
-source_sha: "69dc06b362f0"
+source_sha: "494cb3cc0082"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }

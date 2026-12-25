@@ -1,5 +1,5 @@
 ---
-source_sha: "ea295cd224b2"
+source_sha: "de0160d8da51"
 ---
 
 # Governance { #governance }
@@ -2171,13 +2171,14 @@ i księgowane na runie po cenie modelu sędziego. Na limicie sędzia milczy.
 
 Domyślnie sędzia widzi tylko nazwę narzędzia i jego argumenty.
 `include_conversation` dodaje ostatnie 4000 tokenów rozmowy. Większość pytań tego
-potrzebuje, ale poszerza to też zasięg prompt injection w rozmowie. Provider
-sędziego dostaje każde wywołanie, które ocenia, a każde rozpoznane przez
-platformę poświadczenie jest w nim zastąpione placeholderem. Wywołanie,
-którego argumenty zawierały taką wartość albo coś w jej kształcie, nie wykona się na
-podstawie odpowiedzi, której sędzia udzielił, nie widząc jej: `yes` nadal je odrzuca,
-a w pozostałych przypadkach pytany jest człowiek, który widzi je w całości, także przy
-narzędziu, które nie wymaga zatwierdzenia.
+potrzebuje, ale poszerza to też zasięg prompt injection w rozmowie.
+
+Provider sędziego dostaje każde wywołanie, które ocenia, a każde rozpoznane przez
+platformę poświadczenie jest w nim zastąpione placeholderem. Wywołanie, którego
+argumenty zawierały taką wartość albo coś w jej kształcie, nie wykona się na
+podstawie odpowiedzi, której sędzia udzielił, nie widząc jej: `yes` nadal je
+odrzuca, a w pozostałych przypadkach pytany jest człowiek, który widzi je w
+całości, także przy narzędziu, które nie wymaga zatwierdzenia.
 
 Sędziego nie ma, dopóki nie dodasz go na karcie **Sędzia wywołań narzędzi** (Tool-call
 judge) w Builderze, obok limitów, albo nie nazwiesz go w specu. Kartę widzą tylko

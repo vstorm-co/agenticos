@@ -438,8 +438,8 @@ Three modes, which is the only thing that really varies between servers.
     single hyphens between segments, and at most 80 characters. Names are compared
     without regard to case. Reserved names and prefixes include `X-Forwarded-*`,
     `X-Real-IP`, `X-Original-*`, `X-Rewrite-*`, `X-HTTP-Method*`,
-    `X-Method-Override`, `X-Accel-*`, `X-Envoy-*` and `X-AgenticOS-*`. Standard headers such as `Authorization`,
-    `Host` and `Cookie` are also unavailable.
+    `X-Method-Override`, `X-Accel-*`, `X-Envoy-*` and `X-AgenticOS-*`. Standard headers such as
+    `Authorization`, `Host` and `Cookie` are also unavailable.
 
     Each member enters their own values. The console sends `auth_fields` and
     the catalog's `field_revision`. The vault encrypts the whole set, including

@@ -1,5 +1,5 @@
 ---
-source_sha: "ea295cd224b2"
+source_sha: "de0160d8da51"
 ---
 
 # Governance { #governance }
@@ -2193,11 +2193,13 @@ run al precio del modelo del juez. En un límite, el juez calla.
 Por defecto, el juez solo ve el nombre de la herramienta y sus argumentos.
 `include_conversation` añade los 4000 tokens más recientes de la conversación. La
 mayoría de las preguntas lo necesitan, pero también amplía lo que puede alcanzar
-una inyección de prompt en la conversación. El provider del juez recibe cada llamada que evalúa, con cada
-credencial que la plataforma reconoce sustituida por un marcador. Una
-llamada cuyos argumentos contenían un valor así, o algo con esa forma, no se ejecuta
-por una respuesta que el juez dio sin verlo: `yes` la sigue rechazando y, en los demás
-casos, se pregunta a una persona, que la ve entera, incluso con una herramienta que no
+una inyección de prompt en la conversación.
+
+El provider del juez recibe cada llamada que evalúa, con cada credencial que la
+plataforma reconoce sustituida por un marcador. Una llamada cuyos argumentos
+contenían un valor así, o algo con esa forma, no se ejecuta por una respuesta que
+el juez dio sin verlo: `yes` la sigue rechazando y, en los demás casos, se
+pregunta a una persona, que la ve entera, incluso con una herramienta que no
 requiere aprobación.
 
 No hay juez hasta que lo añades en la tarjeta **Tool-call judge** del Builder,
