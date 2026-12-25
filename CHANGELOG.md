@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.133.0] - 2026-12-25
+
 ### Added
 
 - Add QuestionPunk from the MCP catalog to let agents create, edit and publish
@@ -25971,7 +25973,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.132.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.133.0...HEAD
+[1.133.0]: https://github.com/vstorm-co/agenticos/compare/v1.132.0...v1.133.0
 [1.132.0]: https://github.com/vstorm-co/agenticos/compare/v1.131.0...v1.132.0
 [1.131.0]: https://github.com/vstorm-co/agenticos/compare/v1.130.0...v1.131.0
 [1.130.0]: https://github.com/vstorm-co/agenticos/compare/v1.129.0...v1.130.0
