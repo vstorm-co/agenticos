@@ -44,10 +44,12 @@ from app.schemas.conversation import (
     ConversationRead,
     ConversationReadWithMessages,
     ConversationSearchList,
+    ConversationSeen,
     ConversationUpdate,
     MessageCreate,
     MessageList,
     MessageRead,
+    UnreadChats,
     WaitingChatQuestionList,
     WorkStatusFilter,
 )
@@ -108,6 +110,12 @@ async def search_conversation_messages(
             query=query, organization_id=active_org.id, user_id=current_user.id, limit=limit
         )
     }
+
+
+@router.get("/unread-count", response_model=UnreadChats, openapi_extra=INTERNAL)
+async def count_unread_chats(service: ConversationSvc, ctx: Auth) -> Any:
+    """How many of your own chats hold an answer you have not seen."""
+    return await service.unread_chats(ctx)
 
 
 @router.get("/waiting-questions", response_model=WaitingChatQuestionList, openapi_extra=INTERNAL)
@@ -562,8 +570,11 @@ async def mark_conversation_read(
     current_user: CurrentUser,
     active_org: ActiveOrg,
     ctx: Auth,
+    data: ConversationSeen | None = None,
 ) -> None:
     """Record that the caller has the conversation open, which clears its unread mark.
+
+    With `through`, only up to the newest message named there.
 
     The caller's own: a shared thread opened by one reader stays unread for the
     others. Authorized as a read, as a favourite is.
@@ -573,6 +584,7 @@ async def mark_conversation_read(
         organization_id=active_org.id,
         user_id=current_user.id,
         ctx=ctx,
+        through=data.through if data else (),
     )
 
 

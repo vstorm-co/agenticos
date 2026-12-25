@@ -54,6 +54,15 @@ def _media_matches(ext: str, data: bytes) -> bool:
     return data.startswith(b"OggS") and (b"OpusHead" in data[:128] or b"vorbis" in data[:128])
 
 
+def media_type(ext: str, data: bytes) -> str | None:
+    """Only recognize a supported recording when its container matches its extension."""
+    if ext not in _MEDIA:
+        return None
+    if not _media_matches(ext, data):
+        raise ValueError("Invalid media container")
+    return _MEDIA[ext]
+
+
 def inspect_file(ext: str, data: bytes) -> tuple[str, bytes | None]:
     """Run native decoders outside the API process. No active document enters the editor."""
     if ext in _IMAGES:
@@ -64,8 +73,8 @@ def inspect_file(ext: str, data: bytes) -> tuple[str, bytes | None]:
         with Image.open(BytesIO(data), formats=[_IMAGES[ext]]) as image:
             image.load()
         return "image/" + _IMAGES[ext].lower(), None
-    if ext in _MEDIA and _media_matches(ext, data):
-        return _MEDIA[ext], None
+    if media := media_type(ext, data):
+        return media, None
     if ext == ".pdf" and data.startswith(b"%PDF-"):
         import pymupdf
 

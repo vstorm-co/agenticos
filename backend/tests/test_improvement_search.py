@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from app.agents.spec import AgentSpec
 from app.core.config import settings
+from app.db.models.dataset import DatasetCase
 from app.db.models.improvement import (
     ImprovementRun,
     ImprovementSearchVariant,
@@ -22,6 +23,8 @@ from app.schemas.scoring import DatasetScoring, ScorerResult
 from app.schemas.token_pricing import TokenPricing
 from app.services import authoring_hunks
 from app.services.improvement_search import (
+    FAILURES_SHOWN,
+    AgentInstructionsSubject,
     _close_generation,
     _grading,
     _longer_instructions_usd,
@@ -29,6 +32,7 @@ from app.services.improvement_search import (
     _proposal_price,
     case_share,
     draw_questions,
+    improver_prompt,
     keeps_placeholders,
     search_left,
     search_settings,
@@ -320,6 +324,39 @@ async def test_longer_search_instructions_use_custom_input_price(
             AsyncMock(), AsyncMock(), spec, spec.instructions + "x" * 400
         )
     assert cost == expected
+
+
+async def test_proposal_tracks_every_room_shown_but_no_unseen_failures() -> None:
+    first, second, omitted = uuid4(), uuid4(), uuid4()
+    rooms = [first, first, None, *([second] * (FAILURES_SHOWN - 3)), omitted]
+    cases = [
+        DatasetCase(
+            case_id=uuid4(),
+            input=f"training {i}",
+            reference_answer=f"reference {i}",
+            source_conversation_id=room,
+            from_room=True,
+        )
+        for i, room in enumerate(rooms)
+    ]
+    parent = _variant(1, 0.1)
+    parent.failures = [{"case_id": str(case.case_id), "failed": ["accuracy"]} for case in cases]
+    with patch(
+        "app.services.improvement_search.ImprovementSearchService.train_questions",
+        new=AsyncMock(return_value=cases),
+    ):
+        prompt, sources = await improver_prompt(
+            AsyncMock(),
+            AgentInstructionsSubject.frame,
+            organization_id=uuid4(),
+            dataset=(uuid4(), 1),
+            progress=SearchProgress(case_ids=[str(case.case_id) for case in cases]),
+            parents=[parent],
+            count=1,
+        )
+    assert sources == (first, None, second)
+    assert "training 0" in prompt and "reference 2" in prompt
+    assert f"training {FAILURES_SHOWN}" not in prompt
 
 
 def test_a_variant_names_itself_by_attempt_generation_and_score():

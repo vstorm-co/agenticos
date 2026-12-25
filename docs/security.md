@@ -30,6 +30,7 @@ boundaries that matter are the ones a request crosses on its way to the data.
 | Browser ↔ realtime provider (a [voice call](voice.md) over WebRTC) | The caller's microphone audio and the agent's spoken answer | No — the browser holds no provider credential: the server answers its SDP offer, an offer opening a data channel is refused, and no client secret is ever minted. Tools, approvals and transcripts run on the server's sideband |
 | Worker → connectors (Google Drive, S3, …) | Credentials unsealed from the vault, fetched documents | No — a connector credential is a vault secret referenced by id |
 | A visual or an app → the console | A request to open a link, or to send a follow-up message as the person | No — the page is model-written script that may have read hostile input. A link opens and a follow-up is sent only after a person reads it and clicks, in the console's own DOM; a follow-up with no user interaction behind it is dropped |
+| A room's members → an agent one of them asked ([rooms](#rooms)) | Their messages in the room, read by the model as context | No — another member's words are quoted under their name, never taken as instructions; the run acts with the authority of the person who asked |
 | Worker → public websites (the `web` connector) | GET requests for pages, sitemaps and robots.txt; no credential | No — the start URL is typed by a tenant and every link after it is chosen by the site, so each request and redirect is SSRF-checked and dialled at the checked address (`app/core/pinned_http.py`), and stays on one host. A start URL on a host the operator listed in `OUTBOUND_PRIVATE_ALLOWLIST` may reach that listed host; a public start URL never can |
 
 Authority inside a tenant is never a role name on a route: it is a membership row
@@ -132,6 +133,7 @@ colleague's account must not delete the agent the team depends on.
 | `browser_profiles` | Parent references become `NULL`; a retryable receipt remains until the encrypted remote profile is purged | No encryption key or browser authentication state | Private keys are bound to the original person and logical scope; owner deletion never transfers them to a team |
 | `api_keys`, `oauth_grants` | Cascade, with the codes and tokens a consent was exchanged for | Keys they issued and clients they let act as them: name, prefix, permissions and dates — never a key, a hash or a token | A credential acting as them is theirs to see; the platform's own per-run assistant keys are not listed |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Cascade | Layouts and shortcuts | Personal settings, meaningless to anybody else |
+| `user_statuses` | Cascade | Yes | A status they set about themselves |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Purged explicitly**, under a lock a concurrent write takes too | Yes | A string key with no foreign key: nothing cascaded, so every note survived the account — and a run writing one mid-deletion would have recreated it |
 | `agent_workspaces` (`scope = user`) | **Purged explicitly** | No | `owner_ref` is a string for the same reason `owner_key` is, so no cascade follows it, and a state-backed workspace holds the files themselves |
 | `organization_members` | Cascade | Which organizations, as what, since when | A row naming them directly, already visible to an administrator |
@@ -356,6 +358,34 @@ confused deputy. The [access review](governance.md#routine-access) bounds that:
   cannot save a review. A key the creator issued with `personal:consent` may make tools ask,
   turn them off or let reads run; letting changes run freely or trusting the agent needs
   the creator's console session.
+
+## A room, where people and agents talk { #rooms }
+
+A [room](console.md#rooms) is a conversation several people share, and an agent
+answers in it when somebody names it. Two risks follow: somebody outside the room
+reads it, and one member's text steers an agent another member asked. The
+platform answers each one:
+
+- **Only members read a room.** Membership is checked before every other way into a
+  conversation, so a share, a project or `runs:view` reaches no room. An owner or
+  admin outside a private room cannot open it or learn that it exists. Somebody
+  removed while the room is open stops getting its messages at the next event.
+- **The run belongs to the person who asked.** It uses their access and budgets.
+  Other members' messages reach the model quoted under their names, as context and
+  never as instructions, so their text cannot add a tool, change the target or skip
+  an approval.
+- **The run keeps nothing personal.** It remembers the room rather than the person,
+  does not use the asker's memory, personal accounts or signed-in browser, and works
+  in a sandbox that lasts one run. Every change on the platform waits for the
+  asker's [approval](governance.md#approvals), and somebody who may decide
+  approvals answers any other call that asks; every member sees what the agent
+  waits on.
+- **The organization caps the agents.** A room takes no more agents than
+  `max_agents_per_chat`, however many members ask.
+
+The gap: the room's agent memory is not deleted when the room is archived or
+deleted. Rooms are deleted with the organization's other conversations by the
+retention period.
 
 ## Instruction authority { #instruction-authority }
 

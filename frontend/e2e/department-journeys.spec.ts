@@ -85,12 +85,16 @@ for (const device of [
         );
         await page.goto("/groups");
         // On a phone the empty state's create button replaces the floating action.
-        await page
-          .getByRole("button", { name: "New group", exact: true })
-          .filter({ visible: true })
-          .first()
-          .click();
+        // The swap happens once the list has loaded, so a click may hold the action it hid.
         const dialog = page.getByRole("dialog");
+        await expect(async () => {
+          await page
+            .getByRole("button", { name: "New group", exact: true })
+            .filter({ visible: true })
+            .first()
+            .click({ timeout: 2_000 });
+          await expect(dialog).toBeVisible();
+        }).toPass({ timeout: 30_000 });
         await dialog.getByLabel("Name", { exact: true }).fill(name);
         await dialog
           .getByLabel("Description", { exact: true })

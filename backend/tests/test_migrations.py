@@ -72,13 +72,26 @@ def _historical_conversation(db: DatabaseSession, **values: object) -> SimpleNam
     """A conversation row holding only `values` and the model's Python defaults.
 
     The ORM writes NULL into every nullable column the model has at head, and a
-    column added after the revision under test does not exist yet; a Core insert
-    names only what it is given.
+    column added after the revision under test does not exist yet. Inserting
+    through the model's table names those too when they carry a Python default -
+    `kind` does since `0502_rooms` - so the insert goes through a table of the
+    columns the revision has, with the defaults of those alone.
     """
+    from sqlalchemy import column, table
+
     from app.db.models.conversation import Conversation
 
+    present = {found["name"] for found in inspect(db.connection()).get_columns("conversations")}
+    model = [mapped for mapped in Conversation.__table__.columns if mapped.name in present]
+    row: dict[str, object] = {
+        mapped.name: mapped.default.arg
+        for mapped in model
+        if mapped.default is not None and mapped.default.is_scalar
+    }
     conversation_id = uuid4()
-    db.execute(insert(Conversation.__table__).values(id=conversation_id, **values))
+    row.update(values, id=conversation_id)
+    historical = table("conversations", *(column(mapped.name, mapped.type) for mapped in model))
+    db.execute(insert(historical).values(row))
     return SimpleNamespace(id=conversation_id)
 
 
@@ -749,6 +762,7 @@ class TestMigrations:
         "0401_google_chat_channel",
         "0498_feishu_channel",
         "0499_artifact_files",
+        "0512_chat_source_rooms",
     ],
 )
 def test_improvement_merge_upgrades_either_existing_history(starting_revision: str) -> None:
@@ -4619,8 +4633,10 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
                 )
             )
             db.flush()
-            db.add(
-                EventSource(
+            # At 0389 the table predates stopped_at. The mapped instance would
+            # include that nullable column even when it has no value.
+            db.execute(
+                insert(EventSource).values(
                     id=source,
                     organization_id=organization,
                     owner_user_id=actor,
@@ -4630,7 +4646,6 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
                     secret_id=secret,
                 )
             )
-            db.flush()
             db.add(
                 EventDelivery(
                     id=receipt,
@@ -5013,12 +5028,15 @@ def test_picture_warnings_and_cache_round_trip_keeps_documents_and_matches_model
         engine.dispose()
 
 
-def test_feishu_migration_ties_region_and_app_to_the_platform_and_guards_downgrade() -> None:
+@pytest.mark.parametrize("starting_revision", ["0498_feishu_channel", "0500_merge_feishu"])
+def test_feishu_migration_ties_region_and_app_to_the_platform_and_guards_downgrade(
+    starting_revision: str,
+) -> None:
     """The preview accepts a Feishu bot and surface, refuses a half-described one, and will not
     downgrade over a customer's Feishu channel."""
     result = _alembic("downgrade", "base")
     assert result.returncode == 0, result.stderr
-    result = _alembic("upgrade", "0498_feishu_channel")
+    result = _alembic("upgrade", starting_revision)
     assert result.returncode == 0, result.stderr
     engine = create_engine(_url(MIGRATION_DATABASE))
     org_id, bot_id, plain_id, exposure_id = (uuid4() for _ in range(4))
@@ -5062,6 +5080,14 @@ def test_feishu_migration_ties_region_and_app_to_the_platform_and_guards_downgra
         assert result.returncode == 0, result.stderr
         with engine.connect() as connection:
             assert inspect(connection).has_table("artifact_files")
+            assert inspect(connection).has_table("conversation_members")
+            assert connection.execute(
+                text(
+                    "SELECT feishu_region, feishu_app_id, feishu_tenant_key, token_encrypted "
+                    "FROM channel_bots WHERE id = :id"
+                ),
+                {"id": bot_id},
+            ).one() == ("intl", "cli_a1b2c3d4e5", "t_cn", "sealed")
             assert (
                 connection.scalar(
                     text("SELECT channel_bot_id FROM agent_exposures WHERE id = :id"),
@@ -5118,3 +5144,80 @@ def test_feishu_migration_ties_region_and_app_to_the_platform_and_guards_downgra
         assert result.returncode == 0, result.stderr
     finally:
         engine.dispose()
+
+
+class TestCalendarPresenceStartsOffForExistingCalendars:
+    """Consent to connect a calendar never enables sharing busy times."""
+
+    def test_calendar_presence_requires_opt_in_even_for_accounts_connected_later(self) -> None:
+        # From head and back: upgrading to an older revision does nothing to a
+        # database already past it, so the migration under test would never run.
+        top = _alembic("upgrade", "head")
+        assert top.returncode == 0, top.stderr
+        before = _alembic("downgrade", "0500_user_statuses")
+        assert before.returncode == 0, before.stderr
+        people = {
+            name: uuid4()
+            for name in ("google", "microsoft", "switched_off", "pending", "slack", "none")
+        }
+        accounts = {
+            # Each: provider, OAuth payload, static token, switched on.
+            "google": ("google", "sealed", None, True),
+            "microsoft": ("microsoft", None, "sealed", True),
+            "switched_off": ("google", "sealed", None, False),
+            "pending": ("google", None, None, True),
+            "slack": ("slack", "sealed", None, True),
+        }
+        engine = create_engine(_url(MIGRATION_DATABASE))
+        try:
+            with engine.begin() as connection:
+                for person in people.values():
+                    connection.execute(
+                        text(
+                            "INSERT INTO users (id, email, is_active, is_app_admin) VALUES (:id, :email, true, false)"
+                        ),
+                        {"id": person, "email": f"{person}@example.com"},
+                    )
+                for name, (provider, payload, token, enabled) in accounts.items():
+                    connection.execute(
+                        text(
+                            "INSERT INTO mcp_connections (id, user_id, scope, purpose, name, url, "
+                            "secret_key_version, account_email, is_enabled, auth_type, catalog_key, "
+                            "oauth_payload, auth_token) VALUES (:id, :user, 'user', 'account', :name, "
+                            "'https://example.com', 1, :email, :enabled, 'oauth', :provider, :payload, :token)"
+                        ),
+                        {
+                            "id": uuid4(),
+                            "user": people[name],
+                            "name": f"account-{name}",
+                            "email": f"{name}@example.com",
+                            "enabled": enabled,
+                            "provider": provider,
+                            "payload": payload,
+                            "token": token,
+                        },
+                    )
+            up = _alembic("upgrade", "0501_user_calendar_presence")
+            assert up.returncode == 0, up.stderr
+            later = uuid4()
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "INSERT INTO users (id, email, is_active, is_app_admin) VALUES (:id, :email, true, false)"
+                    ),
+                    {"id": later, "email": f"{later}@example.com"},
+                )
+                shown = dict(
+                    connection.execute(
+                        text("SELECT id, calendar_presence FROM users WHERE id = ANY(:ids)"),
+                        {"ids": [*people.values(), later]},
+                    ).all()
+                )
+            assert set(shown) == {*people.values(), later}
+            assert all(value is False for value in shown.values())
+            again = _alembic("downgrade", "0500_user_statuses")
+            assert again.returncode == 0, again.stderr
+        finally:
+            engine.dispose()
+            top = _alembic("upgrade", "head")
+            assert top.returncode == 0, top.stderr

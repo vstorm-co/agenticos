@@ -57,6 +57,7 @@ from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.model_profile import choosable_for_others
 from app.services.monetary import MonetaryService
 from app.services.proactive import ProactiveService
+from app.services.room import RoomService
 from app.services.signup_policy import admitted_by_policy
 from app.services.skills import SkillService
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
@@ -274,6 +275,7 @@ class OrganizationService:
             user_id=owner_id,
             role=OrgRole.OWNER.value,
         )
+        await RoomService(self.db).join_global(org.id)
         await self._seed_bundled_skills(org.id, owner_id)
         await self._seed_system_agents(org.id, owner_id)
         return org
@@ -463,6 +465,7 @@ class OrganizationService:
             role=role,
             custom_role_id=custom_role_id,
         )
+        await RoomService(self.db).join_global(organization_id, user_id)
         await ProactiveService(self.db).queue_welcome(organization_id, user_id)
 
     async def _invitation_stands_in(

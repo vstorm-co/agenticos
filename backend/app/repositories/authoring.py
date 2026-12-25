@@ -23,6 +23,7 @@ from app.db.models.authoring import (
     SpecProposalHunk,
 )
 from app.db.models.conversation import Message
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.message_rating import MessageRating
 from app.db.models.run_outcome import RunOutcomeReport
 from app.db.models.skill import Skill
@@ -31,6 +32,8 @@ from app.db.models.skill_usage import RunSkillUse
 from app.repositories import run_outcome as run_outcome_repo
 from app.repositories import skill_usage as skill_usage_repo
 from app.repositories.agent_run import served_runs
+from app.repositories.conversation_member import sources_visible
+from app.repositories.dataset import room_sources_visible
 
 if TYPE_CHECKING:
     from app.db.models.case_score import CaseScore
@@ -119,13 +122,17 @@ async def list_requests(
     context_id: UUID | None = None,
     limit: int = 10,
     sessions: bool = True,
+    reader_id: UUID | None = None,
 ) -> list[AuthoringRequest]:
     """The latest requests on one agent, skill or context file, newest first.
 
     `sessions=False` leaves out the steps of a skill's Improve sessions, which are
     read through the session.
     """
-    statement = select(AuthoringRequest).where(AuthoringRequest.organization_id == organization_id)
+    statement = select(AuthoringRequest).where(
+        AuthoringRequest.organization_id == organization_id,
+        sources_visible(AuthoringRequest.source_room_ids, organization_id, reader_id),
+    )
     if not sessions:
         statement = statement.where(AuthoringRequest.skill_improvement_run_id.is_(None))
     if agent_id is not None:
@@ -295,6 +302,7 @@ async def create_batch(
     source_started_at: datetime,
     expected_effect: str,
     evidence_conversation_ids: Sequence[UUID],
+    source_room_ids: Sequence[UUID | None] | None = None,
     improvement_run_id: UUID | None = None,
 ) -> SpecProposalBatch:
     batch = SpecProposalBatch(
@@ -306,6 +314,7 @@ async def create_batch(
         improvement_run_id=improvement_run_id,
         expected_effect=expected_effect,
         evidence_conversation_ids=list(evidence_conversation_ids),
+        source_room_ids=list(source_room_ids) if source_room_ids else None,
     )
     db.add(batch)
     await db.flush()
@@ -325,6 +334,7 @@ async def create_skill_batch(
     source_started_at: datetime,
     expected_effect: str,
     evidence_conversation_ids: Sequence[UUID],
+    source_room_ids: Sequence[UUID | None] | None = None,
 ) -> SpecProposalBatch:
     """A skill session's candidate: edits to one line's text, never an agent's open batch."""
     batch = SpecProposalBatch(
@@ -338,6 +348,7 @@ async def create_skill_batch(
         status=BatchStatus.CANDIDATE.value,
         expected_effect=expected_effect,
         evidence_conversation_ids=list(evidence_conversation_ids),
+        source_room_ids=list(source_room_ids) if source_room_ids else None,
     )
     db.add(batch)
     await db.flush()
@@ -498,7 +509,7 @@ async def pending_counts(
 
 
 async def agents_with_pending(
-    db: AsyncSession, *, organization_id: UUID
+    db: AsyncSession, *, organization_id: UUID, reader_id: UUID | None = None
 ) -> list[tuple[Agent, dict[str, int]]]:
     """Every agent whose open batch still has pending hunks, with the count by kind."""
     result = await db.execute(
@@ -507,6 +518,7 @@ async def agents_with_pending(
         .join(SpecProposalHunk, SpecProposalHunk.batch_id == SpecProposalBatch.id)
         .where(
             SpecProposalBatch.organization_id == organization_id,
+            sources_visible(SpecProposalBatch.source_room_ids, organization_id, reader_id),
             SpecProposalBatch.status == BatchStatus.OPEN.value,
             SpecProposalHunk.status == HunkStatus.PENDING.value,
         )
@@ -519,34 +531,37 @@ async def agents_with_pending(
     return list(rows.values())
 
 
-def _assistant_pending(organization_id: UUID) -> list[ColumnElement[bool]]:
+def _assistant_pending(organization_id: UUID, reader_id: UUID | None) -> list[ColumnElement[bool]]:
     return [
         SkillProposal.organization_id == organization_id,
         SkillProposal.status == ProposalStatus.PENDING.value,
         SkillProposal.authoring_request_id.is_not(None),
+        sources_visible(SkillProposal.source_room_ids, organization_id, reader_id),
     ]
 
 
 async def skills_with_pending(
-    db: AsyncSession, *, organization_id: UUID
+    db: AsyncSession, *, organization_id: UUID, reader_id: UUID | None = None
 ) -> list[tuple[Skill, int]]:
     """Every skill with changes the assistant proposed and nobody decided, and how many."""
     result = await db.execute(
         select(Skill, func.count())
         .join(SkillProposal, SkillProposal.skill_id == Skill.id)
-        .where(*_assistant_pending(organization_id))
+        .where(*_assistant_pending(organization_id, reader_id))
         .group_by(Skill.id)
         .order_by(Skill.name)
     )
     return [(skill, int(count)) for skill, count in result.all()]
 
 
-async def count_pending_new_skills(db: AsyncSession, *, organization_id: UUID) -> int:
+async def count_pending_new_skills(
+    db: AsyncSession, *, organization_id: UUID, reader_id: UUID | None = None
+) -> int:
     """Skills the assistant proposed writing from nothing that nobody has decided yet."""
     result = await db.execute(
         select(func.count())
         .select_from(SkillProposal)
-        .where(*_assistant_pending(organization_id), SkillProposal.skill_id.is_(None))
+        .where(*_assistant_pending(organization_id, reader_id), SkillProposal.skill_id.is_(None))
     )
     return int(result.scalar_one())
 
@@ -574,6 +589,7 @@ async def evidence_runs(
     db: AsyncSession,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     agent_id: UUID | None = None,
     agent_ids: Sequence[UUID] | None = None,
     skill_id: UUID | None = None,
@@ -691,6 +707,17 @@ async def evidence_runs(
         .outerjoin(rating, rating.c.run_id == AgentRun.id)
         .outerjoin(outcome, outcome.c.run_id == AgentRun.id)
         .where(*served_runs(organization_id=organization_id, since=since))
+        .where(
+            or_(
+                AgentRun.was_in_room.is_(False),
+                exists().where(
+                    ConversationMember.organization_id == organization_id,
+                    ConversationMember.conversation_id == AgentRun.conversation_id,
+                    ConversationMember.user_id == reader_id,
+                ),
+            )
+        )
+        .where(sources_visible(AgentRun.source_room_ids, organization_id, reader_id))
         .where(or_(worst < 0, failed, best > 0))
     )
     if agent_id is not None:
@@ -771,6 +798,7 @@ async def split_candidate(
         source_started_at=batch.source_started_at,
         expected_effect=batch.expected_effect,
         evidence_conversation_ids=batch.evidence_conversation_ids,
+        source_room_ids=batch.source_room_ids,
         improvement_run_id=batch.improvement_run_id,
     )
     for position, hunk in enumerate(hunks):
@@ -882,6 +910,7 @@ async def train_answers(
     db: AsyncSession,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     agent_id: UUID,
     dataset_ids: Sequence[UUID],
     since: datetime,
@@ -920,6 +949,7 @@ async def train_answers(
             EvalRun.organization_id == organization_id,
             DatasetCase.organization_id == organization_id,
             DatasetCase.dataset_id.in_(dataset_ids),
+            room_sources_visible(organization_id, reader_id),
             DatasetCase.improvement_partition == "train"
             if case_ids is None
             else DatasetCase.case_id.in_(case_ids),

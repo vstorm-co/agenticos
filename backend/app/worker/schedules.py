@@ -122,6 +122,9 @@ SCHEDULES: tuple[Schedule, ...] = (
     # Renew OAuth tokens near expiry and dial every organization server: often
     # enough that a dead grant is noticed within a coffee break.
     Schedule("sweep-mcp-connections", jobs.SWEEP_MCP_CONNECTIONS, timedelta(minutes=15)),
+    # A meeting shows within five minutes of starting; its end is read with it, so
+    # it ends on time. A reading outlives three ticks at most (`meeting_presence`).
+    Schedule("read-calendar-presence", jobs.READ_CALENDAR_PRESENCE, timedelta(minutes=5)),
     # A gap is read by a person deciding what to write, so a quarter-hour's delay
     # costs nothing. A knowledge base with no new misses embeds nothing.
     Schedule("group-knowledge-gaps", jobs.GROUP_KNOWLEDGE_GAPS, timedelta(minutes=15)),
@@ -131,6 +134,8 @@ SCHEDULES: tuple[Schedule, ...] = (
     # Take back what a Discord role gave somebody who lost it or left the server
     # (#2569). Their next turn would, but somebody who left stops taking turns.
     Schedule("sync-discord-roles", jobs.SYNC_DISCORD_ROLES, timedelta(minutes=15)),
+    # A call whose browsers all crashed says "going on" until somebody ends it (#3902).
+    Schedule("end-abandoned-calls", jobs.END_ABANDONED_CALLS, timedelta(minutes=5)),
     # Every five minutes, because it also ends a web chat run whose continuation
     # was lost: STRANDED_WEB_AFTER is fifteen minutes, and an hourly sweep made
     # that up to seventy-five while the person watched a spinner. The queries

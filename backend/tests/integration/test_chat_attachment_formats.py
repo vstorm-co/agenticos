@@ -95,7 +95,7 @@ class TestALegacyRowStillReads:
         self, db, tmp_path, monkeypatch
     ):
         """A row from before this shipped keeps its *declared* octet-stream MIME.
-        The download route serves it and `_inline_images` reaches it without error —
+        The download route serves it and `inline_images` reaches it without error —
         the TIFF is served as a download and is not PNG-converted."""
         from app.services import attachments as attachments_module
 
@@ -116,8 +116,7 @@ class TestALegacyRowStillReads:
         db.add(legacy)
         await db.flush()
 
-        router = attachments_module.AttachmentRouter()
-        result = await router._inline_images(legacy, None)
+        result = await attachments_module.inline_images(legacy, None)
 
         # Reached without error, served as-is (octet-stream), not converted to PNG.
         assert len(result.images) == 1

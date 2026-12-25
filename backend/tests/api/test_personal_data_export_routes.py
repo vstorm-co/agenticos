@@ -74,6 +74,7 @@ def _export() -> PersonalDataExport:
         channel_identities=[],
         slash_commands=[],
         dashboard_layouts=[],
+        statuses=[],
         notifications=[],
         notification_preferences=[],
         browser_sign_ins=[],

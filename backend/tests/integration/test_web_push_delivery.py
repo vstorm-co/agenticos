@@ -5,7 +5,7 @@ key claimed once, and a browser's subscription following whoever is signed in.
 
 import asyncio
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -18,6 +18,7 @@ from app.db.models.notification_preference import NotificationChannelPreference
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.push_subscription import PushSubscription
 from app.db.models.user import User
+from app.db.models.user_status import UserStatus
 from app.repositories import apns_device as device_repo
 from app.repositories import deployment_settings as deployment_repo
 from app.repositories import push_subscription as push_repo
@@ -174,10 +175,13 @@ class TestWhoIsPushedTo:
 
 
 async def _queued_push(
-    db, member: User, org: Organization
+    db,
+    member: User,
+    org: Organization,
+    event: NotificationEventType = NotificationEventType.RUN_COMPLETED,
 ) -> tuple[NotificationDelivery, datetime]:
     await _subscribe(db, member)
-    notification = await _write(db, member, org, NotificationEventType.RUN_COMPLETED)
+    notification = await _write(db, member, org, event)
     [delivery] = (
         (
             await db.execute(
@@ -283,6 +287,54 @@ class TestTheSweepSettlesAPush:
                 == "skipped"
             )
         send.assert_not_called()
+
+
+class TestFocusQuietsMentions:
+    """A mention reaches a person in Focus without a sound; nothing else changes (#3902)."""
+
+    async def _sent(self, db, member: User, org: Organization, event: NotificationEventType):
+        delivery, now = await _queued_push(db, member, org, event)
+        send = AsyncMock(return_value=PushOutcome(sent=1, gone=0, failed=0))
+        with patch("app.services.notification_delivery.PushService.send", new=send):
+            assert (
+                await NotificationDeliveryService(db).send_and_settle(delivery.id, claimed_at=now)
+                == "sent"
+            )
+        return send.await_args.args[1]
+
+    async def _focus(self, db, member: User, org: Organization, *, ends_in: timedelta) -> None:
+        db.add(
+            UserStatus(
+                organization_id=org.id,
+                user_id=member.id,
+                state="focus",
+                until=datetime.now(UTC) + ends_in,
+            )
+        )
+        await db.flush()
+
+    async def test_a_mention_during_focus_is_sent_quietly(self, db):
+        org, member = await _org_with_member(db)
+        await self._focus(db, member, org, ends_in=timedelta(hours=1))
+        message = await self._sent(db, member, org, NotificationEventType.MENTIONED)
+        assert message.silent
+        assert message.body == "Your run finished"
+
+    async def test_a_mention_outside_focus_makes_its_sound(self, db):
+        org, member = await _org_with_member(db)
+        await self._focus(db, member, org, ends_in=-timedelta(minutes=1))
+        assert not (await self._sent(db, member, org, NotificationEventType.MENTIONED)).silent
+
+    async def test_focus_in_another_organization_does_not_quiet_this_one(self, db):
+        org, member = await _org_with_member(db)
+        elsewhere, _ = await _org_with_member(db)
+        await self._focus(db, member, elsewhere, ends_in=timedelta(hours=1))
+        assert not (await self._sent(db, member, org, NotificationEventType.MENTIONED)).silent
+
+    async def test_focus_leaves_every_other_push_as_it_was(self, db):
+        org, member = await _org_with_member(db)
+        await self._focus(db, member, org, ends_in=timedelta(hours=1))
+        assert not (await self._sent(db, member, org, NotificationEventType.RUN_COMPLETED)).silent
 
 
 class TestTheWritesThatAreSql:

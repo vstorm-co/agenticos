@@ -31,15 +31,21 @@ ChangeResource = Literal[
     "knowledge_gap",
     "improvement",
     "conversation",
+    "room",
+    "presence",
+    "table_viewers",
 ]
 """What changed. A `trigger` or `eval_suite` event names the agent whose routines
 or suites changed, since that is what a subscriber's access to them is decided by;
 a `run` event is a run moving through its states (started, parked, finished),
-which no request made; a `dataset` event is any write to a dataset, its cases, its
+which no request made; a `room` event refreshes the room list after a membership or settings change, naming a private room only to its members; a `dataset` event is any write to a dataset, its cases, its
 grading, its scores or its drafts - one a request made, or a generation finishing
 on its own; a `knowledge_gap` event is a topic dismissed, reopened or drafted, or -
 naming no topic - a grouping pass that placed new questions; an `improvement` event
-names the agent whose improvement session moved to another stage or finished."""
+names the agent whose improvement session moved to another stage or finished; a
+`presence` event names a member who has just opened the console, so the people
+showing them can read their state again; a `table_viewers` event names a table
+somebody opened, moved within or left, so the people on it read who is there (#3902)."""
 ChangeAction = Literal["created", "updated", "deleted"]
 ChangeSurface = Literal["console", "api_key", "mcp", "assistant", "run", "system"]
 """Where a change came from: a console session, an organization API key, an MCP

@@ -271,9 +271,13 @@ works with it. A deployment that sets `PROJECT_STALE_FILE_NOTICES`
 changes:
 
 - Before each model request, the run checks the project files it read or wrote
-  in the selected project. It tracks the 20 most recent and reads up to 1 MiB
-  per check. Files that did not fit get priority on the next check. A file
-  larger than 1 MiB must shrink before the agent can detect a content change.
+  in the selected project. It tracks the 20 most recent.
+- On a stored (`state`) project, the check compares the SHA-256 digest the
+  platform stores beside each file and reads no file, so it checks files of any
+  size.
+- On a sandboxd project, the check reads up to 1 MiB of files. Files that did
+  not fit get priority on the next check. A file larger than 1 MiB must shrink
+  before the agent can detect a content change.
 - A changed file is named in a notice until the agent reads it again. A deleted
   file is named once. The agent's own writes are not reported.
 - The notice gives the project ID, the path and the tool for reading the file
@@ -315,27 +319,31 @@ as an upper estimate for such a setup. The p95 of separate series differed by
 at most 25%, except 39% for one sandboxd file. The default does not depend on
 that case.
 
+The stored-project times come from a later run at a load average of 2.4-4.1.
+
 | Tracked files | sandboxd project | Stored (`state`) project |
 |---|---|---|
-| 1 file of 4 KiB | 111 ms | 30 ms |
-| 5 files of 4 KiB | 142 ms | 27 ms |
-| 20 files of 4 KiB | 348 ms | 22 ms |
-| 20 files of 4 KiB, one changed | 392 ms | 24 ms |
-| 20 files of 50 KiB | 391 ms | 78 ms |
-| 1 file of 4 KiB beside an untracked 50 MiB file | - | 178 ms |
+| 1 file of 4 KiB | 111 ms | 20 ms |
+| 5 files of 4 KiB | 142 ms | 20 ms |
+| 20 files of 4 KiB | 348 ms | 21 ms |
+| 20 files of 4 KiB, one changed | 392 ms | 22 ms |
+| 20 files of 50 KiB | 391 ms | 21 ms |
+| 1 file of 4 KiB beside an untracked 50 MiB file | - | 21 ms |
+| 1 file of 4 KiB beside 2000 untracked files of 1 KiB | - | 21 ms |
 
 - On a sandboxd project, the time grows with the number of tracked files,
   because each file is a request to the sandbox service. A remote service adds
   its network round trip to each of them.
-- On a stored project, the platform loads only the tracked files that fit the
-  1 MiB budget, and the API process's memory does not grow. Postgres still reads
-  the project's whole stored workspace for each check. With a 50 MiB file
-  beside it, Postgres spends about 145 ms of the 178 ms on this.
+- On a stored project, the check is one database query for the digests of the
+  tracked files. The query took under 1 ms in each case, and the size of the
+  files does not change its time. The rest of the 20 ms goes to the database
+  session and to the project access check before the query. Postgres reads the
+  digests of all the project's files at once, about 90 bytes per file, so only
+  a project with many thousands of files makes the query slower.
 
 A deployment that turns the setting on accepts these times on every model
 request. The default stays off until a check on 20 sandboxd files takes 50 ms
-or less, and a large untracked file adds 10 ms or less to a stored project's
-check.
+or less.
 
 ## Workflow runs { #workflow-runs }
 

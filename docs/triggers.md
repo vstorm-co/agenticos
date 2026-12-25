@@ -77,7 +77,7 @@ Everything below is for the event case.
 Every fire is recorded in the trigger's run log. `answer_to` says where the answer is also delivered
 to the person who made it (#2575): `primary`, the default, is their own conversation with the agent, so
 everything it tells them is in one place; `conversation` is one of their other chats
-(`delivery_conversation_id`), for a routine made in that chat; `run_log` posts nowhere else.
+(`delivery_conversation_id`), for a routine made in that chat, or a [room](console.md#room-work) they are in; `run_log` posts nowhere else.
 
 A routine made in a private chat on a chat app that opens a new chat for each run
 (`chat_mode=per_run`) also has the bot post each answer to that chat (see
