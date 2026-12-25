@@ -1,5 +1,5 @@
 ---
-source_sha: "88d9d14cf064"
+source_sha: "25c348e2b18a"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -163,6 +163,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `require_verification` | [Verifikation verlangen](#require-verification) | utility | keine, mit Absicht | — | — | ohne Wirkung |
 | `completion_check` | [Abschlussprüfung](#completion-check) | utility | keine, mit Absicht | — | — | ohne Wirkung |
 | `tool_output_limits` | Grenzen für Tool-Ergebnisse | utility | `read_tool_result` | — | — | unverändert |
+| `history_shelf` | [Verlaufsablage](#history-shelf) | utility | `recall_tool_call` | — | — | unverändert |
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | unverändert |
 | `channel_tools` | Infos zum Chat-Kanal | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | nicht verfügbar |
 | `phone_calls` | [Telefonanrufe](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
@@ -560,7 +561,7 @@ nicht per id gebunden — die Capability zu aktivieren, gibt dem Agent seine Not
 
 **Dem Agent wird eine Liste seiner Notizen gezeigt, nie ihr Text.** In einer
 privaten Unterhaltung fügt die Capability den Instruktionen eine Übersicht hinzu:
-höchstens 12 neuere Notizen, jede mit Name und Beschreibung, wobei ein Name bei
+höchstens 12 (`index_limit`, bis 100) neuere Notizen, jede mit Name und Beschreibung, wobei ein Name bei
 128 Zeichen und eine Beschreibung bei 150 Zeichen abgeschnitten wird. Die Liste
 steht in einem abgegrenzten Block und ist als Daten gekennzeichnet, sodass eine
 Beschreibung den Rahmen nicht schließen und nicht als Instruktion gelesen werden
@@ -3287,6 +3288,7 @@ Die Strategien stammen aus
 | `keep_messages` | 20 | jüngste Nachrichten, die eine Zusammenfassung oder ein Fenster überleben |
 | `keep_tool_pairs` | 3 | jüngste Tool-Aufrufe, die ihre Ergebnisse behalten |
 | `summary_prompt` | der bibliothekseigene | was dem zusammenfassenden Modell gesagt wird; muss `{messages}` enthalten |
+| `trigger_tokens` | ungesetzt | feste Tokenzahl, ab der kompaktiert wird, unabhängig vom Fenster; es gilt der kleinere Wert aus ihr und `max_fraction`, und die Anzeige im Chat teilt durch sie |
 | `context_window` | ungesetzt | überschreibt das Fenster — das, wogegen dies auslöst, _und_ das, wodurch die Anzeige im Chat teilt |
 | `fallback_context_window` | 200000 | Fenster, das anzunehmen ist, wenn das des Modells nicht aufgelöst werden kann |
 
@@ -3312,6 +3314,7 @@ oder nativer Tool-Suche. Die Komprimierung bearbeitet denselben Verlauf; ihre
 Zusammenfassung bleibt für die nächste Runde erhalten.
 
 Der gespeicherte Verlauf umfasst höchstens 200 Modellnachrichten und 2 MiB
+(`MODEL_HISTORY_MESSAGES` und `MODEL_HISTORY_MAX_BYTES` in den Backend-Einstellungen)
 serialisierte Daten. Ältere Nachrichten werden entfernt, ohne Aufrufe von ihren
 Ergebnissen zu trennen. Ein Hinweis fordert das Modell auf, fehlende Tools erneut
 zu suchen oder Belege erneut zu lesen. Entdeckungen verfallen mit ihrem Nachweis.
@@ -3388,6 +3391,42 @@ meldet jeder Agent, ob er komprimiert oder nicht — siehe
 [wie voll das Kontextfenster ist](../governance.md#how-full-the-context-window-is).
 Die Warnung zählt am meisten für den Agent, der _nicht_ komprimieren wird, denn das
 ist der, der an die Decke stößt und abgelehnt wird.
+
+## Verlaufsablage { #history-shelf }
+
+`recall_tool_call`
+
+Legt Argumente und Ergebnisse älterer Tool-Aufrufe aus dem Verlauf zurück, den eine
+Anfrage trägt, und hinterlässt für jeden einen kurzen Verweis mit seiner Aufruf-ID.
+Der Agent liest einen Aufruf mit `recall_tool_call` nach, wenn er ihn braucht, je
+Seite 20.000 Zeichen. Im laufenden Run zurückgelegte Aufrufe kommen aus dem
+Speicher, frühere aus den aufgezeichneten Tool-Aufrufen des Gesprächs, es wird also
+nichts Neues gespeichert, und die bestehende Aufbewahrung gilt. Das Chatprotokoll
+bleibt unberührt: Alle sehen weiterhin jeden Schritt.
+
+| Konfiguration | Standard | |
+|---|---|---|
+| `recover_filtered_requests` | `true` | eine von einem Netzwerkfilter abgelehnte Anfrage mit zurückgelegten älteren Aufrufen erneut senden |
+| `trigger_tokens` | ungesetzt | Tokens im Verlauf, ab denen ältere Aufrufe vor dem Senden zurückgelegt werden |
+| `keep_turns` | 1 | abgeschlossene Züge, deren Aufrufe vollständig bleiben; der laufende Zug immer. Legt das nichts zurück — ein einziger langer Zug —, werden alle außer den 3 neuesten Aufrufen zurückgelegt |
+
+**Ein Netzwerkfilter ist nicht der Anbieter.** Eine Web Application Firewall vor
+einem Gateway kann eine Anfrage wegen ihres Inhalts ablehnen — ein Shell-Befehl in
+einem früheren Tool-Aufruf genügt — mit einer HTML-Seite und Status 403. Als
+Antwort des Anbieters gelesen, ist das ein Authentifizierungsfehler, und das
+Gespräch scheitert in jedem weiteren Zug. Die Capability erkennt die Seite, legt
+alle Aufrufe vor dem laufenden Zug zurück und sendet erneut; lehnt der Filter
+weiter ab, legt sie auch die Aufrufe des laufenden Zugs zurück. Was ein Filter
+danach ablehnt, beendet den Zug mit einem Satz, dass ein Filter abgelehnt hat, samt
+Ray ID für den Betreiber des Endpunkts. Wiederholungen sind pro Prozess begrenzt
+(20 in fünf Minuten), und Inhalte werden nie verschleiert oder umgeschrieben, um
+einen Filter zu umgehen: Die Lösung ist eine Ausnahme beim Betreiber des Filters.
+
+**Zurücklegen kostet keinen Modellaufruf.** Es ist der günstige erste Schritt vor
+einer Zusammenfassung: Mit `trigger_tokens` unter dem der Kompaktierung werden
+ältere Aufrufe zuerst zurückgelegt, und eine Zusammenfassung wird nur gekauft, wenn
+das nicht reicht. Der Chat zeigt jedes Mal einen kurzen Hinweis, wenn Aufrufe
+zurückgelegt wurden, und warum.
 
 ## Bilder auslagern { #media-offload }
 

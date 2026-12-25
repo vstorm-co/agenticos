@@ -1,5 +1,5 @@
 ---
-source_sha: "20fd72d7a937"
+source_sha: "94841257d909"
 ---
 
 # Słownik { #glossary }
@@ -163,6 +163,7 @@ w [Capabilities](capabilities.md).
 | Coding agent | `coding_agent` |
 | Zewnętrzny agent ACP | `external_acp` |
 | Długie rozmowy | `compaction` |
+| Półka historii | `history_shelf` |
 | Obsługa komputera | `computer_use` |
 | Kontekst | `context` |
 | Poprzednie rozmowy | `conversation_search` |

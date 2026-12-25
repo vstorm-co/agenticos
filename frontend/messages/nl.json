@@ -1698,6 +1698,11 @@
     "sandboxPreparing": "De sandbox wordt voorbereid. De eerste run na een update bouwt hem, wat een paar minuten kan duren…",
     "compactingCount": "Berichten in de context · {count, number}",
     "compactionImpossible": "Contextbeheer staat uit: instructies en tools gebruiken {overhead, number} van het venster van {window, number} tokens. Vergroot het venster of de fractie in de Toolbox.",
+    "requestFiltered": "De verbinding met het model is geblokkeerd door een netwerkfilter. De assistent probeerde het opnieuw met eerdere stappen opzijgezet, maar werd nog steeds geblokkeerd. Probeer je laatste bericht anders te formuleren; blijft het gebeuren, meld het dan aan je beheerder.",
+    "historyShelved": {
+      "filtered": "{count, plural, one {# eerdere stap is} other {# eerdere stappen zijn}} opzijgezet zodat het gesprek verder kan. De assistent kan ze nog steeds opzoeken.",
+      "threshold": "Het gesprek wordt lang: {count, plural, one {# eerdere stap is} other {# eerdere stappen zijn}} opzijgezet. De assistent kan ze nog steeds opzoeken."
+    },
     "personalServices": {
       "intro": "Deze agent werkt in deze services via je eigen accounts. Koppel ze en vraag het dan opnieuw.",
       "dismiss": "Sluiten",
@@ -2686,7 +2691,9 @@
       "readingRoom": "Leest de ruimte",
       "readRoom": "Ruimte gelezen",
       "openingRoomFile": "Opent een bestand uit de ruimte",
-      "openedRoomFile": "Bestand uit de ruimte geopend"
+      "openedRoomFile": "Bestand uit de ruimte geopend",
+      "recallingToolCall": "Eerdere stap teruglezen",
+      "earlierStep": "Eerdere stap"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -17162,6 +17169,13 @@
       "never": "Leest alleen het eigen account. Schrijfacties vereisen goedkeuring.",
       "does": "Word-documenten in OneDrive of SharePoint lezen en schrijven.",
       "name": "Word"
+    },
+    "history_shelf": {
+      "name": "Geschiedenisplank",
+      "does": "Zet argumenten en resultaten van oudere toolaanroepen opzij in wat naar het model gaat, zodat het gesprek doorgaat als een netwerkfilter het blokkeert of als het te lang wordt. De agent kan elke stap nog teruglezen.",
+      "example1": "Een lange sessie met dia’s en veel opdrachten om lettertypen te downloaden gaat door zonder een nieuw gesprek te starten",
+      "needs": "Niets extra.",
+      "never": "Verwijdert nooit iets uit het gesprek: iedereen ziet het nog helemaal. Verhult of wijzigt nooit inhoud om een filter te omzeilen."
     }
   },
   "capabilityCategories": {
@@ -17322,6 +17336,10 @@
       "fallback_context_window": {
         "title": "Terugvalcontextvenster",
         "description": "Venster dat wordt aangenomen wanneer dat van het model zelf niet kan worden bepaald"
+      },
+      "trigger_tokens": {
+        "title": "Comprimeren boven zoveel tokens",
+        "description": "Een vast aantal tokens waarboven de geschiedenis wordt gecomprimeerd, ongeacht het venster van het model. Het laagste van dit getal en het deel van het venster geldt, zodat een model met een kleiner venster toch comprimeert voordat het vol is. Ook de contextmeter in de chat rekent ermee. Leeg comprimeert alleen op het deel van het venster"
       }
     },
     "context": {
@@ -17464,6 +17482,10 @@
       "inject_context": {
         "title": "Geheugen automatisch meenemen",
         "description": "Toon een begrensde samenvatting van persoonlijke herinneringen en notities in privégesprekken. Als dit uit staat, blijven geheugentools en onderhoud op de achtergrond beschikbaar."
+      },
+      "index_limit": {
+        "title": "Notities getoond bij de start",
+        "description": "Hoeveel notities, met naam en beschrijving van één regel, de agent ziet aan het begin van een privégesprek. De volledige tekst leest hij alleen als hij die nodig heeft, dus een langere lijst kost één regel per notitie, niet de notities."
       }
     },
     "planning": {
@@ -18436,6 +18458,20 @@
       "disabled_tools": {
         "description": "Vaste ID’s van tools die deze capability niet mag aanbieden.",
         "title": "Uitgeschakelde tools"
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Herstellen na netwerkfilters",
+        "description": "Als een filter voor de modelaanbieder (een webapplicatie-firewall zoals Cloudflare) een verzoek weigert, stuur het opnieuw met eerdere toolaanroepen opzijgezet in plaats van de beurt te laten mislukken."
+      },
+      "trigger_tokens": {
+        "title": "Eerdere toolaanroepen opzijzetten vanaf",
+        "description": "Tokens geschiedenis waarboven toolaanroepen ouder dan de bewaarde beurten opzij worden gezet voordat een verzoek wordt verstuurd. Leeg zet ze alleen opzij als een filter een verzoek weigert."
+      },
+      "keep_turns": {
+        "title": "Recente beurten volledig bewaard",
+        "description": "Afgeronde beurten waarvan de toolaanroepen volledig blijven als de geschiedenis de drempel passeert. De lopende beurt blijft altijd bewaard."
       }
     }
   },

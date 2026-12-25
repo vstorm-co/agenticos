@@ -248,6 +248,14 @@ class Settings(BaseSettings):
     # (#1591 review).
     CHAT_TURN_INLINE_MAX_BYTES: int = Field(default=20 * 1024 * 1024, gt=0)
 
+    # The last safety net on the history a turn replays to its model: past either
+    # bound the oldest messages are dropped with a note saying so. Compaction and
+    # the history shelf keep a conversation well under both, so in normal use
+    # neither is reached; a deployment with long working sessions on a large
+    # window can raise them.
+    MODEL_HISTORY_MESSAGES: int = Field(default=200, ge=20)
+    MODEL_HISTORY_MAX_BYTES: int = Field(default=2 * 1024 * 1024, ge=256 * 1024)
+
     # A chat attachment read by a document parser connection (#3986) is read in the
     # background; a turn whose agent needs its text waits up to this long for it,
     # then goes on and tells the model the file is still being read. Short, because

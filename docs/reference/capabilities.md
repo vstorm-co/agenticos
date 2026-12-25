@@ -153,6 +153,7 @@ across the sandbox boundary.
 | `require_verification` | [Require verification](#require-verification) | utility | none, by design | — | — | no effect |
 | `completion_check` | [Completion check](#completion-check) | utility | none, by design | — | — | no effect |
 | `tool_output_limits` | Tool output limits | utility | `read_tool_result` | — | — | as-is |
+| `history_shelf` | [History shelf](#history-shelf) | utility | `recall_tool_call` | — | — | as-is |
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | as-is |
 | `channel_tools` | Chat channel lookup | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | not available |
 | `phone_calls` | [Telephone calls](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
@@ -519,7 +520,7 @@ notes.
 
 **The agent is shown a list of its notes, never their text.** In a private
 conversation the capability adds an overview to the instructions: at most 12
-recent notes, each by name and description, with a name cut at 128 characters and
+(`index_limit`, up to 100) recent notes, each by name and description, with a name cut at 128 characters and
 a description at 150. The list sits inside a fence and is labelled as data, so a
 description cannot close the frame or read as an instruction. The agent opens a
 listed note with `read_memory` when its line says it is worth reading, rather than
@@ -2961,6 +2962,7 @@ would have hit the model's limit keeps working instead. The strategies come from
 | `keep_messages` | 20 | recent messages that survive a summary or a window |
 | `keep_tool_pairs` | 3 | recent tool calls that keep their results |
 | `summary_prompt` | the library's own | what the summarising model is told; must contain `{messages}` |
+| `trigger_tokens` | unset | a fixed token count to compact past, whatever the window; the lower of this and `max_fraction` applies, and the chat's gauge divides by it |
 | `context_window` | unset | override the window — what this triggers against *and* what the chat's gauge divides by |
 | `fallback_context_window` | 200000 | window to assume when the model's cannot be resolved |
 
@@ -2982,7 +2984,8 @@ so an agent whose runs are dominated by large tool results is usually better on
 messages, including tool calls, results and local or native tool-search discovery.
 Compaction works on that same history; its summaries survive into the next turn.
 
-The checkpoint keeps at most 200 model messages and 2 MiB of serialized history.
+The checkpoint keeps at most 200 model messages and 2 MiB of serialized history
+(`MODEL_HISTORY_MESSAGES` and `MODEL_HISTORY_MAX_BYTES` in the backend settings).
 Older messages are evicted without separating calls from their results, and an
 omission notice tells the model to rediscover missing tools or reread evidence.
 Discovery expires when its evidence is evicted. Current tool definitions,
@@ -3050,6 +3053,41 @@ reported by every agent, whether or not it compacts — see
 [how full the context window is](../governance.md#how-full-the-context-window-is).
 The warning matters most to the agent that will *not* compact, which is the one
 that reaches the ceiling and gets refused.
+
+## History shelf { #history-shelf }
+
+`recall_tool_call`
+
+Sets aside the arguments and results of older tool calls from the history a
+request carries, and leaves each one a short pointer naming its call id. The agent
+reads a call back with `recall_tool_call` when it needs it, a page of 20,000
+characters at a time. Calls set aside in the current run are read from memory;
+earlier ones from the conversation's own recorded tool calls, so nothing new is
+stored and the existing retention applies. The chat transcript is untouched:
+people still see every step.
+
+| Config | Default | |
+|---|---|---|
+| `recover_filtered_requests` | `true` | resend a request a network filter refused, with older calls set aside |
+| `trigger_tokens` | unset | tokens of history past which older calls are set aside before a request is sent |
+| `keep_turns` | 1 | completed turns whose calls stay whole; the turn being answered always does. When that sets nothing aside — one long turn — all but its 3 newest calls are set aside |
+
+**A network filter is not the provider.** A web application firewall in front of
+a gateway can refuse a request for what it carries — a shell command in an earlier
+tool call is enough — with a 403 HTML page. Read as the provider's answer, that is
+an authentication error, and the conversation fails on every turn after it. The
+capability recognises the page, sets aside every call before the current turn and
+sends the request again; if the filter still refuses, it sets aside the current
+turn's calls too. What a filter refuses after that stops the turn with a sentence
+saying a filter refused it, with the Ray ID for whoever runs the endpoint. Resends
+are capped per process (20 in five minutes), and content is never disguised or
+rewritten to get past a filter: the fix for a filter is an exemption from whoever
+runs it.
+
+**Setting aside costs no model call.** It is the cheap first step before a
+summary: with `trigger_tokens` set lower than the compaction's, older calls are
+set aside first and a summary is bought only when that was not enough. The chat
+shows a short notice whenever calls were set aside, and why.
 
 ## Media offload
 

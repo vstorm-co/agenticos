@@ -634,6 +634,11 @@
     "sandboxPreparing": "Przygotowuję sandbox. Pierwszy run po aktualizacji go buduje, co może potrwać kilka minut…",
     "compactingCount": "Wiadomości w kontekście · {count, number}",
     "compactionImpossible": "Zarządzanie kontekstem jest wyłączone: instrukcje i narzędzia zajmują {overhead, number} z {window, number} tokenów okna. Zwiększ okno albo próg w Toolboksie.",
+    "requestFiltered": "Połączenie z modelem zostało zablokowane przez filtr sieciowy. Asystent spróbował ponownie, odkładając wcześniejsze kroki, ale nadal było blokowane. Spróbuj przeformułować ostatnią wiadomość; jeśli to się powtarza, powiadom administratora.",
+    "historyShelved": {
+      "filtered": "Odłożono {count, plural, one {# wcześniejszy krok} few {# wcześniejsze kroki} many {# wcześniejszych kroków} other {# wcześniejszego kroku}}, aby rozmowa mogła trwać dalej. Asystent nadal może do nich zajrzeć.",
+      "threshold": "Rozmowa robi się długa: odłożono {count, plural, one {# wcześniejszy krok} few {# wcześniejsze kroki} many {# wcześniejszych kroków} other {# wcześniejszego kroku}}. Asystent nadal może do nich zajrzeć."
+    },
     "personalServices": {
       "intro": "Ten agent pracuje w tych usługach przez Twoje własne konta. Połącz je i zapytaj ponownie.",
       "dismiss": "Zamknij",
@@ -1621,7 +1626,9 @@
       "readingRoom": "Czyta pokój",
       "readRoom": "Przeczytano pokój",
       "openingRoomFile": "Otwiera plik z pokoju",
-      "openedRoomFile": "Otwarto plik z pokoju"
+      "openedRoomFile": "Otwarto plik z pokoju",
+      "recallingToolCall": "Odczytywanie wcześniejszego kroku",
+      "earlierStep": "Wcześniejszy krok"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -13140,6 +13147,10 @@
       "fallback_context_window": {
         "title": "Zapasowe okno kontekstu",
         "description": "Okno przyjmowane, gdy nie da się ustalić okna modelu"
+      },
+      "trigger_tokens": {
+        "title": "Kompaktuj powyżej tylu tokenów",
+        "description": "Stała liczba tokenów, powyżej której historia jest kompaktowana, niezależnie od okna modelu. Obowiązuje niższa z tej liczby i części okna, więc model z mniejszym oknem nadal kompaktuje, zanim się zapełni. Według niej liczy też wskaźnik kontekstu w czacie. Puste kompaktuje tylko według części okna"
       }
     },
     "context": {
@@ -13282,6 +13293,10 @@
       "inject_context": {
         "title": "Automatycznie dołączaj pamięć",
         "description": "Pokazuj krótki przegląd wspomnień i notatek w prywatnych rozmowach. Wyłączenie zostawia narzędzia pamięci i pracę w tle."
+      },
+      "index_limit": {
+        "title": "Notatki wymienione na początku",
+        "description": "Ile notatek, z nazwą i jednowierszowym opisem, agent widzi na początku prywatnej rozmowy. Pełną treść notatki czyta tylko wtedy, gdy jej potrzebuje, więc dłuższa lista kosztuje jeden wiersz na notatkę, a nie całe notatki."
       }
     },
     "planning": {
@@ -14248,6 +14263,20 @@
       "connection_ids": {
         "title": "Konta organizacji",
         "description": "Konta organizacji dostępne dla tej capability. Przy wielu kontach agent dopyta, którego użyć, jeśli nie wynika to z prośby."
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Wznawiaj po blokadzie filtra sieciowego",
+        "description": "Gdy filtr przed dostawcą modelu (zapora aplikacji webowych, np. Cloudflare) odrzuci żądanie, wyślij je ponownie z odłożonymi wcześniejszymi wywołaniami narzędzi zamiast przerywać turę."
+      },
+      "trigger_tokens": {
+        "title": "Odkładaj wcześniejsze wywołania narzędzi powyżej",
+        "description": "Liczba tokenów historii, powyżej której wywołania narzędzi starsze niż zachowane tury są odkładane przed wysłaniem żądania. Puste odkłada je tylko wtedy, gdy filtr odrzuci żądanie."
+      },
+      "keep_turns": {
+        "title": "Ostatnie tury zachowane w całości",
+        "description": "Zakończone tury, których wywołania narzędzi zostają w całości, gdy historia przekroczy próg. Bieżąca tura jest zawsze zachowana."
       }
     }
   },
@@ -18117,6 +18146,13 @@
       "example2": "Przygotuj zmianę i poproś o zatwierdzenie",
       "needs": "Konto Odoo 19+ połączone w Vault, zainstalowane moduły biznesowe i odpowiednie uprawnienia w Odoo.",
       "never": "Nie odczytuje kont innych osób; zapis wymaga zatwierdzenia."
+    },
+    "history_shelf": {
+      "name": "Półka historii",
+      "does": "Odkłada argumenty i wyniki starszych wywołań narzędzi z tego, co trafia do modelu, żeby rozmowa toczyła się dalej, gdy filtr sieciowy ją blokuje albo gdy robi się za długa. Agent nadal może odczytać każdy krok.",
+      "example1": "Długa sesja tworzenia slajdów z wieloma poleceniami pobierania czcionek działa dalej bez zakładania nowej rozmowy",
+      "needs": "Nic dodatkowego.",
+      "never": "Nigdy niczego nie usuwa z rozmowy: ludzie dalej widzą ją całą. Nigdy nie maskuje ani nie zmienia treści, żeby obejść filtr."
     }
   },
   "capabilityCategories": {
