@@ -46,6 +46,7 @@ async def test_message_search_serializes_the_indexed_excerpt_for_the_current_rea
         snippet="Visit **Warsaw** <script>plain text</script>",
         speaker_role="user",
         speaker_name=None,
+        requires_rooms=True,
     )
     search = AsyncMock(return_value=[result])
     with patch("app.services.conversation_search.search", new=search):
@@ -60,6 +61,7 @@ async def test_message_search_serializes_the_indexed_excerpt_for_the_current_rea
         "snippet": result.snippet,
         "speaker_role": "user",
         "speaker_name": None,
+        "requires_rooms": True,
     }
     search.assert_awaited_once_with(query="Warsaw", organization_id=ORG, user_id=PERSON, limit=12)
 

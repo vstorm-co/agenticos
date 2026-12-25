@@ -63,6 +63,7 @@ export interface Conversation {
   origin?: "api" | "workflow" | "routine" | null;
   /** `room` for one people share by membership (#3902); absent from older servers. */
   kind?: "chat" | "room" | "direct";
+  requires_rooms?: boolean;
   can_fork_routine_log?: boolean;
   /** Holds an answer the caller has not seen since they last had it open. Listings only. */
   unread?: boolean;
@@ -195,6 +196,7 @@ export interface ConversationListResponse {
 export interface ConversationMessagesResponse {
   items: ConversationMessage[];
   total: number;
+  requires_rooms?: boolean;
   /** What the whole thread cost, summed server-side. Null when nothing was measured. */
   cost: ConversationCost | null;
 }

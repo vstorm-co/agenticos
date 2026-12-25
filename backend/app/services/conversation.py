@@ -2777,7 +2777,7 @@ class ConversationService:
         user_id: UUID | None = None,
         ctx: AuthContext | None = None,
         for_model: bool = False,
-    ) -> tuple[list[Message | MessageRead], int, ConversationCost | None]:
+    ) -> tuple[list[Message | MessageRead], int, ConversationCost | None, bool]:
         """One conversation's messages and its cost, for a reader allowed to see them.
 
         `organization_id` keeps this out of another tenant's transcript;
@@ -2798,7 +2798,8 @@ class ConversationService:
         reply excerpts; the console keeps its complete transcript.
 
         The cost is summed over every turn, not over the page asked for, and is
-        `None` where nothing in the thread was ever measured.
+        `None` where nothing in the thread was ever measured. The last field says
+        whether the device's offline copy needs Rooms enabled.
         """
         conversation = await self.get_conversation(
             conversation_id,
@@ -2833,6 +2834,7 @@ class ConversationService:
                 ),
                 total,
                 await self._cost(conversation_id),
+                conversation.requires_rooms,
             )
         await self._attach_replies(items)
         if items and user_id is not None and getattr(conversation, "kind", "chat") == "room":
@@ -2890,8 +2892,8 @@ class ConversationService:
                         conversation_id, msg_schema.run_id
                     )
                 enriched.append(msg_schema)
-            return await self.shown_calls(enriched, ctx), total, cost
-        return await self.shown_calls(list(items), ctx), total, cost
+            return await self.shown_calls(enriched, ctx), total, cost, conversation.requires_rooms
+        return await self.shown_calls(list(items), ctx), total, cost, conversation.requires_rooms
 
     async def as_read(
         self, conversation: Conversation, ctx: AuthContext | None

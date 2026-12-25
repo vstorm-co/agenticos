@@ -17,7 +17,8 @@ from app.repositories.organization import rooms_allowed
 
 
 def sources_visible(
-    column: InstrumentedAttribute[list[UUID | None] | None],
+    column: InstrumentedAttribute[list[UUID | None] | None]
+    | InstrumentedAttribute[list[UUID] | None],
     organization_id: UUID | InstrumentedAttribute[UUID],
     user_id: UUID | None,
 ) -> ColumnElement[bool]:

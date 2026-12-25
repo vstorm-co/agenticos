@@ -327,6 +327,7 @@ async def test_disabling_rooms_refuses_existing_rooms_until_reenabled(
             for conversation_id, expected in messages.items():
                 response = await transcript(conversation_id)
                 assert response.status_code == 200, response.text
+                assert response.json()["requires_rooms"] == (conversation_id != str(chat.id))
                 assert [(item["id"], item["content"]) for item in response.json()["items"]] == [
                     expected
                 ]

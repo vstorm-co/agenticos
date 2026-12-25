@@ -128,6 +128,14 @@ function current(asked: Ticket): boolean {
   return asked.generation === generation && useAuthStore.getState().user?.id === asked.owner;
 }
 
+// A list read finishing before a settings change must reach disk first.
+let organizationWrite: Promise<void> = Promise.resolve();
+
+export async function keepOrganizations(value: OrganizationList): Promise<void> {
+  const asked = ticket();
+  if (asked) await keep(asked, "organizations", value);
+}
+
 async function keep<K extends RecordName>(
   asked: Ticket,
   name: K,
@@ -138,15 +146,22 @@ async function keep<K extends RecordName>(
     stillCurrent: () => boolean,
   ) => Promise<void>,
 ): Promise<void> {
-  try {
-    const store = await storeFor(asked.owner);
-    if (!current(asked)) return;
-    await store.put(name, value);
-    await then?.(store, value, () => current(asked));
-  } catch (error) {
-    // i18n-exempt: a developer's log label, never shown
-    report(`keep ${name}`, error);
+  const save = async () => {
+    try {
+      const store = await storeFor(asked.owner);
+      if (!current(asked)) return;
+      await store.put(name, value);
+      await then?.(store, value, () => current(asked));
+    } catch (error) {
+      // i18n-exempt: a developer's log label, never shown
+      report(`keep ${name}`, error);
+    }
+  };
+  if (name === "organizations") {
+    organizationWrite = organizationWrite.then(save);
+    return organizationWrite;
   }
+  await save();
 }
 
 /**
@@ -162,7 +177,7 @@ export async function readThrough<K extends RecordName>(
     value: OfflineRecords[K],
     stillCurrent: () => boolean,
   ) => Promise<void>,
-  canUseCopy?: (store: SealedStore<OfflineRecords>) => Promise<boolean>,
+  canUseCopy?: (store: SealedStore<OfflineRecords>, value: OfflineRecords[K]) => Promise<boolean>,
 ): Promise<OfflineRecords[K]> {
   const asked = ticket();
   try {
@@ -179,7 +194,7 @@ export async function readThrough<K extends RecordName>(
     try {
       const store = await storeFor(asked.owner);
       kept = await store.get(name, KEEP_FOR_MS);
-      if (kept && canUseCopy && !(await canUseCopy(store))) kept = null;
+      if (kept && canUseCopy && !(await canUseCopy(store, kept.value))) kept = null;
     } catch (readError) {
       // i18n-exempt: a developer's log label, never shown
       report(`read ${name}`, readError);
@@ -194,7 +209,11 @@ export async function readThrough<K extends RecordName>(
 async function hasCachedChat(store: SealedStore<OfflineRecords>, id: string): Promise<boolean> {
   for (const name of await store.names("list:")) {
     const list = await store.get(name as `list:${string}`, KEEP_FOR_MS);
-    if (list?.value.items.some((row) => row.id === id && row.kind === "chat")) return true;
+    if (
+      list?.value.items.some((row) => row.id === id && row.kind === "chat" && !row.requires_rooms)
+    ) {
+      return true;
+    }
   }
   return false;
 }
@@ -204,6 +223,7 @@ export function readConversation(
   id: string,
   fetch: () => Promise<ConversationMessagesResponse>,
   roomsEnabled = true,
+  organizationId: string | null = null,
 ): Promise<ConversationMessagesResponse> {
   return readThrough(
     `messages:${id}`,
@@ -221,9 +241,19 @@ export function readConversation(
       await store.put("recent", next.slice(0, RECENT_CONVERSATIONS));
       await keepAttachments(store, id, thread, stillCurrent);
     },
-    // Legacy transcript records lack a kind. When Rooms are disabled, only use
-    // offline history if a saved conversation row identifies it as a chat.
-    roomsEnabled ? undefined : (store) => hasCachedChat(store, id),
+    async (store, thread) => {
+      if (thread.requires_rooms === false) return true;
+      // A link can load before the organization query has restored its saved policy.
+      const orgs = (await store.get("organizations", KEEP_FOR_MS))?.value.items ?? [];
+      const org = organizationId
+        ? orgs.find((item) => item.id === organizationId)
+        : (orgs.find((item) => item.is_default) ??
+          orgs.find((item) => item.is_personal) ??
+          (orgs.length === 1 ? orgs[0] : undefined));
+      if (roomsEnabled && org?.rooms_enabled !== false) return true;
+      // Older transcripts can only fall back on their saved list row.
+      return thread.requires_rooms === undefined && hasCachedChat(store, id);
+    },
   );
 }
 

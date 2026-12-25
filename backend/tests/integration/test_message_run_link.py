@@ -605,7 +605,7 @@ class TestEachCallSaysHowItWasLetRun:
         )
         await db.flush()
 
-        items, _total, _cost = await ConversationService(db).transcript(
+        items, _total, _cost, _requires_rooms = await ConversationService(db).transcript(
             conversation.id,
             organization_id=organization.id,
             user_id=owner.id,

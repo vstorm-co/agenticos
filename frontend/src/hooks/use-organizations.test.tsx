@@ -1,3 +1,5 @@
+import { webcrypto } from "node:crypto";
+import { IDBFactory } from "fake-indexeddb";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -12,9 +14,10 @@ import {
   useTenantId,
 } from "./use-organizations";
 import { apiClient } from "@/lib/api-client";
-import { useOrgStore } from "@/stores";
+import { keepOrganizations, wipeDeviceCache } from "@/lib/offline/device-cache";
+import { useAuthStore, useOrgStore } from "@/stores";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
-import type { Organization } from "@/types";
+import type { Organization, User } from "@/types";
 
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn(), upload: vi.fn() },
@@ -239,6 +242,37 @@ describe("useOrganizations", () => {
 
     await waitFor(() => expect(result.current.orgs[0]?.name).toBe("Acme Inc"));
     expect(apiClient.patch).toHaveBeenCalledWith("/orgs/org-1", { name: "Acme Inc" });
+  });
+
+  it("restores the saved Rooms setting after restarting offline", async () => {
+    const auth = useAuthStore.getState();
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    vi.stubGlobal("crypto", webcrypto);
+    vi.stubGlobal("__AGENTICOS_SHELL__", {
+      platform: "android",
+      version: "0.1.0",
+      window: "main",
+      vibrancy: false,
+    });
+    wipeDeviceCache();
+    useAuthStore.setState({ user: { id: "offline-owner" } as User, isAuthenticated: true });
+    try {
+      const enabled = org({ rooms_enabled: true });
+      await keepOrganizations({ items: [enabled], total: 1 });
+      const result = await hook([enabled]);
+      vi.mocked(apiClient.patch).mockResolvedValue({ ...enabled, rooms_enabled: false });
+      vi.mocked(apiClient.get).mockRejectedValue(new TypeError("Failed to fetch"));
+      await act(async () => {
+        await result.current.setRoomsEnabled(enabled.id, false);
+      });
+
+      const restarted = renderHook(() => useOrganizationList(), { wrapper });
+      await waitFor(() => expect(restarted.result.current.data?.[0]?.rooms_enabled).toBe(false));
+    } finally {
+      wipeDeviceCache();
+      useAuthStore.setState(auth);
+      vi.unstubAllGlobals();
+    }
   });
 
   it("reports a refused rename rather than raising it", async () => {

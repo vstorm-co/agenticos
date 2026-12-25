@@ -28,7 +28,7 @@ import {
   useLiveFeedStore,
   useWorkingStore,
 } from "@/stores";
-import type { User } from "@/types";
+import type { Organization, User } from "@/types";
 
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -453,7 +453,7 @@ describe("the conversation list", () => {
 });
 
 describe("the conversation named in the address bar", () => {
-  it("opens cached chat links offline while Rooms are disabled and blocks cached room links", async () => {
+  it.each([true, false])("restores chat links with Rooms disabled (%s)", async (legacy) => {
     const auth = useAuthStore.getState();
     vi.stubGlobal("indexedDB", new IDBFactory());
     vi.stubGlobal("crypto", webcrypto);
@@ -470,7 +470,14 @@ describe("the conversation named in the address bar", () => {
       const room = { ...conversation("r-1"), kind: "room" } as const;
       const store = await SealedStore.open<OfflineRecords>("offline-reader");
       try {
-        await store.put("list:offline", { items: [chat, room], total: 2 });
+        if (legacy) {
+          await store.put("list:offline", { items: [chat, room], total: 2 });
+        } else {
+          await store.put("organizations", {
+            items: [{ id: "fallback", is_personal: true, rooms_enabled: false } as Organization],
+            total: 1,
+          });
+        }
         for (const row of [chat, room]) {
           await store.put(`messages:${row.id}`, {
             items: [
@@ -484,6 +491,7 @@ describe("the conversation named in the address bar", () => {
             ],
             total: 1,
             cost: null,
+            ...(!legacy && { requires_rooms: row.kind === "room" }),
           });
         }
       } finally {
@@ -491,7 +499,8 @@ describe("the conversation named in the address bar", () => {
       }
       vi.mocked(apiClient.get).mockRejectedValue(new TypeError("Failed to fetch"));
       const { result, unmount } = renderHook(() => useConversations({}, false), {
-        wrapper: ({ children }) => wrapper({ children, roomsEnabled: false }),
+        // With a fresh app the in-memory policy can arrive after the deep link.
+        wrapper: ({ children }) => wrapper({ children, roomsEnabled: !legacy }),
       });
       try {
         window.history.replaceState({}, "", "/chat?id=c-1");
@@ -2357,6 +2366,49 @@ describe("conversation message search", () => {
     expect(result.current.data?.items.map((item) => item.id)).toEqual(["c-1", "c-2"]);
     expect(result.current.data?.items[0]?.snippet).toBe("Visit **Warsaw**");
     expect(apiClient.get).toHaveBeenCalledWith("/conversations/search?query=Warsaw&limit=40");
+  });
+
+  it("hides cached room hits when Rooms are disabled and the search refresh fails", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const organization = { id: "fallback", is_personal: true, rooms_enabled: true };
+    client.setQueryData(qk.organizations.list(), [organization]);
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path.startsWith("/conversations/search?")
+        ? {
+            items: [
+              {
+                conversation_id: "room",
+                title: "Room title",
+                snippet: "Room answer",
+                requires_rooms: true,
+              },
+              {
+                conversation_id: "chat",
+                title: "Chat title",
+                snippet: "Chat answer",
+                requires_rooms: false,
+              },
+            ],
+          }
+        : { items: [] },
+    );
+    const { result } = renderHook(() => useConversationSearch("answer"), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current.data?.items).toHaveLength(2));
+
+    vi.mocked(apiClient.get).mockRejectedValue(new Error("search unavailable"));
+    await act(async () => {
+      client.setQueryData(qk.organizations.list(), [{ ...organization, rooms_enabled: false }]);
+      await client.invalidateQueries({ queryKey: qk.conversations.searches() });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data?.items.map(({ title, snippet }) => [title, snippet])).toEqual([
+      ["Chat title", "Chat answer"],
+    ]);
   });
 
   it("makes no request for whitespace and surfaces a failed message search", async () => {

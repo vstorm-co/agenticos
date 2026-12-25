@@ -102,6 +102,7 @@ const ORG_STEPS = [
   "org-proactivity-model",
   "org-public-attribution",
   "org-public-live-data",
+  "org-rooms",
   "org-voice",
   "org-assistant",
   "org-system-agents",

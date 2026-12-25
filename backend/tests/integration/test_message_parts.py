@@ -227,7 +227,7 @@ async def test_runner_file_origin_uuids_round_trip_through_the_service_and_jsonb
         },
         {"type": "text", "text": "Answer"},
     ]
-    transcript, total, _cost = await ConversationService(db).transcript(
+    transcript, total, _cost, _requires_rooms = await ConversationService(db).transcript(
         conversation.id,
         organization_id=conversation.organization_id,
         user_id=conversation.user_id,

@@ -11,11 +11,11 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import ColumnElement, delete, func, or_, select, update
+from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.case_generation import CaseGeneration, CaseProposal
-from app.db.models.conversation_member import ConversationMember
+from app.repositories.conversation_member import sources_visible
 
 
 async def create_generation(
@@ -109,18 +109,7 @@ async def add_proposals(db: AsyncSession, proposals: Sequence[CaseProposal]) -> 
 
 def _readable_proposal(organization_id: UUID, reader_id: UUID | None) -> ColumnElement[bool]:
     """A mixed generation can quote any of its sources, even in an uncited draft."""
-    memberships = (
-        select(func.array_agg(ConversationMember.conversation_id))
-        .where(
-            ConversationMember.organization_id == organization_id,
-            ConversationMember.user_id == reader_id,
-        )
-        .scalar_subquery()
-    )
-    return or_(
-        CaseProposal.source_room_ids.is_(None),
-        CaseProposal.source_room_ids.contained_by(memberships),
-    )
+    return sources_visible(CaseProposal.source_room_ids, organization_id, reader_id)
 
 
 async def list_proposals(

@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import { invalidateSpeechSettings } from "@/lib/dictation-api";
-import { readThrough } from "@/lib/offline/device-cache";
+import { keepOrganizations, readThrough } from "@/lib/offline/device-cache";
 import { roomPolicyQueries } from "@/lib/live-updates";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
@@ -36,11 +36,18 @@ import type {
  * React Query owns the list: cached across navigations, deduped, no refetch
  * storms. Mutations patch the cache directly so the UI stays instant.
  */
-export function useOrganizationList() {
+export function useOrganizationList(enabled = true) {
   return useQuery({
     queryKey: qk.organizations.list(),
-    queryFn: async () =>
-      (await readThrough("organizations", () => apiClient.get<OrganizationList>("/orgs"))).items,
+    queryFn: async ({ signal }) =>
+      (
+        await readThrough("organizations", async () => {
+          const list = await apiClient.get<OrganizationList>("/orgs");
+          signal.throwIfAborted();
+          return list;
+        })
+      ).items,
+    enabled,
     networkMode: "offlineFirst",
   });
 }
@@ -67,9 +74,13 @@ export function useTenantId(): string | null {
 
 /** Whether the active organization's Rooms are available. */
 export function useRoomsEnabled(): boolean {
-  const tenant = useTenantId();
-  const { data: orgs } = useOrganizationList();
-  return orgs?.find((org) => org.id === tenant)?.rooms_enabled !== false;
+  const selected = useOrgStore((state) => state.activeOrgId);
+  // The dashboard's active organization guard owns the fetch.
+  const { data: orgs } = useOrganizationList(false);
+  const org = selected
+    ? orgs?.find((item) => item.id === selected)
+    : serverFallbackOrg(orgs ?? []);
+  return org?.rooms_enabled !== false;
 }
 
 /**
@@ -339,8 +350,15 @@ export function useOrganizations() {
         rooms_enabled: enabled,
       });
       await queryClient.cancelQueries({ queryKey: qk.organizations.list() });
-      writeCache((prev) => prev.map((o) => (o.id === id ? updated : o)));
-      await Promise.all(roomPolicyQueries().map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+      const items = writeCache((prev) =>
+        prev.some((org) => org.id === id)
+          ? prev.map((org) => (org.id === id ? updated : org))
+          : [...prev, updated],
+      );
+      if (items) await keepOrganizations({ items, total: items.length });
+      await Promise.all(
+        roomPolicyQueries().map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      );
       return updated;
     },
     [writeCache, queryClient],
