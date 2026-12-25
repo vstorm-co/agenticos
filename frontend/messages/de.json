@@ -4495,7 +4495,6 @@
         "description": "Deine delegierten Aufgaben und Ergebnisse"
       },
       "rooms": {
-    "disabled": "Räume sind für diese Organisation deaktiviert.",
         "title": "Räume",
         "description": "Ihre Räume, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.",
         "empty": {
@@ -32277,6 +32276,7 @@
     "calendarMeetings": "Besprechungen aus meinem Kalender zeigen"
   },
   "rooms": {
+    "disabled": "Räume sind für diese Organisation deaktiviert.",
     "mute": "Benachrichtigungen stummschalten",
     "unmute": "Benachrichtigungen einschalten",
     "muted": "Benachrichtigungen stummgeschaltet",

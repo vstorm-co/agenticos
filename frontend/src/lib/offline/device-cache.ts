@@ -206,18 +206,6 @@ export async function readThrough<K extends RecordName>(
   }
 }
 
-async function hasCachedChat(store: SealedStore<OfflineRecords>, id: string): Promise<boolean> {
-  for (const name of await store.names("list:")) {
-    const list = await store.get(name as `list:${string}`, KEEP_FOR_MS);
-    if (
-      list?.value.items.some((row) => row.id === id && row.kind === "chat" && !row.requires_rooms)
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
 /** One conversation's messages, read through - and the conversation moved to the front of the recent ones. */
 export function readConversation(
   id: string,
@@ -251,8 +239,10 @@ export function readConversation(
           orgs.find((item) => item.is_personal) ??
           (orgs.length === 1 ? orgs[0] : undefined));
       if (roomsEnabled && org?.rooms_enabled !== false) return true;
-      // Older transcripts can only fall back on their saved list row.
-      return thread.requires_rooms === undefined && hasCachedChat(store, id);
+      // An older transcript has no requires_rooms, and its list row cannot tell an
+      // agent chat that quoted a room from any other chat, so it stays closed
+      // until it is read online again.
+      return false;
     },
   );
 }

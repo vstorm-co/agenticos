@@ -4476,7 +4476,6 @@
         "paused": "Đã tạm dừng"
       },
       "rooms": {
-    "disabled": "Tổ chức này đã tắt phòng.",
         "title": "Phòng",
         "description": "Các phòng của bạn, phòng nhắc đến bạn và phòng có nhiều tin chưa đọc nhất ở trên cùng.",
         "empty": {
@@ -32963,6 +32962,7 @@
     "calendarMeetings": "Hiển thị cuộc họp từ lịch của tôi"
   },
   "rooms": {
+    "disabled": "Tổ chức này đã tắt phòng.",
     "mute": "Tắt thông báo",
     "unmute": "Bật thông báo",
     "muted": "Đã tắt thông báo",

@@ -4515,7 +4515,6 @@
         "description": "Your delegated work and its results"
       },
       "rooms": {
-    "disabled": "Rooms are disabled for this organization.",
         "title": "Rooms",
         "description": "Your rooms, with the ones that mention you and the most unread on top.",
         "empty": {
@@ -32963,6 +32962,7 @@
     "calendarMeetings": "Show meetings from my calendar"
   },
   "rooms": {
+    "disabled": "Rooms are disabled for this organization.",
     "mute": "Mute notifications",
     "unmute": "Turn notifications on",
     "muted": "Notifications muted",

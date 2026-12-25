@@ -505,13 +505,24 @@ describe("the conversation named in the address bar", () => {
       try {
         window.history.replaceState({}, "", "/chat?id=c-1");
         await act(async () => result.current.fetchConversations());
-        expect(result.current.currentConversationId).toBe("c-1");
-        expect(result.current.currentMessages[0]?.content).toBe(chat.title);
+        if (legacy) {
+          // An older cache cannot tell this chat from one that quoted a room.
+          expect(result.current.currentConversationId).not.toBe("c-1");
+          expect(result.current.currentMessages).toEqual([]);
+        } else {
+          expect(result.current.currentConversationId).toBe("c-1");
+          expect(result.current.currentMessages[0]?.content).toBe(chat.title);
+        }
 
         window.history.replaceState({}, "", "/chat?id=r-1");
         await act(async () => result.current.fetchConversations());
-        expect(result.current.currentConversationId).toBe("c-1");
-        expect(result.current.currentMessages[0]?.content).toBe(chat.title);
+        if (legacy) {
+          expect(result.current.currentConversationId).not.toBe("r-1");
+          expect(result.current.currentMessages).toEqual([]);
+        } else {
+          expect(result.current.currentConversationId).toBe("c-1");
+          expect(result.current.currentMessages[0]?.content).toBe(chat.title);
+        }
       } finally {
         unmount();
       }

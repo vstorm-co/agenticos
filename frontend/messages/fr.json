@@ -4406,7 +4406,6 @@
         "paused": "En pause"
       },
       "rooms": {
-    "disabled": "Les salons sont désactivés pour cette organisation.",
         "title": "Salons",
         "description": "Vos salons, avec en tête ceux où l'on vous mentionne et ceux qui ont le plus de messages non lus.",
         "empty": {
@@ -31002,6 +31001,7 @@
     "calendarMeetings": "Afficher les réunions de mon agenda"
   },
   "rooms": {
+    "disabled": "Les salons sont désactivés pour cette organisation.",
     "mute": "Couper les notifications",
     "unmute": "Activer les notifications",
     "muted": "Notifications coupées",

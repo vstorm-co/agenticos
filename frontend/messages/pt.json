@@ -4515,7 +4515,6 @@
         "paused": "Pausadas"
       },
       "rooms": {
-    "disabled": "As salas estão desativadas nesta organização.",
         "title": "Salas",
         "description": "As suas salas, com as que o mencionam e as que têm mais mensagens não lidas no topo.",
         "empty": {
@@ -32847,6 +32846,7 @@
     "calendarMeetings": "Mostrar reuniões da minha agenda"
   },
   "rooms": {
+    "disabled": "As salas estão desativadas nesta organização.",
     "mute": "Silenciar notificações",
     "unmute": "Ativar notificações",
     "muted": "Notificações silenciadas",

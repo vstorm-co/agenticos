@@ -376,7 +376,10 @@ export function ChatContainer({
   // messages go out as room messages, past the agent, workflow and folder choices.
   const inRoom = (access.conversation?.kind ?? listed?.kind) === "room";
   const roomsEnabled = useRoomsEnabled();
-  const roomDisabled = inRoom && !roomsEnabled;
+  // A chat that quotes a room needs Rooms as much as the room does.
+  const requiresRooms =
+    inRoom || (access.conversation?.requires_rooms ?? listed?.requires_rooms) === true;
+  const roomDisabled = requiresRooms && !roomsEnabled;
   // Seen later, perhaps, than it was opened: by then only if it is still open.
   const readOpen = useCallback(
     (id: string) => {
@@ -413,7 +416,15 @@ export function ChatContainer({
     // A subsequent bare /chat must not resume a room or redirect back to it.
     conversationApi.getState().reset();
     chatApi.getState().clearMessages();
-  }, [redirectRooms, inRoom, roomsEnabled, currentConversationId, router, conversationApi, chatApi]);
+  }, [
+    redirectRooms,
+    inRoom,
+    roomsEnabled,
+    currentConversationId,
+    router,
+    conversationApi,
+    chatApi,
+  ]);
   // The one agent a conversation used, when it used exactly one. Recovered from the
   // conversation rather than the message, which is the only source history has left.
   const conversationAgents = [

@@ -4331,7 +4331,6 @@
         }
       },
       "rooms": {
-    "disabled": "此組織已停用聊天室。",
         "title": "房間",
         "description": "你的房間。提及你和未讀訊息最多的房間排在前面。",
         "empty": {
@@ -32547,6 +32546,7 @@
     "calendarMeetings": "顯示我行事曆中的會議"
   },
   "rooms": {
+    "disabled": "此組織已停用聊天室。",
     "mute": "將通知靜音",
     "unmute": "開啟通知",
     "muted": "通知已靜音",

@@ -4515,7 +4515,6 @@
         "paused": "Gepauzeerd"
       },
       "rooms": {
-    "disabled": "Ruimtes zijn uitgeschakeld voor deze organisatie.",
         "title": "Ruimtes",
         "description": "Je ruimtes, met bovenaan die waarin je genoemd wordt en die met de meeste ongelezen berichten.",
         "empty": {
@@ -32847,6 +32846,7 @@
     "calendarMeetings": "Vergaderingen uit mijn agenda tonen"
   },
   "rooms": {
+    "disabled": "Ruimtes zijn uitgeschakeld voor deze organisatie.",
     "mute": "Meldingen dempen",
     "unmute": "Meldingen inschakelen",
     "muted": "Meldingen gedempt",

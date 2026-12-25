@@ -10613,7 +10613,6 @@
         "title": "Arka plan konuları"
       },
       "rooms": {
-    "disabled": "Bu kuruluşta odalar devre dışı.",
         "title": "Odalar",
         "description": "Odalarınız; sizden bahsedenler ve en çok okunmamış mesajı olanlar en üstte.",
         "empty": {
@@ -29744,6 +29743,7 @@
     "calendarMeetings": "Takvimimdeki toplantıları göster"
   },
   "rooms": {
+    "disabled": "Bu kuruluşta odalar devre dışı.",
     "mute": "Bildirimleri sessize al",
     "unmute": "Bildirimleri aç",
     "muted": "Bildirimler sessize alındı",

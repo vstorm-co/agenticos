@@ -7487,7 +7487,6 @@
         "description": "Twoje delegowane zadania i ich wyniki"
       },
       "rooms": {
-    "disabled": "Pokoje są wyłączone w tej organizacji.",
         "title": "Pokoje",
         "description": "Twoje pokoje; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych.",
         "empty": {
@@ -32730,6 +32729,7 @@
     "calendarMeetings": "Pokazuj spotkania z kalendarza"
   },
   "rooms": {
+    "disabled": "Pokoje są wyłączone w tej organizacji.",
     "mute": "Wycisz powiadomienia",
     "unmute": "Włącz powiadomienia",
     "muted": "Powiadomienia wyciszone",
