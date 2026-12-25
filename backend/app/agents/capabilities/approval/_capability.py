@@ -63,6 +63,7 @@ from app.agents.approval import (
     ApprovalRejected,
     ApprovalRequest,
     PlanSteps,
+    needs_a_person,
     refusal,
 )
 from app.agents.audience import acting_decider
@@ -321,6 +322,7 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
             always_asks
             or self.gates(tool_def)
             or continuation
+            or needs_a_person(call.tool_call_id)
             or (self.escalated is not None and await self.escalated(call, tool_def))
         )
         try:

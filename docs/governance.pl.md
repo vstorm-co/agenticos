@@ -2054,8 +2054,12 @@ To, co może zwolnić, jest celowo wąskie:
 - Jego własne wywołania modelu są sprawdzane względem budżetu agenta i
   organizacji, zanim zostaną wykonane, i księgowane na runie jak każde inne.
 - Dostawca jego modelu dostaje argumenty każdego recenzowanego wywołania, a z
-  `include_conversation` także rozmowę, razem z sekretami. Wybierz profil,
-  któremu można powierzyć samo wywołanie.
+  `include_conversation` także rozmowę, w której każde poświadczenie rozpoznane
+  przez platformę jest zastąpione placeholderem. Wybierz profil, któremu można
+  powierzyć samo wywołanie.
+- Nigdy wywołania, którego argumenty zawierają coś w kształcie poświadczenia.
+  Ukrycie tego przed recenzentem mogłoby ukryć to, co wywołanie wykona, więc
+  wywołanie czeka na człowieka, który widzi je w całości.
 
 Każde wywołanie, które zatwierdzi, zostawia jeden wiersz w historii kolejki:
 `approved`, z `decided_via` równym `reviewer` i `decided_by_reviewer` równym
@@ -2164,10 +2168,16 @@ Każde oceniane wywołanie czeka przed wykonaniem na jedno żądanie do modelu;
 wywołania z jednego kroku modelu są oceniane jednocześnie. Żądanie jest
 sprawdzane względem budgetu agenta i organizacji, zanim zostanie wysłane,
 i księgowane na runie po cenie modelu sędziego. Na limicie sędzia milczy.
+
 Domyślnie sędzia widzi tylko nazwę narzędzia i jego argumenty.
 `include_conversation` dodaje ostatnie 4000 tokenów rozmowy. Większość pytań tego
 potrzebuje, ale poszerza to też zasięg prompt injection w rozmowie. Provider
-sędziego dostaje każde wywołanie, które ocenia.
+sędziego dostaje każde wywołanie, które ocenia, a każde rozpoznane przez
+platformę poświadczenie jest w nim zastąpione placeholderem. Wywołanie,
+którego argumenty zawierały taką wartość albo coś w jej kształcie, nie wykona się na
+podstawie odpowiedzi, której sędzia udzielił, nie widząc jej: `yes` nadal je odrzuca,
+a w pozostałych przypadkach pytany jest człowiek, który widzi je w całości, także przy
+narzędziu, które nie wymaga zatwierdzenia.
 
 Sędziego nie ma, dopóki nie dodasz go na karcie **Sędzia wywołań narzędzi** (Tool-call
 judge) w Builderze, obok limitów, albo nie nazwiesz go w specu. Kartę widzą tylko

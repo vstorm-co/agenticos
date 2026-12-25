@@ -1200,7 +1200,7 @@
     "removeApprovalReviewer": "Remove the approval reviewer",
     "toolCallJudgeTitle": "Tool-call judge",
     "toolCallJudgeModelPlaceholder": "Choose a model",
-    "toolCallJudgeDescription": "Before a call runs or waits for a person, a second model answers your yes/no question about it. A yes refuses the call, and the agent is told it was refused. No, unsure, a failure or too little budget leave the call to the agent's approval settings, as if there were no judge. It also judges the calls of this agent's inline specialists; a published delegate answers to its own. Its requests count against the budget, and its model's provider receives the arguments of each call it judges.",
+    "toolCallJudgeDescription": "Before a call runs or waits for a person, a second model answers your yes/no question about it. A yes refuses the call, and the agent is told it was refused. No, unsure, a failure or too little budget leave the call to the agent's approval settings, as if there were no judge. It also judges the calls of this agent's inline specialists; a published delegate answers to its own. Its requests count against the budget, and its model's provider receives the arguments of each call it judges. A call that holds a credential is shown to it with the credential hidden, so unless it refuses the call, a person is asked.",
     "toolCallJudgeOff": "Off. Every call runs or waits for a person as the approval settings say.",
     "toolCallJudgeOnlyRefuses": "It only refuses calls, never approves one. A call it does not refuse runs or waits for a person as before.",
     "toolCallJudgeQuestion": "Question a call must answer yes to be refused",

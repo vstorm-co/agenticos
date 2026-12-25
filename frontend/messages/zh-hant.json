@@ -1016,7 +1016,7 @@
     "removeApprovalReviewer": "移除核准審閱者",
     "toolCallJudgeTitle": "工具呼叫評審",
     "toolCallJudgeModelPlaceholder": "選擇模型",
-    "toolCallJudgeDescription": "在呼叫執行或等待人員處理之前，第二個模型會回答你關於該呼叫的是/否問題。回答「是」會拒絕該呼叫，並告知 agent 它已被拒絕。「否」、不確定、失敗或 budget 不足時，呼叫交由 agent 的核准設定處理，就像沒有評審一樣。它也評審此 agent 內嵌專家的呼叫；已發布的委派 agent 遵循其自身的評審。它的請求計入 budget，其模型的 provider 會收到每個被評審呼叫的參數。",
+    "toolCallJudgeDescription": "在呼叫執行或等待人員處理之前，第二個模型會回答你關於該呼叫的是/否問題。回答「是」會拒絕該呼叫，並告知 agent 它已被拒絕。「否」、不確定、失敗或 budget 不足時，呼叫交由 agent 的核准設定處理，就像沒有評審一樣。它也評審此 agent 內嵌專家的呼叫；已發布的委派 agent 遵循其自身的評審。它的請求計入 budget，其模型的 provider 會收到每個被評審呼叫的參數。包含憑證的呼叫在顯示給它時會隱藏憑證，因此如果它沒有拒絕該呼叫，就會詢問人員。",
     "toolCallJudgeOff": "已關閉。每個呼叫依核准設定執行或等待人員處理。",
     "toolCallJudgeOnlyRefuses": "它只拒絕呼叫，從不核准。未被拒絕的呼叫照常執行或等待人員處理。",
     "toolCallJudgeQuestion": "呼叫須回答「是」才會被拒絕的問題",

@@ -561,8 +561,9 @@ class ToolCallJudgeSpec(BaseModel):
     about it: `yes` refuses the call, which never runs and is recorded in the
     approvals queue as rejected by the judge's `name`. Every other outcome - `no`,
     `unsure`, a failure, or a budget cap - leaves the call to the approval gate
-    exactly as without a judge, so the judge can only take a call away, never
-    approve one. Its calls are checked against the budget and booked on the run
+    as without a judge, so the judge can only take a call away, never approve one. A
+    call whose arguments held a credential reaches it redacted, so unless it refuses
+    the call a person is asked, whatever the tool's own policy. Its calls are checked against the budget and booked on the run
     like any other. See `app/agents/capabilities/approval/_judge.py`.
     """
 

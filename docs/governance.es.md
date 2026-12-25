@@ -2071,8 +2071,12 @@ Lo que puede liberar es estrecho a propósito:
 - Sus propias llamadas al modelo se comprueban contra el budget del agente y de
   la organización antes de hacerse, y se cargan al run como cualquier otra.
 - El proveedor de su modelo recibe los argumentos de cada llamada revisada y,
-  con `include_conversation`, también la conversación, secretos incluidos. Elige
-  un perfil al que confiarías la propia llamada.
+  con `include_conversation`, también la conversación, en la que cada credencial
+  que la plataforma reconoce se sustituye por un marcador. Elige un perfil al que
+  confiarías la propia llamada.
+- Nunca una llamada cuyos argumentos contienen algo con forma de credencial.
+  Ocultárselo al revisor podría ocultar lo que la llamada ejecutaría, así que la
+  llamada espera a una persona, que la ve entera.
 
 Cada llamada que aprueba deja una fila en el historial de la cola: `approved`,
 con `decided_via` igual a `reviewer` y `decided_by_reviewer` igual al `name` del
@@ -2184,11 +2188,17 @@ otro agente: solo un juez de su propia spec evalúa sus llamadas.
 Cada llamada evaluada espera una solicitud al modelo antes de ejecutarse; las
 llamadas de un mismo paso del modelo se evalúan a la vez. La solicitud se comprueba
 contra el budget del agent y de la organización antes de enviarse, y se carga al
-run al precio del modelo del juez. En un límite, el juez calla. Por defecto, el
-juez solo ve el nombre de la herramienta y sus argumentos. `include_conversation`
-añade los 4000 tokens más recientes de la conversación. La mayoría de las preguntas
-lo necesitan, pero también amplía lo que puede alcanzar una inyección de prompt en
-la conversación. El provider del juez recibe cada llamada que evalúa.
+run al precio del modelo del juez. En un límite, el juez calla.
+
+Por defecto, el juez solo ve el nombre de la herramienta y sus argumentos.
+`include_conversation` añade los 4000 tokens más recientes de la conversación. La
+mayoría de las preguntas lo necesitan, pero también amplía lo que puede alcanzar
+una inyección de prompt en la conversación. El provider del juez recibe cada llamada que evalúa, con cada
+credencial que la plataforma reconoce sustituida por un marcador. Una
+llamada cuyos argumentos contenían un valor así, o algo con esa forma, no se ejecuta
+por una respuesta que el juez dio sin verlo: `yes` la sigue rechazando y, en los demás
+casos, se pregunta a una persona, que la ve entera, incluso con una herramienta que no
+requiere aprobación.
 
 No hay juez hasta que lo añades en la tarjeta **Tool-call judge** del Builder,
 junto a los límites, o lo nombras en la spec. La tarjeta solo la ven las personas

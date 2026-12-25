@@ -8,9 +8,9 @@ the half that takes away:
 - **Before the gate, and only ever a refusal.** `yes` refuses the call: it never
   runs, the model reads a fixed refusal that repeats neither the arguments nor the
   answer, and the approval channel records a `rejected` row decided by the judge.
-  `no`, `unsure`, a failure and a budget cap all hand the call to the gate exactly
-  as without a judge, so a gated call still waits for a person and an ungated one
-  runs as it always did. A refused call its author made private is refused without
+  `no`, `unsure`, a failure and a budget cap all hand the call to the gate as
+  without a judge, so a gated call still waits for a person and an ungated one
+  runs as it always did, but for a call the judge could not see whole (below). A refused call its author made private is refused without
   the row.
 - **Never a decision twice.** A call a resume replays with a person's decision is
   not judged again, nor is a delegation the resume continues, nor the replay of a
@@ -20,6 +20,14 @@ the half that takes away:
 - **Governed like any model call.** The question goes through
   :func:`~app.agents.capabilities._ambient.run_ambient_agent`: checked against the
   caps before it is made and booked on the run.
+- **No credential in its prompt.** The call and the conversation reach its model
+  with every credential :mod:`app.core.redaction` finds replaced; the call itself
+  runs with its own arguments.
+- **A call it could not see whole goes to a person.** The arguments come from the
+  agent's model, so an injection can shape the telling part like a credential and
+  hide it from the judge. A call whose arguments were redacted is still refused on
+  `yes`; on anything else the gate asks a person about it, even for a tool the spec
+  left ungated.
 
 Its instructions and prompt are Harness's, so a judge measured with Harness asks the
 same question here.
@@ -27,6 +35,7 @@ same question here.
 
 import logging
 from collections.abc import Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Any
 
@@ -35,16 +44,18 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import RunContext, ToolDefinition
-from pydantic_ai_harness._judge import TRANSCRIPT_FORMAT_NOTE, JudgeAnswer, tool_call_prompt
+from pydantic_ai_harness._judge import JudgeAnswer, tool_call_prompt
+from pydantic_ai_harness.compaction._shared import HARNESS_HISTORY_NOTE
 from pydantic_ai_harness.tool_call_judge._capability import _JUDGE_INSTRUCTIONS
 from pydantic_core import PydanticSerializationError, to_jsonable_python
 
-from app.agents.approval import ApprovalRequest, JudgedCalls
+from app.agents.approval import ApprovalRequest, JudgedCalls, left_to_a_person
 from app.agents.capabilities._ambient import AmbientCallSkipped, run_ambient_agent
 from app.agents.deps import AgentDeps
 from app.agents.durable_code import active_code
 from app.agents.isolation import ToolClass, classify
 from app.agents.mcp import ACCOUNT, PLATFORM_TOOL
+from app.core.redaction import scrubbed
 
 logger = logging.getLogger(__name__)
 
@@ -137,10 +148,15 @@ class PreGateJudge(AbstractCapability[AgentDeps]):
         request = self._request(call, tool_def, asked)
         channel = ctx.deps.request_approval
         recorder = channel if isinstance(channel, JudgedCalls) else None
-        if recorder is not None and recorder.already_decided(request):
-            return await handler(args)
-        if await self._answer(ctx, call, asked) != "yes":
-            return await handler(args)
+        # Worked out before the decision is looked up: the replay of a call left to a
+        # person has to reach the gate as one again, or a rejection would never be read.
+        shown = self._prompt(ctx, call, asked, include_conversation=False)
+        asks = left_to_a_person(call.tool_call_id) if scrubbed(shown) != shown else nullcontext()
+        if (recorder is not None and recorder.already_decided(request)) or await self._answer(
+            ctx, call, asked
+        ) != "yes":
+            with asks:
+                return await handler(args)
         logger.info(
             "Tool-call judge %s refused %s (call %s) on run %s",
             self.name,
@@ -169,20 +185,32 @@ class PreGateJudge(AbstractCapability[AgentDeps]):
             platform_call=not owned and metadata.get(PLATFORM_TOOL) is True,
         )
 
+    @staticmethod
+    def _prompt(
+        ctx: RunContext[AgentDeps],
+        call: ToolCallPart,
+        args: dict[str, Any],
+        *,
+        include_conversation: bool,
+    ) -> str:
+        return tool_call_prompt(
+            ctx.messages,
+            call.tool_name,
+            args,
+            include_conversation=include_conversation,
+            conversation_window=CONVERSATION_WINDOW,
+        )
+
     async def _answer(
         self, ctx: RunContext[AgentDeps], call: ToolCallPart, args: dict[str, Any]
     ) -> JudgeAnswer | None:
         """The model's answer about `call`; `None` when it was not asked or could not answer."""
-        prompt = tool_call_prompt(
-            ctx.messages,
-            call.tool_name,
-            args,
-            include_conversation=self.include_conversation,
-            conversation_window=CONVERSATION_WINDOW,
+        prompt = scrubbed(
+            self._prompt(ctx, call, args, include_conversation=self.include_conversation)
         )
         instructions = _JUDGE_INSTRUCTIONS.format(
             question=self.question,
-            transcript_format=f"\n\n{TRANSCRIPT_FORMAT_NOTE}" if self.include_conversation else "",
+            transcript_format=f"\n\n{HARNESS_HISTORY_NOTE}" if self.include_conversation else "",
         )
         try:
             return await run_ambient_agent(
