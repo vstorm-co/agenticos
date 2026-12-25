@@ -1292,12 +1292,18 @@ def _anthropic_compatible_model(
     request as sent caches the same conversation.
     """
     from pydantic_ai.models.anthropic import AnthropicModel
-    from pydantic_ai.profiles.anthropic import AnthropicModelProfile
+    from pydantic_ai.profiles.anthropic import AnthropicModelProfile, anthropic_model_profile
 
+    # A gateway names a model with a prefix of its own (`cc/claude-opus-5-6`), which core
+    # does not recognise, so a stale thinking block would fail the run there.
+    known = anthropic_model_profile(model.rsplit("/", 1)[-1]) or AnthropicModelProfile()
     return AnthropicModel(
         model,
         provider=_build_provider(spec, credential, session),
-        profile=AnthropicModelProfile(supports_auto_cache=False),
+        profile=AnthropicModelProfile(
+            supports_auto_cache=False,
+            anthropic_binds_thinking_blocks=known.get("anthropic_binds_thinking_blocks", False),
+        ),
     )
 
 

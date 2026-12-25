@@ -4,7 +4,7 @@ Claude Opus 5.6 binds each thinking block to the conversation prefix that made i
 When an MCP server drops out of a turn, the system prompt changes and Anthropic
 answers the next request with a 400. Pydantic AI retries with
 `prefix_mismatch_behavior='drop_block'` only for a model its profile marks as
-binding, and 2.81 does not mark Opus 5.6, so the run failed.
+binding, which it does not for a name a gateway prefixed.
 """
 
 import json

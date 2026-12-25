@@ -78,11 +78,10 @@ def test_ordinary_text_is_left_alone(text: str) -> None:
     assert redact_secrets(text).action != "replace"
 
 
-def test_a_vendor_key_in_a_query_goes_with_its_parameter() -> None:
-    """Two patterns overlap there, and the harness hides the whole span under the first."""
+def test_a_vendor_key_in_a_query_keeps_its_own_label() -> None:
     redacted = _redacted("https://x.test/?api_key=sk-proj-" + "A1b2" * 10 + "&page=2")
 
-    assert redacted == "https://x.test/?[redacted:query_secret]&page=2"
+    assert redacted == "https://x.test/?api_key=[redacted:openai_key]&page=2"
 
 
 def test_a_plain_secret_in_a_query_is_redacted_with_its_name() -> None:
