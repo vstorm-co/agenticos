@@ -1988,7 +1988,7 @@ describe("useChat - earlier steps set aside", () => {
     });
 
     expect(toast.info).toHaveBeenCalledWith(
-      "3 earlier steps were set aside so the conversation could continue. The assistant can still look them up.",
+      "3 earlier steps were set aside so the conversation could continue. The assistant can still look back when it needs to.",
     );
   });
 
@@ -1998,7 +1998,7 @@ describe("useChat - earlier steps set aside", () => {
     receive("history_shelved", { kind: "history_shelved", reason: "threshold" });
 
     expect(toast.info).toHaveBeenCalledWith(
-      "The conversation is getting long: 0 earlier steps were set aside. The assistant can still look them up.",
+      "The conversation is getting long: 0 earlier steps were set aside. The assistant can still look back when it needs to.",
     );
   });
 });

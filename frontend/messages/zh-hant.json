@@ -1514,7 +1514,7 @@
     "sandboxPreparing": "正在準備 sandbox。更新後的首次 run 會建置它，可能需要幾分鐘…",
     "compactingCount": "上下文中的訊息 · {count, number}",
     "compactionImpossible": "上下文管理已關閉：指令和工具佔用了 {window, number} token 視窗中的 {overhead, number}。請在工具箱中調高視窗或比例。",
-    "requestFiltered": "與模型的連線被網路過濾器攔截。助理已擱置較早的步驟後重試，但仍被攔截。請嘗試換個說法重送上一則訊息；若持續發生，請聯絡管理員。",
+    "requestFiltered": "與模型的連線被網路過濾器攔截。請嘗試換個說法重送上一則訊息；若持續發生，請聯絡管理員。",
     "historyShelved": {
       "filtered": "已擱置 {count, plural, other {# 個}}較早的步驟，讓對話得以繼續。助理仍可在需要時查看。",
       "threshold": "對話較長：已擱置 {count, plural, other {# 個}}較早的步驟。助理仍可在需要時查看。"

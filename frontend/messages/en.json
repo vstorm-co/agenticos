@@ -1698,10 +1698,10 @@
     "sandboxPreparing": "Preparing the sandbox. The first run after an update builds it, which can take a few minutes…",
     "compactingCount": "Messages in context · {count, number}",
     "compactionImpossible": "Context management is off: instructions and tools use {overhead, number} of the {window, number}-token window. Raise the window or the fraction in the Toolbox.",
-    "requestFiltered": "The connection to the model was blocked by a network filter. The assistant already tried again with earlier steps set aside, but it was still blocked. Try rephrasing your last message; if it keeps happening, tell your administrator.",
+    "requestFiltered": "The connection to the model was blocked by a network filter. Try rephrasing your last message; if it keeps happening, tell your administrator.",
     "historyShelved": {
-      "filtered": "{count, plural, one {# earlier step was} other {# earlier steps were}} set aside so the conversation could continue. The assistant can still look them up.",
-      "threshold": "The conversation is getting long: {count, plural, one {# earlier step was} other {# earlier steps were}} set aside. The assistant can still look them up."
+      "filtered": "{count, plural, one {# earlier step was} other {# earlier steps were}} set aside so the conversation could continue. The assistant can still look back when it needs to.",
+      "threshold": "The conversation is getting long: {count, plural, one {# earlier step was} other {# earlier steps were}} set aside. The assistant can still look back when it needs to."
     },
     "personalServices": {
       "intro": "This agent works in these services through your own accounts. Connect them, then ask again.",

@@ -12044,7 +12044,7 @@
     "sandboxPreparing": "Sandbox hazırlanıyor. Güncellemeden sonraki ilk run sandbox'ı oluşturur; bu birkaç dakika sürebilir…",
     "compactingCount": "Bağlamdaki mesaj sayısı · {count, number}",
     "compactionImpossible": "Bağlam yönetimi kapalı: talimatlar ve araçlar {window, number} token’lık pencerenin {overhead, number} kadarını kullanıyor. Toolbox’ta pencereyi veya oranı artırın.",
-    "requestFiltered": "Modele bağlantı bir ağ filtresi tarafından engellendi. Asistan önceki adımları kenara koyarak yeniden denedi ama yine engellendi. Son mesajınızı farklı ifade etmeyi deneyin; sürerse yöneticinize bildirin.",
+    "requestFiltered": "Modele bağlantı bir ağ filtresi tarafından engellendi. Son mesajınızı farklı ifade etmeyi deneyin; sürerse yöneticinize bildirin.",
     "historyShelved": {
       "filtered": "Sohbetin devam edebilmesi için önceki {count, plural, other {# adım}} kenara kondu. Asistan gerektiğinde bunlara yine bakabilir.",
       "threshold": "Sohbet uzuyor: önceki {count, plural, other {# adım}} kenara kondu. Asistan gerektiğinde bunlara yine bakabilir."

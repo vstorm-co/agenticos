@@ -634,10 +634,10 @@
     "sandboxPreparing": "Przygotowuję sandbox. Pierwszy run po aktualizacji go buduje, co może potrwać kilka minut…",
     "compactingCount": "Wiadomości w kontekście · {count, number}",
     "compactionImpossible": "Zarządzanie kontekstem jest wyłączone: instrukcje i narzędzia zajmują {overhead, number} z {window, number} tokenów okna. Zwiększ okno albo próg w Toolboksie.",
-    "requestFiltered": "Połączenie z modelem zostało zablokowane przez filtr sieciowy. Asystent spróbował ponownie, odkładając wcześniejsze kroki, ale nadal było blokowane. Spróbuj przeformułować ostatnią wiadomość; jeśli to się powtarza, powiadom administratora.",
+    "requestFiltered": "Połączenie z modelem zostało zablokowane przez filtr sieciowy. Spróbuj przeformułować ostatnią wiadomość; jeśli to się powtarza, powiadom administratora.",
     "historyShelved": {
-      "filtered": "Odłożono {count, plural, one {# wcześniejszy krok} few {# wcześniejsze kroki} many {# wcześniejszych kroków} other {# wcześniejszego kroku}}, aby rozmowa mogła trwać dalej. Asystent nadal może do nich zajrzeć.",
-      "threshold": "Rozmowa robi się długa: odłożono {count, plural, one {# wcześniejszy krok} few {# wcześniejsze kroki} many {# wcześniejszych kroków} other {# wcześniejszego kroku}}. Asystent nadal może do nich zajrzeć."
+      "filtered": "Odłożono {count, plural, one {# wcześniejszy krok} few {# wcześniejsze kroki} many {# wcześniejszych kroków} other {# wcześniejszego kroku}}, aby rozmowa mogła trwać dalej. W razie potrzeby asystent nadal może tam zajrzeć.",
+      "threshold": "Rozmowa robi się długa: odłożono {count, plural, one {# wcześniejszy krok} few {# wcześniejsze kroki} many {# wcześniejszych kroków} other {# wcześniejszego kroku}}. W razie potrzeby asystent nadal może tam zajrzeć."
     },
     "personalServices": {
       "intro": "Ten agent pracuje w tych usługach przez Twoje własne konta. Połącz je i zapytaj ponownie.",

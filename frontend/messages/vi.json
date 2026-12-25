@@ -1671,7 +1671,7 @@
     "sandboxPreparing": "Đang chuẩn bị sandbox. Run đầu tiên sau khi cập nhật sẽ dựng nó, có thể mất vài phút…",
     "compactingCount": "Số tin nhắn trong ngữ cảnh · {count, number}",
     "compactionImpossible": "Quản lý ngữ cảnh đang tắt: hướng dẫn và công cụ dùng {overhead, number} trong cửa sổ {window, number} token. Hãy tăng cửa sổ hoặc tỷ lệ trong Toolbox.",
-    "requestFiltered": "Kết nối tới mô hình bị bộ lọc mạng chặn. Trợ lý đã tự gửi lại sau khi cất bớt các bước cũ nhưng vẫn bị chặn. Bạn thử diễn đạt lại tin nhắn vừa gửi; nếu vẫn lỗi, hãy báo quản trị viên.",
+    "requestFiltered": "Kết nối tới mô hình bị bộ lọc mạng chặn. Bạn thử diễn đạt lại tin nhắn vừa gửi; nếu vẫn lỗi, hãy báo quản trị viên.",
     "historyShelved": {
       "filtered": "Đã cất {count, plural, other {# bước}} trước đó để cuộc trò chuyện chạy tiếp. Trợ lý vẫn xem lại được khi cần.",
       "threshold": "Cuộc trò chuyện đã dài: đã cất {count, plural, other {# bước}} trước đó cho gọn. Trợ lý vẫn xem lại được khi cần."

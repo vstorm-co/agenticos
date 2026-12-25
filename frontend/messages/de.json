@@ -1694,10 +1694,10 @@
     "sandboxPreparing": "Die Sandbox wird vorbereitet. Der erste Lauf nach einem Update baut sie, das kann einige Minuten dauern …",
     "compactingCount": "Nachrichten im Kontext · {count, number}",
     "compactionImpossible": "Kontextverwaltung ist aus: Anweisungen und Tools belegen {overhead, number} des Fensters von {window, number} Tokens. Vergrößern Sie das Fenster oder den Anteil in der Toolbox.",
-    "requestFiltered": "Die Verbindung zum Modell wurde von einem Netzwerkfilter blockiert. Der Assistent hat es mit zurückgelegten früheren Schritten erneut versucht, wurde aber weiterhin blockiert. Formuliere deine letzte Nachricht um; wenn es weiter passiert, wende dich an deine Administration.",
+    "requestFiltered": "Die Verbindung zum Modell wurde von einem Netzwerkfilter blockiert. Formuliere deine letzte Nachricht um; wenn es weiter passiert, wende dich an deine Administration.",
     "historyShelved": {
-      "filtered": "{count, plural, one {# früherer Schritt wurde} other {# frühere Schritte wurden}} zurückgelegt, damit das Gespräch weitergehen kann. Der Assistent kann sie weiterhin nachschlagen.",
-      "threshold": "Das Gespräch wird lang: {count, plural, one {# früherer Schritt wurde} other {# frühere Schritte wurden}} zurückgelegt. Der Assistent kann sie weiterhin nachschlagen."
+      "filtered": "{count, plural, one {# früherer Schritt wurde} other {# frühere Schritte wurden}} zurückgelegt, damit das Gespräch weitergehen kann. Der Assistent kann bei Bedarf weiterhin nachschlagen.",
+      "threshold": "Das Gespräch wird lang: {count, plural, one {# früherer Schritt wurde} other {# frühere Schritte wurden}} zurückgelegt. Der Assistent kann bei Bedarf weiterhin nachschlagen."
     },
     "personalServices": {
       "intro": "Dieser Agent arbeitet in diesen Diensten über Ihre eigenen Konten. Verbinden Sie sie und fragen Sie dann erneut.",

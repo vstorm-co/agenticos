@@ -1698,10 +1698,10 @@
     "sandboxPreparing": "De sandbox wordt voorbereid. De eerste run na een update bouwt hem, wat een paar minuten kan duren…",
     "compactingCount": "Berichten in de context · {count, number}",
     "compactionImpossible": "Contextbeheer staat uit: instructies en tools gebruiken {overhead, number} van het venster van {window, number} tokens. Vergroot het venster of de fractie in de Toolbox.",
-    "requestFiltered": "De verbinding met het model is geblokkeerd door een netwerkfilter. De assistent probeerde het opnieuw met eerdere stappen opzijgezet, maar werd nog steeds geblokkeerd. Probeer je laatste bericht anders te formuleren; blijft het gebeuren, meld het dan aan je beheerder.",
+    "requestFiltered": "De verbinding met het model is geblokkeerd door een netwerkfilter. Probeer je laatste bericht anders te formuleren; blijft het gebeuren, meld het dan aan je beheerder.",
     "historyShelved": {
-      "filtered": "{count, plural, one {# eerdere stap is} other {# eerdere stappen zijn}} opzijgezet zodat het gesprek verder kan. De assistent kan ze nog steeds opzoeken.",
-      "threshold": "Het gesprek wordt lang: {count, plural, one {# eerdere stap is} other {# eerdere stappen zijn}} opzijgezet. De assistent kan ze nog steeds opzoeken."
+      "filtered": "{count, plural, one {# eerdere stap is} other {# eerdere stappen zijn}} opzijgezet zodat het gesprek verder kan. De assistent kan zo nodig nog steeds terugkijken.",
+      "threshold": "Het gesprek wordt lang: {count, plural, one {# eerdere stap is} other {# eerdere stappen zijn}} opzijgezet. De assistent kan zo nodig nog steeds terugkijken."
     },
     "personalServices": {
       "intro": "Deze agent werkt in deze services via je eigen accounts. Koppel ze en vraag het dan opnieuw.",

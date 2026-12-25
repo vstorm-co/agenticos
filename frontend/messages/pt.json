@@ -1698,10 +1698,10 @@
     "sandboxPreparing": "Preparando o sandbox. A primeira execução após uma atualização o constrói, o que pode levar alguns minutos…",
     "compactingCount": "Mensagens no contexto · {count, number}",
     "compactionImpossible": "O gerenciamento de contexto está desligado: instruções e ferramentas usam {overhead, number} da janela de {window, number} tokens. Aumente a janela ou a fração na Toolbox.",
-    "requestFiltered": "A ligação ao modelo foi bloqueada por um filtro de rede. O assistente tentou de novo pondo de lado os passos anteriores, mas continuou bloqueada. Tente reformular a sua última mensagem; se continuar, avise o administrador.",
+    "requestFiltered": "A ligação ao modelo foi bloqueada por um filtro de rede. Tente reformular a sua última mensagem; se continuar, avise o administrador.",
     "historyShelved": {
-      "filtered": "{count, plural, one {# passo anterior foi posto} other {# passos anteriores foram postos}} de lado para a conversa continuar. O assistente ainda os pode consultar.",
-      "threshold": "A conversa está a ficar longa: {count, plural, one {# passo anterior foi posto} other {# passos anteriores foram postos}} de lado. O assistente ainda os pode consultar."
+      "filtered": "{count, plural, one {# passo anterior foi posto} other {# passos anteriores foram postos}} de lado para a conversa continuar. Se precisar, o assistente ainda pode voltar atrás.",
+      "threshold": "A conversa está a ficar longa: {count, plural, one {# passo anterior foi posto} other {# passos anteriores foram postos}} de lado. Se precisar, o assistente ainda pode voltar atrás."
     },
     "personalServices": {
       "intro": "Este agente trabalha nestes serviços pelas suas próprias contas. Conecte-as e depois pergunte novamente.",

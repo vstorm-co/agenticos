@@ -1514,7 +1514,7 @@
     "sandboxPreparing": "正在准备 sandbox。更新后的首次 run 会构建它，可能需要几分钟…",
     "compactingCount": "上下文中的消息 · {count, number}",
     "compactionImpossible": "上下文管理已关闭：指令和工具占用了 {window, number} token 窗口中的 {overhead, number}。请在工具箱中调高窗口或比例。",
-    "requestFiltered": "与模型的连接被网络过滤器拦截。助手已搁置较早的步骤后重试，但仍被拦截。请尝试换一种说法重发上一条消息；如果持续出现，请联系管理员。",
+    "requestFiltered": "与模型的连接被网络过滤器拦截。请尝试换一种说法重发上一条消息；如果持续出现，请联系管理员。",
     "historyShelved": {
       "filtered": "已搁置 {count, plural, other {# 个}}较早的步骤，以便对话继续。助手仍可在需要时查看。",
       "threshold": "对话较长：已搁置 {count, plural, other {# 个}}较早的步骤。助手仍可在需要时查看。"
