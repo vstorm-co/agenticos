@@ -12,10 +12,11 @@ from tabulate import tabulate
 from app import __version__
 from app.commands import register_commands
 from app.main import app
-from app.core.exceptions import AlreadyExistsError
+from app.core.exceptions import AlreadyExistsError, ConflictError
 from app.core.logging import setup_logging
-from app.db.session import async_session_maker
+from app.db.session import async_session_maker, get_db_context
 from app.schemas.user import UserCreate
+from app.services.mcp_identity import McpIdentityKeys
 from app.services.user import UserService
 from cli.reload_supervisor import APP, WS_PROTOCOL, run_reload_server
 
@@ -209,6 +210,26 @@ def user_list():
 
     table = [[u.id, u.email, u.is_active, u.is_app_admin] for u in users]
     click.echo(tabulate(table, headers=["ID", "Email", "Active", "App admin"]))
+
+
+@cli.group("keys")
+def keys_cli() -> None:
+    """Deployment signing keys."""
+
+
+@keys_cli.command("rotate-identity")
+def rotate_identity() -> None:
+    """Publish a new MCP member identity signing key and schedule its activation."""
+
+    async def rotate() -> str:
+        async with get_db_context() as db:
+            key = await McpIdentityKeys(db).rotate()
+            return f"MCP identity key {key.id} activates at {key.active_from.isoformat()}."
+
+    try:
+        click.echo(asyncio.run(rotate()))
+    except ConflictError as exc:
+        raise click.ClickException(exc.message) from exc
 
 
 @cli.group("cmd")

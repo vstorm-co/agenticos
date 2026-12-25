@@ -11,6 +11,7 @@ import { NewForkDialog } from "@/components/skills/new-fork-dialog";
 import { ReturnForkDialog } from "@/components/skills/return-fork-dialog";
 import { SkillAgents } from "@/components/skills/skill-agents";
 import { SkillContent } from "@/components/skills/skill-content";
+import { SkillGitHubPanel } from "@/components/skills/skill-github-panel";
 import { SkillHistory } from "@/components/skills/skill-history";
 import {
   eachAgentOnce,
@@ -30,6 +31,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { useSkill } from "@/hooks";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useSkillAgents, useSkillForks, useSkillVersions } from "@/hooks/use-skill-versions";
+import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import { useUrlState } from "@/hooks/use-url-state";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
@@ -134,7 +136,11 @@ export function SkillDetails({ id }: { id: string }) {
         }
         onDelete={skill.can_edit ? () => setDeleting(true) : null}
       />
+      {skill.github && fork === null && (
+        <SkillGitHubPanel skillId={id} canEdit={skill.can_edit === true} />
+      )}
       {decides && <CheckRunning skillId={id} forkId={fork?.id ?? null} onEdit={editChecked} />}
+      {fork === null && <ArtifactFindings scan={skill.scan} />}
       <Tabs
         value={tab}
         onValueChange={(next) => setTabParam(next === "agents" ? null : next)}
@@ -195,7 +201,7 @@ export function SkillDetails({ id }: { id: string }) {
             forkId={fork?.id ?? null}
             forkName={fork?.name ?? null}
             latestId={fork === null ? skill.latest_version_id : (fork.latest?.id ?? null)}
-            canEdit={skill.can_edit === true}
+            canEdit={skill.can_edit === true && !(skill.github && fork === null)}
             forks={forks}
             onLine={(next) => setShowParam(next === null ? "main" : `fork:${next}`)}
           />

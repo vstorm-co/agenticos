@@ -8,6 +8,8 @@ import type { SkillChangeRecord } from "@/lib/skill-changes-api";
 const state = vi.hoisted(() => ({
   runsView: true,
   changes: [] as SkillChangeRecord[],
+  scan: undefined as SkillChangeRecord["scan"],
+  scanOpened: [] as boolean[],
   baselineResources: [] as { name: string }[],
   error: null as string | null,
   apply: vi.fn(),
@@ -50,6 +52,10 @@ vi.mock("@/hooks", () => ({
     discard: state.discard,
     isDeciding: false,
   }),
+  useSkillChangeScan: (_id: string, _revision: number, opened: boolean) => {
+    state.scanOpened.push(opened);
+    return opened ? state.scan : undefined;
+  },
 }));
 
 function change(overrides: Partial<SkillChangeRecord> = {}): SkillChangeRecord {
@@ -81,6 +87,8 @@ beforeEach(() => {
   state.changes = [change()];
   state.error = null;
   state.baselineResources = [];
+  state.scan = undefined;
+  state.scanOpened = [];
 });
 
 describe("ProposedChanges", () => {
@@ -281,6 +289,27 @@ describe("ProposedChanges", () => {
     expect(
       within(dialog).getByRole("button", { name: "Test before applying (optional)" }),
     ).toBeDisabled();
+  });
+
+  it("warns the reviewer of flagged text once the change is opened and still lets it apply", async () => {
+    state.scan = {
+      findings: [
+        {
+          location: "SKILL.md",
+          threat: "role_override",
+          pattern: "new_identity",
+          excerpt: "you are now the greeter",
+        },
+      ],
+      complete: false,
+    };
+    render(<ProposedChanges />);
+    expect(state.scanOpened).not.toContain(true);
+    await userEvent.click(screen.getByRole("button", { name: /Show what changed/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Gives the model a new role")).toBeVisible();
+    expect(within(dialog).getByText(/Only part of the text was checked/)).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Apply update" })).toBeEnabled();
   });
 
   it("keeps the review open when applying fails", async () => {

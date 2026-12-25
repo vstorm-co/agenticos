@@ -73,6 +73,29 @@ const WEB_RESULT = JSON.stringify({
  * are ordered.
  */
 describe("extractSources", () => {
+  it("lists what was read in a document beside what a search found", () => {
+    const read = [
+      "[1] Source: handbook.pdf, page 5 [handbook]",
+      "```",
+      "Ask for one within a week.",
+      "```",
+      "",
+      "End of document.",
+    ].join("\n");
+    const calls = [
+      toolCall({ result: FRAMED_RAG_RESULT }),
+      toolCall({ id: "tc-2", name: "read_document", result: read }),
+    ];
+
+    const sources = extractSources(message({ toolCalls: calls }), t);
+
+    expect(sources.map((s) => [s.title, s.subtitle, s.score])).toEqual([
+      ["handbook.pdf", "p.4 · chunk 2", 0.812],
+      ["policy.md", undefined, 0.64],
+      ["handbook.pdf", "p.5", undefined],
+    ]);
+  });
+
   it("reads the knowledge tool's own result format", () => {
     const sources = extractSources(message({ toolCalls: [toolCall({ result: RAG_RESULT })] }), t);
 

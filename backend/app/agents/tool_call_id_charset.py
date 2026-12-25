@@ -8,6 +8,10 @@ whatever that provider wrote (`functions.lookup:0`) or what
 :mod:`app.agents.tool_call_ids` renamed a reused one to before renames kept to
 that set (`call_0~2`).
 
+Pydantic AI fits the ids itself for a request through Anthropic's own client,
+before this wrapper sees them, so this wrapper's replacements reach only Bedrock
+and Anthropic-compatible endpoints.
+
 Only the copy of the history a request sends is rewritten. The stored history,
 the transcript and parked approvals keep the id they hold, and an id that already
 fits is sent as it is, so a conversation that never left these providers sends

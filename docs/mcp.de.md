@@ -1,5 +1,5 @@
 ---
-source_sha: "3d8f01117359"
+source_sha: "6f1c1db1925f"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -287,7 +287,7 @@ auch für standardmäßig freie Aktionen Bestätigung zu verlangen. `tool_approv
 speichert dies unter dem ursprünglichen Servernamen: `required` fragt, `never`
 umgeht das gewöhnliche Binding-Gate. `all` fragt bei jeder sonst standardmäßigen
 Operation einschließlich Lesezugriffen. Verbindliche und bedingte Ausführungsgrenzen
-gehen `never` vor. Gemischte Gruppen zeigen **Per tool**. Neue Tools folgen dem
+gehen `never` vor. Gemischte Gruppen zeigen **Pro Tool** (Per tool). Neue Tools folgen dem
 Binding; unbekannte Plattform-Schreibzugriffe fragen bis zur expliziten Einstufung.
 
 Diese Regeln gelten auch für Kanäle und Routinenaktionen. Sie gewähren weder eine
@@ -418,7 +418,7 @@ nicht ein.
 Die Konten der Organisation binden auf dieselbe Weise nebeneinander: Jede ihrer
 Connections zu einem Server ist ein eigenes Binding unter eigenem Namen, mit
 eigenen Tools. Im Builder listen die Einstellungen eines Servers seine
-gebundenen Konten mit **Add another account**. Wähle unter **Tools** das Konto,
+gebundenen Konten mit **Weiteres Konto hinzufügen** (Add another account). Wähle unter **Tools** das Konto,
 dessen Tools und Freigaben du bearbeiten möchtest. Die anderen Konten bleiben
 unverändert. Wo ein Run einen Dienst über mehr
 als ein Konto erreicht, nennt eine Zeile seiner Anweisungen jedes Konto neben
@@ -469,12 +469,20 @@ unterscheidet.
     `personal_fields` zu einem Token-Eintrag in
     `backend/app/core/catalog/mcp_servers.json` hinzufügen. Geben Sie eine feste
     HTTPS-URL für Streamable HTTP an. Jedes Feld definiert eine Variable und
-    einen Header, etwa `{"name":"KEY","label":"API key","header":"X-Service-Key"}`.
+    einen Header.
     Optional sind `description`, `type` (`text` oder `password`), `required` und
     `sensitive`. Standardmäßig sind die Felder maskierte Passwortpflichtfelder.
     Definieren Sie bis zu zwölf eindeutige Felder mit mindestens einem Pflichtfeld.
-    Header beginnen mit `X-Service-`, `X-Account-`, `X-API-`, `X-User-`,
-    `X-Client-` oder `X-Tenant-`.
+
+    Ordnen Sie für Atlassian `JIRA_PAT` dem Header `X-Atlassian-Jira-Personal-Token`
+    und `CONFLUENCE_PAT` dem Header `X-Atlassian-Confluence-Personal-Token` zu.
+    Verwenden Sie Headernamen im Format `X-<Namensraum>-<Name>` mit ASCII-Buchstaben
+    oder Ziffern pro Segment und einzelnen Bindestrichen zwischen den Segmenten.
+    Ein Name darf höchstens 80 Zeichen lang sein. Beim Vergleich spielt die Groß-
+    und Kleinschreibung keine Rolle. Reserviert sind `X-Forwarded-*`, `X-Real-IP`,
+    `X-Original-*`, `X-Rewrite-*`, `X-HTTP-Method*`, `X-Method-Override`,
+    `X-Accel-*`, `X-Envoy-*` und `X-AgenticOS-*`. Standardheader wie `Authorization`, `Host` und `Cookie` sind
+    ebenfalls ausgeschlossen.
 
     Jedes Mitglied gibt eigene Werte ein. Die Konsole sendet `auth_fields` und
     `field_revision` aus dem Katalog. Der Tresor verschlüsselt alle Felder,
@@ -673,6 +681,141 @@ Stelle neu autorisiert — gefunden über ihren Katalogschlüssel, wie auch imme
 benannt war — statt abgelehnt oder dupliziert, und das Bearer-Token funktioniert
 weiter, bis die neue Einwilligung eintrifft.
 
+### Mitgliedsidentität prüfen { #verify-member-identity }
+
+Aktivieren Sie **Dem Server mitteilen, wer fragt** in den Einstellungen der
+Organisationsverbindung, um den optionalen Header `X-AgenticOS-Identity` zu
+senden. Die Einstellung ist standardmäßig aus und gilt für die genaue
+konfigurierte HTTPS-URL mit
+Streamable HTTP oder SSE. Eine neue URL erfordert eine
+erneute Zustimmung. Der Header ergänzt die Authentifizierung der Verbindung
+und enthält für jede Anfrage ein neues ES256-JWT.
+
+Die Bestätigung enthält die stabile Mitglieds-ID (`sub`), die bestätigte
+E-Mail-Adresse (`email`), den optionalen Anzeigenamen (`name`), die
+Organisations-ID (`org`), ID und Name des Agenten (`agent`), die ID des
+ursprünglichen Runs (`run`) und `surface` (`dashboard`, `channel`, `api` oder
+`page`). Bei verknüpften Kanälen gilt der Nachrichtenautor. API-Runs verwenden
+das angemeldete Mitglied oder den Aussteller eines API-Schlüssels mit
+`mcp:personal:use`-Delegation. Bei MCP Apps gilt der aktuelle Betrachter.
+Aufrufe eines Agenten in einem [Raum](console.md#rooms) nennen niemanden, weil
+die Antwort an alle darin geht. Ohne berechtigte Mitgliedsidentität enthält die
+Anfrage nur die übliche Verbindungsauthentifizierung.
+
+Prüfen Sie bei jeder Anfrage den Zugangsnachweis der Verbindung. Prüfen Sie
+das JWT anhand des öffentlichen JWKS unter
+`<PUBLIC_BASE_URL>/.well-known/agenticos/identity-jwks.json`. Konfigurieren Sie
+den vertrauenswürdigen Aussteller (`PUBLIC_BASE_URL`), die genaue Endpunkt-URL
+als Zielgruppe und die Organisation der authentifizierten Verbindung.
+Erlauben Sie nur ES256, verlangen Sie `typ=agenticos-identity+jwt`, wählen
+Sie den Schlüssel anhand von `kid` und prüfen Sie `iat`, `nbf` und `exp`.
+
+
+Erlauben Sie bis zu 30 Sekunden Uhrabweichung und lehnen Sie Laufzeiten über
+fünf Minuten ab. Reservieren Sie nach der Prüfung `(iss, jti)` atomar in
+einem gemeinsamen Speicher bis zum Ablauf zuzüglich der Uhrabweichung.
+Lehnen Sie Wiederholungen und Fehler bei der Prüfung oder im Speicher ab.
+Ordnen Sie lokale Konten anhand von `(iss, org, sub)` zu und wenden Sie die
+Berechtigungen des Servers an. Werkzeuge, die eine Mitgliedsidentität
+voraussetzen, weisen Anfragen ohne Bestätigung ab.
+
+Die Beispiele verwenden PyJWT mit der Erweiterung für Kryptografie oder
+jose sowie eine gemeinsame Redis-Instanz. Implementieren Sie
+`authenticate_connection` / `authenticateConnection` mit der Bearer- oder
+OAuth-Prüfung des Servers und binden Sie Aussteller und Organisation an
+diesen Zugangsnachweis.
+
+```python
+import time
+import jwt
+ISSUER = "https://agenticos.example.com"
+AUDIENCE = "https://mcp.example.com/mcp"
+ORG = "27d291dd-b5ab-489d-be27-f72eba90aac0"
+SKEW = 30
+jwks = jwt.PyJWKClient(
+    f"{ISSUER}/.well-known/agenticos/identity-jwks.json", lifespan=3600, timeout=5
+)
+def verify_identity(headers, redis):
+    authenticate_connection(headers)  # Application code. Raises on failure.
+    token = headers["X-AgenticOS-Identity"]
+    header = jwt.get_unverified_header(token)
+    if header.get("typ") != "agenticos-identity+jwt" or header.get("alg") != "ES256":
+        raise ValueError("Unexpected assertion type or algorithm")
+    if not isinstance(header.get("kid"), str) or not header["kid"]:
+        raise ValueError("Missing key ID")
+    claims = jwt.decode(
+        token,
+        jwks.get_signing_key(header["kid"]),
+        algorithms=["ES256"],
+        issuer=ISSUER,
+        audience=AUDIENCE,
+        leeway=SKEW,
+        options={
+            "strict_aud": True,
+            "require": ["iss", "aud", "sub", "org", "iat", "nbf", "exp", "jti"],
+        },
+    )
+    if (
+        claims["org"] != ORG
+        or not claims["sub"]
+        or not claims["jti"]
+        or not all(type(claims[k]) is int for k in ("iat", "nbf", "exp"))
+        or not claims["iat"] <= claims["nbf"] < claims["exp"] <= claims["iat"] + 300
+    ):
+        raise ValueError("Invalid member assertion")
+    ttl = max(1, claims["exp"] + SKEW - int(time.time()) + 1)
+    if not redis.set(f"mcp:identity:{ISSUER}:{claims['jti']}", "1", nx=True, ex=ttl):
+        raise ValueError("Replayed member assertion")
+    return claims
+```
+
+```typescript
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import type { RedisClientType } from "redis";
+const issuer = "https://agenticos.example.com";
+const audience = "https://mcp.example.com/mcp";
+const org = "27d291dd-b5ab-489d-be27-f72eba90aac0";
+const skew = 30;
+const jwks = createRemoteJWKSet(
+  new URL(`${issuer.replace(/\/+$/, "")}/.well-known/agenticos/identity-jwks.json`),
+  { cacheMaxAge: 3_600_000, timeoutDuration: 5_000 },
+);
+async function verifyIdentity(headers: Headers, redis: RedisClientType) {
+  await authenticateConnection(headers); // Application code. Throws on failure.
+  const token = headers.get("X-AgenticOS-Identity");
+  if (!token) throw new Error("Missing member assertion");
+  const { payload, protectedHeader } = await jwtVerify(token, jwks, {
+    algorithms: ["ES256"],
+    typ: "agenticos-identity+jwt",
+    issuer,
+    audience,
+    clockTolerance: skew,
+    maxTokenAge: 300,
+    requiredClaims: ["sub", "org", "iat", "nbf", "exp", "jti"],
+  });
+  const { aud, sub, iat, nbf, exp, jti } = payload;
+  if (
+    !protectedHeader.kid || aud !== audience || payload.org !== org ||
+    typeof sub !== "string" || !sub || typeof jti !== "string" || !jti ||
+    typeof iat !== "number" || typeof nbf !== "number" || typeof exp !== "number" ||
+    ![iat, nbf, exp].every(Number.isInteger) || iat > nbf || nbf >= exp || exp - iat > 300
+  ) {
+    throw new Error("Invalid member assertion");
+  }
+  const ttl = Math.max(1, exp + skew - Math.floor(Date.now() / 1000) + 1);
+  if (!(await redis.set(`mcp:identity:${issuer}:${jti}`, "1", { NX: true, EX: ttl }))) {
+    throw new Error("Replayed member assertion");
+  }
+  return payload;
+}
+```
+
+Rotieren Sie den Signaturschlüssel in der Installation mit
+`agenticos keys rotate-identity`. Der erste Schlüssel wird sofort aktiv,
+weitere werden eine Stunde vor Aktivierung veröffentlicht. Halten Sie den
+JWKS-Cache höchstens eine Stunde. Der bisherige Schlüssel bleibt während der
+Übergangszeit veröffentlicht.
+
 ## Was bei einem Zug passiert { #what-happens-on-a-turn }
 
 Jeder Server wird vor Beginn des Zuges mit einem kurzen `tools/list`-Handshake
@@ -701,13 +844,19 @@ Server wird weiterhin unter seinem echten Namen aufgerufen.
     Connection legte jeden Agent lahm, der sie benennt, auch die, die sie nie
     gebraucht haben.
 
-    Das Modell antwortet dann **ohne** diese Tools und erfährt das: Die
-    Anweisungen des Zugs nennen den Server, sagen, dass er nicht geantwortet oder
-    die Verbindung abgelehnt hat, und bitten das Modell zu sagen, dass er gerade
-    nicht erreichbar war, statt ein leeres Ergebnis zu melden. Das gilt auch für
-    einen Server, der eben noch geantwortet hat und beim Verbinden des Zugs
-    scheitert. Richtig für einen Chat-Zug, falsch, wenn Sie angenommen haben, ein
-    Tool sei immer da.
+    Das Modell antwortet dann **ohne** diese Tools und erfährt das: Ein Hinweis
+    der Plattform neben der Nachricht der Person nennt den Server, sagt, dass er
+    nicht geantwortet oder die Verbindung abgelehnt hat, und bittet das Modell zu
+    sagen, dass er gerade nicht erreichbar war, statt ein leeres Ergebnis zu
+    melden. Das gilt auch für einen Server, der eben noch geantwortet hat und beim
+    Verbinden des Zugs scheitert. Richtig für einen Chat-Zug, falsch, wenn Sie
+    angenommen haben, ein Tool sei immer da.
+
+    Der Hinweis steht weder im System-Prompt noch in der gespeicherten
+    Unterhaltung, eine verpasste Prüfung lässt den System-Prompt also unverändert.
+    Die Tools des Servers fehlen in diesem Zug jedoch in der Anfrage, sodass der
+    Prompt-Cache des Anbieters trotzdem verfehlt werden kann. Ein Anruf erhält den
+    Hinweis in seinen Anweisungen.
 
 Das ist ein bewusster Kompromiss. Der `/test`-Endpunkt und `last_status` sind der
 Weg, es herauszufinden, und der [Audit-Trail](governance.md#audit) hält fest, was
@@ -893,9 +1042,9 @@ Seiten.
 #### Beispiele mit Excalidraw und Figma { #design-mcp-apps }
 
 **Excalidraw:** Wähle den vorhandenen Katalogeintrag und verbinde ihn ohne
-Zugangsdaten. Aktiviere **Show the server's own pages in the chat**. Der öffentliche
+Zugangsdaten. Aktiviere **Die eigenen Seiten des Servers im Chat zeigen** (Show the server's own pages in the chat). Der öffentliche
 Endpunkt ist `https://mcp.excalidraw.com/mcp`. Genehmige `https://esm.sh` unter
-**Allowed page origins** nur, wenn die Ressource es weiterhin deklariert: Die aktuelle
+**Erlaubte Seiten-Ursprünge** (Allowed page origins) nur, wenn die Ressource es weiterhin deklariert: Die aktuelle
 Seite lädt dort Abhängigkeiten. Kein Ursprung wird automatisch genehmigt.
 
 Binde die Verbindung an deinen Agenten, veröffentliche ihn und bitte im Webchat
@@ -930,7 +1079,7 @@ ein Link ist keine interaktive Seite.
 
 ### Einen aus dem Builder heraus verbinden { #connecting-one-from-the-builder }
 
-Der Tab **MCP servers** eines Agents listet den gesamten Katalog, nicht nur das,
+Der Tab **MCP-Server** (MCP servers) eines Agents listet den gesamten Katalog, nicht nur das,
 wofür es Zugangsdaten gibt. Ein Server ohne welche ist kein Kontrollkästchen — es
 gibt keine Connection-Id, die der Spec halten könnte — also öffnet die Karte den
 Verbindungsdialog **an Ort und Stelle**.
@@ -1134,7 +1283,7 @@ und keine Auflistung:
   Kategorien, also bekommt jeder Eintrag beim Sync eine aus seinem eigenen Namen
   und seiner Beschreibung, gezählt an den Wörtern, an denen man jede Kategorie
   erkennt; ein Eintrag, der keines davon nennt, landet unter _other_, statt in
-  eine Überschrift geraten zu werden. Der Filter **Sign-in** fragt danach, was ein
+  eine Überschrift geraten zu werden. Der Filter **Anmeldung** (Sign-in) fragt danach, was ein
   Server verlangt - OAuth, ein Token, nichts -, und für einen gespiegelten Eintrag
   ist das, was die Katalogprüfung herausgefunden hat.
 - **Lokale Symbole.** Kuratierte Dienste verwenden mitgelieferte Markenlogos. Registereinträge ohne bekanntes Logo erhalten Dienst- oder Kategoriesymbole, statt für jeden Server ein Favicon abzurufen. Private, nicht klassifizierte Verbindungen behalten ein Monogramm. Der Katalog funktioniert offline und gibt die betrachteten Serverdomains nicht an einen externen Favicon-Dienst weiter.
@@ -1150,7 +1299,7 @@ und keine Auflistung:
   hundert, bis der Sync läuft — was sie vor all dem war, es geht also nichts
   verloren, während jemand dazu kommt.
 
-Ein Server in keiner der beiden Listen ist trotzdem erreichbar: **Custom server**
+Ein Server in keiner der beiden Listen ist trotzdem erreichbar: **Eigener Server** (Custom server)
 nimmt jede URL und braucht überhaupt keinen Katalogeintrag.
 
 !!! info "Vier davon sind Gateways, und sie sind ein anderes Versprechen"
@@ -1216,7 +1365,7 @@ kuratierter Server, der nicht geantwortet hat, sagt das in Rot und bleibt
 gelistet, weil jemand ihn gewählt hat; ein gespiegelter Eintrag, der nicht
 geantwortet hat oder einen anderen wiederholt, wird nicht mehr angeboten. Ein
 kuratierter Eintrag, der OAuth verspricht und die Metadaten dafür nicht
-veröffentlicht hat, gilt nicht als geprüft, denn sein **Connect** ist der Knopf,
+veröffentlicht hat, gilt nicht als geprüft, denn sein **Verbinden** (Connect) ist der Knopf,
 der scheitern würde.
 
 Die Prüfung läuft vor jedem Release mit `--snapshot`, das
@@ -1354,6 +1503,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 | Lucid | oauth | `https://mcp.lucid.app/mcp` |
 | Excalidraw | none | `https://mcp.excalidraw.com/mcp` |
 | Canva | oauth | `https://mcp.canva.com/mcp` |
+| Mint | oauth | `https://mcp.mint.gg/mcp` |
 | Klaviyo | oauth | `https://mcp.klaviyo.com/mcp` |
 
 ### Automatisierung, Speicher, Produktivität, Medien { #automation-storage-productivity-media }
@@ -1368,6 +1518,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 | Calendly | oauth | `https://mcp.calendly.com/` |
 | Typeform | oauth | `https://api.typeform.com/mcp` |
 | SurveyMonkey | oauth | `https://mcp.surveymonkey.com/mcp` |
+| QuestionPunk | oauth | `https://app.questionpunk.com/api/v1` |
 | DeepL | oauth | `https://mcp.deepl.com/v1/mcp` |
 | ElevenLabs | oauth | `https://api.elevenlabs.io/v1/mcp` |
 | Magic Hour | token | `https://mcp.magichour.ai/?profile=core` |
@@ -1386,7 +1537,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 darüber erreichten Server sind das, was dieses Konto bei Smithery installiert hat,
 was der Agent also tun kann, wird dort entschieden und nicht hier.
 
-**Custom server** — jeder per URL erreichbare MCP-Server. Seine Tools werden beim
+**Eigener Server** — jeder per URL erreichbare MCP-Server. Seine Tools werden beim
 Verbinden introspiziert, und nichts an ihm muss vorher im Katalog stehen. Der
 Katalog erspart jemandem das Nachschlagen einer URL; er ist kein Tor.
 
@@ -1627,7 +1778,7 @@ innerhalb der Berechtigungen des Schlüssels. Jedes Tool ist ein Aufruf der
 begrenzt und auditiert wie dieselbe Anfrage über HTTP; eine Ablehnung kommt als
 Tool-Fehler zurück, der die fehlende Berechtigung nennt.
 
-Für das Genehmigen persönlicher Routinen und Watches ist der ausdrückliche Scope `personal:consent` nötig, ausgewählt unter **Custom** beim Ausstellen eines Schlüssels oder Autorisieren eines MCP-Clients. Er ist in keiner Voreinstellung enthalten, auch nicht in **Full access**. Die Bestätigung erlaubt dem Zugang, dauerhafte Routinen und Watches mit Ihren persönlichen Verbindungen und Daten zu genehmigen; die üblichen Scopes `agents:run` und `runs:view` erlauben das nicht. Bestehende Schlüssel und MCP-Autorisierungen erhalten diese persönliche Zustimmung nicht automatisch.
+Für das Genehmigen persönlicher Routinen und Watches ist der ausdrückliche Scope `personal:consent` nötig, ausgewählt unter **Benutzerdefiniert** (Custom) beim Ausstellen eines Schlüssels oder Autorisieren eines MCP-Clients. Er ist in keiner Voreinstellung enthalten, auch nicht in **Full access**. Die Bestätigung erlaubt dem Zugang, dauerhafte Routinen und Watches mit Ihren persönlichen Verbindungen und Daten zu genehmigen; die üblichen Scopes `agents:run` und `runs:view` erlauben das nicht. Bestehende Schlüssel und MCP-Autorisierungen erhalten diese persönliche Zustimmung nicht automatisch.
 
 Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb wartet `test_my_connection` bei jedem Aufruf auf eine neue Bestätigung.
 
@@ -1740,7 +1891,7 @@ Ein Agent lässt sich hier von Anfang bis Ende bauen: entwerfen, bearbeiten, mit
 `test_agent_draft` als unveröffentlichter Entwurf ausprobieren - ein Test-Run,
 budgetiert und aufgezeichnet, mit Begründung abgelehnt, wenn der Entwurf nicht
 veröffentlicht werden könnte - und mit `publish_agent` veröffentlichen, das
-dieselben Prüfungen ausführt wie der Button **Publish** der Konsole. Der
+dieselben Prüfungen ausführt wie der Button **Veröffentlichen** (Publish) der Konsole. Der
 `cron_expression` einer Routine gilt in UTC. `set_my_language` stellt die Sprache
 der Konsole für den Aufrufer um (`en`, `pl` oder `de`), auf jedem Gerät, auf dem
 er sich anmeldet, und `set_my_profile` speichert seine Rolle und woran er

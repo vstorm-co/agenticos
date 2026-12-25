@@ -15,6 +15,7 @@ import {
   DialogTitle,
   Textarea,
 } from "@/components/ui";
+import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import { getErrorMessage } from "@/lib/api-error";
 import {
   readEditableProjectFile,
@@ -114,17 +115,23 @@ export function ProjectFileEditor({ projectId, path }: { projectId: string; path
             </p>
           ) : (
             original && (
-              <Textarea
-                aria-label={t("contents")}
-                spellCheck={false}
-                value={content}
-                disabled={save.isPending}
-                onChange={(event) => {
-                  setContent(event.target.value);
-                  save.reset();
-                }}
-                className="min-h-0 flex-1 resize-none rounded-lg font-mono text-base leading-relaxed md:text-sm"
-              />
+              <>
+                <ArtifactFindings
+                  scan={original.scan}
+                  className="max-h-48 shrink-0 overflow-y-auto"
+                />
+                <Textarea
+                  aria-label={t("contents")}
+                  spellCheck={false}
+                  value={content}
+                  disabled={save.isPending}
+                  onChange={(event) => {
+                    setContent(event.target.value);
+                    save.reset();
+                  }}
+                  className="min-h-0 flex-1 resize-none rounded-lg font-mono text-base leading-relaxed md:text-sm"
+                />
+              </>
             )
           )}
           <DialogFooter className="mt-auto">

@@ -60,7 +60,7 @@ Spec trzyma się dwóch reguł i to właśnie one czynią go użytecznym.
 
 !!! info "Odpowiedź może być danymi"
 
-    Domyślnie agent odpowiada tekstem. Ustaw **Answer format** na dane
+    Domyślnie agent odpowiada tekstem. Ustaw **Format odpowiedzi** (Answer format) na dane
     strukturalne albo `output_schema` w specu, a odpowie obiektem z nazwanymi
     polami: model dostaje prośbę o ten kształt, a odpowiedź, która go łamie, wraca
     do poprawki, zanim run się skończy. API zwraca obiekt jako `structured`, czat i
@@ -353,7 +353,7 @@ jej agentów, przefiltrowane do tych, które wolno ci uruchamiać — to samo
 
 !!! tip "W produkcie nazywają się Routines"
 
-    Obie rodziny razem to **Routines**: jedna parasolowa nazwa, której używają
+    Obie rodziny razem to **Rutyny** (Routines): jedna parasolowa nazwa, której używają
     nawigacja, boczny pasek czatu, onboarding i polskie tłumaczenie (*Rutyny*),
     więc człowiek spotyka jedno słowo, gdziekolwiek ta funkcja wychodzi na
     wierzch.
@@ -395,7 +395,7 @@ odpowiedź nie jest tym, o co prosiono. Powody, w kolejności pierwszeństwa:
 | `goal_unmet` | [kontrola ukończenia](reference/capabilities.md#completion-check) nigdy nie przyjęła odpowiedzi |
 | `unverified` | odpowiedź jest niesprawdzona: edycje nie zostały przetestowane albo sędzia nie mógł działać |
 
-Konsola pokazuje to jako plakietkę **Partial**. To oznaczenie ukończonego runa,
+Konsola pokazuje to jako plakietkę **Częściowy** (Partial). To oznaczenie ukończonego runa,
 nie osobny status.
 
 Run, który parkuje _wewnątrz delegacji_, zapisuje po jednym poziomie na agenta,

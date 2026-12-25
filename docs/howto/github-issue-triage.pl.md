@@ -36,8 +36,8 @@ Nic tu nie jest prawdziwym repozytorium ani prawdziwym zgłoszeniem.
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. Zostaw Toolbox pusty na czas tej próby: agent ma tylko przeczytać dostawę i przeanalizować ją. **Date and time** wystarczy, jeśli segregacja ma odnosić się do dzisiejszej daty.
-3. Ustaw jako instrukcje prompt z gotowego szablonu, a potem **Publish**:
+2. Zostaw Toolbox pusty na czas tej próby: agent ma tylko przeczytać dostawę i przeanalizować ją. **Data i godzina** (Date and time) wystarczy, jeśli segregacja ma odnosić się do dzisiejszej daty.
+3. Ustaw jako instrukcje prompt z gotowego szablonu, a potem **Opublikuj** (Publish):
 
 ```text
 You triage new GitHub issues from the delivery described in the task message.
@@ -108,4 +108,4 @@ Zachowaj podpisany payload, filtr triggera, run w Activity i jego odpowiedź. To
 
 ## Kolejne kroki { #next-steps }
 
-Żeby agent działał, a nie tylko proponował, przypisz [połączenie MCP z GitHubem](../mcp.md#development) albo uprawnienia zapisu GitHub App i zdecyduj, kto przegląda etykietę albo komentarz przed publikacją. Narzędzia MCP nie mają własnego zatwierdzania, więc przegląd musi zapewnić człowiek obserwujący run albo tryb czatu **Ask about everything**, tak samo jak przy [zamianie zadań ze spotkania na taski](meeting-to-tasks.md). Trigger zawsze działa jako [członek organizacji, który go utworzył](../concepts.md#it-runs-as-a-person), więc tę rolę daj temu, kto ma odpowiadać za źle działający trigger, a nie temu, kto akurat go skonfigurował.
+Żeby agent działał, a nie tylko proponował, przypisz [połączenie MCP z GitHubem](../mcp.md#development) albo uprawnienia zapisu GitHub App i zdecyduj, kto przegląda etykietę albo komentarz przed publikacją. Narzędzia MCP nie mają własnego zatwierdzania, więc przegląd musi zapewnić człowiek obserwujący run albo tryb czatu **Pytaj o wszystko** (Ask about everything), tak samo jak przy [zamianie zadań ze spotkania na taski](meeting-to-tasks.md). Trigger zawsze działa jako [członek organizacji, który go utworzył](../concepts.md#it-runs-as-a-person), więc tę rolę daj temu, kto ma odpowiadać za źle działający trigger, a nie temu, kto akurat go skonfigurował.

@@ -39,6 +39,7 @@ from app.agents.connect_on_use import ConnectionRequest
 from app.agents.failures import run_failure_summary
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.pass_turn import MAX_HANDOVERS, Handover, Participant, PassTurn
+from app.agents.proxy_block import proxy_block
 from app.agents.room_poll import RoomPollTool
 from app.agents.runtime_questions import (
     RuntimeAnswer,
@@ -292,6 +293,25 @@ def _turn_failed(exc: Exception) -> str:
         f"The agent could not finish this turn ({type(exc).__name__}). "
         "Try again; the server log has the full error."
     )
+
+
+REQUEST_FILTERED_CODE = "request_filtered"
+"""The `error` frame's code for a request a filter in front of the provider refused."""
+
+
+def _failure_frame(exc: Exception) -> dict[str, str]:
+    """A crashed turn's `error` frame: `_turn_failed`'s sentence, coded when a filter refused it.
+
+    The code lets the chat say it in the reader's language, and tell a filter that
+    matched the conversation apart from a key that stopped working.
+    """
+    cause: BaseException = exc
+    while isinstance(cause, BaseExceptionGroup):
+        cause = cause.exceptions[0]
+    frame = {"message": _turn_failed(exc)}
+    if proxy_block(cause) is not None:
+        frame["code"] = REQUEST_FILTERED_CODE
+    return frame
 
 
 _ANSWER_NOT_SAVED = "the answer could not be saved."
@@ -2258,7 +2278,7 @@ class AgentSession:
                 self._outcome = _Outcome(opened[0].run_id, agent_id, str(exc))
         except Exception as exc:
             logger.exception("Error processing agent request")
-            await self._emit("error", {"message": _turn_failed(exc)})
+            await self._emit("error", _failure_frame(exc))
             if opened:
                 self._outcome = _Outcome(opened[0].run_id, agent_id, _turn_failed(exc))
         finally:

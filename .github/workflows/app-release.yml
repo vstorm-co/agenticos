@@ -232,7 +232,7 @@ jobs:
             echo '::warning::This release predates the Linux build wrapper; building directly with Tauri without pre-upload AppImage validation.'
             echo 'command=bunx tauri' >> "$GITHUB_OUTPUT"
           fi
-      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TAURI_BUNDLER_DMG_IGNORE_CI: "true"

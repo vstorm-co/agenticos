@@ -19,6 +19,7 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1]
 
 DEFERRED = {
+    "aiogram": "a Telegram bot",
     "pymupdf": "parsing a PDF",
     "docx": "parsing a .docx",
     "boto3": "an S3 source",
@@ -72,3 +73,25 @@ def test_an_ingest_child_loads_no_agent_runtime() -> None:
 
     loaded = json.loads(result.stdout.strip().splitlines()[-1])
     assert loaded == [], {name: AGENT_RUNTIME[name] for name in loaded}
+
+
+def test_running_an_agent_and_registering_adapters_leave_telegram_unloaded() -> None:
+    """An agent run imports `channel_actions`, and the approval sweep registers adapters.
+
+    Either one importing aiogram puts its 125 MB back into every process.
+    """
+    probe = (
+        "import sys; import app.services.channel_actions; "
+        "from app.services.channels.handback import ensure_channel_adapters; "
+        "ensure_channel_adapters(); print('aiogram' in sys.modules)"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=BACKEND,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=120,
+    )
+
+    assert result.stdout.strip().splitlines()[-1] == "False"

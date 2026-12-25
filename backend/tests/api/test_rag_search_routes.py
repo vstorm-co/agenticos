@@ -20,8 +20,11 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import Visibility
 from app.main import app
-from app.services.rag.filters import TenantScope
+from app.services.rag.document_lookup import DocumentChoiceError, Reading
+from app.services.rag.editions import CurrentFile, OlderEdition
+from app.services.rag.filters import DocumentSelection, TenantScope
 from app.services.rag.models import SearchResult
+from tests.retrieval_fakes import reads_everything
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -68,6 +71,7 @@ def access() -> MagicMock:
 def retrieval() -> MagicMock:
     stub = MagicMock()
     stub.retrieve = AsyncMock(return_value=[])
+    stub.reading = AsyncMock(side_effect=reads_everything)
     stub.retrieve_multi = AsyncMock(return_value=[])
     app.dependency_overrides[deps.get_retrieval_service] = lambda: stub
     return stub
@@ -221,3 +225,47 @@ class TestCitedPage:
         assert markdown["page"] is None
         # The stored number is still there for whatever reads it as structure.
         assert markdown["metadata"]["page_num"] == 1
+
+
+class TestOneDocument:
+    async def test_a_document_and_edition_reach_the_lookup_and_older_ones_are_answered(
+        self, client: AsyncClient, access: MagicMock, retrieval: MagicMock
+    ) -> None:
+        only = DocumentSelection(only=frozenset({"current"}))
+        older = OlderEdition(
+            "old", "House rules", "2024", (CurrentFile("current", "now.pdf", "2026"),)
+        )
+        retrieval.reading = AsyncMock(
+            return_value=Reading(
+                selections={"handbook": only}, older=(older,), document="House rules"
+            )
+        )
+        body = {"query": "x", "collection_name": "handbook", "document": "house", "edition": "B"}
+        resp = await client.post(_SEARCH, json=body)
+        assert resp.status_code == 200
+        asked = retrieval.reading.await_args.kwargs
+        assert (asked["document"], asked["edition"]) == ("house", "B")
+        assert retrieval.retrieve.await_args.kwargs["selection"] == only
+        assert resp.json()["older_editions"] == {
+            "documents": [{"document": "House rules", "editions": ["2024"], "more": 0}],
+            "more": 0,
+        }
+
+    async def test_a_name_that_fits_no_document_is_a_400_with_the_names(
+        self, client: AsyncClient, access: MagicMock, retrieval: MagicMock
+    ) -> None:
+        retrieval.reading = AsyncMock(
+            side_effect=DocumentChoiceError("No document has that name.", names=["House rules"])
+        )
+        resp = await client.post(_SEARCH, json={"query": "x", "document": "huose"})
+        assert resp.status_code == 400
+        assert resp.json()["error"]["code"] == "DOCUMENT_NOT_FOUND"
+        assert resp.json()["error"]["details"]["names"] == ["House rules"]
+        retrieval.retrieve.assert_not_awaited()
+
+    @pytest.mark.security
+    async def test_the_selection_itself_cannot_be_sent(
+        self, client: AsyncClient, access: MagicMock, retrieval: MagicMock
+    ) -> None:
+        body = {"query": "x", "filters": {"selection": {"only": ["somebody else's"]}}}
+        assert (await client.post(_SEARCH, json=body)).status_code == 422

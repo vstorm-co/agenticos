@@ -19,6 +19,12 @@ and decides through the channel instead, as the voice call's bridge does:
   caps before it is made and booked on the run. A review refused for budget, a
   failure, `yes` and `unsure` all leave the call for a person, exactly as without
   a reviewer. It never denies a call.
+- **It approves only what it saw.** A call whose arguments hold anything
+  :mod:`app.core.redaction` would replace is never sent to the model: the
+  arguments come from the agent's model, so redacting them could hide from the
+  reviewer exactly the part a release would run. Such a call waits for a person.
+  With `include_conversation` the conversation reaches the model with each
+  credential replaced.
 
 Its prompt is Harness's, so a reviewer measured with Harness (#3580) asks the same
 question here.
@@ -44,13 +50,18 @@ from pydantic_ai.tools import (
     RunContext,
     ToolApproved,
 )
-from pydantic_ai_harness._judge import TRANSCRIPT_FORMAT_NOTE, tool_call_prompt
-from pydantic_ai_harness.approval_reviewer._capability import _REVIEWER_INSTRUCTIONS
+from pydantic_ai_harness._judge import tool_call_prompt
+from pydantic_ai_harness.approval_reviewer._capability import (
+    _CONSEQUENCE_ASK,
+    _REVIEWER_INSTRUCTIONS,
+)
+from pydantic_ai_harness.compaction._shared import HARNESS_HISTORY_NOTE
 from pydantic_ai_harness.permissions._capability import person_only_request
 
 from app.agents.approval import ReviewedRelease
 from app.agents.capabilities._ambient import AmbientCallSkipped, run_ambient_agent
 from app.agents.deps import AgentDeps
+from app.core.redaction import scrubbed
 
 logger = logging.getLogger(__name__)
 
@@ -121,16 +132,33 @@ class ChannelApprovalReviewer(AbstractCapability[AgentDeps]):
     ) -> Answer | None:
         """The model's answer about `call` with the arguments it parked with, which are
         the ones a release runs; `None` when it was not asked or could not answer."""
-        prompt = tool_call_prompt(
+        shown = tool_call_prompt(
             ctx.messages,
             call.tool_name,
             args,
-            include_conversation=self.include_conversation,
+            include_conversation=False,
             conversation_window=CONVERSATION_WINDOW,
+        )
+        if scrubbed(shown) != shown:
+            logger.info(
+                "Approval reviewer %s left %s to a person: its arguments hold a credential",
+                self.name,
+                call.tool_name,
+            )
+            return None
+        prompt = scrubbed(
+            tool_call_prompt(
+                ctx.messages,
+                call.tool_name,
+                args,
+                include_conversation=self.include_conversation,
+                conversation_window=CONVERSATION_WINDOW,
+            )
         )
         instructions = _REVIEWER_INSTRUCTIONS.format(
             question=self.question,
-            transcript_format=f"\n\n{TRANSCRIPT_FORMAT_NOTE}" if self.include_conversation else "",
+            consequence=_CONSEQUENCE_ASK,
+            transcript_format=f"\n\n{HARNESS_HISTORY_NOTE}" if self.include_conversation else "",
         )
         try:
             review = await run_ambient_agent(

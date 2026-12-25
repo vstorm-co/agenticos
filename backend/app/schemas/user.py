@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.schemas.base import BaseSchema, TimestampSchema
+from app.schemas.mfa import Code, MfaPassword
 
 ConsoleLocale = Literal["en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant"]
 """The languages the console is translated into - `frontend/src/lib/locales.ts`."""
@@ -82,6 +83,15 @@ class UserCreate(UserBase):
     submitted address cannot see one of those, so before this an operator who
     closed sign-up had silently un-invited everybody holding one (#916).
     """
+
+
+class DeploymentAdminChange(MfaPassword):
+    """Separate from UserUpdate, which also serves profile edits."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+
+    enabled: bool = Field(strict=True)
+    code: Code | None = None
 
 
 class UserUpdate(BaseSchema):

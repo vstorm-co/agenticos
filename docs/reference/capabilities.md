@@ -120,7 +120,7 @@ across the sandbox boundary.
 
 | id | Name | Category | Tools | Scope | Key | Voice |
 |---|---|---|---|---|---|---|
-| `knowledge` | Knowledge search | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | as-is |
+| `knowledge` | Knowledge search | knowledge | `search_documents`, `view_picture`, `read_document` | `knowledge:read` | — | as-is |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adapted |
 | `context` | Context | knowledge | `list_context`, `read_context` | — | — | as-is |
 | `memory_files` | Memory | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | as-is |
@@ -153,6 +153,7 @@ across the sandbox boundary.
 | `require_verification` | [Require verification](#require-verification) | utility | none, by design | — | — | no effect |
 | `completion_check` | [Completion check](#completion-check) | utility | none, by design | — | — | no effect |
 | `tool_output_limits` | Tool output limits | utility | `read_tool_result` | — | — | as-is |
+| `history_shelf` | [History shelf](#history-shelf) | utility | `recall_tool_call` | — | — | as-is |
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | as-is |
 | `channel_tools` | Chat channel lookup | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | not available |
 | `phone_calls` | [Telephone calls](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
@@ -343,6 +344,9 @@ ingested earlier needs no re-ingestion.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+| `read_documents` | `false` | on / off |
+
+**One document, one edition.** The model can name a `document`, in whole or in part, to search that one alone: its current edition, or the `edition` it asks for by label. A name that fits several documents or none searches nothing and answers with up to ten names that do work, only from the collections the agent is bound to. A note above the results says, for each document with [older editions](../file-processing.md#editions-of-one-document), which file is the current edition and which older ones were left out. No filters are inferred for such a search, and it is not counted as a knowledge gap.
 
 `view_picture` — *Open a picture from a document, to look at it and show it to the
 user.*
@@ -361,6 +365,12 @@ model writes `![caption](picture:<id>)` with the same id, without opening it. Th
 console draws it for a reader who can read the knowledge base. Written into a
 table's rich text column, the picture is copied into the table, so the table's
 readers see it under the table's grants.
+
+`read_document` — *Read on in one document, from a place in it.*
+
+Offered only with `read_documents` on, which is off by default: an agent published earlier may need approval to search, and must not gain a way to read without it. Turn it on for answers that run over several pages. If `search_documents` needs approval for an agent, require it for `read_document` too.
+
+The model names a `document`, an optional `edition` and the `page` and `chunk` to start at. It gets the text in order, up to about 12,000 characters in whole chunks, as one numbered block per page it can cite. The answer ends with "Continues at page 14, chunk 2." or "End of document." A format without real pages, such as Markdown or `.docx`, counts in chunks only. A document kept in several files at one place is answered with their names. The same scope as the search applies.
 
 `default_top_k` applies only when the model does not ask for a number itself.
 
@@ -510,7 +520,7 @@ notes.
 
 **The agent is shown a list of its notes, never their text.** In a private
 conversation the capability adds an overview to the instructions: at most 12
-recent notes, each by name and description, with a name cut at 128 characters and
+(`index_limit`, up to 100) recent notes, each by name and description, with a name cut at 128 characters and
 a description at 150. The list sits inside a fence and is labelled as data, so a
 description cannot close the frame or read as an instruction. The agent opens a
 listed note with `read_memory` when its line says it is worth reading, rather than
@@ -558,7 +568,9 @@ there is nothing for the agent to get wrong.
 Use [context files](../context.md) for authored standing instructions. Agents keep
 their working notes in the person or room store. A member with organization-wide
 `context:edit` can publish a reviewed copy of a personal note or claim to the
-organization or one of its groups from Settings.
+organization or one of its groups from Settings. A note's or a claim's details warn
+the person it belongs to of text that matches a known attack pattern, before they
+publish it; see [pattern warnings](../security.md#pattern-warnings).
 
 ### Business objects and history { #memory-business-objects }
 
@@ -1155,7 +1167,7 @@ duplicate copy in the chat stream.
 | `proxy_url` | empty | under `proxy`: `http://`, `https://` or `socks5://` with host and port; the binding's secret, when there is one, is its `username:password` and must be [stored for this address](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_url` | empty | under `hosted`: the service's `wss://` CDP address; the binding's secret is its key, is required, and must be [stored for this address](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | what the hosted browser calls its key in the address's query |
-| `timezone` | empty | an IANA time zone the browser reports - set it to the proxy's region |
+| `timezone` | empty | an IANA time zone the browser reports - set it to the proxy's region; empty reports the run's zone (the person's, else the deployment's `TIMEZONE`), except in the person's own browser and one kept open with a chat |
 | `locale` | empty | a language tag such as `pl-PL`, sent as `Accept-Language` and `navigator.language` |
 
 For `local`, select local browsing under **Work on** in the paired [desktop app](../desktop.md#local-browser-models-and-mcp). No server CDP endpoint is required. It uses a temporary visible Chromium profile and the computer's network, including LAN services after native consent; the page-domain allowlist still applies. Proxy and hosted bindings are refused instead of silently ignored. Time zone and locale overrides are supported. The deployment-browser setup below applies to the other connection modes.
@@ -2707,9 +2719,10 @@ step, or a batch, without replacing the plan.*
 offered only under `enable_subtasks`.*
 
 The model keeps a checklist of completed, active and remaining steps. Plan-changing
-tools return it in a `<plan_reminder>` frame. When the visible plan differs from
-the store, such as after compaction or at the start of a run, the harness records
-it as user-channel content in the run history. The plan never becomes a system prompt.
+tools return it. When the visible plan differs from the store, such as after
+compaction or at the start of a run, the harness records it as user-channel content
+in a `<pyai:data kind="planning.plan_reminder">` frame in the run history. The plan
+never becomes a system prompt.
 Model settings control caching. If an existing agent used `planning.cache_ttl`,
 move its cache retention to the `cache` model setting, for example `cache: "1h"`;
 the legacy capability field is still accepted but ignored.
@@ -2951,6 +2964,7 @@ would have hit the model's limit keeps working instead. The strategies come from
 | `keep_messages` | 20 | recent messages that survive a summary or a window |
 | `keep_tool_pairs` | 3 | recent tool calls that keep their results |
 | `summary_prompt` | the library's own | what the summarising model is told; must contain `{messages}` |
+| `trigger_tokens` | unset | a fixed token count to compact past, whatever the window; the lower of this and `max_fraction` applies, and the chat's gauge divides by it |
 | `context_window` | unset | override the window — what this triggers against *and* what the chat's gauge divides by |
 | `fallback_context_window` | 200000 | window to assume when the model's cannot be resolved |
 
@@ -2972,7 +2986,8 @@ so an agent whose runs are dominated by large tool results is usually better on
 messages, including tool calls, results and local or native tool-search discovery.
 Compaction works on that same history; its summaries survive into the next turn.
 
-The checkpoint keeps at most 200 model messages and 2 MiB of serialized history.
+The checkpoint keeps at most 200 model messages and 2 MiB of serialized history
+(`MODEL_HISTORY_MESSAGES` and `MODEL_HISTORY_MAX_BYTES` in the backend settings).
 Older messages are evicted without separating calls from their results, and an
 omission notice tells the model to rediscover missing tools or reread evidence.
 Discovery expires when its evidence is evicted. Current tool definitions,
@@ -3040,6 +3055,44 @@ reported by every agent, whether or not it compacts — see
 [how full the context window is](../governance.md#how-full-the-context-window-is).
 The warning matters most to the agent that will *not* compact, which is the one
 that reaches the ceiling and gets refused.
+
+## History shelf { #history-shelf }
+
+`recall_tool_call`
+
+Sets aside the arguments and results of older tool calls from the history a
+request carries, and leaves each one a short pointer naming its call id. The agent
+reads a call back with `recall_tool_call` when it needs it, a page of 20,000
+characters at a time. Calls set aside in the current run are read from memory;
+earlier ones from the conversation's own recorded tool calls, so nothing new is
+stored and the existing retention applies.
+
+Only a call the run's own history names
+can be read back, and never one another agent's author hid. The chat transcript is
+untouched: people still see every step.
+
+| Config | Default | |
+|---|---|---|
+| `recover_filtered_requests` | `true` | resend a request a network filter refused, with older calls set aside |
+| `trigger_tokens` | unset | tokens of history past which older calls are set aside before a request is sent |
+| `keep_turns` | 1 | completed turns whose calls stay whole; the turn being answered always does. When that sets nothing aside — one long turn — all but its 3 newest calls are set aside |
+
+**A network filter is not the provider.** A web application firewall in front of
+a gateway can refuse a request for what it carries — a shell command in an earlier
+tool call is enough — with a 403 HTML page. Read as the provider's answer, that is
+an authentication error, and the conversation fails on every turn after it. The
+capability recognises the page, sets aside every call before the current turn and
+sends the request again; if the filter still refuses, it sets aside the current
+turn's calls too. What a filter refuses after that stops the turn with a sentence
+saying a filter refused it, with the Ray ID for whoever runs the endpoint. Resends
+are capped per process (20 in five minutes), and content is never disguised or
+rewritten to get past a filter: the fix for a filter is an exemption from whoever
+runs it.
+
+**Setting aside costs no model call.** It is the cheap first step before a
+summary: with `trigger_tokens` set lower than the compaction's, older calls are
+set aside first and a summary is bought only when that was not enough. The chat
+shows a short notice whenever calls were set aside, and why.
 
 ## Media offload
 
@@ -3641,7 +3694,7 @@ also read once for how they like such drafts written, and the agent
 
 ## Follow-ups { #follow-ups }
 
-On Teams, Slack, WhatsApp and Telegram, **Follow-ups** also gives the main agent `offer_buttons` for explicit actions on a completed channel reply. No suggestion model is required. Ask for up to three buttons. A link opens an HTTPS address. A reply sends its visible label as the next message and replaces automatic suggestions for that turn. A reply grants no approval.
+On Teams, Slack, WhatsApp, Telegram and Feishu / Lark, **Follow-ups** also gives the main agent `offer_buttons` for explicit actions on a completed channel reply. No suggestion model is required. Ask for up to three buttons. A link opens an HTTPS address. A reply sends its visible label as the next message and replaces automatic suggestions for that turn. A reply grants no approval.
 
 Buttons are supported in console chat and the messaging channels above.
 Public widgets, hosted pages and raw embed sockets do not consume suggestion

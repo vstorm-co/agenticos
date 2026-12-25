@@ -3,14 +3,15 @@
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.db.locks import LockScope, hold_name, hold_name_within
+from app.repositories import collection_teardown_repo
 from tests.test_retrieval_eval import run
 
 pytestmark = pytest.mark.anyio
@@ -76,23 +77,41 @@ async def test_an_interrupted_run_releases_its_collections(
         pass
 
 
-async def test_an_evaluation_blocks_collection_claims_but_allows_its_own_shared_writes(
-    evaluation_connections: None,
-    engine: AsyncEngine,
+async def test_a_run_can_write_to_the_collections_it_reserved(
+    evaluation_connections: None, engine: AsyncEngine
+) -> None:
+    """A write with no base holds the name exclusively, on a connection of its own.
+
+    The run used to hold it too, for as long as it lasted, and its first page waited for ever.
+    """
+    name = f"eval_{uuid4().hex}"
+    async with run.collection_locks([name]), AsyncSession(engine) as db:
+        async with asyncio.timeout(5):
+            assert await collection_teardown_repo.hold_unreserved(db, name)
+
+
+async def test_a_held_name_cannot_be_claimed_until_it_is_let_go(
+    evaluation_connections: None, engine: AsyncEngine
 ) -> None:
     name = f"eval_{uuid4().hex}"
     async with AsyncSession(engine) as db:
-        async with run.collection_locks([name]):
+        async with run.names_held([name]):
             assert not await hold_name_within(db, LockScope.COLLECTION_TEARDOWN, name, wait_ms=25)
-            assert await db.scalar(
-                select(
-                    func.pg_try_advisory_xact_lock_shared(
-                        LockScope.COLLECTION_TEARDOWN.value, func.hashtext(name)
-                    )
-                )
-            )
             await db.rollback()
         assert await hold_name_within(db, LockScope.COLLECTION_TEARDOWN, name, wait_ms=25)
+
+
+async def test_a_collection_a_base_has_claimed_is_not_dropped(
+    evaluation_connections: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def claimed(_names: list[str]) -> None:
+        raise SystemExit("A knowledge base already uses it")
+
+    monkeypatch.setattr(run, "refuse_held_names", claimed)
+    store = AsyncMock()
+    with pytest.raises(SystemExit, match="already uses"):
+        await run.drop_unclaimed(store, f"eval_{uuid4().hex}")
+    store.delete_collection.assert_not_awaited()
 
 
 async def test_an_existing_collection_claim_refuses_an_evaluation_and_releases_its_locks(
@@ -103,8 +122,8 @@ async def test_an_existing_collection_claim_refuses_an_evaluation_and_releases_i
     async with AsyncSession(engine) as db:
         await hold_name(db, LockScope.COLLECTION_TEARDOWN, name)
         with pytest.raises(SystemExit, match="knowledge-base operation"):
-            async with run.collection_locks([name]):
+            async with run.names_held([name]):
                 pass
         await db.rollback()
-    async with run.collection_locks([name]):
+    async with run.names_held([name]):
         pass

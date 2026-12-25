@@ -33,6 +33,7 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.usage import UsageLimits
+from pydantic_ai_harness.ask_user import TOOL_NAME as ASK_USER_TOOL
 from pydantic_ai_harness.guardrails import GuardrailResult
 
 from app.agents.audience import RunAudience
@@ -50,8 +51,10 @@ from app.agents.capabilities.approval import (
     approval_tool_ids,
     refuse_ungateable_approvals,
 )
+from app.agents.capabilities.approval._judge import PreGateJudge
 from app.agents.capabilities.approval._reviewer import ChannelApprovalReviewer
 from app.agents.capabilities.artifacts import ARTIFACTS_CAPABILITY_ID
+from app.agents.capabilities.ask_user import ASK_USER_CAPABILITY_ID
 from app.agents.capabilities.browser_use import BROWSER_CAPABILITY_ID, WebBrowser
 from app.agents.capabilities.budget import (
     BudgetGuard,
@@ -101,7 +104,11 @@ from app.agents.computer_on_use import REQUEST_COMPUTER_ACCESS, RequestComputerO
 from app.agents.connect_on_use import CONNECT_ACCOUNT, ConnectOnUse
 from app.agents.deps import AgentDeps, ApprovalCallback
 from app.agents.failures import OUTPUT_RETRIES
-from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE, by_authority
+from app.agents.instruction_authority import (
+    STANDING_TEXTS_RESOURCE,
+    TURN_NOTICES_RESOURCE,
+    by_authority,
+)
 from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools, kept_local
 from app.agents.loop_guard import LoopGuard, carried_loop
 from app.agents.manifest import (
@@ -128,6 +135,7 @@ from app.agents.tool_errors import ToolErrors
 from app.agents.tool_identity import CaptureToolIdentity, spec_visibilities
 from app.agents.tool_recovery import ToolRecovery
 from app.agents.tool_repair import CountedRepair, RepairTally
+from app.agents.turn_notices import TurnNotices
 from app.agents.unanswered import NobodyAnswers
 from app.agents.voice import (
     AnswerUnknownTools,
@@ -676,6 +684,12 @@ def build_agent(
         # Ahead of every configured capability, so the person's mid-run words are
         # enqueued before anything those capabilities add to the same request.
         Steering(),
+        # Ahead of every hook that adds to the request, so a notice keeps its place in it.
+        TurnNotices(
+            texts=(resources or {}).get(TURN_NOTICES_RESOURCE, ()),
+            # The native runtime digests its history rows, so a passing part would read as an edit.
+            in_messages=not isinstance(model_spec, NativeModelSpec),
+        ),
         budget,
         # Outside the isolation guard and the approval gate: the manifest lists every
         # call a script asks for, including those the two answer without running.
@@ -693,6 +707,9 @@ def build_agent(
                 ),
             )
         ),
+        # Before the gate, so a call it refuses is never parked, and inside the
+        # isolation guard, so a call isolation answers is never judged.
+        *_tool_call_judge(spec, reviewer_models or {}, session_key, session_scope, asking=asking),
         gate,
         *configured,
         # Every agent, in text: what it can and cannot do here, from the spec
@@ -919,6 +936,56 @@ def _reviewers(
             )
         )
     return reviewers
+
+
+def _tool_call_judge(
+    spec: AgentSpec,
+    models: Mapping[UUID, ModelRequestSpec],
+    session_key: UUID | None,
+    session_scope: tuple[str, ...],
+    *,
+    asking: frozenset[str],
+) -> list[PreGateJudge]:
+    """The spec's tool-call judge, on the model the runner resolved for it.
+
+    Left out with a warning when it is still a draft - no model or no question - or
+    its model did not resolve: every call then goes to the gate as it would without
+    one.
+    """
+    judge = spec.tool_call_judge
+    if judge is None:
+        return []
+    model = None if judge.model_profile_id is None else models.get(judge.model_profile_id)
+    if model is None or not judge.question.strip():
+        logger.warning(
+            "Tool-call judge %s is incomplete or unresolved; no call is judged", judge.name
+        )
+        return []
+    if session_key is not None:
+        model = replace(
+            model,
+            provider_session=provider_session(
+                session_key, *session_scope, "tool_call_judge", judge.name
+            ),
+        )
+    known_tools = capability_tools(spec)
+    question_tool = f"capability:{ASK_USER_CAPABILITY_ID}.{ASK_USER_TOOL}"
+    questions = frozenset(
+        name for name, tool in known_tools.items() if tool.tool_id == question_tool
+    )
+    return [
+        PreGateJudge(
+            name=judge.name,
+            model=model.build(),
+            model_settings=ModelSettings(**model.params),
+            question=judge.question,
+            tools=None if judge.tools is None else frozenset(judge.tools),
+            include_conversation=judge.include_conversation,
+            known_tools=known_tools,
+            asking_tool_names=asking | questions,
+            tool_ids=approval_tool_ids(spec),
+        )
+    ]
 
 
 def _approval_reviewer(

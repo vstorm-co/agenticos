@@ -95,6 +95,15 @@ class ChannelBot(Base, TimestampMixin):
     # window has closed: `{name, language, body[, button]}` (`whatsapp_templates.to_stored`).
     # Read back through `stored_template`, so a malformed value reads as none.
     whatsapp_late_template: Mapped[dict[str, str] | None] = mapped_column(JSONB, nullable=True)
+    # A Feishu / Lark bot's self-built app: which edition it is registered in (`cn`
+    # is open.feishu.cn, `intl` is open.larksuite.com) and its App ID and tenant key. Identifiers,
+    # not credentials - the App Secret and Verification Token are sealed together in
+    # `token_encrypted` and the Encrypt Key is `webhook_secret_encrypted`. A bot
+    # never moves between editions or apps: a different one is a new bot. NULL on
+    # other platforms, which `ck_channel_bot_feishu_config` holds.
+    feishu_region: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    feishu_app_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    feishu_tenant_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     # The emoji the bot reacts to a question with the moment it arrives (#2084),
     # by the platform's own name for it - `eyes`. Null reacts with nothing.
@@ -182,6 +191,12 @@ class ChannelBot(Base, TimestampMixin):
         CheckConstraint(
             "speech_to_text_secret_id IS NULL OR speech_to_text_provider IS NOT NULL",
             name="ck_channel_bot_speech_key_needs_pair",
+        ),
+        CheckConstraint(
+            "(platform = 'feishu' AND feishu_region IS NOT NULL "
+            "AND feishu_region IN ('cn', 'intl') AND feishu_app_id IS NOT NULL AND feishu_tenant_key IS NOT NULL) "
+            "OR (platform <> 'feishu' AND feishu_region IS NULL AND feishu_app_id IS NULL AND feishu_tenant_key IS NULL)",
+            name="ck_channel_bot_feishu_config",
         ),
     )
 

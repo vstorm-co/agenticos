@@ -14,8 +14,10 @@ export function unframed(text: string): string {
 }
 
 // A knowledge search fences each passage under a line telling the model how to read
-// them (`_format_results` in `backend/app/agents/capabilities/knowledge/_search.py`).
-const PASSAGES_HEADER = /^Search results, each passage fenced:[^\n]*\n\n/;
+// them (`_format_results` in `backend/app/agents/capabilities/knowledge/_search.py`),
+// and reading on in a document each page of it (`_framed` in `_read.py` beside it).
+const PASSAGES_HEADER =
+  /^(?:Search results, each passage|Document text, each page) fenced:[^\n]*\n\n/;
 const PASSAGE = /^(`{3,})\n([\s\S]*?)\n\1$/gm;
 
 /** A tool's result as the person reads it: every fence the model reads it in taken off. */

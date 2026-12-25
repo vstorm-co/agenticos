@@ -15,7 +15,9 @@ down a layer, below both, removes the cycle rather than tiptoeing around it.
 This module imports nothing from `app`.
 """
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Protocol, runtime_checkable
@@ -173,6 +175,48 @@ class PlanSteps(Protocol):
     async def ran_unasked(self, request: ApprovalRequest) -> Callable[[object | None], None] | None:
         """Count `request` as its plan's next step, returning what to tell of its
         result, or `None` when no approved plan lists it next."""
+        ...
+
+
+_unseen_by_judge: ContextVar[str | None] = ContextVar("call_unseen_by_judge", default=None)
+
+
+@contextmanager
+def left_to_a_person(tool_call_id: str) -> Generator[None]:
+    """Make the approval gate ask a person about this one call, for the block's duration.
+
+    Opened by the tool-call judge around the gate for a call whose arguments it could
+    not show its model whole. Bound to the call, so a call made inside this one, such
+    as a delegate's, is not asked about for it.
+    """
+    token = _unseen_by_judge.set(tool_call_id)
+    try:
+        yield
+    finally:
+        _unseen_by_judge.reset(token)
+
+
+def needs_a_person(tool_call_id: str) -> bool:
+    """Whether the call now at the gate was left to a person by the tool-call judge."""
+    return _unseen_by_judge.get() == tool_call_id
+
+
+@runtime_checkable
+class JudgedCalls(Protocol):
+    """A channel that records a tool-call judge's refusals and knows a person's decisions.
+
+    The judge asks before the gate, so it has to know which calls are not its to
+    judge any more, and its refusal has to land in the approvals queue beside a
+    person's, decided by the judge rather than by anybody's click.
+    """
+
+    def already_decided(self, request: ApprovalRequest) -> bool:
+        """Whether the run already holds a decision on `request`'s call: a person's, for a
+        resume that replays it, or a grant given inside the run, for a released call's replay."""
+        ...
+
+    def record_judged_refusal(self, request: ApprovalRequest, *, judge: str) -> None:
+        """Record `request`'s call as refused by the tool-call judge `judge`."""
         ...
 
 

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import KBDetailPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import { NO_EDITIONS } from "@/test-utils/editions";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import type { KBDocument, KBIngestion, KnowledgeBase } from "@/types";
 import { Perm } from "@/types/permissions";
@@ -56,6 +57,7 @@ const COLLECTION: KnowledgeBase = {
   collection_name: "org_handbook",
   scope: "org",
   is_default: false,
+  editions_enabled: true,
   ingestion_config: DEFAULT_INGESTION_CONFIG,
   embedding_model: "text-embedding-3-small",
   embedding_provider: "openrouter",
@@ -117,6 +119,7 @@ const SECOND_PAGE = Array.from({ length: 3 }, (_, i) => document_(3 + i, 4));
  */
 function serve({ total = 57 } = {}) {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+    if (path.includes("/editions")) return NO_EDITIONS;
     if (path.includes("/documents")) {
       const skip = Number(new URL(path, "http://x").searchParams.get("skip"));
       return { items: skip === 0 ? FIRST_PAGE : SECOND_PAGE, total };
