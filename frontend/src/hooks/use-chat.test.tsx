@@ -1961,6 +1961,48 @@ describe("useChat - a sandbox still being opened", () => {
   });
 });
 
+describe("useChat - earlier steps set aside", () => {
+  it("says a filter's refusal in the reader's words, not the endpoint's", () => {
+    // The stored sentence names an HTTP status and a Ray ID - for whoever runs the
+    // endpoint. The person in the chat gets what happened and what to try.
+    const { result } = renderHook(() => useChat(), { wrapper });
+    act(() => result.current.sendMessage("hello"));
+
+    receive("error", {
+      code: "request_filtered",
+      message: "A network filter in front of the model provider refused the request (HTTP 403).",
+    });
+
+    expect(useChatStore.getState().messages.at(-1)?.runError).toBe(en.chat.requestFiltered);
+  });
+
+  it("tells the reader when earlier steps were set aside for a filter", () => {
+    renderHook(() => useChat(), { wrapper });
+
+    receive("history_shelved", {
+      kind: "history_shelved",
+      reason: "request_filtered",
+      calls_shelved: 3,
+      messages_before: null,
+      messages_after: null,
+    });
+
+    expect(toast.info).toHaveBeenCalledWith(
+      "3 earlier steps were set aside so the conversation could continue. The assistant can still look them up.",
+    );
+  });
+
+  it("tells the reader when a long conversation set steps aside", () => {
+    renderHook(() => useChat(), { wrapper });
+
+    receive("history_shelved", { kind: "history_shelved", reason: "threshold" });
+
+    expect(toast.info).toHaveBeenCalledWith(
+      "The conversation is getting long: 0 earlier steps were set aside. The assistant can still look them up.",
+    );
+  });
+});
+
 describe("useChat - the summary of its own history", () => {
   it("reports a summary while it is being written", () => {
     // Compaction runs between two of the turn's model requests, where nothing

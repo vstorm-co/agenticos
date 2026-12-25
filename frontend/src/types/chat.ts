@@ -389,6 +389,7 @@ export type WSEventType =
   | "compaction_started"
   | "compaction_finished"
   | "compaction_impossible"
+  | "history_shelved"
   | "personal_services_unavailable"
   | "skills_unavailable"
   // The run's sandbox is still being opened - usually its runtime image being built
@@ -870,7 +871,7 @@ export interface SubagentCompleteFrame extends SubagentFrameBase {
  * would be a spinner that appeared and vanished within a frame.
  */
 export interface Compaction {
-  kind: "compaction_started" | "compaction_finished" | "compaction_impossible";
+  kind: "compaction_started" | "compaction_finished" | "compaction_impossible" | "history_shelved";
   /** How many messages the history held when it started. */
   messages_before: number | null;
   /** How many it holds now. Null while it is running, and null if it failed. */
@@ -884,6 +885,12 @@ export interface Compaction {
   overhead_tokens?: number | null;
   /** On `compaction_impossible`: the window the trigger was measured against. */
   window_tokens?: number | null;
+  /**
+   * On `history_shelved`: how many earlier tool calls were set aside, with
+   * `reason` `request_filtered` (a network filter refused the history) or
+   * `threshold`. The agent can still read each one back.
+   */
+  calls_shelved?: number | null;
 }
 
 /** What a whole conversation has cost, as `GET /conversations/{id}/messages` totals it. */

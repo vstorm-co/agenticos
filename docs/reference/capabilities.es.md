@@ -1,5 +1,5 @@
 ---
-source_sha: "db0edf411cda"
+source_sha: "c80883103f09"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -163,6 +163,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `require_verification` | [Exigir verificación](#require-verification) | utility | ninguna, a propósito | — | — | sin efecto |
 | `completion_check` | [Comprobación de finalización](#completion-check) | utility | ninguna, a propósito | — | — | sin efecto |
 | `tool_output_limits` | Límites de resultados de herramientas | utility | `read_tool_result` | — | — | tal cual |
+| `history_shelf` | [Estante del historial](#history-shelf) | utility | `recall_tool_call` | — | — | tal cual |
 | `artifacts` | Aplicaciones | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | tal cual |
 | `channel_tools` | Información del canal de chat | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | no disponible |
 | `phone_calls` | [Llamadas telefónicas](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
@@ -543,7 +544,7 @@ capability le da al agent sus notas.
 
 **Al agent se le muestra una lista de sus notas, nunca su texto.** En una
 conversación privada la capability añade a las instrucciones una vista general:
-como mucho 12 notas recientes, cada una por nombre y descripción, con el nombre
+como mucho 12 (`index_limit`, hasta 100) notas recientes, cada una por nombre y descripción, con el nombre
 cortado a 128 caracteres y la descripción a 150. La lista va dentro de un bloque
 delimitado y se etiqueta como datos, así que una descripción no puede cerrar el
 marco ni leerse como una instrucción. El agent abre una nota listada con
@@ -3137,6 +3138,7 @@ Las estrategias vienen de
 | `keep_messages` | 20 | mensajes recientes que sobreviven a un resumen o a una ventana |
 | `keep_tool_pairs` | 3 | llamadas de herramienta recientes que conservan su resultado |
 | `summary_prompt` | el propio de la biblioteca | qué se le dice al modelo que resume; tiene que contener `{messages}` |
+| `trigger_tokens` | sin poner | número fijo de tokens a partir del cual se compacta, sea cual sea la ventana; se aplica el menor entre él y `max_fraction`, y el indicador del chat divide entre él |
 | `context_window` | sin poner | sobrescribe la ventana: contra qué se dispara esto _y_ entre qué divide el indicador del chat |
 | `fallback_context_window` | 200000 | ventana que suponer cuando no se puede resolver la del modelo |
 
@@ -3160,7 +3162,8 @@ del modelo, incluidas llamadas, resultados y descubrimientos de búsqueda de
 herramientas local o nativa. La compactación trabaja sobre ese mismo historial;
 su resumen permanece en el turno siguiente.
 
-Se conservan como máximo 200 mensajes del modelo y 2 MiB de historial serializado.
+Se conservan como máximo 200 mensajes del modelo y 2 MiB de historial serializado
+(`MODEL_HISTORY_MESSAGES` y `MODEL_HISTORY_MAX_BYTES` en la configuración del backend).
 Los mensajes antiguos se eliminan sin separar llamadas de sus resultados. Un aviso
 indica al modelo que vuelva a descubrir herramientas o a leer las pruebas que
 falten. Los descubrimientos caducan al eliminarse su registro. Las definiciones,
@@ -3233,6 +3236,42 @@ estaba la ventana lo informa cada agent, compacte o no; consulta
 [lo lleno que está el context window](../governance.md#how-full-the-context-window-is).
 El aviso importa sobre todo al agent que _no_ va a compactar, que es el que llega al
 techo y recibe un rechazo.
+
+## Estante del historial { #history-shelf }
+
+`recall_tool_call`
+
+Aparta los argumentos y resultados de las llamadas a herramientas más antiguas del
+historial que lleva una petición, y deja en cada una un breve puntero con su id de
+llamada. El agente vuelve a leer una llamada con `recall_tool_call` cuando la
+necesita, en páginas de 20.000 caracteres. Las llamadas apartadas en el run actual
+se leen de memoria; las anteriores, de las llamadas a herramientas ya registradas
+de la conversación, así que no se guarda nada nuevo y se aplica la retención
+existente. La transcripción del chat no cambia: las personas siguen viendo cada
+paso.
+
+| Config | Por defecto | |
+|---|---|---|
+| `recover_filtered_requests` | `true` | reenviar una petición que rechazó un filtro de red, con las llamadas antiguas apartadas |
+| `trigger_tokens` | sin poner | tokens de historial a partir de los cuales se apartan las llamadas antiguas antes de enviar |
+| `keep_turns` | 1 | turnos completados cuyas llamadas quedan enteras; el turno en curso siempre |
+
+**Un filtro de red no es el proveedor.** Un firewall de aplicaciones web delante de
+una pasarela puede rechazar una petición por lo que lleva —basta un comando de
+shell en una llamada anterior— con una página HTML y estado 403. Leída como
+respuesta del proveedor, parece un error de autenticación, y la conversación falla
+en cada turno siguiente. La capacidad reconoce la página, aparta todas las llamadas
+anteriores al turno en curso y reenvía; si el filtro sigue rechazando, aparta
+también las del turno en curso. Lo que un filtro rechace después termina el turno
+con una frase que dice que lo rechazó un filtro, con el Ray ID para quien opera el
+endpoint. Los reenvíos están limitados por proceso (20 en cinco minutos), y el
+contenido nunca se disfraza ni se reescribe para pasar un filtro: la solución es
+una excepción de quien opera el filtro.
+
+**Apartar no cuesta una llamada al modelo.** Es el primer paso barato antes de un
+resumen: con `trigger_tokens` por debajo del de la compactación, las llamadas
+antiguas se apartan primero y solo se paga un resumen si eso no bastó. El chat
+muestra un aviso breve cada vez que se apartaron llamadas, y por qué.
 
 ## Imágenes fuera del historial { #media-offload }
 

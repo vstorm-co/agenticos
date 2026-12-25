@@ -1511,6 +1511,11 @@
     "sandboxPreparing": "正在準備 sandbox。更新後的首次 run 會建置它，可能需要幾分鐘…",
     "compactingCount": "上下文中的訊息 · {count, number}",
     "compactionImpossible": "上下文管理已關閉：指令和工具佔用了 {window, number} token 視窗中的 {overhead, number}。請在工具箱中調高視窗或比例。",
+    "requestFiltered": "與模型的連線被網路過濾器攔截。助理已擱置較早的步驟後重試，但仍被攔截。請嘗試換個說法重送上一則訊息；若持續發生，請聯絡管理員。",
+    "historyShelved": {
+      "filtered": "已擱置 {count, plural, other {# 個}}較早的步驟，讓對話得以繼續。助理仍可在需要時查看。",
+      "threshold": "對話較長：已擱置 {count, plural, other {# 個}}較早的步驟。助理仍可在需要時查看。"
+    },
     "personalServices": {
       "intro": "此 agent 透過你自己的帳戶在這些服務中工作。請先連線它們，然後再問一次。",
       "dismiss": "忽略",
@@ -2497,7 +2502,9 @@
       "readingRoom": "正在閱讀房間",
       "readRoom": "已閱讀房間",
       "openingRoomFile": "正在開啟房間中的檔案",
-      "openedRoomFile": "已開啟房間中的檔案"
+      "openedRoomFile": "已開啟房間中的檔案",
+      "recallingToolCall": "正在回看較早的步驟",
+      "earlierStep": "較早的步驟"
     },
     "turnWasStopped": "已停止",
     "unfavourite": "取消收藏",
@@ -16728,6 +16735,13 @@
       "example2": "準備更改並請求核准",
       "needs": "在 vault 中連線的 Odoo 19+ 帳戶、已安裝的業務模組，以及符合的 Odoo 存取權限。",
       "never": "絕不會讀取他人的帳戶；寫入需要核准。"
+    },
+    "history_shelf": {
+      "name": "歷史擱置",
+      "does": "在傳送給模型的內容中擱置較早工具呼叫的參數與結果，讓對話在被網路過濾器攔截或過長時仍能繼續。助理仍可回看每個步驟。",
+      "example1": "包含大量字型下載指令的長時間投影片工作階段無需另開對話即可繼續",
+      "needs": "無需其他設定。",
+      "never": "從不刪除對話中的任何內容：所有人仍能看到完整對話。從不為繞過過濾器而掩飾或修改內容。"
     }
   },
   "capabilityCategories": {
@@ -16894,6 +16908,10 @@
       "fallback_context_window": {
         "title": "備用上下文視窗",
         "description": "無法解析模型自身的視窗時採用的視窗"
+      },
+      "trigger_tokens": {
+        "title": "超過此 token 數時壓縮",
+        "description": "固定的 token 數，歷史超過即壓縮，與模型視窗無關。取此值與視窗比例中較低者，因此視窗較小的模型仍會在填滿前壓縮。聊天中的上下文儀表也以此為分母。留空則僅依視窗比例壓縮"
       }
     },
     "context": {
@@ -17032,6 +17050,10 @@
       "inject_context": {
         "title": "自動包含記憶",
         "description": "在私聊中顯示個人記憶和筆記的有限摘要。關閉後，記憶工具和背景維護仍然可用。"
+      },
+      "index_limit": {
+        "title": "開頭列出的筆記數",
+        "description": "在私人對話開頭，助理依名稱與一行說明看到的筆記數量。僅在需要時才讀取筆記全文，因此清單更長只多佔每則一行，而不是筆記本身。"
       }
     },
     "planning": {
@@ -17998,6 +18020,20 @@
       "connection_ids": {
         "title": "組織帳戶",
         "description": "此 capability 可使用的組織帳戶。有多個帳戶時，若請求不明確，agent 會詢問使用哪一個。"
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "網路過濾後自動恢復",
+        "description": "當模型供應商前的過濾器（如 Cloudflare 等 Web 應用程式防火牆）拒絕請求時，擱置較早的工具呼叫後重新傳送，而不是讓本輪失敗。"
+      },
+      "trigger_tokens": {
+        "title": "超過此值時擱置較早的工具呼叫",
+        "description": "歷史超過此 token 數時，在傳送請求前擱置早於保留輪次的工具呼叫。留空則僅在過濾器拒絕請求時擱置。"
+      },
+      "keep_turns": {
+        "title": "完整保留的最近輪次",
+        "description": "歷史超過閾值時，工具呼叫仍完整保留的已完成輪次數。正在回答的輪次一律保留。"
       }
     }
   },

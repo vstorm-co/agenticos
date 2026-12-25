@@ -1668,6 +1668,11 @@
     "sandboxPreparing": "Đang chuẩn bị sandbox. Run đầu tiên sau khi cập nhật sẽ dựng nó, có thể mất vài phút…",
     "compactingCount": "Số tin nhắn trong ngữ cảnh · {count, number}",
     "compactionImpossible": "Quản lý ngữ cảnh đang tắt: hướng dẫn và công cụ dùng {overhead, number} trong cửa sổ {window, number} token. Hãy tăng cửa sổ hoặc tỷ lệ trong Toolbox.",
+    "requestFiltered": "Kết nối tới mô hình bị bộ lọc mạng chặn. Trợ lý đã tự gửi lại sau khi cất bớt các bước cũ nhưng vẫn bị chặn. Bạn thử diễn đạt lại tin nhắn vừa gửi; nếu vẫn lỗi, hãy báo quản trị viên.",
+    "historyShelved": {
+      "filtered": "Đã cất {count, plural, other {# bước}} trước đó để cuộc trò chuyện chạy tiếp. Trợ lý vẫn xem lại được khi cần.",
+      "threshold": "Cuộc trò chuyện đã dài: đã cất {count, plural, other {# bước}} trước đó cho gọn. Trợ lý vẫn xem lại được khi cần."
+    },
     "personalServices": {
       "intro": "Agent này làm việc trong các dịch vụ này qua tài khoản của chính bạn. Hãy kết nối chúng, rồi hỏi lại.",
       "dismiss": "Bỏ qua",
@@ -2654,7 +2659,9 @@
       "readingRoom": "Đang đọc phòng",
       "readRoom": "Đã đọc phòng",
       "openingRoomFile": "Đang mở tệp trong phòng",
-      "openedRoomFile": "Đã mở tệp trong phòng"
+      "openedRoomFile": "Đã mở tệp trong phòng",
+      "recallingToolCall": "Đang xem lại một bước trước đó",
+      "earlierStep": "Bước trước đó"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
@@ -17105,6 +17112,13 @@
       "example2": "Chuẩn bị một sự thay đổi và xin phép",
       "needs": "Một tài khoản Odoo 19+ kết nối trong Cổng, cài đặt các mô- đun kinh doanh và quyền truy cập Odoo tương ứng.",
       "never": "Đừng bao giờ đọc lời tường thuật của người khác; viết thư đòi hỏi phải được chấp nhận."
+    },
+    "history_shelf": {
+      "name": "Cất bước cũ",
+      "does": "Cất lệnh và kết quả công cụ của các bước cũ khỏi phần gửi cho mô hình, để cuộc trò chuyện chạy tiếp khi bị bộ lọc mạng chặn hoặc khi quá dài. Agent vẫn xem lại được từng bước khi cần.",
+      "example1": "Một phiên làm slide dài có nhiều lệnh tải font vẫn chạy tiếp mà không phải mở phiên mới",
+      "needs": "Không cần gì thêm.",
+      "never": "Không bao giờ xoá gì khỏi cuộc trò chuyện: mọi người vẫn thấy toàn bộ, và không bao giờ che giấu hay đổi nội dung để lách bộ lọc."
     }
   },
   "capabilityCategories": {
@@ -17265,6 +17279,10 @@
       "fallback_context_window": {
         "title": "Cửa sổ ngữ cảnh dự phòng",
         "description": "Cửa sổ được giả định khi không xác định được cửa sổ của chính mô hình"
+      },
+      "trigger_tokens": {
+        "title": "Thu gọn khi vượt số token này",
+        "description": "Số token cố định mà vượt qua thì lịch sử được thu gọn, bất kể cửa sổ của mô hình. Áp dụng mức thấp hơn giữa số này và tỷ lệ của cửa sổ, nên mô hình có cửa sổ nhỏ hơn vẫn thu gọn trước khi đầy. Đồng hồ ngữ cảnh trong chat cũng chia theo số này. Để trống thì chỉ thu gọn theo tỷ lệ của cửa sổ"
       }
     },
     "context": {
@@ -17403,6 +17421,10 @@
       "inject_context": {
         "title": "Tự động đưa bộ nhớ vào",
         "description": "Hiện một bản tóm tắt có giới hạn về các ký ức và ghi chú cá nhân trong hội thoại riêng. Tắt vẫn giữ các công cụ bộ nhớ và bảo trì nền."
+      },
+      "index_limit": {
+        "title": "Số ghi chú liệt kê đầu phiên",
+        "description": "Số ghi chú, theo tên và mô tả một dòng, mà agent thấy ở đầu một cuộc trò chuyện riêng. Nó chỉ đọc toàn văn một ghi chú khi cần, nên danh sách dài hơn chỉ tốn mỗi ghi chú một dòng, không phải cả ghi chú."
       }
     },
     "planning": {
@@ -18375,6 +18397,20 @@
       "connection_ids": {
         "title": "Tài khoản tổ chức",
         "description": "Tổ chức có thể dùng khả năng này. Với nhiều tài khoản, tác nhân hỏi khi nào yêu cầu được mơ hồ."
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Tự phục hồi khi bộ lọc mạng chặn",
+        "description": "Khi bộ lọc đặt trước nhà cung cấp mô hình (tường lửa ứng dụng web như Cloudflare) từ chối một yêu cầu, gửi lại sau khi cất các bước công cụ cũ thay vì làm hỏng lượt."
+      },
+      "trigger_tokens": {
+        "title": "Cất các bước công cụ cũ khi vượt",
+        "description": "Số token lịch sử mà vượt qua thì các bước công cụ cũ hơn số lượt giữ lại được cất trước khi gửi. Để trống thì chỉ cất khi bộ lọc từ chối một yêu cầu."
+      },
+      "keep_turns": {
+        "title": "Số lượt gần nhất giữ nguyên",
+        "description": "Số lượt đã xong mà các bước công cụ vẫn giữ nguyên khi lịch sử vượt ngưỡng. Lượt đang trả lời luôn được giữ."
       }
     }
   },

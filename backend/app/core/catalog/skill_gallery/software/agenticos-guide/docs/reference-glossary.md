@@ -159,6 +159,7 @@ in [Capabilities](https://vstorm-co.github.io/agenticos/reference/capabilities/)
 | Coding agent | `coding_agent` |
 | External ACP agent | `external_acp` |
 | Long conversations | `compaction` |
+| History shelf | `history_shelf` |
 | Computer use | `computer_use` |
 | Context | `context` |
 | Past conversations | `conversation_search` |

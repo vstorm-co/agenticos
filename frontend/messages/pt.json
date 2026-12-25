@@ -1695,6 +1695,11 @@
     "sandboxPreparing": "Preparando o sandbox. A primeira execução após uma atualização o constrói, o que pode levar alguns minutos…",
     "compactingCount": "Mensagens no contexto · {count, number}",
     "compactionImpossible": "O gerenciamento de contexto está desligado: instruções e ferramentas usam {overhead, number} da janela de {window, number} tokens. Aumente a janela ou a fração na Toolbox.",
+    "requestFiltered": "A ligação ao modelo foi bloqueada por um filtro de rede. O assistente tentou de novo pondo de lado os passos anteriores, mas continuou bloqueada. Tente reformular a sua última mensagem; se continuar, avise o administrador.",
+    "historyShelved": {
+      "filtered": "{count, plural, one {# passo anterior foi posto} other {# passos anteriores foram postos}} de lado para a conversa continuar. O assistente ainda os pode consultar.",
+      "threshold": "A conversa está a ficar longa: {count, plural, one {# passo anterior foi posto} other {# passos anteriores foram postos}} de lado. O assistente ainda os pode consultar."
+    },
     "personalServices": {
       "intro": "Este agente trabalha nestes serviços pelas suas próprias contas. Conecte-as e depois pergunte novamente.",
       "dismiss": "Dispensar",
@@ -2681,7 +2686,9 @@
       "readingRoom": "Lendo a sala",
       "readRoom": "Sala lida",
       "openingRoomFile": "Abrindo um arquivo da sala",
-      "openedRoomFile": "Arquivo da sala aberto"
+      "openedRoomFile": "Arquivo da sala aberto",
+      "recallingToolCall": "A reler um passo anterior",
+      "earlierStep": "Passo anterior"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -17028,6 +17035,13 @@
       "never": "Só lê a conta da própria pessoa. Ações de escrita exigem aprovação.",
       "does": "Ler e gravar documentos do Word no OneDrive ou no SharePoint.",
       "name": "Word"
+    },
+    "history_shelf": {
+      "name": "Prateleira do histórico",
+      "does": "Põe de lado os argumentos e resultados de chamadas de ferramentas antigas no que é enviado ao modelo, para que a conversa continue quando um filtro de rede a bloqueia ou quando fica demasiado longa. O agente ainda pode reler cada passo.",
+      "example1": "Uma longa sessão de diapositivos com muitos comandos para descarregar tipos de letra continua sem abrir uma nova conversa",
+      "needs": "Nada mais.",
+      "never": "Nunca apaga nada da conversa: todos continuam a vê-la inteira. Nunca disfarça nem altera conteúdo para contornar um filtro."
     }
   },
   "capabilityCategories": {
@@ -17188,6 +17202,10 @@
       "fallback_context_window": {
         "title": "Janela de contexto alternativa",
         "description": "Janela a assumir quando a do próprio modelo não puder ser determinada"
+      },
+      "trigger_tokens": {
+        "title": "Compactar acima deste número de tokens",
+        "description": "Um número fixo de tokens acima do qual o histórico é compactado, seja qual for a janela do modelo. Aplica-se o menor entre este valor e a fração da janela, por isso um modelo com janela menor continua a compactar antes de encher. É também a base do medidor de contexto do chat. Vazio compacta só pela fração da janela"
       }
     },
     "context": {
@@ -17326,6 +17344,10 @@
       "inject_context": {
         "title": "Incluir memória automaticamente",
         "description": "Mostra um resumo limitado de memórias pessoais e notas em conversas privadas. Desligado mantém as ferramentas de memória e a manutenção em segundo plano disponíveis."
+      },
+      "index_limit": {
+        "title": "Notas listadas no início",
+        "description": "Quantas notas, com nome e descrição de uma linha, o agente vê no início de uma conversa privada. Só lê o texto completo de uma nota quando precisa, por isso uma lista maior custa uma linha por nota, não as notas."
       }
     },
     "planning": {
@@ -18298,6 +18320,20 @@
       "disabled_tools": {
         "description": "IDs estáveis das ferramentas que esta capability não deve oferecer.",
         "title": "Ferramentas desativadas"
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Recuperar de filtros de rede",
+        "description": "Quando um filtro à frente do fornecedor do modelo (uma firewall de aplicações web como a Cloudflare) recusa um pedido, enviá-lo de novo com as chamadas de ferramentas antigas postas de lado em vez de falhar o turno."
+      },
+      "trigger_tokens": {
+        "title": "Pôr de lado chamadas de ferramentas antigas acima de",
+        "description": "Tokens de histórico acima dos quais as chamadas de ferramentas mais antigas do que os turnos mantidos são postas de lado antes de enviar um pedido. Vazio só as põe de lado quando um filtro recusa um pedido."
+      },
+      "keep_turns": {
+        "title": "Turnos recentes mantidos inteiros",
+        "description": "Turnos concluídos cujas chamadas de ferramentas ficam inteiras quando o histórico passa o limiar. O turno em resposta é sempre mantido."
       }
     }
   },

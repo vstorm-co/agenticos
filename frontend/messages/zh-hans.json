@@ -1511,6 +1511,11 @@
     "sandboxPreparing": "正在准备 sandbox。更新后的首次 run 会构建它，可能需要几分钟…",
     "compactingCount": "上下文中的消息 · {count, number}",
     "compactionImpossible": "上下文管理已关闭：指令和工具占用了 {window, number} token 窗口中的 {overhead, number}。请在工具箱中调高窗口或比例。",
+    "requestFiltered": "与模型的连接被网络过滤器拦截。助手已搁置较早的步骤后重试，但仍被拦截。请尝试换一种说法重发上一条消息；如果持续出现，请联系管理员。",
+    "historyShelved": {
+      "filtered": "已搁置 {count, plural, other {# 个}}较早的步骤，以便对话继续。助手仍可在需要时查看。",
+      "threshold": "对话较长：已搁置 {count, plural, other {# 个}}较早的步骤。助手仍可在需要时查看。"
+    },
     "personalServices": {
       "intro": "此 agent 通过你自己的账户在这些服务中工作。请先连接它们，然后再问一次。",
       "dismiss": "忽略",
@@ -2497,7 +2502,9 @@
       "readingRoom": "正在阅读房间",
       "readRoom": "已阅读房间",
       "openingRoomFile": "正在打开房间中的文件",
-      "openedRoomFile": "已打开房间中的文件"
+      "openedRoomFile": "已打开房间中的文件",
+      "recallingToolCall": "正在回看较早的步骤",
+      "earlierStep": "较早的步骤"
     },
     "turnWasStopped": "已停止",
     "unfavourite": "取消收藏",
@@ -16728,6 +16735,13 @@
       "example2": "准备更改并请求审批",
       "needs": "在 vault 中连接的 Odoo 19+ 账户、已安装的业务模块，以及匹配的 Odoo 访问权限。",
       "never": "绝不会读取他人的账户；写入需要审批。"
+    },
+    "history_shelf": {
+      "name": "历史搁置",
+      "does": "在发送给模型的内容中搁置较早工具调用的参数和结果，使对话在被网络过滤器拦截或过长时仍能继续。助手仍可回看每个步骤。",
+      "example1": "包含大量字体下载命令的长时间幻灯片会话无需新开对话即可继续",
+      "needs": "无需其他设置。",
+      "never": "从不删除对话中的任何内容：所有人仍能看到完整对话。从不为绕过过滤器而掩饰或修改内容。"
     }
   },
   "capabilityCategories": {
@@ -16894,6 +16908,10 @@
       "fallback_context_window": {
         "title": "备用上下文窗口",
         "description": "无法解析模型自身的窗口时采用的窗口"
+      },
+      "trigger_tokens": {
+        "title": "超过此 token 数时压缩",
+        "description": "固定的 token 数，历史超过即压缩，与模型窗口无关。取此值与窗口比例中较低者，因此窗口较小的模型仍会在占满前压缩。聊天中的上下文仪表也以此为分母。留空则仅按窗口比例压缩"
       }
     },
     "context": {
@@ -17032,6 +17050,10 @@
       "inject_context": {
         "title": "自动包含记忆",
         "description": "在私聊中显示个人记忆和笔记的有限摘要。关闭后，记忆工具和后台维护仍然可用。"
+      },
+      "index_limit": {
+        "title": "开头列出的笔记数",
+        "description": "在私人对话开头，助手按名称和一行说明看到的笔记数量。仅在需要时才读取笔记全文，因此列表更长只多占每条一行，而不是笔记本身。"
       }
     },
     "planning": {
@@ -17998,6 +18020,20 @@
       "connection_ids": {
         "title": "组织账户",
         "description": "此 capability 可使用的组织账户。有多个账户时，若请求不明确，agent 会询问使用哪一个。"
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "网络过滤后自动恢复",
+        "description": "当模型提供方前的过滤器（如 Cloudflare 等 Web 应用防火墙）拒绝请求时，搁置较早的工具调用后重新发送，而不是让本轮失败。"
+      },
+      "trigger_tokens": {
+        "title": "超过此值时搁置较早的工具调用",
+        "description": "历史超过此 token 数时，在发送请求前搁置早于保留轮次的工具调用。留空则仅在过滤器拒绝请求时搁置。"
+      },
+      "keep_turns": {
+        "title": "完整保留的最近轮次",
+        "description": "历史超过阈值时，工具调用仍完整保留的已完成轮次数。正在回答的轮次始终保留。"
       }
     }
   },

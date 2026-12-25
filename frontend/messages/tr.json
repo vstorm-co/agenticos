@@ -7117,6 +7117,10 @@
       "fallback_context_window": {
         "title": "Yedek bağlam penceresi",
         "description": "Modelin kendi pencere boyutu belirlenemediğinde kullanılacak varsayılan değer"
+      },
+      "trigger_tokens": {
+        "title": "Bu kadar token aşılınca sıkıştır",
+        "description": "Modelin penceresi ne olursa olsun, aşıldığında geçmişin sıkıştırıldığı sabit token sayısı. Bu sayı ile pencere payından küçük olan uygulanır, böylece daha küçük pencereli bir model dolmadan sıkıştırır. Sohbetteki bağlam göstergesi de buna göre hesaplar. Boş bırakılırsa yalnızca pencere payına göre sıkıştırır"
       }
     },
     "subagents": {
@@ -7277,6 +7281,10 @@
       "inject_context": {
         "title": "Belleği otomatik ekle",
         "description": "Özel konuşmalarda kişisel anıların ve notların kısa bir özetini gösterir. Araçlar ve arka plan bakımı kullanılabilir kalır."
+      },
+      "index_limit": {
+        "title": "Başta listelenen notlar",
+        "description": "Asistanın özel bir sohbetin başında adı ve tek satırlık açıklamasıyla gördüğü not sayısı. Bir notun tam metnini yalnızca gerektiğinde okur; bu yüzden daha uzun liste not başına bir satıra mal olur, notların kendisine değil."
       }
     },
     "planning": {
@@ -8159,6 +8167,20 @@
         "title": "Kuruluş hesapları",
         "description": "Bu yeteneğin kullanabileceği kuruluş hesapları. Birden fazla hesap varsa ve istek belirsizse aracı hangi hesabın kullanılacağını sorar."
       }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Ağ filtrelerinden sonra devam et",
+        "description": "Model sağlayıcısının önündeki bir filtre (Cloudflare gibi bir web uygulama güvenlik duvarı) bir isteği reddettiğinde, turu başarısız saymak yerine önceki araç çağrılarını kenara koyarak yeniden gönder."
+      },
+      "trigger_tokens": {
+        "title": "Önceki araç çağrılarını şu sınırdan sonra kenara koy",
+        "description": "Geçmişte bu kadar token aşıldığında, tutulan turlardan eski araç çağrıları istek gönderilmeden önce kenara konur. Boş bırakılırsa yalnızca bir filtre isteği reddettiğinde kenara konur."
+      },
+      "keep_turns": {
+        "title": "Bütün tutulan son turlar",
+        "description": "Geçmiş eşiği aştığında araç çağrıları bütün kalan tamamlanmış turlar. Yanıtlanan tur her zaman tutulur."
+      }
     }
   },
   "capabilityGuide": {
@@ -8626,6 +8648,13 @@
       "example2": "Bir değişiklik hazırlayın ve onay isteyin",
       "needs": "Vault üzerinden bağlı bir Odoo 19+ hesabı, kurulu iş modülleri ve uygun Odoo erişim izinleri.",
       "never": "Başka bir kişinin hesabını okumaz; yazma işlemleri onay gerektirir."
+    },
+    "history_shelf": {
+      "name": "Geçmiş rafı",
+      "does": "Eski araç çağrılarının argümanlarını ve sonuçlarını modele gönderilenden kenara koyar; böylece bir ağ filtresi engellediğinde ya da sohbet çok uzadığında sohbet sürer. Asistan her adımı yine okuyabilir.",
+      "example1": "Çok sayıda yazı tipi indirme komutu içeren uzun bir slayt oturumu yeni sohbet açmadan devam eder",
+      "needs": "Başka bir şey gerekmez.",
+      "never": "Sohbetten hiçbir şey silmez: herkes onu tümüyle görmeye devam eder. Bir filtreyi atlatmak için içeriği asla gizlemez veya değiştirmez."
     }
   },
   "environmentConnection": {
@@ -11885,6 +11914,11 @@
     "sandboxPreparing": "Sandbox hazırlanıyor. Güncellemeden sonraki ilk run sandbox'ı oluşturur; bu birkaç dakika sürebilir…",
     "compactingCount": "Bağlamdaki mesaj sayısı · {count, number}",
     "compactionImpossible": "Bağlam yönetimi kapalı: talimatlar ve araçlar {window, number} token’lık pencerenin {overhead, number} kadarını kullanıyor. Toolbox’ta pencereyi veya oranı artırın.",
+    "requestFiltered": "Modele bağlantı bir ağ filtresi tarafından engellendi. Asistan önceki adımları kenara koyarak yeniden denedi ama yine engellendi. Son mesajınızı farklı ifade etmeyi deneyin; sürerse yöneticinize bildirin.",
+    "historyShelved": {
+      "filtered": "Sohbetin devam edebilmesi için önceki {count, plural, other {# adım}} kenara kondu. Asistan gerektiğinde bunlara yine bakabilir.",
+      "threshold": "Sohbet uzuyor: önceki {count, plural, other {# adım}} kenara kondu. Asistan gerektiğinde bunlara yine bakabilir."
+    },
     "personalServices": {
       "intro": "Bu Agent bu hizmetlerde sizin hesaplarınız üzerinden çalışır. Hesapları bağlayıp yeniden sorun.",
       "dismiss": "Kapat",
@@ -12837,7 +12871,9 @@
       "readingRoom": "Oda okunuyor",
       "readRoom": "Oda okundu",
       "openingRoomFile": "Odadan bir dosya açılıyor",
-      "openedRoomFile": "Odadan bir dosya açıldı"
+      "openedRoomFile": "Odadan bir dosya açıldı",
+      "recallingToolCall": "Önceki bir adım yeniden okunuyor",
+      "earlierStep": "Önceki adım"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",

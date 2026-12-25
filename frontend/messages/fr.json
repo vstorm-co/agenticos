@@ -1685,6 +1685,11 @@
     "sandboxPreparing": "Préparation de la sandbox. Le premier run après une mise à jour la construit, ce qui peut prendre quelques minutes…",
     "compactingCount": "Messages dans le contexte · {count, number}",
     "compactionImpossible": "La gestion du contexte est désactivée : instructions et outils occupent {overhead, number} de la fenêtre de {window, number} tokens. Augmentez la fenêtre ou la fraction dans la Toolbox.",
+    "requestFiltered": "La connexion au modèle a été bloquée par un filtre réseau. L’assistant a réessayé en mettant de côté les étapes précédentes, mais elle reste bloquée. Essayez de reformuler votre dernier message ; si cela continue, prévenez votre administrateur.",
+    "historyShelved": {
+      "filtered": "{count, plural, one {# étape précédente a été mise} other {# étapes précédentes ont été mises}} de côté pour que la conversation continue. L’assistant peut toujours les consulter.",
+      "threshold": "La conversation s’allonge : {count, plural, one {# étape précédente a été mise} other {# étapes précédentes ont été mises}} de côté. L’assistant peut toujours les consulter."
+    },
     "personalServices": {
       "intro": "Cet agent travaille dans ces services via vos propres comptes. Connectez-les, puis redemandez.",
       "dismiss": "Ignorer",
@@ -2629,7 +2634,9 @@
       "readingRoom": "Lecture du salon",
       "readRoom": "Salon lu",
       "openingRoomFile": "Ouverture d’un fichier du salon",
-      "openedRoomFile": "Fichier du salon ouvert"
+      "openedRoomFile": "Fichier du salon ouvert",
+      "recallingToolCall": "Relecture d’une étape précédente",
+      "earlierStep": "Étape précédente"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -16242,6 +16249,13 @@
       "example2": "Une routine d’admission qui ne doit pas se terminer sans source pour chaque affirmation",
       "needs": "Pour le contrôle, un modèle juge et son effort de raisonnement. Utilisé pour les runs par API, planifiés et de workflow, pas dans le chat.",
       "never": "Ne bloque jamais un run : un juge qui ne peut pas répondre laisse la réponse telle quelle, marquée comme non vérifiée. Un juge à faible effort refuse des réponses correctes."
+    },
+    "history_shelf": {
+      "name": "Étagère d’historique",
+      "does": "Met de côté les arguments et résultats des anciens appels d’outils dans ce qui est envoyé au modèle, pour que la conversation continue quand un filtre réseau la bloque ou qu’elle devient trop longue. L’agent peut toujours relire chaque étape.",
+      "example1": "Une longue session de diapositives avec de nombreuses commandes de téléchargement de polices continue sans ouvrir de nouvelle conversation",
+      "needs": "Rien de plus.",
+      "never": "Ne supprime jamais rien de la conversation : tout le monde la voit en entier. Ne masque ni ne modifie jamais le contenu pour contourner un filtre."
     }
   },
   "capabilityCategories": {
@@ -16397,6 +16411,10 @@
       "fallback_context_window": {
         "title": "Fenêtre de contexte de repli",
         "description": "Fenêtre à supposer quand celle du modèle ne peut pas être résolue"
+      },
+      "trigger_tokens": {
+        "title": "Compacter au-delà de ce nombre de jetons",
+        "description": "Un nombre fixe de jetons au-delà duquel l’historique est compacté, quelle que soit la fenêtre du modèle. La plus basse de cette valeur et de la part de la fenêtre s’applique, donc un modèle à petite fenêtre compacte quand même avant d’être plein. C’est aussi la base de la jauge de contexte du chat. Vide : compacte seulement selon la part de la fenêtre"
       }
     },
     "context": {
@@ -16535,6 +16553,10 @@
       "inject_context": {
         "title": "Inclure la mémoire automatiquement",
         "description": "Affiche un résumé limité des souvenirs et notes personnels dans les conversations privées. Désactivé, les outils de mémoire et la maintenance en arrière-plan restent disponibles."
+      },
+      "index_limit": {
+        "title": "Notes listées au début",
+        "description": "Combien de notes, avec leur nom et une description d’une ligne, l’agent voit au début d’une conversation privée. Il ne lit le texte complet d’une note que s’il en a besoin : une liste plus longue coûte une ligne par note, pas les notes."
       }
     },
     "planning": {
@@ -16961,6 +16983,20 @@
       "effort": {
         "title": "Effort du juge",
         "description": "Le degré de raisonnement du juge. Requis pour publier quand le contrôle est activé : un juge à faible effort refuse des réponses correctes"
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Reprendre après un filtre réseau",
+        "description": "Quand un filtre placé devant le fournisseur du modèle (un pare-feu applicatif comme Cloudflare) refuse une requête, la renvoyer avec les anciens appels d’outils mis de côté au lieu de faire échouer le tour."
+      },
+      "trigger_tokens": {
+        "title": "Mettre de côté les anciens appels d’outils au-delà de",
+        "description": "Nombre de jetons d’historique au-delà duquel les appels d’outils plus anciens que les tours conservés sont mis de côté avant l’envoi. Vide : seulement quand un filtre refuse une requête."
+      },
+      "keep_turns": {
+        "title": "Tours récents conservés en entier",
+        "description": "Tours terminés dont les appels d’outils restent entiers quand l’historique dépasse le seuil. Le tour en cours est toujours conservé."
       }
     }
   },

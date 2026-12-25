@@ -27,7 +27,7 @@ from app.services import memory as memory_store
 __all__ = ["MemoryFiles"]
 
 _NOTE_INDEX_LIMIT = 12
-"""How many notes the overview lists."""
+"""How many notes the overview lists, unless the binding says otherwise."""
 _NOTE_NAME_SHOWN = 128
 """How much of a note's name the overview shows."""
 _NOTE_DESCRIPTION_SHOWN = 150
@@ -103,6 +103,7 @@ class MemoryFiles(AbstractCapability[AgentDepsT]):
 
     allow_personal: bool = True
     inject_context: bool = True
+    index_limit: int = _NOTE_INDEX_LIMIT
 
     _toolset: AbstractToolset[Any] | None = field(
         default=None, init=False, repr=False, compare=False
@@ -187,7 +188,7 @@ class MemoryFiles(AbstractCapability[AgentDepsT]):
             organization_id=deps.organization_id,
             agent_id=deps.agent_id,
             owner_key=owner_key,
-            limit=_NOTE_INDEX_LIMIT + 1,
+            limit=self.index_limit + 1,
         )
         lines = [
             f"- {' '.join(entry.name.split())[:_NOTE_NAME_SHOWN]}"
@@ -198,7 +199,7 @@ class MemoryFiles(AbstractCapability[AgentDepsT]):
             )
             for entry in entries
             if entry.name != INDEX_NAME
-        ][:_NOTE_INDEX_LIMIT]
+        ][: self.index_limit]
         if not lines:
             return None
         return (

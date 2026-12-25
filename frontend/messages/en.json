@@ -1695,6 +1695,11 @@
     "sandboxPreparing": "Preparing the sandbox. The first run after an update builds it, which can take a few minutes…",
     "compactingCount": "Messages in context · {count, number}",
     "compactionImpossible": "Context management is off: instructions and tools use {overhead, number} of the {window, number}-token window. Raise the window or the fraction in the Toolbox.",
+    "requestFiltered": "The connection to the model was blocked by a network filter. The assistant already tried again with earlier steps set aside, but it was still blocked. Try rephrasing your last message; if it keeps happening, tell your administrator.",
+    "historyShelved": {
+      "filtered": "{count, plural, one {# earlier step was} other {# earlier steps were}} set aside so the conversation could continue. The assistant can still look them up.",
+      "threshold": "The conversation is getting long: {count, plural, one {# earlier step was} other {# earlier steps were}} set aside. The assistant can still look them up."
+    },
     "personalServices": {
       "intro": "This agent works in these services through your own accounts. Connect them, then ask again.",
       "dismiss": "Dismiss",
@@ -2681,7 +2686,9 @@
       "readingRoom": "Reading the room",
       "readRoom": "Read the room",
       "openingRoomFile": "Opening a file from the room",
-      "openedRoomFile": "Opened a file from the room"
+      "openedRoomFile": "Opened a file from the room",
+      "recallingToolCall": "Reading an earlier step",
+      "earlierStep": "Earlier step"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -17144,6 +17151,13 @@
       "example2": "Prepare a change and request approval",
       "needs": "An Odoo 19+ account connected in Vault, installed business modules and matching Odoo access rights.",
       "never": "Never reads another person’s account; writes require approval."
+    },
+    "history_shelf": {
+      "name": "History shelf",
+      "does": "Sets aside the arguments and results of older tool calls from what is sent to the model, so a conversation carries on when a network filter blocks it or when it grows too long. The agent can still read every step back.",
+      "example1": "A long slide-making session with many font-download commands keeps going without starting a new chat",
+      "needs": "Nothing extra.",
+      "never": "Never deletes anything from the conversation: people still see all of it. Never disguises or changes content to get past a filter."
     }
   },
   "capabilityCategories": {
@@ -17310,6 +17324,10 @@
       "fallback_context_window": {
         "title": "Fallback context window",
         "description": "Window to assume when the model's own cannot be resolved"
+      },
+      "trigger_tokens": {
+        "title": "Compact past this many tokens",
+        "description": "A fixed token count past which the history is compacted, whatever the model's window. The lower of this and the share of the window applies, so a model with a smaller window still compacts before it is full. Also what the chat's context gauge divides by. Leave empty to compact at the share of the window alone"
       }
     },
     "context": {
@@ -17448,6 +17466,10 @@
       "inject_context": {
         "title": "Include memory automatically",
         "description": "Show a bounded summary of personal memories and notes in private conversations. Off keeps memory tools and background maintenance available."
+      },
+      "index_limit": {
+        "title": "Notes listed at the start",
+        "description": "How many notes, by name and one-line description, the agent sees at the start of a private conversation. It reads a note's full text only when it needs it, so a longer list costs a line per note, not the notes."
       }
     },
     "planning": {
@@ -18414,6 +18436,20 @@
       "connection_ids": {
         "title": "Organization accounts",
         "description": "The organization accounts this capability may use. With several accounts, the agent asks which one to use when the request is ambiguous."
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Recover from network filters",
+        "description": "When a filter in front of the model provider (a web application firewall such as Cloudflare) refuses a request, send it again with earlier tool calls set aside instead of failing the turn."
+      },
+      "trigger_tokens": {
+        "title": "Set aside earlier tool calls past",
+        "description": "Tokens of history past which tool calls older than the kept turns are set aside before a request is sent. Empty sets them aside only when a filter refuses a request."
+      },
+      "keep_turns": {
+        "title": "Recent turns kept whole",
+        "description": "Completed turns whose tool calls stay whole when the history passes the threshold. The turn being answered is always kept."
       }
     }
   },

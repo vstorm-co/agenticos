@@ -1691,6 +1691,11 @@
     "sandboxPreparing": "Die Sandbox wird vorbereitet. Der erste Lauf nach einem Update baut sie, das kann einige Minuten dauern …",
     "compactingCount": "Nachrichten im Kontext · {count, number}",
     "compactionImpossible": "Kontextverwaltung ist aus: Anweisungen und Tools belegen {overhead, number} des Fensters von {window, number} Tokens. Vergrößern Sie das Fenster oder den Anteil in der Toolbox.",
+    "requestFiltered": "Die Verbindung zum Modell wurde von einem Netzwerkfilter blockiert. Der Assistent hat es mit zurückgelegten früheren Schritten erneut versucht, wurde aber weiterhin blockiert. Formuliere deine letzte Nachricht um; wenn es weiter passiert, wende dich an deine Administration.",
+    "historyShelved": {
+      "filtered": "{count, plural, one {# früherer Schritt wurde} other {# frühere Schritte wurden}} zurückgelegt, damit das Gespräch weitergehen kann. Der Assistent kann sie weiterhin nachschlagen.",
+      "threshold": "Das Gespräch wird lang: {count, plural, one {# früherer Schritt wurde} other {# frühere Schritte wurden}} zurückgelegt. Der Assistent kann sie weiterhin nachschlagen."
+    },
     "personalServices": {
       "intro": "Dieser Agent arbeitet in diesen Diensten über Ihre eigenen Konten. Verbinden Sie sie und fragen Sie dann erneut.",
       "dismiss": "Ausblenden",
@@ -2677,7 +2682,9 @@
       "readingRoom": "Liest den Raum",
       "readRoom": "Raum gelesen",
       "openingRoomFile": "Öffnet eine Datei aus dem Raum",
-      "openedRoomFile": "Datei aus dem Raum geöffnet"
+      "openedRoomFile": "Datei aus dem Raum geöffnet",
+      "recallingToolCall": "Früheren Schritt nachlesen",
+      "earlierStep": "Früherer Schritt"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -16738,6 +16745,13 @@
       "example2": "Eine Änderung vorbereiten und eine Genehmigung anfordern",
       "needs": "Ein in Vault verbundenes Odoo-19+-Konto, installierte Geschäftsmodule und passende Odoo-Zugriffsrechte.",
       "never": "Liest niemals das Konto einer anderen Person; Schreibzugriffe erfordern eine Genehmigung."
+    },
+    "history_shelf": {
+      "name": "Verlaufsablage",
+      "does": "Legt Argumente und Ergebnisse älterer Werkzeugaufrufe aus dem zurück, was an das Modell geht, damit das Gespräch weiterläuft, wenn ein Netzwerkfilter es blockiert oder es zu lang wird. Der Agent kann jeden Schritt weiterhin nachlesen.",
+      "example1": "Eine lange Foliensitzung mit vielen Befehlen zum Laden von Schriften läuft weiter, ohne ein neues Gespräch zu beginnen",
+      "needs": "Nichts weiter.",
+      "never": "Löscht nie etwas aus dem Gespräch: Alle sehen es weiterhin vollständig. Verschleiert oder ändert nie Inhalte, um einen Filter zu umgehen."
     }
   },
   "capabilityCategories": {
@@ -16904,6 +16918,10 @@
       "fallback_context_window": {
         "title": "Ersatz-Kontextfenster",
         "description": "Angenommenes Fenster, wenn das des Modells nicht ermittelt werden kann"
+      },
+      "trigger_tokens": {
+        "title": "Ab so vielen Tokens kompaktieren",
+        "description": "Eine feste Tokenzahl, ab der der Verlauf kompaktiert wird, unabhängig vom Fenster des Modells. Es gilt der kleinere Wert aus dieser Zahl und dem Anteil des Fensters, sodass ein Modell mit kleinerem Fenster trotzdem kompaktiert, bevor es voll ist. Auch die Kontextanzeige im Chat rechnet damit. Leer kompaktiert nur nach dem Anteil des Fensters"
       }
     },
     "context": {
@@ -17042,6 +17060,10 @@
       "inject_context": {
         "title": "Erinnerungen automatisch einfügen",
         "description": "Zeigt eine kurze Übersicht persönlicher Erinnerungen und Notizen in privaten Gesprächen. Die Werkzeuge und die Hintergrundverarbeitung bleiben verfügbar."
+      },
+      "index_limit": {
+        "title": "Zu Beginn aufgeführte Notizen",
+        "description": "Wie viele Notizen, mit Name und einzeiliger Beschreibung, der Agent zu Beginn eines privaten Gesprächs sieht. Den vollen Text einer Notiz liest er nur bei Bedarf, eine längere Liste kostet also eine Zeile pro Notiz, nicht die Notizen."
       }
     },
     "planning": {
@@ -18008,6 +18030,20 @@
       "connection_ids": {
         "title": "Organisationskonten",
         "description": "Die Organisationskonten, die diese Capability verwenden darf. Bei mehreren Konten fragt der Agent nach, wenn die Anfrage kein eindeutiges Konto nennt."
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Nach Netzwerkfiltern fortsetzen",
+        "description": "Wenn ein Filter vor dem Modellanbieter (eine Web Application Firewall wie Cloudflare) eine Anfrage ablehnt, sende sie mit zurückgelegten früheren Werkzeugaufrufen erneut, statt den Zug scheitern zu lassen."
+      },
+      "trigger_tokens": {
+        "title": "Frühere Werkzeugaufrufe zurücklegen ab",
+        "description": "Tokens im Verlauf, ab denen Werkzeugaufrufe, die älter als die behaltenen Züge sind, vor dem Senden zurückgelegt werden. Leer legt sie nur zurück, wenn ein Filter eine Anfrage ablehnt."
+      },
+      "keep_turns": {
+        "title": "Letzte Züge vollständig behalten",
+        "description": "Abgeschlossene Züge, deren Werkzeugaufrufe vollständig bleiben, wenn der Verlauf die Schwelle überschreitet. Der laufende Zug bleibt immer erhalten."
       }
     }
   },

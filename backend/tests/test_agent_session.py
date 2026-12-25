@@ -3452,6 +3452,7 @@ class TestForwardingCompactionFrames:
                     "messages_after": None,
                     "overhead_tokens": None,
                     "window_tokens": None,
+                    "calls_shelved": None,
                 },
             )
         ]

@@ -1471,6 +1471,15 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
     captionKey: "readingToolResult",
     displayNameKey: "toolResult",
   },
+
+  // history_shelf - reads back an earlier tool call that was set aside from the
+  // history, its arguments and its result, a page at a time.
+  recall_tool_call: {
+    kind: "read",
+    render: "generic",
+    captionKey: "recallingToolCall",
+    displayNameKey: "earlierStep",
+  },
 };
 
 /**
