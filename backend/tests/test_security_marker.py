@@ -41,6 +41,8 @@ KEYWORDS = ("tenant", "permission", "budget", "approval", "secret", "plaintext")
 # honest by `TestNoStaleExemptions`, which fails if an entry no longer exists or
 # no longer matches the net.
 EXEMPT: dict[str, str] = {
+    "tests/test_history_shelf.py::TestRecovery::test_resends_stop_once_the_process_spent_its_budget": "a per-process cap on resends, not spend enforcement",
+    "tests/test_history_shelf.py::TestRecovery::test_the_budget_frees_up_as_the_window_moves": "a per-process cap on resends, not spend enforcement",
     "tests/test_agent_runner.py::test_a_poll_asked_after_an_approval_hangs_on_the_saved_answer": "which message a poll belongs to after a resume, not a refusal",
     "tests/test_room_message_frames.py::TestHearingTheRoom::test_an_answered_approval_is_drawn_answered_by_whoever_answered": "relays who answered an approval to a room's sockets, not a refusal",
     "tests/test_agent_runner.py::TestTheBrowsersStepModel::test_the_approval_reviewers_model_is_resolved_beside_the_run_reviewers": "resolves a model profile, not a refusal",

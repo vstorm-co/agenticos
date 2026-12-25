@@ -24,7 +24,7 @@ connection behind talking to somebody's Mattermost.
 
 import logging
 
-from app.services.channels import connection_state, get_adapter, stream_lease
+from app.services.channels import connection_state, get_adapter, prepare_adapter, stream_lease
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +95,7 @@ async def open_inbound_stream(
     elif not await leases.holds(bot_id):
         leases.drop(bot_id)
         return
+    await prepare_adapter(platform)
     adapter = get_adapter(platform)
     adapter.prepare_connection(
         bot_id,

@@ -11,6 +11,7 @@
 import type { AgentUsage } from "./agents";
 
 import type { SecretKind } from "./secrets";
+import type { SkillGitHubStatus } from "./skill-github";
 
 /** The provider API a profile uses for requests. */
 export type ModelApi = "chat" | "responses" | "decisions" | "interactions";
@@ -177,6 +178,8 @@ export interface Skill {
   forks?: number;
   /** Whether the caller may edit the skill, restore its versions and fork it. */
   can_edit?: boolean;
+  /** The GitHub folder its main line follows, which is then not edited here. */
+  github?: SkillGitHubStatus | null;
   visibility: string;
   owner_user_id: string | null;
   /**
@@ -215,6 +218,8 @@ export interface SkillSummary {
   drafted_by?: AgentUsage[];
   /** The groups it is shared with, by name (#2072). Only the listings carry it. */
   shared_groups?: string[];
+  /** The GitHub folder its main line follows; null for one written here. */
+  github?: SkillGitHubStatus | null;
 }
 
 export interface SkillList {

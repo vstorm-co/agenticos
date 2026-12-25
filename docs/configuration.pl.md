@@ -1,5 +1,5 @@
 ---
-source_sha: "00ddb20777bd"
+source_sha: "8d8152dbd4ee"
 ---
 
 # Konfiguracja { #configuration }
@@ -56,7 +56,7 @@ Konfiguracja odrzuca nieustawiony `VAULT_MASTER_KEY` poza `local`/`development`.
 | `API_V1_STR` | `/api/v1` | Prefiks wersji API |
 | `DEBUG` | `false` | Włącza tryb debugowania (szczegółowe błędy, auto-reload) |
 | `ENVIRONMENT` | `local` | Jedno z: `development`, `local`, `staging`, `production` |
-| `TIMEZONE` | `UTC` | Strefa czasowa IANA (np. `UTC`, `Europe/Warsaw`, `America/New_York`) |
+| `TIMEZONE` | `UTC` | Strefa czasowa IANA (np. `UTC`, `Europe/Warsaw`, `America/New_York`). To także strefa, którą trzymają polecenia w sandboxie i przeglądarka runu, gdy ani agent, ani osoba żadnej nie podaje - zob. [zegar sandboxa](sandbox.md#its-clock-is-the-persons) |
 | `MODELS_CACHE_DIR` | `./models_cache` | Katalog na cache modeli ML |
 | `MEDIA_DIR` | `./media` | Katalog na przesłane pliki |
 | `MAX_UPLOAD_SIZE_MB` | `100` | Limit pojedynczego pliku projektu lub bazy wiedzy w MiB |
@@ -108,9 +108,9 @@ Konfiguracja odrzuca nieustawiony `VAULT_MASTER_KEY` poza `local`/`development`.
 
 Aby wysyłać grafiki na kanały w produkcji, ustaw `VISUAL_RENDER_CDP_URL=http://visual-render:9222` i `BROWSER_CDP_ALLOWED_HOSTS=["visual-render"]` w `backend/.env`. `scripts/deploy.sh` włącza wtedy profil `visuals` w `docker-compose-prod.yml`; przy ręcznym uruchomieniu dodaj `--profile visuals`.
 
-Przeglądanie publicznych stron wymaga osobnej przeglądarki: ustaw `BROWSER_SIGN_IN_CDP_URL=http://browser:9222`, `BROWSER_EGRESS_PROXY=http://browser-egress:3128` i `BROWSER_CDP_ALLOWED_HOSTS=["browser","visual-render"]`. Wdrożenie włącza profil `browser`. Agenci z opcją **Built in** korzystają z `BROWSER_SIGN_IN_CDP_URL`, gdy ich własne `cdp_url` jest puste. Przeglądarka ma wyjście wyłącznie przez proxy; Squid odrzuca prywatne adresy i metadane. Do izolowanego rysowania zachowaj `VISUAL_RENDER_CDP_URL=http://visual-render:9222`. Brak ograniczenia domen agenta pozwala na publiczne strony; jawna lista domen nadal obowiązuje.
+Przeglądanie publicznych stron wymaga osobnej przeglądarki: ustaw `BROWSER_SIGN_IN_CDP_URL=http://browser:9222`, `BROWSER_EGRESS_PROXY=http://browser-egress:3128` i `BROWSER_CDP_ALLOWED_HOSTS=["browser","visual-render"]`. Wdrożenie włącza profil `browser`. Agenci z opcją **Wbudowana** (Built in) korzystają z `BROWSER_SIGN_IN_CDP_URL`, gdy ich własne `cdp_url` jest puste. Przeglądarka ma wyjście wyłącznie przez proxy; Squid odrzuca prywatne adresy i metadane. Do izolowanego rysowania zachowaj `VISUAL_RENDER_CDP_URL=http://visual-render:9222`. Brak ograniczenia domen agenta pozwala na publiczne strony; jawna lista domen nadal obowiązuje.
 
-Domyślny AgenticOS używa przeglądarki **Built in**, z limitem 100 kroków na wywołanie, oraz **Computer use → Docker / Sandbox** w środowisku `desktop`. To środowisko zawiera również narzędzia workbench do kodu i dokumentów. Bez połączenia z kontenerem pulpit i osobiste narzędzia codingowe w chmurze pozostają wyłączone. Brak adresu przeglądarki lub niedostępny kontener przeglądarki powoduje błąd tylko jej wywołań; agent nadal może zostać opublikowany i odpowiadać za pomocą pozostałych narzędzi. Skonfigurowane adresy nadal wymagają listy dozwolonych hostów operatora.
+Domyślny AgenticOS używa przeglądarki **Wbudowana**, z limitem 100 kroków na wywołanie, oraz **Computer use → Docker / Sandbox** w środowisku `desktop`. To środowisko zawiera również narzędzia workbench do kodu i dokumentów. Bez połączenia z kontenerem pulpit i osobiste narzędzia codingowe w chmurze pozostają wyłączone. Brak adresu przeglądarki lub niedostępny kontener przeglądarki powoduje błąd tylko jej wywołań; agent nadal może zostać opublikowany i odpowiadać za pomocą pozostałych narzędzi. Skonfigurowane adresy nadal wymagają listy dozwolonych hostów operatora.
 
 AgenticOS pracuje samodzielnie, chyba że użytkownik wyraźnie poprosi o subagentów lub równoległą pracę agentów. W ustawieniach Delegates ma włączony dostęp do wszystkich dostępnych opublikowanych agentów w bieżącej organizacji. Nadal obowiązują uprawnienia, jawne przypięcia zachowują swoje wersje, a rutyny bez użytkownika nie otrzymują tego katalogu. Tworzenie dynamicznych specjalistów jest wyłączone.
 
@@ -538,6 +538,7 @@ ustawienie poniżej dotyczy jednego procesu workera.
 | `WORKER_INGEST_CHILDREN` | `2` (`1` w dostarczanych plikach compose) | Procesy potomne do parsowania i embeddingów, każdy z jednym zadaniem naraz |
 | `WORKER_INGEST_MEMORY_MB` | `1536` | Ile może zająć jeden proces potomny razem z tym, co uruchomił, zanim zatrzyma go watchdog |
 | `WORKER_INGEST_MAX_JOBS` | `100` | Zadania, które proces potomny wykona, zanim zostanie zastąpiony |
+| `WORKER_INGEST_IDLE_SECONDS` | `0` | Sekundy bez zadania, po których proces potomny jest zatrzymywany i zwalnia pamięć. Następny plik czeka, aż nowy proces się uruchomi i zaimportuje aplikację. `0` pozostawia procesy potomne uruchomione |
 | `WORKER_LEASE_SECONDS` | `60` | Jak długo pobrane zadanie jest trzymane bez heartbeatu |
 | `WORKER_BREAKER_DEATHS` | `5` | Śmierci workera z rzędu, w zadaniach jednego rodzaju, które wstrzymują ten rodzaj |
 | `WORKER_HEALTH_FILE` | `/tmp/agenticos-worker-alive` | Plik, który czyta sonda kontenera |
@@ -1130,7 +1131,7 @@ Usługa z compose to jedno wdrożenie tego samego obrazu.
 
 ### Kiedy sesja jest otwarta { #when-a-session-is-open }
 
-Zakładka **Running** listuje sesje, które trzyma usługa, odświeżana co dziesięć
+Zakładka **Działające** (Running) listuje sesje, które trzyma usługa, odświeżana co dziesięć
 sekund, a sesja to jeden workspace na jednym hoście. Trzy stany, z czego pojawiają
 się tylko dwa pierwsze:
 
@@ -1164,7 +1165,7 @@ Każdy wiersz nazywa agenta, rozmowę, do której należą pliki (albo ile czat�
 sięga, dla workspace'u, którego nie posiada żadna pojedyncza rozmowa), kto może je
 widzieć, jak jest duży i kiedy był ostatnio używany.
 
-**Open** prowadzi na własną stronę tego workspace'u, w kształcie, którego używa
+**Otwórz** (Open) prowadzi na własną stronę tego workspace'u, w kształcie, którego używa
 edytor skilli: drzewo po lewej — foldery przechodzone po jednym, z polem
 wyszukiwania obejmującym całe drzewo, a nie folder na ekranie — i sam plik
 wyrenderowany obok. Czytanie trzech plików to więc trzy kliknięcia, a lista nigdy

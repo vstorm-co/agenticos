@@ -17,6 +17,7 @@ import logging
 import shlex
 import uuid
 from collections import deque
+from collections.abc import Awaitable
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -51,7 +52,7 @@ def parse_match(match: str | None) -> tuple[str, ...]:
 
 
 class MonitorWorkspace(Protocol):
-    async def run(self, command: str, *, shell: bool, timeout: float) -> CommandResult: ...
+    def run(self, command: str, *, shell: bool, timeout: float) -> Awaitable[CommandResult]: ...
 
 
 @dataclass

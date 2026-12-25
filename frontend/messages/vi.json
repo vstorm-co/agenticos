@@ -239,8 +239,11 @@
     "noConversationsFound": "Không có hội thoại.",
     "owner": "Chủ sở hữu",
     "permanentlyRemovesUserTheir": "Xoá vĩnh viễn người dùng, các hội thoại và số dư tín dụng của họ. Không thể hoàn tác.",
-    "grantAdminCli": "Để cấp quyền quản trị hệ thống, hãy chạy lệnh này trên máy chủ. Bạn chỉ có thể thực hiện thao tác này qua CLI.",
-    "revokeAdminCli": "Để thu hồi quyền quản trị hệ thống, hãy chạy lệnh này trên máy chủ. Bạn chỉ có thể thực hiện thao tác này qua CLI.",
+    "grantAdmin": "Cấp quyền quản trị hệ thống",
+    "revokeAdmin": "Thu hồi quyền quản trị hệ thống",
+    "adminChangeHint": "Thao tác này thay đổi quyền truy cập của {email} trên toàn hệ thống và kết thúc các phiên của tài khoản đó. Xác nhận bằng mật khẩu của bạn.",
+    "grantAdminCli": "Để cấp quyền quản trị hệ thống, hãy chạy lệnh này trên máy chủ.",
+    "revokeAdminCli": "Để thu hồi quyền quản trị hệ thống, hãy chạy lệnh này trên máy chủ.",
     "adminCliEmail": "Thay EMAIL bằng địa chỉ email của tài khoản này.",
     "reactivate": "Kích hoạt lại",
     "recentConversations": "Hội thoại gần đây",
@@ -1668,6 +1671,11 @@
     "sandboxPreparing": "Đang chuẩn bị sandbox. Run đầu tiên sau khi cập nhật sẽ dựng nó, có thể mất vài phút…",
     "compactingCount": "Số tin nhắn trong ngữ cảnh · {count, number}",
     "compactionImpossible": "Quản lý ngữ cảnh đang tắt: hướng dẫn và công cụ dùng {overhead, number} trong cửa sổ {window, number} token. Hãy tăng cửa sổ hoặc tỷ lệ trong Toolbox.",
+    "requestFiltered": "Kết nối tới mô hình bị bộ lọc mạng chặn. Bạn thử diễn đạt lại tin nhắn vừa gửi; nếu vẫn lỗi, hãy báo quản trị viên.",
+    "historyShelved": {
+      "filtered": "Đã cất {count, plural, other {# bước}} trước đó để cuộc trò chuyện chạy tiếp. Trợ lý vẫn xem lại được khi cần.",
+      "threshold": "Cuộc trò chuyện đã dài: đã cất {count, plural, other {# bước}} trước đó cho gọn. Trợ lý vẫn xem lại được khi cần."
+    },
     "personalServices": {
       "intro": "Agent này làm việc trong các dịch vụ này qua tài khoản của chính bạn. Hãy kết nối chúng, rồi hỏi lại.",
       "dismiss": "Bỏ qua",
@@ -2644,6 +2652,8 @@
       "presentingFile": "Đang hiển thị tệp…",
       "presentedFile": "Đã hiển thị tệp",
       "openingPicture": "Đang mở hình ảnh",
+      "readingDocument": "Đang đọc tài liệu",
+      "documentText": "Nội dung tài liệu",
       "documentPicture": "Hình ảnh trong tài liệu",
       "documentPictureFrom": "{document}, trang {page}",
       "resultHidden": "Đã ẩn kết quả",
@@ -2654,7 +2664,9 @@
       "readingRoom": "Đang đọc phòng",
       "readRoom": "Đã đọc phòng",
       "openingRoomFile": "Đang mở tệp trong phòng",
-      "openedRoomFile": "Đã mở tệp trong phòng"
+      "openedRoomFile": "Đã mở tệp trong phòng",
+      "recallingToolCall": "Đang xem lại một bước trước đó",
+      "earlierStep": "Bước trước đó"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
@@ -4425,6 +4437,15 @@
         "contextChanges": "Tệp ngữ cảnh · {count, plural, =1 {1 thay đổi} other {# thay đổi}}",
         "newSkills": "{count, plural, =1 {Đề xuất 1 skill mới} other {Đề xuất # skill mới}}",
         "skills": "{count, plural, =1 {1 thay đổi skill} other {# thay đổi skill}} cần xem xét"
+      },
+      "github-skills": {
+        "title": "Skill từ GitHub",
+        "description": "Các skill theo GitHub đang chờ ai đó: một bản cập nhật cần xem xét, một lần kiểm tra thất bại hoặc tự động xuất bản đã tạm dừng.",
+        "empty": {
+          "title": "Không có gì cần chú ý",
+          "description": "Bản cập nhật cần xem xét, lần kiểm tra thất bại và tự động xuất bản đã tạm dừng được liệt kê ở đây."
+        },
+        "more": "Và {count} mục nữa, được đánh dấu trên trang Skill."
       },
       "improvements-waiting": {
         "title": "Cải tiến đang chờ bạn",
@@ -6555,6 +6576,10 @@
         "title": "Bên trong có gì",
         "body": "Mọi tài liệu mà bộ sưu tập đang có, cùng trạng thái của từng tài liệu khi được phân tích và lập chỉ mục. Thêm tài liệu ở đây, hoặc xem trước và gỡ những tài liệu đã có."
       },
+      "kb-versions": {
+        "title": "Các phiên bản của tài liệu",
+        "body": "Các tệp có thể là phiên bản của cùng một tài liệu, dù tên gọi thế nào. Khi đó tìm kiếm chỉ đọc phiên bản hiện tại. Hãy nhóm chúng thủ công trong danh sách bên dưới hoặc theo tên."
+      },
       "kb-header": {
         "title": "Bên trong một bộ sưu tập",
         "body": "Tên, phạm vi và các nút điều khiển của bộ sưu tập nằm ở trên cùng - làm mới, thả tệp vào, đổi cách đọc tệp, hoặc gỡ bỏ."
@@ -7704,6 +7729,14 @@
       "flow-app-submit": {
         "title": "Mở trình chỉnh sửa",
         "body": "Chọn Ứng dụng mới. Bản nháp vẫn riêng tư cho đến khi bạn chia sẻ."
+      },
+      "skills-github": {
+        "title": "Nhập từ GitHub",
+        "body": "Chọn skill từ một repository công khai. Chúng tiếp tục theo repository đó: mỗi thay đổi ở đó chờ ở đây, kèm những gì nó thay đổi, cho đến khi có người phê duyệt."
+      },
+      "skill-github": {
+        "title": "Skill theo gì trên GitHub",
+        "body": "Skill đã liên kết lấy nội dung từ một repository công khai. Hãy kiểm tra ngay, đọc xem bản cập nhật thay đổi gì rồi phê duyệt - hoặc huỷ liên kết skill để chỉnh sửa tại đây."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -9274,6 +9307,42 @@
       "whatsappStepLive": "Chuyển ứng dụng sang chế độ Live.",
       "whatsappSendDown": "Không gửi được hồi âm",
       "whatsappStepToken": "Dùng thẻ truy cập hệ thống vĩnh viễn cho người dùng.",
+      "botTokenHintFeishu": "App Secret từ bảng điều khiển dành cho nhà phát triển. Giá trị được mã hóa khi lưu và không hiển thị lại.",
+      "feishuTransport": "Phương thức kết nối",
+      "feishuSocketRecommended": "WebSocket (khuyên dùng)",
+      "feishuSocketHint": "Kết nối đi, không cần URL công khai.",
+      "feishuWebhookHint": "Cần URL HTTPS công khai, Encrypt Key và Verification Token.",
+      "feishuSocketSetup": "Khi bot đã kết nối, chọn kết nối liên tục cho cả sự kiện và lệnh gọi lại. Kiểm tra riêng từng gói đăng ký.",
+      "feishuSocketCallback": "Đăng ký tương tác thẻ (card.action.trigger) qua WebSocket.",
+      "feishuSwitch": "Sau khi lưu, hãy thay đổi cả hai đăng ký trong bảng điều khiển nhà phát triển. Chuyển sang WebSocket sẽ xóa thông tin xác thực webhook.",
+      "feishuSocket": "WebSocket",
+      "feishuAppSecret": "App Secret",
+      "feishuReplaceAppSecret": "Thay App Secret",
+      "feishuRegion": "Phiên bản",
+      "feishuRegionCn": "Feishu (Trung Quốc)",
+      "feishuRegionCnHint": "Ứng dụng được tạo tại open.feishu.cn.",
+      "feishuRegionIntl": "Lark (quốc tế)",
+      "feishuRegionIntlHint": "Ứng dụng được tạo tại open.larksuite.com.",
+      "feishuRegionFixed": "Không thể đổi phiên bản sau khi đăng ký.",
+      "feishuAppId": "App ID",
+      "feishuAppIdHint": "Trong phần thông tin ứng dụng, bắt đầu bằng cli_.",
+      "feishuEncryptKey": "Encrypt Key",
+      "feishuEncryptKeyHint": "Đặt khóa này trong Events & Callbacks để mã hóa và ký sự kiện.",
+      "feishuVerificationToken": "Verification Token",
+      "feishuVerificationTokenHint": "Sao chép mã từ phần bảo mật trong Events & Callbacks.",
+      "feishuEndpoint": "URL yêu cầu",
+      "feishuEndpointHint": "Dùng cùng một URL cho sự kiện và lệnh gọi lại. Kiểm tra cả hai khi lưu.",
+      "feishuSetupSteps": "Trong bảng điều khiển dành cho nhà phát triển:",
+      "feishuStepEvents": "Đăng ký nhận tin nhắn (im.message.receive_v1).",
+      "feishuStepCallback": "Dùng cùng URL để đăng ký tương tác với thẻ (card.action.trigger).",
+      "feishuStepPermissions": "Bật bot, cấp quyền đọc và gửi tin nhắn, đọc và tải tệp lên.",
+      "feishuStepPublish": "Phát hành phiên bản ứng dụng.",
+      "feishuChina": "Feishu",
+      "feishuInternational": "Lark",
+      "feishuTenantKey": "Khóa tổ chức",
+      "feishuTenantKeyHint": "Tổ chức sở hữu ứng dụng. Để thay đổi tổ chức, hãy tạo bot mới.",
+      "feishuConfigured": "Đã cấu hình, chưa kiểm tra kết nối. Kiểm tra cả hai đăng ký, phát hành ứng dụng và gửi /link qua tin nhắn riêng.",
+      "feishuIncomplete": "Kiểm tra ứng dụng, tổ chức, Encrypt Key và URL HTTPS công khai.",
       "whatsappLateTemplate": "Comment",
       "whatsappLateTemplateHint": "Dùng khi câu trả lời đã sẵn sàng sau khi cửa sổ 24 giờ của khách hàng đóng cửa. Mỗi câu trả lời cuối được gửi như một thông điệp mẫu, mà Meta sạc cho.",
       "whatsappLateTemplateEmpty": "Danh sách siêu nhân không được chấp nhận mẫu tiện ích với một biến trong cơ thể và ở hầu hết một nút trả lời nhanh trong tài khoản này.",
@@ -9526,6 +9595,9 @@
       "yourRoleHere": "Vai trò của bạn ở đây là <badge>{role}</badge>",
       "tabAssistant": "AI & dịch vụ",
       "editWorkspace": "Sửa workspace",
+      "deleteOrganization": "Xoá tổ chức",
+      "deleteOrganizationTitle": "Xoá {name}?",
+      "deleteOrganizationDescription": "Thao tác này xóa vĩnh viễn tổ chức đối với mọi thành viên: agent, cuộc trò chuyện, phòng, tệp, cơ sở kiến thức, bảng và khóa đã lưu. Không thể hoàn tác.",
       "workspaceAppearanceHint": "Tên, ảnh đại diện và màu sắc cho workspace này.",
       "searchMembers": "Tìm thành viên…",
       "filterRole": "Lọc theo vai trò",
@@ -9668,6 +9740,7 @@
       "unexpectedWithDigest": "Đã xảy ra lỗi không mong muốn. ID lỗi: {digest}"
     },
     "runs": {
+      "surfaceFeishu": "Feishu / Lark",
       "aParkedRunIsStill": "Một run bị tạm giữ vẫn đang bị tạm giữ. Chưa có quyết định nào, và chưa có gì hết hạn.",
       "activity": "Hoạt động",
       "activity2": "Hoạt động",
@@ -11722,7 +11795,8 @@
           "improve": "Cải thiện",
           "restore": "Đã khôi phục",
           "catch_up": "Đã đồng bộ với main",
-          "from_fork": "Chuyển từ fork sang"
+          "from_fork": "Chuyển từ fork sang",
+          "github": "Từ GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · được 1 agent dùng} other { · được # agent dùng}}",
         "unknownAuthor": "Không rõ",
@@ -12003,7 +12077,74 @@
       "download": "Tải tệp xuống",
       "binaryHelp": "Tệp nhị phân được giữ nguyên từng byte. Tải tệp này xuống hoặc tải lên tệp thay thế."
     },
-    "savingReachesEveryAgent": "Tiết kiệm đến từng đặc vụ gắn liền với kỹ năng này trong lần chạy tiếp theo. không có bản nháp và không có bước xuất bản."
+    "savingReachesEveryAgent": "Tiết kiệm đến từng đặc vụ gắn liền với kỹ năng này trong lần chạy tiếp theo. không có bản nháp và không có bước xuất bản.",
+    "github": {
+      "title": "GitHub",
+      "import": "Nhập từ GitHub",
+      "importHint": "Chọn skill từ một repository công khai. Mỗi skill tiếp tục theo thư mục của nó trên GitHub: thay đổi ở đó sẽ chờ phê duyệt ở đây. Không có gì trong repository được chạy.",
+      "repository": "Repository",
+      "branch": "Nhánh",
+      "defaultBranch": "Nhánh mặc định",
+      "find": "Tìm skill",
+      "found": "{count, plural, =0 {Không có thư mục nào chứa SKILL.md} =1 {Tìm thấy 1 skill} other {Tìm thấy # skill}}",
+      "foundMore": "Chỉ liệt kê {count} mục đầu tiên.",
+      "root": "Thư mục gốc của repository",
+      "files": "{count, plural, =1 {1 tệp} other {# tệp}}, {size}",
+      "importedPrivate": "Skill được nhập ban đầu ở chế độ riêng tư. Skill hiện có không bao giờ bị ghi đè.",
+      "importChosen": "{count, plural, =0 {Nhập} =1 {Nhập 1 skill} other {Nhập # skill}}",
+      "imported": "{count, plural, =1 {Đã nhập skill} other {Đã nhập # skill}}",
+      "cancel": "Huỷ",
+      "retry": "Thử lại",
+      "check": "Kiểm tra ngay",
+      "checked": "Đọc lần cuối vào {when}",
+      "noUpdate": "Không có bản cập nhật nào đang chờ.",
+      "keptAsIs": "Phiên bản đã xuất bản vẫn giữ nguyên.",
+      "locked": "Hướng dẫn và tệp theo {repository} trên GitHub, nên ở đây chỉ đọc được. Hãy tạo fork để thay đổi chúng, hoặc huỷ liên kết skill trên trang của nó.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Có bản cập nhật cần xem xét",
+        "paused": "Đã tạm dừng tự động xuất bản",
+        "problem": "Kiểm tra GitHub thất bại"
+      },
+      "problem": {
+        "not_found": "Repository không tồn tại hoặc ở chế độ riêng tư.",
+        "moved": "Repository đã được đổi tên, di chuyển hoặc thay thế.",
+        "branch_missing": "Nhánh không còn tồn tại.",
+        "skill_missing": "Thư mục không còn SKILL.md.",
+        "skill_renamed": "SKILL.md đặt tên khác cho skill, mà skill thì không thể đổi tên.",
+        "invalid_skill": "SKILL.md hoặc một tệp khác vi phạm quy tắc của skill.",
+        "unsupported_files": "Thư mục chứa liên kết tượng trưng hoặc submodule.",
+        "too_large": "Mục này lớn hơn mức cho phép của một skill.",
+        "rate_limited": "GitHub tạm thời không nhận thêm yêu cầu từ máy chủ này. Việc kiểm tra sẽ được lặp lại trong khoảng một giờ.",
+        "unavailable": "GitHub không trả về câu trả lời dùng được. Việc kiểm tra sẽ được lặp lại trong khoảng một giờ.",
+        "name_taken": "Tổ chức đã có một skill mang tên này."
+      },
+      "update": {
+        "title": "Một bản cập nhật đang chờ phê duyệt",
+        "publish": "Phê duyệt và xuất bản",
+        "reach": "Thao tác này chỉ phê duyệt commit này. Các agent theo main nhận ngay; các agent đã ghim và fork giữ nguyên phiên bản của mình.",
+        "waits": "Bản này không được tự động xuất bản vì nó thay đổi nhiều hơn văn bản hiển thị trong các tệp .md và .txt.",
+        "change": {
+          "added": "đã thêm",
+          "changed": "đã thay đổi",
+          "removed": "đã xoá"
+        },
+        "notComparable": "Quá lớn hoặc không phải văn bản nên không so sánh được ở đây.",
+        "onGitHub": "Mở trên GitHub",
+        "emptyFile": "Tệp trống."
+      },
+      "auto": {
+        "label": "Tự động xuất bản các bản cập nhật văn bản",
+        "description": "Chỉ bản cập nhật mà mọi tệp thay đổi đều là .md hoặc .txt hiển thị. Mọi thứ khác chờ phê duyệt.",
+        "paused": "Đã tạm dừng: người bật tính năng này không còn quyền xuất bản skill. Chủ sở hữu hoặc quản trị viên có thể bật lại."
+      },
+      "unlink": {
+        "button": "Huỷ liên kết",
+        "title": "Huỷ liên kết khỏi GitHub?",
+        "description": "Các bản cập nhật từ GitHub sẽ dừng và skill có thể chỉnh sửa tại đây. Các phiên bản, commit của chúng và các agent dùng skill vẫn giữ nguyên. Không thể liên kết lại; muốn vậy hãy nhập lại từ đầu.",
+        "done": "Đã huỷ liên kết khỏi GitHub"
+      }
+    }
   },
   "states": {
     "loading": "Đang tải"
@@ -14263,7 +14404,7 @@
     "pickerHostOff": "tắt",
     "pickerHostsEmpty": "Chưa kết nối máy chủ sandbox nào.",
     "pickerHostsAdd": "Kết nối một máy chủ",
-    "pickerHostOrphaned": "Máy chủ mà bước này nêu tên không còn nữa hoặc không phải máy chủ sandboxd. Hãy chọn máy chủ khác.",
+    "pickerHostOrphaned": "Máy chủ được chọn cho bước này không tồn tại hoặc không được hỗ trợ. Hãy chọn máy chủ khác.",
     "pickerHostNeedsPermission": "Chọn máy chủ cần connections:view. Bước này chạy trên máy chủ mặc định của tổ chức.",
     "pickerMcpServerLabel": "Máy chủ MCP",
     "pickerMcpServerPlaceholder": "Chọn một máy chủ",
@@ -17112,6 +17253,13 @@
       "example2": "Chuẩn bị một sự thay đổi và xin phép",
       "needs": "Một tài khoản Odoo 19+ kết nối trong Cổng, cài đặt các mô- đun kinh doanh và quyền truy cập Odoo tương ứng.",
       "never": "Đừng bao giờ đọc lời tường thuật của người khác; viết thư đòi hỏi phải được chấp nhận."
+    },
+    "history_shelf": {
+      "name": "Cất bước cũ",
+      "does": "Cất lệnh và kết quả công cụ của các bước cũ khỏi phần gửi cho mô hình, để cuộc trò chuyện chạy tiếp khi bị bộ lọc mạng chặn hoặc khi quá dài. Agent vẫn xem lại được từng bước khi cần.",
+      "example1": "Một phiên làm slide dài có nhiều lệnh tải font vẫn chạy tiếp mà không phải mở phiên mới",
+      "needs": "Không cần gì thêm.",
+      "never": "Không bao giờ xoá gì khỏi cuộc trò chuyện: mọi người vẫn thấy toàn bộ, và không bao giờ che giấu hay đổi nội dung để lách bộ lọc."
     }
   },
   "capabilityCategories": {
@@ -17199,7 +17347,7 @@
       },
       "timezone": {
         "title": "Múi giờ trình duyệt báo cáo",
-        "description": "Một múi giờ IANA như Europe/Warsaw. Hãy đặt khớp với khu vực của proxy: trình duyệt có đồng hồ và địa chỉ không khớp sẽ bị coi là bot."
+        "description": "Một múi giờ IANA như Europe/Warsaw. Hãy đặt khớp với khu vực của proxy: trình duyệt có đồng hồ và địa chỉ không khớp sẽ bị coi là bot. Để trống: dùng múi giờ của người dùng, hoặc của hệ thống."
       },
       "locale": {
         "title": "Ngôn ngữ trình duyệt báo cáo",
@@ -17272,6 +17420,10 @@
       "fallback_context_window": {
         "title": "Cửa sổ ngữ cảnh dự phòng",
         "description": "Cửa sổ được giả định khi không xác định được cửa sổ của chính mô hình"
+      },
+      "trigger_tokens": {
+        "title": "Thu gọn khi vượt số token này",
+        "description": "Số token cố định mà vượt qua thì lịch sử được thu gọn, bất kể cửa sổ của mô hình. Áp dụng mức thấp hơn giữa số này và tỷ lệ của cửa sổ, nên mô hình có cửa sổ nhỏ hơn vẫn thu gọn trước khi đầy. Đồng hồ ngữ cảnh trong chat cũng chia theo số này. Để trống thì chỉ thu gọn theo tỷ lệ của cửa sổ"
       }
     },
     "context": {
@@ -17394,6 +17546,10 @@
       "parent_context": {
         "title": "Bao gồm văn bản xung quanh",
         "description": "Truy xuất small-to-big: trả về mỗi đoạn khớp kèm văn bản quanh nó. Việc khớp và xếp hạng luôn chạy trên các đoạn nhỏ, đoạn khớp không bao giờ bị rút ngắn, và ngữ cảnh thêm vào có giới hạn."
+      },
+      "read_documents": {
+        "title": "Đọc tiếp trong tài liệu",
+        "description": "Cung cấp cho agent một công cụ đọc tài liệu theo thứ tự từ trang mà tìm kiếm đã tìm thấy, khi câu trả lời kéo dài nhiều trang. Công cụ chỉ đọc các kho tri thức mà agent tìm kiếm. Nếu tìm kiếm cần phê duyệt, hãy đặt yêu cầu tương tự cho công cụ này."
       }
     },
     "media": {
@@ -17410,6 +17566,10 @@
       "inject_context": {
         "title": "Tự động đưa bộ nhớ vào",
         "description": "Hiện một bản tóm tắt có giới hạn về các ký ức và ghi chú cá nhân trong hội thoại riêng. Tắt vẫn giữ các công cụ bộ nhớ và bảo trì nền."
+      },
+      "index_limit": {
+        "title": "Số ghi chú liệt kê đầu phiên",
+        "description": "Số ghi chú, theo tên và mô tả một dòng, mà agent thấy ở đầu một cuộc trò chuyện riêng. Nó chỉ đọc toàn văn một ghi chú khi cần, nên danh sách dài hơn chỉ tốn mỗi ghi chú một dòng, không phải cả ghi chú."
       }
     },
     "planning": {
@@ -18382,6 +18542,20 @@
       "connection_ids": {
         "title": "Tài khoản tổ chức",
         "description": "Tổ chức có thể dùng khả năng này. Với nhiều tài khoản, tác nhân hỏi khi nào yêu cầu được mơ hồ."
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Tự phục hồi khi bộ lọc mạng chặn",
+        "description": "Khi bộ lọc đặt trước nhà cung cấp mô hình (tường lửa ứng dụng web như Cloudflare) từ chối một yêu cầu, gửi lại sau khi cất các bước công cụ cũ thay vì làm hỏng lượt."
+      },
+      "trigger_tokens": {
+        "title": "Cất các bước công cụ cũ khi vượt",
+        "description": "Số token lịch sử mà vượt qua thì các bước công cụ cũ hơn số lượt giữ lại được cất trước khi gửi. Để trống thì chỉ cất khi bộ lọc từ chối một yêu cầu."
+      },
+      "keep_turns": {
+        "title": "Số lượt gần nhất giữ nguyên",
+        "description": "Số lượt đã xong mà các bước công cụ vẫn giữ nguyên khi lịch sử vượt ngưỡng. Lượt đang trả lời luôn được giữ."
       }
     }
   },
@@ -24223,7 +24397,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Runtime của máy chủ để chạy, một runtime có Node. Mặc định của kết nối khi để trống."
+            "description": "Runtime Docker hoặc image OpenSandbox có Node.js. Để trống để dùng mặc định của kết nối."
           }
         },
         "input": {
@@ -24262,7 +24436,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Runtime của máy chủ để chạy. Mặc định của kết nối khi để trống."
+            "description": "Runtime Docker hoặc image OpenSandbox có Python 3. Để trống để dùng mặc định của kết nối."
           }
         },
         "input": {
@@ -25227,6 +25401,14 @@
         "input": {
           "query": {
             "title": "Truy vấn"
+          },
+          "document": {
+            "title": "Tài liệu",
+            "description": "Chỉ tìm trong một tài liệu, theo tên hoặc một phần tên. Để trống để tìm trong tất cả."
+          },
+          "edition": {
+            "title": "Phiên bản",
+            "description": "Nhãn phiên bản của tài liệu đó cần tìm. Để trống là phiên bản hiện tại."
           }
         }
       },
@@ -32914,6 +33096,119 @@
     "unexpectedEnd": "Dòng {line}, cột {column}: JSON kết thúc sớm. Có dấu ngoặc hoặc dấu nháy chưa được đóng.",
     "unexpectedCharacter": "Dòng {line}, cột {column}: ký tự không mong đợi.",
     "format": "Định dạng JSON"
+  },
+  "editions": {
+    "summary": "{count, plural, =1 {1 tài liệu có nhiều phiên bản} other {# tài liệu có nhiều phiên bản}}",
+    "waitingCount": "{count, plural, =1 {1 tệp chưa được nhóm} other {# tệp chưa được nhóm}}",
+    "groupByName": "Nhóm theo tên",
+    "loadFailed": "Không thể tải các phiên bản.",
+    "groupSelected": "{count, plural, =1 {1 tệp này là các phiên bản của một tài liệu} other {# tệp này là các phiên bản của một tài liệu}}",
+    "byPattern": "Được nhóm theo mẫu tên",
+    "byPerson": "Được nhóm bởi một người",
+    "editVersions": "Chỉnh sửa các phiên bản",
+    "notAVersion": "Không phải phiên bản của tài liệu này",
+    "addToDocument": "Thêm vào một tài liệu",
+    "handTitle": "Các phiên bản của một tài liệu",
+    "handDescription": "Phiên bản mới nhất ở trên cùng. Tìm kiếm thông thường chỉ đọc phiên bản hiện tại. Agent vẫn có thể xem các phiên bản cũ hơn khi được hỏi.",
+    "patternTitle": "Nhóm tệp theo tên",
+    "patternDescription": "Mô tả cách đặt tên tệp của bạn, các tệp của cùng một tài liệu sẽ được nhóm thành các phiên bản của nó. Bạn xem được kết quả trước khi lưu.",
+    "template": "Tên tệp có dạng",
+    "order": "Phiên bản là",
+    "orderLetters": "Chữ cái: A, B, Z, AA",
+    "orderNumbers": "Số: 1.9, 1.10, 2",
+    "orderDates": "Ngày: 2026, 2026-03, 31.03.2026",
+    "preview": "Xem trước",
+    "liveNotice": "Các agent và quy trình đã xuất bản sẽ trả lời từ phiên bản hiện tại ngay khi bạn lưu.",
+    "automatic": "Tự động nhóm tệp mới",
+    "automaticHint": "Tệp mới khớp mẫu được nhóm ngay khi được lập chỉ mục và trở thành phiên bản hiện tại nếu là mới nhất. Hãy tắt tùy chọn này với các thư mục mà người ngoài có thể ghi vào.",
+    "totalDocuments": "{count, plural, =1 {1 tài liệu có các phiên bản} other {# tài liệu có các phiên bản}}",
+    "totalLeaving": "{count, plural, =1 {1 tệp trở thành phiên bản cũ hơn} other {# tệp trở thành phiên bản cũ hơn}}",
+    "totalReturning": "{count, plural, =1 {1 tệp được tìm kiếm trở lại} other {# tệp được tìm kiếm trở lại}}",
+    "totalUnmatched": "{count, plural, =1 {1 tệp không được nhóm} other {# tệp không được nhóm}}",
+    "fileCount": "{count, plural, =1 {1 tệp} other {# tệp}}",
+    "documentName": "Tên tài liệu",
+    "labelOf": "Nhãn phiên bản của {name}",
+    "labelPlaceholder": "Từ tên tệp",
+    "moveUp": "Di chuyển {name} lên",
+    "moveDown": "Di chuyển {name} xuống",
+    "takeOut": "Bỏ {name} ra",
+    "takenOut": "Đã bỏ ra",
+    "takenOutHint": "Chúng được tìm kiếm riêng. Không mẫu tên nào nhóm lại chúng, nhưng bạn vẫn có thể nhóm thủ công.",
+    "putBack": "Đưa {name} trở lại",
+    "current": "Hiện tại",
+    "open": "Mở {name}",
+    "select": "Chọn {name}",
+    "addedOn": "Đã thêm {date}",
+    "noteTitleDiffers": "Tiêu đề khác",
+    "noteNotIndexed": "Chưa được lập chỉ mục",
+    "noteSizeDiffers": "Kích thước bất thường",
+    "noteLeavesGroup": "Rời khỏi tài liệu khác",
+    "find": "Tìm tài liệu hoặc tệp",
+    "noMatch": "Không tìm thấy gì.",
+    "searchFailed": "Tìm kiếm thất bại. Hãy thử lại.",
+    "unmatchedHint": "Chúng không khớp mẫu nào và vẫn được tìm kiếm như trước. Bạn có thể nhóm chúng thủ công.",
+    "unmatchedMore": "Ở đây chỉ liệt kê {count} tệp đầu tiên.",
+    "nothingGrouped": "Không có tệp chưa nhóm nào khớp. Bạn vẫn có thể lưu các mẫu cho tệp mới.",
+    "outdated": "Có nội dung ở đây đã thay đổi kể từ khi bạn mở. Đây là trạng thái hiện tại. Hãy kiểm tra và lưu lại.",
+    "saved": "Đã lưu các phiên bản",
+    "groupGone": "Tài liệu này không còn tồn tại. Hãy đóng cửa sổ và xem lại danh sách.",
+    "addFile": "Thêm tệp khác",
+    "existingDocument": "Thêm vào tài liệu có sẵn thay vào đó",
+    "waitingTitle": "Các tệp chưa được nhóm",
+    "waitingDescription": "Chúng được tìm kiếm như mọi tệp khác. Hãy nhóm chúng thành các phiên bản của một tài liệu, hoặc cho biết chúng không phải phiên bản của tài liệu nào.",
+    "waitingEmpty": "Đã xem hết mọi tệp.",
+    "notAVersionOfAnything": "Không phải phiên bản của tài liệu nào",
+    "notAVersionTitle": "{count, plural, =1 {1 tệp này không phải phiên bản của tài liệu nào?} other {# tệp này không phải phiên bản của tài liệu nào?}}",
+    "notAVersionBody": "Kết quả tìm kiếm không thay đổi. Không mẫu tên nào nhóm các tệp này, nhưng bạn có thể nhóm chúng thủ công bất cứ lúc nào.",
+    "removePattern": "Xóa mẫu {number}",
+    "filter": "Hiển thị phiên bản",
+    "filterAll": "Tất cả tệp",
+    "filterCurrent": "Chỉ phiên bản hiện tại",
+    "filterOlder": "Chỉ phiên bản cũ hơn",
+    "filterUngrouped": "Chưa được nhóm",
+    "editPatterns": "{count, plural, =1 {1 mẫu tên} other {# mẫu tên}}",
+    "versionBadge": "v{number}",
+    "currentHint": "Tìm kiếm thông thường đọc tệp này.",
+    "older": "Phiên bản cũ hơn",
+    "olderHint": "Tìm kiếm thông thường bỏ qua phiên bản này. Agent vẫn có thể xem khi được hỏi về nó.",
+    "duplicate": "Bản trùng",
+    "duplicateHint": "Tìm kiếm thông thường đọc bản sao kia của phiên bản này.",
+    "notIndexedHint": "Chưa thể tìm kiếm trong tệp này, nên phiên bản trước đó được đọc.",
+    "duplicateOf": "Trùng với {name}",
+    "sameVersionAs": "Cùng phiên bản với {name}",
+    "patternNumber": "Mẫu {number}",
+    "addPattern": "Thêm mẫu khác",
+    "noPatterns": "Không còn mẫu nào. Các tài liệu đã nhóm vẫn được giữ nguyên; tệp mới không còn được tự động nhóm.",
+    "patternKind": "Loại",
+    "kindRegex": "Biểu thức chính quy",
+    "exampleOf": "Ví dụ:",
+    "hereItIs": "Ở đây:",
+    "fieldName": "Văn bản bất kỳ. Các tệp cùng tên là các phiên bản của một tài liệu.",
+    "fieldNumber": "Chữ số. Các tệp cùng số là các phiên bản của một tài liệu.",
+    "fieldVersion": "Phần phân biệt các phiên bản. Luôn bắt buộc.",
+    "patternRest": "Mọi phần khác phải có trong tên tệp đúng như đã viết. Bỏ phần đuôi tệp.",
+    "regexHelp": "Đặt tên các nhóm là “name” hoặc “number” (đó là tài liệu nào) và “version” (luôn bắt buộc). Biểu thức phải khớp toàn bộ tên tệp không gồm phần đuôi, không phân biệt chữ hoa chữ thường.",
+    "unmatchedTitle": "{count, plural, =1 {1 tệp không được nhóm} other {# tệp không được nhóm}}",
+    "olderCount": "{count, plural, =1 {1 phiên bản cũ hơn} other {# phiên bản cũ hơn}}",
+    "olderNotRead": "Lượt tìm kiếm này đã bỏ qua chúng. Chọn một phiên bản để hỏi cùng câu hỏi ở đó.",
+    "patternsInOrder": "Mẫu đầu tiên khớp với tệp sẽ được dùng.",
+    "kindPreset": "Mẫu có sẵn",
+    "fieldAny": "Văn bản bất kỳ. Có thể khác nhau giữa các phiên bản.",
+    "tickHint": "Đánh dấu từ hai tệp trở lên để cho biết chúng là bản trùng hoặc cùng một phiên bản.",
+    "markDuplicates": "Đánh dấu là bản trùng",
+    "markDuplicatesHint": "Trong các bản trùng, chỉ tệp trên cùng được tìm kiếm.",
+    "markSame": "Cùng phiên bản, tìm cả hai",
+    "markSameHint": "Dành cho một phiên bản nằm trong các tệp khác nhau, chẳng hạn hai ngôn ngữ.",
+    "ownVersion": "Hoàn tác",
+    "ownVersionOf": "Tách {name} thành phiên bản riêng",
+    "searchInVersion": "Tìm trong phiên bản",
+    "searchingVersion": "{document}, phiên bản {edition}",
+    "backToCurrent": "Quay lại phiên bản hiện tại",
+    "asAnAgentHint": "Đây là cách agent tìm kiếm khi được hỏi về phiên bản này.",
+    "passages": "Đoạn trích",
+    "passagesHint": "Số đoạn trích mà tìm kiếm trả về, từ 1 đến {most}. Agent yêu cầu 5 đoạn nếu không được thiết lập khác.",
+    "enabled": "Phiên bản tài liệu",
+    "enabledHint": "Nhóm các tệp là phiên bản của cùng một tài liệu để tìm kiếm và agent đọc phiên bản hiện tại. Khi tắt, mọi tệp đều được tìm kiếm; các nhóm được giữ lại để dùng khi bạn bật lại."
   },
   "presence": {
     "available": "Sẵn sàng",

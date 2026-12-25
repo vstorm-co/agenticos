@@ -1,5 +1,5 @@
 ---
-source_sha: "6bd3a80cd21a"
+source_sha: "de335be72656"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -157,7 +157,7 @@ anderen Server richten, und kein anderer Schlüssel kann an seine Stelle treten.
 
 `http_credential` ist die Regel von `git_token` für einen [`http.request`](reference/workflow-nodes.md#http-request)-Schritt eines Workflows: Die URL des Schritts tippt, wer den Workflow bearbeitet, und sie kann aus der Eingabe eines Runs gebunden sein, daher sind die Origins, an die das Token gehen darf, mit ihm versiegelt, etwa `https://api.example.com`. Der Schritt prüft den Origin der URL, die er gleich aufruft, und jeder Weiterleitung, der er folgt, und sendet das Token nirgendwo sonst hin. Keine andere Art von Secret kann es ersetzen.
 
-Das Secret-Feld eines Workflow-Schritts bietet **New secret**: das Formular des
+Das Secret-Feld eines Workflow-Schritts bietet **Neues Secret** (New secret): das Formular des
 Vaults selbst, auf die Art festgelegt, die das Feld nimmt, und als `custom`
 gespeichert, der einzige Zweck, der jede Form annimmt. Das neue Secret wird beim
 Speichern gewählt. Sein Wert geht an den Vault und nirgendwo sonst hin, und der
@@ -196,7 +196,7 @@ ChatGPT](models.md#running-on-a-chatgpt-subscription) gespeichert, und sie ände
 sich, während sie verwendet wird: Jede Erneuerung verbraucht das Refresh-Token,
 deshalb wird das neue Paar unter derselben ID wieder versiegelt. Ihr Hinweis sind
 die letzten vier Zeichen der Account-ID. Wenn eine Anmeldung nicht mehr
-funktioniert, meldet **Reconnect** sich an ihrer Stelle erneut an.
+funktioniert, meldet **Neu verbinden** (Reconnect) sich an ihrer Stelle erneut an.
 
 `aws_credentials` ist der klarste Fall dafür, dass es Arten überhaupt gibt: die
 Access Key ID ist nicht geheim und der Secret Access Key ist es, und ein einzelnes
@@ -389,7 +389,7 @@ des Bots unter einer gemeinsamen `key_version`: das Bot-Token, das Signing Secre
 und das App-Token einer Slack-App sowie das gemeinsame Secret, gegen das ein
 eingehender Webhook authentifiziert wird — Telegrams
 `X-Telegram-Bot-Api-Secret-Token`, das Token eines ausgehenden
-Mattermost-Webhooks, sowie das App Secret und das Verify Token eines WhatsApp-Bots. Siehe [Channels](channels.md).
+Mattermost-Webhooks, das App Secret und das Verify Token eines WhatsApp-Bots sowie das App Secret eines Feishu- oder Lark-Bots und nur bei Webhooks das mitversiegelte Verification Token und den separaten Encrypt Key. Siehe [Channels](channels.md).
 
 **Event-Trigger.** Das Secret, gegen das der eingehende Webhook eines
 Event-Triggers verifiziert wird - GitHubs HMAC-Key oder das Signing Secret, das

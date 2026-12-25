@@ -1,6 +1,6 @@
 /**
  * Channel bots - the organization-level bindings to Slack, Telegram, Mattermost, Teams,
- * Google Chat, Discord, Matrix and WhatsApp.
+ * Google Chat, Discord, Matrix, WhatsApp and Feishu / Lark.
  */
 
 import type { OrgRole } from "./organization";
@@ -16,7 +16,11 @@ export type ChannelPlatform =
   | "sms"
   | "email"
   | "imessage"
-  | "whatsapp";
+  | "whatsapp"
+  | "feishu";
+
+/** Feishu (`cn`, open.feishu.cn) or Lark (`intl`, open.larksuite.com): two deployments, never mixed. */
+export type FeishuRegion = "cn" | "intl";
 
 /** How a streamed answer shows its tool calls: one row each, or one plan (#2084). */
 export type StepDisplay = "timeline" | "plan";
@@ -162,6 +166,14 @@ export interface ChannelBot extends AnswerStyle {
   /** WhatsApp only: the template a late answer goes out in; null when none is set. */
   whatsapp_late_template?: WhatsAppTemplate | null;
   /**
+   * Feishu / Lark only: which of the two deployments the app lives in, and its App
+   * ID. Identifiers, not credentials: the App Secret is the token, the Encrypt Key
+   * the webhook secret, and the Verification Token is sealed and never read back.
+   */
+  feishu_region?: FeishuRegion | null;
+  feishu_app_id?: string | null;
+  feishu_tenant_key?: string | null;
+  /**
    * Whether the socket this bot receives on is actually up.
    *
    * `null` for a webhook bot, which holds no connection (a WhatsApp bot reports a
@@ -285,6 +297,13 @@ export interface ChannelBotCreate {
   whatsapp_account_id?: string;
   /** WhatsApp only, and required there: the token entered in Meta's webhook setup. */
   whatsapp_verify_token?: string;
+  /** Feishu / Lark only, and required there: `cn` is Feishu, `intl` is Lark. */
+  feishu_region?: FeishuRegion;
+  /** Feishu / Lark only, and required there: the custom app's App ID. */
+  feishu_app_id?: string;
+  feishu_tenant_key?: string;
+  /** Feishu / Lark only, and required there: the event subscription's Verification Token. */
+  feishu_verification_token?: string;
   ack_reaction?: string | null;
   stream_answers?: boolean;
   step_display?: StepDisplay;
@@ -337,6 +356,8 @@ export interface ChannelBotUpdate {
   whatsapp_phone_number_id?: string;
   whatsapp_account_id?: string;
   whatsapp_verify_token?: string;
+  /** Feishu / Lark only: a replacement Verification Token. Edition, tenant and App ID cannot change. */
+  feishu_verification_token?: string;
   /** WhatsApp only: the template chosen from Meta's list; null clears it, omitting leaves it. */
   whatsapp_late_template?: { name: string; language: string } | null;
   ack_reaction?: string | null;

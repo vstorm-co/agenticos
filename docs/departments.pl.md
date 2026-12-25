@@ -57,7 +57,7 @@ domyślnie właściciel, administrator i builder - nadal widzą wszystko; zobacz
 [Uprawnienia](permissions.md).
 
 Aplikacje publikują agenci i na początku są prywatne dla osoby, dla której był
-run; grupie udostępnia się je w panelu **Share**. Panel **Sharing** każdego
+run; grupie udostępnia się je w panelu **Udostępnij** (Share). Panel **Sharing** każdego
 zasobu dodaje i usuwa grupy także po utworzeniu.
 
 ## Serwery MCP działu { #a-departments-mcp-servers }

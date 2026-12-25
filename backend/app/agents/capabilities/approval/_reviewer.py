@@ -44,8 +44,12 @@ from pydantic_ai.tools import (
     RunContext,
     ToolApproved,
 )
-from pydantic_ai_harness._judge import TRANSCRIPT_FORMAT_NOTE, tool_call_prompt
-from pydantic_ai_harness.approval_reviewer._capability import _REVIEWER_INSTRUCTIONS
+from pydantic_ai_harness._judge import tool_call_prompt
+from pydantic_ai_harness.approval_reviewer._capability import (
+    _CONSEQUENCE_ASK,
+    _REVIEWER_INSTRUCTIONS,
+)
+from pydantic_ai_harness.compaction._shared import HARNESS_HISTORY_NOTE
 from pydantic_ai_harness.permissions._capability import person_only_request
 
 from app.agents.approval import ReviewedRelease
@@ -130,7 +134,8 @@ class ChannelApprovalReviewer(AbstractCapability[AgentDeps]):
         )
         instructions = _REVIEWER_INSTRUCTIONS.format(
             question=self.question,
-            transcript_format=f"\n\n{TRANSCRIPT_FORMAT_NOTE}" if self.include_conversation else "",
+            consequence=_CONSEQUENCE_ASK,
+            transcript_format=f"\n\n{HARNESS_HISTORY_NOTE}" if self.include_conversation else "",
         )
         try:
             review = await run_ambient_agent(

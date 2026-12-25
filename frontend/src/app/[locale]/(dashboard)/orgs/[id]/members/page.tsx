@@ -25,6 +25,7 @@ import {
 } from "@/components/teams";
 import { OrgRooms } from "@/components/teams/org-rooms";
 import { useTenantId } from "@/hooks/use-organizations";
+import { DeleteOrganizationAction } from "@/components/orgs/delete-organization-action";
 import { useOrganizationSettings } from "@/components/orgs/organization-settings-layout";
 import { MemberDetails, MemberRole, MemberRoleBadge } from "@/components/orgs/member-details";
 import {
@@ -491,6 +492,10 @@ export default function OrgMembersPage({ params }: PageProps) {
         </SettingsDrafts>
       </section>
       {tab === "security" && org && canSettings && <OrgMfaPolicy org={org} />}
+      {tab === "security" &&
+        org?.is_personal === false &&
+        tenantId === id &&
+        can(Perm.orgDelete) && <DeleteOrganizationAction key={org.id} org={org} />}
       {tab === "reports" && <ContentReportsSection key={id} />}
       {tab === "account-activity" && <MemberAccountActivitySection key={id} organizationId={id} />}
       <section

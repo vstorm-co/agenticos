@@ -464,7 +464,7 @@ genau, was abgespielt wurde. Über WebRTC weiß er es nicht, also ist der Schnit
 eine Schätzung, gemacht anhand des Zeitpunkts, zu dem Sie zu sprechen begannen.
 Die Live-Untertitel können dem Audio etwas vorauslaufen.
 
-**Guardrails** laufen auf den Transkripten. Ein Treffer bei den Worten des
+**Schutzregeln** (Guardrails) laufen auf den Transkripten. Ein Treffer bei den Worten des
 Agents unterbricht ihn mitten im Satz und zeigt einen Hinweis; ein Treffer bei
 den Worten des Anrufers wird nicht gemeldet. In beiden Fällen wird der Treffer
 beim Anruf gezählt und der ganze Zug als `[withheld by a guardrail]`

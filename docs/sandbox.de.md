@@ -1,5 +1,5 @@
 ---
-source_sha: "5e3261548c58"
+source_sha: "416abf973d1e"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -270,6 +270,33 @@ Was einen Tenant vom anderen trennt:
   `SANDBOXD_MAX_SESSIONS` (20) zählt — eine Organisation kann die Installation also
   nicht einnehmen. Über der Obergrenze lehnt der Service mit `already holds 10 of 10`
   ab.
+
+### Ihre Uhr ist die der Person { #its-clock-is-the-persons }
+
+Ein Sandbox-Image hält UTC. Damit `date`, `datetime.now()` in einem Skript und die
+Änderungszeit einer Datei die Zeit der Person zeigen, für die ein Run läuft, bekommt
+jeder Befehl, den die Tools des Agents dort ausführen - die Shell, die
+Code-Ausführung, der Coding-Agent, der Desktop von Computer Use - `TZ` auf eine
+IANA-Zone gesetzt, die beim Start des Runs gewählt wird:
+
+1. die eigene `time_zone` des Agents, wenn sie eine Zone nennt statt `system` oder `user`;
+2. die Zone der Person: die, die ihr Browser für diesen Chat gemeldet hat, oder die
+   in ihrem Konto gespeicherte;
+3. die [`TIMEZONE`](configuration.md) des Deployments, `UTC`, solange ein Operator
+   sie nicht setzt.
+
+Die Zone reist mit jedem Befehl, nicht mit dem Container: `sandboxd` nimmt von einem
+Client keine Container-Einstellungen an, und eine Session kann Runs für Personen in
+verschiedenen Zonen bedienen. Ein Befehl, der `TZ` selbst setzt, behält seine eigene.
+Verwendet wird nur ein Name, wie die tz-Datenbank ihn schreibt, denn die Zonendateien
+im Container unterscheiden Groß- und Kleinschreibung, und ein unbekanntes `TZ` wird
+stillschweigend als UTC gelesen. Der eigene Computer der Person bleibt unberührt; er
+hält ihre Zeit ohnehin.
+
+Der [Webbrowser](reference/capabilities.md#browser-automation)
+meldet dieselbe Zone, wenn sein eigenes `timezone` leer ist. Einen Browser oder
+Desktop, der mit einem privaten Chat offen bleibt, öffnet der Run nicht; er behält
+seine eigene Uhr.
 
 ## Welche Umgebungen ein Agent anfordern darf { #which-environments-an-agent-may-ask-for }
 
@@ -661,7 +688,7 @@ Was bleibt, ausgesprochen statt angedeutet:
 
 ## Was der Dateibrowser zeigt, und was er auslässt { #what-the-file-browser-shows-and-what-it-leaves-out }
 
-**Documents** (`/documents`) listet auf, was ein Agent **für eine Person** aufbewahrt, was nicht
+**Dokumente** (Documents, `/documents`) listet auf, was ein Agent **für eine Person** aufbewahrt, was nicht
 dieselbe Menge ist wie das, was auf dem Volume liegt. Drei Präfixe fallen aus jeder
 Auflistung, die eine Person liest - der Liste aller Dateien, den Dateien eines
 Ordners, dem Panel einer Unterhaltung und den Dateizahlen:
@@ -741,13 +768,13 @@ und ein Request zeichnet höchstens 24. Darüber hinaus behält eine Kachel das 
 Ein _gespeicherter_ Workspace zahlt keines von beidem — seine Dateien und deren Bytes
 sind eine Spalte der Zeile, die die Auflistung ohnehin gelesen hat.
 
-Das **Files**-Panel im Chat und die eigene Liste eines Workspace zeichnen ihre
-Kacheln wie **All files**: die ersten Zeilen einer gespeicherten Textdatei und
+Das **Dateien**-Panel (Files) im Chat und die eigene Liste eines Workspace zeichnen ihre
+Kacheln wie **Alle Dateien** (All files): die ersten Zeilen einer gespeicherten Textdatei und
 ein Bild als Vorschau innerhalb derselben Grenze.
 
 ### Einen Ordner als Zip herunterladen { #downloading-a-folder-as-a-zip }
 
-Der Bereich **Files** im Chat hat **Als .zip herunterladen** für den ganzen
+Der Bereich **Dateien** im Chat hat **Als .zip herunterladen** für den ganzen
 Workspace und an jedem Ordner eine Download-Schaltfläche. Beide rufen
 `GET /api/v1/conversations/{id}/workspace/archive?path=<folder>` auf (ein leerer
 `path` ist der ganze Workspace), autorisiert wie `/workspace/raw`: durch das Lesen
@@ -944,7 +971,7 @@ Aufräumen.
 
 Das Backend `state` zählt seine Dateien, Verzeichnisse und den SHA-256-Hash, der für jede Datei gespeichert wird, zum Speicherlimit, auch beim abschließenden Zusammenführen gleichzeitiger Änderungen. Wird das Limit unter die Größe eines bestehenden Dokuments gesenkt, darf dieses weiterhin schrumpfen.
 
-Passen einzeln akzeptierte Dokumente nicht gemeinsam hinein, bleibt das gemeinsame Dokument unverändert und der spätere Stand wird als Wiederherstellungskopie unter **Documents** bestätigt. Der Run speichert einen Fehler mit der Workspace-ID der Kopie; eine Projektänderung meldet einen Konflikt statt Erfolg. Projektkopien erfordern sowohl Anzeige- als auch Nutzungszugriff. Ein Fremdschlüssel löscht die Kopie zusammen mit ihrer Quelle, auch bei gleichzeitiger Datenlöschung.
+Passen einzeln akzeptierte Dokumente nicht gemeinsam hinein, bleibt das gemeinsame Dokument unverändert und der spätere Stand wird als Wiederherstellungskopie unter **Dokumente** bestätigt. Der Run speichert einen Fehler mit der Workspace-ID der Kopie; eine Projektänderung meldet einen Konflikt statt Erfolg. Projektkopien erfordern sowohl Anzeige- als auch Nutzungszugriff. Ein Fremdschlüssel löscht die Kopie zusammen mit ihrer Quelle, auch bei gleichzeitiger Datenlöschung.
 
 Die Workbench-Anweisungen erklären Agenten, dass Befehle unter POSIX `/bin/sh` und nicht unter Bash laufen. Zum Beispiel erstellt `mkdir -p sources inbox notes` drei Ordner; `{sources,inbox,notes}` wird von dieser Shell nicht expandiert. Der aktive Executor behält seinen Arbeitsordner. Bei Live-Projektzugriff zeigt `PROJECT_DIR` auf `/project/<Lease-UUID>`; verwende diesen Pfad für gemeinsame Projektdateien. Das Benutzerverzeichnis (`~`) liegt außerhalb. Jeder Befehl startet einen neuen Prozess: Shellvariablen und Verzeichniswechsel gelten nicht für den nächsten Aufruf. Agenten sollen Fehler prüfen und Dateien vor einer Erfolgsmeldung verifizieren.
 

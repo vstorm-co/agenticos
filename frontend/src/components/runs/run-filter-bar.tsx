@@ -41,6 +41,7 @@ export const SURFACES = [
   "discord",
   "matrix",
   "whatsapp",
+  "feishu",
   "google_chat",
   "schedule",
   "eval",

@@ -1201,7 +1201,7 @@ class KnowledgeBaseService:
         fields = data.model_fields_set
         target = (
             before
-            if fields and fields <= {"name", "description"}
+            if fields and fields <= {"name", "description", "editions_enabled"}
             else await self.plan_embedding(kb, data, ctx=ctx)
         )
         moved = target != before
@@ -1222,10 +1222,12 @@ class KnowledgeBaseService:
             helpers["gap_drafter_agent_id"] = data.gap_drafter_agent_id
         if "gap_classifier_agent_id" in data.model_fields_set:
             helpers["gap_classifier_agent_id"] = data.gap_classifier_agent_id
+        switched = data.editions_enabled not in (None, kb.editions_enabled)
         updated = await knowledge_base_repo.update(
             self.db,
             db_kb=kb,
             system_agents=helpers,
+            editions_enabled=data.editions_enabled,
             name=data.name,
             description=data.description,
             ingestion_config=None if config is None else config.model_dump(mode="json"),
@@ -1238,6 +1240,8 @@ class KnowledgeBaseService:
             set_embedding_base_url=target.base_url != kb.embedding_base_url,
             clear_embedding_secret=target.secret_id is None and kb.embedding_secret_id is not None,
         )
+        if switched:
+            await self._record_editions_switch(ctx, updated)
         if moved:
             await self._record_embedding_change(
                 ctx, kb, before, target, verified=not data.unverified
@@ -1395,6 +1399,25 @@ class KnowledgeBaseService:
                         "This collection shares its embedding configuration with another "
                         "knowledge base",
                     )
+
+    async def _record_editions_switch(self, ctx: AuthContext, kb: KnowledgeBase) -> None:
+        """Every search of the base answers from other files now: tell the eval suites that
+        check its agents, and leave a trail."""
+        from app.services.eval_suite import EvalSuiteService
+
+        if kb.organization_id is not None:
+            await EvalSuiteService(self.db).dependency_changed(
+                organization_id=kb.organization_id, kind="knowledge_base", resource_id=kb.id
+            )
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=kb.organization_id,
+            action="knowledge_base.editions_switched",
+            target_type="knowledge_base",
+            target_id=str(kb.id),
+            details={"enabled": kb.editions_enabled},
+        )
 
     async def _record_embedding_change(
         self,

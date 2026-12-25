@@ -470,7 +470,7 @@ describe("useOrganizations", () => {
     const result = await hook();
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
 
-    await result.current.deleteOrg("org-1");
+    await expect(result.current.deleteOrg("org-1")).resolves.toBe(true);
 
     await waitFor(() => expect(result.current.orgs).toEqual([]));
     expect(useOrgStore.getState().activeOrgId).toBeNull();
@@ -481,7 +481,7 @@ describe("useOrganizations", () => {
     const result = await hook([org(), org({ id: "org-2" })]);
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
 
-    await result.current.deleteOrg("org-2");
+    await expect(result.current.deleteOrg("org-2")).resolves.toBe(true);
 
     expect(useOrgStore.getState().activeOrgId).toBe("org-1");
   });
@@ -490,7 +490,7 @@ describe("useOrganizations", () => {
     const result = await hook();
     vi.mocked(apiClient.delete).mockRejectedValue(new Error("nope"));
 
-    await result.current.deleteOrg("org-1");
+    await expect(result.current.deleteOrg("org-1")).resolves.toBe(false);
 
     expect(toast.error).toHaveBeenCalledWith("Failed to delete organization");
     expect(result.current.orgs).toHaveLength(1);

@@ -15,6 +15,12 @@ import {
   MattermostPluginGuide,
   type MattermostSetup,
 } from "@/components/channels/mattermost-setup";
+import {
+  FEISHU_APP_ID,
+  FEISHU_MIN_SECRET,
+  FeishuRegionChoice,
+  FeishuTransport,
+} from "@/components/channels/feishu-setup";
 import { SlackTransport } from "@/components/channels/slack-transport";
 import {
   Button,
@@ -46,6 +52,7 @@ import type {
   AnswerStyle,
   ChannelBotCreate,
   ChannelPlatform,
+  FeishuRegion,
   InheritedSpeechToText,
 } from "@/types/channels";
 import { MentionPolicyFields } from "./mention-policy-fields";
@@ -65,6 +72,7 @@ const PLATFORMS: readonly ChannelPlatform[] = [
   "email",
   "imessage",
   "whatsapp",
+  "feishu",
 ];
 
 const PLATFORM_LABEL: Record<ChannelPlatform, string> = {
@@ -85,6 +93,8 @@ const PLATFORM_LABEL: Record<ChannelPlatform, string> = {
   google_chat: "Google Chat",
   // i18n-exempt: a product\'s own name, written the same in every language
   whatsapp: "WhatsApp",
+  // i18n-exempt: a product's own name, written the same in every language
+  feishu: "Feishu / Lark",
 };
 
 /** Where each platform's token comes from - the one thing people get stuck on. */
@@ -101,6 +111,7 @@ const TOKEN_HINT: Record<ChannelPlatform, string> = {
   matrix: "botTokenHintMatrix",
   google_chat: "botTokenHintGoogleChat",
   whatsapp: "botTokenHintWhatsapp",
+  feishu: "botTokenHintFeishu",
 };
 
 /** The shortest secret the backend accepts for a relay to sign with. */
@@ -174,6 +185,11 @@ export function AddChannelDialog({
   const [whatsappPhoneNumberId, setWhatsappPhoneNumberId] = useState("");
   const [whatsappAccountId, setWhatsappAccountId] = useState("");
   const [whatsappVerifyToken, setWhatsappVerifyToken] = useState("");
+  const [feishuWebhook, setFeishuWebhook] = useState(false);
+  const [feishuRegion, setFeishuRegion] = useState<FeishuRegion | null>(null);
+  const [feishuTenantKey, setFeishuTenantKey] = useState("");
+  const [feishuAppId, setFeishuAppId] = useState("");
+  const [feishuVerificationToken, setFeishuVerificationToken] = useState("");
   const [respondToBroadcasts, setRespondToBroadcasts] = useState(false);
   const [discordGuilds, setDiscordGuilds] = useState("");
   const [answerStyle, setAnswerStyle] = useState<AnswerStyle>(() =>
@@ -220,6 +236,17 @@ export function AddChannelDialog({
       webhookSecret.trim().length >= MIN_SECRET &&
       whatsappVerifyToken.trim().length >= MIN_SECRET
     );
+  // Only the public HTTPS endpoint needs verification and encryption secrets.
+  const missingFeishu =
+    platform === "feishu" &&
+    !(
+      feishuRegion !== null &&
+      FEISHU_APP_ID.test(feishuAppId.trim()) &&
+      /^[A-Za-z0-9_.-]{1,64}$/.test(feishuTenantKey.trim()) &&
+      (!feishuWebhook ||
+        (webhookSecret.trim().length >= FEISHU_MIN_SECRET &&
+          feishuVerificationToken.trim().length >= FEISHU_MIN_SECRET))
+    );
   const badReaction =
     answerStyle.ack_reaction !== null && !REACTION_PATTERN.test(answerStyle.ack_reaction);
   const missingRelaySecret = platform === "email" && webhookSecret.trim().length < MIN_RELAY_SECRET;
@@ -231,6 +258,7 @@ export function AddChannelDialog({
     !missingTeamsIds &&
     !missingRelaySecret &&
     !missingWhatsapp &&
+    !missingFeishu &&
     !badReaction &&
     (platform !== "discord" || validDiscordGuilds(discordGuilds));
 
@@ -249,6 +277,11 @@ export function AddChannelDialog({
     setWhatsappPhoneNumberId("");
     setWhatsappAccountId("");
     setWhatsappVerifyToken("");
+    setFeishuWebhook(false);
+    setFeishuRegion(null);
+    setFeishuAppId("");
+    setFeishuTenantKey("");
+    setFeishuVerificationToken("");
     setAnswerStyle(defaultAnswerStyle(initialPlatform));
     setRespondToBroadcasts(false);
     setDiscordGuilds("");
@@ -271,6 +304,11 @@ export function AddChannelDialog({
     setWhatsappPhoneNumberId("");
     setWhatsappAccountId("");
     setWhatsappVerifyToken("");
+    setFeishuWebhook(false);
+    setFeishuRegion(null);
+    setFeishuAppId("");
+    setFeishuTenantKey("");
+    setFeishuVerificationToken("");
     setAnswerStyle((style) => ({ ...style, ack_reaction: defaultAnswerStyle(next).ack_reaction }));
     setErrors({});
   }
@@ -321,8 +359,23 @@ export function AddChannelDialog({
               whatsapp_verify_token: whatsappVerifyToken.trim(),
             }
           : {}),
-        ...answerStyle,
-        ...(platform === "discord" || (respondToBroadcasts && platform !== "whatsapp")
+        ...(platform === "feishu" && feishuRegion
+          ? {
+              feishu_region: feishuRegion,
+              feishu_app_id: feishuAppId.trim(),
+              feishu_tenant_key: feishuTenantKey.trim(),
+              webhook_mode: feishuWebhook,
+              ...(feishuWebhook
+                ? {
+                    webhook_secret: webhookSecret.trim(),
+                    feishu_verification_token: feishuVerificationToken.trim(),
+                  }
+                : {}),
+            }
+          : {}),
+        ...(platform === "feishu" ? { rate_answers: false } : answerStyle),
+        ...(platform === "discord" ||
+        (respondToBroadcasts && platform !== "whatsapp" && platform !== "feishu")
           ? {
               access_policy: {
                 ...(respondToBroadcasts ? { respond_to_broadcasts: true } : {}),
@@ -361,6 +414,10 @@ export function AddChannelDialog({
             "whatsapp_phone_number_id",
             "whatsapp_account_id",
             "whatsapp_verify_token",
+            "feishu_region",
+            "feishu_app_id",
+            "feishu_tenant_key",
+            "feishu_verification_token",
           ],
           identifiedBy: "name",
         },
@@ -370,6 +427,34 @@ export function AddChannelDialog({
       if (failure.toast) toast.error(failure.toast);
     }
   }
+
+  const tokenField = (
+    <FormField
+      label={t(
+        platform === "email"
+          ? "emailAddress"
+          : platform === "google_chat"
+            ? "googleChatServiceAccountKey"
+            : platform === "feishu"
+              ? "feishuAppSecret"
+              : "botToken",
+      )}
+      htmlFor="channel-token"
+      error={errors.token}
+      description={t(TOKEN_HINT[platform])}
+      required
+    >
+      <Input
+        key={platform}
+        id="channel-token"
+        name="channel_credential"
+        type={platform === "email" ? "email" : "password"}
+        value={token}
+        onChange={(event) => setToken(event.target.value)}
+        autoComplete={platform === "email" ? "off" : "new-password"}
+      />
+    </FormField>
+  );
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
@@ -483,29 +568,7 @@ export function AddChannelDialog({
                     />
                   </FormField>
 
-                  <FormField
-                    label={t(
-                      platform === "email"
-                        ? "emailAddress"
-                        : platform === "google_chat"
-                          ? "googleChatServiceAccountKey"
-                          : "botToken",
-                    )}
-                    htmlFor="channel-token"
-                    error={errors.token}
-                    description={t(TOKEN_HINT[platform])}
-                    required
-                  >
-                    <Input
-                      key={platform}
-                      id="channel-token"
-                      name="channel_credential"
-                      type={platform === "email" ? "email" : "password"}
-                      value={token}
-                      onChange={(event) => setToken(event.target.value)}
-                      autoComplete={platform === "email" ? "off" : "new-password"}
-                    />
-                  </FormField>
+                  {platform !== "feishu" && tokenField}
                 </div>
 
                 {platform === "matrix" && (
@@ -590,6 +653,93 @@ export function AddChannelDialog({
                         maxLength={MAX_NAME}
                       />
                     </FormField>
+                  </div>
+                )}
+
+                {platform === "feishu" && (
+                  <div className="space-y-5">
+                    <FeishuRegionChoice
+                      value={feishuRegion}
+                      onChange={setFeishuRegion}
+                      error={errors.feishu_region}
+                    />
+                    <FormField
+                      label={t("feishuAppId")}
+                      htmlFor="channel-feishu-app-id"
+                      error={errors.feishu_app_id}
+                      description={t("feishuAppIdHint")}
+                      required
+                    >
+                      <Input
+                        id="channel-feishu-app-id"
+                        value={feishuAppId}
+                        onChange={(event) => setFeishuAppId(event.target.value)}
+                        // i18n-exempt: the shape of an App ID, not copy
+                        placeholder="cli_a1b2c3d4e5f6"
+                        autoComplete="off"
+                        maxLength={MAX_NAME}
+                      />
+                    </FormField>
+                    {tokenField}
+                    <FormField
+                      label={t("feishuTenantKey")}
+                      htmlFor="channel-feishu-tenant"
+                      error={errors.feishu_tenant_key}
+                      description={t("feishuTenantKeyHint")}
+                      required
+                    >
+                      <Input
+                        id="channel-feishu-tenant"
+                        value={feishuTenantKey}
+                        onChange={(event) => setFeishuTenantKey(event.target.value)}
+                        autoComplete="off"
+                        maxLength={64}
+                      />
+                    </FormField>
+                    <FeishuTransport
+                      webhookMode={feishuWebhook}
+                      onChange={(value) => {
+                        setFeishuWebhook(value);
+                        setWebhookSecret("");
+                        setFeishuVerificationToken("");
+                      }}
+                    />
+                    {feishuWebhook && (
+                      <>
+                        <FormField
+                          label={t("feishuEncryptKey")}
+                          htmlFor="channel-feishu-encrypt-key"
+                          error={errors.webhook_secret}
+                          description={t("feishuEncryptKeyHint")}
+                          required
+                        >
+                          <Input
+                            id="channel-feishu-encrypt-key"
+                            type="password"
+                            value={webhookSecret}
+                            onChange={(event) => setWebhookSecret(event.target.value)}
+                            autoComplete="off"
+                            maxLength={MAX_NAME}
+                          />
+                        </FormField>
+                        <FormField
+                          label={t("feishuVerificationToken")}
+                          htmlFor="channel-feishu-verification-token"
+                          error={errors.feishu_verification_token}
+                          description={t("feishuVerificationTokenHint")}
+                          required
+                        >
+                          <Input
+                            id="channel-feishu-verification-token"
+                            type="password"
+                            value={feishuVerificationToken}
+                            onChange={(event) => setFeishuVerificationToken(event.target.value)}
+                            autoComplete="off"
+                            maxLength={MAX_NAME}
+                          />
+                        </FormField>
+                      </>
+                    )}
                   </div>
                 )}
 
@@ -752,7 +902,7 @@ export function AddChannelDialog({
                   </>
                 )}
 
-                {platform !== "whatsapp" && (
+                {platform !== "whatsapp" && platform !== "feishu" && (
                   <MentionPolicyFields
                     idPrefix="channel"
                     platform={platform}
@@ -761,12 +911,14 @@ export function AddChannelDialog({
                   />
                 )}
                 <MoreOptions label={t("moreOptions")}>
-                  <AnswerStyleFields
-                    idPrefix="channel"
-                    platform={platform}
-                    value={answerStyle}
-                    onChange={setAnswerStyle}
-                  />
+                  {platform !== "feishu" && (
+                    <AnswerStyleFields
+                      idPrefix="channel"
+                      platform={platform}
+                      value={answerStyle}
+                      onChange={setAnswerStyle}
+                    />
+                  )}
                   <TranscriptionFields
                     idPrefix="channel"
                     platform={platform}

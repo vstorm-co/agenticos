@@ -290,13 +290,32 @@ def scope_for(vectors: VectorScope) -> TenantScope | AppScope:
     )
 
 
+class DocumentSelection(BaseModel):
+    """Which stored documents one search reads, worked out by the server.
+
+    Narrowing only, like a filter, but no caller can write one: the request body
+    and the agent's tool name a document and an edition, and
+    `app.services.rag.document_lookup` turns the names into ids inside the scope.
+    A search nobody narrowed leaves out the older editions (`without`) and never
+    lists what it allows, because a gap draft being checked has no document id
+    and an allow-list would hide it. `or_drafts` lets one through `only` too.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    only: frozenset[str] | None = None
+    without: frozenset[str] = frozenset()
+    or_drafts: bool = False
+
+
 class RetrievalQuery(BaseModel):
-    """The composed object the store receives: server scope AND business filters."""
+    """The composed object the store receives: scope AND business filters AND selection."""
 
     model_config = ConfigDict(frozen=True)
 
     scope: RetrievalScope
     filters: RetrievalFilters = Field(default_factory=RetrievalFilters)
+    selection: DocumentSelection = Field(default_factory=DocumentSelection)
 
     @property
     def organization_id(self) -> UUID | None:
@@ -309,9 +328,17 @@ class RetrievalQuery(BaseModel):
         return self.scope.organization_id if isinstance(self.scope, TenantScope) else None
 
 
-def compose(scope: RetrievalScope, filters: RetrievalFilters | None) -> RetrievalQuery:
-    """Compose a server scope with optional business filters into one query."""
-    return RetrievalQuery(scope=scope, filters=filters or RetrievalFilters())
+def compose(
+    scope: RetrievalScope,
+    filters: RetrievalFilters | None,
+    selection: DocumentSelection | None = None,
+) -> RetrievalQuery:
+    """Compose a server scope with optional business filters and a selection into one query."""
+    return RetrievalQuery(
+        scope=scope,
+        filters=filters or RetrievalFilters(),
+        selection=selection or DocumentSelection(),
+    )
 
 
 # The whole trimmed legacy string must be exactly this, anchored - a full match,
@@ -409,6 +436,7 @@ __all__ = [
     "DOCUMENT_TYPE_VOCABULARY",
     "SOURCE_VOCABULARY",
     "AppScope",
+    "DocumentSelection",
     "DocumentType",
     "RetrievalFilters",
     "RetrievalQuery",

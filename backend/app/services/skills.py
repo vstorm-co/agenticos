@@ -31,6 +31,7 @@ from app.core.exceptions import (
 )
 from app.core.excerpt import excerpt
 from app.core.field_errors import refused_field
+from app.core.github_public import GitHubProblem
 from app.core.permissions import AuthContext, Perm, Scope
 from app.core.skill_files import (
     MAX_SKILL_FILE_BYTES,
@@ -43,13 +44,15 @@ from app.core.skill_files import (
 )
 from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill, SkillResource
+from app.db.models.skill_github import AutoPublish, SkillCandidate, SkillGitHubSource
 from app.db.models.skill_proposal import ProposalStatus
-from app.db.models.skill_version import SkillVersion, SkillVersionSource
+from app.db.models.skill_version import SkillVersion, SkillVersionSource, VersionOrigin
 from app.db.updates import writable
 from app.repositories import (
     agent_repo,
     audit_log_repo,
     resource_grant_repo,
+    skill_github_repo,
     skill_proposal_repo,
     skill_repo,
     skill_usage_repo,
@@ -74,6 +77,7 @@ from app.schemas.skill import (
     SkillUpdate,
     skill_name_refusal,
 )
+from app.schemas.skill_github import SkillGitHubStatus
 from app.schemas.skill_usage import (
     SkillUsageAgent,
     SkillUsageDay,
@@ -172,6 +176,15 @@ def _summary(
         gallery_industry=skill_library.gallery_industries().get(skill.name),
         architect=skill.name in architect_names,
         excerpt=excerpt(skill.content),
+    )
+
+
+def github_status(source: SkillGitHubSource) -> SkillGitHubStatus:
+    return SkillGitHubStatus(
+        repository=source.repository,
+        update_available=source.candidate_sha is not None,
+        problem=None if source.error is None else GitHubProblem(source.error),
+        auto_publish_paused=source.auto_publish == AutoPublish.PAUSED,
     )
 
 
@@ -691,6 +704,8 @@ class SkillService:
         forks = await skill_version_repo.count_active_forks(
             self.db, organization_id=ctx.organization_id, skill_ids=ids
         )
+        linked = await skill_github_repo.get_many(self.db, ids, organization_id=ctx.organization_id)
+        github = {skill_id: github_status(source) for skill_id, source in linked.items()}
         bundled_names = _bundled_names()
         architect_names = skill_library.architect_names()
         return [
@@ -705,6 +720,7 @@ class SkillService:
                     "shared_groups": groups[skill.id],
                     "can_edit": skill.id in editable,
                     "forks": forks[skill.id],
+                    "github": github.get(skill.id),
                 }
             )
             for skill in skills
@@ -933,8 +949,8 @@ class SkillService:
         """Create a skill and its main v1.
 
         Initial files belong to the creation decision. A creator need not have
-        permission to edit an existing skill. Only library installation defers
-        the first snapshot to copy its own bundled files.
+        permission to edit an existing skill. A library installation and a GitHub
+        import defer the first snapshot, and write it with their own files.
 
         Raises:
             BadRequestError: If the name is not one a model can load the skill
@@ -1080,7 +1096,7 @@ class SkillService:
             NotFoundError: If no such skill ships with this deployment.
         """
         bundled, existing = await self._library_pair(ctx, key)
-        plan = _refresh_plan(existing, bundled, replace_edited=replace_edited)
+        plan = await self._plan(existing, bundled, replace_edited=replace_edited)
         if (
             plan is LibraryRefresh.UPDATE
             and existing is not None
@@ -1153,10 +1169,21 @@ class SkillService:
         if existing is not None:
             await self.get(ctx, existing.id, perm=Perm.SKILLS_EDIT)
         if dry_run:
-            return _refresh_plan(existing, bundled, replace_edited=replace_edited)
+            return await self._plan(existing, bundled, replace_edited=replace_edited)
         return await self._refresh_bundled(
             ctx, bundled, existing, replace_edited=replace_edited, wait_for_check=False
         )
+
+    async def _plan(
+        self, existing: Skill | None, bundled: skill_library.LibrarySkill, *, replace_edited: bool
+    ) -> LibraryRefresh:
+        """What a refresh does with the copy. One that follows a GitHub repository only
+        shares the bundled skill's name, so it is left alone whatever it says."""
+        if existing is not None and await skill_github_repo.get(
+            self.db, existing.id, organization_id=existing.organization_id
+        ):
+            return LibraryRefresh.EDITED
+        return _refresh_plan(existing, bundled, replace_edited=replace_edited)
 
     async def _followed(self, skill: Skill) -> bool:
         """Whether any agent's served version follows the skill's main line."""
@@ -1192,7 +1219,7 @@ class SkillService:
             # it was, found unedited, and replaced. Every edit writes the skill row
             # (a file edit records a version on it), so the lock serializes with each.
             existing = await skill_repo.lock(self.db, existing.id)
-        plan = _refresh_plan(existing, bundled, replace_edited=replace_edited)
+        plan = await self._plan(existing, bundled, replace_edited=replace_edited)
         if existing is None:
             await self._copy_library_skill(ctx, bundled, seeded=True)
         elif plan is LibraryRefresh.UPDATE and wait_for_check and await self._followed(existing):
@@ -1878,6 +1905,39 @@ class SkillService:
             action="skill.fork_taken_in",
         )
 
+    async def publish_github(
+        self,
+        ctx: AuthContext,
+        skill: Skill,
+        update: SkillCandidate,
+        *,
+        origin: VersionOrigin,
+        automatic: bool = False,
+    ) -> SkillVersion:
+        """Make what a public GitHub commit says main's newest version, files and all.
+
+        `skill` is new, or locked by the caller, which has decided this may go live.
+        """
+        return await self._replace_main(
+            ctx,
+            skill,
+            description=update["description"],
+            content=update["content"],
+            manifest_metadata=update["manifest_metadata"],
+            files=[
+                SkillBodyFile(
+                    name=file["name"],
+                    description=None,
+                    content=file["content"],
+                    encoding=file["encoding"],
+                )
+                for file in update["files"]
+            ],
+            source=SkillVersionSource.GITHUB,
+            action="skill.github_auto_published" if automatic else "skill.github_published",
+            origin=origin,
+        )
+
     async def _replace_main(
         self,
         ctx: AuthContext,
@@ -1891,6 +1951,7 @@ class SkillService:
         restored_from_id: UUID | None = None,
         merged_from_id: UUID | None = None,
         manifest_metadata: dict[str, JsonValue] | None = None,
+        origin: VersionOrigin | None = None,
     ) -> SkillVersion:
         if files is not None:
             for resource in list(skill.resources):
@@ -1925,6 +1986,7 @@ class SkillService:
             source=source,
             restored_from_id=restored_from_id,
             merged_from_id=merged_from_id,
+            origin=origin,
         )
         await self._changed(skill)
         await record_audit(
@@ -1943,12 +2005,14 @@ class SkillService:
         forks = await skill_version_repo.count_active_forks(
             self.db, organization_id=ctx.organization_id, skill_ids=[skill.id]
         )
+        source = await skill_github_repo.get(self.db, skill.id, organization_id=ctx.organization_id)
         return SkillRead.model_validate(skill).model_copy(
             update={
                 "can_edit": await resolve_access(
                     self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
                 ),
                 "forks": forks[skill.id],
+                "github": None if source is None else github_status(source),
             }
         )
 

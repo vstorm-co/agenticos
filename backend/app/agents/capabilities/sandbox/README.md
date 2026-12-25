@@ -105,3 +105,15 @@ in force. Publisher fallbacks and anonymous callers cannot select projects.
 Routines cannot widen their reviewed project source, and isolated evals receive
 no selector port. The selected id is saved in paused run state, never inferred
 from chat text or a tool result supplied by the model. A new turn starts fresh.
+
+## Whose clock a container keeps
+
+Every command a run starts in a container gets `TZ` set to the run's one zone,
+resolved once by `prompt_variables.run_time_zone`: the agent's own `time_zone`
+when it names one, else the zone the person's surface reported or their account
+saves, else the deployment's `TIMEZONE`. The prompt already tells the agent the
+person's time; a container left on UTC made `date`, file timestamps and anything
+scheduled from the shell disagree with it by the person's offset. One resolution
+for prompt and container is what keeps them from disagreeing again. A deployment
+that sets nothing sees what it saw before: no saved zone and `TIMEZONE=UTC` give
+UTC.

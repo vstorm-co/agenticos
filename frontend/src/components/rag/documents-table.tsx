@@ -4,18 +4,23 @@ import { useId, useState } from "react";
 import {
   Download,
   Eye,
+  Layers,
   Loader2,
   MoreHorizontal,
   Play,
   RotateCw,
   Trash2,
+  Unlink,
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
 import { useTranslations } from "next-intl";
+import { SearchBadge } from "@/components/rag/grouping-editor";
+import { givenLabel } from "@/lib/editions";
 
 import {
+  Badge,
   Button,
   Checkbox,
   DataTable,
@@ -83,6 +88,42 @@ function DocumentName({
   );
 }
 
+/** Which document the file is a version of, which version, and whether a search reads it. */
+function VersionMark({
+  edition,
+  filename,
+  indexed,
+}: {
+  edition: NonNullable<KBDocument["edition"]>;
+  filename: string;
+  indexed: boolean;
+}) {
+  const t = useTranslations("editions");
+  const { document, number, searched } = edition;
+  const label = givenLabel(edition.label, filename);
+  return (
+    <div className="flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+      <Badge
+        variant="secondary"
+        title={t(edition.decided_by === "pattern" ? "byPattern" : "byPerson")}
+      >
+        {label ?? t("versionBadge", { number })}
+      </Badge>
+      <SearchBadge
+        state={
+          searched ? "current" : !indexed ? "waiting" : edition.duplicate ? "duplicate" : "older"
+        }
+      />
+      <span className="text-muted-foreground flex max-w-full min-w-0 items-center gap-1">
+        <Layers className="size-3 shrink-0" aria-hidden />
+        <span className="truncate" title={document}>
+          {document}
+        </span>
+      </span>
+    </div>
+  );
+}
+
 /**
  * What a collection holds, one page at a time.
  *
@@ -109,6 +150,9 @@ export function DocumentsTable({
   onRetry,
   onParse,
   onChooseFiles,
+  onGroup,
+  onEditVersions,
+  onNotAVersion,
 }: {
   kbId: string;
   documents: KBDocument[];
@@ -128,8 +172,13 @@ export function DocumentsTable({
   onRetry: (doc: KBDocument) => Promise<void>;
   onParse: (ids: string[]) => Promise<string[]>;
   onChooseFiles: () => void;
+  /** Say that files are versions of one document. Without it none can be chosen for that. */
+  onGroup?: (docs: KBDocument[]) => void;
+  onEditVersions?: (doc: KBDocument) => void;
+  onNotAVersion?: (doc: KBDocument) => void;
 }) {
   const t = useTranslations("pages.kb");
+  const tVersions = useTranslations("editions");
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
   const [retryingId, setRetryingId] = useState<string | null>(null);
@@ -168,6 +217,8 @@ export function DocumentsTable({
   );
   const selected = eligible.filter((doc) => checked.has(doc.id));
   const allSelected = selected.length === eligible.length;
+  const checkable = mayEdit && onGroup ? documents : eligible;
+  const chosen = checkable.filter((doc) => checked.has(doc.id));
 
   const parse = async () => {
     setParsing(true);
@@ -179,7 +230,7 @@ export function DocumentsTable({
     }
   };
 
-  const filtered = query.name_contains || query.parser || query.status;
+  const filtered = query.name_contains || query.parser || query.status || query.versions;
   const header = (field: NonNullable<KBDocumentQuery["sort_by"]>, label: string) =>
     onQuery ? (
       <DocumentColumnMenu
@@ -203,8 +254,8 @@ export function DocumentsTable({
         "min-w-0 ps-4 @max-md/table:w-auto @max-md/table:pb-0 [&>[data-slot=stacked-column-label]]:sr-only",
       cell: (doc) => (
         <div className="flex min-w-0 items-center gap-2.5 py-1.5">
-          {eligible.length > 0 &&
-            (eligible.includes(doc) ? (
+          {checkable.length > 0 &&
+            (checkable.includes(doc) ? (
               <Checkbox
                 className="@max-md/table:mx-0.5"
                 checked={checked.has(doc.id)}
@@ -225,9 +276,18 @@ export function DocumentsTable({
           <FileIcon
             name={doc.filename}
             mimeType={doc.filetype}
-            className={cn("size-5 shrink-0", eligible.includes(doc) && "@max-md/table:hidden")}
+            className={cn("size-5 shrink-0", checkable.includes(doc) && "@max-md/table:hidden")}
           />
-          <DocumentName doc={doc} onPreview={onPreview} />
+          <div className="flex min-w-0 flex-col items-start gap-0.5">
+            <DocumentName doc={doc} onPreview={onPreview} />
+            {doc.edition && (
+              <VersionMark
+                edition={doc.edition}
+                filename={doc.filename}
+                indexed={doc.vector_document_id !== null}
+              />
+            )}
+          </div>
         </div>
       ),
     },
@@ -353,6 +413,24 @@ export function DocumentsTable({
                   {t("downloadFile")}
                 </DropdownMenuItem>
               )}
+              {mayEdit && onEditVersions && doc.edition && (
+                <DropdownMenuItem onSelect={() => onEditVersions(doc)}>
+                  <Layers aria-hidden />
+                  {tVersions("editVersions")}
+                </DropdownMenuItem>
+              )}
+              {mayEdit && onNotAVersion && doc.edition && (
+                <DropdownMenuItem onSelect={() => onNotAVersion(doc)}>
+                  <Unlink aria-hidden />
+                  {tVersions("notAVersion")}
+                </DropdownMenuItem>
+              )}
+              {mayEdit && onGroup && !doc.edition && (
+                <DropdownMenuItem onSelect={() => onGroup([doc])}>
+                  <Layers aria-hidden />
+                  {tVersions("addToDocument")}
+                </DropdownMenuItem>
+              )}
               {mayEdit && (
                 <DropdownMenuItem className="text-destructive" onSelect={() => onRemove(doc)}>
                   <Trash2 aria-hidden />
@@ -386,7 +464,7 @@ export function DocumentsTable({
         stackOnNarrow
         columns={columns}
         rows={documents}
-        isRowSelected={(doc) => selected.includes(doc)}
+        isRowSelected={(doc) => chosen.includes(doc)}
         getRowKey={(doc) => doc.id}
         loading={isLoading && documents.length === 0}
         empty={
@@ -400,6 +478,14 @@ export function DocumentsTable({
         }
         className="rounded-none border-0 bg-transparent [&_table]:table-fixed"
       />
+      {onGroup && chosen.length > 0 && (
+        <ListCardFootRow className="flex min-h-12 flex-wrap items-center justify-end gap-2 px-4">
+          <Button size="sm" variant="outline" onClick={() => onGroup(chosen)}>
+            <Layers className="size-3.5" aria-hidden />
+            {tVersions("groupSelected", { count: chosen.length })}
+          </Button>
+        </ListCardFootRow>
+      )}
       {eligible.length > 0 && (
         <ListCardFootRow className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-4">
           <label className="flex items-center gap-2 text-xs">

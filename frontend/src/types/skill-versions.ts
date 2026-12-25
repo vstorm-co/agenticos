@@ -20,7 +20,17 @@ export type SkillVersionSource =
   /** A fork took main's changes in. */
   | "catch_up"
   /** Main took a fork's changes in. */
-  | "from_fork";
+  | "from_fork"
+  /** Imported from a public GitHub commit. */
+  | "github";
+
+/** The public GitHub commit and folder a version was imported from. */
+interface SkillVersionOrigin {
+  repository: string;
+  branch: string;
+  path: string;
+  commit_sha: string;
+}
 
 export interface SkillVersionRef {
   id: string;
@@ -43,6 +53,8 @@ export interface SkillVersionSummary {
   previous: SkillLineVersionRef | null;
   restored_from: SkillLineVersionRef | null;
   proposal_id: string | null;
+  /** Null for a version not imported from GitHub. */
+  origin?: SkillVersionOrigin | null;
   created_by: { id: string; name: string } | null;
   created_at: string;
   /** Agents whose served versions resolve to it. */

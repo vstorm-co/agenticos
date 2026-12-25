@@ -1,5 +1,5 @@
 ---
-source_sha: "db0edf411cda"
+source_sha: "69dc06b362f0"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -130,7 +130,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 
 | id | Nombre | Categoría | Herramientas | Scope | Clave | Voz |
 | --- | --- | --- | --- | --- | --- | --- |
-| `knowledge` | Búsqueda de conocimiento | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | tal cual |
+| `knowledge` | Búsqueda de conocimiento | knowledge | `search_documents`, `view_picture`, `read_document` | `knowledge:read` | — | tal cual |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adaptada |
 | `context` | Contexto | knowledge | `list_context`, `read_context` | — | — | tal cual |
 | `memory_files` | Memoria | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | tal cual |
@@ -163,6 +163,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `require_verification` | [Exigir verificación](#require-verification) | utility | ninguna, a propósito | — | — | sin efecto |
 | `completion_check` | [Comprobación de finalización](#completion-check) | utility | ninguna, a propósito | — | — | sin efecto |
 | `tool_output_limits` | Límites de resultados de herramientas | utility | `read_tool_result` | — | — | tal cual |
+| `history_shelf` | [Estante del historial](#history-shelf) | utility | `recall_tool_call` | — | — | tal cual |
 | `artifacts` | Aplicaciones | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | tal cual |
 | `channel_tools` | Información del canal de chat | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | no disponible |
 | `phone_calls` | [Llamadas telefónicas](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
@@ -366,6 +367,9 @@ ingerida antes no necesita volver a ingerirse.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+| `read_documents` | `false` | activado / desactivado |
+
+**Un documento, una edición.** El modelo puede nombrar un `document`, entero o en parte, para buscar solo en él: en su edición actual o en la `edition` que pida por su etiqueta. Un nombre que encaja con varios documentos o con ninguno no busca nada y responde con hasta diez nombres que sí funcionan, solo de las colecciones vinculadas al agent. Una nota sobre los resultados indica, para cada documento con [ediciones anteriores](../file-processing.md#editions-of-one-document), qué archivo es la edición actual y cuáles anteriores se dejaron fuera. En una búsqueda así no se infieren filtros, y no cuenta como laguna de conocimiento.
 
 `view_picture` — _Abre una imagen de un documento, para verla y mostrársela al
 usuario._
@@ -385,6 +389,12 @@ un correo -, el modelo escribe `![pie](picture:<id>)` con el mismo id, sin abrir
 La consola la dibuja para quien puede leer la base de conocimiento. Escrita en una
 columna de texto enriquecido de una tabla, la imagen se copia a la tabla, así que
 sus lectores la ven con los permisos de la tabla.
+
+`read_document` — _Sigue leyendo en un documento, desde un punto de él._
+
+Solo se ofrece con `read_documents` activado, que está desactivado por defecto: un agent publicado antes puede necesitar aprobación para buscar, y no debe obtener una forma de leer sin ella. Actívalo para respuestas que ocupan varias páginas. Si `search_documents` necesita aprobación en un agent, exígela también para `read_document`.
+
+El modelo nombra un `document`, una `edition` opcional y la `page` y el `chunk` donde empezar. Recibe el texto en orden, hasta unos 12.000 caracteres en chunks enteros, como un bloque numerado por página que puede citar. La respuesta termina con «Continues at page 14, chunk 2.» o «End of document.» Un formato sin páginas reales, como Markdown o `.docx`, cuenta solo en chunks. Si un documento se guarda en varios archivos en el mismo lugar, se responde con sus nombres. Se aplica el mismo alcance que en la búsqueda.
 
 `default_top_k` se aplica solo cuando el modelo no pide un número por su cuenta.
 
@@ -543,7 +553,7 @@ capability le da al agent sus notas.
 
 **Al agent se le muestra una lista de sus notas, nunca su texto.** En una
 conversación privada la capability añade a las instrucciones una vista general:
-como mucho 12 notas recientes, cada una por nombre y descripción, con el nombre
+como mucho 12 (`index_limit`, hasta 100) notas recientes, cada una por nombre y descripción, con el nombre
 cortado a 128 caracteres y la descripción a 150. La lista va dentro de un bloque
 delimitado y se etiqueta como datos, así que una descripción no puede cerrar el
 marco ni leerse como una instrucción. El agent abre una nota listada con
@@ -1224,7 +1234,7 @@ socket de vista en directo, sin duplicarlas en el stream del chat.
 | `proxy_url` | vacío | con `proxy`: `http://`, `https://` o `socks5://` con host y puerto; el secreto del binding, si lo hay, es su `username:password` y debe estar [guardado para esta dirección](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_url` | vacío | con `hosted`: la dirección CDP `wss://` del servicio; el secreto del binding es su clave, es obligatorio y debe estar [guardado para esta dirección](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | cómo llama el navegador alojado a su clave en la query de la dirección |
-| `timezone` | vacío | una zona horaria IANA que declara el navegador - ajústala a la región del proxy |
+| `timezone` | vacío | una zona horaria IANA que declara el navegador - ajústala a la región del proxy; vacío declara la zona del run (la de la persona, si no el `TIMEZONE` del despliegue), salvo en el propio navegador de la persona y en uno que sigue abierto con un chat |
 | `locale` | vacío | una etiqueta de idioma como `pl-PL`, enviada como `Accept-Language` y `navigator.language` |
 
 Para `local`, selecciona navegación local en **Work on** de la [aplicación de escritorio](../desktop.es.md#local-browser-models-and-mcp) emparejada. No requiere un endpoint CDP del servidor. Un perfil temporal visible de Chromium utiliza la red del equipo, incluidos servicios LAN tras consentimiento nativo; sigue aplicándose la lista de dominios de página. Los bindings proxy y hosted se rechazan en lugar de ignorarse. Se admiten ajustes de zona horaria e idioma. La configuración siguiente del navegador del despliegue corresponde a los otros modos.
@@ -2874,10 +2884,10 @@ paso, o un lote, sin sustituir el plan._
 las dependencias, ofrecida solo bajo `enable_subtasks`._
 
 El modelo mantiene una lista de pasos completados, activos y pendientes. Las
-herramientas que cambian el plan lo devuelven en un marco `<plan_reminder>`.
-Cuando el plan visible difiere del almacén, por ejemplo tras la compactación o
-al iniciar un run, el harness lo registra como contenido del canal de usuario
-en el historial del run. Nunca se convierte en un system prompt. Los ajustes del
+herramientas que cambian el plan lo devuelven. Cuando el plan visible difiere del
+almacén, por ejemplo tras la compactación o al iniciar un run, el harness lo
+registra como contenido del canal de usuario en un marco
+`<pyai:data kind="planning.plan_reminder">` en el historial del run. Nunca se convierte en un system prompt. Los ajustes del
 modelo controlan la caché. Si un agente usaba `planning.cache_ttl`, traslade la
 retención al ajuste del modelo `cache`, por ejemplo `cache: "1h"`; el campo
 anterior de la capability se sigue aceptando, pero se ignora.
@@ -3137,6 +3147,7 @@ Las estrategias vienen de
 | `keep_messages` | 20 | mensajes recientes que sobreviven a un resumen o a una ventana |
 | `keep_tool_pairs` | 3 | llamadas de herramienta recientes que conservan su resultado |
 | `summary_prompt` | el propio de la biblioteca | qué se le dice al modelo que resume; tiene que contener `{messages}` |
+| `trigger_tokens` | sin poner | número fijo de tokens a partir del cual se compacta, sea cual sea la ventana; se aplica el menor entre él y `max_fraction`, y el indicador del chat divide entre él |
 | `context_window` | sin poner | sobrescribe la ventana: contra qué se dispara esto _y_ entre qué divide el indicador del chat |
 | `fallback_context_window` | 200000 | ventana que suponer cuando no se puede resolver la del modelo |
 
@@ -3160,7 +3171,8 @@ del modelo, incluidas llamadas, resultados y descubrimientos de búsqueda de
 herramientas local o nativa. La compactación trabaja sobre ese mismo historial;
 su resumen permanece en el turno siguiente.
 
-Se conservan como máximo 200 mensajes del modelo y 2 MiB de historial serializado.
+Se conservan como máximo 200 mensajes del modelo y 2 MiB de historial serializado
+(`MODEL_HISTORY_MESSAGES` y `MODEL_HISTORY_MAX_BYTES` en la configuración del backend).
 Los mensajes antiguos se eliminan sin separar llamadas de sus resultados. Un aviso
 indica al modelo que vuelva a descubrir herramientas o a leer las pruebas que
 falten. Los descubrimientos caducan al eliminarse su registro. Las definiciones,
@@ -3233,6 +3245,45 @@ estaba la ventana lo informa cada agent, compacte o no; consulta
 [lo lleno que está el context window](../governance.md#how-full-the-context-window-is).
 El aviso importa sobre todo al agent que _no_ va a compactar, que es el que llega al
 techo y recibe un rechazo.
+
+## Estante del historial { #history-shelf }
+
+`recall_tool_call`
+
+Aparta los argumentos y resultados de las llamadas a herramientas más antiguas del
+historial que lleva una petición, y deja en cada una un breve puntero con su id de
+llamada. El agente vuelve a leer una llamada con `recall_tool_call` cuando la
+necesita, en páginas de 20.000 caracteres. Las llamadas apartadas en el run actual
+se leen de memoria; las anteriores, de las llamadas a herramientas ya registradas
+de la conversación, así que no se guarda nada nuevo y se aplica la retención
+existente.
+
+Solo se puede volver a leer una llamada que nombra el historial del
+propio run, y nunca una que ocultó el autor de otro agente. La transcripción del
+chat no cambia: las personas siguen viendo cada paso.
+
+| Config | Por defecto | |
+|---|---|---|
+| `recover_filtered_requests` | `true` | reenviar una petición que rechazó un filtro de red, con las llamadas antiguas apartadas |
+| `trigger_tokens` | sin poner | tokens de historial a partir de los cuales se apartan las llamadas antiguas antes de enviar |
+| `keep_turns` | 1 | turnos completados cuyas llamadas quedan enteras; el turno en curso siempre. Si así no se aparta nada —un único turno largo—, se apartan todas menos las 3 llamadas más recientes |
+
+**Un filtro de red no es el proveedor.** Un firewall de aplicaciones web delante de
+una pasarela puede rechazar una petición por lo que lleva —basta un comando de
+shell en una llamada anterior— con una página HTML y estado 403. Leída como
+respuesta del proveedor, parece un error de autenticación, y la conversación falla
+en cada turno siguiente. La capacidad reconoce la página, aparta todas las llamadas
+anteriores al turno en curso y reenvía; si el filtro sigue rechazando, aparta
+también las del turno en curso. Lo que un filtro rechace después termina el turno
+con una frase que dice que lo rechazó un filtro, con el Ray ID para quien opera el
+endpoint. Los reenvíos están limitados por proceso (20 en cinco minutos), y el
+contenido nunca se disfraza ni se reescribe para pasar un filtro: la solución es
+una excepción de quien opera el filtro.
+
+**Apartar no cuesta una llamada al modelo.** Es el primer paso barato antes de un
+resumen: con `trigger_tokens` por debajo del de la compactación, las llamadas
+antiguas se apartan primero y solo se paga un resumen si eso no bastó. El chat
+muestra un aviso breve cada vez que se apartaron llamadas, y por qué.
 
 ## Imágenes fuera del historial { #media-offload }
 
@@ -3877,7 +3928,7 @@ tarjeta: la llamada se muestra como un paso corriente. Seguimiento en
 
 ## Follow-ups { #follow-ups }
 
-En Teams, Slack, WhatsApp y Telegram, **Follow-ups** también ofrece al agente principal `offer_buttons` para acciones concretas tras una respuesta. No hace falta un modelo de sugerencias. Puedes pedir hasta tres botones. Un enlace abre una dirección HTTPS. Una respuesta envía su etiqueta como siguiente mensaje y sustituye las sugerencias automáticas de ese turno. No concede ninguna aprobación.
+En Teams, Slack, WhatsApp, Telegram y Feishu / Lark, **Follow-ups** también ofrece al agente principal `offer_buttons` para acciones concretas tras una respuesta. No hace falta un modelo de sugerencias. Puedes pedir hasta tres botones. Un enlace abre una dirección HTTPS. Una respuesta envía su etiqueta como siguiente mensaje y sustituye las sugerencias automáticas de ese turno. No concede ninguna aprobación.
 
 Los botones funcionan en el chat de la consola y los canales de mensajería
 indicados. Los widgets públicos, las páginas alojadas y los sockets embed

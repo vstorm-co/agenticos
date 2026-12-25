@@ -64,7 +64,7 @@ pozytywne, czerwone — negatywne.
 !!! note "Okno czasowe tej strony jest na stałe ustawione na 30 dni"
 
     Żeby odczytać te same liczby w wybranym przez siebie okresie, użyj karty
-    **Answer quality, deployment-wide** na dashboardzie — ona podąża za filtrem
+    **Jakość odpowiedzi w całej instalacji** (Answer quality, deployment-wide) na dashboardzie — ona podąża za filtrem
     okresu u góry strony.
 
 ### Filtrowanie ocen { #filtering-ratings }

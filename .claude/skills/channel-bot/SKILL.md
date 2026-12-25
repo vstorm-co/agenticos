@@ -1,9 +1,9 @@
 ---
 name: channel-bot
-description: Work with messaging-channel bots — Telegram, Slack, Mattermost, Microsoft Teams, Discord, Matrix or WhatsApp. Register a bot, route inbound messages through an agent, choose webhook vs polling, handle an @slug mention, or add a new channel adapter. Use when wiring chat into a messaging platform or debugging bot delivery, identity linking or "the bot answered as itself".
+description: Work with messaging-channel bots — Telegram, Slack, Mattermost, Microsoft Teams, Discord, Matrix, WhatsApp or Feishu / Lark. Register a bot, route inbound messages through an agent, choose webhook vs polling, handle an @slug mention, or add a new channel adapter. Use when wiring chat into a messaging platform or debugging bot delivery, identity linking or "the bot answered as itself".
 ---
 
-# Channels — Telegram, Slack, Mattermost, Teams, Google Chat, Discord, Matrix, WhatsApp
+# Channels — Telegram, Slack, Mattermost, Teams, Google Chat, Discord, Matrix, WhatsApp, Feishu / Lark
 
 **Read `docs/channels.md`.** Code: `app/services/channels/` — a thick service with
 per-platform adapters plus a router that funnels inbound messages into the **same**
@@ -20,7 +20,7 @@ agent pipeline as the web chat.
 | `google_chat.py`, `google_chat_auth.py` | Google Chat as a Chat app over HTTP: events verified by Google's ID token whose audience is the bot's own endpoint URL, replies through the Chat REST API as the service account (`chat.bot`), cards for prompts. Files are named, not uploaded - the API takes them only with user credentials |
 | `discord.py`, `discord_protocol.py` | Discord over its Gateway and REST API, no library (#2079); the protocol module holds the pure payloads, chunking and the channel-visibility arithmetic |
 | `whatsapp.py`, `whatsapp_payload.py`, `whatsapp_format.py`, `whatsapp_graph.py`, `whatsapp_window.py`, `whatsapp_templates.py`, `whatsapp_customers.py`, `whatsapp_inbound.py`, `whatsapp_nudge.py` | WhatsApp over Meta's Cloud API (#2076): HMAC-verified webhook batches queued durably in the webhook transaction and grouped per customer, Markdown converted and split to 4096 UTF-16 units, the Graph client (a refused token marks the bot down in the console list); the 24-hour window: the customer record the webhook keeps, late answers and fixed chat notices in the bot's utility template or held until the customer writes, and a one-button nudge before the window closes on a run awaiting approval |
-
+| `feishu.py`, `feishu_auth.py`, `feishu_protocol.py`, `feishu_inbound.py`, `feishu_socket.py`, `feishu_frames.py`, `feishu_cards.py` | Feishu / Lark adapter, tenant tokens and signatures, payloads, WebSocket and webhook admission and durable card receipts |
 | `matrix.py`, `matrix_protocol.py` | Matrix over the Client-Server API, no library (#2081): a `/sync` long-poll, threaded replies, `m.replace` edits, numbered prompts; the protocol module holds the pure content, mention and media rules. Unencrypted rooms only |
 | `ingress.py` | Durable normalized admission, per-thread queue and same-sender additions at model boundaries |
 | `reply_receipts.py` | Terminal reply snapshot and single submission fence; never replay model/tool effects |
@@ -81,11 +81,11 @@ These are the ones worth testing and the ones easiest to break:
   database.
 - **`@slug` resolves only inside the bot's organization.** A slug from another org is
   not found, not borrowed.
-- **A mention runs as the *sender*, never as the bot.** The bot's own identity would
-  carry whatever permissions it was registered with, which is how a channel becomes a
-  privilege-escalation path.
-- **An unlinked identity is refused, not run with no role.** "No role" is not a safe
-  default; it is an unauthenticated run. The one exception is a direct chat on a
+- **Linked members run as themselves, never as the bot.** In a room, an admitted
+  unlinked sender runs under the binding creator's role (`viewer` without an
+  active creator). Keep the sender's channel identity for attribution, not the
+  publisher's personal accounts. `require_link` or `jwt_linked` forbids this fallback.
+- **Direct chats require linking.** The one exception is a direct chat on a
   WhatsApp bot whose public line is on (`answer_unlinked_direct`): it runs *as the
   agent*, with only the spec's grants, and needs a spending ceiling. See
   `docs/channels.md#whatsapp-public-line`.
@@ -175,6 +175,16 @@ makes the *other* modes refuse in a channel too (#639).
   never logged. One Meta app has one callback URL for all its numbers, so
   `WhatsAppInbound.route_others` hands a change for another number to the active
   bot registered for it, and only when that bot's own app secret verifies the body.
+- **Feishu / Lark** takes both subscriptions on one outbound WebSocket (default)
+  or one HTTPS webhook. Bind the bot to its edition (`cn` or `intl`), App ID and
+  tenant. On sockets recheck the active bot and generation per event and ACK
+  only after the queue write commits. On webhooks verify the raw signature before
+  decrypting business events; only the encrypted, token-checked address challenge
+  may omit the signature. Scope `open_id` and rooms by organization, edition,
+  app and tenant. Queue messages by native message ID and card presses by event
+  ID in the request transaction. Recheck the current card receipt, authorization
+  generation and member in the worker. Group deliveries must use the original
+  root message, never the topic ID or a fallback to the main chat.
 - **Matrix is stream only too** - a homeserver has no outgoing webhook; the bot
   long-polls `/sync`. Its `next_batch` is kept in Redis per bot and account, and an
   account's first sync skips the backlog. Room ids carry a colon, so the chat id is

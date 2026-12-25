@@ -239,8 +239,11 @@
     "noConversationsFound": "Nenhuma conversa.",
     "owner": "Proprietário",
     "permanentlyRemovesUserTheir": "Remove permanentemente o usuário, suas conversas e seu saldo de créditos. Esta ação não pode ser desfeita.",
-    "grantAdminCli": "Para conceder direitos de administrador da implantação, execute este comando no servidor. Só é possível fazer isso pela CLI.",
-    "revokeAdminCli": "Para revogar direitos de administrador da implantação, execute este comando no servidor. Só é possível fazer isso pela CLI.",
+    "grantAdmin": "Conceder acesso de administrador da implantação",
+    "revokeAdmin": "Revogar acesso de administrador da implantação",
+    "adminChangeHint": "Esta ação altera o acesso de {email} a toda a implantação e encerra as sessões dessa conta. Confirme com sua própria senha.",
+    "grantAdminCli": "Para conceder direitos de administrador da implantação, execute este comando no servidor.",
+    "revokeAdminCli": "Para revogar direitos de administrador da implantação, execute este comando no servidor.",
     "adminCliEmail": "Substitua EMAIL pelo endereço de e-mail desta conta.",
     "reactivate": "Reativar",
     "recentConversations": "Conversas recentes",
@@ -1695,6 +1698,11 @@
     "sandboxPreparing": "Preparando o sandbox. A primeira execução após uma atualização o constrói, o que pode levar alguns minutos…",
     "compactingCount": "Mensagens no contexto · {count, number}",
     "compactionImpossible": "O gerenciamento de contexto está desligado: instruções e ferramentas usam {overhead, number} da janela de {window, number} tokens. Aumente a janela ou a fração na Toolbox.",
+    "requestFiltered": "A ligação ao modelo foi bloqueada por um filtro de rede. Tente reformular a sua última mensagem; se continuar, avise o administrador.",
+    "historyShelved": {
+      "filtered": "{count, plural, one {# passo anterior foi posto} other {# passos anteriores foram postos}} de lado para a conversa continuar. Se precisar, o assistente ainda pode voltar atrás.",
+      "threshold": "A conversa está a ficar longa: {count, plural, one {# passo anterior foi posto} other {# passos anteriores foram postos}} de lado. Se precisar, o assistente ainda pode voltar atrás."
+    },
     "personalServices": {
       "intro": "Este agente trabalha nestes serviços pelas suas próprias contas. Conecte-as e depois pergunte novamente.",
       "dismiss": "Dispensar",
@@ -2671,6 +2679,8 @@
       "presentingFile": "A mostrar ficheiro…",
       "presentedFile": "Ficheiro mostrado",
       "openingPicture": "Abrindo uma imagem",
+      "readingDocument": "A ler um documento",
+      "documentText": "Texto do documento",
       "documentPicture": "Imagem do documento",
       "documentPictureFrom": "{document}, página {page}",
       "resultHidden": "Resultado oculto",
@@ -2681,7 +2691,9 @@
       "readingRoom": "Lendo a sala",
       "readRoom": "Sala lida",
       "openingRoomFile": "Abrindo um arquivo da sala",
-      "openedRoomFile": "Arquivo da sala aberto"
+      "openedRoomFile": "Arquivo da sala aberto",
+      "recallingToolCall": "A reler um passo anterior",
+      "earlierStep": "Passo anterior"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -4464,6 +4476,15 @@
         "contextChanges": "Arquivo de contexto · {count, plural, =1 {1 alteração} other {# alterações}}",
         "newSkills": "{count, plural, =1 {1 nova skill proposta} other {# novas skills propostas}}",
         "skills": "{count, plural, =1 {1 alteração de skill} other {# alterações de skill}} para revisar"
+      },
+      "github-skills": {
+        "title": "Skills do GitHub",
+        "description": "Skills que seguem o GitHub e esperam por alguém: uma atualização para revisar, uma verificação com falha ou a publicação automática pausada.",
+        "empty": {
+          "title": "Nada precisa de atenção",
+          "description": "Atualizações para revisar, verificações com falha e publicações automáticas pausadas aparecem aqui."
+        },
+        "more": "E mais {count}, marcadas na página Skills."
       },
       "improvements-waiting": {
         "title": "Melhorias aguardando você",
@@ -6482,6 +6503,10 @@
         "title": "O que há aqui",
         "body": "Cada documento que a coleção contém, com o status de cada um conforme é processado e indexado. Adicione mais aqui ou visualize e remova o que já existe."
       },
+      "kb-versions": {
+        "title": "Versões de um documento",
+        "body": "Os ficheiros podem ser versões de um documento, seja qual for o nome. Uma pesquisa lê então apenas a atual. Agrupe-os à mão na lista abaixo ou pelo nome."
+      },
       "kb-header": {
         "title": "Dentro de uma coleção",
         "body": "O nome, o escopo e os controles da coleção ficam no topo: atualize-a, envie arquivos, altere a forma como são lidos ou remova-a."
@@ -7627,6 +7652,14 @@
       "flow-app-submit": {
         "title": "Abra o editor",
         "body": "Escolha Novo aplicativo. O rascunho fica privado até você compartilhá-lo."
+      },
+      "skills-github": {
+        "title": "Importar do GitHub",
+        "body": "Escolha skills de um repositório público. Elas continuam a segui-lo: cada mudança feita lá espera aqui, com o que ela altera, até alguém aprová-la."
+      },
+      "skill-github": {
+        "title": "O que ela segue no GitHub",
+        "body": "Uma skill vinculada tira o texto de um repositório público. Verifique agora, leia o que uma atualização muda e aprove-a - ou desvincule a skill para editá-la aqui."
       }
     },
     "chooseLanguage": "Idioma",
@@ -9222,6 +9255,42 @@
       "whatsappAppSecretHint": "No aplicativo da Meta, acesse App settings → Basic. Todas as mensagens recebidas são verificadas com esse segredo.",
       "whatsappCallback": "URL de callback",
       "whatsappCallbackHint": "A Meta chama esse endereço. Use o token de verificação que você escolheu ao cadastrar o bot. O token não é exibido aqui.",
+      "botTokenHintFeishu": "App Secret do console do desenvolvedor. É armazenado com criptografia e não volta a ser exibido.",
+      "feishuTransport": "Método de conexão",
+      "feishuSocketRecommended": "WebSocket (recomendado)",
+      "feishuSocketHint": "Conexão de saída sem URL pública.",
+      "feishuWebhookHint": "Requer uma URL HTTPS pública, Encrypt Key e Verification Token.",
+      "feishuSocketSetup": "Quando o bot se conectar, selecione a conexão persistente para eventos e retornos de chamada. Verifique ambas as assinaturas separadamente.",
+      "feishuSocketCallback": "Assine as interações de cartões (card.action.trigger) via WebSocket.",
+      "feishuSwitch": "Após salvar, altere as duas assinaturas no console do desenvolvedor. Mudar para WebSocket remove as credenciais do webhook.",
+      "feishuSocket": "WebSocket",
+      "feishuAppSecret": "App Secret",
+      "feishuReplaceAppSecret": "Substituir App Secret",
+      "feishuRegion": "Edição",
+      "feishuRegionCn": "Feishu (China)",
+      "feishuRegionCnHint": "Aplicativo criado em open.feishu.cn.",
+      "feishuRegionIntl": "Lark (internacional)",
+      "feishuRegionIntlHint": "Aplicativo criado em open.larksuite.com.",
+      "feishuRegionFixed": "Não é possível alterar a edição após o registro.",
+      "feishuAppId": "App ID",
+      "feishuAppIdHint": "Nos dados do aplicativo. Começa com cli_.",
+      "feishuEncryptKey": "Encrypt Key",
+      "feishuEncryptKeyHint": "Defina esta chave em Events & Callbacks para criptografar e assinar os eventos.",
+      "feishuVerificationToken": "Verification Token",
+      "feishuVerificationTokenHint": "Copie o token das configurações de segurança de Events & Callbacks.",
+      "feishuEndpoint": "URL da solicitação",
+      "feishuEndpointHint": "Use a mesma URL para eventos e retornos de chamada. Confira as duas configurações ao salvar.",
+      "feishuSetupSteps": "No console do desenvolvedor:",
+      "feishuStepEvents": "Assine o recebimento de mensagens (im.message.receive_v1).",
+      "feishuStepCallback": "Configure a interação com cartões na mesma URL (card.action.trigger).",
+      "feishuStepPermissions": "Ative o bot e conceda permissões para ler e enviar mensagens, ler e carregar arquivos.",
+      "feishuStepPublish": "Publique a versão do aplicativo.",
+      "feishuChina": "Feishu",
+      "feishuInternational": "Lark",
+      "feishuTenantKey": "Chave do locatário",
+      "feishuTenantKeyHint": "Locatário do aplicativo. Para mudar de locatário, crie outro bot.",
+      "feishuConfigured": "Configurado, sem teste de conexão. Confira as duas inscrições, publique o aplicativo e envie /link por mensagem direta.",
+      "feishuIncomplete": "Verifique o aplicativo, o locatário, a Encrypt Key e a URL HTTPS pública.",
       "whatsappLateTemplate": "Modelo de resposta tardia",
       "whatsappLateTemplateEmpty": "Para esta conta, a Meta não lista um modelo de utilidade aprovado com uma variável no corpo e até um botão de resposta rápida.",
       "whatsappLateTemplateFailed": "Não foi possível carregar os modelos da Meta. Tente novamente em instantes. Se o problema persistir, verifique o token de acesso do bot.",
@@ -9449,6 +9518,9 @@
       "yourRoleHere": "Sua função aqui é <badge>{role}</badge>",
       "tabAssistant": "IA e serviços",
       "editWorkspace": "Editar workspace",
+      "deleteOrganization": "Excluir organização",
+      "deleteOrganizationTitle": "Excluir {name}?",
+      "deleteOrganizationDescription": "Isto exclui permanentemente a organização para todos os membros: agentes, conversas, salas, arquivos, bases de conhecimento, tabelas e chaves salvas. Não é possível desfazer.",
       "workspaceAppearanceHint": "Nome, avatar e cor deste workspace.",
       "searchMembers": "Pesquisar membros…",
       "filterRole": "Filtrar por função",
@@ -9591,6 +9663,7 @@
       "unexpectedWithDigest": "Ocorreu um erro inesperado. ID do erro: {digest}"
     },
     "runs": {
+      "surfaceFeishu": "Feishu / Lark",
       "rawRecord": "Registro bruto",
       "recordedFailure": "Por que esta execução foi interrompida",
       "aParkedRunIsStill": "Uma execução pausada continua pausada. Nada foi decidido e nada expirou.",
@@ -11645,7 +11718,8 @@
           "improve": "Melhoria",
           "restore": "Restaurada",
           "catch_up": "Atualizada com o main",
-          "from_fork": "Trazida de um fork"
+          "from_fork": "Trazida de um fork",
+          "github": "Do GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · usada por 1 agente} other { · usada por # agentes}}",
         "unknownAuthor": "Desconhecido",
@@ -11926,7 +12000,74 @@
       "download": "Descarregar ficheiro",
       "binaryHelp": "Os ficheiros binários são preservados. Descarregue este ficheiro ou substitua-o por um envio."
     },
-    "savingReachesEveryAgent": "Após salvar, todos os agentes vinculados a esta skill usarão a mudança no próximo run. Não há rascunho nem etapa de publicação."
+    "savingReachesEveryAgent": "Após salvar, todos os agentes vinculados a esta skill usarão a mudança no próximo run. Não há rascunho nem etapa de publicação.",
+    "github": {
+      "title": "GitHub",
+      "import": "Importar do GitHub",
+      "importHint": "Escolha skills de um repositório público. Cada uma continua seguindo a sua pasta no GitHub: uma mudança feita lá espera aqui por aprovação. Nada do repositório é executado.",
+      "repository": "Repositório",
+      "branch": "Branch",
+      "defaultBranch": "Branch padrão",
+      "find": "Encontrar skills",
+      "found": "{count, plural, =0 {Nenhuma pasta com um SKILL.md} =1 {1 skill encontrada} other {# skills encontradas}}",
+      "foundMore": "Somente as primeiras {count} estão na lista.",
+      "root": "Raiz do repositório",
+      "files": "{count, plural, =1 {1 arquivo} other {# arquivos}}, {size}",
+      "importedPrivate": "As skills importadas começam privadas. As skills existentes nunca são sobrescritas.",
+      "importChosen": "{count, plural, =0 {Importar} =1 {Importar 1 skill} other {Importar # skills}}",
+      "imported": "{count, plural, =1 {Skill importada} other {# skills importadas}}",
+      "cancel": "Cancelar",
+      "retry": "Tentar novamente",
+      "check": "Verificar agora",
+      "checked": "Última leitura em {when}",
+      "noUpdate": "Nenhuma atualização está esperando.",
+      "keptAsIs": "A versão publicada continua como está.",
+      "locked": "As instruções e os arquivos seguem {repository} no GitHub, por isso são somente leitura aqui. Crie um fork para alterá-los ou desvincule a skill na página dela.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Atualização para revisar",
+        "paused": "Publicação automática pausada",
+        "problem": "Falha na verificação do GitHub"
+      },
+      "problem": {
+        "not_found": "O repositório não existe ou é privado.",
+        "moved": "O repositório foi renomeado, movido ou substituído.",
+        "branch_missing": "O branch não existe mais.",
+        "skill_missing": "A pasta não tem mais um SKILL.md.",
+        "skill_renamed": "O SKILL.md dá outro nome à skill, e uma skill não pode ser renomeada.",
+        "invalid_skill": "O SKILL.md ou outro arquivo viola as regras de uma skill.",
+        "unsupported_files": "A pasta contém um link simbólico ou um submódulo.",
+        "too_large": "Isto é maior do que uma skill pode ser.",
+        "rate_limited": "O GitHub não aceita mais solicitações deste servidor por enquanto. A verificação será repetida em cerca de uma hora.",
+        "unavailable": "O GitHub não deu uma resposta utilizável. A verificação será repetida em cerca de uma hora.",
+        "name_taken": "A organização já tem uma skill com esse nome."
+      },
+      "update": {
+        "title": "Uma atualização espera por aprovação",
+        "publish": "Aprovar e publicar",
+        "reach": "Isto aprova somente este commit. Os agentes que seguem a main o recebem na hora; agentes fixados e forks mantêm a sua versão.",
+        "waits": "Ela não foi publicada automaticamente porque altera mais do que texto visível em arquivos .md e .txt.",
+        "change": {
+          "added": "adicionado",
+          "changed": "alterado",
+          "removed": "removido"
+        },
+        "notComparable": "Grande demais ou não é texto, então não dá para comparar aqui.",
+        "onGitHub": "Abrir no GitHub",
+        "emptyFile": "O arquivo está vazio."
+      },
+      "auto": {
+        "label": "Publicar atualizações de texto automaticamente",
+        "description": "Somente uma atualização em que cada arquivo alterado é um .md ou .txt visível. Todo o resto espera por aprovação.",
+        "paused": "Pausado: quem ativou isto não pode mais publicar a skill. Um proprietário ou administrador pode ativar de novo."
+      },
+      "unlink": {
+        "button": "Desvincular",
+        "title": "Desvincular do GitHub?",
+        "description": "As atualizações do GitHub param e a skill passa a ser editável aqui. As versões dela, os commits delas e os agentes que a usam permanecem. Ela não pode ser vinculada de novo; para isso, importe-a novamente.",
+        "done": "Desvinculada do GitHub"
+      }
+    }
   },
   "states": {
     "loading": "Carregando"
@@ -14187,7 +14328,7 @@
     "pickerHostOff": "desligado",
     "pickerHostsEmpty": "Nenhum host de sandbox está conectado ainda.",
     "pickerHostsAdd": "Conectar um",
-    "pickerHostOrphaned": "O host nomeado nesta etapa não existe mais ou não é um host sandboxd. Escolha outro.",
+    "pickerHostOrphaned": "O host selecionado para esta etapa não existe ou não é compatível. Escolha outro.",
     "pickerHostNeedsPermission": "Escolher um host exige connections:view. A etapa é executada no host padrão da organização.",
     "pickerMcpServerLabel": "Servidor MCP",
     "pickerMcpServerPlaceholder": "Escolha um servidor",
@@ -17035,6 +17176,13 @@
       "never": "Só lê a conta da própria pessoa. Ações de escrita exigem aprovação.",
       "does": "Ler e gravar documentos do Word no OneDrive ou no SharePoint.",
       "name": "Word"
+    },
+    "history_shelf": {
+      "name": "Prateleira do histórico",
+      "does": "Põe de lado os argumentos e resultados de chamadas de ferramentas antigas no que é enviado ao modelo, para que a conversa continue quando um filtro de rede a bloqueia ou quando fica demasiado longa. O agente ainda pode reler cada passo.",
+      "example1": "Uma longa sessão de diapositivos com muitos comandos para descarregar tipos de letra continua sem abrir uma nova conversa",
+      "needs": "Nada mais.",
+      "never": "Nunca apaga nada da conversa: todos continuam a vê-la inteira. Nunca disfarça nem altera conteúdo para contornar um filtro."
     }
   },
   "capabilityCategories": {
@@ -17195,6 +17343,10 @@
       "fallback_context_window": {
         "title": "Janela de contexto alternativa",
         "description": "Janela a assumir quando a do próprio modelo não puder ser determinada"
+      },
+      "trigger_tokens": {
+        "title": "Compactar acima deste número de tokens",
+        "description": "Um número fixo de tokens acima do qual o histórico é compactado, seja qual for a janela do modelo. Aplica-se o menor entre este valor e a fração da janela, por isso um modelo com janela menor continua a compactar antes de encher. É também a base do medidor de contexto do chat. Vazio compacta só pela fração da janela"
       }
     },
     "context": {
@@ -17317,6 +17469,10 @@
       "parent_context": {
         "title": "Incluir o texto ao redor",
         "description": "Recuperação de pequeno para grande: retorna cada trecho encontrado com o texto ao seu redor. A correspondência e a classificação sempre ocorrem nos trechos pequenos, o trecho encontrado nunca é encurtado, e o contexto adicionado é limitado."
+      },
+      "read_documents": {
+        "title": "Continuar a ler num documento",
+        "description": "Dá ao agent uma ferramenta que lê um documento por ordem a partir de uma página encontrada por uma pesquisa, para uma resposta que continua por várias páginas. Lê apenas as bases de conhecimento que o agent pesquisa. Se a pesquisa precisar de aprovação, configure-a também para esta ferramenta."
       }
     },
     "media": {
@@ -17333,6 +17489,10 @@
       "inject_context": {
         "title": "Incluir memória automaticamente",
         "description": "Mostra um resumo limitado de memórias pessoais e notas em conversas privadas. Desligado mantém as ferramentas de memória e a manutenção em segundo plano disponíveis."
+      },
+      "index_limit": {
+        "title": "Notas listadas no início",
+        "description": "Quantas notas, com nome e descrição de uma linha, o agente vê no início de uma conversa privada. Só lê o texto completo de uma nota quando precisa, por isso uma lista maior custa uma linha por nota, não as notas."
       }
     },
     "planning": {
@@ -18305,6 +18465,20 @@
       "disabled_tools": {
         "description": "IDs estáveis das ferramentas que esta capability não deve oferecer.",
         "title": "Ferramentas desativadas"
+      }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Recuperar de filtros de rede",
+        "description": "Quando um filtro à frente do fornecedor do modelo (uma firewall de aplicações web como a Cloudflare) recusa um pedido, enviá-lo de novo com as chamadas de ferramentas antigas postas de lado em vez de falhar o turno."
+      },
+      "trigger_tokens": {
+        "title": "Pôr de lado chamadas de ferramentas antigas acima de",
+        "description": "Tokens de histórico acima dos quais as chamadas de ferramentas mais antigas do que os turnos mantidos são postas de lado antes de enviar um pedido. Vazio só as põe de lado quando um filtro recusa um pedido."
+      },
+      "keep_turns": {
+        "title": "Turnos recentes mantidos inteiros",
+        "description": "Turnos concluídos cujas chamadas de ferramentas ficam inteiras quando o histórico passa o limiar. O turno em resposta é sempre mantido."
       }
     }
   },
@@ -24187,7 +24361,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "O runtime do host em que será executado, um que tenha Node. Vazio usa o padrão da conexão."
+            "description": "Um runtime Docker ou uma imagem OpenSandbox com Node.js. Deixe em branco para usar o padrão da conexão."
           }
         },
         "input": {
@@ -24226,7 +24400,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "O runtime do host em que será executado. Vazio usa o padrão da conexão."
+            "description": "Um runtime Docker ou uma imagem OpenSandbox com Python 3. Deixe em branco para usar o padrão da conexão."
           }
         },
         "input": {
@@ -25191,6 +25365,14 @@
         "input": {
           "query": {
             "title": "Consulta"
+          },
+          "document": {
+            "title": "Documento",
+            "description": "Pesquisar apenas um documento, pelo nome ou parte dele. Em branco pesquisa todos."
+          },
+          "edition": {
+            "title": "Versão",
+            "description": "A etiqueta da versão desse documento a pesquisar. Em branco é a atual."
           }
         }
       },
@@ -32798,6 +32980,119 @@
     "unexpectedEnd": "Linha {line}, coluna {column}: o JSON termina cedo demais. Um colchete, chave ou aspa não foi fechado.",
     "unexpectedCharacter": "Linha {line}, coluna {column}: caractere inesperado.",
     "format": "Formatar JSON"
+  },
+  "editions": {
+    "summary": "{count, plural, =1 {1 documento em várias versões} other {# documentos em várias versões}}",
+    "waitingCount": "{count, plural, =1 {1 ficheiro ainda não está agrupado} other {# ficheiros ainda não estão agrupados}}",
+    "groupByName": "Agrupar por nome",
+    "loadFailed": "Não foi possível carregar as versões.",
+    "groupSelected": "{count, plural, =1 {Isto é uma versão de um documento} other {Estes # são versões de um documento}}",
+    "byPattern": "Agrupado por um padrão de nome",
+    "byPerson": "Agrupado por uma pessoa",
+    "editVersions": "Editar versões",
+    "notAVersion": "Não é uma versão deste documento",
+    "addToDocument": "Adicionar a um documento",
+    "handTitle": "Versões de um documento",
+    "handDescription": "A versão mais recente está no topo. Uma pesquisa normal lê apenas a atual. Os agentes ainda podem consultar as mais antigas quando alguém as pede.",
+    "patternTitle": "Agrupar ficheiros por nome",
+    "patternDescription": "Descreva como os seus ficheiros são nomeados e os do mesmo documento são agrupados como versões dele. Vê o resultado antes de guardar.",
+    "template": "O nome do ficheiro é assim",
+    "order": "As versões são",
+    "orderLetters": "Letras: A, B, Z, AA",
+    "orderNumbers": "Números: 1.9, 1.10, 2",
+    "orderDates": "Datas: 2026, 2026-03, 31.03.2026",
+    "preview": "Pré-visualizar",
+    "liveNotice": "Os agents e workflows publicados respondem a partir das versões atuais assim que guardar.",
+    "automatic": "Agrupar novos ficheiros automaticamente",
+    "automaticHint": "Um novo ficheiro que corresponda é agrupado assim que é indexado e passa a ser a versão atual se for o mais recente. Deixe desativado em pastas onde pessoas externas possam escrever.",
+    "totalDocuments": "{count, plural, =1 {1 documento com versões} other {# documentos com versões}}",
+    "totalLeaving": "{count, plural, =1 {1 ficheiro passa a versão anterior} other {# ficheiros passam a versões anteriores}}",
+    "totalReturning": "{count, plural, =1 {1 ficheiro volta a ser pesquisado} other {# ficheiros voltam a ser pesquisados}}",
+    "totalUnmatched": "{count, plural, =1 {1 ficheiro não está agrupado} other {# ficheiros não estão agrupados}}",
+    "fileCount": "{count, plural, =1 {1 ficheiro} other {# ficheiros}}",
+    "documentName": "Nome do documento",
+    "labelOf": "Etiqueta da versão de {name}",
+    "labelPlaceholder": "A partir do nome",
+    "moveUp": "Mover {name} para cima",
+    "moveDown": "Mover {name} para baixo",
+    "takeOut": "Retirar {name}",
+    "takenOut": "Retirados",
+    "takenOutHint": "São pesquisados à parte. Nenhum padrão de nome os volta a agrupar, mas ainda o pode fazer manualmente.",
+    "putBack": "Repor {name}",
+    "current": "Atual",
+    "open": "Abrir {name}",
+    "select": "Selecionar {name}",
+    "addedOn": "Adicionado em {date}",
+    "noteTitleDiffers": "Título diferente",
+    "noteNotIndexed": "Ainda não indexado",
+    "noteSizeDiffers": "Tamanho invulgar",
+    "noteLeavesGroup": "Sai de outro documento",
+    "find": "Encontrar um documento ou ficheiro",
+    "noMatch": "Nada encontrado.",
+    "searchFailed": "A pesquisa falhou. Tente novamente.",
+    "unmatchedHint": "Não correspondem a nenhum padrão e são pesquisados como antes. Pode agrupá-los manualmente.",
+    "unmatchedMore": "Aqui constam só os primeiros {count}.",
+    "nothingGrouped": "Nenhum ficheiro por agrupar corresponde. Ainda assim, pode guardar os padrões para novos ficheiros.",
+    "outdated": "Algo tinha mudado aqui desde que abriu. É assim que está agora. Verifique e guarde novamente.",
+    "saved": "Versões guardadas",
+    "groupGone": "Este documento já não existe. Feche e consulte novamente a lista.",
+    "addFile": "Adicionar outro ficheiro",
+    "existingDocument": "Adicionar antes a um documento existente",
+    "waitingTitle": "Ficheiros ainda não agrupados",
+    "waitingDescription": "São pesquisados como qualquer outro ficheiro. Agrupe-os como versões de um documento ou indique que não são versões de nada.",
+    "waitingEmpty": "Todos os ficheiros foram vistos.",
+    "notAVersionOfAnything": "Não é versão de nada",
+    "notAVersionTitle": "{count, plural, =1 {Este ficheiro não é versão de nada?} other {Estes # ficheiros não são versões de nada?}}",
+    "notAVersionBody": "As pesquisas não mudam. Nenhum padrão de nome agrupará estes ficheiros, mas pode sempre agrupá-los manualmente.",
+    "removePattern": "Remover o padrão {number}",
+    "filter": "Mostrar versões",
+    "filterAll": "Todos os ficheiros",
+    "filterCurrent": "Apenas versões atuais",
+    "filterOlder": "Apenas versões anteriores",
+    "filterUngrouped": "Não agrupados",
+    "editPatterns": "{count, plural, =1 {1 padrão de nome} other {# padrões de nome}}",
+    "versionBadge": "v{number}",
+    "currentHint": "Uma pesquisa normal lê este ficheiro.",
+    "older": "Versão anterior",
+    "olderHint": "Uma pesquisa normal ignora-a. Um agente ainda a pode consultar quando lhe pedem esta versão.",
+    "duplicate": "Duplicado",
+    "duplicateHint": "Uma pesquisa normal lê a outra cópia desta versão.",
+    "notIndexedHint": "Ainda não pode ser pesquisado, por isso é lida a versão anterior.",
+    "duplicateOf": "Duplicado de {name}",
+    "sameVersionAs": "Mesma versão que {name}",
+    "patternNumber": "Padrão {number}",
+    "addPattern": "Adicionar outro padrão",
+    "noPatterns": "Não resta nenhum padrão. Os documentos agrupados continuam agrupados; os novos ficheiros deixam de ser agrupados por si.",
+    "patternKind": "Tipo",
+    "kindRegex": "Expressão regular",
+    "exampleOf": "Exemplo:",
+    "hereItIs": "Aqui:",
+    "fieldName": "Qualquer texto. Ficheiros com o mesmo nome são versões de um documento.",
+    "fieldNumber": "Algarismos. Ficheiros com o mesmo número são versões de um documento.",
+    "fieldVersion": "O que distingue as versões. Sempre necessário.",
+    "patternRest": "Tudo o resto tem de estar no nome do ficheiro exatamente como escrito. Omita a extensão.",
+    "regexHelp": "Dê aos grupos os nomes “name” ou “number” (de que documento se trata) e “version” (sempre necessário). A expressão tem de corresponder ao nome completo do ficheiro sem a extensão, em maiúsculas ou minúsculas.",
+    "unmatchedTitle": "{count, plural, =1 {1 ficheiro não está agrupado} other {# ficheiros não estão agrupados}}",
+    "olderCount": "{count, plural, =1 {1 versão anterior} other {# versões anteriores}}",
+    "olderNotRead": "Esta pesquisa ignorou-as. Escolha uma para fazer lá a mesma pergunta.",
+    "patternsInOrder": "É usado o primeiro padrão que corresponde a um ficheiro.",
+    "kindPreset": "Predefinido",
+    "fieldAny": "Qualquer texto. Pode diferir entre versões.",
+    "tickHint": "Assinale dois ou mais ficheiros para indicar que são duplicados ou a mesma versão.",
+    "markDuplicates": "Marcar como duplicados",
+    "markDuplicatesHint": "Dos duplicados, só é pesquisado o ficheiro de cima.",
+    "markSame": "Mesma versão, pesquisar ambos",
+    "markSameHint": "Para uma versão em ficheiros diferentes, como em dois idiomas.",
+    "ownVersion": "Anular",
+    "ownVersionOf": "Tornar {name} uma versão própria",
+    "searchInVersion": "Pesquisar na versão",
+    "searchingVersion": "{document}, versão {edition}",
+    "backToCurrent": "Voltar às versões atuais",
+    "asAnAgentHint": "É a pesquisa que um agente faz quando lhe perguntam por esta versão.",
+    "passages": "Passagens",
+    "passagesHint": "Quantas passagens a pesquisa devolve, de 1 a {most}. Um agente pede 5, salvo configuração em contrário.",
+    "enabled": "Versões de documentos",
+    "enabledHint": "Agrupe ficheiros que são versões de um documento, para que as pesquisas e os agentes leiam a atual. Desativado, todos os ficheiros são pesquisados; os seus grupos são mantidos para quando voltar a ativar."
   },
   "presence": {
     "available": "Disponível",

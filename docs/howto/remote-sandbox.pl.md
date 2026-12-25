@@ -86,7 +86,7 @@ spoza `SANDBOX_ALLOWED_IPS`.
 2. Wybierz `docker`, wpisz `https://` i `SANDBOX_DOMAIN`, a jako poświadczenie
    zapisz `SANDBOXD_TOKEN`.
 3. Formularz sprawdza host przed zapisaniem. Zgłasza host, który nie odpowiada,
-   albo odrzucony token, a w **Default runtime** proponuje środowiska, na które
+   albo odrzucony token, a w **Domyślny runtime** (Default runtime) proponuje środowiska, na które
    host pozwala.
 
 ## Gdzie działa każdy agent { #choose-where-each-agent-runs }
@@ -94,7 +94,7 @@ spoza `SANDBOX_ALLOWED_IPS`.
 Lokalny sandbox i nowa maszyna mogą działać obok siebie:
 
 - **Jeden agent na nowej maszynie:** w capability Sandbox agenta wybierz nowe
-  połączenie w polu **Sandbox connection** i opublikuj.
+  połączenie w polu **Połączenie sandbox** (Sandbox connection) i opublikuj.
 - **Każdy agent bez wyboru:** ustaw nowe połączenie jako domyślne dla organizacji.
   Agenci, którzy wskazują połączenie, zachowują je.
 - **Oba naraz:** zostaw lokalne połączenie jako domyślne i przenieś tylko agentów

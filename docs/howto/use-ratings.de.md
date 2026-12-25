@@ -53,8 +53,8 @@ für gefällt mir nicht.
 #### Zusammenfassende Kennzahlen { #summary-statistics }
 
 - **Total ratings** — Alle Bewertungen im gesamten System
-- **Likes** — Anzahl der positiven Bewertungen
-- **Dislikes** — Anzahl der negativen Bewertungen
+- **Positive Bewertungen** (Likes) — Anzahl der positiven Bewertungen
+- **Negative Bewertungen** (Dislikes) — Anzahl der negativen Bewertungen
 - **Average** — Gesamtzufriedenheit auf einer Skala von -1,0 bis 1,0
 
 #### Bewertungsdiagramm { #ratings-chart }
@@ -65,7 +65,7 @@ für positive, rote für negative Bewertungen.
 !!! note "Das Zeitfenster dieser Seite liegt fest bei 30 Tagen"
 
     Um dieselben Zahlen über einen selbst gewählten Zeitraum zu lesen, nutzen Sie
-    die Dashboard-Karte **Answer quality, deployment-wide**, die dem Zeitraumfilter
+    die Dashboard-Karte **Antwortqualität, deployment-weit** (Answer quality, deployment-wide), die dem Zeitraumfilter
     am oberen Seitenrand folgt.
 
 ### Bewertungen filtern { #filtering-ratings }
@@ -81,12 +81,12 @@ Mit den Filter-Dropdowns grenzen Sie die Ergebnisse ein:
 
 Die Tabelle zeigt einzelne Bewertungen mit:
 
-- **Date** — Wann die Bewertung abgegeben wurde
+- **Datum** (Date) — Wann die Bewertung abgegeben wurde
 - **Rating** — 👍 positiv oder 👎 negativ
 - **Comment** — Der Kommentartext, falls vorhanden
-- **Message** — Vorschau der bewerteten Antwort
-- **User** — Wer die Bewertung abgegeben hat
-- **Actions** — Link zur vollständigen Unterhaltung
+- **Nachricht** (Message) — Vorschau der bewerteten Antwort
+- **Benutzer** (User) — Wer die Bewertung abgegeben hat
+- **Aktionen** (Actions) — Link zur vollständigen Unterhaltung
 
 ### Daten exportieren { #exporting-data }
 

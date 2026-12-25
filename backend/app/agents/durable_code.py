@@ -164,7 +164,7 @@ class DurableCodeMode(CodeMode[AgentDeps]):
     ) -> AbstractToolset[AgentDeps]:
         return DurableCodeToolset(
             wrapped=toolset,
-            tool_selector=self.tools,
+            tools=self.tools,
             max_tool_calls=self.max_tool_calls,
             dynamic_catalog=self.dynamic_catalog,
             capability=self,
