@@ -13791,7 +13791,35 @@
         "new": "Yeni",
         "more": "{count, plural, one {Ve # tane daha.} other {Ve # tane daha.}}"
       },
-      "usedByOne": "{name} kullanıyor"
+      "usedByOne": "{name} kullanıyor",
+      "run": {
+        "open": "Çalıştırmayı aç"
+      },
+      "eval": {
+        "asked": "{count, plural, one {{dataset}, # soru} other {{dataset}, # soru}}",
+        "answered": "İyi yanıtlar",
+        "fixed": "Düzeldi",
+        "broken": "Bozuldu",
+        "cost": "Maliyet: {cost}",
+        "open": "Tüm yanıtları göster"
+      },
+      "spend": {
+        "title": "Bu ay harcanan",
+        "of": "{spent} / {limit}",
+        "near": "Sınıra yakın",
+        "over": "Sınıra ulaşıldı",
+        "rest": "Diğerleri",
+        "open": "Maliyetleri aç"
+      },
+      "python": {
+        "title": "Python ile hesaplandı",
+        "show": "Kodu göster",
+        "hide": "Kodu gizle"
+      },
+      "passage": {
+        "where": "Sayfa {page}, {base}",
+        "open": "Belgede göster"
+      }
     }
   },
   "admin": {

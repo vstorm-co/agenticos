@@ -3634,7 +3634,35 @@
         "new": "Neu",
         "more": "{count, plural, one {Und # weitere.} other {Und # weitere.}}"
       },
-      "usedByOne": "Genutzt von {name}"
+      "usedByOne": "Genutzt von {name}",
+      "run": {
+        "open": "Lauf öffnen"
+      },
+      "eval": {
+        "asked": "{count, plural, one {# Frage aus {dataset}} other {# Fragen aus {dataset}}}",
+        "answered": "Gute Antworten",
+        "fixed": "Behoben",
+        "broken": "Verschlechtert",
+        "cost": "Kosten: {cost}",
+        "open": "Alle Antworten zeigen"
+      },
+      "spend": {
+        "title": "Ausgaben diesen Monat",
+        "of": "{spent} von {limit}",
+        "near": "Nahe am Limit",
+        "over": "Limit erreicht",
+        "rest": "Übriges",
+        "open": "Kosten öffnen"
+      },
+      "python": {
+        "title": "In Python berechnet",
+        "show": "Code zeigen",
+        "hide": "Code ausblenden"
+      },
+      "passage": {
+        "where": "Seite {page}, {base}",
+        "open": "Im Dokument zeigen"
+      }
     }
   },
   "approvalFeedback": {

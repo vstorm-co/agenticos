@@ -3627,7 +3627,35 @@
         "new": "Mới",
         "more": "{count, plural, other {Và # nữa.}}"
       },
-      "usedByOne": "{name} đang dùng"
+      "usedByOne": "{name} đang dùng",
+      "run": {
+        "open": "Mở lần chạy"
+      },
+      "eval": {
+        "asked": "{count, plural, other {# câu hỏi từ {dataset}}}",
+        "answered": "Câu trả lời tốt",
+        "fixed": "Đã sửa",
+        "broken": "Kém đi",
+        "cost": "Chi phí {cost}",
+        "open": "Xem mọi câu trả lời"
+      },
+      "spend": {
+        "title": "Đã chi tháng này",
+        "of": "{spent} / {limit}",
+        "near": "Gần giới hạn",
+        "over": "Đã đạt giới hạn",
+        "rest": "Phần còn lại",
+        "open": "Mở chi phí"
+      },
+      "python": {
+        "title": "Tính bằng Python",
+        "show": "Xem mã",
+        "hide": "Ẩn mã"
+      },
+      "passage": {
+        "where": "Trang {page}, {base}",
+        "open": "Xem trong tài liệu"
+      }
     }
   },
   "common": {

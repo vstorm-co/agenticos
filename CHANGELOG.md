@@ -27,6 +27,10 @@ Two things are versioned separately from this file and worth knowing about:
   and the new value and can be put back; a routine can be paused, run or edited
   there, and tasks ticked off. Each card shows what the object is now, and only
   the actions you may take.
+- The chat also shows what an agent ran or read: a workflow run with its steps and
+  a retry from the failed one, an eval run with the answers that changed, this
+  month's costs against the limit, numbers a Python script printed as bars, the
+  quoted passage beside its page, and a published app running in the answer.
 - On phones, a bar at the bottom opens Chat, Inbox, a new chat, Agents and the
   full menu. It steps aside in an open conversation and while you type.
 - Cards on wide screens show what they hold: an agent's face and status, a

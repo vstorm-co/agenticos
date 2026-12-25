@@ -3654,7 +3654,35 @@
         "new": "Nieuw",
         "more": "{count, plural, one {En nog #.} other {En nog #.}}"
       },
-      "usedByOne": "Gebruikt door {name}"
+      "usedByOne": "Gebruikt door {name}",
+      "run": {
+        "open": "Uitvoering openen"
+      },
+      "eval": {
+        "asked": "{count, plural, one {# vraag uit {dataset}} other {# vragen uit {dataset}}}",
+        "answered": "Goede antwoorden",
+        "fixed": "Opgelost",
+        "broken": "Verslechterd",
+        "cost": "Kosten: {cost}",
+        "open": "Alle antwoorden tonen"
+      },
+      "spend": {
+        "title": "Uitgegeven deze maand",
+        "of": "{spent} van {limit}",
+        "near": "Bijna op de limiet",
+        "over": "Limiet bereikt",
+        "rest": "Overig",
+        "open": "Kosten openen"
+      },
+      "python": {
+        "title": "Berekend in Python",
+        "show": "Code tonen",
+        "hide": "Code verbergen"
+      },
+      "passage": {
+        "where": "Pagina {page}, {base}",
+        "open": "In document tonen"
+      }
     }
   },
   "approvalFeedback": {

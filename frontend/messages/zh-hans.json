@@ -3470,7 +3470,35 @@
         "new": "新增",
         "more": "{count, plural, other {还有 # 个。}}"
       },
-      "usedByOne": "{name} 正在使用"
+      "usedByOne": "{name} 正在使用",
+      "run": {
+        "open": "打开运行"
+      },
+      "eval": {
+        "asked": "{count, plural, other {{dataset} 中的 # 个问题}}",
+        "answered": "合格回答",
+        "fixed": "已修复",
+        "broken": "变差",
+        "cost": "费用 {cost}",
+        "open": "查看全部回答"
+      },
+      "spend": {
+        "title": "本月支出",
+        "of": "{spent} / {limit}",
+        "near": "接近上限",
+        "over": "已达上限",
+        "rest": "其他",
+        "open": "打开费用"
+      },
+      "python": {
+        "title": "用 Python 计算",
+        "show": "显示代码",
+        "hide": "隐藏代码"
+      },
+      "passage": {
+        "where": "第 {page} 页，{base}",
+        "open": "在文档中查看"
+      }
     }
   },
   "approvalFeedback": {

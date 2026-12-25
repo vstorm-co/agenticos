@@ -3654,7 +3654,35 @@
         "new": "Novo",
         "more": "{count, plural, one {E mais #.} other {E mais #.}}"
       },
-      "usedByOne": "Usado por {name}"
+      "usedByOne": "Usado por {name}",
+      "run": {
+        "open": "Abrir execução"
+      },
+      "eval": {
+        "asked": "{count, plural, one {# pergunta de {dataset}} other {# perguntas de {dataset}}}",
+        "answered": "Boas respostas",
+        "fixed": "Corrigido",
+        "broken": "Piorou",
+        "cost": "Custo: {cost}",
+        "open": "Ver todas as respostas"
+      },
+      "spend": {
+        "title": "Gasto este mês",
+        "of": "{spent} de {limit}",
+        "near": "Perto do limite",
+        "over": "Limite atingido",
+        "rest": "Restante",
+        "open": "Abrir custos"
+      },
+      "python": {
+        "title": "Calculado em Python",
+        "show": "Ver código",
+        "hide": "Ocultar código"
+      },
+      "passage": {
+        "where": "Página {page}, {base}",
+        "open": "Ver no documento"
+      }
     }
   },
   "approvalFeedback": {

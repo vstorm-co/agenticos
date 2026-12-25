@@ -88,6 +88,10 @@ Apps resolve which walkthrough targets exist before showing the first step, so i
 
 When an agent creates or changes something on the platform, its answer shows the object as a card: an agent, routine, table, set of records, tasks, workflow, knowledge base, skill, project or who has access. A card reads the object as it is now and offers only what you may do. Changed records show the old and the new value, and **Undo** puts them back; records the agent added stay. In a chat shared by link, cards show only the name and kind of each object.
 
+Work an agent runs or reads gets a card too. A workflow run lists its steps, says why one failed and can be retried from there. An eval run compares the two pass rates and names the answers a repeated check confirmed as fixed or broken. Costs show this month against the limit. When a Python script prints lines of `label: number`, they become bars, with the code one click away.
+
+An answer from a knowledge base shows the passage it rests on beside its page, and **Show in document** opens the file on that page. The last app of an answer runs in the chat, or in the side panel while that is open.
+
 On a wide screen, cards open with a picture of what they hold: an agent's face, a table's first rows, the kinds of file in a knowledge base, a workflow's first steps. The status or the number of documents sits in the corner; on a phone these lists are plain rows, where a ring round the avatar or icon shows the status.
 
 Needs attention uses a small amber indicator whose reason is available on hover, keyboard focus or tap. Workflow cards focus on name, description, access, publication and existing actions; triggers, nodes, tags and run statistics remain in their editor, filters or history. Tag entry uses one field and preserves keyboard and duplicate handling.

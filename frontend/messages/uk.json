@@ -3627,7 +3627,35 @@
         "new": "Новий",
         "more": "{count, plural, one {І ще #.} few {І ще #.} many {І ще #.} other {І ще #.}}"
       },
-      "usedByOne": "Використовує {name}"
+      "usedByOne": "Використовує {name}",
+      "run": {
+        "open": "Відкрити запуск"
+      },
+      "eval": {
+        "asked": "{count, plural, one {# запитання з {dataset}} few {# запитання з {dataset}} many {# запитань з {dataset}} other {# запитання з {dataset}}}",
+        "answered": "Хороші відповіді",
+        "fixed": "Виправлено",
+        "broken": "Погіршилось",
+        "cost": "Вартість: {cost}",
+        "open": "Показати всі відповіді"
+      },
+      "spend": {
+        "title": "Витрачено цього місяця",
+        "of": "{spent} з {limit}",
+        "near": "Близько до ліміту",
+        "over": "Ліміт досягнуто",
+        "rest": "Решта",
+        "open": "Відкрити витрати"
+      },
+      "python": {
+        "title": "Обчислено в Python",
+        "show": "Показати код",
+        "hide": "Сховати код"
+      },
+      "passage": {
+        "where": "Сторінка {page}, {base}",
+        "open": "Показати в документі"
+      }
     }
   },
   "approvalFeedback": {

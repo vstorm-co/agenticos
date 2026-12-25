@@ -1,5 +1,5 @@
 ---
-source_sha: "ae429714fdd9"
+source_sha: "b5a4709c8465"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -98,6 +98,10 @@ Die Freigabe verwendet dieselben kompakten Felder, Menüs und Zeilen wie die üb
 Apps ermittelt vor dem ersten Rundgangschritt die tatsächlich vorhandenen Ziele; der Zähler enthält keine nicht verfügbaren Bedienelemente. Der letzte sichtbare Schritt bietet Fertig. Hilfe bleibt im festen Kopfbereich der App-Ansicht erreichbar, auch wenn andere Optionen eingeklappt sind.
 
 Wenn ein Agent etwas auf der Plattform anlegt oder ändert, zeigt seine Antwort das Objekt als Karte: einen Agent, eine Routine, eine Tabelle, Einträge, Aufgaben, einen Workflow, eine Wissensbasis, einen Skill, ein Projekt oder wer Zugriff hat. Die Karte zeigt den aktuellen Stand und nur die Aktionen, die du ausführen darfst. Geänderte Einträge zeigen den alten und den neuen Wert, und **Rückgängig** stellt den alten wieder her; vom Agent hinzugefügte Einträge bleiben. In einem per Link geteilten Chat zeigen die Karten nur Name und Art des Objekts.
+
+Auch was ein Agent ausführt oder liest, bekommt eine Karte. Ein Workflow-Lauf zeigt seine Schritte und den Grund eines Fehlers und lässt sich ab dem fehlgeschlagenen Schritt wiederholen. Eine Evaluierung vergleicht die beiden Erfolgsquoten und nennt die Antworten, deren Verbesserung oder Verschlechterung eine Wiederholung bestätigt hat. Kosten zeigen den laufenden Monat gegenüber dem Limit. Gibt ein Python-Skript Zeilen der Form `Name: Zahl` aus, werden daraus Balken, der Code ist einen Klick entfernt.
+
+Eine Antwort aus einer Wissensbasis zeigt die Textstelle, auf der sie beruht, neben ihrer Seite, und **Im Dokument zeigen** öffnet die Datei auf dieser Seite. Die letzte App einer Antwort läuft im Chat oder im Seitenbereich, solange er geöffnet ist.
 
 Auf breiten Bildschirmen beginnen Karten mit einem Bild ihres Inhalts: dem Gesicht eines Agenten, den ersten Zeilen einer Tabelle, den Dateiarten einer Wissensbasis, den ersten Schritten eines Workflows. Der Status oder die Anzahl der Dokumente steht in der Ecke; auf dem Telefon sind diese Listen einfache Zeilen, und ein Ring um Avatar oder Symbol zeigt den Status.
 

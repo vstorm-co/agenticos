@@ -1,5 +1,5 @@
 ---
-source_sha: "ae429714fdd9"
+source_sha: "b5a4709c8465"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -92,6 +92,10 @@ Udostępnianie korzysta z tych samych zwartych pól, menu i wierszy co reszta ko
 Apps ustala dostępne cele przewodnika przed pierwszym krokiem, więc licznik nie obejmuje niewidocznych kontrolek. Ostatni widoczny krok proponuje Zakończ. Pomoc pozostaje w stałym nagłówku przeglądarki aplikacji także po zwinięciu pozostałych opcji.
 
 Gdy agent utworzy lub zmieni coś na platformie, jego odpowiedź pokazuje ten obiekt jako kartę: agenta, rutynę, tabelę, rekordy, zadania, workflow, bazę wiedzy, skill, projekt albo listę osób z dostępem. Karta pokazuje obecny stan obiektu i tylko te działania, do których masz prawo. Zmienione rekordy mają starą i nową wartość, a **Cofnij** przywraca poprzednią; rekordy dodane przez agenta zostają. W czacie udostępnionym linkiem karty pokazują tylko nazwę i rodzaj obiektu.
+
+Kartę dostaje też to, co agent uruchomi lub odczyta. Uruchomienie workflow pokazuje kroki i powód błędu, a z karty można je ponowić od nieudanego kroku. Ewaluacja porównuje odsetek dobrych odpowiedzi w obu wersjach i wymienia odpowiedzi, których poprawę lub pogorszenie potwierdziło powtórzone sprawdzenie. Koszty pokazują bieżący miesiąc na tle limitu. Gdy skrypt w Pythonie wypisze wiersze `etykieta: liczba`, karta rysuje z nich słupki, a kod jest pod przyciskiem.
+
+Odpowiedź z bazy wiedzy pokazuje fragment, na którym się opiera, obok jego strony, a **Pokaż w dokumencie** otwiera plik na tej stronie. Ostatnia aplikacja z odpowiedzi działa w czacie albo w panelu bocznym, gdy jest otwarty.
 
 Na szerokim ekranie karty zaczynają się obrazkiem tego, co zawierają: twarzą agenta, pierwszymi wierszami tabeli, rodzajami plików w bazie wiedzy, pierwszymi krokami workflow. Status albo liczba dokumentów jest w rogu; na telefonie te listy to zwykłe wiersze, a status pokazuje obwódka wokół awatara lub ikony.
 

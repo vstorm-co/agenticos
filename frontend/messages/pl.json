@@ -2592,7 +2592,35 @@
         "new": "Nowe",
         "more": "{count, plural, one {I jeszcze #.} few {I jeszcze #.} many {I jeszcze #.} other {I jeszcze #.}}"
       },
-      "usedByOne": "Używa go {name}"
+      "usedByOne": "Używa go {name}",
+      "run": {
+        "open": "Otwórz uruchomienie"
+      },
+      "eval": {
+        "asked": "{count, plural, one {# pytanie z {dataset}} few {# pytania z {dataset}} many {# pytań z {dataset}} other {# pytania z {dataset}}}",
+        "answered": "Dobre odpowiedzi",
+        "fixed": "Naprawione",
+        "broken": "Zepsute",
+        "cost": "Koszt {cost}",
+        "open": "Pokaż wszystkie odpowiedzi"
+      },
+      "spend": {
+        "title": "Wydane w tym miesiącu",
+        "of": "{spent} z {limit}",
+        "near": "Blisko limitu",
+        "over": "Limit osiągnięty",
+        "rest": "Pozostałe",
+        "open": "Otwórz koszty"
+      },
+      "python": {
+        "title": "Policzone w Pythonie",
+        "show": "Pokaż kod",
+        "hide": "Ukryj kod"
+      },
+      "passage": {
+        "where": "Strona {page}, {base}",
+        "open": "Pokaż w dokumencie"
+      }
     }
   },
   "errors": {

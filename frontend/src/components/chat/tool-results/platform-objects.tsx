@@ -18,10 +18,10 @@ import { useTranslations } from "next-intl";
 
 import { PlatformResults } from "@/components/chat/result-cards/platform-results";
 import { ROUTES } from "@/lib/constants";
-import { useMediaSurface } from "@/lib/generated-media";
+import { useOwnSession } from "@/hooks/use-own-session";
 import { sharedResources } from "@/lib/shared-resources";
+import { turnReadings } from "@/lib/turn-readings";
 import { isTaskStatus, type DurableTask } from "@/lib/tasks-api";
-import { useAuthStore } from "@/stores/auth-store";
 import type { ToolCall } from "@/types";
 
 type Kind =
@@ -241,11 +241,16 @@ export function platformObjects(calls: ToolCall[]): PlatformObject[] {
  * shared page has no session to read it with and gets its name and kind.
  */
 export function PlatformObjects({ calls }: { calls: ToolCall[] }) {
-  const signedIn = useAuthStore((state) => state.user !== null);
-  const surface = useMediaSurface();
+  const own = useOwnSession();
   const items = platformObjects(calls);
-  if (signedIn && surface.kind === "session")
-    return <PlatformResults items={items} access={sharedResources(calls)} />;
+  if (own)
+    return (
+      <PlatformResults
+        items={items}
+        access={sharedResources(calls)}
+        readings={turnReadings(calls)}
+      />
+    );
   return <PlatformTiles items={items} />;
 }
 
