@@ -1,5 +1,5 @@
 ---
-source_sha: "de3fbb4cd184"
+source_sha: "ce470e180f93"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -701,13 +701,19 @@ Server wird weiterhin unter seinem echten Namen aufgerufen.
     Connection legte jeden Agent lahm, der sie benennt, auch die, die sie nie
     gebraucht haben.
 
-    Das Modell antwortet dann **ohne** diese Tools und erfährt das: Die
-    Anweisungen des Zugs nennen den Server, sagen, dass er nicht geantwortet oder
-    die Verbindung abgelehnt hat, und bitten das Modell zu sagen, dass er gerade
-    nicht erreichbar war, statt ein leeres Ergebnis zu melden. Das gilt auch für
-    einen Server, der eben noch geantwortet hat und beim Verbinden des Zugs
-    scheitert. Richtig für einen Chat-Zug, falsch, wenn Sie angenommen haben, ein
-    Tool sei immer da.
+    Das Modell antwortet dann **ohne** diese Tools und erfährt das: Ein Hinweis
+    der Plattform neben der Nachricht der Person nennt den Server, sagt, dass er
+    nicht geantwortet oder die Verbindung abgelehnt hat, und bittet das Modell zu
+    sagen, dass er gerade nicht erreichbar war, statt ein leeres Ergebnis zu
+    melden. Das gilt auch für einen Server, der eben noch geantwortet hat und beim
+    Verbinden des Zugs scheitert. Richtig für einen Chat-Zug, falsch, wenn Sie
+    angenommen haben, ein Tool sei immer da.
+
+    Der Hinweis steht weder im System-Prompt noch in der gespeicherten
+    Unterhaltung, eine verpasste Prüfung lässt den System-Prompt also unverändert.
+    Die Tools des Servers fehlen in diesem Zug jedoch in der Anfrage, sodass der
+    Prompt-Cache des Anbieters trotzdem verfehlt werden kann. Ein Anruf erhält den
+    Hinweis in seinen Anweisungen.
 
 Das ist ein bewusster Kompromiss. Der `/test`-Endpunkt und `last_status` sind der
 Weg, es herauszufinden, und der [Audit-Trail](governance.md#audit) hält fest, was

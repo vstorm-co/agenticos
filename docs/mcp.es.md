@@ -1,5 +1,5 @@
 ---
-source_sha: "de3fbb4cd184"
+source_sha: "ce470e180f93"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -691,13 +691,19 @@ siendo dos herramientas. Al servidor se le sigue llamando por su nombre real.
     conexión tumbaría todos los agents que la nombran, incluidos los que nunca la
     necesitaron.
 
-    El modelo responde entonces **sin** esas herramientas, y lo sabe: las
-    instrucciones del turno nombran el servidor, dicen que no respondió o rechazó
-    la conexión, y piden al modelo que diga que no se pudo contactar en vez de
-    informar de un resultado vacío. Vale también para un servidor que respondió
-    hace un momento y falla cuando el turno se conecta. Lo correcto para un turno
-    de chat, lo incorrecto si dabas por hecho que una herramienta siempre estaba
-    ahí.
+    El modelo responde entonces **sin** esas herramientas, y lo sabe: una nota de
+    la plataforma junto al mensaje de la persona nombra el servidor, dice que no
+    respondió o rechazó la conexión, y pide al modelo que diga que no se pudo
+    contactar en vez de informar de un resultado vacío. Vale también para un
+    servidor que respondió hace un momento y falla cuando el turno se conecta. Lo
+    correcto para un turno de chat, lo incorrecto si dabas por hecho que una
+    herramienta siempre estaba ahí.
+
+    La nota no entra ni en el prompt de sistema ni en la conversación guardada, así
+    que una comprobación fallida deja el prompt de sistema como estaba. Las
+    herramientas del servidor sí salen de la petición en ese turno, por lo que la
+    caché de prompts del proveedor aún puede fallar. Una llamada recibe la nota en
+    sus instrucciones.
 
 Es un intercambio deliberado. El endpoint `/test` y `last_status` son cómo te
 enteras, y el [rastro de auditoría](governance.md#audit) registra lo que se

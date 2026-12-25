@@ -1,5 +1,5 @@
 ---
-source_sha: "cae8351e5c79"
+source_sha: "7c021e78c246"
 ---
 
 # Seguridad { #security }
@@ -425,6 +425,7 @@ instrucciones del agent:
 | Fuente | Autor | Nivel |
 |---|---|---|
 | Las instrucciones del agent, las de la exposición, el texto propio de la plataforma | El editor, la plataforma | Operador: el prompt del sistema |
+| Los recordatorios de la plataforma y su nota de que un servidor MCP no está disponible en este turno | La plataforma | Usuario |
 | Las instrucciones y la descripción de un proyecto | Los miembros del proyecto | Usuario |
 | Los skills y la lista de skills | Los autores de los skills | Usuario |
 | Los archivos de contexto inyectados | Sus editores | Usuario |

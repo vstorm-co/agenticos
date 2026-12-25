@@ -1,5 +1,5 @@
 ---
-source_sha: "cae8351e5c79"
+source_sha: "7c021e78c246"
 ---
 
 # Bezpieczeństwo { #security }
@@ -412,6 +412,7 @@ poziomie. Może przekazać informację albo prośbę, ale nie może nadpisać in
 | Źródło | Autor | Poziom |
 |---|---|---|
 | Instrukcje agenta, instrukcje udostępnienia, własny tekst platformy | Wydawca, platforma | Operator: prompt systemowy |
+| Przypomnienia platformy i jej notatka, że serwer MCP jest niedostępny w tej turze | Platforma | Użytkownik |
 | Instrukcje i opis projektu | Członkowie projektu | Użytkownik |
 | Skille i lista skilli | Autorzy skilli | Użytkownik |
 | Wstrzykiwane pliki kontekstu | Ich redaktorzy | Użytkownik |

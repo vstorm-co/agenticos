@@ -1,5 +1,5 @@
 ---
-source_sha: "cae8351e5c79"
+source_sha: "7c021e78c246"
 ---
 
 # Sicherheit { #security }
@@ -450,6 +450,7 @@ kann die Anweisungen des Agents nicht überstimmen:
 | Quelle | Autor | Stufe |
 |---|---|---|
 | Die Anweisungen des Agents, die Anweisungen der Freigabe, der eigene Text der Plattform | Der Herausgeber, die Plattform | Operator: der System-Prompt |
+| Die Erinnerungen der Plattform und ihr Hinweis, dass ein MCP-Server in diesem Turn nicht verfügbar ist | Die Plattform | Nutzer |
 | Anweisungen und Beschreibung eines Projekts | Die Mitglieder des Projekts | Nutzer |
 | Skills und die Liste der Skills | Die Autoren der Skills | Nutzer |
 | Eingefügte Kontextdateien | Ihre Bearbeiter | Nutzer |

@@ -127,6 +127,19 @@ Two things are versioned separately from this file and worth knowing about:
   embedding call. A call that Bedrock refuses before doing any work is repeated
   for a few seconds. One that stays throttled is reported as a rate limit, and
   the agent is told that the knowledge base is busy, not empty. (#4304)
+- An MCP server that does not answer for one turn no longer changes the agent's
+  system prompt. The agent is still told the server is unavailable, in a note
+  beside the message. This removes one cause of a refused conversation
+  ("Invalid `signature` in `thinking` block") and of a lost prompt cache on
+  Claude models.
+- An agent on Claude Opus 5.6 or Sonnet 5.6 keeps answering when the
+  conversation's instructions change between turns, for example when one of
+  its MCP servers did not answer. Before, Anthropic refused the earlier
+  reasoning with an HTTP 400 and the run failed.
+- A run continues after you approve its tool calls even when one of the
+  agent's MCP servers did not answer for a moment. Before, the continuation
+  was refused as a changed destination, and the chat waited on a decision you
+  had already made.
 
 ### Upgrading
 
