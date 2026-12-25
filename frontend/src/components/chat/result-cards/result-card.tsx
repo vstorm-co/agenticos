@@ -70,19 +70,22 @@ export function ResultHeader({
   );
 }
 
-/** Two or three facts side by side; a value never pushes its neighbour out. */
+/** Two or three facts side by side; on a phone one box of rows, each value beside its label. */
 export function ResultFacts({ facts }: { facts: { label: string; value: ReactNode }[] }) {
   return (
     <dl
       className={cn(
-        "grid gap-2 px-4 pb-4 max-sm:grid-cols-1",
+        "max-sm:bg-muted/50 grid gap-2 px-4 pb-4 max-sm:mx-4 max-sm:mb-4 max-sm:gap-0 max-sm:rounded-xl max-sm:px-3 max-sm:py-1",
         facts.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3",
       )}
     >
       {facts.map((fact) => (
-        <div key={fact.label} className="bg-muted/50 min-w-0 rounded-xl px-3 py-2.5">
-          <dt className="text-muted-foreground text-xs">{fact.label}</dt>
-          <dd className="mt-1 min-w-0 truncate text-sm font-medium">{fact.value}</dd>
+        <div
+          key={fact.label}
+          className="sm:bg-muted/50 min-w-0 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-4 max-sm:py-2 sm:rounded-xl sm:px-3 sm:py-2.5"
+        >
+          <dt className="text-muted-foreground shrink-0 text-xs">{fact.label}</dt>
+          <dd className="min-w-0 truncate text-sm font-medium sm:mt-1">{fact.value}</dd>
         </div>
       ))}
     </dl>

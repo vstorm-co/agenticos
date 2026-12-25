@@ -79,7 +79,7 @@ export function PublishedDialog({
               size="lg"
               alive
             />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 max-sm:pe-9">
               <DialogTitle className="text-balance">{t("title", { name: agent.name })}</DialogTitle>
               <DialogDescription className="mt-1">
                 {t(shared ? "leadShared" : "lead", { version })}
