@@ -8306,6 +8306,16 @@
         "title": "Bütün tutulan son turlar",
         "description": "Geçmiş eşiği aştığında araç çağrıları bütün kalan tamamlanmış turlar. Yanıtlanan tur her zaman tutulur."
       }
+    },
+    "github_git": {
+      "push_approval": {
+        "title": "Hangi gönderimler önce sorar",
+        "description": "git_push için insan onayı açıkken: her gönderim sorar ya da yalnızca korumalı bir dala gönderim ve her zorla gönderim sorar, diğer dallar doğrudan ilerler."
+      },
+      "protected_branches": {
+        "title": "Korumalı dallar",
+        "description": "Yalnızca korumalı dallar sorduğunda gönderimleri her zaman soran dalların tam adları. Deponun varsayılan dalı algılanmaz; adı main ya da master değilse onu da listeleyin."
+      }
     }
   },
   "capabilityGuide": {
@@ -8780,6 +8790,14 @@
       "example1": "Çok sayıda yazı tipi indirme komutu içeren uzun bir slayt oturumu yeni sohbet açmadan devam eder",
       "needs": "Başka bir şey gerekmez.",
       "never": "Sohbetten hiçbir şey silmez: herkes onu tümüyle görmeye devam eder. Bir filtreyi atlatmak için içeriği asla gizlemez veya değiştirmez."
+    },
+    "github_git": {
+      "name": "GitHub için Git",
+      "does": "Agent'ın sandbox'ında git ile GitHub depolarını, onunla konuşan kişi olarak klonlar, getirir ve gönderir; böylece bir dalın tamamı tek çağrıda taşınır ve kod hiçbir zaman modelden geçmez.",
+      "example1": "Özel depomuzu klonla, başarısız testi düzelt ve bir dal gönder",
+      "example2": "Az önce oluşturduğun uygulamayı yeni bir dala gönder ve bir pull request aç",
+      "needs": "Sunucu sandbox'ında Sandbox capability'si ve kişinin MCP sunucuları sayfasındaki kendi GitHub bağlantısı; token depolara yazabilmelidir.",
+      "never": "Kişinin kendi hesabı dışında hiçbir GitHub hesabını kullanmaz, token'ı modele asla göstermez ve başkalarıyla paylaşılan bir sandbox'ta çalışmaz."
     }
   },
   "environmentConnection": {
@@ -13024,6 +13042,12 @@
       "passedTheTurn": "Sırayı devretti",
       "presentingFile": "Dosya gösteriliyor…",
       "presentedFile": "Dosya gösterildi",
+      "cloneRepository": "Bir depoyu klonla",
+      "cloningRepository": "Depo klonlanıyor",
+      "fetchRepository": "GitHub'dan getir",
+      "fetchingRepository": "GitHub'dan getiriliyor",
+      "pushBranch": "Bir dal gönder",
+      "pushingBranch": "Dal gönderiliyor",
       "openingPicture": "Görsel açılıyor",
       "readingDocument": "Belge okunuyor",
       "documentText": "Belge metni",
