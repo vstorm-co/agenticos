@@ -54,6 +54,17 @@ class SkillPackage:
             files=((item.name, item.body.content, item.body.encoding) for item in self.resources),
         )
 
+    def files(self) -> list[SkillPackageFile]:
+        return [
+            SkillPackageFile(
+                name=item.name,
+                size_bytes=len(item.raw),
+                sha256=hashlib.sha256(item.raw).hexdigest(),
+                encoding=item.body.encoding,
+            )
+            for item in self.resources
+        ]
+
     def preview(self, scan: ArtifactScanRead) -> SkillPackagePreview:
         return SkillPackagePreview(
             name=self.metadata.name,
@@ -63,15 +74,7 @@ class SkillPackage:
             manifest_metadata=self.metadata.manifest_metadata,
             fingerprint=self.fingerprint,
             total_bytes=self.total_bytes,
-            files=[
-                SkillPackageFile(
-                    name=item.name,
-                    size_bytes=len(item.raw),
-                    sha256=hashlib.sha256(item.raw).hexdigest(),
-                    encoding=item.body.encoding,
-                )
-                for item in self.resources
-            ],
+            files=self.files(),
             max_file_bytes=MAX_SKILL_FILE_BYTES,
             max_package_bytes=MAX_SKILL_PACKAGE_BYTES,
             max_files=MAX_SKILL_PACKAGE_FILES,
