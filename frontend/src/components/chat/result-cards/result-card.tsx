@@ -89,8 +89,15 @@ export function ResultFacts({ facts }: { facts: { label: string; value: ReactNod
   );
 }
 
-export function ResultRows({ children }: { children: ReactNode }) {
-  return <ul className="divide-border/70 divide-y border-t">{children}</ul>;
+export function ResultRows({
+  children,
+  flush = false,
+}: {
+  children: ReactNode;
+  /** The card has no header, so the first row is its top. */
+  flush?: boolean;
+}) {
+  return <ul className={cn("divide-border/70 divide-y", !flush && "border-t")}>{children}</ul>;
 }
 
 export function ResultRow({ children, className }: { children: ReactNode; className?: string }) {

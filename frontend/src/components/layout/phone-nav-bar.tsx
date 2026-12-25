@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Ellipsis, SquarePen, type LucideIcon } from "lucide-react";
 
 import { InboxCount } from "@/components/inbox/inbox-count";
-import { UnreadChatsCount } from "@/components/inbox/unread-count";
+import { UnreadChatsCount, UnreadRoomsCount } from "@/components/inbox/unread-count";
 import { usePermissions } from "@/hooks/use-permissions";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { stripLocale } from "@/lib/active-route";
@@ -30,7 +30,7 @@ function destination(labelKey: string) {
 }
 
 const BEFORE = [destination("chat"), destination("inbox")];
-const AFTER = [destination("agents")];
+const AFTER = [destination("rooms")];
 
 /**
  * The phone's navigation under the thumb: the places opened every day, a new
@@ -65,6 +65,7 @@ export function PhoneNavBar() {
         <span className="absolute top-0.5 left-1/2 ms-1.5 flex">
           {count === "inbox" && <InboxCount collapsed={false} />}
           {count === "chat" && <UnreadChatsCount collapsed={false} />}
+          {count === "rooms" && <UnreadRoomsCount collapsed={false} />}
         </span>
       </Link>
     );

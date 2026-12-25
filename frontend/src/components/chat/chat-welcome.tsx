@@ -29,6 +29,8 @@ interface ChatWelcomeProps {
   onPick: (prompt: string) => void;
   /** In place of the suggestions: something to settle before the first message. */
   before?: ReactNode;
+  /** Under the heading, over the suggestions. */
+  note?: ReactNode;
   /** Under the cards: hints, a note. */
   footer?: ReactNode;
   /** A narrow window - the Architect's, the Builder's test panel: one column, tighter. */
@@ -61,6 +63,7 @@ export function ChatWelcome({
   suggestions,
   onPick,
   before,
+  note,
   footer,
   compact = false,
   quiet = false,
@@ -238,6 +241,7 @@ export function ChatWelcome({
         </p>
       </div>
 
+      {note}
       {before
         ? before
         : suggestionsSlot === undefined

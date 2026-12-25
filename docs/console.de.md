@@ -1,5 +1,5 @@
 ---
-source_sha: "c33697da9a75"
+source_sha: "6c6494d479d0"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -419,13 +419,9 @@ statt still den Snapshot zu überschreiben, den Sie behalten wollten.
 
 ## Ihre Agents in der Seitenleiste { #agents-sidebar }
 
-Unter **Entdecken** finden Sie die Agents für den Chat und die veröffentlichten
-Apps, die Sie in dieser Organisation öffnen können. Suchen Sie nach Namen oder
-filtern Sie nach Abteilung, Typ, Kategorie oder Tag. **Meine Abteilungen**
-berücksichtigt Ihre aktuellen Gruppen. Heften Sie Karten an die Seitenleiste
-an. Die Auswahl und die zuletzt verwendeten Einträge gelten für dieses Konto,
-diese Organisation und diesen Browser. Die Agent-Auswahl im Chat zeigt diese
-Agents zuerst und durchsucht Namen und Beschreibungen.
+**Entdecken** (Explore) beginnt mit der Frage, was Sie erledigen möchten. Geben Sie eine Aufgabe ein, und Sie sehen die Agenten, deren Name, Beschreibung, Tags oder erste Nachrichten dazu passen. Wählen Sie einen aus, öffnet sich ein neuer Chat mit Ihren Worten im Nachrichtenfeld. Passt keiner, kann die Aufgabe an AgenticOS gehen. Bevor Sie tippen, werden die Agenten Ihrer Abteilungen empfohlen, dann angeheftete und zuletzt verwendete, jeder mit seiner ersten Nachricht.
+
+Darunter steht die ganze Liste der Agenten, mit denen Sie chatten können, und der veröffentlichten Apps, die Sie in dieser Organisation öffnen dürfen. Ist sie lang, liegt sie eingeklappt hinter **Alle anzeigen**. Suchen Sie nach Namen oder filtern Sie nach Abteilung, Typ, Kategorie oder Tag. **Meine Abteilungen** nutzt Ihre aktuellen Gruppenmitgliedschaften. Heften Sie eine Karte an, um eine Verknüpfung in der Seitenleiste zu erhalten. Angeheftete und zuletzt verwendete Einträge gelten für Ihr Konto, Ihre Organisation und Ihren Browser. Die Agentenauswahl im Chat zeigt diese zuerst und durchsucht Namen und Beschreibungen.
 
 Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
 
@@ -1485,7 +1481,9 @@ Ein Chat kann einen Status tragen: **Zu erledigen**, **In Arbeit** oder **Erledi
 
 Ein Statuszeichen steht vor dem Titel des Chats in der Liste. Erledigte Chats verlassen ihre Datumsgruppen und landen in einer eingeklappten Gruppe **Erledigt** am Ende der Liste, sodass abgeschlossene Arbeit auffindbar bleibt, ohne das Offene zu verdrängen. Ungelesene, favorisierte und Projekt-Chats behalten ihre eigenen Gruppen. Die flache Liste hat keine Gruppen, dort bleibt ein erledigter Chat an seinem Platz. Um nur einen Status zu sehen, wählen Sie ihn unter **Status** in **Filtern und sortieren**; **Kein Status** listet die Chats, denen niemand einen gegeben hat. Die Gruppe **Mit Ihnen geteilt** ist ausgeblendet, solange ein Statusfilter aktiv ist.
 
-Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board**: eine Spalte je Status und eine für Chats ohne Status, jeweils mit Ihren eigenen und den mit Ihnen geteilten Chats, die neuesten zuerst. Ziehen Sie eine Karte in eine andere Spalte, um den Status zu ändern, oder nutzen Sie per Tastatur **Verschieben nach** im Menü der Karte. Ein nur zum Ansehen geteilter Chat lässt sich vom Board aus öffnen, aber nicht verschieben. Jede Spalte zeigt ihre 100 neuesten Chats und nennt, wie viele sie insgesamt enthält; archivierte Chats sind ausgenommen.
+Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board** (Chat board). Es ordnet Ihre eigenen und die mit Ihnen geteilten Chats danach, was sie brauchen. Zuerst kommt **Wartet auf Sie**: Chats, in denen ein Agent um eine Freigabe oder Antwort bittet, samt der Bitte. Es folgen **Agent arbeitet** und **Zu lesen** für fertige Antworten, die Sie noch nicht geöffnet haben. Die übrigen sind nach Status gruppiert; Chats ohne Status und erledigte sind eingeklappt, bis Sie **Anzeigen** wählen.
+
+Den Status ändern Sie im Menü der Zeile unter **Verschieben nach**. Ein nur zum Ansehen geteilter Chat lässt sich öffnen, aber nicht verschieben. Das Board liest die 100 neuesten Chats je Status und nennt die Gesamtzahl; archivierte Chats fehlen.
 
 ### Räume { #rooms }
 
@@ -1834,58 +1832,39 @@ Der Einstieg berücksichtigt Berechtigungen und bestehende Arbeit:
 
 | Person                                           | Geführter Einstieg                                                                                                            |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Anwendungsadministrator                          | Ein Einrichtungsgespräch in drei Kapiteln: das Deployment, die Organisation und der eigene Start.                             |
-| Organisationsadministrator                       | Dasselbe Gespräch ab dem Organisationskapitel, ohne Fragen zum Deployment.                                                    |
+| Anwendungsadministrator                          | Ein erster Start in vier Schritten: Modell, Verbindung, eine echte Aufgabe und ihr Ergebnis.                                  |
+| Organisationsadministrator                       | Derselbe erste Start, ohne die Frage nach einem Unternehmen.                                                                  |
 | Neues Mitgliedskonto                             | Ein kurzes Gespräch: nur die Fragen, die das Konto noch nicht beantwortet hat, dann der Chat.                                 |
 | Bestehendes Konto in einer weiteren Organisation | Dasselbe Gespräch in dieser Organisation; ein gespeicherter Name und eine gespeicherte Sprache werden nicht erneut abgefragt. |
 
 Wer das Deployment oder eine Organisation einrichtet, solange deren Phase offen
-ist, führt ein einziges Gespräch mit AgenticOS, das sich wie `/chat` liest, in
-Kapiteln nach Rolle. Die Leiste nennt Kapitel und Frage, etwa
-**Deployment · Sign-up**.
+ist, durchläuft einen ersten Start in vier Schritten. Die Leiste oben nennt den Schritt.
 
-- **Deployment**, für einen Anwendungsadministrator. Die erste Frage, sofern
-  der Administrator nicht schon in einer Firmenorganisation angekommen ist,
-  lautet, für wen das Deployment ist: **A company** oder **Just me**. Just me
-  überspringt den Firmennamen, die Registrierung, die Zwei-Schritt-Anmeldung,
-  neue Personen und das Team, lässt die Person in ihrem eigenen Bereich und
-  schließt die Registrierung; die Zusammenfassung kann daraus später ein
-  Unternehmen machen. Der Firmenname legt diese Organisation an und wechselt in
-  sie. Die Registrierung legt fest, wer ein
-  Konto anlegen darf: nur Eingeladene, jeder, der die Adresse erreicht, oder
-  vorerst niemand Neues. Die Zwei-Schritt-Anmeldung legt fest, ob jeder einen
-  zweiten Schritt braucht; wer sie verlangt, richtet zuerst den eigenen ein,
-  falls er noch nicht aktiv ist. Neue Personen legt fest, wo Menschen beginnen,
-  die ab jetzt beitreten: in der Firma, in der Firma und in einem eigenen
-  Bereich oder nur in einem eigenen Bereich. Das Verlassen des Kapitels
-  speichert die Deployment-Phase als abgeschlossen.
-- **Organisation**, wo ein Organisationsadministrator beginnt. KI bietet drei
-  Wege zu einem Modell: **My subscription**, **API key** oder **Local model**;
-  ein dort verbundenes Modell führt das Gespräch von selbst weiter. Werkzeuge
-  bietet den MCP-Katalog an. Team lädt Menschen per E-Mail oder Link ein, wenn
-  die Person Mitglieder verwalten darf. Jeder dieser drei Schritte lässt sich
-  überspringen. Das Verlassen des Kapitels speichert die Organisationsphase als
-  abgeschlossen.
-- **Du**. Die Sprache wird zuerst gefragt, vor den Fragen zur Bereitstellung,
-  damit jede weitere Frage schon in ihr steht; sie bestimmt Konsole und
-  Antworten. Nach dem Namen fragt
-  das Gespräch nur, wenn das Konto keinen hat. Ihre Rolle, woran Sie arbeiten
-  und wann Sie arbeiten - die Zeitzone, aus dem Browser gelesen, und die übliche
-  Woche, eigene Tage und Zeiten oder wechselnde Zeiten - füllen aus, was
-  **Settings → Profile** *What your agents know about you* nennt; Rolle und
-  Arbeit lassen sich überspringen. Der Schwerpunkt - Agents nutzen, Agents bauen
-  oder die Plattform betreiben - legt die Seitenleiste fest, so weit die
-  Berechtigungen reichen. Die letzte Runde hat eine Schaltfläche, **Go to the
-  chat**, die einen neuen Chat mit AgenticOS öffnet, oder mit einem anderen
-  veröffentlichten Agent, der antworten kann, solange AgenticOS es noch nicht kann.
+- **Modell.** Woher Agenten ihr KI-Modell bekommen: **My subscription**, **API key**
+  oder **Local model**. Ein Anwendungsadministrator ohne Unternehmen nennt zuerst
+  dessen Namen oder wählt **Nur für mich**. **Vorerst überspringen** führt direkt in den
+  Chat, der später nach einem Modell fragt.
+- **Verbinden.** Anmelden, einen Schlüssel einfügen oder ein Modell einer lokalen
+  Ollama wählen.
+- **Erste Aufgabe.** Zwei Dokumente vergleichen, mit fertigen Beispielen, etwas
+  nachschlagen oder ein Projekt aufteilen. Eigene Dateien oder Worte gehen auch.
+- **Ergebnis.** Der Agent erledigt die Aufgabe dort, im selben Chat wie in der Konsole,
+  mit Quellen und Freigaben. Nach der Antwort können Sie den Chat in der App öffnen,
+  das Team einladen, wenn Sie Mitglieder verwalten dürfen, oder Ihre E-Mail verbinden.
 
-Das Öffnen der letzten Runde speichert jede noch offene Phase als
-abgeschlossen. War die Deployment-Phase noch offen und durfte sich jeder
-registrieren, wechselt die Registrierung auf nur mit Einladung. Gibt es noch
-keinen Agent, aber ein gemeinsames Chatmodell, wird AgenticOS veröffentlicht,
-und die Schaltfläche wartet, bis das geschehen ist; ohne Modell sagt die Runde
-das, und der Chat zeigt die Wege, eines zu verbinden. Budget und Branding behalten funktionierende
-Standardwerte und warten auf der Liste **Einrichtung abschließen** im Dashboard.
+Das Öffnen des Aufgabenschritts oder das Überspringen des Modells speichert alle
+Phasen als abgeschlossen; wer geht, beginnt die Einrichtung nicht von vorn. Konnte
+sich jeder registrieren und war die Deployment-Phase noch offen, wechselt die
+Registrierung auf Einladungen, und das Ergebnis sagt es. Gibt es noch keinen Agenten,
+aber ein gemeinsames Chatmodell, wird AgenticOS veröffentlicht; ein persönliches
+Abonnement wird nur zum Modell Ihrer eigenen Chats.
+
+Alles andere - wer beitreten darf,
+Zwei-Schritt-Anmeldung, Werkzeuge, das Team, Ihr Profil, Budget und Branding -
+behält eine funktionierende Vorgabe. Eine Liste **Einrichtung abschließen** (Finish
+setup) auf der Seite für neue Chats enthält die ersten Punkte, bis sie erledigt sind
+oder Sie sie ausblenden: ein Modell, eine erste Aufgabe, E-Mail oder Dateien und das
+Team. Die Liste **Finish setup** im Dashboard enthält den Rest.
 
 **Erste Schritte** (Get started) nach abgeschlossener Einrichtung öffnet eine Zusammenfassung im
 Aussehen des Gesprächs: jedes Kapitel, das die Person einstellen darf, mit dem
@@ -2009,11 +1988,11 @@ Wählen Sie im Kontomenü unter **Erscheinungsbild** oder unter **Einstellungen 
 
 Persönliche Einstellungen haben keinen eigenen Assistant-Tab mehr. Seitenhinweise stehen unter **Konto** (Account); die alte URL `/settings/assistant` leitet dorthin weiter. **Inbox-Einstellungen** (Inbox preferences) enthält den persönlichen Schalter für die Zustellung nächtlicher Vorschläge. Verlauf und Wiederherstellung bleiben im Inbox. Organisationsmodelle, Budgets, Speicherpflege und Voice bleiben unter **KI und Dienste**. Formularbeschriftungen haben eine gemeinsame Mindestzeilenhöhe, auch mit Inline-Hilfe. Standard-Eingaben und Auswahllisten sind gleich hoch; bei groben Zeigegeräten sind die Berührungsflächen größer. Kompakte Tabellenfilter behalten ihre eigene Größe. Die MCP-Einrichtung besitzt einen eigenen Rahmen statt eines zweiten umschließenden Containers.
 
-Die Modellauswahl wird direkt und ohne Erfolgsmeldung übernommen. **Zurück zum Modell des Agenten** entfernt die Auswahl für dieses Gespräch. Im Einrichtungsgespräch zeigt **My subscription** jeden Dienst als Kachel mit direktem **Verbinden**; das Mitgliedergespräch hat keinen Abonnementschritt. **Settings → Subscriptions** zeigt eine Zeile je Konto mit Suche, Seitennavigation und gemeldeten Nutzungslimits; fehlende Daten werden ausdrücklich gekennzeichnet.
+Die Modellauswahl wird direkt und ohne Erfolgsmeldung übernommen. **Zurück zum Modell des Agenten** entfernt die Auswahl für dieses Gespräch. Beim ersten Start zeigt **My subscription** jeden Dienst als Kachel mit direktem **Verbinden**; das Mitgliedergespräch hat keinen Abonnementschritt. **Settings → Subscriptions** zeigt eine Zeile je Konto mit Suche, Seitennavigation und gemeldeten Nutzungslimits; fehlende Daten werden ausdrücklich gekennzeichnet.
 
-Die Deployment- und Organisationsphase haben drei Layouts, die sich unter `/onboarding?variant=conversation`, `?variant=studio` und `?variant=launchpad` vergleichen lassen: eine Gesprächsspalte, ein Studio mit seitlicher Navigation und ein breites Launchpad. Sie nutzen dieselben Formulare, Berechtigungen und Speichervorgänge. Der erste Start des Administrators und der Start eines Mitglieds sind unabhängig vom Parameter Gespräche. Der Designwechsel behält den aktuellen Schritt und Entwürfe in eingebundenen Formularen. Anleitungstexte erscheinen schrittweise; Screenreader erhalten die vollständige Nachricht und bei reduzierter Bewegung bleibt der Text statisch.
+Die Deployment- und Organisationsphase haben drei Layouts, die sich unter `/onboarding?variant=conversation`, `?variant=studio` und `?variant=launchpad` vergleichen lassen: eine Gesprächsspalte, ein Studio mit seitlicher Navigation und ein breites Launchpad. Sie nutzen dieselben Formulare, Berechtigungen und Speichervorgänge. Der erste Start des Administrators und der Start eines Mitglieds sehen unabhängig vom Parameter gleich aus. Der Designwechsel behält den aktuellen Schritt und Entwürfe in eingebundenen Formularen. Anleitungstexte erscheinen schrittweise; Screenreader erhalten die vollständige Nachricht und bei reduzierter Bewegung bleibt der Text statisch.
 
-Das Einrichtungsgespräch und diese Layouts verbinden ein Modell über den normalen Anbieterkatalog, vorhandene Vault-Schlüssel und Verbindungsformulare und zeigen danach den bestehenden MCP-Katalog mit persönlichen und gemeinsamen Konten. Mitglieder ohne Berechtigung zum Verwalten von Verbindungen verwenden das mit dem Agenten veröffentlichte Modell. Ein Startagent ohne eigenes Modell kann die gespeicherte Modellauswahl der Person verwenden. Eine MCP-Verbindung bindet Werkzeuge nicht an alle Agenten.
+Der erste Start und diese Layouts verbinden ein Modell über den normalen Anbieterkatalog, vorhandene Vault-Schlüssel und Verbindungsformulare und zeigen danach den bestehenden MCP-Katalog mit persönlichen und gemeinsamen Konten. Mitglieder ohne Berechtigung zum Verwalten von Verbindungen verwenden das mit dem Agenten veröffentlichte Modell. Ein Startagent ohne eigenes Modell kann die gespeicherte Modellauswahl der Person verwenden. Eine MCP-Verbindung bindet Werkzeuge nicht an alle Agenten.
 
 Unter **AI & services → Einrichtung für Mitglieder** können Organisationsadmins **Modelle** und **Erste Aufgabe** für eingeladene Mitglieder ausblenden und einen veröffentlichten, freigegebenen Agenten für den Chat nach der Einrichtung auswählen. Mitglieder sehen ihn, wenn sie Zugriff haben. Im Mitgliedergespräch entfällt die Einrichtung von Werkzeugen bereits. Wenn **Modelle** ausgeblendet ist, verwendet der AgenticOS-Startagent das Standardmodell für Chats, sofern er kein Modell veröffentlicht hat.
 

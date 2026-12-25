@@ -387,8 +387,10 @@ snapshot you meant to keep.
 
 ## Your agents in the sidebar { #agents-sidebar }
 
-**Explore** lists the agents you can chat with and the published apps you can
-open in this organization. Search by name, or filter by department, type,
+**Explore** opens with a question: what do you want to get done? Type a task and it shows the agents whose name, description, tags or first messages match it. Pick one to open a new chat with your words already in the message box. When none match, the task can go to AgenticOS. Before you type, it recommends the agents of your departments, then the ones you pinned or used, each with its first message.
+
+Under that is the whole list of agents you can chat with and published apps you can
+open in this organization, folded behind **Show all** when it is long. Search by name, or filter by department, type,
 category or tag. **My departments** uses your current group memberships.
 Pin a card to add a sidebar shortcut. Pins and recent choices are specific to
 your account, organization and browser. The agent picker in chat puts pinned
@@ -1365,7 +1367,9 @@ A chat can carry a status: **To do**, **In progress** or **Done**. Set it from *
 
 A status mark sits before the chat's title in the list. Done chats leave their date bands for a folded **Done** band at the bottom of the list, so finished work stays findable without crowding what is still open. Unread, favourite and project chats keep their own bands. The flat list has no bands, so a done chat stays in its place there. To see one status only, pick it under **Status** in **Filter and sort**; **No status** lists the chats nobody gave one. The **Shared with you** band is hidden while a status filter is on.
 
-The board button at the top of the list opens the **Chat board**: one column per status and one for chats without a status, each holding your own chats and those shared with you, newest first. Drag a card to another column to change its status, or use **Move to** in the card's menu from the keyboard. A chat shared with you to view can be opened from the board but not moved. Each column shows its newest 100 chats and says how many it holds in all; archived chats are left out.
+The board button at the top of the list opens the **Chat board**, which lists your own chats and those shared with you by what they need. **Waiting for you** comes first: chats where an agent asks for an approval or an answer, with what it asks. **Agent at work** and **To read**, for finished answers you have not opened, follow. The rest are grouped by status; chats without a status and done ones are folded until you press **Show**.
+
+Change a status under **Move to** in the row's menu. A chat shared with you to view can be opened from the board but not moved. The board reads the newest 100 chats of each status and says how many there are in all; archived chats are left out.
 
 ### Rooms { #rooms }
 
@@ -1701,54 +1705,38 @@ The start follows the person's authority and existing work:
 
 | Person                                        | Guided start                                                                                    |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Application administrator                     | One setup conversation in three chapters: the deployment, the organization and their own start. |
-| Organization administrator                    | The same conversation from its organization chapter, with no deployment questions.              |
+| Application administrator                     | A first run in four steps: a model, connecting it, a real task and its result.                  |
+| Organization administrator                    | The same first run, without the question about a company.                                       |
 | New member account                            | A short conversation: only the questions the account has not answered, then the chat.           |
 | Existing account joining another organization | The same conversation in that organization; a saved name and language are not asked again.      |
 
 Whoever sets up the deployment or an organization, while its stage is
-unfinished, has one conversation with AgenticOS that reads like `/chat`, in
-chapters by role. The bar names the chapter and the question, such as
-**Deployment · Sign-up**.
+unfinished, has a first run in four steps. The bar at the top names the step.
 
-- **Deployment**, for an application administrator. The first question,
-  unless they arrived in a company organization already, is who the
-  deployment is for: **A company** or **Just me**. Just me skips the company
-  name, sign-up, two-step sign-in, newcomers and the team, keeps the person in
-  their own space and closes registration; the summary can turn it into a
-  company later. The company name creates that organization and
-  switches to it. Sign-up chooses who may create an account: only people
-  invited, anyone who can reach the address, or nobody new. Two-step sign-in
-  chooses whether everyone needs a second step; requiring it first sets up the
-  administrator's own when it is not on yet. Newcomers chooses where people
-  who join from now on start: in the company, in the company and a space of
-  their own, or only in a space of their own. Leaving the chapter records the
-  deployment stage as finished.
-- **Organization**, where an organization administrator starts. AI offers
-  three ways to a model: **My subscription**, **API key** or **Local model**; a
-  model connected there moves the conversation on. Tools offers the MCP
-  catalog. Team invites people by email or with a link, to whoever may manage
-  members. Each of the three can be skipped. Leaving the chapter records the
-  organization stage as finished.
-- **You**. Language is asked first, before the deployment's questions, so
-  every later question is in it; it sets the console and answer language.
-  The name is asked
-  only when the account has none. Your role, what you work on and when you
-  work - the time zone, read from the browser, and the usual week, your own
-  days and hours, or hours that vary - fill in what **Settings → Profile**
-  calls *What your agents know about you*; the role and the work can be
-  skipped. Focus - use agents, build agents or run the platform - sets the
-  sidebar, offered as far as their permissions reach. The last turn has one
-  button, **Go to the chat**, which opens a new chat with AgenticOS, or
-  with another published agent that can answer while AgenticOS cannot yet.
+- **Model.** Where agents get their AI model: **My subscription**, **API key** or
+  **Local model**. An application administrator without a company is asked for its
+  name first, or chooses **It's just me**. **Skip for now** goes straight to the
+  chat, which asks for a model later.
+- **Connect.** Signing in, pasting a key or picking a model of a local Ollama.
+- **First task.** Comparing two documents, with examples ready to use, looking
+  something up, or breaking down a project. Your own files or words do as well.
+- **Result.** The agent does the task there, in the same chat the console has, with
+  its sources and approvals. When it has answered, you can open the chat in the app,
+  invite the team if you may manage members, or connect your mail.
 
-Opening the last turn records any stage still open as finished. If the
-deployment stage was still open and anyone could register, registration
-switches to invitation only. If there is no agent yet and a shared chat model
-exists, AgenticOS is published, and the button waits until it is; without a
-model the turn says so, and the chat shows the ways to connect one. The budget and
-branding keep a working default and wait on the dashboard's **Finish setup**
-list.
+Opening the task step, or skipping the model, records every stage as finished, so
+leaving never starts setup again. If anyone could register and the deployment
+stage was still open, registration switches to invitation only, and the result
+says so.
+
+If there is no agent yet and a shared chat model exists, AgenticOS is
+published; a personal subscription becomes the model of your own chats only.
+
+Everything else - who may join, two-step sign-in, tools, the team, your profile,
+the budget and branding - keeps a working default. A **Finish setup** list on the
+new-chat page holds the first of them until they are done or you hide it: a model,
+a first task, your mail or files, and the team. The dashboard's **Finish setup**
+list holds the rest.
 
 **Get started** after setup is finished opens a summary in the conversation's
 look: each chapter the person may set, with what was chosen and **Change**
@@ -1863,11 +1851,11 @@ Choose **Reply font** in the account menu under **Appearance** or in **Settings 
 
 Personal settings have no separate Assistant tab. Page tips live in **Account**; the old `/settings/assistant` URL redirects there. **Inbox preferences** contains the personal nightly-suggestion delivery switch, while suggestion history and restoration remain in Inbox. Organization models, budgets, memory maintenance and Voice stay in **AI & services**. Form labels share a minimum row height, including inline help; standard inputs and selects use the same height, with larger touch targets on coarse pointers. Compact table filters retain their own size. MCP setup owns its frame rather than being wrapped in a second bordered container.
 
-The model picker applies selections directly without a success notification. Use **Back to the agent's own model** to clear the conversation override. In the setup conversation, **My subscription** lists each service as a tile with a direct **Connect** action; the member conversation has no subscription step. **Settings → Subscriptions** lists one row per account, with search, pagination and provider-reported usage windows; unknown limits remain explicitly unavailable.
+The model picker applies selections directly without a success notification. Use **Back to the agent's own model** to clear the conversation override. In the first run, **My subscription** lists each service as a tile with a direct **Connect** action; the member conversation has no subscription step. **Settings → Subscriptions** lists one row per account, with search, pagination and provider-reported usage windows; unknown limits remain explicitly unavailable.
 
-The deployment and organization stages have three layouts, compared at `/onboarding?variant=conversation`, `?variant=studio` and `?variant=launchpad`. They share the same forms, permissions and saves: a conversational column, a studio with a side journey, and a wide launchpad. The administrator's first run and the member's start are conversations whatever the parameter says. The design switch keeps the current step and mounted form drafts. Scripted guide messages reveal progressively, with a complete accessible message and static reduced-motion view.
+The deployment and organization stages have three layouts, compared at `/onboarding?variant=conversation`, `?variant=studio` and `?variant=launchpad`. They share the same forms, permissions and saves: a conversational column, a studio with a side journey, and a wide launchpad. The administrator's first run and the member's start look the same whatever the parameter says. The design switch keeps the current step and mounted form drafts. Scripted guide messages reveal progressively, with a complete accessible message and static reduced-motion view.
 
-The setup conversation and these layouts connect a model through the normal provider catalog, existing Vault keys and inline connection forms, followed by the existing MCP catalog with personal and shared account scopes. Members without permission to manage connections use the model published with the agent. A model-independent starter can still use the person's saved model. Connecting MCP does not bind its tools to every agent.
+The first run and these layouts connect a model through the normal provider catalog, existing Vault keys and inline connection forms, followed by the existing MCP catalog with personal and shared account scopes. Members without permission to manage connections use the model published with the agent. A model-independent starter can still use the person's saved model. Connecting MCP does not bind its tools to every agent.
 
 Under **AI & services → Member setup**, organization administrators can hide **Models** and **First task** for invited members and select a published shared agent to open when they finish. Members see it when they have access. The member flow already skips tool configuration. With **Models** hidden, the selected default chat model is used for the AgenticOS starter when it has no published model.
 

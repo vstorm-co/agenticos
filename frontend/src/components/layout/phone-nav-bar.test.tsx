@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { NAV_GROUPS } from "@/lib/nav-sections";
 import { useConversationStore, useSidebarStore } from "@/stores";
 
 import messages from "../../../messages/en.json";
@@ -25,6 +24,7 @@ vi.mock("@/components/inbox/inbox-count", () => ({
 }));
 vi.mock("@/components/inbox/unread-count", () => ({
   UnreadChatsCount: () => <span data-testid="chats-count" />,
+  UnreadRoomsCount: () => <span data-testid="rooms-count" />,
 }));
 
 function mount() {
@@ -46,22 +46,25 @@ beforeEach(() => {
 
 describe("PhoneNavBar", () => {
   it("offers the daily places, a new chat and the full menu, and marks the open one", () => {
-    env.pathname = "/pl/agents/a1";
+    env.pathname = "/pl/room";
     mount();
 
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/chat",
       "/inbox",
       "/chat?new=workspace",
-      "/agents",
+      "/room",
     ]);
-    expect(screen.getByRole("link", { name: "Agents" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Rooms" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Chat" })).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("link", { name: /^Inbox/ })).toContainElement(
       screen.getByTestId("inbox-count"),
     );
     expect(screen.getByRole("link", { name: "Chat" })).toContainElement(
       screen.getByTestId("chats-count"),
+    );
+    expect(screen.getByRole("link", { name: "Rooms" })).toContainElement(
+      screen.getByTestId("rooms-count"),
     );
   });
 
@@ -72,17 +75,6 @@ describe("PhoneNavBar", () => {
     fireEvent.click(more);
     expect(useSidebarStore.getState().isOpen).toBe(true);
     expect(more).toHaveAttribute("aria-expanded", "true");
-  });
-
-  it("leaves out a destination the person may not open", () => {
-    const agents = NAV_GROUPS.flatMap((group) => group.items).find(
-      (item) => item.labelKey === "agents",
-    )!;
-    expect(agents.permission).toBeDefined();
-    env.can = (permission) => permission !== agents.permission;
-    mount();
-    expect(screen.queryByRole("link", { name: "Agents" })).toBeNull();
-    expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
   });
 
   it("gives an open conversation the whole edge, and only there", () => {

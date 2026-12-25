@@ -1,5 +1,5 @@
 ---
-source_sha: "129fde0fdc5b"
+source_sha: "7738a3898854"
 ---
 
 # Twój pierwszy agent { #your-first-agent }
@@ -307,8 +307,9 @@ Dwa z nich mają celowo inny kształt:
 Cztery rzeczy, których ludzie szukają i nie znajdują sami:
 
 - **Postaw agenta na stronie, na hostowanej stronie, przez WebSocket albo
-  publiczne API** - zakładka **Dostępność** agenta. Builder wskazuje ją po
-  pierwszej publikacji.
+  publiczne API** - zakładka **Dostępność** agenta. Po publikacji
+  Builder proponuje też udostępnienie agenta, uruchamianie go co poniedziałek
+  albo sprawdzenie jego odpowiedzi.
 - **Podłącz narzędzie własnym kontem** - każdy swój GitHub, Gmail czy Notion - z
   karty serwera na **Serwery MCP** (MCP servers). Zobacz [MCP](mcp.md#personal-or-organization-wide).
 - **Znajdź pliki, które zapisał agent** - to, co ludzie załączyli i co napisali

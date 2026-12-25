@@ -19,6 +19,8 @@ vi.mock("@/hooks/use-permissions", () => ({
 }));
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: (url: string) => get(url) } }));
 vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents, refetch: retryAgents }) }));
+// What the finder recommends is its own test's; its cards would be counted twice here.
+vi.mock("./task-finder", () => ({ TaskFinder: () => null }));
 vi.mock("@/components/onboarding/page-help", () => ({ PageHelp: () => null }));
 
 const agent: Agent = {

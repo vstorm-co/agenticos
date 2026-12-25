@@ -6,6 +6,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 
 import { AgentFace } from "@/components/dashboard/agent-face";
 import { OperatorPlanProposal } from "@/components/chat/operator-plan";
+import { RequestSubject, useRequestWords } from "@/components/chat/tool-approval-dialog";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
 import { AccountBadge, ApprovalDetails } from "@/components/runs/approval-request";
 import { useActionPhrase } from "@/hooks/use-approval-action";
@@ -14,6 +15,7 @@ import { surfaceLabel } from "@/components/runs/surface-icon";
 import { Button, SwipeToDecide } from "@/components/ui";
 import { visibleHandle } from "@/lib/asked-in-chat";
 import { approvalSummary } from "@/lib/agent-step-captions";
+import { approvalKind, isSmallApproval, requestOf } from "@/lib/approval-card";
 import { callSummary } from "@/lib/approval-view";
 import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { isTableTool } from "@/lib/table-tool-calls";
@@ -117,6 +119,13 @@ export function PendingApproval({
   const hiddenFromThem = Boolean(approval.always_asks && approval.content_hidden);
   const mayApprove = approval.may_approve ?? !hiddenFromThem;
   const [unfolded, setUnfolded] = useState(review);
+  const call = requestOf(approval);
+  const words = useRequestWords(call);
+  // A call the chat asks about in its own words is asked the same way here, with
+  // everything it carries in view, so there is nothing left to unfold.
+  const spoken =
+    !approval.content_hidden && (approvalKind([call]) !== null || isSmallApproval([call]));
+  const asksInWords = spoken || (plan !== null && !approval.content_hidden);
   const request = t.rich("wantsTo", {
     actor,
     tool: lowerFirst(phrase(approval.tool_id)),
@@ -141,15 +150,24 @@ export function PendingApproval({
               {/* The request itself unfolds the call's arguments, in the inbox
                   and in Activity alike: a Details button beside it was one
                   more control on every card. */}
-              <button
-                type="button"
-                aria-expanded={unfolded}
-                onClick={() => setUnfolded((shown) => !shown)}
-                className="hover:decoration-muted-foreground focus-visible:ring-ring rounded-sm text-left text-sm decoration-transparent underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
-              >
-                {request}
-              </button>
+              {asksInWords ? (
+                words.ask !== null ? (
+                  <p className="text-[15px] leading-5 font-semibold">{words.ask}</p>
+                ) : (
+                  <RequestSubject action={call} />
+                )
+              ) : (
+                <button
+                  type="button"
+                  aria-expanded={unfolded}
+                  onClick={() => setUnfolded((shown) => !shown)}
+                  className="hover:decoration-muted-foreground focus-visible:ring-ring rounded-sm text-left text-sm decoration-transparent underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  {request}
+                </button>
+              )}
               <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                {asksInWords && <span>{actor}</span>}
                 <AccountBadge account={approval.account} />
                 {askedLine && <span>{askedLine}</span>}
                 {ago !== null && (
@@ -166,13 +184,15 @@ export function PendingApproval({
                 )}
               </p>
             </div>
-            {summary !== null && (
+            {summary !== null && !asksInWords && (
               <p className="text-foreground/80 line-clamp-2 text-sm wrap-anywhere" title={summary}>
                 {summary}
               </p>
             )}
             <ApprovalDelegate name={approval.subagent_name} agentId={approval.subagent_agent_id} />
-            {plan !== null ? (
+            {spoken ? (
+              words.ask !== null && <RequestSubject action={call} />
+            ) : plan !== null ? (
               <OperatorPlanProposal plan={plan} />
             ) : (
               <ApprovalDetails
@@ -198,7 +218,7 @@ export function PendingApproval({
             {mayApprove ? (
               <Button size="sm" disabled={deciding} onClick={() => onDecide(true)}>
                 <CheckCircle2 className="h-4 w-4" aria-hidden />
-                {t("approve")}
+                {asksInWords ? words.approve : t("approve")}
               </Button>
             ) : (
               <p className="text-muted-foreground max-w-48 text-xs">
@@ -211,7 +231,7 @@ export function PendingApproval({
             )}
             <Button size="sm" variant="outline" disabled={deciding} onClick={() => onDecide(false)}>
               <XCircle className="h-4 w-4" aria-hidden />
-              {t("reject")}
+              {asksInWords ? words.reject : t("reject")}
             </Button>
             <RejectionFeedback
               requests={[{ id: approval.id }]}

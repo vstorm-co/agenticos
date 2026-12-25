@@ -39,17 +39,20 @@ export type ModelReady = (profile: ModelProfile, name: string) => void;
  */
 export function ModelSource({
   onReady,
+  onBack,
   first,
   className,
 }: {
   onReady: ModelReady;
+  /** Where the sources are chosen on a page of their own: the way back to it. */
+  onBack?: () => void;
   /** Open on one source, where the question was already answered elsewhere. */
   first?: ModelWay;
   className?: string;
 }) {
   const t = useTranslations("modelSource");
   const [step, setStep] = useState<Step | null>(first ?? null);
-  const back = () => setStep(null);
+  const back = onBack ?? (() => setStep(null));
   return (
     <section
       aria-label={t("label")}

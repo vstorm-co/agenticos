@@ -1,5 +1,5 @@
 ---
-source_sha: "c5143755ea26"
+source_sha: "1bc0ef4f1b19"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -219,7 +219,7 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 - **Quién responde.** El agente seleccionado aparece centrado en la parte superior del chat. Toca su nombre para elegir un agente o un flujo de trabajo para el siguiente mensaje. Toca `+` para cambiar el modelo o el modo de aprobación, o para adjuntar un archivo. En las listas largas puedes buscar por nombre o descripción. Toca la estrella para elegir el agente predeterminado de los chats nuevos.
 - **Paneles y listas.** Arrastra el tirador o el título de un panel hacia abajo para cerrarlo. Si lo arrastras despacio una distancia corta y lo sueltas, el panel queda abierto. Cuando vuelvas directamente de la página de detalles a la lista, la aplicación resaltará la fila que abriste si sigue disponible.
 - **Intervalo de fechas.** En el resumen o en la vista de actividad, toca el período y elige un intervalo personalizado. Toca dos fechas en cualquier orden. Puedes cambiar de mes entre las dos selecciones. Vuelve a los períodos predefinidos con la flecha para conservar el filtro anterior.
-- **Bandeja de entrada.** Abre la conversación asociada o comenta el elemento con un agente. Las demás acciones están en el menú del elemento.
+- **Bandeja de entrada.** Decide un asunto cada vez: la tarjeta muestra lo que se pide, con las respuestas al alcance del pulgar, y **Later** pasa al siguiente. **Show as a list** devuelve las filas; un filtro siempre muestra una lista. En ella, abre la conversación asociada o comenta el elemento con un agente. Las demás acciones están en el menú del elemento.
 - **Chat en el móvil.** Usa `+` para abrir Cámara, Fotos o Archivos. En iPhone y Android se abre directamente la opción elegida. Si falla, puedes volver a intentarlo sin perder el borrador. Toca un adjunto para ver su vista previa. El micrófono dicta en el borrador. Si el agente admite llamadas, el botón principal inicia una llamada con el borrador vacío y cambia a Enviar cuando añades texto o un adjunto. Desliza el dedo en horizontal para ver los elementos de la bandeja de entrada de uno en uno. Toca el campo de mensaje para ocultar la bandeja y las sugerencias. Al enviar el mensaje, el teclado se cierra.
 - **Dictado en el iPhone.** Si el agente usa el dictado en el servidor, su proveedor transcribe el audio. En los demás casos, permite el reconocimiento de voz cuando iOS te lo pida. Puedes dictar hasta un minuto por grabación, salvo que tu organización establezca un límite más corto.
 - **Controles táctiles.** En pantallas estrechas, abre el menú de zoom del flujo de trabajo para ordenar el grafo. Los botones de mano, selección y ajuste de vista y las acciones de cada caso del conjunto de datos tienen zonas táctiles separadas.
@@ -238,7 +238,7 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
   debajo de la barra superior, la barra lo muestra. Un interruptor da una vibración
   bajo el dedo al cambiar.
 - **Barra de navegación.** Una barra al pie de la pantalla abre **Chat**,
-  **Inbox**, un chat nuevo, **Agents** y **More**, el menú completo. Desaparece
+  **Inbox**, un chat nuevo, **Salas** y **More**, el menú completo. Desaparece
   en una conversación abierta, que tiene su menú arriba, y mientras escribes.
   Solo ves las páginas que puedes abrir.
 - **Menú del móvil.** Los botones flotantes abren el menú y los ajustes del chat. Toca **Responder** debajo de la última respuesta o mantén pulsado el espacio junto a un mensaje para abrir sus acciones. Mantén pulsado el texto para seleccionarlo. En el menú de la cuenta, al abrir Idioma se cierra Apariencia y viceversa.

@@ -1295,7 +1295,21 @@
     "toolCallJudgeConversation": "允許讀取對話",
     "toolCallJudgeConversationHint": "關閉時只看到呼叫。開啟後還會讀取最近的對話，其模型的 provider 也會收到這些內容。大多數問題需要開啟。",
     "addToolCallJudge": "新增工具呼叫評審",
-    "removeToolCallJudge": "移除工具呼叫評審"
+    "removeToolCallJudge": "移除工具呼叫評審",
+    "published": {
+      "title": "{name} 已發布",
+      "lead": "版本 {version}。目前只有您可以使用。",
+      "leadShared": "版本 {version}。已共用的人員現在可以使用。",
+      "share": "與團隊共用",
+      "shareMore": "與更多人共用",
+      "shareHint": "選擇人員、部門或整個公司",
+      "schedule": "每週一執行",
+      "scheduleHint": "9:00 的例行任務，可先修改",
+      "check": "檢查它的回答",
+      "checkHint": "現在測試幾個問題，便於與後續版本比較",
+      "chat": "在聊天中開啟",
+      "close": "關閉"
+    }
   },
   "auth": {
     "mfa": {
@@ -3240,7 +3254,26 @@
       "moveTo": "移動到",
       "moveNamed": "移動 {title}",
       "newest": "最新的 {shown} 個，共 {total} 個",
-      "shared": "與你共享"
+      "shared": "與你共享",
+      "groups": {
+        "waiting": "等待您處理",
+        "working": "代理處理中",
+        "review": "待查看",
+        "in_progress": "進行中",
+        "todo": "待辦",
+        "done": "已完成",
+        "none": "無狀態"
+      },
+      "show": "顯示",
+      "hide": "隱藏",
+      "showGroup": "顯示{group}",
+      "hideGroup": "隱藏{group}",
+      "more": "顯示更多",
+      "actions": {
+        "review": "審核",
+        "answer": "回答",
+        "read": "閱讀"
+      }
     },
     "runFailedNoAnswer": "agent 沒有回答。",
     "viewRun": "檢視 run",
@@ -3532,6 +3565,24 @@
       "passage": {
         "where": "第 {page} 頁，{base}",
         "open": "在文件中檢視"
+      },
+      "agents": {
+        "title": "代理",
+        "ask": "提問",
+        "askNamed": "向 {name} 提問",
+        "openNamed": "開啟 {name}",
+        "of": "{shown} / {total} 個代理",
+        "all": "顯示全部"
+      },
+      "routines": {
+        "title": "例行任務",
+        "count": "{off, plural, =0 {{on} 個已開啟} other {{on} 個已開啟，{off} 個已關閉}}",
+        "of": "{shown} / {total} 個例行任務",
+        "all": "顯示全部",
+        "next": "下次 {when}",
+        "succeeded": "上次執行成功，{when}",
+        "failed": "上次執行失敗，{when}",
+        "raiseBudget": "提高預算"
       }
     },
     "approvals": {
@@ -3595,6 +3646,18 @@
     "historyShelved": {
       "filtered": "已擱置 {count, plural, other {# 個}}較早的步驟，讓對話得以繼續。助理仍可在需要時查看。",
       "threshold": "對話較長：已擱置 {count, plural, other {# 個}}較早的步驟。助理仍可在需要時查看。"
+    },
+    "setup": {
+      "title": "完成設定",
+      "hide": "隱藏清單",
+      "progress": "已完成 {done}/{total}",
+      "done": "已完成",
+      "steps": {
+        "model": "連接 AI 模型",
+        "task": "給代理第一個任務",
+        "connect": "連接信箱或檔案",
+        "team": "邀請團隊"
+      }
     }
   },
   "approvalFeedback": {
@@ -5857,7 +5920,22 @@
     "chat": "開始聊天",
     "open": "開啟",
     "direct": "個人存取",
-    "searchAgents": "搜尋 agent"
+    "searchAgents": "搜尋 agent",
+    "finder": {
+      "title": "您想做什麼？",
+      "titleNamed": "{name}，您想做什麼？",
+      "placeholder": "例如：比較兩份報價",
+      "find": "尋找代理",
+      "matches": "可以完成此任務",
+      "noMatch": "目前沒有代理可以完成此任務",
+      "askAgenticOS": "詢問 AgenticOS",
+      "recommended": "為您推薦",
+      "recommendedFor": "為 {department} 推薦",
+      "start": "{name}: {question}",
+      "everything": "全部代理和應用程式，{count}",
+      "showAll": "顯示全部",
+      "hideAll": "隱藏"
+    }
   },
   "nav": {
     "rooms": "房間",
@@ -8838,7 +8916,6 @@
       "thisPlatformMcp": "AgenticOS（本平臺）",
       "testPanelOpen": "測試",
       "testPanelShortcut": "在建置器旁測試（T）",
-      "firstPublishNext": "設立基線：用幾個問題測試此版本，並以此檢查今後的更改。",
       "inCategoryUse": "已在使用的分類",
       "inTagUse": "已在使用的標籤",
       "mcpToolLoad": "這些 MCP 伺服器會在每次請求時向模型提供 {count} 個工具，在任何人輸入之前就約佔 {tokens, number} 個 token，工具數量也超出了模型能很好取捨的範圍。工具搜尋會讓它們先不佔用空間，直到 agent 需要時再去查詢。",
@@ -8853,7 +8930,6 @@
       "goToModel": "前往“模型”",
       "draftAsTested": "該 run 測試時所用的草稿",
       "improveSession": "改進",
-      "setBaseline": "設立基線",
       "improveFromGaps": "改進",
       "continueConversation": "繼續我的對話",
       "modelCredentialMode": "模型存取",
@@ -19158,6 +19234,18 @@
     "approvals": {
       "title": "核准請求",
       "open": "開啟核准"
+    },
+    "stack": {
+      "showOne": "逐筆顯示",
+      "showList": "以清單顯示",
+      "position": "第 {index} 筆，共 {total} 筆",
+      "of": "{index}/{total}",
+      "later": "稍後",
+      "agentWaits": "代理正在等待您的回覆",
+      "workflowWaits": "工作流程正在等待您的回覆",
+      "answer": "回答",
+      "discuss": "討論",
+      "dismiss": "不需要"
     }
   },
   "datasets": {
@@ -21913,7 +22001,8 @@
     "history": "歷史",
     "stop": "停止",
     "noHistory": "還沒有背景工作",
-    "historyDescription": "已完成的任務及其結果會顯示在這裡。"
+    "historyDescription": "已完成的任務及其結果會顯示在這裡。",
+    "waiting": "{count, plural, other {有 # 件事等待您處理。}}"
   },
   "starterIcons": {
     "message": "訊息",
@@ -22528,7 +22617,6 @@
         "role": "側重點",
         "ai": "AI",
         "tools": "工具",
-        "task": "聊天",
         "access": "註冊",
         "mfa": "兩步登入",
         "landing": "新成員",
@@ -22545,15 +22633,12 @@
         "role": "最後一個問題：你在這裡主要做什麼？",
         "ai": "接下來是重點：你的 agent 應如何接入模型？",
         "tools": "你的 agent 需要接入 GitHub、Linear 或 Notion 等工具嗎？此項為可選。",
-        "task": "完成了，謝謝。AgenticOS 正在聊天中等你。",
         "skipped": "暫時跳過",
         "typing": "AgenticOS 正在輸入",
         "access": "謝謝。誰可以在這裡建立帳戶？",
         "mfa": "是否要求所有人登入時增加第二步驗證，比如使用驗證器應用程式？",
         "landing": "新成員加入時應從哪裡開始？",
         "team": "現在要邀請團隊嗎？",
-        "greeting": "你好！我會透過幾個簡單的問題和你一起完成設定。",
-        "greetingNamed": "你好，{name}！我會透過幾個簡單的問題和你一起完成設定。",
         "name": "隊友和 agent 該怎麼稱呼你？",
         "job": "介紹一下你自己吧。你的角色是什麼？",
         "work": "你最近在忙什麼？一兩句話就夠了。",
@@ -22630,17 +22715,6 @@
         "later": "你可以隨時在“連線”中新增工具。",
         "skip": "暫時跳過",
         "continue": "繼續，已選 {count, plural, other {# 個工具}}"
-      },
-      "task": {
-        "hint": "隨便問點什麼，或告訴它你想完成什麼。它已經知道你是誰以及你的工作時間。",
-        "later": "誰可以加入、兩步驗證、budget 和品牌設定，都在儀表板的“完成設定”清單中。",
-        "laterTeam": "兩步驗證和 budget 在儀表板的“完成設定”清單中。",
-        "invitationOnly": "在你於那裡更改之前，新帳戶只能透過邀請加入。",
-        "preparing": "正在準備 AgenticOS…",
-        "noModel": "還缺一樣東西：尚未連線 AI 模型，AgenticOS 無法回答。聊天中會說明如何連線：你自己的訂閱、provider 金鑰或本地模型。",
-        "ownModel": "你的 {model} 訂閱用於回答你自己的聊天。隊友的 agent 需要共享模型；請在儀表板的“完成設定”中新增。",
-        "failed": "出錯了：{reason}",
-        "openChat": "前往聊天"
       },
       "chapters": {
         "deployment": "部署",
@@ -22798,6 +22872,72 @@
         "hintConnect": "在聊天中連線模型；連線後，你的 agent 才能回答。",
         "chat": "前往聊天",
         "failed": "出錯了：{reason}"
+      }
+    },
+    "first": {
+      "title": "設定 {app}",
+      "steps": {
+        "source": "模型",
+        "connect": "連線",
+        "task": "第一個任務",
+        "result": "結果"
+      },
+      "company": {
+        "ask": "您的公司叫什麼名字？",
+        "hint": "您的團隊將加入以此命名的工作區。",
+        "label": "公司名稱",
+        "placeholder": "Northwind",
+        "next": "下一步",
+        "alone": "僅供我自己使用"
+      },
+      "source": {
+        "ask": "代理要從哪裡取得 AI 模型？",
+        "hint": "之後可以新增更多，並為每個代理選擇不同的模型。",
+        "next": "下一步",
+        "skip": "暫時略過"
+      },
+      "task": {
+        "connected": "已連線 {name}",
+        "ask": "用一個真實任務試試",
+        "hint": "代理會立即執行，您可以看到結果。",
+        "try": "試試看",
+        "own": "或寫下您自己的任務",
+        "send": "傳送",
+        "compare": {
+          "title": "比較文件",
+          "hint": "並排比較兩份報價：價格、條款與注意事項。",
+          "examples": "使用範例",
+          "choose": "選擇檔案",
+          "prompt": "用一張簡短的表格比較這些文件：價格、條款和重要差異。然後說明您會選擇哪一份以及原因。",
+          "files": {
+            "a": {
+              "name": "offer-harbor.txt",
+              "text": "Harbor Office Services（範例報價）\n辦公室清潔，600 平方公尺，每週五天\n價格：每月 1,450 歐元\n合約：24 個月，提前 3 個月通知\n價格調整：每年最多 8%\n包含：清潔用品，每年兩次擦窗\n客訴：3 個工作天內回覆"
+            },
+            "b": {
+              "name": "offer-lumen.txt",
+              "text": "Lumen Clean（範例報價）\n辦公室清潔，600 平方公尺，每週五天\n價格：每月 1,590 歐元\n合約：12 個月，提前 1 個月通知\n價格調整：第一年固定\n不包含：清潔用品，每月約 90 歐元\n客訴：下一個工作天回覆"
+            }
+          }
+        },
+        "research": {
+          "title": "上網查資料",
+          "hint": "歐盟《人工智慧法》對使用 AI 的公司有何要求，附來源。",
+          "prompt": "歐盟《人工智慧法》對只使用而不開發 AI 工具的公司有什麼要求？請查閱最新來源，列出最重要的五點，並為每一點附上連結。"
+        },
+        "plan": {
+          "title": "拆解專案",
+          "hint": "六週內搬遷辦公室：任務、順序和風險。",
+          "prompt": "我們將在六週內搬遷一個 25 人的辦公室。請按週拆解計畫：任務、通常由誰負責，以及三大風險。"
+        }
+      },
+      "result": {
+        "works": "可以用了。接下來做什麼？",
+        "open": "在應用程式中開啟",
+        "invite": "邀請團隊",
+        "mail": "連接信箱",
+        "rest": "其餘設定在「完成設定」中等您處理。",
+        "invitationOnly": "在您變更之前，新帳號只能透過邀請加入。"
       }
     }
   },

@@ -1478,7 +1478,21 @@
     "callsShownArgs": "Name und Argumente, kein Ergebnis",
     "callsShownNone": "Nichts",
     "callsShownForTool": "Wer die Aufrufe sieht: {tool}",
-    "callsShownNow": "Im Chat sichtbar: {shown}"
+    "callsShownNow": "Im Chat sichtbar: {shown}",
+    "published": {
+      "title": "{name} ist veröffentlicht",
+      "lead": "Version {version}. Vorerst können nur Sie ihn nutzen.",
+      "leadShared": "Version {version}. Alle, für die er freigegeben ist, können ihn jetzt nutzen.",
+      "share": "Für das Team freigeben",
+      "shareMore": "Für weitere Personen freigeben",
+      "shareHint": "Personen, eine Abteilung oder das ganze Unternehmen",
+      "schedule": "Jeden Montag ausführen",
+      "scheduleHint": "Eine Routine um 9:00 Uhr, die Sie vorher anpassen können",
+      "check": "Antworten prüfen",
+      "checkHint": "Einige Fragen jetzt, zum Vergleich mit jeder späteren Version",
+      "chat": "Im Chat öffnen",
+      "close": "Schließen"
+    }
   },
   "auth": {
     "mfa": {
@@ -3438,7 +3452,26 @@
       "moveTo": "Verschieben nach",
       "moveNamed": "{title} verschieben",
       "newest": "Die neuesten {shown} von {total}",
-      "shared": "Mit Ihnen geteilt"
+      "shared": "Mit Ihnen geteilt",
+      "groups": {
+        "waiting": "Wartet auf Sie",
+        "working": "Agent arbeitet",
+        "review": "Zu lesen",
+        "in_progress": "In Arbeit",
+        "todo": "Zu erledigen",
+        "done": "Erledigt",
+        "none": "Ohne Status"
+      },
+      "show": "Anzeigen",
+      "hide": "Ausblenden",
+      "showGroup": "{group} anzeigen",
+      "hideGroup": "{group} ausblenden",
+      "more": "Mehr anzeigen",
+      "actions": {
+        "review": "Prüfen",
+        "answer": "Antworten",
+        "read": "Lesen"
+      }
     },
     "runFailedNoAnswer": "Der Agent hat nicht geantwortet.",
     "viewRun": "Run ansehen",
@@ -3710,6 +3743,24 @@
       "passage": {
         "where": "Seite {page}, {base}",
         "open": "Im Dokument zeigen"
+      },
+      "agents": {
+        "title": "Agenten",
+        "ask": "Fragen",
+        "askNamed": "{name} fragen",
+        "openNamed": "{name} öffnen",
+        "of": "{shown} von {total} Agenten",
+        "all": "Alle anzeigen"
+      },
+      "routines": {
+        "title": "Routinen",
+        "count": "{off, plural, =0 {{on} aktiv} other {{on} aktiv, {off} aus}}",
+        "of": "{shown} von {total} Routinen",
+        "all": "Alle anzeigen",
+        "next": "nächster Lauf {when}",
+        "succeeded": "Letzter Lauf erfolgreich, {when}",
+        "failed": "Letzter Lauf fehlgeschlagen, {when}",
+        "raiseBudget": "Budget erhöhen"
       }
     },
     "approvals": {
@@ -3767,6 +3818,18 @@
       "cell": {
         "where": "Tabelle {table}. Im Verlauf des Eintrags kannst du es rückgängig machen.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} von „{from}“ auf „{to}“ ändern?} other {{record}: {column} leeren, jetzt „{from}“?}}} other {{record}: {column} auf „{to}“ setzen?}}"
+      }
+    },
+    "setup": {
+      "title": "Einrichtung abschließen",
+      "hide": "Liste ausblenden",
+      "progress": "{done} von {total} erledigt",
+      "done": "erledigt",
+      "steps": {
+        "model": "KI-Modell verbinden",
+        "task": "Einem Agenten die erste Aufgabe geben",
+        "connect": "E-Mail oder Dateien verbinden",
+        "team": "Team einladen"
       }
     }
   },
@@ -6092,7 +6155,22 @@
     "chat": "Chat starten",
     "open": "Öffnen",
     "direct": "Persönlicher Zugriff",
-    "searchAgents": "Agenten suchen"
+    "searchAgents": "Agenten suchen",
+    "finder": {
+      "title": "Was möchten Sie erledigen?",
+      "titleNamed": "Was möchten Sie erledigen, {name}?",
+      "placeholder": "Zum Beispiel: zwei Angebote vergleichen",
+      "find": "Agenten finden",
+      "matches": "Können das übernehmen",
+      "noMatch": "Noch kein Agent macht das",
+      "askAgenticOS": "AgenticOS fragen",
+      "recommended": "Für Sie empfohlen",
+      "recommendedFor": "Empfohlen für {department}",
+      "start": "{name}: {question}",
+      "everything": "Alle Agenten und Apps, {count}",
+      "showAll": "Alle anzeigen",
+      "hideAll": "Ausblenden"
+    }
   },
   "nav": {
     "rooms": "Räume",
@@ -8430,7 +8508,6 @@
       "thisPlatformMcp": "AgenticOS (diese Plattform)",
       "testPanelOpen": "Testen",
       "testPanelShortcut": "Neben dem Builder testen (T)",
-      "firstPublishNext": "Legen Sie einen Ausgangswert fest: Testen Sie diese Version mit einigen Fragen und vergleichen Sie künftige Änderungen damit.",
       "inCategoryUse": "Bereits verwendete Kategorien",
       "inTagUse": "Bereits verwendete Tags",
       "mcpToolLoad": "Diese MCP-Server geben dem Modell bei jeder Anfrage {count} Werkzeuge - etwa {tokens, number} Tokens, bevor jemand etwas schreibt, und mehr Werkzeuge, als ein Modell gut auseinanderhält. Die Tool-Suche hält sie zurück, bis der Agent eines nachschlägt.",
@@ -8445,7 +8522,6 @@
       "goToModel": "Zum Abschnitt Modell",
       "draftAsTested": "Entwurf, wie der Run ihn getestet hat",
       "improveSession": "Verbessern",
-      "setBaseline": "Ausgangswert festlegen",
       "improveFromGaps": "Verbessern",
       "continueConversation": "Meine Unterhaltung fortsetzen",
       "modelCredentialMode": "Modellzugriff",
@@ -19190,6 +19266,18 @@
     "approvals": {
       "title": "Zur Genehmigung",
       "open": "Freigaben öffnen"
+    },
+    "stack": {
+      "showOne": "Einzeln anzeigen",
+      "showList": "Als Liste anzeigen",
+      "position": "Eintrag {index} von {total}",
+      "of": "{index} von {total}",
+      "later": "Später",
+      "agentWaits": "Der Agent wartet auf Ihre Antwort",
+      "workflowWaits": "Der Workflow wartet auf Ihre Antwort",
+      "answer": "Antworten",
+      "discuss": "Besprechen",
+      "dismiss": "Nicht nötig"
     }
   },
   "datasets": {
@@ -21945,7 +22033,8 @@
     "history": "Verlauf",
     "stop": "Stoppen",
     "noHistory": "Noch keine Hintergrundarbeit",
-    "historyDescription": "Abgeschlossene Aufgaben und ihre Ergebnisse erscheinen hier."
+    "historyDescription": "Abgeschlossene Aufgaben und ihre Ergebnisse erscheinen hier.",
+    "waiting": "{count, plural, one {Eine Sache wartet auf Sie.} other {# Dinge warten auf Sie.}}"
   },
   "starterIcons": {
     "message": "Nachricht",
@@ -22554,6 +22643,72 @@
       "continueShort": "Weiter",
       "skipShort": "Überspringen",
       "finishShort": "Fertig"
+    },
+    "first": {
+      "title": "{app} einrichten",
+      "steps": {
+        "source": "Modell",
+        "connect": "Verbinden",
+        "task": "Erste Aufgabe",
+        "result": "Ergebnis"
+      },
+      "company": {
+        "ask": "Wie heißt Ihr Unternehmen?",
+        "hint": "Unter diesem Namen tritt Ihr Team bei.",
+        "label": "Firmenname",
+        "placeholder": "Northwind",
+        "next": "Weiter",
+        "alone": "Nur für mich"
+      },
+      "source": {
+        "ask": "Woher sollen Ihre Agenten ihr KI-Modell bekommen?",
+        "hint": "Sie können später weitere hinzufügen und je Agent ein anderes wählen.",
+        "next": "Weiter",
+        "skip": "Vorerst überspringen"
+      },
+      "task": {
+        "connected": "{name} ist verbunden",
+        "ask": "Probieren wir es an einer echten Aufgabe",
+        "hint": "Der Agent erledigt sie jetzt, und Sie sehen das Ergebnis.",
+        "try": "Ausprobieren",
+        "own": "Oder eine eigene Aufgabe schreiben",
+        "send": "Senden",
+        "compare": {
+          "title": "Dokumente vergleichen",
+          "hint": "Zwei Angebote nebeneinander: Preis, Bedingungen und Risiken.",
+          "examples": "Beispiele nehmen",
+          "choose": "Dateien wählen",
+          "prompt": "Vergleiche diese Dokumente in einer kurzen Tabelle: Preis, Bedingungen und die wichtigen Unterschiede. Sag dann, welches du wählen würdest und warum.",
+          "files": {
+            "a": {
+              "name": "angebot-harbor.txt",
+              "text": "Harbor Office Services (Beispielangebot)\nBüroreinigung, 600 m², fünf Tage pro Woche\nPreis: 1.450 EUR im Monat\nVertrag: 24 Monate, 3 Monate Kündigungsfrist\nPreisanpassung: bis zu 8 % pro Jahr\nEnthalten: Reinigungsmittel, Fenster zweimal im Jahr\nReklamationen: Antwort in 3 Werktagen"
+            },
+            "b": {
+              "name": "angebot-lumen.txt",
+              "text": "Lumen Clean (Beispielangebot)\nBüroreinigung, 600 m², fünf Tage pro Woche\nPreis: 1.590 EUR im Monat\nVertrag: 12 Monate, 1 Monat Kündigungsfrist\nPreisanpassung: im ersten Jahr fest\nNicht enthalten: Reinigungsmittel, etwa 90 EUR im Monat\nReklamationen: Antwort am nächsten Werktag"
+            }
+          }
+        },
+        "research": {
+          "title": "Etwas recherchieren",
+          "hint": "Was der EU AI Act von Unternehmen verlangt, die KI nutzen, mit Quellen.",
+          "prompt": "Was verlangt der EU AI Act von einem Unternehmen, das KI-Werkzeuge nur nutzt und nicht entwickelt? Prüfe aktuelle Quellen, nenne die fünf wichtigsten Punkte und verlinke jeden."
+        },
+        "plan": {
+          "title": "Ein Projekt aufteilen",
+          "hint": "Büroumzug in sechs Wochen: Aufgaben, Reihenfolge, Risiken.",
+          "prompt": "Wir ziehen in sechs Wochen mit einem Büro von 25 Personen um. Teile das in einen Wochenplan auf: Aufgaben, wer sie üblicherweise übernimmt, und die drei größten Risiken."
+        }
+      },
+      "result": {
+        "works": "Es funktioniert. Wie weiter?",
+        "open": "In der App öffnen",
+        "invite": "Team einladen",
+        "mail": "E-Mail verbinden",
+        "rest": "Die übrigen Einstellungen warten unter „Einrichtung abschließen“.",
+        "invitationOnly": "Neue Konten gibt es nur per Einladung, bis Sie das ändern."
+      }
     }
   },
   "skillImprovement": {

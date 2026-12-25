@@ -1,5 +1,5 @@
 ---
-source_sha: "bd1a0be5e3c3"
+source_sha: "c30f4cf8b0de"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -206,7 +206,7 @@ Eine vorhandene Sitzung ohne bestätigte MFA kann den Authenticator einrichten. 
 
 Die Benutzerliste der Installation und die Mitgliederliste für Organisationsadministratoren zeigen den lokalen Authenticator und eine frühere OIDC-MFA-Bestätigung. Das OIDC-Abzeichen enthält die letzte Bestätigung. Für die Zugriffskontrolle zählt die aktuelle Sitzung.
 
-Das Einrichtungsgespräch des Administrators und der Start eines Mitglieds fragen nicht nach einem Authenticator; stattdessen bietet die Liste **Einrichtung abschließen** (Finish setup) im Dashboard **Zwei-Schritt-Verifizierung verlangen** (Require two-step verification) an. Die Einrichtungsphasen für Deployment und Organisation behalten ihre Richtlinienschritte: Installationsadministratoren legen die Vorgabe im Schritt für den Zugang fest, Organisationsadministratoren in den Arbeitsbereichseinstellungen. Beide können dort ihren Authenticator einrichten, bevor sie die Vorgabe ändern.
+Der erste Start des Administrators und der Start eines Mitglieds fragen nicht nach einem Authenticator; stattdessen bietet die Liste **Einrichtung abschließen** (Finish setup) im Dashboard **Zwei-Schritt-Verifizierung verlangen** (Require two-step verification) an. Die Einrichtungsphasen für Deployment und Organisation behalten ihre Richtlinienschritte: Installationsadministratoren legen die Vorgabe im Schritt für den Zugang fest, Organisationsadministratoren in den Arbeitsbereichseinstellungen. Beide können dort ihren Authenticator einrichten, bevor sie die Vorgabe ändern.
 
 ## Wer sich registrieren darf { #who-may-register }
 
@@ -226,8 +226,8 @@ eigenen Satz der Richtlinie, denselben, den das Registrierungsformular zeigt.
 | `invite_only` | Nur eine Adresse, die irgendeine Organisation tatsächlich eingeladen hat. |
 | `closed` | Niemand registriert sich, auf keinem Weg — eine Einladung setzt das nicht außer Kraft. |
 
-Das Einrichtungsgespräch des Anwendungsadministrators ändert `open` in
-`invite_only`, wenn sich seine letzte Runde öffnet, solange die Deployment-Phase
+Der erste Start des Anwendungsadministrators ändert `open` in
+`invite_only`, wenn sich der Aufgabenschritt öffnet oder das Modell übersprungen wird, solange die Deployment-Phase
 noch nicht abgeschlossen ist, damit ein so eingerichtetes Deployment nicht
 standardmäßig Fremde aufnimmt. **Decide who can join** in der Liste **Einrichtung abschließen** im Dashboard führt zu **Admin → Deployment → Zugang und Konten**, wo sich
 der Modus zurückstellen lässt. Ein Deployment, dessen Administrator die

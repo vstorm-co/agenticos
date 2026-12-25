@@ -201,6 +201,8 @@ export interface ChatPrompt {
   /** Distinguishes two sends of the same words. */
   id: number;
   text: string;
+  /** Files uploaded already, sent with the words. */
+  files?: ChatMessageFile[];
 }
 
 interface ChatContainerProps {
@@ -216,6 +218,8 @@ interface ChatContainerProps {
   prompt?: ChatPrompt | null;
   /** What an empty conversation shows instead of the generic suggestions. */
   emptyState?: (onPick: (prompt: string) => void) => React.ReactNode;
+  /** What the caller offers right above the composer, under the last answer. */
+  aboveComposer?: React.ReactNode;
   /** The conversation is with one agent, chosen by the caller: no agent picker. */
   agentFixed?: boolean;
   /** Files to attach to the next message, handed in from outside (#2063). */
@@ -251,6 +255,7 @@ export function ChatContainer({
   requestedQuestionRunId = null,
   prompt = null,
   emptyState,
+  aboveComposer,
   agentFixed = false,
   incomingFiles = null,
   testing,
@@ -1070,7 +1075,11 @@ export function ChatContainer({
       return;
     }
     sentPromptRef.current = prompt.id;
-    sendMessage(prompt.text);
+    sendMessage(
+      prompt.text,
+      prompt.files?.map((file) => file.id),
+      prompt.files,
+    );
   }, [prompt, isConnected, holdSending, sendMessage]);
 
   // Slash command handlers - passed down to ChatInput so the / palette can
@@ -1230,6 +1239,7 @@ export function ChatContainer({
           voice={voice}
           onStartCall={startCall}
           emptyState={emptyState}
+          aboveComposer={aboveComposer}
           agentFixed={agentFixed}
           testingDraft={testing?.draft ?? false}
           incomingFiles={incomingFiles ?? sharedHere}
@@ -1258,6 +1268,7 @@ interface ChatUIProps {
   onVisualReport?: (toolCallId: string, errors: string[]) => void;
   /** Replaces the generic empty-conversation suggestions. */
   emptyState?: (onPick: (prompt: string) => void) => React.ReactNode;
+  aboveComposer?: React.ReactNode;
   agentFixed: boolean;
   /** The Builder's test panel running the draft, which is what `@` then offers from. */
   testingDraft: boolean;
@@ -1530,6 +1541,7 @@ function ChatUIContent({
   voice,
   onStartCall,
   emptyState,
+  aboveComposer,
   agentFixed,
   testingDraft,
   incomingFiles,
@@ -2612,6 +2624,7 @@ function ChatUIContent({
                         }
                       />
                       <div>
+                        {aboveComposer}
                         {!readOnly && !onCall && !inRoom && (
                           <NextSteps steps={nextSteps} onPick={(step) => sendMessage(step)} />
                         )}

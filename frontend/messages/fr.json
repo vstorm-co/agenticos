@@ -1471,7 +1471,21 @@
     "callsShownArgs": "Nom et arguments, sans résultat",
     "callsShownNone": "Rien",
     "callsShownForTool": "Qui voit les appels de {tool}",
-    "callsShownNow": "Visible dans le chat : {shown}"
+    "callsShownNow": "Visible dans le chat : {shown}",
+    "published": {
+      "title": "{name} est publié",
+      "lead": "Version {version}. Pour l'instant, vous seul pouvez l'utiliser.",
+      "leadShared": "Version {version}. Les personnes avec qui il est partagé peuvent l'utiliser.",
+      "share": "Partager avec l'équipe",
+      "shareMore": "Partager avec d'autres personnes",
+      "shareHint": "Des personnes, un service ou toute l'entreprise",
+      "schedule": "L'exécuter chaque lundi",
+      "scheduleHint": "Une routine à 9 h, à ajuster avant de l'activer",
+      "check": "Vérifier ses réponses",
+      "checkHint": "Quelques questions, à comparer avec les versions suivantes",
+      "chat": "Ouvrir dans le chat",
+      "close": "Fermer"
+    }
   },
   "auth": {
     "mfa": {
@@ -3386,7 +3400,26 @@
       "moveTo": "Déplacer vers",
       "moveNamed": "Déplacer {title}",
       "newest": "Les {shown} plus récentes sur {total}",
-      "shared": "Partagée avec vous"
+      "shared": "Partagée avec vous",
+      "groups": {
+        "waiting": "Vous attend",
+        "working": "Agent au travail",
+        "review": "À lire",
+        "in_progress": "En cours",
+        "todo": "À faire",
+        "done": "Terminé",
+        "none": "Sans statut"
+      },
+      "show": "Afficher",
+      "hide": "Masquer",
+      "showGroup": "Afficher : {group}",
+      "hideGroup": "Masquer : {group}",
+      "more": "Afficher plus",
+      "actions": {
+        "review": "Examiner",
+        "answer": "Répondre",
+        "read": "Lire"
+      }
     },
     "runFailedNoAnswer": "L'agent n'a pas répondu.",
     "viewRun": "Voir le run",
@@ -3658,6 +3691,24 @@
       "passage": {
         "where": "Page {page}, {base}",
         "open": "Voir dans le document"
+      },
+      "agents": {
+        "title": "Agents",
+        "ask": "Demander",
+        "askNamed": "Demander à {name}",
+        "openNamed": "Ouvrir {name}",
+        "of": "{shown} agents sur {total}",
+        "all": "Tout afficher"
+      },
+      "routines": {
+        "title": "Routines",
+        "count": "{off, plural, =0 {Actives : {on}} other {Actives : {on}, désactivées : {off}}}",
+        "of": "{shown} routines sur {total}",
+        "all": "Tout afficher",
+        "next": "prochaine le {when}",
+        "succeeded": "Dernière exécution réussie, {when}",
+        "failed": "Dernière exécution en échec, {when}",
+        "raiseBudget": "Augmenter le budget"
       }
     },
     "approvals": {
@@ -3715,6 +3766,18 @@
       "cell": {
         "where": "Table {table}. Vous pouvez l’annuler dans l’historique de l’enregistrement.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record} : changer {column} de « {from} » à « {to} » ?} other {{record} : vider {column}, actuellement « {from} » ?}}} other {{record} : définir {column} sur « {to} » ?}}"
+      }
+    },
+    "setup": {
+      "title": "Terminer la configuration",
+      "hide": "Masquer la liste",
+      "progress": "{done} sur {total} terminés",
+      "done": "terminé",
+      "steps": {
+        "model": "Connecter un modèle d'IA",
+        "task": "Confier une première tâche à un agent",
+        "connect": "Connecter votre messagerie ou vos fichiers",
+        "team": "Inviter votre équipe"
       }
     }
   },
@@ -5974,7 +6037,22 @@
     "chat": "Discuter",
     "open": "Ouvrir",
     "direct": "Accès personnel",
-    "searchAgents": "Rechercher des agents"
+    "searchAgents": "Rechercher des agents",
+    "finder": {
+      "title": "Que voulez-vous faire ?",
+      "titleNamed": "Que voulez-vous faire, {name} ?",
+      "placeholder": "Par exemple : comparer deux offres",
+      "find": "Trouver un agent",
+      "matches": "Peuvent s'en charger",
+      "noMatch": "Aucun agent ne s'en charge pour l'instant",
+      "askAgenticOS": "Demander à AgenticOS",
+      "recommended": "Recommandés pour vous",
+      "recommendedFor": "Recommandés pour {department}",
+      "start": "{name}: {question}",
+      "everything": "Tous les agents et applications, {count}",
+      "showAll": "Tout afficher",
+      "hideAll": "Masquer"
+    }
   },
   "nav": {
     "rooms": "Salons",
@@ -8919,7 +8997,6 @@
       "thisPlatformMcp": "AgenticOS (cette plateforme)",
       "testPanelOpen": "Tester",
       "testPanelShortcut": "Tester à côté du Builder (T)",
-      "firstPublishNext": "Fixez une référence : testez cette version sur quelques questions et comparez-y les futures modifications.",
       "inCategoryUse": "Catégories déjà utilisées",
       "inTagUse": "Étiquettes déjà utilisées",
       "mcpToolLoad": "Ces serveurs MCP donnent au modèle {count} outils à chaque requête - environ {tokens, number} tokens avant que quiconque tape quoi que ce soit, et plus d’outils qu’un modèle n’en départage bien. La recherche d’outils les tient à l’écart jusqu’à ce que l’agent en cherche un.",
@@ -8934,7 +9011,6 @@
       "goToModel": "Aller à Modèle",
       "draftAsTested": "Brouillon tel que le run l’a testé",
       "improveSession": "Améliorer",
-      "setBaseline": "Fixer une référence",
       "improveFromGaps": "Améliorer",
       "systemAgentReadOnly": "Seul un administrateur de l’organisation peut modifier un agent système. Vous pouvez lire ici comment il fonctionne.",
       "continueConversation": "Continuer ma conversation",
@@ -18141,6 +18217,18 @@
     "approvals": {
       "title": "Demandes d’approbation",
       "open": "Ouvrir les approbations"
+    },
+    "stack": {
+      "showOne": "Afficher un par un",
+      "showList": "Afficher la liste",
+      "position": "Élément {index} sur {total}",
+      "of": "{index} sur {total}",
+      "later": "Plus tard",
+      "agentWaits": "L'agent attend votre réponse",
+      "workflowWaits": "Le workflow attend votre réponse",
+      "answer": "Répondre",
+      "discuss": "Discuter",
+      "dismiss": "Pas nécessaire"
     }
   },
   "datasets": {
@@ -20822,7 +20910,8 @@
     "history": "Historique",
     "stop": "Arrêter",
     "noHistory": "Aucun travail en arrière-plan pour le moment",
-    "historyDescription": "Les tâches terminées et leurs résultats apparaîtront ici."
+    "historyDescription": "Les tâches terminées et leurs résultats apparaîtront ici.",
+    "waiting": "{count, plural, one {Un élément vous attend.} other {# éléments vous attendent.}}"
   },
   "starterIcons": {
     "message": "Message",
@@ -21333,6 +21422,72 @@
       "useModel": "Utiliser ce modèle",
       "modelInUse": "En service",
       "pickModel": "Choisissez un modèle dans le catalogue ci-dessous."
+    },
+    "first": {
+      "title": "Configurer {app}",
+      "steps": {
+        "source": "Modèle",
+        "connect": "Connexion",
+        "task": "Première tâche",
+        "result": "Résultat"
+      },
+      "company": {
+        "ask": "Comment s'appelle votre entreprise ?",
+        "hint": "Votre équipe rejoindra l'espace sous ce nom.",
+        "label": "Nom de l'entreprise",
+        "placeholder": "Northwind",
+        "next": "Suivant",
+        "alone": "Je suis seul(e)"
+      },
+      "source": {
+        "ask": "D'où vos agents tirent-ils leur modèle d'IA ?",
+        "hint": "Vous pourrez en ajouter d'autres et en choisir un par agent.",
+        "next": "Suivant",
+        "skip": "Passer pour l'instant"
+      },
+      "task": {
+        "connected": "{name} est connecté",
+        "ask": "Essayons sur une vraie tâche",
+        "hint": "L'agent s'en occupe maintenant et vous voyez le résultat.",
+        "try": "Essayer",
+        "own": "Ou écrivez votre propre tâche",
+        "send": "Envoyer",
+        "compare": {
+          "title": "Comparer des documents",
+          "hint": "Deux offres côte à côte : prix, conditions et points d'attention.",
+          "examples": "Utiliser des exemples",
+          "choose": "Choisir des fichiers",
+          "prompt": "Compare ces documents dans un court tableau : prix, conditions et différences importantes. Dis ensuite lequel tu choisirais et pourquoi.",
+          "files": {
+            "a": {
+              "name": "offre-harbor.txt",
+              "text": "Harbor Office Services (offre d'exemple)\nNettoyage de bureaux, 600 m², cinq jours par semaine\nPrix : 1 450 EUR par mois\nContrat : 24 mois, préavis de 3 mois\nRévision du prix : jusqu'à 8 % par an\nInclus : produits, vitres deux fois par an\nRéclamations : réponse sous 3 jours ouvrés"
+            },
+            "b": {
+              "name": "offre-lumen.txt",
+              "text": "Lumen Clean (offre d'exemple)\nNettoyage de bureaux, 600 m², cinq jours par semaine\nPrix : 1 590 EUR par mois\nContrat : 12 mois, préavis d'un mois\nRévision du prix : fixe la première année\nNon inclus : produits, environ 90 EUR par mois\nRéclamations : réponse le jour ouvré suivant"
+            }
+          }
+        },
+        "research": {
+          "title": "Faire une recherche",
+          "hint": "Ce que l'AI Act demande à une entreprise qui utilise l'IA, avec sources.",
+          "prompt": "Que demande l'AI Act européen à une entreprise qui utilise des outils d'IA sans en développer ? Vérifie des sources à jour, donne les cinq points les plus importants et un lien pour chacun."
+        },
+        "plan": {
+          "title": "Découper un projet",
+          "hint": "Déménager les bureaux en six semaines : tâches, ordre et risques.",
+          "prompt": "Nous déménageons des bureaux de 25 personnes dans six semaines. Fais un plan semaine par semaine : tâches, responsable habituel et les trois principaux risques."
+        }
+      },
+      "result": {
+        "works": "Ça marche. Et maintenant ?",
+        "open": "Ouvrir dans l'application",
+        "invite": "Inviter l'équipe",
+        "mail": "Connecter votre messagerie",
+        "rest": "Les autres réglages vous attendent dans « Terminer la configuration ».",
+        "invitationOnly": "Les nouveaux comptes se créent sur invitation tant que vous ne changez pas ce réglage."
+      }
     }
   },
   "skillImprovement": {

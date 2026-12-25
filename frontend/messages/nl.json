@@ -1479,7 +1479,21 @@
     "callsShownArgs": "Naam en argumenten, geen resultaat",
     "callsShownNone": "Niets",
     "callsShownForTool": "Wie de aanroepen van {tool} ziet",
-    "callsShownNow": "Zichtbaar in chat: {shown}"
+    "callsShownNow": "Zichtbaar in chat: {shown}",
+    "published": {
+      "title": "{name} is gepubliceerd",
+      "lead": "Versie {version}. Voorlopig kun alleen jij hem gebruiken.",
+      "leadShared": "Versie {version}. Iedereen met wie hij gedeeld is, kan hem nu gebruiken.",
+      "share": "Delen met je team",
+      "shareMore": "Delen met meer mensen",
+      "shareHint": "Kies personen, een afdeling of het hele bedrijf",
+      "schedule": "Elke maandag uitvoeren",
+      "scheduleHint": "Een routine om 9:00, die je eerst kunt aanpassen",
+      "check": "Antwoorden controleren",
+      "checkHint": "Een paar vragen nu, te vergelijken met latere versies",
+      "chat": "Openen in chat",
+      "close": "Sluiten"
+    }
   },
   "auth": {
     "mfa": {
@@ -3443,7 +3457,26 @@
       "moveTo": "Verplaatsen naar",
       "moveNamed": "{title} verplaatsen",
       "newest": "De nieuwste {shown} van {total}",
-      "shared": "Met je gedeeld"
+      "shared": "Met je gedeeld",
+      "groups": {
+        "waiting": "Wacht op jou",
+        "working": "Agent is bezig",
+        "review": "Te lezen",
+        "in_progress": "Bezig",
+        "todo": "Te doen",
+        "done": "Klaar",
+        "none": "Geen status"
+      },
+      "show": "Tonen",
+      "hide": "Verbergen",
+      "showGroup": "{group} tonen",
+      "hideGroup": "{group} verbergen",
+      "more": "Meer tonen",
+      "actions": {
+        "review": "Bekijken",
+        "answer": "Beantwoorden",
+        "read": "Lezen"
+      }
     },
     "runFailedNoAnswer": "De agent heeft niet geantwoord.",
     "viewRun": "Run bekijken",
@@ -3721,6 +3754,24 @@
       "passage": {
         "where": "Pagina {page}, {base}",
         "open": "In document tonen"
+      },
+      "agents": {
+        "title": "Agents",
+        "ask": "Vragen",
+        "askNamed": "{name} vragen",
+        "openNamed": "{name} openen",
+        "of": "{shown} van {total} agents",
+        "all": "Alles tonen"
+      },
+      "routines": {
+        "title": "Routines",
+        "count": "{off, plural, =0 {{on} aan} other {{on} aan, {off} uit}}",
+        "of": "{shown} van {total} routines",
+        "all": "Alles tonen",
+        "next": "volgende {when}",
+        "succeeded": "Laatste run geslaagd, {when}",
+        "failed": "Laatste run mislukt, {when}",
+        "raiseBudget": "Budget verhogen"
       }
     },
     "approvals": {
@@ -3778,6 +3829,18 @@
       "cell": {
         "where": "Tabel {table}. Je kunt het terugdraaien in de geschiedenis van het record.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} wijzigen van “{from}” naar “{to}”?} other {{record}: {column} leegmaken, nu “{from}”?}}} other {{record}: {column} instellen op “{to}”?}}"
+      }
+    },
+    "setup": {
+      "title": "Instellen afronden",
+      "hide": "Lijst verbergen",
+      "progress": "{done} van {total} klaar",
+      "done": "klaar",
+      "steps": {
+        "model": "AI-model koppelen",
+        "task": "Geef een agent een eerste taak",
+        "connect": "Je mail of bestanden koppelen",
+        "team": "Je team uitnodigen"
       }
     }
   },
@@ -6156,7 +6219,22 @@
     "chat": "Chat starten",
     "open": "Openen",
     "direct": "Persoonlijke toegang",
-    "searchAgents": "Agents zoeken"
+    "searchAgents": "Agents zoeken",
+    "finder": {
+      "title": "Wat wil je doen?",
+      "titleNamed": "Wat wil je doen, {name}?",
+      "placeholder": "Bijvoorbeeld: vergelijk twee offertes",
+      "find": "Agent zoeken",
+      "matches": "Kunnen dit doen",
+      "noMatch": "Nog geen agent doet dit",
+      "askAgenticOS": "Vraag AgenticOS",
+      "recommended": "Aanbevolen voor jou",
+      "recommendedFor": "Aanbevolen voor {department}",
+      "start": "{name}: {question}",
+      "everything": "Alle agents en apps, {count}",
+      "showAll": "Alles tonen",
+      "hideAll": "Verbergen"
+    }
   },
   "nav": {
     "rooms": "Ruimtes",
@@ -9137,7 +9215,6 @@
       "thisPlatformMcp": "AgenticOS (dit platform)",
       "testPanelOpen": "Testen",
       "testPanelShortcut": "Testen naast de Builder (T)",
-      "firstPublishNext": "Leg een basislijn vast: test deze versie op een paar vragen en controleer toekomstige wijzigingen daartegen.",
       "inCategoryUse": "Categorieën die al in gebruik zijn",
       "inTagUse": "Tags die al in gebruik zijn",
       "mcpToolLoad": "Deze MCP-servers geven het model bij elk verzoek {count} tools - ruwweg {tokens, number} tokens voordat iemand iets typt, en meer tools dan een model goed kan kiezen. Met Tools zoeken blijven ze verborgen tot de agent ernaar zoekt.",
@@ -9152,7 +9229,6 @@
       "goToModel": "Naar Model",
       "draftAsTested": "Concept zoals de run het testte",
       "improveSession": "Verbeteren",
-      "setBaseline": "Een basislijn vastleggen",
       "improveFromGaps": "Verbeteren",
       "continueConversation": "Mijn gesprek voortzetten",
       "modelCredentialMode": "Toegang tot modellen",
@@ -19471,6 +19547,18 @@
     "approvals": {
       "title": "Goedkeuringsverzoeken",
       "open": "Goedkeuringen openen"
+    },
+    "stack": {
+      "showOne": "Eén voor één tonen",
+      "showList": "Als lijst tonen",
+      "position": "Item {index} van {total}",
+      "of": "{index} van {total}",
+      "later": "Later",
+      "agentWaits": "De agent wacht op je antwoord",
+      "workflowWaits": "De workflow wacht op je antwoord",
+      "answer": "Beantwoorden",
+      "discuss": "Bespreken",
+      "dismiss": "Niet nodig"
     }
   },
   "datasets": {
@@ -22226,7 +22314,8 @@
     "history": "Geschiedenis",
     "stop": "Stoppen",
     "noHistory": "Nog geen werk op de achtergrond",
-    "historyDescription": "Afgeronde taken en hun resultaten verschijnen hier."
+    "historyDescription": "Afgeronde taken en hun resultaten verschijnen hier.",
+    "waiting": "{count, plural, one {Er wacht één ding op je.} other {Er wachten # dingen op je.}}"
   },
   "starterIcons": {
     "message": "Bericht",
@@ -22841,7 +22930,6 @@
         "role": "Focus",
         "ai": "AI",
         "tools": "Tools",
-        "task": "Chat",
         "access": "Registratie",
         "mfa": "Aanmelden in twee stappen",
         "landing": "Nieuwkomers",
@@ -22858,15 +22946,12 @@
         "role": "Laatste vraag: wat ga je hier vooral doen?",
         "ai": "Nu het belangrijkste: hoe moeten je agents een model bereiken?",
         "tools": "Moeten je agents tools kunnen gebruiken, zoals GitHub, Linear of Notion? Deze stap is optioneel.",
-        "task": "Dat was alles, bedankt. AgenticOS wacht op je in de chat.",
         "skipped": "Voorlopig overgeslagen",
         "typing": "AgenticOS typt",
         "access": "Bedankt. Wie mag hier een account aanmaken?",
         "mfa": "Moet iedereen zich aanmelden met een tweede stap, zoals een authenticator-app?",
         "landing": "Waar moeten nieuwe mensen beginnen als ze erbij komen?",
         "team": "Wil je je team nu uitnodigen?",
-        "greeting": "Hoi! Ik zet dit samen met je op in een paar korte vragen.",
-        "greetingNamed": "Hoi {name}! Ik zet dit samen met je op in een paar korte vragen.",
         "name": "Hoe moeten je teamgenoten en agents je noemen?",
         "job": "Vertel me iets over jezelf. Wat is je rol?",
         "work": "Waar werk je op dit moment aan? Een zin of twee is genoeg.",
@@ -22943,17 +23028,6 @@
         "later": "Je kunt altijd tools toevoegen via Koppelingen.",
         "skip": "Voorlopig overslaan",
         "continue": "Doorgaan met {count, plural, one {# tool} other {# tools}}"
-      },
-      "task": {
-        "hint": "Vraag wat je wilt, of zeg wat er gedaan moet worden. Het weet al wie je bent en wanneer je werkt.",
-        "later": "Wie lid kan worden, tweestapsverificatie, budget en huisstijl wachten in de lijst Instellen afronden op het dashboard.",
-        "laterTeam": "Tweestapsverificatie en het budget wachten in de lijst Instellen afronden op het dashboard.",
-        "invitationOnly": "Nieuwe accounts worden alleen op uitnodiging lid, tot je dat daar wijzigt.",
-        "preparing": "AgenticOS wordt voorbereid…",
-        "noModel": "Er ontbreekt nog één ding: er is geen AI-model gekoppeld, dus AgenticOS kan niet antwoorden. De chat laat zien hoe je er een koppelt: je eigen abonnement, een providersleutel of een lokaal model.",
-        "ownModel": "Je {model}-abonnement beantwoordt je eigen chats. De agents van je teamgenoten hebben een gedeeld model nodig; voeg er een toe via Instelling afronden op het dashboard.",
-        "failed": "Er ging iets mis: {reason}",
-        "openChat": "Naar de chat"
       },
       "chapters": {
         "deployment": "Implementatie",
@@ -23111,6 +23185,72 @@
         "hintConnect": "In de chat koppel je een model; je agents antwoorden zodra er een is.",
         "chat": "Naar de chat",
         "failed": "Er ging iets mis: {reason}"
+      }
+    },
+    "first": {
+      "title": "{app} instellen",
+      "steps": {
+        "source": "Model",
+        "connect": "Verbinden",
+        "task": "Eerste taak",
+        "result": "Resultaat"
+      },
+      "company": {
+        "ask": "Hoe heet je bedrijf?",
+        "hint": "Onder deze naam sluit je team zich aan.",
+        "label": "Bedrijfsnaam",
+        "placeholder": "Northwind",
+        "next": "Volgende",
+        "alone": "Alleen voor mij"
+      },
+      "source": {
+        "ask": "Waar halen je agents hun AI-model vandaan?",
+        "hint": "Later kun je er meer toevoegen en per agent een ander kiezen.",
+        "next": "Volgende",
+        "skip": "Nu overslaan"
+      },
+      "task": {
+        "connected": "{name} is verbonden",
+        "ask": "Laten we het met een echte taak proberen",
+        "hint": "De agent voert hem nu uit en jij ziet het resultaat.",
+        "try": "Proberen",
+        "own": "Of schrijf je eigen taak",
+        "send": "Versturen",
+        "compare": {
+          "title": "Documenten vergelijken",
+          "hint": "Twee offertes naast elkaar: prijs, voorwaarden en aandachtspunten.",
+          "examples": "Voorbeelden gebruiken",
+          "choose": "Bestanden kiezen",
+          "prompt": "Vergelijk deze documenten in een korte tabel: prijs, voorwaarden en de verschillen die ertoe doen. Zeg daarna welke jij zou kiezen en waarom.",
+          "files": {
+            "a": {
+              "name": "offerte-harbor.txt",
+              "text": "Harbor Office Services (voorbeeldofferte)\nKantoorschoonmaak, 600 m², vijf dagen per week\nPrijs: EUR 1.450 per maand\nContract: 24 maanden, 3 maanden opzegtermijn\nPrijswijziging: tot 8% per jaar\nInbegrepen: middelen, ramen twee keer per jaar\nKlachten: antwoord binnen 3 werkdagen"
+            },
+            "b": {
+              "name": "offerte-lumen.txt",
+              "text": "Lumen Clean (voorbeeldofferte)\nKantoorschoonmaak, 600 m², vijf dagen per week\nPrijs: EUR 1.590 per maand\nContract: 12 maanden, 1 maand opzegtermijn\nPrijswijziging: het eerste jaar vast\nNiet inbegrepen: middelen, ongeveer EUR 90 per maand\nKlachten: antwoord de volgende werkdag"
+            }
+          }
+        },
+        "research": {
+          "title": "Iets opzoeken",
+          "hint": "Wat de EU AI Act vraagt van een bedrijf dat AI gebruikt, met bronnen.",
+          "prompt": "Wat vraagt de EU AI Act van een bedrijf dat AI-tools alleen gebruikt en niet bouwt? Controleer actuele bronnen, geef de vijf belangrijkste punten en bij elk een link."
+        },
+        "plan": {
+          "title": "Een project opdelen",
+          "hint": "Kantoorverhuizing in zes weken: taken, volgorde en risico's.",
+          "prompt": "We verhuizen over zes weken een kantoor van 25 mensen. Maak een plan per week met taken, wie ze meestal doet en de drie grootste risico's."
+        }
+      },
+      "result": {
+        "works": "Het werkt. Wat nu?",
+        "open": "Openen in de app",
+        "invite": "Team uitnodigen",
+        "mail": "Je mail koppelen",
+        "rest": "De overige instellingen wachten bij ‘Instellen afronden’.",
+        "invitationOnly": "Nieuwe accounts komen op uitnodiging binnen, tot je dat wijzigt."
       }
     }
   },

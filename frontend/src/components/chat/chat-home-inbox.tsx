@@ -48,14 +48,14 @@ function useHomeInbox() {
 interface Entry {
   key: string;
   mark: ReactNode;
-  /** Who or what it is from, and when - the row's tooltip, since the line has no room. */
+  /** Who or what it is from, and when: the line under the title. */
   from: string;
   title: ReactNode;
   actions: ReactNode;
 }
 
 /**
- * The Inbox inside the composer on a new chat (#3959): one line over the text,
+ * The Inbox on a new chat (#3959): one row over the text,
  * one thing at a time, swiped or scrolled sideways and decided where it stands. It belongs to the
  * start of a chat only - the page stops drawing it once a message is sent - and
  * on a phone it steps aside while the keyboard is up (`data-typing`).
@@ -103,7 +103,7 @@ export function ChatHomeInbox({
 
   const shield = <ShieldCheck className="text-warning size-4" aria-hidden />;
   const reviewLink = (href: string) => (
-    <Button asChild size="sm" variant="ghost" className="rounded-full font-semibold">
+    <Button asChild size="sm" className="rounded-full font-semibold">
       <Link href={href}>{review("review")}</Link>
     </Button>
   );
@@ -158,7 +158,6 @@ export function ChatHomeInbox({
           <Button
             type="button"
             size="sm"
-            variant="ghost"
             className="rounded-full font-semibold"
             onClick={() => void take(item)}
           >
@@ -199,7 +198,7 @@ export function ChatHomeInbox({
     <section data-chat-home-inbox data-no-edge-swipe aria-label={nav("inbox")} aria-busy={loading}>
       {failed && !count ? (
         <div
-          className="text-muted-foreground flex h-9 items-center gap-2 px-1 text-xs"
+          className="text-muted-foreground flex h-12 items-center gap-2 px-1 text-xs"
           role="status"
         >
           <p className="truncate">{t("failed")}</p>
@@ -231,14 +230,16 @@ export function ChatHomeInbox({
               <li
                 key={entry.key}
                 aria-label={t("position", { index: index + 1, total: entries.length })}
-                title={entry.from}
-                className="flex h-9 min-w-0 items-center gap-2 px-1"
+                className="flex h-12 min-w-0 items-center gap-3 px-1"
               >
-                <span className="flex size-5 shrink-0 items-center justify-center">
+                <span className="bg-background flex size-8 shrink-0 items-center justify-center rounded-lg">
                   {entry.mark}
                 </span>
-                <div className="min-w-0 flex-1 text-sm">{entry.title}</div>
-                <div className="flex shrink-0 items-center gap-1.5 [&_a,&_button]:h-7 [&_a,&_button]:px-2.5 [&_a,&_button]:text-xs">
+                <div className="min-w-0 flex-1 text-sm">
+                  <div className="truncate font-medium">{entry.title}</div>
+                  <p className="text-muted-foreground truncate text-xs">{entry.from}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5 [&_a,&_button]:h-8 [&_a,&_button]:px-3 [&_a,&_button]:text-xs">
                   {entry.actions}
                 </div>
               </li>
@@ -295,8 +296,8 @@ export function ChatHomeInboxSkeleton() {
   const nav = useTranslations("nav");
   return (
     <section data-chat-home-inbox aria-label={nav("inbox")} aria-busy>
-      <div className="flex h-9 items-center gap-2 px-1" aria-hidden>
-        <Skeleton className="size-5 rounded-md" />
+      <div className="flex h-12 items-center gap-3 px-1" aria-hidden>
+        <Skeleton className="size-8 rounded-lg" />
         <Skeleton className="h-3.5 max-w-64 flex-1" />
         <Skeleton className="ms-auto h-7 w-16 rounded-full" />
       </div>

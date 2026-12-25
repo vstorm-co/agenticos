@@ -34,7 +34,7 @@ import { cn, timeAgo } from "@/lib/utils";
  * reads at a glance, the way a mail client shows a message's first line.
  */
 /** A chat with AgenticOS about one suggestion. */
-function discussUrl(id: string): string {
+export function suggestionChatUrl(id: string): string {
   return `/chat?new=inbox-${id}&discuss=${id}&answerer=agenticos`;
 }
 
@@ -222,7 +222,7 @@ export function SuggestionRows({
                       variant={phone ? "secondary" : "ghost"}
                       className="touch-hit h-9 max-md:min-h-11 max-md:max-w-full max-md:rounded-full"
                     >
-                      <Link href={(phone && workingChatUrl) || discussUrl(suggestion.id)}>
+                      <Link href={(phone && workingChatUrl) || suggestionChatUrl(suggestion.id)}>
                         <MessageSquare className="size-3.5" aria-hidden />
                         <span className="truncate">
                           {phone && workingChatUrl ? tInbox("openWorkingChat") : tInbox("discuss")}
@@ -244,7 +244,7 @@ export function SuggestionRows({
                       <DropdownMenuContent align="end">
                         {workingChatUrl && (
                           <DropdownMenuItem asChild>
-                            <Link href={phone ? discussUrl(suggestion.id) : workingChatUrl}>
+                            <Link href={phone ? suggestionChatUrl(suggestion.id) : workingChatUrl}>
                               {phone ? tInbox("discuss") : tInbox("openWorkingChat")}
                             </Link>
                           </DropdownMenuItem>

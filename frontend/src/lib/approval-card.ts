@@ -1,4 +1,5 @@
 import type { ActionRequest } from "@/types";
+import type { ToolApproval } from "@/types/runs";
 
 /**
  * The platform calls whose approval card has words of its own: a question about
@@ -43,6 +44,11 @@ export function approvalKind(actions: readonly ActionRequest[]): ApprovalKind | 
   return first != null && kinds.every((kind) => kind === first) ? first : null;
 }
 
+/** The kind a platform call is by its name alone, for a line that has no arguments. */
+export function platformCallKind(toolName: string): ApprovalKind | null {
+  return Object.hasOwn(KINDS, toolName) ? (KINDS[toolName]?.kind ?? null) : null;
+}
+
 /** Writes a person takes back in one step: their record keeps every earlier value. */
 const TAKEN_BACK = new Set([
   "agenticos_add_virtual_table_record",
@@ -74,4 +80,23 @@ export function isSmallApproval(actions: readonly ActionRequest[]): boolean {
     !action.subagent_name &&
     TAKEN_BACK.has(action.tool_name)
   );
+}
+
+/** The parked call as the chat's own approval card reads it, so both ask alike. */
+export function requestOf(approval: ToolApproval): ActionRequest {
+  return {
+    id: approval.id,
+    tool_call_id: approval.id,
+    tool_name: approval.tool_id,
+    args: approval.tool_args,
+    capability_tool_id: approval.capability_tool_id,
+    context: approval.context,
+    account: approval.account,
+    always_asks: approval.always_asks,
+    platform_call: approval.platform_call,
+    content_hidden: approval.content_hidden,
+    may_approve: approval.may_approve,
+    subagent_name: approval.subagent_name,
+    subagent_agent_id: approval.subagent_agent_id,
+  };
 }

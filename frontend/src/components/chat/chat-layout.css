@@ -1005,7 +1005,7 @@
    its height above the box, so the greeting and the composer stay put. */
 .chat-layout {
   --chat-home-inbox-lead: 0rem;
-  --chat-home-inbox-block: calc(var(--chat-home-inbox-lead) + 4rem);
+  --chat-home-inbox-block: calc(var(--chat-home-inbox-lead) + 4.75rem);
 }
 /* As Mistral has it: the line is a soft grey strip of its own, and the box the
    person types in rises over its lower edge, shadow and all. */

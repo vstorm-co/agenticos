@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AgentBuilderPage from "./page";
-import type { AgentSpec, AgentDraftUpdate } from "@/types/agents";
+import type { AgentDetail, AgentSpec, AgentDraftUpdate } from "@/types/agents";
 import type { SpecRefusal } from "@/hooks/use-agents";
 import type { ProfilesStatus } from "@/hooks/use-model-providers";
 import { Perm } from "@/types/permissions";
@@ -59,6 +59,7 @@ const state = {
   versions: [] as { version: number }[],
   nextPublished: 1,
   capabilities: [] as AgentSpec["capabilities"],
+  visibility: "private" as AgentDetail["visibility"],
   /** What each check of the draft answers, in turn; then that it may be published. */
   refusals: [] as SpecRefusal[],
 };
@@ -81,6 +82,8 @@ vi.mock("@/hooks", async () => {
         name: "Support",
         status: "draft",
         has_avatar: false,
+        visibility: state.visibility,
+        can_run: true,
         can_edit: true,
         can_publish: true,
         draft_revision: "base",
@@ -191,6 +194,11 @@ vi.mock("@/components/ui/markdown-editor", () => ({
 // only question is whether the hint opens the tab.
 vi.mock("@/components/agents/exposures-panel", () => ({ ExposuresPanel: () => null }));
 vi.mock("@/components/agents/embeds-panel", () => ({ EmbedsPanel: () => null }));
+vi.mock("@/components/triggers/trigger-form-dialog", () => ({
+  TriggerFormDialog: ({ initialTemplate }: { initialTemplate: { suggested_cadence: object } }) => (
+    <p>{`Routine ${JSON.stringify(initialTemplate.suggested_cadence)}`}</p>
+  ),
+}));
 vi.mock("@/components/triggers/triggers-panel", () => ({ TriggersPanel: () => null }));
 
 /**
@@ -213,6 +221,7 @@ async function mount() {
 beforeEach(() => {
   state.permissions = [Perm.agentsEdit, Perm.agentsPublish];
   state.versions = [];
+  state.visibility = "private";
   state.profiles = [MODEL_PROFILE];
   state.profilesStatus = "loaded";
   state.permissionsLoaded = true;
@@ -228,22 +237,34 @@ describe("the first publish", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Publish" }));
   }
 
-  it("leads to setting a baseline after the first publish", async () => {
+  it("asks what to do with the agent: a routine opens on Mondays at nine", async () => {
     await mount();
     await publish();
 
-    expect(await screen.findByText(/Set a baseline: test this version/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Set a baseline" }));
+    const dialog = await screen.findByRole("dialog", { name: "Support is published" });
+    expect(dialog).toHaveTextContent("Version 1. Only you can use it for now.");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Run it every Monday/ }));
 
-    expect(screen.queryByText(/Set a baseline: test this version/)).not.toBeInTheDocument();
+    expect(screen.getByText(/0 9 \* \* 1/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Support is published" })).toBeNull();
   });
 
-  it("says nothing of the kind on a later version", async () => {
+  it("closes without doing anything", async () => {
+    await mount();
+    await publish();
+    const dialog = await screen.findByRole("dialog", { name: "Support is published" });
+    await userEvent.click(within(dialog).getAllByRole("button", { name: "Close" })[0]!);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("asks nothing on an update of an agent the whole company already uses", async () => {
     state.versions = [{ version: 1 }];
+    state.visibility = "org";
     await mount();
     await publish();
 
-    expect(screen.queryByText(/Set a baseline: test this version/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Support is published" })).toBeNull();
   });
 });
 

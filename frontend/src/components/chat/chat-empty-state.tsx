@@ -21,7 +21,8 @@ import { STARTER_ICONS } from "@/lib/starter-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { useAgents, useAuth } from "@/hooks";
-import { usePersonalStarterQuery } from "@/hooks/use-suggestions";
+import { usePendingApprovals } from "@/hooks/use-pending-approvals";
+import { usePersonalStarterQuery, useSuggestions } from "@/hooks/use-suggestions";
 import { VISUALS_ID } from "@/lib/agent-spec";
 import { useAgentSelectionStore } from "@/stores";
 import type { Agent } from "@/types/agents";
@@ -30,6 +31,7 @@ import { ModelSource } from "@/components/model-source/model-source";
 import { useModelProviders } from "@/hooks/use-model-providers";
 import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { usableForAgents } from "@/lib/model-profiles";
+import { ChatSetupList } from "./chat-setup-list";
 import { useConnectsModel } from "./model-setup-card";
 import { useChatModelConnected } from "./waiting-command";
 import { ChatWelcome, WelcomeIcon, type WelcomeSuggestion } from "./chat-welcome";
@@ -183,6 +185,13 @@ function WelcomeFace({ agent }: { agent: Agent }) {
   );
 }
 
+/** What the row over the composer goes through, counted: decisions and suggestions. */
+function useWaitingCount(): number {
+  const { suggestions } = useSuggestions();
+  const { count } = usePendingApprovals();
+  return suggestions.length + count;
+}
+
 interface WelcomeProps extends ChatEmptyStateProps {
   agent: Agent | undefined;
   /** First messages to offer, as written - the card is the message, so nothing under it. */
@@ -212,6 +221,7 @@ function Welcome({
   // The published list already carries capabilities; no second request for home hints.
   const draws = agent?.published_capabilities?.includes(VISUALS_ID) === true;
   const isStarter = agent?.slug === STARTER_SLUG;
+  const waiting = useWaitingCount();
   const defaults = useDefaultChatSuggestions(draws);
   // Without first messages, an agent that draws opens on what it can draw (#2302).
   const suggestions: WelcomeSuggestion[] = starters.length
@@ -249,9 +259,14 @@ function Welcome({
             ? t(greetingKey(hour), { name: firstName })
             : t("greetingAnonymous")
       }
+      note={isStarter && !loading ? <ChatSetupList /> : undefined}
       lead={
         isStarter ? (
-          th("lead")
+          waiting > 0 ? (
+            th("waiting", { count: waiting })
+          ) : (
+            th("lead")
+          )
         ) : agent ? (
           <>
             <span className="text-foreground font-medium">{agent.name}</span>

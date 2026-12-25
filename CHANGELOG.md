@@ -35,7 +35,7 @@ Two things are versioned separately from this file and worth knowing about:
   new value, the people an invitation goes to, who gets into what. A write you can
   take back is one line, with a checkbox to stop asking about that tool in the
   chat; an invitation, a share or a publish says what happens right away; a plan
-  marks which steps your approval covers.
+  marks which steps your approval covers. Inbox and **Activity** ask the same way.
 - AgenticOS without a model asks for one in the chat: sign in to a subscription,
   paste a key that is tried first, or pick a model from the Ollama it finds. A
   message sent before that waits and starts by itself once the model is there. A
@@ -46,8 +46,20 @@ Two things are versioned separately from this file and worth knowing about:
   change in grey.
 - `GET /providers/local-models` lists the chat models of an Ollama near the
   deployment, and `POST /rooms/direct` can carry the first message.
-- On phones, a bar at the bottom opens Chat, Inbox, a new chat, Agents and the
+- On phones, a bar at the bottom opens Chat, Inbox, a new chat, Rooms and the
   full menu. It steps aside in an open conversation and while you type.
+- The first run takes four steps: a model, connecting it, a real task done there
+  with ready examples, and its result. What is left waits in a short **Finish
+  setup** list on the new-chat page.
+- **Explore** asks what you want to get done and shows the agents whose words
+  match. Picking one starts a chat with your task already written.
+- After you publish an agent, a dialog offers to share it, run it every Monday or
+  check its answers.
+- When an agent answers about several agents or routines, the chat lists them with
+  their state, schedule and last run. An agent can be asked from there, and a
+  routine switched off or given a larger budget.
+- Inbox on phones shows one thing to decide at a time, with the answers under your
+  thumb. **Show as a list** brings the rows back.
 - Cards on wide screens show what they hold: an agent's face and status, a
   table's first rows, the kinds of file and number of documents in a knowledge
   base, and a workflow's first steps. Phones keep the plain rows.
@@ -64,6 +76,9 @@ Two things are versioned separately from this file and worth knowing about:
   live connection already carries runs, approvals and questions. Opening a chat no
   longer reads its lists, projects and details twice, and people without a photo
   no longer cost a failed request each.
+- The **Chat board** is one list sorted by what a chat needs: waiting for you,
+  agent at work, to read, then the statuses. Chats without a status and done ones
+  are folded. A status is set from the row's menu instead of by dragging.
 - The console has a softer look in light and dark: rounder controls and cards,
   larger titles and fields, a rounded page beside the sidebar and a dark
   **New chat** button. The other palettes and styles remain in **Appearance**;

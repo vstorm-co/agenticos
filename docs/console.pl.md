@@ -1,5 +1,5 @@
 ---
-source_sha: "c33697da9a75"
+source_sha: "6c6494d479d0"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -405,13 +405,9 @@ migawkę, którą chciałeś zachować.
 
 ## Twoi agenci w pasku bocznym { #agents-sidebar }
 
-W sekcji **Odkrywaj** znajdziesz agentów dostępnych na czacie i opublikowane
-aplikacje, które możesz otworzyć w tej organizacji. Wyszukuj po nazwie lub
-filtruj według działu, typu, kategorii i tagu. **Moje działy** uwzględniają
-Twoje bieżące członkostwo w grupach. Przypnij kartę do paska bocznego.
-Przypięte i ostatnio używane narzędzia są zapisywane osobno dla każdego konta,
-organizacji i przeglądarki. Na czacie wybór agenta pokazuje je na początku
-listy i pozwala wyszukiwać po nazwie i opisie.
+**Odkrywaj** (Explore) zaczyna od pytania, co chcesz zrobić. Wpisz zadanie, a zobaczysz agentów, których nazwa, opis, tagi lub pierwsze wiadomości do niego pasują. Wybierz agenta, żeby otworzyć nowy czat z Twoimi słowami już w polu wiadomości. Gdy nikt nie pasuje, zadanie możesz przekazać AgenticOS. Zanim coś wpiszesz, widzisz polecanych agentów Twoich działów, a potem przypiętych i ostatnio używanych, każdego z jego pierwszą wiadomością.
+
+Niżej jest pełna lista agentów, z którymi możesz rozmawiać, i opublikowanych aplikacji, które możesz otworzyć w tej organizacji. Długa lista jest zwinięta pod **Pokaż wszystko**. Szukaj po nazwie albo filtruj po dziale, typie, kategorii lub tagu. **Moje działy** korzystają z Twoich obecnych grup. Przypnij kartę, żeby dodać skrót w panelu bocznym. Przypięcia i ostatnie wybory dotyczą Twojego konta, organizacji i przeglądarki. Wybór agenta w czacie pokazuje najpierw przypiętych i ostatnio używanych agentów oraz przeszukuje nazwy i opisy.
 
 Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
@@ -1397,7 +1393,9 @@ Czat może mieć status: **Do zrobienia**, **W toku** lub **Gotowe**. Ustawisz g
 
 Znak statusu stoi przed tytułem czatu na liście. Gotowe czaty opuszczają pasma dat i trafiają do zwiniętego pasma **Gotowe** na dole listy, więc skończona praca da się znaleźć, a nie zasłania tego, co otwarte. Nieprzeczytane, ulubione i projektowe czaty zostają w swoich pasmach. Płaska lista nie ma pasm, więc gotowy czat zostaje tam na swoim miejscu. Żeby zobaczyć jeden status, wybierz go w **Status** w **Filtruj i sortuj**; **Bez statusu** pokazuje czaty, którym nikt go nie nadał. Pasmo **Udostępnione Tobie** znika, gdy filtr statusu jest włączony.
 
-Przycisk tablicy u góry listy otwiera **Tablicę czatów**: kolumnę na każdy status i jedną na czaty bez statusu, z twoimi czatami i tymi udostępnionymi tobie, od najnowszych. Przeciągnij kartę do innej kolumny, żeby zmienić status, albo użyj **Przenieś do** w menu karty z klawiatury. Czat udostępniony tobie do podglądu otworzysz z tablicy, ale go nie przeniesiesz. Każda kolumna pokazuje 100 najnowszych czatów i podaje, ile ma ich w sumie; zarchiwizowane czaty są pominięte.
+Przycisk tablicy na górze listy otwiera **Tablicę czatów** (Chat board), która układa Twoje czaty i te udostępnione Tobie według tego, czego potrzebują. Pierwsze jest **Czeka na Ciebie**: czaty, w których agent prosi o zgodę albo odpowiedź, razem z treścią prośby. Dalej są **Agent pracuje** i **Do sprawdzenia**, czyli gotowe odpowiedzi, których jeszcze nie masz otwartych. Reszta jest pogrupowana według statusu; czaty bez statusu i zakończone są zwinięte, dopóki nie naciśniesz **Pokaż**.
+
+Status zmienisz w menu wiersza, w sekcji **Przenieś do**. Czat udostępniony Ci do podglądu można z tablicy otworzyć, ale nie przenieść. Tablica czyta 100 najnowszych czatów każdego statusu i podaje, ile jest ich razem; zarchiwizowane są pominięte.
 
 ### Pokoje { #rooms }
 
@@ -1734,56 +1732,39 @@ Start uwzględnia uprawnienia osoby i jej dotychczasową pracę:
 
 | Osoba                                                | Prowadzony start                                                                                   |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Administrator aplikacji                              | Jedna rozmowa konfiguracyjna w trzech rozdziałach: wdrożenie, organizacja i jego własny start.     |
-| Administrator organizacji                            | Ta sama rozmowa od rozdziału organizacji, bez pytań o wdrożenie.                                   |
+| Administrator aplikacji                              | Pierwsze uruchomienie w czterech krokach: model, podłączenie, prawdziwe zadanie i jego wynik.      |
+| Administrator organizacji                            | To samo pierwsze uruchomienie, bez pytania o firmę.                                                |
 | Nowe konto członka                                   | Krótka rozmowa: tylko pytania, na które konto jeszcze nie odpowiedziało, a potem czat.             |
 | Istniejące konto dołączające do kolejnej organizacji | Ta sama rozmowa w tej organizacji; zapisane imię i język nie są pytane ponownie.                   |
 
 Kto konfiguruje wdrożenie albo organizację, dopóki jej etap jest nieukończony,
-prowadzi jedną rozmowę z AgenticOS, która wygląda jak `/chat`, w rozdziałach
-zależnych od roli. Pasek pokazuje rozdział i pytanie, na przykład
-**Wdrożenie · Rejestracja** (Deployment · Sign-up).
+przechodzi pierwsze uruchomienie w czterech krokach. Pasek na górze podaje nazwę kroku.
 
-- **Wdrożenie**, dla administratora aplikacji. Pierwsze pytanie, o ile
-  administrator nie trafił już do organizacji firmowej, brzmi: dla kogo jest
-  ten deployment, **Dla firmy** czy **Tylko dla mnie**. Tylko dla mnie pomija
-  nazwę firmy, rejestrację, logowanie dwuetapowe, nowe osoby i zespół, zostawia
-  osobę w jej własnej przestrzeni i zamyka rejestrację; podsumowanie pozwala
-  później zmienić to na firmę. Nazwa firmy tworzy tę organizację i przełącza do
-  niej. Rejestracja wybiera, kto może założyć konto: tylko zaproszeni, każdy,
-  kto dotrze pod ten adres, albo na razie nikt nowy. Logowanie dwuetapowe
-  wybiera, czy każdy potrzebuje drugiego kroku; wymaganie go najpierw
-  konfiguruje drugi krok samego administratora, jeśli nie jest jeszcze
-  włączony. Nowe osoby wybiera, gdzie zaczynają ludzie dołączający od teraz: w
-  firmie, w firmie i we własnej przestrzeni albo tylko we własnej przestrzeni.
-  Wyjście z rozdziału zapisuje etap wdrożenia jako ukończony.
-- **Organizacja**, od której zaczyna administrator organizacji. AI proponuje
-  trzy drogi do modelu: **Moja subskrypcja** (My subscription), **Klucz API**
-  (API key) albo **Model lokalny** (Local model); model podłączony w tym
-  miejscu sam przesuwa rozmowę dalej. Narzędzia pokazują katalog MCP. Zespół
-  zaprasza ludzi e-mailem albo linkiem, jeśli osoba może zarządzać członkami.
-  Każdy z tych trzech kroków można pominąć. Wyjście z rozdziału zapisuje etap
-  organizacji jako ukończony.
-- **Ty**. O język rozmowa pyta na samym początku, przed pytaniami o wdrożenie,
-  więc każde kolejne pytanie jest już w nim; ustawia język konsoli i
-  odpowiedzi. O imię rozmowa pyta tylko
-  wtedy, gdy konto go nie ma. Rola, czym się zajmujesz i kiedy pracujesz -
-  strefa czasowa, odczytana z przeglądarki, oraz zwykły tydzień, własne dni i
-  godziny albo godziny zmienne - uzupełniają to, co **Settings → Profile** nazywa
-  *What your agents know about you*; rolę i pracę można pominąć. Zakres -
-  korzystanie z agentów, budowanie agentów albo prowadzenie platformy - ustawia
-  sidebar w zakresie, na jaki pozwalają uprawnienia. Ostatnia tura ma jeden
-  przycisk, **Przejdź do czatu** (Go to the chat), który otwiera nowy czat z
-  AgenticOS albo z innym opublikowanym agentem, który może odpowiedzieć, gdy
-  AgenticOS jeszcze nie może.
+- **Model.** Skąd agenci biorą model AI: **Moja subskrypcja**, **Klucz API** albo
+  **Model lokalny**. Administrator aplikacji bez firmy najpierw podaje jej nazwę
+  albo wybiera **Tylko dla mnie**. **Pomiń na razie** prowadzi od razu do czatu,
+  który zapyta o model później.
+- **Podłączenie.** Logowanie, wklejenie klucza albo wybór modelu z lokalnej Ollamy.
+- **Pierwsze zadanie.** Porównanie dwóch dokumentów, z gotowymi przykładami,
+  sprawdzenie czegoś w sieci albo rozpisanie projektu. Możesz też użyć własnych
+  plików lub słów.
+- **Wynik.** Agent wykonuje zadanie na miejscu, w tym samym czacie, który ma konsola,
+  ze źródłami i zgodami. Gdy odpowie, możesz otworzyć czat w aplikacji, zaprosić
+  zespół, jeśli zarządzasz członkami, albo podłączyć pocztę.
 
-Otwarcie ostatniej tury zapisuje każdy wciąż otwarty etap jako ukończony. Jeśli
-etap wdrożenia był jeszcze otwarty, a rejestracja była otwarta dla wszystkich,
-przełącza się na rejestrację tylko z zaproszeniem. Jeśli nie ma jeszcze agenta,
-a istnieje wspólny model czatu, AgenticOS zostaje opublikowany, a przycisk czeka,
-aż publikacja się skończy; bez modelu tura mówi o tym, a czat pokazuje drogi do
-podłączenia modelu. Budżet i branding mają działające ustawienia domyślne i czekają na
-liście **Dokończ konfigurację** (Finish setup) na dashboardzie.
+Otwarcie kroku z zadaniem albo pominięcie modelu zapisuje wszystkie etapy jako
+ukończone, więc wyjście nie zaczyna konfiguracji od nowa. Jeśli każdy mógł się
+zarejestrować, a etap wdrożenia był otwarty, rejestracja przechodzi na same
+zaproszenia, a ekran wyniku o tym mówi. Jeśli nie ma jeszcze agenta, a jest wspólny
+model czatu, publikowany jest AgenticOS; prywatna subskrypcja staje się modelem tylko
+Twoich czatów.
+
+Cała reszta - kto może dołączyć, logowanie dwuetapowe, narzędzia,
+zespół, Twój profil, budżet i branding - zachowuje działające ustawienie domyślne.
+Lista **Dokończ konfigurację** (Finish setup) na stronie nowego czatu trzyma
+pierwsze z nich, dopóki ich nie zrobisz albo jej nie ukryjesz: model, pierwsze
+zadanie, pocztę lub pliki i zespół. Resztę trzyma lista **Dokończ konfigurację** na
+dashboardzie.
 
 **Pierwsze kroki** (Get started) po ukończonej konfiguracji otwiera podsumowanie w
 wyglądzie rozmowy: każdy rozdział, który osoba może ustawiać, z tym, co
@@ -1898,11 +1879,11 @@ Profil to jedna kolumna kart - dane osobowe, kontekst agentów, wygląd, strona 
 
 Ustawienia osobiste nie mają osobnej zakładki Assistant. Wskazówki stron znajdują się w **Konto** (Account), a stary adres `/settings/assistant` przekierowuje do tej zakładki. **Ustawienia Inbox** (Inbox preferences) zawiera osobisty przełącznik dostarczania nocnych sugestii; historia sugestii i ich przywracanie pozostają w Inbox. Modele organizacji, budżety, utrzymanie pamięci i Voice pozostają w **AI i usługi**. Etykiety formularzy mają wspólną minimalną wysokość, również przy przycisku pomocy. Standardowe pola tekstowe i selecty mają jednakową wysokość oraz większe obszary dotykowe przy niedokładnym wskaźniku. Kompaktowe filtry tabel zachowują własny rozmiar. Konfiguracja MCP ma jedną własną ramkę zamiast dodatkowego obramowanego kontenera.
 
-Selektor stosuje wybór modelu bez powiadomienia o sukcesie. Przycisk **Powrót do modelu agenta** usuwa model wybrany dla rozmowy. W rozmowie konfiguracyjnej **Moja subskrypcja** (My subscription) pokazuje każdą usługę jako kafelek z bezpośrednim przyciskiem **Połącz**; rozmowa członka nie ma kroku subskrypcji. **Settings → Subscriptions** pokazuje osobny wiersz dla każdego konta, wyszukiwanie, paginację i okna limitów zgłoszone przez usługę; brak danych jest jawnie oznaczony.
+Selektor stosuje wybór modelu bez powiadomienia o sukcesie. Przycisk **Powrót do modelu agenta** usuwa model wybrany dla rozmowy. Przy pierwszym uruchomieniu **Moja subskrypcja** (My subscription) pokazuje każdą usługę jako kafelek z bezpośrednim przyciskiem **Połącz**; rozmowa członka nie ma kroku subskrypcji. **Settings → Subscriptions** pokazuje osobny wiersz dla każdego konta, wyszukiwanie, paginację i okna limitów zgłoszone przez usługę; brak danych jest jawnie oznaczony.
 
-Etapy wdrożenia i organizacji mają trzy układy, które można porównać pod adresami `/onboarding?variant=conversation`, `?variant=studio` i `?variant=launchpad`: kolumna rozmowy, studio z boczną ścieżką oraz szeroki launchpad. Korzystają z tych samych formularzy, uprawnień i zapisów. Pierwsze uruchomienie administratora i start członka są rozmowami niezależnie od parametru. Przełącznik układu zachowuje bieżący krok i szkice w zamontowanych formularzach. Wiadomości przewodnika pojawiają się stopniowo; czytnik ekranu otrzymuje pełny komunikat, a ograniczenie animacji wyświetla tekst statycznie.
+Etapy wdrożenia i organizacji mają trzy układy, które można porównać pod adresami `/onboarding?variant=conversation`, `?variant=studio` i `?variant=launchpad`: kolumna rozmowy, studio z boczną ścieżką oraz szeroki launchpad. Korzystają z tych samych formularzy, uprawnień i zapisów. Pierwsze uruchomienie administratora i start członka wyglądają tak samo niezależnie od parametru. Przełącznik układu zachowuje bieżący krok i szkice w zamontowanych formularzach. Wiadomości przewodnika pojawiają się stopniowo; czytnik ekranu otrzymuje pełny komunikat, a ograniczenie animacji wyświetla tekst statycznie.
 
-Rozmowa konfiguracyjna i te układy podłączają model ze zwykłego katalogu dostawców, istniejących kluczy Vault i formularzy podłączeń, a następnie pokazują katalog MCP z kontami prywatnymi i wspólnymi. Członkowie bez uprawnienia do zarządzania połączeniami korzystają z modelu opublikowanego wraz z agentem. Agent startowy bez własnego modelu może użyć modelu zapisanego przez daną osobę. Podłączenie MCP nie udostępnia narzędzi wszystkim agentom.
+Pierwsze uruchomienie i te układy podłączają model ze zwykłego katalogu dostawców, istniejących kluczy Vault i formularzy podłączeń, a następnie pokazują katalog MCP z kontami prywatnymi i wspólnymi. Członkowie bez uprawnienia do zarządzania połączeniami korzystają z modelu opublikowanego wraz z agentem. Agent startowy bez własnego modelu może użyć modelu zapisanego przez daną osobę. Podłączenie MCP nie udostępnia narzędzi wszystkim agentom.
 
 W **AI & services → Konfiguracja dla członków** administrator organizacji może ukryć kroki **Modele** i **Pierwsze zadanie** oraz wybrać opublikowanego, udostępnionego agenta, który otworzy się po zakończeniu konfiguracji u członków mających do niego dostęp. Ścieżka członka już pomija konfigurację narzędzi. Gdy krok **Modele** jest ukryty, startowy AgenticOS używa wskazanego domyślnego modelu czatu, jeśli nie ma opublikowanego modelu.
 

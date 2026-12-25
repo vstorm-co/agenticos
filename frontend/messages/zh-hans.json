@@ -1295,7 +1295,21 @@
     "toolCallJudgeConversation": "允许读取对话",
     "toolCallJudgeConversationHint": "关闭时只看到调用。开启后还会读取最近的对话，其模型的 provider 也会收到这些内容。大多数问题需要开启。",
     "addToolCallJudge": "添加工具调用评审",
-    "removeToolCallJudge": "移除工具调用评审"
+    "removeToolCallJudge": "移除工具调用评审",
+    "published": {
+      "title": "{name} 已发布",
+      "lead": "版本 {version}。目前只有您可以使用。",
+      "leadShared": "版本 {version}。已共享的人员现在可以使用。",
+      "share": "与团队共享",
+      "shareMore": "与更多人共享",
+      "shareHint": "选择人员、部门或整个公司",
+      "schedule": "每周一运行",
+      "scheduleHint": "9:00 的例行任务，可先修改",
+      "check": "检查它的回答",
+      "checkHint": "现在测试几个问题，便于与后续版本比较",
+      "chat": "在聊天中打开",
+      "close": "关闭"
+    }
   },
   "auth": {
     "mfa": {
@@ -3240,7 +3254,26 @@
       "moveTo": "移动到",
       "moveNamed": "移动 {title}",
       "newest": "最新的 {shown} 个，共 {total} 个",
-      "shared": "与你共享"
+      "shared": "与你共享",
+      "groups": {
+        "waiting": "等待您处理",
+        "working": "智能体处理中",
+        "review": "待查看",
+        "in_progress": "进行中",
+        "todo": "待办",
+        "done": "已完成",
+        "none": "无状态"
+      },
+      "show": "显示",
+      "hide": "隐藏",
+      "showGroup": "显示{group}",
+      "hideGroup": "隐藏{group}",
+      "more": "显示更多",
+      "actions": {
+        "review": "审核",
+        "answer": "回答",
+        "read": "阅读"
+      }
     },
     "runFailedNoAnswer": "agent 没有回答。",
     "viewRun": "查看 run",
@@ -3532,6 +3565,24 @@
       "passage": {
         "where": "第 {page} 页，{base}",
         "open": "在文档中查看"
+      },
+      "agents": {
+        "title": "智能体",
+        "ask": "提问",
+        "askNamed": "向 {name} 提问",
+        "openNamed": "打开 {name}",
+        "of": "{shown} / {total} 个智能体",
+        "all": "显示全部"
+      },
+      "routines": {
+        "title": "例行任务",
+        "count": "{off, plural, =0 {{on} 个已开启} other {{on} 个已开启，{off} 个已关闭}}",
+        "of": "{shown} / {total} 个例行任务",
+        "all": "显示全部",
+        "next": "下次 {when}",
+        "succeeded": "上次运行成功，{when}",
+        "failed": "上次运行失败，{when}",
+        "raiseBudget": "提高预算"
       }
     },
     "approvals": {
@@ -3595,6 +3646,18 @@
     "historyShelved": {
       "filtered": "已搁置 {count, plural, other {# 个}}较早的步骤，以便对话继续。助手仍可在需要时查看。",
       "threshold": "对话较长：已搁置 {count, plural, other {# 个}}较早的步骤。助手仍可在需要时查看。"
+    },
+    "setup": {
+      "title": "完成设置",
+      "hide": "隐藏列表",
+      "progress": "已完成 {done}/{total}",
+      "done": "已完成",
+      "steps": {
+        "model": "连接 AI 模型",
+        "task": "给智能体第一个任务",
+        "connect": "连接邮箱或文件",
+        "team": "邀请团队"
+      }
     }
   },
   "approvalFeedback": {
@@ -5857,7 +5920,22 @@
     "chat": "开始聊天",
     "open": "打开",
     "direct": "个人访问",
-    "searchAgents": "搜索 agent"
+    "searchAgents": "搜索 agent",
+    "finder": {
+      "title": "您想做什么？",
+      "titleNamed": "{name}，您想做什么？",
+      "placeholder": "例如：对比两份报价",
+      "find": "查找智能体",
+      "matches": "可以完成此任务",
+      "noMatch": "目前没有智能体可以完成此任务",
+      "askAgenticOS": "询问 AgenticOS",
+      "recommended": "为您推荐",
+      "recommendedFor": "为 {department} 推荐",
+      "start": "{name}: {question}",
+      "everything": "全部智能体和应用，{count}",
+      "showAll": "显示全部",
+      "hideAll": "隐藏"
+    }
   },
   "nav": {
     "rooms": "房间",
@@ -8838,7 +8916,6 @@
       "thisPlatformMcp": "AgenticOS（本平台）",
       "testPanelOpen": "测试",
       "testPanelShortcut": "在构建器旁测试（T）",
-      "firstPublishNext": "设立基线：用几个问题测试此版本，并以此检查今后的更改。",
       "inCategoryUse": "已在使用的分类",
       "inTagUse": "已在使用的标签",
       "mcpToolLoad": "这些 MCP 服务器会在每次请求时向模型提供 {count} 个工具，在任何人输入之前就约占 {tokens, number} 个 token，工具数量也超出了模型能很好取舍的范围。工具搜索会让它们先不占用空间，直到 agent 需要时再去查找。",
@@ -8853,7 +8930,6 @@
       "goToModel": "前往“模型”",
       "draftAsTested": "该 run 测试时所用的草稿",
       "improveSession": "改进",
-      "setBaseline": "设立基线",
       "improveFromGaps": "改进",
       "continueConversation": "继续我的对话",
       "modelCredentialMode": "模型访问",
@@ -19158,6 +19234,18 @@
     "approvals": {
       "title": "审批请求",
       "open": "打开审批"
+    },
+    "stack": {
+      "showOne": "逐条显示",
+      "showList": "以列表显示",
+      "position": "第 {index} 条，共 {total} 条",
+      "of": "{index}/{total}",
+      "later": "稍后",
+      "agentWaits": "智能体正在等待您的回复",
+      "workflowWaits": "工作流正在等待您的回复",
+      "answer": "回答",
+      "discuss": "讨论",
+      "dismiss": "不需要"
     }
   },
   "datasets": {
@@ -21913,7 +22001,8 @@
     "history": "历史",
     "stop": "停止",
     "noHistory": "还没有后台工作",
-    "historyDescription": "已完成的任务及其结果会显示在这里。"
+    "historyDescription": "已完成的任务及其结果会显示在这里。",
+    "waiting": "{count, plural, other {有 # 件事等待您处理。}}"
   },
   "starterIcons": {
     "message": "消息",
@@ -22528,7 +22617,6 @@
         "role": "侧重点",
         "ai": "AI",
         "tools": "工具",
-        "task": "聊天",
         "access": "注册",
         "mfa": "两步登录",
         "landing": "新成员",
@@ -22545,15 +22633,12 @@
         "role": "最后一个问题：你在这里主要做什么？",
         "ai": "接下来是重点：你的 agent 应如何接入模型？",
         "tools": "你的 agent 需要接入 GitHub、Linear 或 Notion 等工具吗？此项为可选。",
-        "task": "完成了，谢谢。AgenticOS 正在聊天中等你。",
         "skipped": "暂时跳过",
         "typing": "AgenticOS 正在输入",
         "access": "谢谢。谁可以在这里创建账户？",
         "mfa": "是否要求所有人登录时增加第二步验证，比如使用验证器应用？",
         "landing": "新成员加入时应从哪里开始？",
         "team": "现在要邀请团队吗？",
-        "greeting": "你好！我会通过几个简单的问题和你一起完成设置。",
-        "greetingNamed": "你好，{name}！我会通过几个简单的问题和你一起完成设置。",
         "name": "队友和 agent 该怎么称呼你？",
         "job": "介绍一下你自己吧。你的角色是什么？",
         "work": "你最近在忙什么？一两句话就够了。",
@@ -22630,17 +22715,6 @@
         "later": "你可以随时在“连接”中添加工具。",
         "skip": "暂时跳过",
         "continue": "继续，已选 {count, plural, other {# 个工具}}"
-      },
-      "task": {
-        "hint": "随便问点什么，或告诉它你想完成什么。它已经知道你是谁以及你的工作时间。",
-        "later": "谁可以加入、两步验证、budget 和品牌设置，都在仪表盘的“完成设置”清单中。",
-        "laterTeam": "两步验证和 budget 在仪表盘的“完成设置”清单中。",
-        "invitationOnly": "在你于那里更改之前，新账户只能通过邀请加入。",
-        "preparing": "正在准备 AgenticOS…",
-        "noModel": "还缺一样东西：尚未连接 AI 模型，AgenticOS 无法回答。聊天中会说明如何连接：你自己的订阅、provider 密钥或本地模型。",
-        "ownModel": "你的 {model} 订阅用于回答你自己的聊天。队友的 agent 需要共享模型；请在仪表盘的“完成设置”中添加。",
-        "failed": "出错了：{reason}",
-        "openChat": "前往聊天"
       },
       "chapters": {
         "deployment": "部署",
@@ -22798,6 +22872,72 @@
         "hintConnect": "在聊天中连接模型；连接后，你的 agent 才能回答。",
         "chat": "前往聊天",
         "failed": "出错了：{reason}"
+      }
+    },
+    "first": {
+      "title": "设置 {app}",
+      "steps": {
+        "source": "模型",
+        "connect": "连接",
+        "task": "第一个任务",
+        "result": "结果"
+      },
+      "company": {
+        "ask": "您的公司叫什么名字？",
+        "hint": "您的团队将加入以此命名的工作区。",
+        "label": "公司名称",
+        "placeholder": "Northwind",
+        "next": "下一步",
+        "alone": "仅供我自己使用"
+      },
+      "source": {
+        "ask": "智能体从哪里获取 AI 模型？",
+        "hint": "以后可以添加更多，并为每个智能体选择不同的模型。",
+        "next": "下一步",
+        "skip": "暂时跳过"
+      },
+      "task": {
+        "connected": "已连接 {name}",
+        "ask": "用一个真实任务试试",
+        "hint": "智能体会立即执行，您可以看到结果。",
+        "try": "试一试",
+        "own": "或写下您自己的任务",
+        "send": "发送",
+        "compare": {
+          "title": "对比文档",
+          "hint": "并排对比两份报价：价格、条款和注意事项。",
+          "examples": "使用示例",
+          "choose": "选择文件",
+          "prompt": "用一张简短的表格对比这些文档：价格、条款和重要差异。然后说明您会选择哪一份以及原因。",
+          "files": {
+            "a": {
+              "name": "offer-harbor.txt",
+              "text": "Harbor Office Services（示例报价）\n办公室清洁，600 平方米，每周五天\n价格：每月 1,450 欧元\n合同：24 个月，提前 3 个月通知\n价格调整：每年最多 8%\n包含：清洁用品，每年两次擦窗\n投诉：3 个工作日内答复"
+            },
+            "b": {
+              "name": "offer-lumen.txt",
+              "text": "Lumen Clean（示例报价）\n办公室清洁，600 平方米，每周五天\n价格：每月 1,590 欧元\n合同：12 个月，提前 1 个月通知\n价格调整：第一年固定\n不包含：清洁用品，每月约 90 欧元\n投诉：下一个工作日答复"
+            }
+          }
+        },
+        "research": {
+          "title": "上网查资料",
+          "hint": "欧盟《人工智能法案》对使用 AI 的公司有何要求，附来源。",
+          "prompt": "欧盟《人工智能法案》对只使用而不开发 AI 工具的公司有什么要求？请查阅最新来源，列出最重要的五点，并为每一点附上链接。"
+        },
+        "plan": {
+          "title": "拆解项目",
+          "hint": "六周内搬迁办公室：任务、顺序和风险。",
+          "prompt": "我们将在六周内搬迁一个 25 人的办公室。请按周拆解计划：任务、通常由谁负责，以及三大风险。"
+        }
+      },
+      "result": {
+        "works": "可以用了。接下来做什么？",
+        "open": "在应用中打开",
+        "invite": "邀请团队",
+        "mail": "连接邮箱",
+        "rest": "其余设置在“完成设置”中等您处理。",
+        "invitationOnly": "在您更改之前，新账号只能通过邀请加入。"
       }
     }
   },

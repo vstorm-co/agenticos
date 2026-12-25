@@ -497,7 +497,22 @@
     "chat": "Sohbet başlat",
     "open": "Aç",
     "direct": "Kişisel erişim",
-    "searchAgents": "Ajan ara"
+    "searchAgents": "Ajan ara",
+    "finder": {
+      "title": "Ne yapmak istiyorsunuz?",
+      "titleNamed": "Ne yapmak istiyorsunuz, {name}?",
+      "placeholder": "Örneğin: iki teklifi karşılaştır",
+      "find": "Ajan bul",
+      "matches": "Bunu yapabilenler",
+      "noMatch": "Henüz bunu yapan bir ajan yok",
+      "askAgenticOS": "AgenticOS'a sor",
+      "recommended": "Sizin için önerilenler",
+      "recommendedFor": "{department} için önerilenler",
+      "start": "{name}: {question}",
+      "everything": "Tüm ajanlar ve uygulamalar, {count}",
+      "showAll": "Tümünü göster",
+      "hideAll": "Gizle"
+    }
   },
   "nav": {
     "rooms": "Odalar",
@@ -4833,7 +4848,6 @@
       "thisPlatformMcp": "AgenticOS (bu platform)",
       "testPanelOpen": "Test et",
       "testPanelShortcut": "Builder yanında test et (T)",
-      "firstPublishNext": "Agent artık sohbette ve API üzerinden kullanılabilir. Sonra kullanıcıların başka nerelerden erişeceğini seçin: web sitesi widgetı, barındırılan sayfa, Slack veya Telegram.",
       "inCategoryUse": "Kullanımdaki kategoriler",
       "inTagUse": "Kullanımdaki etiketler",
       "mcpToolLoad": "Bu MCP sunucuları her istekte modele {count} araç sunar; kullanıcı yazmaya başlamadan önce yaklaşık {tokens, number} token ve modelin iyi seçemeyeceği kadar çok araç anlamına gelir. Tool search, agent arayana kadar bu araçları görünümden kaldırır.",
@@ -9864,7 +9878,21 @@
     "callsShownArgs": "Ad ve argümanlar, sonuç yok",
     "callsShownNone": "Hiçbir şey",
     "callsShownForTool": "{tool} çağrılarını kimler görür",
-    "callsShownNow": "Sohbette görünür: {shown}"
+    "callsShownNow": "Sohbette görünür: {shown}",
+    "published": {
+      "title": "{name} yayımlandı",
+      "lead": "Sürüm {version}. Şimdilik yalnızca siz kullanabilirsiniz.",
+      "leadShared": "Sürüm {version}. Paylaşılan kişiler artık kullanabilir.",
+      "share": "Ekibinizle paylaşın",
+      "shareMore": "Daha fazla kişiyle paylaşın",
+      "shareHint": "Kişiler, bir departman ya da tüm şirket",
+      "schedule": "Her pazartesi çalıştırın",
+      "scheduleHint": "Saat 9.00'da bir rutin, önce değiştirebilirsiniz",
+      "check": "Yanıtlarını kontrol edin",
+      "checkHint": "Şimdi birkaç soru, sonraki sürümlerle karşılaştırmak için",
+      "chat": "Sohbette aç",
+      "close": "Kapat"
+    }
   },
   "dashboard": {
     "edit": {
@@ -13767,7 +13795,26 @@
       "moveTo": "Şuraya taşı",
       "moveNamed": "{title} sohbetini taşı",
       "newest": "{total} sohbetin en yeni {shown} tanesi",
-      "shared": "Sizinle paylaşıldı"
+      "shared": "Sizinle paylaşıldı",
+      "groups": {
+        "waiting": "Sizi bekliyor",
+        "working": "Ajan çalışıyor",
+        "review": "Okunacak",
+        "in_progress": "Devam ediyor",
+        "todo": "Yapılacak",
+        "done": "Tamamlandı",
+        "none": "Durumsuz"
+      },
+      "show": "Göster",
+      "hide": "Gizle",
+      "showGroup": "Göster: {group}",
+      "hideGroup": "Gizle: {group}",
+      "more": "Daha fazla göster",
+      "actions": {
+        "review": "İncele",
+        "answer": "Yanıtla",
+        "read": "Oku"
+      }
     },
     "runFailedNoAnswer": "Agent yanıt vermedi.",
     "viewRun": "Run'ı görüntüle",
@@ -14048,6 +14095,24 @@
       "passage": {
         "where": "Sayfa {page}, {base}",
         "open": "Belgede göster"
+      },
+      "agents": {
+        "title": "Ajanlar",
+        "ask": "Sor",
+        "askNamed": "{name} ajanına sor",
+        "openNamed": "{name} ajanını aç",
+        "of": "{total} ajandan {shown}",
+        "all": "Tümünü göster"
+      },
+      "routines": {
+        "title": "Rutinler",
+        "count": "{off, plural, =0 {{on} açık} other {{on} açık, {off} kapalı}}",
+        "of": "{total} rutinden {shown}",
+        "all": "Tümünü göster",
+        "next": "sonraki {when}",
+        "succeeded": "Son çalışma başarılı, {when}",
+        "failed": "Son çalışma başarısız, {when}",
+        "raiseBudget": "Bütçeyi artır"
       }
     },
     "approvals": {
@@ -14105,6 +14170,18 @@
       "cell": {
         "where": "{table} tablosu. Kaydın geçmişinden geri alabilirsin.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} “{from}” yerine “{to}” olsun mu?} other {{record}: {column} temizlensin mi (şimdi “{from}”)?}}} other {{record}: {column} “{to}” olarak ayarlansın mı?}}"
+      }
+    },
+    "setup": {
+      "title": "Kurulumu tamamla",
+      "hide": "Listeyi gizle",
+      "progress": "{total} adımdan {done} tamam",
+      "done": "tamam",
+      "steps": {
+        "model": "Bir yapay zekâ modeli bağla",
+        "task": "Bir ajana ilk görevini ver",
+        "connect": "E-postanı veya dosyalarını bağla",
+        "team": "Ekibini davet et"
       }
     }
   },
@@ -17521,6 +17598,18 @@
     "approvals": {
       "title": "Onay bekleyenler",
       "open": "Onayları aç"
+    },
+    "stack": {
+      "showOne": "Tek tek göster",
+      "showList": "Liste olarak göster",
+      "position": "{total} öğeden {index}.",
+      "of": "{index}/{total}",
+      "later": "Sonra",
+      "agentWaits": "Ajan yanıtınızı bekliyor",
+      "workflowWaits": "İş akışı yanıtınızı bekliyor",
+      "answer": "Yanıtla",
+      "discuss": "Konuş",
+      "dismiss": "Gerek yok"
     }
   },
   "agentLimit": {
@@ -18328,6 +18417,72 @@
       "continueShort": "Devam",
       "skipShort": "Atla",
       "finishShort": "Bitir"
+    },
+    "first": {
+      "title": "{app} kurulumu",
+      "steps": {
+        "source": "Model",
+        "connect": "Bağlantı",
+        "task": "İlk görev",
+        "result": "Sonuç"
+      },
+      "company": {
+        "ask": "Şirketinizin adı ne?",
+        "hint": "Ekibiniz çalışma alanına bu adla katılır.",
+        "label": "Şirket adı",
+        "placeholder": "Northwind",
+        "next": "İleri",
+        "alone": "Yalnızca ben"
+      },
+      "source": {
+        "ask": "Ajanlarınız yapay zekâ modelini nereden alsın?",
+        "hint": "Daha sonra başkalarını ekleyebilir, her ajana farklısını seçebilirsiniz.",
+        "next": "İleri",
+        "skip": "Şimdilik geç"
+      },
+      "task": {
+        "connected": "{name} bağlandı",
+        "ask": "Gerçek bir görevle deneyelim",
+        "hint": "Ajan şimdi yapar, siz de sonucu görürsünüz.",
+        "try": "Dene",
+        "own": "Ya da kendi görevinizi yazın",
+        "send": "Gönder",
+        "compare": {
+          "title": "Belgeleri karşılaştır",
+          "hint": "İki teklif yan yana: fiyat, koşullar ve dikkat edilecekler.",
+          "examples": "Örnekleri kullan",
+          "choose": "Dosya seç",
+          "prompt": "Bu belgeleri kısa bir tabloda karşılaştır: fiyat, koşullar ve önemli farklar. Sonra hangisini neden seçeceğini söyle.",
+          "files": {
+            "a": {
+              "name": "teklif-harbor.txt",
+              "text": "Harbor Office Services (örnek teklif)\nOfis temizliği, 600 m², haftada beş gün\nFiyat: aylık 1.450 EUR\nSözleşme: 24 ay, 3 ay ihbar süresi\nFiyat artışı: yılda en çok %8\nDahil: temizlik malzemesi, yılda iki kez cam temizliği\nŞikâyetler: 3 iş günü içinde yanıt"
+            },
+            "b": {
+              "name": "teklif-lumen.txt",
+              "text": "Lumen Clean (örnek teklif)\nOfis temizliği, 600 m², haftada beş gün\nFiyat: aylık 1.590 EUR\nSözleşme: 12 ay, 1 ay ihbar süresi\nFiyat artışı: ilk yıl sabit\nDahil değil: temizlik malzemesi, ayda yaklaşık 90 EUR\nŞikâyetler: ertesi iş günü yanıt"
+            }
+          }
+        },
+        "research": {
+          "title": "Bir şey araştır",
+          "hint": "AB Yapay Zekâ Yasası'nın yapay zekâ kullanan şirketten istedikleri, kaynaklarıyla.",
+          "prompt": "AB Yapay Zekâ Yasası, yapay zekâ araçlarını geliştirmeyip yalnızca kullanan bir şirketten ne ister? Güncel kaynaklara bak, en önemli beş maddeyi ver ve her birine bağlantı ekle."
+        },
+        "plan": {
+          "title": "Bir projeyi böl",
+          "hint": "Altı haftada ofis taşıma: görevler, sıra ve riskler.",
+          "prompt": "Altı hafta içinde 25 kişilik bir ofisi taşıyoruz. Hafta hafta bir plan çıkar: görevler, genelde kimin üstlendiği ve en büyük üç risk."
+        }
+      },
+      "result": {
+        "works": "Çalışıyor. Sırada ne var?",
+        "open": "Uygulamada aç",
+        "invite": "Ekibi davet et",
+        "mail": "E-postanı bağla",
+        "rest": "Diğer ayarlar «Kurulumu tamamla» listesinde bekliyor.",
+        "invitationOnly": "Siz değiştirene kadar yeni hesaplar davetle katılır."
+      }
     }
   },
   "notificationRoutes": {
@@ -30006,7 +30161,8 @@
     "deleted": "Silindi"
   },
   "workspaceHome": {
-    "backgroundEmpty": "Bir agent’tan arka planda çalışmasını isteyin ve buradan izleyin."
+    "backgroundEmpty": "Bir agent’tan arka planda çalışmasını isteyin ve buradan izleyin.",
+    "waiting": "{count, plural, one {Sizi bekleyen bir konu var.} other {Sizi bekleyen # konu var.}}"
   },
   "agentBackground": {
     "issuesTitle": "İlgilenilmesi gerekiyor",

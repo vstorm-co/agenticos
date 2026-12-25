@@ -8,13 +8,14 @@ import { glideOrJump } from "@/lib/motion";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Check, Pin, PinOff, UsersRound } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Pin, PinOff, UsersRound } from "lucide-react";
 import { AppIcon } from "@/components/icons/product-icons";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { SearchInput } from "@/components/ui";
+import { Button, SearchInput } from "@/components/ui";
 import { TAB_TRIGGER } from "@/components/ui/control-styles";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { TaskFinder } from "./task-finder";
 import { useExplore } from "@/hooks/use-explore";
 import { quickRank, useQuickAccess } from "@/hooks/use-quick-access";
 import { choices, matchesSearch, type CatalogItem } from "@/lib/explore";
@@ -105,6 +106,9 @@ function CatalogDeck({ children, count }: { children: ReactNode; count: number }
   );
 }
 
+/** A catalogue longer than this opens folded under what is recommended. */
+const FOLDS_OVER = 6;
+
 export function ExploreCatalog() {
   const t = useTranslations("explore");
   const common = useTranslations("common");
@@ -117,6 +121,12 @@ export function ExploreCatalog() {
   const strip = useRef<HTMLDivElement>(null);
   useTabIndicator(strip);
   const [section, setSection] = useState("all");
+  // The whole catalogue is a click away once the finder above it has something to
+  // recommend; a short one needs no folding.
+  const [unfolded, setUnfolded] = useState(false);
+  const agentCount = items.filter((item) => item.agent).length;
+  const folds = agentCount > 0 && items.length > FOLDS_OVER;
+  const open = !folds || unfolded;
   const departments = choices(items.flatMap((item) => item.departments));
   const categories = choices(items.flatMap((item) => item.agent?.categories ?? []));
   const tags = choices(items.flatMap((item) => item.agent?.tags ?? []));
@@ -176,145 +186,161 @@ export function ExploreCatalog() {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-5 max-md:gap-3 max-md:pb-20 max-md:has-[.phone-deck-pager]:pb-36">
       <PageHeader title={t("title")} description={t("description")} />
-      <div data-tour="explore" className="space-y-4">
-        <div
-          ref={strip}
-          data-tab-indicator="line"
-          role="group"
-          aria-label={t("title")}
-          className="flex gap-1 overflow-x-auto"
-        >
-          {(["all", "pinned", "recent", "mine", "organization"] as const).map((key) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={section === key}
-              onClick={() => setSection(key)}
-              className={cn(
-                TAB_TRIGGER,
-                key === section ? "bg-accent text-foreground" : "text-muted-foreground",
-              )}
-            >
-              {t(key)}
-            </button>
-          ))}
+      {!loading && <TaskFinder items={items} shortcuts={shortcuts} />}
+      {folds && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[15px] font-semibold">
+            {t("finder.everything", { count: items.length })}
+          </h2>
+          <Button variant="secondary" aria-expanded={open} onClick={() => setUnfolded(!unfolded)}>
+            <ChevronDown className={cn("transition-transform", open && "rotate-180")} aria-hidden />
+            {t(open ? "finder.hideAll" : "finder.showAll")}
+          </Button>
         </div>
-        <div data-phone-search className="flex flex-wrap items-center gap-2">
-          <SearchInput
-            className="min-w-0 flex-1 md:w-72 md:flex-none max-md:[&_input]:h-11"
-            placeholder={phone ? common("search") : t("search")}
-            label={t("search")}
-            value={query}
-            onChange={search}
-          />
-          {phone ? (
-            <ListFilters compact active={activeFilters + Number(Boolean(type))}>
-              <fieldset className="grid gap-1.5">
-                <legend className="sr-only">{t("types")}</legend>
-                {(["", "agent", "app"] as const).map((value) => (
+      )}
+      <div className={open ? "contents" : "hidden"}>
+        <div data-tour="explore" className="space-y-4">
+          <div
+            ref={strip}
+            data-tab-indicator="line"
+            role="group"
+            aria-label={t("title")}
+            className="flex gap-1 overflow-x-auto"
+          >
+            {(["all", "pinned", "recent", "mine", "organization"] as const).map((key) => (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={section === key}
+                onClick={() => setSection(key)}
+                className={cn(
+                  TAB_TRIGGER,
+                  key === section ? "bg-accent text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {t(key)}
+              </button>
+            ))}
+          </div>
+          <div data-phone-search className="flex flex-wrap items-center gap-2">
+            <SearchInput
+              className="min-w-0 flex-1 md:w-72 md:flex-none max-md:[&_input]:h-11"
+              placeholder={phone ? common("search") : t("search")}
+              label={t("search")}
+              value={query}
+              onChange={search}
+            />
+            {phone ? (
+              <ListFilters compact active={activeFilters + Number(Boolean(type))}>
+                <fieldset className="grid gap-1.5">
+                  <legend className="sr-only">{t("types")}</legend>
+                  {(["", "agent", "app"] as const).map((value) => (
+                    <button
+                      type="button"
+                      key={value}
+                      aria-pressed={type === value}
+                      onClick={() => setType(value)}
+                      className="aria-pressed:bg-control flex min-h-11 items-center gap-2 rounded-xl px-3 text-start text-sm"
+                    >
+                      {t(value === "agent" ? "agents" : value === "app" ? "apps" : "types")}
+                      {type === value && <Check className="ms-auto size-4" aria-hidden />}
+                    </button>
+                  ))}
+                </fieldset>
+                {moreFilters}
+              </ListFilters>
+            ) : (
+              <>
+                <NativeSelect
+                  className="h-(--field-height) w-auto"
+                  aria-label={t("types")}
+                  value={type}
+                  onChange={(event) => setType(event.target.value)}
+                >
+                  <option value="">{t("types")}</option>
+                  <option value="agent">{t("agents")}</option>
+                  <option value="app">{t("apps")}</option>
+                </NativeSelect>
+                {moreFilters}
+              </>
+            )}
+          </div>
+        </div>
+        {error && (
+          <p role="alert" className="text-sm">
+            {t("failed")}{" "}
+            <button type="button" className="underline" onClick={retry}>
+              {common("retry")}
+            </button>
+          </p>
+        )}
+        {loading ? (
+          <p role="status">{common("loading")}</p>
+        ) : !error && !visible.length ? (
+          <p role="status" className="text-muted-foreground py-12 text-center text-sm">
+            {t(section === "pinned" ? "noPins" : "empty")}
+          </p>
+        ) : null}
+        <CatalogDeck
+          key={JSON.stringify([section, query, type, department, category, tag])}
+          count={visible.length}
+        >
+          {visible.map((item) => {
+            const pinned = shortcuts.pinned.includes(item.key);
+            const teams = item.departments.length ? item.departments : item.groups;
+            return (
+              <article
+                key={item.key}
+                className="bg-card border-border flex min-w-0 flex-col gap-3 rounded-2xl border p-4"
+              >
+                <div className="flex items-center gap-3">
+                  <ResourceIcon item={item} />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate font-semibold" title={item.name}>
+                      {item.name}
+                    </h2>
+                    <p className="text-muted-foreground text-xs">
+                      {t(item.agent ? "agent" : "app")}
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    key={value}
-                    aria-pressed={type === value}
-                    onClick={() => setType(value)}
-                    className="aria-pressed:bg-control flex min-h-11 items-center gap-2 rounded-xl px-3 text-start text-sm"
+                    aria-pressed={pinned}
+                    title={t(pinned ? "unpin" : "pin", { name: item.name })}
+                    aria-label={t(pinned ? "unpin" : "pin", { name: item.name })}
+                    onClick={() => shortcuts.pin(item.key)}
+                    className="hover:bg-foreground/5 flex size-8 shrink-0 items-center justify-center rounded-lg max-md:size-11"
                   >
-                    {t(value === "agent" ? "agents" : value === "app" ? "apps" : "types")}
-                    {type === value && <Check className="ms-auto size-4" aria-hidden />}
+                    <Pin
+                      aria-hidden
+                      className={cn("size-4", pinned ? "fill-current" : "text-muted-foreground")}
+                    />
                   </button>
-                ))}
-              </fieldset>
-              {moreFilters}
-            </ListFilters>
-          ) : (
-            <>
-              <NativeSelect
-                className="h-(--field-height) w-auto"
-                aria-label={t("types")}
-                value={type}
-                onChange={(event) => setType(event.target.value)}
-              >
-                <option value="">{t("types")}</option>
-                <option value="agent">{t("agents")}</option>
-                <option value="app">{t("apps")}</option>
-              </NativeSelect>
-              {moreFilters}
-            </>
-          )}
-        </div>
-      </div>
-      {error && (
-        <p role="alert" className="text-sm">
-          {t("failed")}{" "}
-          <button type="button" className="underline" onClick={retry}>
-            {common("retry")}
-          </button>
-        </p>
-      )}
-      {loading ? (
-        <p role="status">{common("loading")}</p>
-      ) : !error && !visible.length ? (
-        <p role="status" className="text-muted-foreground py-12 text-center text-sm">
-          {t(section === "pinned" ? "noPins" : "empty")}
-        </p>
-      ) : null}
-      <CatalogDeck
-        key={JSON.stringify([section, query, type, department, category, tag])}
-        count={visible.length}
-      >
-        {visible.map((item) => {
-          const pinned = shortcuts.pinned.includes(item.key);
-          const teams = item.departments.length ? item.departments : item.groups;
-          return (
-            <article
-              key={item.key}
-              className="bg-card border-border flex min-w-0 flex-col gap-3 rounded-2xl border p-4"
-            >
-              <div className="flex items-center gap-3">
-                <ResourceIcon item={item} />
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate font-semibold" title={item.name}>
-                    {item.name}
-                  </h2>
-                  <p className="text-muted-foreground text-xs">{t(item.agent ? "agent" : "app")}</p>
                 </div>
-                <button
-                  type="button"
-                  aria-pressed={pinned}
-                  title={t(pinned ? "unpin" : "pin", { name: item.name })}
-                  aria-label={t(pinned ? "unpin" : "pin", { name: item.name })}
-                  onClick={() => shortcuts.pin(item.key)}
-                  className="hover:bg-foreground/5 flex size-8 shrink-0 items-center justify-center rounded-lg max-md:size-11"
-                >
-                  <Pin
-                    aria-hidden
-                    className={cn("size-4", pinned ? "fill-current" : "text-muted-foreground")}
-                  />
-                </button>
-              </div>
-              <p className="text-muted-foreground line-clamp-2 text-sm">
-                {item.description || t(item.agent ? "agent" : "appFallback")}
-              </p>
-              <div className="border-border mt-auto flex items-center justify-between gap-3 border-t pt-3">
-                <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-                  <UsersRound className="size-3.5 shrink-0" aria-hidden />
-                  <span className="truncate" title={teams.join(", ")}>
-                    {teams.join(", ") || t(item.organization ? "organization" : "direct")}
+                <p className="text-muted-foreground line-clamp-2 text-sm">
+                  {item.description || t(item.agent ? "agent" : "appFallback")}
+                </p>
+                <div className="border-border mt-auto flex items-center justify-between gap-3 border-t pt-3">
+                  <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+                    <UsersRound className="size-3.5 shrink-0" aria-hidden />
+                    <span className="truncate" title={teams.join(", ")}>
+                      {teams.join(", ") || t(item.organization ? "organization" : "direct")}
+                    </span>
                   </span>
-                </span>
-                <Link
-                  className="max-md:bg-primary max-md:text-primary-foreground inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline max-md:min-h-11 max-md:rounded-xl max-md:px-4"
-                  href={item.href}
-                  onClick={() => shortcuts.visit(item.key)}
-                >
-                  {t(item.agent ? "chat" : "open")}
-                  <ArrowUpRight className="size-4" aria-hidden />
-                </Link>
-              </div>
-            </article>
-          );
-        })}
-      </CatalogDeck>
+                  <Link
+                    className="max-md:bg-primary max-md:text-primary-foreground inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline max-md:min-h-11 max-md:rounded-xl max-md:px-4"
+                    href={item.href}
+                    onClick={() => shortcuts.visit(item.key)}
+                  >
+                    {t(item.agent ? "chat" : "open")}
+                    <ArrowUpRight className="size-4" aria-hidden />
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </CatalogDeck>
+      </div>
     </div>
   );
 }

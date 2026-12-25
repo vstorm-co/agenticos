@@ -78,7 +78,14 @@ function Invited({ args }: { args: Record<string, unknown> }) {
   return (
     <SubjectRow
       mark={<PersonMark id={email} name={email} known={false} />}
-      name={<bdi>{email}</bdi>}
+      // A narrow card breaks the address at its @, not inside a word.
+      name={
+        <bdi>
+          {email.slice(0, email.indexOf("@") + 1)}
+          <wbr />
+          {email.slice(email.indexOf("@") + 1)}
+        </bdi>
+      }
       outcome={roleLabel(role)}
     />
   );

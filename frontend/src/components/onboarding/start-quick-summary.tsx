@@ -8,7 +8,6 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
 import { useModelProfiles } from "@/hooks/use-model-providers";
 import { useOrganizations } from "@/hooks/use-organizations";
-import type { Onboarding } from "@/lib/onboarding-api";
 import {
   QUICK_CHAPTERS,
   quickChapterOf,
@@ -24,7 +23,7 @@ import {
   Replies,
   useConversation,
 } from "./start-quick-chat";
-import { ChangeProgress, StartQuickSetup, useAnswer, useQuickSteps } from "./start-quick-setup";
+import { ChangeProgress, StartQuickChange, useAnswer, useQuickSteps } from "./start-quick-setup";
 import styles from "./start-quick-setup.module.css";
 
 /**
@@ -33,7 +32,7 @@ import styles from "./start-quick-setup.module.css";
  * question being changed (`start-step` with `change`), so a reload - the
  * language reloads the page - comes back to it or to the summary.
  */
-export function StartQuickReview({ data, notice }: { data: Onboarding; notice?: ReactNode }) {
+export function StartQuickReview({ notice }: { notice?: ReactNode }) {
   const search = useSearchParams();
   const [changing, setChanging] = useState<QuickStep | null>(() =>
     search.has("change") ? quickStepFrom(search.get("start-step")) : null,
@@ -45,11 +44,11 @@ export function StartQuickReview({ data, notice }: { data: Onboarding; notice?: 
   }
   if (changing !== null)
     return (
-      <StartQuickSetup
+      <StartQuickChange
         key={changing}
-        data={data}
+        step={changing}
         notice={notice}
-        change={{ step: changing, onDone: () => change(null) }}
+        onDone={() => change(null)}
       />
     );
   return <StartQuickSummary notice={notice} onChange={change} />;
@@ -66,12 +65,9 @@ function StartQuickSummary({
   const conversation = useConversation(false);
   const { activeOrg } = useOrganizations();
   // A company is settled by its organization; whom the deployment is for is
-  // offered to change only to an owner without one. The first task is
-  // something to try, not a setting to change.
+  // offered to change only to an owner without one.
   const hasCompany = activeOrg?.is_personal === false;
-  const steps = useQuickSteps({ askName: true, personal: !hasCompany }).filter(
-    (step) => step !== "task" && (step !== "usage" || !hasCompany),
-  );
+  const steps = useQuickSteps(!hasCompany).filter((step) => step !== "usage" || !hasCompany);
   // Setup can be finished with no model, and then nothing answers: the
   // summary says what is left, and who has to do it.
   const { profiles, loaded } = useModelProfiles();

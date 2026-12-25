@@ -1479,7 +1479,21 @@
     "callsShownArgs": "Name and arguments, no result",
     "callsShownNone": "Nothing",
     "callsShownForTool": "Who sees the calls of {tool}",
-    "callsShownNow": "Shown in chat: {shown}"
+    "callsShownNow": "Shown in chat: {shown}",
+    "published": {
+      "title": "{name} is published",
+      "lead": "Version {version}. Only you can use it for now.",
+      "leadShared": "Version {version}. People it is shared with can use it now.",
+      "share": "Share it with your team",
+      "shareMore": "Share it with more people",
+      "shareHint": "Choose people, a department or the whole company",
+      "schedule": "Run it every Monday",
+      "scheduleHint": "A routine at 9:00, which you can change first",
+      "check": "Check its answers",
+      "checkHint": "A few questions now, compared with every later version",
+      "chat": "Open in chat",
+      "close": "Close"
+    }
   },
   "auth": {
     "mfa": {
@@ -3443,7 +3457,26 @@
       "moveTo": "Move to",
       "moveNamed": "Move {title}",
       "newest": "The newest {shown} of {total}",
-      "shared": "Shared with you"
+      "shared": "Shared with you",
+      "groups": {
+        "waiting": "Waiting for you",
+        "working": "Agent at work",
+        "review": "To read",
+        "in_progress": "In progress",
+        "todo": "To do",
+        "done": "Done",
+        "none": "No status"
+      },
+      "show": "Show",
+      "hide": "Hide",
+      "showGroup": "Show {group}",
+      "hideGroup": "Hide {group}",
+      "more": "Show more",
+      "actions": {
+        "review": "Review",
+        "answer": "Answer",
+        "read": "Read"
+      }
     },
     "runFailedNoAnswer": "The agent did not answer.",
     "viewRun": "View run",
@@ -3721,6 +3754,24 @@
       "passage": {
         "where": "Page {page}, {base}",
         "open": "Show in document"
+      },
+      "agents": {
+        "title": "Agents",
+        "ask": "Ask",
+        "askNamed": "Ask {name}",
+        "openNamed": "Open {name}",
+        "of": "{shown} of {total} agents",
+        "all": "Show all"
+      },
+      "routines": {
+        "title": "Routines",
+        "count": "{off, plural, =0 {{on} on} other {{on} on, {off} off}}",
+        "of": "{shown} of {total} routines",
+        "all": "Show all",
+        "next": "next {when}",
+        "succeeded": "Last run went well, {when}",
+        "failed": "Last run failed, {when}",
+        "raiseBudget": "Raise the budget"
       }
     },
     "approvals": {
@@ -3778,6 +3829,18 @@
       "cell": {
         "where": "Table {table}. You can undo it in the record’s history.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: change {column} from “{from}” to “{to}”?} other {{record}: clear {column}, now “{from}”?}}} other {{record}: set {column} to “{to}”?}}"
+      }
+    },
+    "setup": {
+      "title": "Finish setup",
+      "hide": "Hide the list",
+      "progress": "{done} of {total} done",
+      "done": "done",
+      "steps": {
+        "model": "Connect an AI model",
+        "task": "Give an agent its first task",
+        "connect": "Connect your mail or files",
+        "team": "Invite your team"
       }
     }
   },
@@ -6272,7 +6335,22 @@
     "chat": "Start chat",
     "open": "Open",
     "direct": "Personal access",
-    "searchAgents": "Search agents"
+    "searchAgents": "Search agents",
+    "finder": {
+      "title": "What do you want to get done?",
+      "titleNamed": "What do you want to get done, {name}?",
+      "placeholder": "For example: compare two offers",
+      "find": "Find an agent",
+      "matches": "Can do this",
+      "noMatch": "No agent says it does this yet",
+      "askAgenticOS": "Ask AgenticOS",
+      "recommended": "Recommended for you",
+      "recommendedFor": "Recommended for {department}",
+      "start": "{name}: {question}",
+      "everything": "All agents and apps, {count}",
+      "showAll": "Show all",
+      "hideAll": "Hide"
+    }
   },
   "nav": {
     "rooms": "Rooms",
@@ -9253,7 +9331,6 @@
       "thisPlatformMcp": "AgenticOS (this platform)",
       "testPanelOpen": "Test",
       "testPanelShortcut": "Test beside the Builder (T)",
-      "firstPublishNext": "Set a baseline: test this version on a few questions and check future changes against it.",
       "inCategoryUse": "Categories already in use",
       "inTagUse": "Tags already in use",
       "mcpToolLoad": "These MCP servers give the model {count} tools on every request - roughly {tokens, number} tokens before anyone types, and more tools than a model chooses between well. Tool search keeps them out of the way until the agent looks one up.",
@@ -9268,7 +9345,6 @@
       "goToModel": "Go to Model",
       "draftAsTested": "Draft as the run tested it",
       "improveSession": "Improve",
-      "setBaseline": "Set a baseline",
       "improveFromGaps": "Improve",
       "continueConversation": "Continue my conversation",
       "modelCredentialMode": "Model access",
@@ -19587,6 +19663,18 @@
     "approvals": {
       "title": "Approval requests",
       "open": "Open approvals"
+    },
+    "stack": {
+      "showOne": "Show one at a time",
+      "showList": "Show as a list",
+      "position": "Item {index} of {total}",
+      "of": "{index} of {total}",
+      "later": "Later",
+      "agentWaits": "The agent is waiting for your answer",
+      "workflowWaits": "The workflow is waiting for your answer",
+      "answer": "Answer",
+      "discuss": "Discuss",
+      "dismiss": "Not needed"
     }
   },
   "datasets": {
@@ -22342,7 +22430,8 @@
     "history": "History",
     "stop": "Stop",
     "noHistory": "No background work yet",
-    "historyDescription": "Completed tasks and their results will appear here."
+    "historyDescription": "Completed tasks and their results will appear here.",
+    "waiting": "{count, plural, one {One thing is waiting for you.} other {# things are waiting for you.}}"
   },
   "starterIcons": {
     "message": "Message",
@@ -22957,7 +23046,6 @@
         "role": "Focus",
         "ai": "AI",
         "tools": "Tools",
-        "task": "Chat",
         "access": "Sign-up",
         "mfa": "Two-step sign-in",
         "landing": "Newcomers",
@@ -22974,15 +23062,12 @@
         "role": "Last question: what will you mostly do here?",
         "ai": "Next, the important part: how should your agents reach a model?",
         "tools": "Should your agents reach any tools, like GitHub, Linear or Notion? This one is optional.",
-        "task": "That's everything, thank you. AgenticOS is waiting for you in the chat.",
         "skipped": "Skipped for now",
         "typing": "AgenticOS is typing",
         "access": "Thanks. Who should be able to create an account here?",
         "mfa": "Should everyone sign in with a second step, like an authenticator app?",
         "landing": "Where should new people start when they join?",
         "team": "Want to invite your team now?",
-        "greeting": "Hi! I'll set this up with you in a few quick questions.",
-        "greetingNamed": "Hi {name}! I'll set this up with you in a few quick questions.",
         "name": "What should your teammates and agents call you?",
         "job": "Tell me a little about yourself. What's your role?",
         "work": "What are you working on these days? A sentence or two is plenty.",
@@ -23059,17 +23144,6 @@
         "later": "You can add tools any time from Connections.",
         "skip": "Skip for now",
         "continue": "Continue with {count, plural, one {# tool} other {# tools}}"
-      },
-      "task": {
-        "hint": "Ask it anything, or tell it what you'd like to get done. It already knows who you are and when you work.",
-        "later": "Who can join, two-step verification, budget and branding wait on the dashboard’s Finish setup list.",
-        "laterTeam": "Two-step verification and the budget wait on the dashboard’s Finish setup list.",
-        "invitationOnly": "New accounts join by invitation until you change it there.",
-        "preparing": "Preparing AgenticOS…",
-        "noModel": "One thing is missing: no AI model is connected yet, so AgenticOS can't answer. The chat shows how to connect one: your own subscription, a provider key or a local model.",
-        "ownModel": "Your {model} subscription answers your own chats. Teammates' agents need a shared model; add one from Finish setup on the dashboard.",
-        "failed": "Something went wrong: {reason}",
-        "openChat": "Go to the chat"
       },
       "chapters": {
         "deployment": "Deployment",
@@ -23227,6 +23301,72 @@
         "hintConnect": "The chat is where you connect a model; your agents answer once one is there.",
         "chat": "Go to the chat",
         "failed": "Something went wrong: {reason}"
+      }
+    },
+    "first": {
+      "title": "Set up {app}",
+      "steps": {
+        "source": "Model",
+        "connect": "Connect",
+        "task": "First task",
+        "result": "Result"
+      },
+      "company": {
+        "ask": "What is your company called?",
+        "hint": "Your team joins the workspace under this name.",
+        "label": "Company name",
+        "placeholder": "Northwind",
+        "next": "Next",
+        "alone": "It's just me"
+      },
+      "source": {
+        "ask": "Where should your agents get their AI model?",
+        "hint": "You can add more later and choose a different one for each agent.",
+        "next": "Next",
+        "skip": "Skip for now"
+      },
+      "task": {
+        "connected": "{name} is connected",
+        "ask": "Let's try it on a real task",
+        "hint": "The agent does it now, and you see the result.",
+        "try": "Try it",
+        "own": "Or write your own task",
+        "send": "Send",
+        "compare": {
+          "title": "Compare documents",
+          "hint": "Two offers side by side: price, terms and what to watch for.",
+          "examples": "Use examples",
+          "choose": "Choose files",
+          "prompt": "Compare these documents in a short table: price, terms and the differences that matter. Then say which one you would choose and why.",
+          "files": {
+            "a": {
+              "name": "offer-harbor.txt",
+              "text": "Harbor Office Services (example offer)\nOffice cleaning, 600 m², five days a week\nPrice: EUR 1,450 a month\nContract: 24 months, 3 months' notice\nPrice change: up to 8% a year\nIncluded: supplies, windows twice a year\nComplaints: answered within 3 working days"
+            },
+            "b": {
+              "name": "offer-lumen.txt",
+              "text": "Lumen Clean (example offer)\nOffice cleaning, 600 m², five days a week\nPrice: EUR 1,590 a month\nContract: 12 months, 1 month's notice\nPrice change: fixed for the first year\nNot included: supplies, about EUR 90 a month\nComplaints: answered the next working day"
+            }
+          }
+        },
+        "research": {
+          "title": "Look something up",
+          "hint": "What the EU AI Act asks of a company that uses AI, with sources.",
+          "prompt": "What does the EU AI Act require from a company that only uses AI tools and does not build them? Check current sources, give me the five most important points and link each one."
+        },
+        "plan": {
+          "title": "Break down a project",
+          "hint": "Moving the office in six weeks: tasks, order and risks.",
+          "prompt": "We are moving a 25-person office in six weeks. Break it down into a week-by-week plan with tasks, who usually owns each one, and the three biggest risks."
+        }
+      },
+      "result": {
+        "works": "It works. What next?",
+        "open": "Open in the app",
+        "invite": "Invite the team",
+        "mail": "Connect your mail",
+        "rest": "The rest of the settings wait under Finish setup.",
+        "invitationOnly": "New accounts join by invitation until you change that."
       }
     }
   },

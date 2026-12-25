@@ -1,5 +1,5 @@
 ---
-source_sha: "bd1a0be5e3c3"
+source_sha: "c30f4cf8b0de"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -199,7 +199,7 @@ Una sesión existente sin MFA verificada permite configurar la aplicación de au
 
 La lista de usuarios del despliegue y la lista de miembros para los administradores de la organización muestran la aplicación local y la verificación previa de MFA mediante OIDC. La insignia de OIDC indica la última verificación. El control de acceso se basa en la sesión actual.
 
-La conversación de configuración del administrador y el inicio de un miembro no piden una aplicación de autenticación; en su lugar, la lista **Finish setup** del dashboard ofrece **Require two-step verification**. Las etapas de configuración del despliegue y de la organización conservan sus pasos de política: los administradores del despliegue pueden establecer el requisito en el paso de acceso y los de la organización en los ajustes del espacio de trabajo. Ambos pueden configurar su aplicación de autenticación en ese mismo paso antes de aplicar el requisito.
+El primer inicio del administrador y el inicio de un miembro no piden una aplicación de autenticación; en su lugar, la lista **Finish setup** del dashboard ofrece **Require two-step verification**. Las etapas de configuración del despliegue y de la organización conservan sus pasos de política: los administradores del despliegue pueden establecer el requisito en el paso de acceso y los de la organización en los ajustes del espacio de trabajo. Ambos pueden configurar su aplicación de autenticación en ese mismo paso antes de aplicar el requisito.
 
 ## Quién puede registrarse { #who-may-register }
 
@@ -219,8 +219,8 @@ formulario de registro.
 | `invite_only` | Solo una dirección que alguna organización haya invitado de verdad. |
 | `closed` | Nadie se registra, por ninguna vía: una invitación no lo anula. |
 
-La conversación de configuración del administrador de la aplicación cambia `open`
-a `invite_only` cuando se abre su última intervención mientras la etapa de
+El primer inicio del administrador de la aplicación cambia `open`
+a `invite_only` cuando se abre el paso de la tarea o se salta el modelo, mientras la etapa de
 despliegue sigue sin terminar, de modo que un despliegue configurado así no acepta
 desconocidos por defecto. **Decide who can join** en la lista **Finish setup** del
 dashboard lleva a **Administración → Despliegue → Acceso y cuentas**, donde se

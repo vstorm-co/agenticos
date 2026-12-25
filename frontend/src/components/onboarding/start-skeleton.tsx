@@ -28,7 +28,7 @@ export type StartLoadingView =
 
 /** Resume metadata selects a placeholder only; it grants no access to a step. */
 export function startLoadingView(step: string | null, question: string | null): StartLoadingView {
-  if (step?.startsWith("quick.")) return "quick";
+  if (step?.startsWith("quick.") || step?.startsWith("first.")) return "quick";
   if (step === "admin.organization") return question === "advanced" ? "organization" : "budget";
   if (step === "admin.deployment") return "deployment";
   if (step === "admin.identity") return "identity";

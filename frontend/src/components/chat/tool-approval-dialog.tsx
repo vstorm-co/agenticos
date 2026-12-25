@@ -29,7 +29,7 @@ import { Button, Checkbox } from "@/components/ui";
 import { usePermissions } from "@/hooks";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { approvalSummary } from "@/lib/agent-step-captions";
-import { approvalKind, isSmallApproval } from "@/lib/approval-card";
+import { approvalKind, isSmallApproval, type ApprovalKind } from "@/lib/approval-card";
 import { callSummary, spokenArgs } from "@/lib/approval-view";
 import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { cn } from "@/lib/utils";
@@ -284,31 +284,7 @@ export function ToolApprovalDialog({
           {actionRequests.map((action) => (
             <li key={action.id}>
               {kind !== null ? (
-                <>
-                  <ApprovalSubject
-                    kind={kind}
-                    action={action}
-                    fallback={
-                      <div className="@container px-4 py-1">
-                        <Fields args={spokenArgs(callArgs(action))} nested />
-                      </div>
-                    }
-                  />
-                  <div className="px-4 empty:hidden">
-                    <CallReason action={action} />
-                  </div>
-                  {/* An invitation's row already holds both of its arguments. */}
-                  {kind !== "invite" && (
-                    <div className="px-4 pb-1.5">
-                      <ApprovalDetails
-                        toolName={action.tool_name}
-                        args={callArgs(action)}
-                        platformCall={action.platform_call}
-                        named
-                      />
-                    </div>
-                  )}
-                </>
+                <KindRequest kind={kind} action={action} />
               ) : (
                 <GeneralRequest action={action} titled={heading !== null} large={!batch} />
               )}
@@ -355,6 +331,83 @@ function planOf(action: ActionRequest) {
   return action.tool_name === OPERATOR_PLAN_TOOL
     ? readOperatorPlan(action.args, action.context?.covered ?? null)
     : null;
+}
+
+/** The words one waiting call is asked and answered in, as its card in the chat has them. */
+export function useRequestWords(action: ActionRequest): {
+  ask: string | null;
+  approve: string;
+  reject: string;
+} {
+  const t = useTranslations("chat");
+  const words = useTranslations("chat.approvals");
+  const kind = approvalKind([action]);
+  if (kind !== null)
+    return {
+      ask: words(`${kind}.ask`, { count: 1 }),
+      approve: words(`${kind}.approve`),
+      reject: words(`${kind}.reject`),
+    };
+  const plan = planOf(action);
+  const covered = plan?.steps.filter((step) => step.covered === true).length ?? 0;
+  return {
+    ask: plan ? (covered ? words("plan.ask", { count: covered }) : words("plan.askAll")) : null,
+    approve: covered ? words("plan.approve", { count: covered }) : t("approve"),
+    reject: t("reject"),
+  };
+}
+
+/** What one waiting call is about, under the question `useRequestWords` asks. */
+export function RequestSubject({ action }: { action: ActionRequest }) {
+  const words = useTranslations("chat.approvals");
+  const kind = approvalKind([action]);
+  if (kind === null)
+    return isSmallApproval([action]) ? (
+      <SmallRequest action={action} />
+    ) : (
+      <GeneralRequest action={action} titled={planOf(action) !== null} large />
+    );
+  return (
+    <div className="space-y-3">
+      <div className="rounded-xl border">
+        <KindRequest kind={kind} action={action} />
+      </div>
+      <p className="flex items-start gap-2 text-[13px] leading-5">
+        <TriangleAlert className="text-warning-ink mt-0.5 size-4 shrink-0" aria-hidden />
+        {words(`${kind}.effect`)}
+      </p>
+    </div>
+  );
+}
+
+function KindRequest({ kind, action }: { kind: ApprovalKind; action: ActionRequest }) {
+  return (
+    <>
+      <ApprovalSubject
+        kind={kind}
+        action={action}
+        fallback={
+          <div className="@container px-4 py-1">
+            <Fields args={spokenArgs(callArgs(action))} nested />
+          </div>
+        }
+      />
+      <div className="px-4 empty:hidden">
+        <CallReason action={action} />
+      </div>
+      {/* An invitation's row already holds both of its arguments. */}
+      {kind !== "invite" && (
+        <div className="px-4 pb-1.5">
+          <ApprovalDetails
+            toolName={action.tool_name}
+            args={callArgs(action)}
+            platformCall={action.platform_call}
+            named
+          />
+        </div>
+      )}
+    </>
+  );
 }
 
 /** Any other call: the service's mark, the question, and what the call is about. */

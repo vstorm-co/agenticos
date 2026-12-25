@@ -21,6 +21,8 @@ const env = vi.hoisted(() => ({
   profiles: [] as object[],
   chosen: null as string | null,
   connected: vi.fn(async () => {}),
+  approvals: 0,
+  suggestions: [] as object[],
 }));
 
 vi.mock("@/hooks", () => ({
@@ -56,7 +58,12 @@ vi.mock("@/components/onboarding/start-companions", () => ({ StartCompanions: ()
 // Kept per organization, read from their own route (Codex on #2324), and read
 // only for the starter agent: `asked` counts who mounted the query.
 const asked = vi.hoisted(() => ({ count: 0 }));
+vi.mock("./chat-setup-list", () => ({ ChatSetupList: () => <p>Setup list</p> }));
+vi.mock("@/hooks/use-pending-approvals", () => ({
+  usePendingApprovals: () => ({ count: env.approvals }),
+}));
 vi.mock("@/hooks/use-suggestions", () => ({
+  useSuggestions: () => ({ suggestions: env.suggestions }),
   usePersonalStarterQuery: (enabled: boolean) => {
     if (enabled) asked.count += 1;
     return { data: env.personal ?? [], isPending: env.personalLoading };
@@ -221,6 +228,23 @@ describe("ChatEmptyState", () => {
     expect(screen.getByRole("button", { name: "My own opener" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Ada/ })).toBeInTheDocument();
     expect(asked.count).toBe(0);
+  });
+
+  it("says how much waits and lists the setup only on the starter agent's page", () => {
+    env.approvals = 2;
+    env.suggestions = [{}];
+    env.agents = [{ ...AGENT, slug: "agenticos", starters: [] }];
+    const { unmount } = render(<ChatEmptyState onPick={vi.fn()} />);
+    expect(screen.getByText("3 things are waiting for you.")).toBeInTheDocument();
+    expect(screen.getByText("Setup list")).toBeInTheDocument();
+    unmount();
+
+    env.agents = [{ ...AGENT, starters: [] }];
+    render(<ChatEmptyState onPick={vi.fn()} />);
+    expect(screen.queryByText("3 things are waiting for you.")).toBeNull();
+    expect(screen.queryByText("Setup list")).toBeNull();
+    env.approvals = 0;
+    env.suggestions = [];
   });
 
   it("offers the chat's own to the starter agent before its first night", () => {
