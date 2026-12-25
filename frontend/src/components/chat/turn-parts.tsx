@@ -211,11 +211,9 @@ export function TurnParts({
         isStreaming={isStreaming && run.isLast}
       />
     ) : run.part.type === "model_setup" ? (
-      <ModelSetupCard
-        key={run.part.id}
-        agentId={run.part.setupAgentId}
-        interactive={allowSetupActions}
-      />
+      allowSetupActions && messageId ? (
+        <ModelSetupCard key={run.part.id} agentId={run.part.setupAgentId} messageId={messageId} />
+      ) : null
     ) : run.part.type === "steer" ? (
       <SteerBlock key={run.part.id} text={run.content} />
     ) : run.part.type === "phone_call" && run.part.phoneCallId ? (

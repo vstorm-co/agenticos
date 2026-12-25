@@ -29,8 +29,8 @@ import { ModelConnectionIntro } from "./model-connection-intro";
 import { ProviderRow } from "@/components/vault/provider-row";
 import { useSubscriptionAccounts, useSubscriptionModels } from "@/hooks/use-subscription-accounts";
 import { useModelProviders } from "@/hooks";
+import { useSubscriptionProfile } from "@/hooks/use-connected-profile";
 import { getErrorMessage } from "@/lib/api-error";
-import { sameTokenPricing } from "./model-pricing";
 import type { TokenPricing } from "@/types/providers";
 import { runsAgents } from "@/lib/model-profiles";
 import {
@@ -71,7 +71,8 @@ export function SubscriptionModelForm({
   const agents = useTranslations("agents");
   const id = useId();
   const actions = useSubscriptionAccounts();
-  const { createProfile, profiles } = useModelProviders({ silentCreate: true });
+  const { profiles } = useModelProviders({ silentCreate: true });
+  const connection = useSubscriptionProfile(actions);
   const [connecting, setConnecting] = useState(false);
   const [pickedAccount, setPickedAccount] = useState<string | null>(null);
   const [model, setModel] = useState(subscriptionModelId(initialModel));
@@ -95,7 +96,7 @@ export function SubscriptionModelForm({
     available[0];
   const connected = account !== undefined;
   const listing = useSubscriptionModels(provider, account?.name);
-  const pending = actions.selectModel.isPending || createProfile.isPending;
+  const pending = connection.pending;
   const identity = (entry: (typeof own)[number], index: number) =>
     entry.email || entry.label || t("accountNumber", { number: index + 1 });
 
@@ -103,42 +104,17 @@ export function SubscriptionModelForm({
     onPendingChange?.(true);
     setFailure(null);
     try {
-      const selected = await actions.selectModel.mutateAsync({
-        name: selectedAccount.name,
+      const profile = await connection.profileFor({
+        provider,
+        account: selectedAccount.name,
         model: selectedModel,
+        // Rates entered for a saved profile belong to its model and account.
+        pricing: (pinned) =>
+          customPricing !== undefined && initialModel && pinned !== initialModel
+            ? null
+            : customPricing,
       });
-      if (!active.current || !actions.isCurrentScope()) return;
-      // Rates entered for a saved profile belong to its model and account.
-      const pricing =
-        customPricing !== undefined && initialModel && selected.model !== initialModel
-          ? null
-          : customPricing;
-      const existing = profiles.find(
-        (entry) =>
-          entry.provider === "subscription_accounts" &&
-          entry.model === selected.model &&
-          runsAgents(entry) &&
-          (pricing === undefined || sameTokenPricing(entry.custom_pricing ?? null, pricing)),
-      );
-      const baseLabel = `${accountsCopy(`providers.${provider}`)} · ${selected.model}`.slice(
-        0,
-        128,
-      );
-      let label = baseLabel;
-      for (let index = 2; profiles.some((entry) => entry.label === label); index++) {
-        const suffix = ` (${index})`;
-        label = `${baseLabel.slice(0, 128 - suffix.length)}${suffix}`;
-      }
-      const profile =
-        existing ??
-        (await createProfile.mutateAsync({
-          provider: "subscription_accounts",
-          model: selected.model,
-          secret_id: null,
-          label,
-          ...(pricing != null ? { custom_pricing: pricing } : {}),
-        }));
-      if (!active.current || !actions.isCurrentScope()) return;
+      if (!active.current || profile === null) return;
       if (!runsAgents(profile)) {
         setFailure(agents("notAChatModel"));
         return;

@@ -22,7 +22,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 it("reveals even a long setup response gradually, then shows the card", () => {
-  render(<ModelSetupReply text={text} agentId="starter" />);
+  render(<ModelSetupReply text={text} agentId="starter" messageId="m1" />);
   expect(screen.getByTestId("answer")).toBeEmptyDOMElement();
   expect(screen.queryByTestId("setup-card")).not.toBeInTheDocument();
   act(() => vi.advanceTimersByTime(160));
@@ -35,13 +35,13 @@ it("reveals even a long setup response gradually, then shows the card", () => {
 });
 it("shows the complete response and card immediately with reduced motion", () => {
   motion.reduced = true;
-  render(<ModelSetupReply text={text} agentId="starter" />);
+  render(<ModelSetupReply text={text} agentId="starter" messageId="m1" />);
   expect(screen.getByTestId("answer")).toHaveTextContent(text.trim());
   expect(screen.getByTestId("setup-card")).toBeVisible();
 });
 it("cancels the reveal frame on unmount", () => {
   const cancel = vi.spyOn(window, "cancelAnimationFrame");
-  const { unmount } = render(<ModelSetupReply text={text} />);
+  const { unmount } = render(<ModelSetupReply text={text} messageId="m1" />);
   unmount();
   expect(cancel).toHaveBeenCalled();
 });

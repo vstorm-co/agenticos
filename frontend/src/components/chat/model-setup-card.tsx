@@ -2,24 +2,20 @@
 
 import { useContext } from "react";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  ChevronRight,
-  HardDrive,
-  KeyRound,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
+import { Check, ChevronRight, Clock, HardDrive, KeyRound, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { CapabilityArt } from "@/components/agents/capability-art/capability-card";
+
+import { ModelSource } from "@/components/model-source/model-source";
+import { useAgents } from "@/hooks";
 import { useAssistant } from "@/hooks/use-assistant";
 import { usePermissions } from "@/hooks/use-permissions";
-import { useStart } from "@/hooks/use-start";
 import { ROUTES } from "@/lib/constants";
 import { Perm } from "@/types/permissions";
+
+import { AskForModel } from "./ask-for-model";
 import { ArchitectChatContext } from "./main-chat-context";
-import styles from "./model-setup-card.module.css";
+import { useChatModelConnected, useWaitingCommand } from "./waiting-command";
 
 /**
  * Whether the reader can connect this agent's model themselves - the rule the
@@ -40,96 +36,112 @@ export function useConnectsModel(canConfigure?: boolean): boolean | null {
 }
 
 /**
- * Why an agent cannot answer yet, and what the reader can do about it: connect
- * a model, or ask an administrator who can. `reply` marks the card under a
- * setup response, which says no AI ran; before anything is sent there is
- * nothing to say that about.
+ * Under a reply that kept the reader's command because there was no model: the
+ * ways to connect one, or the administrator who can. The command starts by itself
+ * once a model is there, and the card gives way to what came of it.
  */
 export function ModelSetupCard({
   agentId,
-  interactive = false,
-  canConfigure,
-  reply = true,
+  messageId,
 }: {
   agentId?: string;
-  interactive?: boolean;
-  canConfigure?: boolean;
-  reply?: boolean;
+  /** The reply it stands under. */
+  messageId: string;
 }) {
   const t = useTranslations("chat.modelSetup");
-  const connects = useConnectsModel(canConfigure);
-  // Until it is known, nobody is told to connect something they may not.
-  const own = connects === true;
+  const command = useWaitingCommand();
+  if (command.startedIds.has(messageId)) return <Started>{t("connected")}</Started>;
+  // Asked again since, or a copy somebody else is reading: nothing waits here.
+  if (command.messageId !== messageId || agentId === undefined) return null;
+  if (command.starting !== null)
+    return (
+      <Started status>
+        {command.starting === "" ? t("connected") : t("connectedNamed", { name: command.starting })}{" "}
+        <span className="text-muted-foreground font-normal">{t("starting")}</span>
+      </Started>
+    );
+  return <Setup agentId={agentId} waits />;
+}
+
+function Started({ children, status = false }: { children: React.ReactNode; status?: boolean }) {
   return (
-    <div className={styles.reply}>
-      <section className={styles.card} aria-label={own ? t("title") : t("memberTitle")}>
-        {/* The Discover tiles' isometric family: an agent waiting to think. */}
-        <div className={styles.artwork} aria-hidden="true">
-          <CapabilityArt id="thinking" name={t("eyebrow")} height="h-[110px] py-2" />
-        </div>
-        <div className={styles.body}>
-          <p className={styles.label}>{t("eyebrow")}</p>
-          <h3>{own ? t("title") : t("memberTitle")}</h3>
-          <p>{own ? t("description") : t("memberDescription")}</p>
-          {interactive && agentId && connects !== null && (
-            <SetupActions agentId={agentId} connects={connects} />
-          )}
-          {reply && (
-            <p className={styles.notice}>
-              <ShieldCheck size={14} aria-hidden />
-              {t("notice")}
-            </p>
-          )}
-        </div>
-      </section>
+    <p
+      role={status ? "status" : undefined}
+      className="mt-2 flex items-center gap-2 text-sm font-medium"
+    >
+      <Check className="text-success-ink size-4 shrink-0" aria-hidden />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/** The card itself; the Architect's empty window draws it before anything is sent. */
+export function Setup({
+  agentId,
+  canConfigure,
+  waits = false,
+}: {
+  agentId: string;
+  canConfigure?: boolean;
+  /** Whether a command is kept until the model is there. */
+  waits?: boolean;
+}) {
+  const connects = useConnectsModel(canConfigure);
+  const { agents } = useAgents({ includeArchived: true });
+  const command = useWaitingCommand();
+  // Until it is known, nobody is told to connect something they may not.
+  if (connects === null) return null;
+  if (!connects) return <AskForModel agentId={agentId} command={command} />;
+  // Only AgenticOS runs on a model chosen in the chat. The Architect's is part of
+  // the agent, so it is set where that agent is built.
+  const starts = agents.find((agent) => agent.id === agentId)?.is_starter === true;
+  return (
+    <div className="mt-3 w-full">
+      {starts ? <ConnectHere waits={waits} /> : <SetupLinks agentId={agentId} />}
     </div>
   );
 }
-/**
- * The three ways a model arrives, as choices rather than numbered steps: a
- * subscription the person already pays for, a provider key, or a model on
- * their own machine. A reader who cannot connect one is pointed at the
- * administrator instead - the chat would not let them pick a subscription
- * model either, so offering one would lead nowhere.
- */
-function SetupActions({ agentId, connects }: { agentId: string; connects: boolean }) {
+
+function ConnectHere({ waits }: { waits: boolean }) {
   const t = useTranslations("chat.modelSetup");
-  const start = useStart();
-  if (!connects) {
-    const data = start.data;
-    return (
-      <div className={styles.owner}>
-        <p>{t("ownerHint")}</p>
-        {data?.support_email && (
-          <a
-            href={`mailto:${data.support_email}?subject=${encodeURIComponent(
-              t("contactSubject", { organization: data.organization_name }),
-            )}`}
-            className={styles.ownerLink}
-          >
-            {t("contact")}
-            <ArrowUpRight size={14} aria-hidden />
-          </a>
-        )}
-      </div>
-    );
-  }
+  const command = useWaitingCommand();
+  const connected = useChatModelConnected();
+  return (
+    <>
+      <ModelSource
+        onReady={(profile, name) => void connected(profile).then(() => command.start(name))}
+      />
+      {waits && (
+        <p className="text-muted-foreground mt-2.5 flex items-center gap-2 text-[13px]">
+          <Clock className="size-3.5 shrink-0" aria-hidden />
+          {t("waiting")}
+        </p>
+      )}
+    </>
+  );
+}
+
+function SetupLinks({ agentId }: { agentId: string }) {
+  const t = useTranslations("modelSource");
   const builder = `/agents/${agentId}?highlight=agent-model-picker`;
   return (
-    <ul className={styles.options} aria-label={t("optionsLabel")}>
-      <SetupOption
+    <ul
+      aria-label={t("label")}
+      className="bg-card divide-border/70 divide-y overflow-hidden rounded-[1.25rem] border"
+    >
+      <SetupLink
         href={ROUTES.SETTINGS_SUBSCRIPTIONS}
         icon={UserRound}
-        title={t("subscription")}
-        hint={t("subscriptionHint")}
+        title={t("subscription.title")}
+        hint={t("subscription.hint")}
       />
-      <SetupOption href={builder} icon={KeyRound} title={t("apiKey")} hint={t("apiKeyHint")} />
-      <SetupOption href={builder} icon={HardDrive} title={t("local")} hint={t("localHint")} />
+      <SetupLink href={builder} icon={KeyRound} title={t("key.title")} hint={t("key.hint")} />
+      <SetupLink href={builder} icon={HardDrive} title={t("local.title")} hint={t("local.hint")} />
     </ul>
   );
 }
 
-function SetupOption({
+function SetupLink({
   href,
   icon: Icon,
   title,
@@ -142,13 +154,18 @@ function SetupOption({
 }) {
   return (
     <li>
-      <Link className={styles.option} href={href}>
-        <Icon size={18} aria-hidden />
-        <span className={styles.optionText}>
-          <span className={styles.optionTitle}>{title}</span>
-          <span className={styles.optionHint}>{hint}</span>
+      <Link
+        href={href}
+        className="hover:bg-muted/50 focus-visible:ring-ring flex min-h-14 min-w-0 items-center gap-3 px-4 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+      >
+        <span className="bg-muted text-foreground/80 grid size-9 shrink-0 place-items-center rounded-xl">
+          <Icon className="size-4.5" aria-hidden />
         </span>
-        <ChevronRight size={16} aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{title}</span>
+          <span className="text-muted-foreground block text-[13px] leading-[1.125rem]">{hint}</span>
+        </span>
+        <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
       </Link>
     </li>
   );

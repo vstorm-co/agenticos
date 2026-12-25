@@ -18,6 +18,9 @@ const env = vi.hoisted(() => ({
   },
   held: [] as string[],
   permissionsLoaded: true,
+  profiles: [] as object[],
+  chosen: null as string | null,
+  connected: vi.fn(async () => {}),
 }));
 
 vi.mock("@/hooks", () => ({
@@ -29,6 +32,21 @@ vi.mock("@/hooks/use-permissions", () => ({
     isLoaded: env.permissionsLoaded,
     can: (permission: string) => env.held.includes(permission),
   }),
+}));
+vi.mock("@/hooks/use-model-providers", () => ({
+  useModelProviders: () => ({ profiles: env.profiles, profilesStatus: "loaded" }),
+}));
+vi.mock("@/hooks/use-saved-chat-controls", () => ({
+  useSavedChatControls: () => ({ modelProfileId: env.chosen }),
+}));
+vi.mock("./waiting-command", async (original) => ({
+  ...(await original<object>()),
+  useChatModelConnected: () => env.connected,
+}));
+vi.mock("@/components/model-source/model-source", () => ({
+  ModelSource: ({ onReady }: { onReady: (profile: object) => void }) => (
+    <button onClick={() => onReady({ id: "p1" })}>connect</button>
+  ),
 }));
 vi.mock("@/hooks/use-start", () => ({
   useStart: () => ({ data: { support_email: "owner@example.com", organization_name: "Acme" } }),
@@ -109,20 +127,44 @@ describe("ChatEmptyState", () => {
     asked.count = 0;
   });
 
-  it("opens an agent with no model as the chat: no setup card, the openers offered", () => {
-    // The card is the agent's reply to whatever is sent first, not a wall
-    // between the greeting and a composer pushed out of view.
-    for (const held of [[], [Perm.connectionsManage, Perm.agentsEdit]]) {
+  const WITHOUT_MODEL = {
+    ...AGENT,
+    slug: "agenticos",
+    setup_required: true,
+    is_starter: true,
+    starters: [],
+  };
+
+  it("asks somebody who can connect a model where to get one, before the first message", async () => {
+    env.held = [Perm.modelsManage, Perm.agentsEdit];
+    env.agents = [WITHOUT_MODEL];
+    render(<ChatEmptyState onPick={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "Almost ready, Ada" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Set up a routine/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "connect" }));
+    expect(env.connected).toHaveBeenCalledWith({ id: "p1" });
+  });
+
+  it("opens as the chat for a member, whose first message says whom to ask", () => {
+    env.agents = [WITHOUT_MODEL];
+    for (const held of [[], [Perm.modelsManage], [Perm.agentsEdit]]) {
       env.held = held;
-      env.agents = [
-        { ...AGENT, slug: "agenticos", setup_required: true, is_starter: true, starters: [] },
-      ];
       const view = render(<ChatEmptyState onPick={vi.fn()} />);
-      expect(screen.queryByRole("heading", { name: "Waiting for an AI model" })).toBeNull();
-      expect(screen.queryByRole("heading", { name: "Give me a model to work with" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "connect" })).toBeNull();
       expect(screen.getByRole("button", { name: /Set up a routine/ })).toBeInTheDocument();
       view.unmount();
     }
+  });
+
+  it("opens as the chat once this chat has a model of its own", () => {
+    env.held = [Perm.modelsManage, Perm.agentsEdit];
+    env.agents = [WITHOUT_MODEL];
+    env.profiles = [{ id: "p1", provider: "ollama", kind: "chat", is_enabled: true }];
+    env.chosen = "p1";
+    render(<ChatEmptyState onPick={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "connect" })).toBeNull();
+    env.profiles = [];
+    env.chosen = null;
   });
 
   it("greets somebody with no name neutrally, not by their address", () => {

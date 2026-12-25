@@ -36,6 +36,12 @@ Two things are versioned separately from this file and worth knowing about:
   take back is one line, with a checkbox to stop asking about that tool in the
   chat; an invitation, a share or a publish says what happens right away; a plan
   marks which steps your approval covers.
+- AgenticOS without a model asks for one in the chat: sign in to a subscription,
+  paste a key that is tried first, or pick a model from the Ollama it finds. A
+  message sent before that waits and starts by itself once the model is there. A
+  member who cannot connect one gets a ready request to an available administrator.
+- `GET /providers/local-models` lists the chat models of an Ollama near the
+  deployment, and `POST /rooms/direct` can carry the first message.
 - On phones, a bar at the bottom opens Chat, Inbox, a new chat, Agents and the
   full menu. It steps aside in an open conversation and while you type.
 - Cards on wide screens show what they hold: an agent's face and status, a

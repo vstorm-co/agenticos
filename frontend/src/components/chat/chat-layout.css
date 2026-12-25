@@ -608,6 +608,13 @@
 .chat-layout .chat-home-timeline [data-transcript] {
   padding-block-end: 1rem;
 }
+/* The question before the first message is as wide as the box it stands above:
+   the scroller keeps room on the right that the composer does not. */
+@media (width >= 40rem) {
+  .chat-layout .chat-home-timeline .chat-welcome-setup {
+    inline-size: calc(100% + 2rem);
+  }
+}
 .chat-layout .chat-home-timeline [data-chat-welcome-heading] {
   display: grid;
   grid-template-columns: var(--chat-welcome-mark-width) minmax(0, 1fr);

@@ -1,5 +1,5 @@
 ---
-source_sha: "a7389115013f"
+source_sha: "bc675dee7dad"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -715,7 +715,7 @@ Neben Freigaben und einer leeren
 Organisation meldet sich seine Sprechblase, wenn ein Run von Ihnen gerade
 fehlgeschlagen ist und wenn ein Formular seit einer Minute unfertig offen ist.
 
-Vor dem Verbinden eines Modells öffnet der Architect denselben Chat mit einer Einrichtungskarte. Wer ein Modell verbinden darf - `connections:manage` und `agents:edit`, beim Architect zusätzlich `org:settings` -, bekommt drei Wege angeboten: das eigene Abonnement, einen Anbieterschlüssel oder ein lokales Modell. Alle anderen erfahren, dass ein Administrator eines für das Team verbindet und sie keinen eigenen Schlüssel brauchen, mit einem Link für eine E-Mail an den Eigentümer der Organisation, und ihre Sprechblase fordert sie nicht auf, etwas zu verbinden.
+Vor dem Verbinden eines Modells öffnet der Architect denselben Chat mit einer Einrichtungskarte. Wer ein Modell verbinden darf - `models:manage` und `agents:edit`, beim Architect zusätzlich `org:settings` -, bekommt drei Wege angeboten: das eigene Abonnement, einen Anbieterschlüssel oder ein lokales Modell. Alle anderen können einen Administrator darum bitten, wie beim ersten Chat einer neuen Organisation beschrieben, und ihre Sprechblase fordert sie nicht auf, etwas zu verbinden.
 
 Eine Nachricht im Widget oder im Chat mit dem Architect-Entwurf erhält eine gespeicherte Einrichtungsantwort samt Karte, ohne Modellaufruf und ohne KI-Run. Die Antwort verwendet den Namen des gewählten Agents und folgt derselben Regel. Nach der Veröffentlichung bleibt das Widget für die normale Unterhaltung geöffnet.
 
@@ -1791,7 +1791,19 @@ Die Einrichtung hat drei unabhängige Bereiche in dieser Reihenfolge: **Deployme
 
 Jeder Bereich speichert seinen eigenen Abschlusszeitpunkt und den zuletzt besuchten Bildschirm. Ein Besuch ist kein Nachweis gespeicherter Einstellungen. Gleichzeitige Abschlüsse behalten den ersten Zeitpunkt; spätere Besuche öffnen den Abschluss nicht erneut. Persönlicher Aufschub pausiert keine gemeinsame Einrichtung für andere Administratoren. Ein Upgrade führt unvollständige Deployment- und Organisationsbereiche auch für bestehende Administratoren ein; persönliche Abschlüsse und Aufschübe bleiben erhalten. Das Speichern eines Abschlusses erfordert weder Agenten, Anbieteraufrufe, Einladungen noch optionale Konfiguration.
 
-In einer neuen Organisation beginnt ein neuer Chat mit dem mitgelieferten **AgenticOS**, sofern Sie keinen anderen Agent als Standard markiert haben. Solange er kein Chatmodell hat, öffnet sich der leere Chat trotzdem als Chat: Begrüßung, vorgeschlagene Einstiege und Eingabefeld. Die erste Nachricht, auch ein vorgeschlagener Einstieg, erhält eine Einrichtungsantwort mit einer Karte, gespeichert im Chatverlauf, ohne den Entwurf auszuführen oder einen KI-Anbieter aufzurufen. Wer ein Modell verbinden darf (`connections:manage` und `agents:edit`), bekommt drei Wege angeboten. Alle anderen lesen, dass ein Administrator es für das Team verbindet, mit einem Link für eine E-Mail an den Eigentümer der Organisation. Gewöhnliche Entwürfe und archivierte Agenten bleiben von der Ausführung ausgeschlossen.
+In einer neuen Organisation beginnt ein neuer Chat mit dem mitgelieferten **AgenticOS**, sofern Sie keinen anderen Agent als Standard markiert haben.
+
+Solange er kein Chatmodell hat, hängt die Ansicht davon ab, ob Sie eines verbinden dürfen (`models:manage` und `agents:edit`). Dann fragt der leere Chat, woher das Modell kommen soll: aus einem Abonnement, über einen API-Schlüssel oder von einem lokalen Modell. Alle anderen sehen die übliche Begrüßung, die vorgeschlagenen Einstiege und das Eingabefeld.
+
+**Abonnement** meldet Sie bei Claude, ChatGPT oder Gemini an und wählt das Alltagsmodell des Kontos. Es bleibt Ihres: Es antwortet nur in Ihren eigenen Chats. **API-Schlüssel** prüft den Schlüssel zuerst an der Modellliste des Anbieters; einen abgelehnten ersetzt der nächste eingefügte. **Lokales Modell** sucht Ollama im Netzwerk des Servers und zeigt dessen Modelle mit Größe; Sie können eine andere Adresse angeben.
+
+Ein hier verbundener Schlüssel oder ein lokales Modell veröffentlicht AgenticOS auch für die ganze Organisation, wenn Sie Agents veröffentlichen dürfen, sodass auch andere Antworten erhalten.
+
+Eine vorher gesendete erste Nachricht wartet. Sie erhält eine Einrichtungsantwort mit derselben Auswahl, gespeichert im Chatverlauf, ohne den Entwurf auszuführen oder einen KI-Anbieter aufzurufen. Sobald ein Modell verbunden ist, beginnt der Agent von selbst mit dieser Nachricht.
+
+Wer kein Modell verbinden darf, erhält stattdessen eine vorbereitete Bitte: einen Administrator der Organisation, zuerst einen verfügbaren, und einen änderbaren Text. Sie geht als Direktnachricht in Ihrem Namen hinaus und erfordert `members:view` und `rooms:create`; ohne diese gibt es einen Link für eine E-Mail an den Eigentümer der Organisation. Die wartende Nachricht startet, wenn das Modell bei geöffnetem Chat da ist, oder später über **Mit meiner Anfrage beginnen** (Start my request).
+
+Gewöhnliche Entwürfe und archivierte Agenten bleiben von der Ausführung ausgeschlossen.
 
 Eine erste Aufgabe legt nie einen eigenen Agent an. Ihre Vorbereitung veröffentlicht den mitgelieferten AgenticOS auf dem gewählten gemeinsamen Chatmodell und erfordert `agents:edit` und `agents:publish`. Ein im Entwurf bereits gesetztes Modell bleibt als bewusste Wahl erhalten, ein bereits veröffentlichter AgenticOS wird unverändert verwendet, und ein archivierter muss zuerst unter **Agents** wiederhergestellt werden. Die Veröffentlichung durchläuft die üblichen Prüfungen für Modell, Budget und Scopes. Gewöhnliche Entwürfe und unzugängliche Agenten werden durch das Onboarding nicht ausführbar.
 

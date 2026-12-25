@@ -662,7 +662,7 @@ Besides approvals and an
 empty organization, its bubble speaks up when a run of yours has just failed
 and when a form has been open, unfinished, for a minute.
 
-Before a model is connected, the Architect opens the same chat with a setup card. Somebody who may connect a model - `connections:manage` and `agents:edit`, and for the Architect also `org:settings` - is offered three ways: your own subscription, a provider key or a local model. Everybody else is told that an administrator connects one for the team and needs no key of their own, with a link to email the organization's owner, and their bubble does not ask them to connect anything.
+Before a model is connected, the Architect opens the same chat with a setup card. Somebody who may connect a model - `models:manage` and `agents:edit`, and for the Architect also `org:settings` - is offered three ways: your own subscription, a provider key or a local model. Everybody else is offered to ask an administrator, as described under a new organization's first chat, and their bubble does not ask them to connect anything.
 
 You can write a message in the widget or select the draft Architect in chat: it saves a setup reply and card in the conversation without calling a model or recording an AI run. The reply uses the selected agent’s name and is worded by the same rule. Once published, the normal conversation continues without closing the widget.
 
@@ -1659,7 +1659,19 @@ Setup has three independent scopes, offered in order: **deployment → organizat
 
 Each scope stores its own completion timestamp and last visited screen. Visiting a screen never proves that settings were saved. Concurrent completions preserve the first completion; later visits cannot reopen it. Personal snoozing does not snooze shared setup for other administrators. Upgrading introduces unfinished deployment and organization stages even for existing administrators; existing personal completions and snoozes remain unchanged. No agent, provider call, invitation or optional configuration is required merely to record completion.
 
-In a new organization, a new chat starts on the shipped **AgenticOS** unless you have starred another default. Until it has a chat model, the empty chat still opens as a chat: the greeting, the suggested openers and the composer. The first message, an opener included, gets a setup reply with a card, saved in the chat history, without executing the draft or calling an AI provider. Somebody who may connect a model (`connections:manage` and `agents:edit`) is offered three ways to one. Anybody else reads that an administrator connects it for the team, with a link to email the organization's owner. Ordinary drafts and archived agents remain unavailable for execution.
+In a new organization, a new chat starts on the shipped **AgenticOS** unless you have starred another default.
+
+Until it has a chat model, what you see depends on whether you may connect one (`models:manage` and `agents:edit`). If you may, the empty chat asks where the model should come from: a subscription, an API key or a local model. Anybody else sees the usual greeting, openers and composer.
+
+**Subscription** signs you in to Claude, ChatGPT or Gemini and picks the account's everyday model. It stays yours: it answers only your own chats. **API key** tries the key on the provider's model list first, and a refused key is replaced by the next one you paste. **Local model** looks for Ollama on the server's own network and lists its models with their size; you can give another address.
+
+A key or a local model connected here also publishes AgenticOS for the whole organization, if you may publish agents, so colleagues get answers too.
+
+A first message sent before that is kept. It gets a setup reply with the same choice, saved in the chat history, without executing the draft or calling an AI provider. Once a model is connected, the agent starts on that message by itself.
+
+Somebody who may not connect a model gets a request to send instead: an administrator of the organization, one who is available first, and a message you can change. It is sent as a direct message in your name and needs `members:view` and `rooms:create`; without them there is a link to email the organization's owner. The kept message starts when the model is there while the chat is open, or by **Start my request** later.
+
+Ordinary drafts and archived agents remain unavailable for execution.
 
 A first task never creates an agent of its own. Preparing one publishes the shipped AgenticOS on the chosen shared chat model, and needs `agents:edit` and `agents:publish`. A model already set in its draft is kept as somebody's choice, an AgenticOS already published is used as it is, and an archived one has to be restored under **Agents** first. Publication runs the usual model, budget and scope checks. Ordinary drafts and inaccessible agents do not become runnable through onboarding.
 

@@ -476,6 +476,7 @@ export const qk = {
     // One request rather than the catalog plus a listing per provider: which
     // models qualify is a rule the SDK enforces, so the server answers it.
     imageModels: () => ["providers", "image-models"] as const,
+    localModels: (address: string | null) => ["providers", "local-models", address] as const,
     speechToTextModels: () => ["providers", "speech-to-text-models"] as const,
     textToSpeechModels: () => ["providers", "text-to-speech-models"] as const,
     videoModels: () => ["providers", "video-models"] as const,

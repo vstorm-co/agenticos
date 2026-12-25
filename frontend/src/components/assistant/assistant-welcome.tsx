@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { BookOpen, Bot, Eye, FileUp, ListChecks, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { ModelSetupCard } from "@/components/chat/model-setup-card";
+import { Setup } from "@/components/chat/model-setup-card";
 import { ProjectIcon, RoutineIcon } from "@/components/icons/product-icons";
 import { ChatWelcome } from "@/components/chat/chat-welcome";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -82,12 +82,7 @@ export function AssistantWelcome({
           {mark}
           <p className="text-sm font-medium">{greeting ?? t("greeting", { assistant: name })}</p>
         </div>
-        <ModelSetupCard
-          agentId={setup.agentId}
-          interactive
-          canConfigure={setup.canConfigure}
-          reply={false}
-        />
+        <Setup agentId={setup.agentId} canConfigure={setup.canConfigure} />
       </div>
     );
 

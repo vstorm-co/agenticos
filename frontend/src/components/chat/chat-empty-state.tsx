@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { TableIcon as Table2 } from "@/components/icons/product-icons";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { STARTER_ICONS } from "@/lib/starter-icons";
@@ -25,6 +26,12 @@ import { VISUALS_ID } from "@/lib/agent-spec";
 import { useAgentSelectionStore } from "@/stores";
 import type { Agent } from "@/types/agents";
 
+import { ModelSource } from "@/components/model-source/model-source";
+import { useModelProviders } from "@/hooks/use-model-providers";
+import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
+import { usableForAgents } from "@/lib/model-profiles";
+import { useConnectsModel } from "./model-setup-card";
+import { useChatModelConnected } from "./waiting-command";
 import { ChatWelcome, WelcomeIcon, type WelcomeSuggestion } from "./chat-welcome";
 
 /** The starter agent also offers personalized opening messages. */
@@ -107,18 +114,71 @@ export function ChatEmptyState({
   const resolvingAgent =
     isLoading || (!agent && agents.some((candidate) => candidate.status === "published"));
   const waiting = resolvingAgent || (usePersonal && personal.isPending);
-  return (
+  const welcome = (
     <Welcome
       agent={agent}
       starters={own.length ? own : agent?.slug === STARTER_SLUG ? (personal.data ?? []) : []}
       loading={waiting || startersPending}
       suggestionsSlot={showStarters ? suggestionsSlot : null}
-      // Without a model the chat still opens as the chat: whatever is sent,
-      // a suggestion included, brings the agent's setup reply with the card.
+      // Somebody who cannot connect a model still opens the chat as the chat:
+      // whatever is sent brings the agent's setup reply, saying whom to ask.
       showSuggestions={showSuggestions}
       showGreeting={showGreeting}
       showDiscoveryHints={showDiscoveryHints}
       onPick={onPick}
+    />
+  );
+  return agent?.is_starter === true && agent.setup_required === true && !waiting ? (
+    <WithoutModel agent={agent}>{welcome}</WithoutModel>
+  ) : (
+    welcome
+  );
+}
+
+/**
+ * AgenticOS before it has a model, for somebody who can connect one: that question
+ * comes before the first message. Anybody else gets `children`, the usual welcome.
+ */
+function WithoutModel({ agent, children }: { agent: Agent; children: ReactNode }) {
+  const t = useTranslations("chat.modelSetup");
+  const { user } = useAuth();
+  const connects = useConnectsModel();
+  const { modelProfileId } = useSavedChatControls();
+  const { profiles, profilesStatus } = useModelProviders({ silentCreate: true });
+  const connected = useChatModelConnected();
+  // A saved choice whose profile is gone, or lost its key, answers nothing.
+  const chosen = profiles.some(
+    (profile) => profile.id === modelProfileId && usableForAgents(profile),
+  );
+  if (connects !== true || profilesStatus !== "loaded" || chosen) return children;
+  const name = user?.full_name?.trim().split(/\s+/)[0];
+  return (
+    <ChatWelcome
+      before={
+        <ModelSource
+          className="chat-welcome-setup mt-5"
+          onReady={(profile) => void connected(profile)}
+        />
+      }
+      quiet
+      mark={<WelcomeFace agent={agent} />}
+      title={name ? t("almostReadyNamed", { name }) : t("almostReady")}
+      lead={t("almostReadyLead")}
+      suggestions={[]}
+      onPick={() => {}}
+    />
+  );
+}
+
+function WelcomeFace({ agent }: { agent: Agent }) {
+  return (
+    <AgentAvatar
+      agentId={agent.id}
+      slug={agent.slug}
+      hasAvatar={agent.has_avatar}
+      colorSlot={agent.avatar_color}
+      size="lg"
+      alive
     />
   );
 }
@@ -175,14 +235,7 @@ function Welcome({
       suggestionsSlot={suggestionsSlot}
       mark={
         agent ? (
-          <AgentAvatar
-            agentId={agent.id}
-            slug={agent.slug}
-            hasAvatar={agent.has_avatar}
-            colorSlot={agent.avatar_color}
-            size="lg"
-            alive
-          />
+          <WelcomeFace agent={agent} />
         ) : loading ? (
           <Skeleton className="size-14 rounded-full" data-testid="welcome-agent-loading" />
         ) : (

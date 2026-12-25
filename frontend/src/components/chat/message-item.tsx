@@ -982,7 +982,11 @@ function MessageBody({
       {showPlaceholder && <StartingLine elapsedMs={elapsed} />}
 
       {!isUser && message.animateSetupReply && setupPart ? (
-        <ModelSetupReply text={message.content} agentId={setupPart.setupAgentId} />
+        <ModelSetupReply
+          text={message.content}
+          agentId={setupPart.setupAgentId}
+          messageId={message.persistedId ?? message.id}
+        />
       ) : useParts ? (
         /* Ordered timeline: each part in arrival order, with runs of tool
            calls on one rail. The same component the hosted page renders. */

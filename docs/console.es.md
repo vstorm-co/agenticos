@@ -1,5 +1,5 @@
 ---
-source_sha: "a7389115013f"
+source_sha: "bc675dee7dad"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -705,7 +705,7 @@ Además de las
 aprobaciones y de una organización vacía, su bocadillo avisa cuando un run tuyo
 acaba de fallar y cuando un formulario lleva un minuto abierto sin terminar.
 
-Antes de conectar un modelo, el Architect abre el mismo chat con una tarjeta de configuración. Quien puede conectar un modelo - `connections:manage` y `agents:edit`, y para el Architect también `org:settings` - recibe tres caminos: tu propia suscripción, una clave de proveedor o un modelo local. A los demás se les dice que un administrador conecta uno para el equipo y que no necesitan una clave propia, con un enlace para escribir al propietario de la organización, y su bocadillo no les pide conectar nada.
+Antes de conectar un modelo, el Architect abre el mismo chat con una tarjeta de configuración. Quien puede conectar un modelo - `models:manage` y `agents:edit`, y para el Architect también `org:settings` - recibe tres caminos: tu propia suscripción, una clave de proveedor o un modelo local. Los demás pueden pedírselo a un administrador, como se describe en el primer chat de una organización nueva, y su bocadillo no les pide conectar nada.
 
 Un mensaje en el widget o en el chat con el borrador del Architect recibe una respuesta de configuración y una tarjeta guardadas, sin llamar al modelo ni registrar un run de IA. La respuesta usa el nombre del agente elegido y se redacta según la misma regla. Tras publicarlo, el widget permanece abierto para conversar normalmente.
 
@@ -1756,9 +1756,19 @@ La configuración tiene tres ámbitos independientes, en este orden: **despliegu
 
 Cada ámbito guarda su propia fecha de finalización y la última pantalla visitada. Visitar una pantalla no demuestra que se hayan guardado ajustes. Las finalizaciones simultáneas conservan la primera fecha; las visitas posteriores no reabren el ámbito. Posponer el recordatorio personal no pospone la configuración compartida para otros administradores. Una actualización introduce etapas de despliegue y organización sin completar también para administradores existentes; conserva las finalizaciones y pausas personales. Registrar la finalización no requiere agentes, llamadas a proveedores, invitaciones ni configuración opcional.
 
-En una organización nueva, un chat nuevo empieza con el **AgenticOS** incluido, salvo que hayas marcado otro agente como predeterminado. Mientras no tenga un modelo de chat, el chat vacío se abre igualmente como un chat: el saludo, las sugerencias iniciales y el editor.
+En una organización nueva, un chat nuevo empieza con el **AgenticOS** incluido, salvo que hayas marcado otro agente como predeterminado.
 
-El primer mensaje, también una sugerencia, recibe una respuesta de configuración con una tarjeta, guardadas en el historial, sin ejecutar el borrador ni llamar a un proveedor de IA. Quien puede conectar un modelo (`connections:manage` y `agents:edit`) recibe tres caminos. Los demás leen que un administrador lo conecta para el equipo, con un enlace para escribir al propietario de la organización. Los borradores ordinarios y los agentes archivados siguen sin poder ejecutarse.
+Mientras no tenga un modelo de chat, lo que ves depende de si puedes conectar uno (`models:manage` y `agents:edit`). Si puedes, el chat vacío pregunta de dónde debe venir el modelo: una suscripción, una clave de API o un modelo local. Los demás ven el saludo, las sugerencias iniciales y el editor de siempre.
+
+**Subscription** inicia sesión en Claude, ChatGPT o Gemini y elige el modelo habitual de la cuenta. Sigue siendo tuya: solo responde en tus propios chats. **API key** prueba primero la clave en la lista de modelos del proveedor, y una rechazada se sustituye por la siguiente que pegues. **Local model** busca Ollama en la red del servidor y muestra sus modelos con su tamaño; puedes indicar otra dirección.
+
+Una clave o un modelo local conectado aquí también publica AgenticOS para toda la organización, si puedes publicar agentes, de modo que los demás también reciben respuestas.
+
+Un primer mensaje enviado antes queda a la espera. Recibe una respuesta de configuración con la misma elección, guardada en el historial, sin ejecutar el borrador ni llamar a un proveedor de IA. Cuando hay un modelo conectado, el agente empieza por ese mensaje por sí solo.
+
+Quien no puede conectar un modelo recibe en su lugar una petición preparada: un administrador de la organización, primero uno disponible, y un texto que puedes cambiar. Se envía como mensaje directo en tu nombre y requiere `members:view` y `rooms:create`; sin ellos hay un enlace para escribir al propietario de la organización. El mensaje en espera empieza cuando el modelo llega con el chat abierto, o más tarde con **Start my request**.
+
+Los borradores ordinarios y los agentes archivados siguen sin poder ejecutarse.
 
 Una primera tarea nunca crea un agente propio. Prepararla publica el AgenticOS incluido en el modelo de chat compartido elegido y requiere `agents:edit` y `agents:publish`. Un modelo ya fijado en su borrador se conserva como elección de alguien, un AgenticOS ya publicado se usa tal cual y uno archivado debe restaurarse antes en **Agents**. La publicación pasa las comprobaciones habituales de modelo, presupuesto y alcances. Los borradores ordinarios y los agentes inaccesibles no se vuelven ejecutables mediante el onboarding.
 

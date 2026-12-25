@@ -1,10 +1,10 @@
 """Rooms: conversations people share by membership (#3902)."""
 
 from datetime import datetime
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
 from app.schemas.base import BaseSchema
 from app.schemas.conversation import ChatPerson
@@ -153,9 +153,21 @@ class RoomMute(BaseSchema):
 
 
 class RoomDirect(BaseSchema):
-    """Whom to write to directly."""
+    """Whom to write to directly, and the first words where there are some."""
 
     user_id: UUID
+    message: (
+        Annotated[
+            str, StringConstraints(strip_whitespace=True, min_length=1, max_length=ROOM_MESSAGE_MAX)
+        ]
+        | None
+    ) = Field(default=None, description="Sent in your name once the conversation is open")
+    client_message_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+        description="An id of the sender's, so a repeated request sends the message once",
+    )
 
 
 class RoomList(BaseSchema):

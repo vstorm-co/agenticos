@@ -1,5 +1,5 @@
 ---
-source_sha: "a7389115013f"
+source_sha: "bc675dee7dad"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -680,7 +680,7 @@ Oprócz
 akceptacji i pustej organizacji dymek odzywa się, gdy twój run właśnie się nie
 udał, i gdy formularz jest otwarty, niedokończony, od minuty.
 
-Przed podłączeniem modelu Architect otwiera ten sam czat z kartą konfiguracji. Kto może podłączyć model - `connections:manage` i `agents:edit`, a w przypadku Architecta także `org:settings` - dostaje trzy drogi: własną subskrypcję, klucz dostawcy albo model lokalny. Pozostali dowiadują się, że model podłącza dla zespołu administrator i nie potrzebują własnego klucza, z linkiem do e-maila do właściciela organizacji, a ich dymek nie prosi ich o podłączanie czegokolwiek.
+Przed podłączeniem modelu Architect otwiera ten sam czat z kartą konfiguracji. Kto może podłączyć model - `models:manage` i `agents:edit`, a w przypadku Architecta także `org:settings` - dostaje trzy drogi: własną subskrypcję, klucz dostawcy albo model lokalny. Pozostali mogą poprosić o to administratora, jak opisano przy pierwszym czacie nowej organizacji, a ich dymek nie prosi ich o podłączanie czegokolwiek.
 
 Możesz napisać wiadomość w widżecie lub wybrać szkic Architecta w czacie: zapisze odpowiedź konfiguracyjną i kartę w historii, bez wywołania modelu i bez runu AI. Odpowiedź używa nazwy wybranego agenta i jest sformułowana według tej samej zasady. Po publikacji zwykła rozmowa jest dostępna bez zamykania widżetu.
 
@@ -1693,7 +1693,19 @@ Konfiguracja ma trzy niezależne zakresy w kolejności: **wdrożenie → organiz
 
 Każdy zakres zapisuje osobny czas ukończenia i ostatni odwiedzony ekran. Odwiedzenie ekranu nie dowodzi zapisania ustawień. Równoczesne ukończenia zachowują pierwszy zapis; późniejsza wizyta nie otwiera ukończenia na nowo. Osobiste odłożenie przypomnienia nie odkłada wspólnej konfiguracji innym administratorom. Aktualizacja wprowadza nieukończone etapy wdrożenia i organizacji także istniejącym administratorom; zachowuje wcześniejsze ukończenia osobiste i odłożenia. Sam zapis ukończenia nie wymaga agenta, wywołania dostawcy, zaproszenia ani opcjonalnej konfiguracji.
 
-W nowej organizacji nowy czat zaczyna się od dostarczonego **AgenticOS**, chyba że oznaczysz gwiazdką innego domyślnego agenta. Dopóki nie ma on modelu czatu, pusty czat i tak otwiera się jak czat: powitanie, proponowane początki rozmowy i pole wiadomości. Pierwsza wiadomość, także proponowany początek, dostaje odpowiedź konfiguracyjną z kartą, zapisane w historii czatu, bez wykonywania draftu ani wywoływania dostawcy AI. Kto może podłączyć model (`connections:manage` i `agents:edit`), dostaje trzy drogi do niego. Pozostali czytają, że model podłącza dla zespołu administrator, z linkiem do e-maila do właściciela organizacji. Zwykłe drafty i zarchiwizowani agenci nadal nie mogą być wykonywani.
+W nowej organizacji nowy czat zaczyna się od dostarczonego **AgenticOS**, chyba że oznaczysz gwiazdką innego domyślnego agenta.
+
+Dopóki nie ma on modelu czatu, widok zależy od tego, czy możesz go podłączyć (`models:manage` i `agents:edit`). Jeśli tak, pusty czat pyta, skąd brać model: z subskrypcji, klucza API czy modelu lokalnego. Pozostali widzą zwykłe powitanie, proponowane początki rozmowy i pole wiadomości.
+
+**Subskrypcja** loguje do konta Claude, ChatGPT lub Gemini i wybiera codzienny model tego konta. Konto pozostaje Twoje: odpowiada tylko w Twoich czatach. **Klucz API** jest najpierw sprawdzany na liście modeli dostawcy, a odrzucony zastępuje następny wklejony. **Model lokalny** szuka Ollamy w sieci serwera i pokazuje jej modele z rozmiarem; możesz podać inny adres.
+
+Podłączony tu klucz lub model lokalny publikuje też AgenticOS dla całej organizacji, jeśli możesz publikować agentów, więc odpowiedzi dostają także inni.
+
+Pierwsza wiadomość wysłana wcześniej czeka. Dostaje odpowiedź konfiguracyjną z tym samym wyborem, zapisaną w historii czatu, bez wykonywania draftu ani wywoływania dostawcy AI. Po podłączeniu modelu agent sam zaczyna od tej wiadomości.
+
+Kto nie może podłączyć modelu, dostaje zamiast tego gotową prośbę: administratora organizacji, najpierw tego, który jest dostępny, i treść, którą można zmienić. Prośba idzie jako wiadomość prywatna w Twoim imieniu i wymaga `members:view` oraz `rooms:create`; bez nich jest link do e-maila do właściciela organizacji. Czekająca wiadomość rusza, gdy model pojawi się przy otwartym czacie, albo później przyciskiem **Zacznij od mojego polecenia** (Start my request).
+
+Zwykłe drafty i zarchiwizowani agenci nadal nie mogą być wykonywani.
 
 Pierwsze zadanie nigdy nie tworzy własnego agenta. Przygotowanie go publikuje dostarczonego AgenticOS na wybranym wspólnym modelu czatu i wymaga `agents:edit` oraz `agents:publish`. Model już ustawiony w jego drafcie zostaje zachowany jako czyjś wybór, już opublikowany AgenticOS jest używany bez zmian, a zarchiwizowanego trzeba najpierw przywrócić w **Agents**. Publikacja przechodzi zwykłe kontrole modelu, budżetu i zakresów. Zwykłe drafty i niedostępni agenci nie stają się wykonywalni przez onboarding.
 

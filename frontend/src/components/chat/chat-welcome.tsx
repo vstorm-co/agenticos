@@ -27,6 +27,8 @@ interface ChatWelcomeProps {
   lead: ReactNode;
   suggestions: readonly WelcomeSuggestion[];
   onPick: (prompt: string) => void;
+  /** In place of the suggestions: something to settle before the first message. */
+  before?: ReactNode;
   /** Under the cards: hints, a note. */
   footer?: ReactNode;
   /** A narrow window - the Architect's, the Builder's test panel: one column, tighter. */
@@ -58,6 +60,7 @@ export function ChatWelcome({
   lead,
   suggestions,
   onPick,
+  before,
   footer,
   compact = false,
   quiet = false,
@@ -235,9 +238,11 @@ export function ChatWelcome({
         </p>
       </div>
 
-      {suggestionsSlot === undefined
-        ? hints
-        : suggestionsSlot && createPortal(hints, suggestionsSlot)}
+      {before
+        ? before
+        : suggestionsSlot === undefined
+          ? hints
+          : suggestionsSlot && createPortal(hints, suggestionsSlot)}
     </div>
   );
 }

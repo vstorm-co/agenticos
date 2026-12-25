@@ -90,8 +90,8 @@ async def create_room(data: RoomCreate, service: RoomSvc, ctx: Auth) -> Any:
     dependencies=[Depends(require(Perm.ROOMS_CREATE))],
 )
 async def open_direct_room(data: RoomDirect, service: RoomSvc, ctx: Auth) -> Any:
-    """Your conversation with one colleague, begun if you have none."""
-    return await service.direct(ctx, data.user_id)
+    """Your conversation with one colleague, begun if you have none, with a message if you give one."""
+    return await service.write_direct(ctx, data)
 
 
 @router.get("/{room_id}", response_model=RoomRead)

@@ -28,7 +28,7 @@ from app.db.models.room_activity import RoomMark, RoomPoll, RoomScheduledPost
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.repositories import conversation_repo, room_activity_repo
 from app.schemas.mention import Mentionable
-from app.schemas.room import RoomMembersAdd, RoomMessagePost, RoomUpdate
+from app.schemas.room import RoomDirect, RoomMembersAdd, RoomMessagePost, RoomUpdate
 from app.schemas.room_activity import (
     RoomMarkSet,
     RoomPollCreate,
@@ -527,6 +527,37 @@ async def test_two_people_have_one_conversation_named_after_the_other(db: AsyncS
     ):
         with pytest.raises(BadRequestError):
             await bad
+
+
+async def test_a_request_written_elsewhere_arrives_once_as_a_direct_message(
+    db: AsyncSession,
+) -> None:
+    world = await room_world(db)
+    rooms = RoomService(db)
+    silent = await rooms.write_direct(world.ctx("ada"), RoomDirect(user_id=world.id("eve")))
+    request = RoomDirect(
+        user_id=world.id("eve"), message="  Could you connect a model?  ", client_message_id="ask-1"
+    )
+    first = await rooms.write_direct(world.ctx("ada"), request)
+    # The same request again, as after an answer that never reached the browser.
+    again = await rooms.write_direct(world.ctx("ada"), request)
+    assert silent.id == first.id == again.id
+
+    said = (
+        await db.scalars(
+            select(Message.content).where(
+                Message.conversation_id == first.id, Message.role == "user"
+            )
+        )
+    ).all()
+    assert said == ["Could you connect a model?"]
+    listed = {one.id: one for one in (await rooms.list_rooms(world.ctx("eve"))).items}
+    assert listed[first.id].unread_count == 1
+
+    with pytest.raises(BadRequestError):
+        await rooms.write_direct(
+            world.ctx("ada"), RoomDirect(user_id=uuid.uuid4(), message="Anybody there?")
+        )
 
 
 async def test_a_conversation_of_two_survives_somebody_leaving_and_coming_back(

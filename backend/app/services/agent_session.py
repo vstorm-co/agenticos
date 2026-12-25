@@ -189,41 +189,33 @@ def _pick_an_agent(ctx: AuthContext) -> str:
 
 # The setup reply, in the person's language, by whether they can connect the
 # model themselves (the card under it then offers the ways) or an administrator
-# has to (the card then offers to contact one). Neither promises a key the
-# person cannot add.
+# has to (the card then offers to ask one). Both say the request is kept, because
+# the console sends it again by itself once a model is there.
 _SETUP_REPLY_CONNECT = {
-    "en": "Hi, I'm {name}. I'm ready to help you plan, work with documents and get things done. Before I can answer, I need an AI model. Connect one in one of the ways below, then ask me again.",
-    "pl": "Cześć, jestem {name}. Pomogę Ci planować, pracować z dokumentami i realizować zadania. Zanim odpowiem, potrzebuję modelu AI. Podłącz go w jeden ze sposobów poniżej, a potem zapytaj mnie ponownie.",
-    "de": "Hallo, ich bin {name}. Ich helfe beim Planen, bei Dokumenten und Aufgaben. Bevor ich antworten kann, brauche ich ein KI-Modell. Verbinde eines auf einem der Wege unten und frag mich dann noch einmal.",  # codespell:ignore wege
-    "fr": "Bonjour, je suis {name}. Je suis prêt à vous aider à planifier, travailler sur des documents et avancer sur vos tâches. Avant de pouvoir répondre, j'ai besoin d'un modèle d'IA. Connectez-en un de l'une des façons ci-dessous, puis reposez-moi votre question.",
-    "nl": "Hallo, ik ben {name}. Ik help je graag met plannen, werken met documenten en taken afronden. Voordat ik kan antwoorden, heb ik een AI-model nodig. Koppel er een op een van de manieren hieronder en stel je vraag daarna opnieuw.",
-    "pt": "Olá, sou {name}. Posso ajudar você a planejar, trabalhar com documentos e concluir tarefas. Antes de responder, preciso de um modelo de IA. Conecte um de uma das formas abaixo e depois pergunte de novo.",
-    "uk": (
-        "Вітаю! Я {name}. Допоможу вам із плануванням, роботою з документами та виконанням завдань. "
-        "Щоб відповісти, мені потрібна ШІ-модель. Підключіть її одним зі способів нижче, "
-        "а потім запитайте ще раз."  # noqa: RUF001 - Ukrainian Cyrillic
-    ),
-    "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum. Yanıt verebilmem için bir AI modeline ihtiyacım var. Aşağıdaki yollardan biriyle bir model bağla, sonra bana yeniden sor.",
-    "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc. Trước khi trả lời được, tôi cần một mô hình AI. Hãy kết nối một mô hình theo một trong các cách bên dưới, rồi hỏi lại tôi.",
-    "zh-hans": "你好，我是 {name}。我可以帮你做计划、处理文档、完成任务。回答之前，我需要先连接一个 AI 模型。请按下面的任一方式连接一个，然后再问我一次。",  # noqa: RUF001 - Chinese full-width punctuation
-    "zh-hant": "你好，我是 {name}。我可以幫你做計畫、處理文件、完成任務。回答之前，我需要先連線一個 AI 模型。請按下面的任一方式連線一個，然後再問我一次。",  # noqa: RUF001 - Chinese full-width punctuation
+    "en": "I have your request and I'll start on it as soon as I have a model. Where should I get one?",
+    "pl": "Mam Twoje polecenie i zacznę od niego, gdy będę mieć model. Skąd mam go brać?",
+    "de": "Ich habe deine Anfrage und beginne damit, sobald ich ein Modell habe. Woher soll ich es nehmen?",  # codespell:ignore deine,modell
+    "fr": "J'ai bien votre demande et je m'y mets dès que j'ai un modèle. Où dois-je le prendre ?",
+    "nl": "Ik heb je opdracht en begin eraan zodra ik een model heb. Waar haal ik er een?",
+    "pt": "Tenho o seu pedido e começo por ele assim que tiver um modelo. De onde devo obtê-lo?",
+    "uk": "Ваш запит у мене, і я почну з нього, щойно матиму модель. Звідки мені її взяти?",  # noqa: RUF001 - Ukrainian Cyrillic
+    "tr": "İsteğin bende; bir modelim olur olmaz onunla başlayacağım. Modeli nereden almalıyım?",
+    "vi": "Tôi đã nhận yêu cầu của bạn và sẽ bắt đầu ngay khi có mô hình. Tôi nên lấy mô hình từ đâu?",
+    "zh-hans": "你的请求我已收到，有了模型就从它开始。我应该从哪里获取模型？",  # noqa: RUF001 - Chinese full-width punctuation
+    "zh-hant": "你的請求我已收到，有了模型就從它開始。我應該從哪裡取得模型？",  # noqa: RUF001 - Chinese full-width punctuation
 }
 _SETUP_REPLY_ASK_ADMIN = {
-    "en": "Hi, I'm {name}. I'm ready to help you plan, work with documents and get things done, but I'm not connected to an AI model yet. Your workspace administrator can connect one for the team, and you don't need a key of your own. Ask me again once that's done.",
-    "pl": "Cześć, jestem {name}. Pomogę Ci planować, pracować z dokumentami i realizować zadania, ale nie mam jeszcze podłączonego modelu AI. Administrator workspace może podłączyć go dla całego zespołu i nie potrzebujesz własnego klucza. Zapytaj mnie ponownie, gdy to zrobi.",
-    "de": "Hallo, ich bin {name}. Ich helfe beim Planen, bei Dokumenten und Aufgaben, bin aber noch mit keinem KI-Modell verbunden. Die Administration deines Workspace kann eines für das ganze Team verbinden, einen eigenen Schlüssel brauchst du nicht. Frag mich noch einmal, sobald das erledigt ist.",  # codespell:ignore deines,ist
-    "fr": "Bonjour, je suis {name}. Je suis prêt à vous aider à planifier, travailler sur des documents et avancer sur vos tâches, mais je ne suis pas encore connecté à un modèle d'IA. L'administrateur de votre workspace peut en connecter un pour toute l'équipe, et vous n'avez pas besoin de votre propre clé. Reposez-moi votre question une fois que c'est fait.",
-    "nl": "Hallo, ik ben {name}. Ik help je graag met plannen, werken met documenten en taken afronden, maar ik ben nog niet gekoppeld aan een AI-model. De beheerder van je workspace kan er een koppelen voor het hele team, en je hebt geen eigen sleutel nodig. Stel je vraag opnieuw zodra dat gebeurd is.",
-    "pt": "Olá, sou {name}. Posso ajudar você a planejar, trabalhar com documentos e concluir tarefas, mas ainda não estou conectado a um modelo de IA. O administrador do seu workspace pode conectar um para a equipe, e você não precisa de uma chave própria. Pergunte de novo quando isso estiver feito.",
-    "uk": (
-        "Вітаю! Я {name}. Допоможу вам із плануванням, роботою з документами та виконанням завдань, "
-        "але мене ще не підключено до ШІ-моделі. Адміністратор вашого робочого простору може "
-        "підключити її для всієї команди, і власний ключ вам не потрібен. Запитайте ще раз, коли це буде зроблено."  # noqa: RUF001 - Ukrainian Cyrillic
-    ),
-    "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum ama henüz bir AI modeline bağlı değilim. Workspace yöneticin ekip için bir model bağlayabilir ve kendi anahtarına ihtiyacın yok. Bu yapıldığında bana yeniden sor.",  # codespell:ignore bu
-    "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc, nhưng tôi chưa được kết nối với mô hình AI nào. Quản trị viên workspace của bạn có thể kết nối một mô hình cho cả nhóm, và bạn không cần khoá riêng. Hãy hỏi lại tôi khi việc đó hoàn tất.",
-    "zh-hans": "你好，我是 {name}。我可以帮你做计划、处理文档、完成任务，但目前还没有连接 AI 模型。你的 workspace 管理员可以为整个团队连接一个，你不需要自己的密钥。连接完成后，请再问我一次。",  # noqa: RUF001 - Chinese full-width punctuation
-    "zh-hant": "你好，我是 {name}。我可以幫你做計畫、處理文件、完成任務，但目前還沒有連線 AI 模型。你的 workspace 管理員可以為整個團隊連線一個，你不需要自己的金鑰。連線完成後，請再問我一次。",  # noqa: RUF001 - Chinese full-width punctuation
+    "en": "I have your request, but there is no model for me to work on yet. An administrator connects it here, and you can ask them from this chat.",
+    "pl": "Mam Twoje polecenie, ale nie mam jeszcze modelu, na którym mogę pracować. Podłącza go tutaj administrator i możesz poprosić o to z tego czatu.",
+    "de": "Ich habe deine Anfrage, aber noch kein Modell, mit dem ich arbeiten kann. Hier verbindet es die Administration, und du kannst sie aus diesem Chat darum bitten.",  # codespell:ignore deine,modell
+    "fr": "J'ai bien votre demande, mais je n'ai pas encore de modèle pour travailler. Ici, c'est un administrateur qui le connecte, et vous pouvez le lui demander depuis ce chat.",  # codespell:ignore connecte
+    "nl": "Ik heb je opdracht, maar nog geen model om mee te werken. Een beheerder koppelt het hier, en je kunt dat vanuit deze chat vragen.",  # codespell:ignore te
+    "pt": "Tenho o seu pedido, mas ainda não tenho um modelo com que trabalhar. Aqui é um administrador que o conecta, e você pode pedir isso a partir deste chat.",
+    "uk": "Ваш запит у мене, але я ще не маю моделі для роботи. Тут її підключає адміністратор, і ви можете попросити про це з цього чату.",  # noqa: RUF001 - Ukrainian Cyrillic
+    "tr": "İsteğin bende ama henüz çalışabileceğim bir model yok. Burada modeli bir yönetici bağlar; bunu bu sohbetten isteyebilirsin.",  # codespell:ignore bu
+    "vi": "Tôi đã nhận yêu cầu của bạn nhưng chưa có mô hình để làm việc. Ở đây quản trị viên kết nối mô hình, và bạn có thể nhờ họ ngay từ cuộc trò chuyện này.",
+    "zh-hans": "你的请求我已收到，但我还没有可用的模型。这里由管理员连接模型，你可以直接在此聊天中向其提出请求。",  # noqa: RUF001 - Chinese full-width punctuation
+    "zh-hant": "你的請求我已收到，但我還沒有可用的模型。這裡由管理員連線模型，你可以直接在此聊天中向其提出請求。",  # noqa: RUF001 - Chinese full-width punctuation
 }
 
 # Closed with the same 4001 the handshake uses for a bad credential: the client
@@ -1279,7 +1271,7 @@ class AgentSession:
         # already told them through `approval_requested` or the question's park.
         await self._tell_the_absent(self._outcome)
 
-    async def _reply_with_model_setup(self, agent_id: UUID, name: str, *, connects: bool) -> None:
+    async def _reply_with_model_setup(self, agent_id: UUID, *, connects: bool) -> None:
         """Persist an honest setup response without opening or charging an AI run.
 
         `connects` is whether the person can connect the model themselves
@@ -1287,7 +1279,7 @@ class AgentSession:
         them to an administrator rather than to settings they cannot change.
         """
         replies = _SETUP_REPLY_CONNECT if connects else _SETUP_REPLY_ASK_ADMIN
-        text = replies.get(self.user.locale or "en", replies["en"]).format(name=name)
+        text = replies.get(self.user.locale or "en", replies["en"])
         await self._emit("model_setup_required", {"agent_id": str(agent_id), "text": text})
         if self.current_conversation_id is None:
             raise RuntimeError("A setup response requires a persisted conversation")
@@ -1761,7 +1753,7 @@ class AgentSession:
                     "message_id": None if prompt.message_id is None else str(prompt.message_id),
                 },
             )
-            await self._reply_with_model_setup(agent_id, setup_agent.name, connects=setup_connects)
+            await self._reply_with_model_setup(agent_id, connects=setup_connects)
             return
         # In a room the answer is a reply: in the thread it was asked in, which the
         # agent reads (#3902), or under a question asked outside one. A chat's reply

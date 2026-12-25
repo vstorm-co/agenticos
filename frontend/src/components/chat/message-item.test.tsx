@@ -2395,8 +2395,8 @@ it("keeps a successful watch write visible as an authorized management reference
 });
 
 vi.mock("./model-setup-card", () => ({
-  ModelSetupCard: ({ interactive = false }: { interactive?: boolean }) => (
-    <div data-testid="model-setup" data-interactive={String(interactive)} />
+  ModelSetupCard: ({ messageId }: { messageId: string }) => (
+    <div data-testid="model-setup" data-message={messageId} />
   ),
 }));
 
@@ -2406,7 +2406,7 @@ it("offers setup actions in the main chat without a secondary chat scope", () =>
       message={message({ parts: [{ id: "setup", type: "model_setup", setupAgentId: "starter" }] })}
     />,
   );
-  expect(screen.getByTestId("model-setup")).toHaveAttribute("data-interactive", "true");
+  expect(screen.getByTestId("model-setup")).toHaveAttribute("data-message", message({}).id);
 });
 
 it("keeps shared turn parts free of private setup actions by default", () => {
@@ -2416,9 +2416,10 @@ it("keeps shared turn parts free of private setup actions by default", () => {
       isStreaming={false}
       isUser={false}
       mcpServers={[]}
+      messageId="m1"
     />,
   );
-  expect(screen.getByTestId("model-setup")).toHaveAttribute("data-interactive", "false");
+  expect(screen.queryByTestId("model-setup")).toBeNull();
 });
 
 it("defers a newly received setup card until its answer has been revealed", () => {
