@@ -67,6 +67,12 @@ Skripte, Dokumente, Bilder und binäre Vorlagen werden nur gespeichert. Der Impo
 
 Binärressourcen behalten exakte Bytes und Hashes durch Versionen, Pins, Wiederherstellung und portable Pakete. Öffne eine Binärressource zum Herunterladen; Base64 wird nie als bearbeitbarer Text angezeigt. Versionsdownloads prüfen den Zugriff auf die ausgewählte unveränderliche Version. Ein Workspace erhält deren Dateien als Bytes neben `SKILL.md`; fehlende erforderliche Ressourcen lassen die Vorbereitung scheitern. Spätere Skriptausführung benötigt separat konfigurierte Werkzeuge und Berechtigungen. Textvorschläge behalten Binärdateien; Änderungen erfolgen durch expliziten Upload.
 
+Die Vorschau zeigt auch Text, der einem bekannten Angriffsmuster entspricht, etwa eine
+Anweisung, die Anweisungen des Agents zu ignorieren, oder einen HTML-Kommentar in
+`SKILL.md`. Die Bearbeiter eines Skills sehen dieselbe Warnung auf seiner Seite, seine
+Prüfer bei einer wartenden Änderung. Sie blockiert weder den Import noch die Änderung.
+Siehe [Musterwarnungen](security.md#pattern-warnings).
+
 Forks und Checks behalten Frontmatter. Catch-up verbindet getrennte Änderungen, lehnt aber widersprüchliche Änderungen desselben Metadatenschlüssels ab. Löse sie vor einem erneuten Versuch ausdrücklich auf. Ein Downgrade verweigert das Verwerfen binärer Dateien oder erhaltener Metadaten.
 
 ## Einem öffentlichen GitHub-Repository folgen { #following-github }

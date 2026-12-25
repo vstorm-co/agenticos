@@ -67,6 +67,12 @@ Los scripts, documentos, imágenes y plantillas binarias solo se almacenan. Impo
 
 Los recursos binarios conservan bytes y hashes exactos en versiones, pins, restauraciones y paquetes portables. Ábrelos para descargarlos; base64 nunca aparece como texto editable. Cada descarga comprueba acceso a la versión inmutable seleccionada. El workspace recibe sus recursos como bytes junto a `SKILL.md`; la ausencia de un recurso obligatorio hace fallar la preparación. Ejecutar un script después requiere herramientas y permisos configurados por separado. Las propuestas de texto conservan binarios; se modifican mediante una carga explícita.
 
+La vista previa también muestra el texto que coincide con un patrón de ataque conocido,
+como una orden de ignorar las instrucciones del agent o un comentario HTML en
+`SKILL.md`. Los editores de un skill ven el mismo aviso en su página, y sus revisores en
+un cambio pendiente. Nunca bloquea la importación ni el cambio. Consulta
+[avisos de patrones](security.md#pattern-warnings).
+
 Forks y Checks conservan frontmatter. Catch-up combina cambios separados, pero rechaza conflictos sobre la misma clave en lugar de adivinar. Resuélvelos explícitamente antes de reintentar. El downgrade rechaza descartar archivos binarios o metadatos conservados.
 
 ## Seguir un repositorio público de GitHub { #following-github }

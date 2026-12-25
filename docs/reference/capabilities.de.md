@@ -618,7 +618,10 @@ Agent falsch machen könnte.
 [Kontextdateien](../context.md) enthalten verfasste Anweisungen. Agents speichern
 Arbeitsnotizen im persönlichen Speicher oder im Chatraum. Mit organisationsweitem
 `context:edit` lassen sich geprüfte Kopien von persönlichen Notizen oder Claims
-in den Einstellungen mit der Organisation oder einer Gruppe teilen.
+in den Einstellungen mit der Organisation oder einer Gruppe teilen. Die Details einer
+Notiz oder eines Claims warnen die Person, der sie gehören, vor Text, der einem
+bekannten Angriffsmuster entspricht, bevor sie ihn veröffentlicht; siehe
+[Musterwarnungen](../security.md#pattern-warnings).
 
 ### Geschäftsobjekte und Verlauf { #memory-business-objects }
 

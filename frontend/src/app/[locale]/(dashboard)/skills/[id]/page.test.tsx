@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
+import type { ArtifactScan } from "@/types/artifact-scan";
 import type { SkillAgentUsage, SkillFork, SkillVersionSummary } from "@/types/skill-versions";
 import SkillPage from "./page";
 import type { CheckedDraft } from "@/components/skills/skill-check-dialog";
@@ -139,7 +140,11 @@ function version(number: number, extra: Partial<SkillVersionSummary> = {}): Skil
   };
 }
 
-const skill = vi.hoisted(() => ({ canEdit: true, error: null as unknown }));
+const skill = vi.hoisted(() => ({
+  canEdit: true,
+  error: null as unknown,
+  scan: null as ArtifactScan | null,
+}));
 
 /** What the API answers for each read the page makes. */
 async function serveOnce(path: string): Promise<unknown> {
@@ -162,6 +167,7 @@ async function serveOnce(path: string): Promise<unknown> {
       latest_version_id: "m12",
       forks: 1,
       can_edit: skill.canEdit,
+      scan: skill.scan,
       visibility: "org",
       owner_user_id: null,
       resources: [],
@@ -219,6 +225,7 @@ beforeEach(() => {
   state.show = null;
   skill.canEdit = true;
   skill.error = null;
+  skill.scan = null;
   vi.mocked(apiClient.get).mockImplementation(serveOnce);
 });
 
@@ -439,6 +446,29 @@ describe("SkillPage's lines and writes", () => {
 
     expect(await screen.findByText("forks offline")).toBeInTheDocument();
     expect(screen.queryByText("returns-policy")).toBeNull();
+  });
+
+  it("warns an editor of flagged text on main, and not on a fork's page", async () => {
+    skill.scan = {
+      findings: [
+        {
+          location: "references/api.md",
+          threat: "exfiltration",
+          pattern: "secret_in_request",
+          excerpt: "curl -H $EXAMPLE_TOKEN",
+        },
+      ],
+      complete: true,
+    };
+    await mount();
+    expect(await screen.findByText("Sends a credential elsewhere")).toBeVisible();
+    expect(screen.getByText("references/api.md")).toBeVisible();
+
+    cleanup();
+    state.show = "fork:f1";
+    await mount();
+    expect(await screen.findByRole("button", { name: "Edit fork “Returns”" })).toBeInTheDocument();
+    expect(screen.queryByText("Sends a credential elsewhere")).toBeNull();
   });
 
   it("opens a fork's history and editor from a link to the fork", async () => {

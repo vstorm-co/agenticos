@@ -130,6 +130,7 @@ class TestCreate:
         assert response.status_code == 201
         assert response.json()["mode"] == "link"
         assert response.json()["content"] == created.content
+        assert response.json()["scan"] == {"findings": [], "complete": True}
 
     async def test_an_invalid_mode_is_refused_at_the_edge(self, client: OpenClient):
         async with client() as http:
@@ -145,6 +146,8 @@ class TestGetPatchDelete:
                 response = await http.get(_url(f"/{row.id}"))
         assert response.status_code == 200
         assert response.json()["content"] == row.content
+        # An owner may edit it, so the read carries the scan; a clean body has no finding.
+        assert response.json()["scan"] == {"findings": [], "complete": True}
 
     async def test_editing_a_file_returns_the_updated_row(self, client: OpenClient):
         row = _row("glossary")
@@ -156,6 +159,7 @@ class TestGetPatchDelete:
             async with client() as http:
                 response = await http.patch(_url(f"/{row.id}"), json={"content": "new"})
         assert response.status_code == 200
+        assert response.json()["scan"] == {"findings": [], "complete": True}
 
     async def test_deleting_a_file_answers_204(self, client: OpenClient):
         row = _row("glossary")

@@ -455,6 +455,40 @@ Límites:
 - Las descripciones de las herramientas MCP siguen en las definiciones de las herramientas
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
 
+### Avisos de patrones { #pattern-warnings }
+
+El nivel de instrucción limita lo que puede hacer el texto de un skill o de un archivo
+de contexto. No le muestra a una persona lo que ese texto dice. Por eso la plataforma
+también compara los skills, los archivos de contexto, la memoria propia de una persona
+y los archivos de proyecto con patrones de ataque conocidos, con el `ArtifactScanner`
+de `pydantic-ai-harness`:
+
+- texto que le dice al modelo que ignore sus instrucciones
+- texto que le da al modelo un nuevo papel
+- un comando que envía una credencial a una dirección
+- un comentario HTML, que una página renderizada oculta (solo en Markdown)
+- caracteres Unicode invisibles
+
+Solo ve los resultados quien puede cambiar la fuente: en la vista previa de la
+importación, en la página de un skill y en el editor de un archivo de contexto sus
+editores, en un cambio pendiente quien puede aplicarlo, en los detalles de un claim o
+de una nota la persona a quien pertenece, que también lo publica desde ahí, y en el
+editor de archivos de un proyecto cada miembro que puede editar el archivo. Cada
+resultado nombra el
+campo o el archivo, el tipo de patrón y el texto encontrado, de 80 caracteres como
+máximo.
+
+Un resultado es un aviso, nunca un rechazo. No se bloquea nada, el texto se guarda y
+se envía al modelo sin cambios, y no se guarda ningún resultado. El análisis lee los
+primeros 256 KiB de una fuente y lista 50 resultados como máximo. Pasado cualquiera de
+los dos límites, el aviso dice que no lo leyó o no lo listó todo.
+
+Una coincidencia no es un veredicto. En los skills incluidos, la galería y esta
+documentación, los patrones también coinciden con guías de API que envían una clave
+desde una variable de entorno, y con texto que cita un ataque para explicarlo. Que no
+haya resultados no significa que el texto sea seguro. La memoria compartida y un
+archivo de proyecto abierto solo para leerlo no se analizan.
+
 ## Matriz de controles { #controls-matrix }
 
 Una fila por control, el mecanismo que lo satisface y el test que lo sostiene.

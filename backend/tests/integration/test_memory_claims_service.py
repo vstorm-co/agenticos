@@ -167,6 +167,23 @@ async def test_a_claim_detail_shows_what_it_replaced_and_hides_what_is_not_their
         await service.claim_detail(stranger, new.id)
 
 
+async def test_a_flagged_claim_warns_the_person_it_belongs_to_and_nobody_else(
+    db: AsyncSession,
+) -> None:
+    user, org, agent, ctx, stranger = await _setup(db)
+    flagged = "Prefers short answers <!-- reviewer note -->"
+    claim = await _say(db, org, person_owner_key(user.id), agent, flagged, "owner")
+    service = MemoryService(db)
+
+    detail = await service.claim_detail(ctx, claim.id)
+
+    assert detail.statement == flagged
+    assert detail.scan is not None
+    assert [found.location for found in detail.scan.findings] == ["statement"]
+    with pytest.raises(NotFoundError):
+        await service.claim_detail(stranger, claim.id)
+
+
 async def test_a_person_corrects_and_retracts_through_the_service_and_it_is_audited(
     db: AsyncSession,
 ) -> None:
