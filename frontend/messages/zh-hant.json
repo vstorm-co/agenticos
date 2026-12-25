@@ -3317,8 +3317,7 @@
         "reuse": "複用",
         "remove": "移除"
       },
-      "covered": "核准計畫後無需再次詢問即可執行",
-      "asksAgain": "執行時會再次詢問",
+      "covered": "包含在本次核准中",
       "receipt": "已核准的計畫",
       "step": "{operation} {kind}：{name}",
       "reused": "複用 {kind}：{name}",
@@ -3331,7 +3330,13 @@
       "changedSince": "此表建立後發生了更改，因此未封存。",
       "openTable": "開啟後封存",
       "stopped": "{name} 已停止：{reason}",
-      "rowsRefused": "被拒絕的行：{refused} / {total}"
+      "rowsRefused": "被拒絕的行：{refused} / {total}",
+      "asks": {
+        "publish": "發布前會詢問",
+        "send": "傳送前會詢問",
+        "remove": "移除前會詢問",
+        "again": "會再次詢問"
+      }
     },
     "reactions": {
       "label": "回應",
@@ -3498,6 +3503,63 @@
       "passage": {
         "where": "第 {page} 頁，{base}",
         "open": "在文件中檢視"
+      }
+    },
+    "approvals": {
+      "askForChange": "調整",
+      "changePlan": "變更計畫",
+      "rememberHere": "在此聊天中不再詢問此工具",
+      "reaches": "將可存取「{name}」",
+      "invite": {
+        "ask": "{count, plural, other {邀請 {count} 人加入組織？}}",
+        "approve": "邀請",
+        "reject": "不邀請",
+        "effect": "邀請會立即寄出。之後可以收回存取權。"
+      },
+      "publishAgent": {
+        "ask": "{count, plural, other {發布 {count} 個 agent？}}",
+        "effect": "此 agent 回應的所有位置會立即切換到新版本。較早的版本保留在歷史記錄中。",
+        "approve": "發布",
+        "reject": "不發布"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, other {發布 {count} 個 workflow？}}",
+        "effect": "其觸發器會立即生效。較早的版本保留在歷史記錄中。",
+        "approve": "發布",
+        "reject": "不發布"
+      },
+      "share": {
+        "ask": "{count, plural, other {授予 {count} 項存取權？}}",
+        "approve": "分享",
+        "reject": "不分享",
+        "effect": "存取權立即生效。之後可以收回。"
+      },
+      "visibility": {
+        "ask": "{count, plural, other {變更 {count} 個項目的可見範圍？}}",
+        "effect": "變更立即生效。之後可以改回。",
+        "approve": "變更",
+        "reject": "維持不變"
+      },
+      "publicLink": {
+        "ask": "{count, plural, other {建立 {count} 個公開連結？}}",
+        "approve": "建立連結",
+        "effect": "任何拿到連結的人都能開啟此應用程式，包括組織外的人。",
+        "reject": "不建立"
+      },
+      "role": {
+        "ask": "{count, plural, other {變更 {count} 人的角色？}}",
+        "effect": "新角色會立即在整個組織中生效。",
+        "approve": "變更",
+        "reject": "維持不變"
+      },
+      "plan": {
+        "ask": "{count, plural, other {現在執行 {count} 個步驟？}}",
+        "askAll": "同意此計畫？",
+        "approve": "{count, plural, other {執行 {count} 個步驟}}"
+      },
+      "cell": {
+        "where": "表格 {table}。可在記錄的歷史中復原。",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}：將 {column} 從「{from}」改為「{to}」？} other {{record}：清空 {column}（目前為「{from}」）？}}} other {{record}：將 {column} 設為「{to}」？}}"
       }
     }
   },

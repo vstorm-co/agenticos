@@ -3488,8 +3488,7 @@
         "reuse": "Dùng lại",
         "remove": "Xóa"
       },
-      "covered": "Chạy mà không hỏi lại khi bạn duyệt kế hoạch",
-      "asksAgain": "Hỏi lại trước khi chạy",
+      "covered": "Trong lần chấp thuận này",
       "receipt": "Kế hoạch đã duyệt",
       "step": "{operation} – {kind}: {name}",
       "reused": "Dùng lại – {kind}: {name}",
@@ -3502,7 +3501,13 @@
       "changedSince": "Bảng này đã thay đổi sau khi tạo, nên không được lưu trữ.",
       "openTable": "Mở để lưu trữ",
       "stopped": "{name} đã dừng: {reason}",
-      "rowsRefused": "số dòng bị từ chối: {refused} trên {total}"
+      "rowsRefused": "số dòng bị từ chối: {refused} trên {total}",
+      "asks": {
+        "publish": "Hỏi trước khi xuất bản",
+        "send": "Hỏi trước khi gửi",
+        "remove": "Hỏi trước khi xóa",
+        "again": "Hỏi lại"
+      }
     },
     "reactions": {
       "label": "Cảm xúc",
@@ -3655,6 +3660,63 @@
       "passage": {
         "where": "Trang {page}, {base}",
         "open": "Xem trong tài liệu"
+      }
+    },
+    "approvals": {
+      "askForChange": "Chỉnh sửa",
+      "changePlan": "Thay đổi kế hoạch",
+      "rememberHere": "Không hỏi lại về công cụ này trong cuộc trò chuyện này",
+      "reaches": "Sẽ có quyền truy cập “{name}”",
+      "invite": {
+        "ask": "{count, plural, other {Mời {count} người vào tổ chức?}}",
+        "approve": "Mời",
+        "reject": "Không mời",
+        "effect": "Lời mời được gửi ngay. Bạn có thể thu hồi quyền truy cập sau."
+      },
+      "publishAgent": {
+        "ask": "{count, plural, other {Xuất bản {count} agent?}}",
+        "effect": "Mọi nơi agent này trả lời sẽ chuyển sang phiên bản mới ngay. Các phiên bản trước vẫn còn trong lịch sử.",
+        "approve": "Xuất bản",
+        "reject": "Không xuất bản"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, other {Xuất bản {count} workflow?}}",
+        "effect": "Các trình kích hoạt hoạt động ngay. Các phiên bản trước vẫn còn trong lịch sử.",
+        "approve": "Xuất bản",
+        "reject": "Không xuất bản"
+      },
+      "share": {
+        "ask": "{count, plural, other {Chia sẻ {count} quyền truy cập?}}",
+        "approve": "Chia sẻ",
+        "reject": "Không chia sẻ",
+        "effect": "Quyền truy cập có hiệu lực ngay. Bạn có thể thu hồi sau."
+      },
+      "visibility": {
+        "ask": "{count, plural, other {Thay đổi ai có thể xem {count} mục?}}",
+        "effect": "Thay đổi có hiệu lực ngay. Bạn có thể đổi lại sau.",
+        "approve": "Thay đổi",
+        "reject": "Giữ nguyên"
+      },
+      "publicLink": {
+        "ask": "{count, plural, other {Tạo {count} liên kết công khai?}}",
+        "approve": "Tạo liên kết",
+        "effect": "Bất kỳ ai có liên kết đều mở được ứng dụng này, kể cả ngoài tổ chức.",
+        "reject": "Không tạo"
+      },
+      "role": {
+        "ask": "{count, plural, other {Thay đổi vai trò của {count} người?}}",
+        "effect": "Vai trò mới có hiệu lực ngay trong toàn tổ chức.",
+        "approve": "Thay đổi",
+        "reject": "Giữ nguyên"
+      },
+      "plan": {
+        "ask": "{count, plural, other {Thực hiện {count} bước ngay?}}",
+        "askAll": "Đồng ý với kế hoạch này?",
+        "approve": "{count, plural, other {Thực hiện {count} bước}}"
+      },
+      "cell": {
+        "where": "Bảng {table}. Bạn có thể hoàn tác trong lịch sử bản ghi.",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: đổi {column} từ “{from}” thành “{to}”?} other {{record}: xóa {column}, hiện là “{from}”?}}} other {{record}: đặt {column} thành “{to}”?}}"
       }
     }
   },

@@ -3515,8 +3515,7 @@
         "reuse": "Hergebruik",
         "remove": "Verwijderen"
       },
-      "covered": "Loopt zonder te vragen zodra u het plan goedkeurt",
-      "asksAgain": "Vraagt opnieuw voordat het loopt",
+      "covered": "In dit akkoord",
       "receipt": "Goedgekeurd plan",
       "step": "{operation} – {kind}: {name}",
       "reused": "Hergebruikt – {kind}: {name}",
@@ -3529,7 +3528,13 @@
       "changedSince": "Deze tabel is na het aanmaken gewijzigd, dus is ze niet gearchiveerd.",
       "openTable": "Openen om te archiveren",
       "stopped": "{name} gestopt: {reason}",
-      "rowsRefused": "geweigerde rijen: {refused} van {total}"
+      "rowsRefused": "geweigerde rijen: {refused} van {total}",
+      "asks": {
+        "publish": "Vraagt vóór publiceren",
+        "send": "Vraagt vóór verzenden",
+        "remove": "Vraagt vóór verwijderen",
+        "again": "Vraagt opnieuw"
+      }
     },
     "reactions": {
       "label": "Reacties",
@@ -3682,6 +3687,63 @@
       "passage": {
         "where": "Pagina {page}, {base}",
         "open": "In document tonen"
+      }
+    },
+    "approvals": {
+      "askForChange": "Aanpassen",
+      "changePlan": "Plan wijzigen",
+      "rememberHere": "Niet meer vragen over deze tool in deze chat",
+      "reaches": "Krijgt toegang tot “{name}”",
+      "invite": {
+        "ask": "{count, plural, one {Deze persoon uitnodigen voor de organisatie?} other {{count} mensen uitnodigen voor de organisatie?}}",
+        "approve": "Uitnodigen",
+        "reject": "Niet uitnodigen",
+        "effect": "Uitnodigingen gaan meteen weg. Je kunt de toegang later weer intrekken."
+      },
+      "publishAgent": {
+        "ask": "{count, plural, one {Deze agent publiceren?} other {{count} agents publiceren?}}",
+        "effect": "Overal waar deze agent antwoordt, geldt meteen de nieuwe versie. Eerdere versies blijven in de geschiedenis.",
+        "approve": "Publiceren",
+        "reject": "Niet publiceren"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, one {Deze workflow publiceren?} other {{count} workflows publiceren?}}",
+        "effect": "De triggers werken meteen. Eerdere versies blijven in de geschiedenis.",
+        "approve": "Publiceren",
+        "reject": "Niet publiceren"
+      },
+      "share": {
+        "ask": "{count, plural, one {Delen?} other {{count} keer toegang geven?}}",
+        "approve": "Delen",
+        "reject": "Niet delen",
+        "effect": "De toegang geldt meteen. Je kunt die later weer intrekken."
+      },
+      "visibility": {
+        "ask": "{count, plural, one {Wijzigen wie dit kan zien?} other {Zichtbaarheid van {count} items wijzigen?}}",
+        "effect": "De wijziging geldt meteen. Je kunt die later terugdraaien.",
+        "approve": "Wijzigen",
+        "reject": "Zo laten"
+      },
+      "publicLink": {
+        "ask": "{count, plural, one {Openbare link maken?} other {{count} openbare links maken?}}",
+        "approve": "Link maken",
+        "effect": "Iedereen met de link kan deze app openen, ook buiten de organisatie.",
+        "reject": "Niet maken"
+      },
+      "role": {
+        "ask": "{count, plural, one {Rol van deze persoon wijzigen?} other {Rollen van {count} mensen wijzigen?}}",
+        "effect": "De nieuwe rol geldt meteen in de hele organisatie.",
+        "approve": "Wijzigen",
+        "reject": "Zo laten"
+      },
+      "plan": {
+        "ask": "{count, plural, one {Deze stap nu doen?} other {Nu {count} stappen doen?}}",
+        "askAll": "Akkoord met dit plan?",
+        "approve": "{count, plural, one {Stap doen} other {{count} stappen doen}}"
+      },
+      "cell": {
+        "where": "Tabel {table}. Je kunt het terugdraaien in de geschiedenis van het record.",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} wijzigen van “{from}” naar “{to}”?} other {{record}: {column} leegmaken, nu “{from}”?}}} other {{record}: {column} instellen op “{to}”?}}"
       }
     }
   },

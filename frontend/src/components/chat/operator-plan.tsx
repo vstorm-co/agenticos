@@ -1,11 +1,13 @@
 "use client";
 
+import { createElement } from "react";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
 import { ApprovalDetails } from "@/components/runs/approval-request";
-import { Button } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { useTable } from "@/hooks/use-tables";
 import { ApiError } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
@@ -17,6 +19,7 @@ import {
   type PlanStepProgress,
   type TurnPlan,
 } from "@/lib/operator-plan";
+import { toolIcon } from "@/lib/step-icons";
 import { toolLookupName } from "@/lib/tool-identity";
 import { cn } from "@/lib/utils";
 import type { ToolCall } from "@/types";
@@ -36,6 +39,14 @@ function WeeklyCost({ usd }: { usd: number | null }) {
   );
 }
 
+/** What an uncovered step will ask about, by what its call does. */
+function asksBefore(tool: string): "publish" | "send" | "remove" | "again" {
+  if (tool.startsWith("publish_")) return "publish";
+  if (tool === "invite_member") return "send";
+  if (/^(delete|remove|discard|end)_/.test(tool)) return "remove";
+  return "again";
+}
+
 /**
  * A plan an operator asks to have approved once (#3904), as the person deciding reads it.
  *
@@ -49,45 +60,55 @@ function WeeklyCost({ usd }: { usd: number | null }) {
 export function OperatorPlanProposal({ plan }: { plan: OperatorPlan }) {
   const t = useTranslations("chat.operatorPlan");
   return (
-    <div className="space-y-2 text-sm">
-      <p className="text-foreground font-medium">{plan.title}</p>
-      <ol className="space-y-2">
-        {plan.steps.map((step) => (
-          <li key={step.number} className="flex items-start gap-2.5">
-            <span className="text-muted-foreground w-4 shrink-0 pt-px text-right text-xs tabular-nums">
-              {step.number}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-baseline gap-x-1.5">
-                <span className="bg-muted rounded px-1.5 py-px text-[11px] font-medium">
-                  {t(`operation.${step.operation}`)}
-                </span>
-                <span className="text-muted-foreground text-xs">{step.kind}</span>
-                <span className="text-foreground min-w-0 font-medium break-words">{step.name}</span>
-              </p>
-              {step.summary !== null && (
-                <p className="text-muted-foreground text-[13px] leading-snug">{step.summary}</p>
-              )}
-              {step.tool !== null && step.covered !== null && (
-                <p
-                  className={cn(
-                    "mt-0.5 text-xs",
-                    step.covered ? "text-muted-foreground" : "text-warning-ink",
+    <div className="space-y-3 text-sm">
+      <p className="text-muted-foreground">{plan.title}</p>
+      <ol className="divide-border/70 divide-y overflow-hidden rounded-xl border">
+        {plan.steps.map((step) => {
+          const waits = step.tool !== null && step.covered === false;
+          return (
+            <li key={step.number} className="flex items-start gap-3 px-3.5 py-2.5">
+              <span aria-hidden className={cn("mt-0.5 shrink-0", waits && "text-muted-foreground")}>
+                {createElement(toolIcon(PLATFORM_PREFIX + (step.tool ?? step.kind)), {
+                  className: "size-4.5",
+                })}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <p
+                    className={cn(
+                      "min-w-0 flex-[1_1_12rem] font-medium break-words",
+                      waits && "text-muted-foreground",
+                    )}
+                  >
+                    {t("step", {
+                      operation: t(`operation.${step.operation}`),
+                      kind: step.kind,
+                      name: step.name,
+                    })}
+                  </p>
+                  {step.tool !== null && step.covered !== null && (
+                    <Badge variant={step.covered ? "success" : "warning"} className="gap-1">
+                      {step.covered && <Check className="size-3" aria-hidden />}
+                      {step.covered ? t("covered") : t(`asks.${asksBefore(step.tool)}`)}
+                    </Badge>
                   )}
-                >
-                  {t(step.covered ? "covered" : "asksAgain")}
-                </p>
-              )}
-              {step.covered === true && step.tool !== null && step.arguments !== null && (
-                <ApprovalDetails
-                  toolName={PLATFORM_PREFIX + step.tool}
-                  args={step.arguments}
-                  platformCall
-                />
-              )}
-            </div>
-          </li>
-        ))}
+                </div>
+                {step.summary !== null && (
+                  <p className="text-muted-foreground mt-0.5 text-[13px] leading-snug">
+                    {step.summary}
+                  </p>
+                )}
+                {step.covered === true && step.tool !== null && step.arguments !== null && (
+                  <ApprovalDetails
+                    toolName={PLATFORM_PREFIX + step.tool}
+                    args={step.arguments}
+                    platformCall
+                  />
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ol>
       <WeeklyCost usd={plan.weeklyCostUsd} />
     </div>

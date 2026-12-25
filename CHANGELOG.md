@@ -31,6 +31,11 @@ Two things are versioned separately from this file and worth knowing about:
   a retry from the failed one, an eval run with the answers that changed, this
   month's costs against the limit, numbers a Python script printed as bars, the
   quoted passage beside its page, and a published app running in the answer.
+- Approvals in chat ask in the words of what they change: a cell with its old and
+  new value, the people an invitation goes to, who gets into what. A write you can
+  take back is one line, with a checkbox to stop asking about that tool in the
+  chat; an invitation, a share or a publish says what happens right away; a plan
+  marks which steps your approval covers.
 - On phones, a bar at the bottom opens Chat, Inbox, a new chat, Agents and the
   full menu. It steps aside in an open conversation and while you type.
 - Cards on wide screens show what they hold: an agent's face and status, a

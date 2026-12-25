@@ -3515,8 +3515,7 @@
         "reuse": "Reuse",
         "remove": "Remove"
       },
-      "covered": "Runs without asking again once you approve the plan",
-      "asksAgain": "Asks again when it runs",
+      "covered": "In this approval",
       "receipt": "Approved plan",
       "step": "{operation} {kind}: {name}",
       "reused": "Reused {kind}: {name}",
@@ -3529,7 +3528,13 @@
       "changedSince": "This table changed after it was made, so it was not archived.",
       "openTable": "Open it to archive it",
       "stopped": "{name} stopped: {reason}",
-      "rowsRefused": "rows refused: {refused} of {total}"
+      "rowsRefused": "rows refused: {refused} of {total}",
+      "asks": {
+        "publish": "Asks before publishing",
+        "send": "Asks before sending",
+        "remove": "Asks before removing",
+        "again": "Asks again"
+      }
     },
     "reactions": {
       "label": "Reactions",
@@ -3682,6 +3687,63 @@
       "passage": {
         "where": "Page {page}, {base}",
         "open": "Show in document"
+      }
+    },
+    "approvals": {
+      "askForChange": "Adjust",
+      "changePlan": "Change the plan",
+      "rememberHere": "Do not ask about this tool again in this chat",
+      "reaches": "Gets into “{name}”",
+      "invite": {
+        "ask": "{count, plural, one {Invite this person to the organization?} other {Invite {count} people to the organization?}}",
+        "approve": "Invite",
+        "reject": "Don’t invite",
+        "effect": "Invitations go out right away. You can take access back later."
+      },
+      "publishAgent": {
+        "ask": "{count, plural, one {Publish this agent?} other {Publish {count} agents?}}",
+        "effect": "Every place this agent answers switches to the new version at once. Earlier versions stay in its history.",
+        "approve": "Publish",
+        "reject": "Don’t publish"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, one {Publish this workflow?} other {Publish {count} workflows?}}",
+        "effect": "Its triggers start working right away. Earlier versions stay in its history.",
+        "approve": "Publish",
+        "reject": "Don’t publish"
+      },
+      "share": {
+        "ask": "{count, plural, one {Share this?} other {Give access {count} times?}}",
+        "approve": "Share",
+        "reject": "Don’t share",
+        "effect": "Access starts right away. You can take it back later."
+      },
+      "visibility": {
+        "ask": "{count, plural, one {Change who can see this?} other {Change who can see these {count}?}}",
+        "effect": "It applies right away. You can change it back later.",
+        "approve": "Change",
+        "reject": "Leave as is"
+      },
+      "publicLink": {
+        "ask": "{count, plural, one {Create a public link?} other {Create {count} public links?}}",
+        "approve": "Create link",
+        "effect": "Anyone who gets the link can open this app, also outside the organization.",
+        "reject": "Don’t create"
+      },
+      "role": {
+        "ask": "{count, plural, one {Change this person’s role?} other {Change the roles of {count} people?}}",
+        "effect": "The new role applies everywhere in the organization right away.",
+        "approve": "Change",
+        "reject": "Leave as is"
+      },
+      "plan": {
+        "ask": "{count, plural, one {Take this step now?} other {Take {count} steps now?}}",
+        "askAll": "Agree to this plan?",
+        "approve": "{count, plural, one {Take the step} other {Take {count} steps}}"
+      },
+      "cell": {
+        "where": "Table {table}. You can undo it in the record’s history.",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: change {column} from “{from}” to “{to}”?} other {{record}: clear {column}, now “{from}”?}}} other {{record}: set {column} to “{to}”?}}"
       }
     }
   },

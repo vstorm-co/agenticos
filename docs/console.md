@@ -837,7 +837,15 @@ An expanded tool step reads its result: a web or knowledge search shows its sour
 
 Questions appear inside the conversation, outside the composer dock. Choices stay visible and disabled while answers are submitted, until the server acknowledges them. An acknowledged question becomes a compact answer receipt; expand it once to read all questions and answers. A button above the composer returns to a pending question. Reading earlier messages preserves your position and incoming questions do not steal focus.
 
-Chat approvals stay in one compact card beside the composer: the operation, its icon and the task or object title, with extra arguments behind Details. Approve and Reject sit beside the request, or below it on narrow screens. Completed activity uses a quiet completion mark, waiting steps keep a distinct status, and running steps retain their operation icon instead of animating a separate orb for every call. When a delegate asks for a gated tool, the card names it ("Asked by …"), as the Approvals tab does.
+An approval in chat shows as much as the call is hard to undo. One platform write you can take back, such as a record's cell or a task, is a line above the composer that asks the question in the table's own words, for example the old and the new value. Where the chat may remember an answer, a checkbox stops it asking about that tool again in this chat.
+
+An invitation, a share, a visibility or role change, a publish or a public link gets a whole card: who and what in names, what happens right away, and a button that says the action. A [plan](governance.md#plan-approval) lists its steps, marks the ones your approval covers and says which ask again.
+
+Every other call shows its operation, icon, subject and where it goes.
+
+The exact arguments stay behind Details, and **Adjust** refuses the call and sends the agent what to change. Who may answer, and what can be remembered, follows the same rules as the approval queue.
+
+Completed activity uses a quiet completion mark, waiting steps keep a distinct status, and running steps retain their operation icon instead of animating a separate orb for every call. When a delegate asks for a gated tool, the card names it ("Asked by …"), as the Approvals tab does.
 
 Reopening a chat also restores approvals and questions for delegated tools absent from the parent timeline. A paused delegate is shown as working during its approved HTTP continuation. A finished published delegate keeps its own outcome when the parent stops on another decision.
 

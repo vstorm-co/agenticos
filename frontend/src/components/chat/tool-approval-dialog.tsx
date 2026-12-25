@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown, MessageSquare, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, MessageSquare, ShieldCheck, TriangleAlert } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,16 +14,23 @@ import {
   AgentDraftProposal,
   draftArgs,
 } from "@/components/chat/agent-draft-proposal";
+import { ApprovalSubject } from "@/components/chat/approval-subject";
 import { OperatorPlanProposal } from "@/components/chat/operator-plan";
-import { AccountBadge, ApprovalDetails, ToolMark } from "@/components/runs/approval-request";
+import { callArgs, CallReason, SmallRequest } from "@/components/chat/small-approval";
+import {
+  AccountBadge,
+  ApprovalDetails,
+  Fields,
+  ToolMark,
+} from "@/components/runs/approval-request";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
-import { Button } from "@/components/ui";
+import { Button, Checkbox } from "@/components/ui";
 import { usePermissions } from "@/hooks";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { approvalSummary } from "@/lib/agent-step-captions";
-import { callSummary } from "@/lib/approval-view";
-import { writtenOut } from "@/lib/hidden-characters";
+import { approvalKind, isSmallApproval } from "@/lib/approval-card";
+import { callSummary, spokenArgs } from "@/lib/approval-view";
 import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { cn } from "@/lib/utils";
 import type { ActionRequest, ReviewConfig, Decision, PendingApproval } from "@/types";
@@ -63,7 +71,13 @@ interface ToolApprovalDialogProps {
  * the edit path was dead, and the raw JSON box it needed was the loudest thing in
  * the transcript.
  *
- * What replaces it is a question a person can answer at a glance: the service's
+ * **The harder a call is to undo, the more of it is shown.** One write a person can
+ * take back is a line and two buttons (`isSmallApproval`); an invitation, a
+ * publish or a share is a whole card naming who and what, and what follows from a
+ * yes (`approvalKind`); a plan is its rows (#3904). Every other call keeps the
+ * general card below.
+ *
+ * What replaces the box is a question a person can answer at a glance: the service's
  * logo or the tool's mark, "Allow Search in Notion?", the one argument that says
  * what it is about, and two plain answers - with every other argument folded
  * behind Details, because a page of `"page_url": ""` leads with nothing. Approve
@@ -79,7 +93,6 @@ export function ToolApprovalDialog({
 }: ToolApprovalDialogProps) {
   const t = useTranslations("chat");
   const feedback = useTranslations("approvalFeedback");
-  const tTools = useTranslations("chat.tools");
   const { can } = usePermissions();
   const decidesAll = can(Perm.approvalsDecide);
   const yours = decidesAll
@@ -115,187 +128,307 @@ export function ToolApprovalDialog({
       })),
     );
 
+  const kind = approvalKind(actionRequests);
+  const small = isSmallApproval(actionRequests);
+  const planned = actionRequests.length === 1 ? planOf(actionRequests[0]!) : null;
+  const coveredSteps = planned?.steps.filter((step) => step.covered === true).length ?? 0;
+  const words = useTranslations("chat.approvals");
+  const mayAskAgain = mayApprove && mayRemember && sameTool;
+  const [rememberChat, setRememberChat] = useState(false);
+
+  const approve = () =>
+    decideAll("approve", small && mayAskAgain && rememberChat ? "conversation" : undefined);
+  const approveLabel =
+    kind !== null
+      ? words(`${kind}.approve`)
+      : coveredSteps > 0
+        ? words("plan.approve", { count: coveredSteps })
+        : t("approve");
+  const rejectLabel = kind !== null ? words(`${kind}.reject`) : t("reject");
+
+  const whyNot = hiddenFromThem
+    ? t("approvalNeedsTheRun")
+    : yours.some(
+          (action) =>
+            action.tool_name === "agenticos_change_deployment" && action.may_approve === false,
+        )
+      ? t("approvalNeedsItsAdminPerson")
+      : t("approvalNeedsItsPerson");
+
+  const approveButtons = (
+    <>
+      {mayApprove && (
+        <Button size="sm" onClick={approve} disabled={disabled}>
+          {approveLabel}
+        </Button>
+      )}
+      {mayAskAgain && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="px-2"
+              disabled={disabled}
+              aria-label={t("approvalRememberOptions")}
+            >
+              <ChevronDown className="size-3.5" aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="max-w-[calc(100vw-2rem)]">
+            {!small && (
+              <DropdownMenuItem onSelect={() => decideAll("approve", "conversation")}>
+                <MessageSquare className="size-4" aria-hidden />
+                {t("approvalRememberChat")}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onSelect={() => decideAll("approve", "agent")}>
+              <ShieldCheck className="size-4" aria-hidden />
+              {t("approvalRememberAgent")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </>
+  );
+  const rejectButton = (
+    <Button size="sm" variant="ghost" onClick={() => decideAll("reject")} disabled={disabled}>
+      {rejectLabel}
+    </Button>
+  );
+  const askForChange = (
+    <RejectionFeedback
+      compact={small}
+      label={planned ? words("changePlan") : words("askForChange")}
+      requests={yours.map((action) => ({ id: action.id, label: phrase(action.tool_name) }))}
+      disabled={disabled}
+      onReject={(notes) =>
+        decide(notes.map((note) => ({ type: "reject", ...(note ? { note } : {}) })))
+      }
+    />
+  );
+  const cannotDecide = (
+    <p className="text-muted-foreground text-[13px]">
+      {waitsFor ? t("room.waitsFor", { name: waitsFor.name }) : t("decidingNeedsPermission")}
+    </p>
+  );
+  const frame = "border-border bg-card flex flex-col rounded-[1.25rem] border shadow-sm";
+
+  if (small) {
+    return (
+      <div className="@container" role="group" aria-label={t("toolApprovalRequired")}>
+        <div className={cn(frame, "gap-2.5 p-3.5")}>
+          <div className="flex flex-col gap-3 @lg:flex-row @lg:items-start">
+            <div className="max-h-[min(36dvh,20rem)] min-w-0 flex-1 overflow-y-auto overscroll-contain">
+              <SmallRequest action={actionRequests[0]!} />
+            </div>
+            {mayDecide && (
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                {askForChange}
+                {rejectButton}
+                {approveButtons}
+              </div>
+            )}
+          </div>
+          {!mayDecide && cannotDecide}
+          {mayDecide && !mayApprove && (
+            <p className="text-muted-foreground text-[13px]">{whyNot}</p>
+          )}
+          {mayDecide && mayAskAgain && (
+            <label className="text-muted-foreground flex min-h-8 items-center gap-2 text-[13px] @lg:ps-12">
+              <Checkbox
+                checked={rememberChat}
+                disabled={disabled}
+                onCheckedChange={(checked) => setRememberChat(checked === true)}
+              />
+              {words("rememberHere")}
+            </label>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const heading =
+    kind !== null
+      ? words(`${kind}.ask`, { count: actionRequests.length })
+      : planned !== null
+        ? coveredSteps > 0
+          ? words("plan.ask", { count: coveredSteps })
+          : words("plan.askAll")
+        : null;
+
   return (
-    // Keep batch decisions below the scrollable requests. A single request has
-    // room for decisions beside it only when both regions retain readable width.
     <div className="@container" role="group" aria-label={t("toolApprovalRequired")}>
-      <div
-        className={cn(
-          "border-border bg-card flex flex-col gap-2 rounded-xl border px-3 py-2 shadow-sm",
-          !batch && "@md:flex-row @md:flex-wrap @md:items-start",
+      <div className={cn(frame, "gap-3.5 p-4 @lg:p-5")}>
+        {heading !== null && (
+          <p className="text-lg leading-6 font-semibold text-balance">{heading}</p>
         )}
-      >
         <ul
           className={cn(
-            "min-w-0 flex-1 space-y-4",
-            !batch && "@md:flex-[1_1_18rem]",
-            batch &&
-              "-mr-1 max-h-[min(36dvh,20rem)] scrollbar-thin [scrollbar-gutter:stable] overflow-y-auto overscroll-contain pr-2",
+            "max-h-[min(38dvh,22rem)] min-w-0 scrollbar-thin overflow-y-auto overscroll-contain",
+            kind !== null
+              ? "divide-border/70 divide-y rounded-xl border"
+              : batch
+                ? "[scrollbar-gutter:stable] space-y-4 pe-2"
+                : "space-y-4",
           )}
         >
           {savedDecisions.map(({ request, approved }) => (
-            <li key={request.id} className="text-muted-foreground text-sm">
+            <li key={request.id} className="text-muted-foreground px-1 py-1 text-sm">
               {feedback(approved ? "savedApproval" : "savedRejection", {
                 action: phrase(request.tool_name),
               })}
             </li>
           ))}
-          {actionRequests.map((action) => {
-            // The Architect's agent draft is decided as a draft, not as a JSON call (#1799).
-            const draft = action.tool_name === AGENT_DRAFT_TOOL ? draftArgs(action.args) : null;
-            // An operator's plan is decided as the list of changes it is (#3904).
-            const plan =
-              action.tool_name === OPERATOR_PLAN_TOOL
-                ? readOperatorPlan(action.args, action.context?.covered ?? null)
-                : null;
-            const { reason, ...args } = action.args ?? {};
-            // What the call will do in names rather than the ids below, resolved when
-            // it was parked as the person the run acts for; else the one telling argument.
-            const summary =
-              draft === null
-                ? (approvalSummary(
-                    action.capability_tool_id,
-                    action.context,
-                    tTools,
-                    action.tool_name,
-                  ) ?? callSummary(args))
-                : null;
-            return (
-              <li key={action.id} className="flex gap-2.5">
-                <ToolMark toolName={action.tool_name} className="size-7" />
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  {/* The question, in the words the step above it uses - "Allow
-                    Search in Notion?" - rather than `notion_notion-search`. */}
-                  <p className="text-foreground pt-1 text-sm leading-5 font-medium">
-                    {draft !== null
-                      ? t("draftProposalTitle")
-                      : t("approvalAsk", { action: phrase(action.tool_name) })}
-                  </p>
-                  <AccountBadge account={action.account} />
-                  <ApprovalDelegate
-                    name={action.subagent_name}
-                    agentId={action.subagent_agent_id}
+          {actionRequests.map((action) => (
+            <li key={action.id}>
+              {kind !== null ? (
+                <>
+                  <ApprovalSubject
+                    kind={kind}
+                    action={action}
+                    fallback={
+                      <div className="@container px-4 py-1">
+                        <Fields args={spokenArgs(callArgs(action))} nested />
+                      </div>
+                    }
                   />
-                  {/* Why the agent asks, in its own words, first: a request to share a
-                    view mid-way through "publish a page" reads as unrelated without it. */}
-                  {typeof reason === "string" && reason !== "" && (
-                    <p className="text-sm leading-relaxed">
-                      <span className="text-muted-foreground text-xs font-medium">
-                        {t("approvalAgentSays")}{" "}
-                      </span>
-                      <bdi dir="auto" className="[unicode-bidi:plaintext]">
-                        {writtenOut(reason)}
-                      </bdi>
-                    </p>
+                  <div className="px-4 empty:hidden">
+                    <CallReason action={action} />
+                  </div>
+                  {/* An invitation's row already holds both of its arguments. */}
+                  {kind !== "invite" && (
+                    <div className="px-4 pb-1.5">
+                      <ApprovalDetails
+                        toolName={action.tool_name}
+                        args={callArgs(action)}
+                        platformCall={action.platform_call}
+                        named
+                      />
+                    </div>
                   )}
-                  {/* The one argument that says what the call is about. A command
-                    is read by its characters, so it keeps a code face. */}
-                  {summary !== null && (
-                    <p
-                      className={cn(
-                        "text-muted-foreground line-clamp-2 text-xs break-words",
-                        ("command" in args || "cmd" in args) && "font-mono",
-                      )}
-                      title={summary}
-                    >
-                      {summary}
-                    </p>
-                  )}
-                  {draft !== null ? (
-                    <AgentDraftProposal draft={draft} />
-                  ) : plan !== null ? (
-                    <OperatorPlanProposal plan={plan} />
-                  ) : (
-                    <ApprovalDetails
-                      toolName={action.tool_name}
-                      args={args}
-                      platformCall={action.platform_call}
-                    />
-                  )}
-                </div>
-              </li>
-            );
-          })}
+                </>
+              ) : (
+                <GeneralRequest action={action} titled={heading !== null} large={!batch} />
+              )}
+            </li>
+          ))}
         </ul>
+        {kind !== null && (
+          <p className="flex items-start gap-2 text-[13px] leading-5">
+            <TriangleAlert className="text-warning-ink mt-0.5 size-4 shrink-0" aria-hidden />
+            {words(`${kind}.effect`)}
+          </p>
+        )}
 
         {mayDecide && actionRequests.length === 0 ? (
-          <Button size="sm" disabled={disabled} onClick={() => onDecisions([])}>
+          <Button
+            size="sm"
+            className="self-start"
+            disabled={disabled}
+            onClick={() => onDecisions([])}
+          >
             {feedback("retryResume")}
           </Button>
         ) : mayDecide ? (
-          <div className="ms-auto flex max-w-full shrink-0 flex-wrap justify-end gap-1.5">
+          <div className="border-border/70 space-y-2 border-t pt-3.5">
             {partial && (
-              <p className="text-muted-foreground w-full text-right text-xs">
-                {t("approvalOthersWait")}
-              </p>
+              <p className="text-muted-foreground text-[13px]">{t("approvalOthersWait")}</p>
             )}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => decideAll("reject")}
-              disabled={disabled}
-            >
-              {t("reject")}
-            </Button>
-            <RejectionFeedback
-              requests={yours.map((action) => ({
-                id: action.id,
-                label: phrase(action.tool_name),
-              }))}
-              disabled={disabled}
-              onReject={(notes) =>
-                decide(notes.map((note) => ({ type: "reject", ...(note ? { note } : {}) })))
-              }
-            />
-            <div className="flex items-center gap-1">
-              {mayApprove ? (
-                <Button size="sm" onClick={() => decideAll("approve")} disabled={disabled}>
-                  {t("approve")}
-                </Button>
-              ) : (
-                <p className="text-muted-foreground max-w-56 text-xs">
-                  {hiddenFromThem
-                    ? t("approvalNeedsTheRun")
-                    : yours.some(
-                          (action) =>
-                            action.tool_name === "agenticos_change_deployment" &&
-                            action.may_approve === false,
-                        )
-                      ? t("approvalNeedsItsAdminPerson")
-                      : t("approvalNeedsItsPerson")}
-                </p>
-              )}
-              {mayApprove && mayRemember && sameTool && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="px-2"
-                      disabled={disabled}
-                      aria-label={t("approvalRememberOptions")}
-                    >
-                      <ChevronDown className="size-3.5" aria-hidden />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="max-w-[calc(100vw-2rem)]">
-                    <DropdownMenuItem onSelect={() => decideAll("approve", "conversation")}>
-                      <MessageSquare className="size-4" aria-hidden />
-                      {t("approvalRememberChat")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => decideAll("approve", "agent")}>
-                      <ShieldCheck className="size-4" aria-hidden />
-                      {t("approvalRememberAgent")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
+            {!mayApprove && <p className="text-muted-foreground text-[13px]">{whyNot}</p>}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {approveButtons}
+              {askForChange}
+              <span className="ms-auto">{rejectButton}</span>
             </div>
           </div>
         ) : (
-          <p className="text-muted-foreground max-w-56 shrink-0 text-xs @md:pt-1">
-            {waitsFor ? t("room.waitsFor", { name: waitsFor.name }) : t("decidingNeedsPermission")}
+          <div className="border-border/70 border-t pt-3.5">{cannotDecide}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function planOf(action: ActionRequest) {
+  return action.tool_name === OPERATOR_PLAN_TOOL
+    ? readOperatorPlan(action.args, action.context?.covered ?? null)
+    : null;
+}
+
+/** Any other call: the service's mark, the question, and what the call is about. */
+function GeneralRequest({
+  action,
+  titled,
+  large,
+}: {
+  action: ActionRequest;
+  /** The card's own heading already asks. */
+  titled: boolean;
+  large: boolean;
+}) {
+  const t = useTranslations("chat");
+  const tTools = useTranslations("chat.tools");
+  const phrase = useActionPhrase();
+  // The Architect's agent draft is decided as a draft, not as a JSON call (#1799).
+  const draft = action.tool_name === AGENT_DRAFT_TOOL ? draftArgs(action.args) : null;
+  // An operator's plan is decided as the list of changes it is (#3904).
+  const plan = planOf(action);
+  const args = callArgs(action);
+  // What the call will do in names rather than the ids below, resolved when
+  // it was parked as the person the run acts for; else the one telling argument.
+  const summary =
+    draft === null && plan === null
+      ? (approvalSummary(action.capability_tool_id, action.context, tTools, action.tool_name) ??
+        callSummary(args))
+      : null;
+  return (
+    <div className="flex gap-3">
+      {!titled && <ToolMark toolName={action.tool_name} className={large ? "size-9" : "size-7"} />}
+      <div className="min-w-0 flex-1 space-y-1">
+        {/* The question, in the words the step above it uses - "Allow Search in
+            Notion?" - rather than `notion_notion-search`. */}
+        {!titled && (
+          <p
+            className={cn(
+              "text-foreground",
+              large ? "pt-1.5 text-lg leading-6 font-semibold" : "pt-1 text-sm font-medium",
+            )}
+          >
+            {draft !== null
+              ? t("draftProposalTitle")
+              : t("approvalAsk", { action: phrase(action.tool_name) })}
           </p>
+        )}
+        <AccountBadge account={action.account} />
+        <ApprovalDelegate name={action.subagent_name} agentId={action.subagent_agent_id} />
+        {/* First: a request to share a view mid-way through "publish a page"
+            reads as unrelated without the reason for it. */}
+        <CallReason action={action} />
+        {/* The one argument that says what the call is about. A command is read
+            by its characters, so it keeps a code face. */}
+        {summary !== null && (
+          <p
+            className={cn(
+              "text-muted-foreground line-clamp-2 text-[13px] break-words",
+              ("command" in args || "cmd" in args) && "font-mono",
+            )}
+            title={summary}
+          >
+            {summary}
+          </p>
+        )}
+        {draft !== null ? (
+          <AgentDraftProposal draft={draft} />
+        ) : plan !== null ? (
+          <OperatorPlanProposal plan={plan} />
+        ) : (
+          <ApprovalDetails
+            toolName={action.tool_name}
+            args={args}
+            platformCall={action.platform_call}
+          />
         )}
       </div>
     </div>

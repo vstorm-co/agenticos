@@ -1,5 +1,5 @@
 ---
-source_sha: "b5a4709c8465"
+source_sha: "a7389115013f"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -903,7 +903,15 @@ Ein aufgeklappter Werkzeugschritt zeigt sein Ergebnis lesbar: Eine Web- oder Wis
 
 Fragen erscheinen innerhalb der Unterhaltung, außerhalb des Eingabebereichs. Beim Senden bleiben die Auswahlmöglichkeiten sichtbar und gesperrt, bis der Server die Antworten bestätigt. Danach wird die Frage zur kompakten Antwortübersicht; einmaliges Aufklappen zeigt alle Fragen und Antworten. Eine Schaltfläche über der Eingabe führt zur offenen Frage. Beim Lesen älterer Nachrichten bleibt die Position erhalten; neue Fragen übernehmen nicht den Fokus.
 
-Chat-Freigaben bleiben eine kompakte Karte neben dem Eingabefeld: Operation, Symbol und Aufgaben- oder Objekttitel, weitere Argumente unter Details. Approve und Reject stehen daneben, auf schmalen Bildschirmen darunter. Abgeschlossene Aktivität erhält ein dezentes Abschlusszeichen, wartende Schritte einen eigenen Status. Laufende Schritte behalten ihr Operationssymbol statt einer animierten Kugel pro Aufruf. Bittet ein Delegat um ein Tool mit Freigabepflicht, nennt die Karte ihn („Asked by …“), wie der Tab Approvals.
+Eine Freigabe im Chat zeigt umso mehr, je schwerer der Aufruf rückgängig zu machen ist. Ein einzelner Schreibvorgang auf der Plattform, den du zurücknehmen kannst, etwa eine Zelle oder eine Aufgabe, ist eine Zeile über dem Eingabefeld und fragt in den Worten der Tabelle, zum Beispiel mit altem und neuem Wert. Wo der Chat eine Antwort merken darf, beendet ein Kontrollkästchen die Nachfragen zu diesem Tool in diesem Chat.
+
+Eine Einladung, eine Freigabe an andere, eine geänderte Sichtbarkeit oder Rolle, eine Veröffentlichung oder ein öffentlicher Link bekommt eine ganze Karte: wer und was mit Namen, was sofort passiert, und eine Schaltfläche, die die Aktion nennt. Ein [Plan](governance.md#plan-approval) listet seine Schritte, markiert die von deiner Zustimmung erfassten und sagt, welche erneut fragen.
+
+Jeder andere Aufruf zeigt Operation, Symbol, Thema und Ziel.
+
+Die genauen Argumente stehen unter Details, und **Anpassen** lehnt den Aufruf ab und teilt dem Agent mit, was sich ändern soll. Wer antworten darf und was gemerkt werden kann, folgt denselben Regeln wie die Freigabewarteschlange.
+
+Abgeschlossene Aktivität erhält ein dezentes Abschlusszeichen, wartende Schritte einen eigenen Status. Laufende Schritte behalten ihr Operationssymbol statt einer animierten Kugel pro Aufruf. Bittet ein Delegat um ein Tool mit Freigabepflicht, nennt die Karte ihn („Asked by …“), wie der Tab Approvals.
 
 Beim erneuten Öffnen eines Chats werden auch Freigaben und Fragen delegierter Werkzeuge wiederhergestellt, die in der Zeitleiste des übergeordneten Agenten fehlen. Während seiner genehmigten HTTP-Fortsetzung wird ein pausierter Subagent als arbeitend angezeigt. Ein abgeschlossener veröffentlichter Unteragent behält sein eigenes Ergebnis, wenn der übergeordnete Agent auf eine weitere Entscheidung wartet.
 

@@ -3495,8 +3495,7 @@
         "reuse": "Wiederverwendet",
         "remove": "Entfernen"
       },
-      "covered": "Läuft ohne Nachfrage, sobald Sie den Plan freigeben",
-      "asksAgain": "Fragt vor der Ausführung erneut",
+      "covered": "In dieser Zustimmung",
       "receipt": "Freigegebener Plan",
       "step": "{operation} – {kind}: {name}",
       "reused": "Wiederverwendet – {kind}: {name}",
@@ -3509,7 +3508,13 @@
       "changedSince": "Diese Tabelle wurde nach dem Anlegen geändert, daher wurde sie nicht archiviert.",
       "openTable": "Zum Archivieren öffnen",
       "stopped": "{name} angehalten: {reason}",
-      "rowsRefused": "abgelehnte Zeilen: {refused} von {total}"
+      "rowsRefused": "abgelehnte Zeilen: {refused} von {total}",
+      "asks": {
+        "publish": "Fragt vor dem Veröffentlichen",
+        "send": "Fragt vor dem Senden",
+        "remove": "Fragt vor dem Entfernen",
+        "again": "Fragt erneut"
+      }
     },
     "reactions": {
       "label": "Reaktionen",
@@ -3662,6 +3667,63 @@
       "passage": {
         "where": "Seite {page}, {base}",
         "open": "Im Dokument zeigen"
+      }
+    },
+    "approvals": {
+      "askForChange": "Anpassen",
+      "changePlan": "Plan ändern",
+      "rememberHere": "In diesem Chat nicht mehr nach diesem Tool fragen",
+      "reaches": "Erhält Zugriff auf „{name}“",
+      "invite": {
+        "ask": "{count, plural, one {Diese Person in die Organisation einladen?} other {{count} Personen in die Organisation einladen?}}",
+        "approve": "Einladen",
+        "reject": "Nicht einladen",
+        "effect": "Einladungen gehen sofort raus. Den Zugriff kannst du später wieder entziehen."
+      },
+      "publishAgent": {
+        "ask": "{count, plural, one {Diesen Agent veröffentlichen?} other {{count} Agents veröffentlichen?}}",
+        "effect": "Überall, wo dieser Agent antwortet, gilt sofort die neue Version. Frühere Versionen bleiben im Verlauf.",
+        "approve": "Veröffentlichen",
+        "reject": "Nicht veröffentlichen"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, one {Diesen Workflow veröffentlichen?} other {{count} Workflows veröffentlichen?}}",
+        "effect": "Seine Trigger sind sofort aktiv. Frühere Versionen bleiben im Verlauf.",
+        "approve": "Veröffentlichen",
+        "reject": "Nicht veröffentlichen"
+      },
+      "share": {
+        "ask": "{count, plural, one {Freigeben?} other {{count} Freigaben erteilen?}}",
+        "approve": "Freigeben",
+        "reject": "Nicht freigeben",
+        "effect": "Der Zugriff gilt sofort. Du kannst ihn später wieder entziehen."
+      },
+      "visibility": {
+        "ask": "{count, plural, one {Ändern, wer das sieht?} other {Sichtbarkeit von {count} Elementen ändern?}}",
+        "effect": "Die Änderung gilt sofort. Du kannst sie später zurücknehmen.",
+        "approve": "Ändern",
+        "reject": "So lassen"
+      },
+      "publicLink": {
+        "ask": "{count, plural, one {Öffentlichen Link erstellen?} other {{count} öffentliche Links erstellen?}}",
+        "approve": "Link erstellen",
+        "effect": "Wer den Link bekommt, kann diese App öffnen, auch außerhalb der Organisation.",
+        "reject": "Nicht erstellen"
+      },
+      "role": {
+        "ask": "{count, plural, one {Rolle dieser Person ändern?} other {Rollen von {count} Personen ändern?}}",
+        "effect": "Die neue Rolle gilt sofort in der ganzen Organisation.",
+        "approve": "Ändern",
+        "reject": "So lassen"
+      },
+      "plan": {
+        "ask": "{count, plural, one {Diesen Schritt jetzt ausführen?} other {Jetzt {count} Schritte ausführen?}}",
+        "askAll": "Diesem Plan zustimmen?",
+        "approve": "{count, plural, one {Schritt ausführen} other {{count} Schritte ausführen}}"
+      },
+      "cell": {
+        "where": "Tabelle {table}. Im Verlauf des Eintrags kannst du es rückgängig machen.",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} von „{from}“ auf „{to}“ ändern?} other {{record}: {column} leeren, jetzt „{from}“?}}} other {{record}: {column} auf „{to}“ setzen?}}"
       }
     }
   },

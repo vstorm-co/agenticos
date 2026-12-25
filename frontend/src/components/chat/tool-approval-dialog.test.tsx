@@ -80,7 +80,7 @@ describe("the tool approval dialog", () => {
   it("rejects a batch with feedback only on the call the reviewer annotated", async () => {
     const onDecisions = mount([action("a-1"), action("a-2")]);
 
-    await userEvent.click(screen.getByRole("button", { name: "Reject with feedback" }));
+    await userEvent.click(screen.getByRole("button", { name: "Adjust" }));
     expect(screen.getByRole("button", { name: "Reject all and send feedback" })).toBeDisabled();
     await userEvent.type(screen.getByRole("textbox", { name: /^Call 2:/ }), "  Remove pricing  ");
     await userEvent.click(screen.getByRole("button", { name: "Reject all and send feedback" }));
@@ -294,7 +294,7 @@ describe("the tool approval dialog", () => {
     mount([action("a-1")]);
 
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Reject with feedback" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Adjust" })).toBeNull();
     expect(screen.getByText(/needs a permission you do not hold/)).toBeVisible();
   });
 
@@ -377,9 +377,11 @@ it("shows an operator's plan as its steps, with what the server says it covers (
     }),
   ]);
 
-  expect(screen.getByText("1 of 2 steps then run without asking again")).toBeVisible();
+  expect(screen.getByText("Take this step now?")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Take the step" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Change the plan" })).toBeVisible();
   expect(screen.getByText("Vendor review")).toBeVisible();
-  expect(screen.getByText("Asks again when it runs")).toBeVisible();
+  expect(screen.getByText("Asks before publishing")).toBeVisible();
 });
 
 it("keeps platform approvals compact while showing the task title", () => {

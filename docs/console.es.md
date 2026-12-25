@@ -1,5 +1,5 @@
 ---
-source_sha: "b5a4709c8465"
+source_sha: "a7389115013f"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -887,7 +887,15 @@ Un paso de herramienta desplegado muestra su resultado de forma legible: una bú
 
 Las preguntas aparecen dentro de la conversación, fuera del editor fijo. Al enviar respuestas, las opciones siguen visibles y deshabilitadas hasta que el servidor las confirma. Después, la tarjeta muestra un resumen compacto; basta desplegarlo una vez para leer todas las preguntas y respuestas. Un botón sobre el editor permite volver a la pregunta pendiente. Leer mensajes anteriores conserva la posición y las nuevas preguntas no roban el foco.
 
-Las aprobaciones del chat siguen siendo una tarjeta compacta junto al editor: operación, icono y título de la tarea u objeto, con argumentos adicionales bajo Details. Approve y Reject están al lado de la solicitud o debajo en pantallas estrechas. La actividad terminada muestra una marca discreta, los pasos en espera un estado propio y los pasos activos conservan su icono en lugar de una esfera animada por llamada. Cuando un delegado pide una herramienta con aprobación, la tarjeta lo nombra («Asked by …»), igual que la pestaña Approvals.
+Una aprobación en el chat muestra más cuanto más difícil es deshacer la llamada. Una sola escritura en la plataforma que puedes revertir, como una celda o una tarea, es una línea sobre el editor que pregunta con las palabras de la tabla, por ejemplo con el valor anterior y el nuevo. Donde el chat puede recordar la respuesta, una casilla deja de preguntar por esa herramienta en este chat.
+
+Una invitación, un acceso compartido, un cambio de visibilidad o de rol, una publicación o un enlace público ocupan una tarjeta completa: quién y qué por su nombre, qué ocurre de inmediato y un botón que nombra la acción. Un [plan](governance.md#plan-approval) enumera sus pasos, marca los que cubre tu aprobación e indica cuáles volverán a preguntar.
+
+Cualquier otra llamada muestra su operación, icono, tema y destino.
+
+Los argumentos exactos quedan bajo Details, y **Adjust** rechaza la llamada y dice al agente qué cambiar. Quién puede responder y qué se puede recordar sigue las mismas reglas que la cola de aprobaciones.
+
+La actividad terminada muestra una marca discreta, los pasos en espera un estado propio y los pasos activos conservan su icono en lugar de una esfera animada por llamada. Cuando un delegado pide una herramienta con aprobación, la tarjeta lo nombra («Asked by …»), igual que la pestaña Approvals.
 
 Al volver a abrir un chat también se restauran las aprobaciones y preguntas de herramientas delegadas ausentes de la cronología del agente principal. Un subagente pausado se muestra trabajando durante su continuación HTTP aprobada. Un subagente publicado que ha terminado conserva su propio resultado cuando el agente principal se detiene ante otra decisión.
 

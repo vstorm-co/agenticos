@@ -118,11 +118,11 @@ function argumentOrder(name: string): number {
   return 2;
 }
 
-/** Each argument as its name in words and its value as text. */
 /** Arguments that hold a command or code, shown as a code block. */
 const CODE_ARGUMENT = /^(command|cmd|code|script|query|sql|python|bash|shell|patch|diff)$/;
 
-function Fields({
+/** Each argument as its name in words and its value as text. */
+export function Fields({
   args,
   nested = false,
   channelMessage = false,
@@ -191,6 +191,7 @@ export function ApprovalDetails({
   platformCall,
   channelMessage = false,
   folded = false,
+  named = false,
   open: shownFromOutside,
 }: {
   toolName: string;
@@ -203,6 +204,8 @@ export function ApprovalDetails({
   channelMessage?: boolean;
   /** Keep destinations under Details in a decided record. */
   folded?: boolean;
+  /** The card already says in names what the call does and where; only the fold is left. */
+  named?: boolean;
   /**
    * Set where something else unfolds the arguments - the inbox's row title -
    * so the card draws no Details button of its own.
@@ -217,10 +220,11 @@ export function ApprovalDetails({
   const controlled = shownFromOutside !== undefined;
   const open = controlled ? shownFromOutside : openHere;
   const fields = spokenArgs(args);
-  const destinations = folded || channelMessage ? [] : destinationArgs(fields);
+  const destinations = folded || named || channelMessage ? [] : destinationArgs(fields);
   const price = quotedPrice(toolName, args, platformCall);
   return (
-    <div className="space-y-2">
+    // A grid, whose gap skips the closed fold: a stack left its margin behind.
+    <div className="grid grid-cols-1 gap-2">
       {price !== null && (
         <p className="text-foreground text-xs font-medium">
           {t("approvalQuotedPrice", { price: money.cost(price, locale) })}
@@ -241,7 +245,7 @@ export function ApprovalDetails({
         </dl>
       )}
       {/* A table write in the table's own labels, above the ids it will run with. */}
-      <TableCallReadout toolName={toolName} args={args} fallback={fallback} />
+      {!named && <TableCallReadout toolName={toolName} args={args} fallback={fallback} />}
       <button
         type="button"
         hidden={controlled}
@@ -249,7 +253,7 @@ export function ApprovalDetails({
         aria-expanded={open}
         aria-controls={id}
         data-press-feedback="quiet"
-        className="text-muted-foreground hover:bg-muted/45 hover:text-foreground active:bg-muted/60 focus-visible:ring-ring inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
+        className="text-muted-foreground hover:bg-muted/45 hover:text-foreground active:bg-muted/60 focus-visible:ring-ring -ms-2 inline-flex min-h-8 items-center gap-1 justify-self-start rounded-md px-2 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
       >
         <ChevronRight
           className={cn("size-3.5 transition-transform", open && "rotate-90")}

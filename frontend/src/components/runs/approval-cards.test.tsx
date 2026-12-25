@@ -161,7 +161,7 @@ describe("PendingApproval - a request a person reads", () => {
       />,
     );
     expect(screen.getByText("Vendor review")).toBeVisible();
-    expect(screen.getByText("Asks again when it runs")).toBeVisible();
+    expect(screen.getByText("Asks again")).toBeVisible();
 
     inIntl(
       <DecidedApproval

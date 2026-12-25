@@ -25,7 +25,12 @@ import { ResultGate } from "./result-gate";
 const SHOWN = 6;
 
 /** What the resource is called and whether this reader may change its access. */
-function useShared({ type, id }: SharedResource): { name: string | null; canManage: boolean } {
+export function useShared(resource: Pick<SharedResource, "type" | "id"> | null): {
+  name: string | null;
+  canManage: boolean;
+} {
+  const type = resource?.type;
+  const id = resource?.id ?? null;
   const { agent } = useAgent(type === "agent" ? id : null);
   const { table } = useTable(type === "table" ? id : null);
   const { workflow } = useWorkflow(type === "workflow" ? id : null);

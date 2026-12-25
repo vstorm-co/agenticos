@@ -3443,8 +3443,7 @@
         "reuse": "Réutilisation",
         "remove": "Suppression"
       },
-      "covered": "S'exécute sans nouvelle demande une fois le plan approuvé",
-      "asksAgain": "Redemande avant de s'exécuter",
+      "covered": "Dans cet accord",
       "receipt": "Plan approuvé",
       "step": "{operation} – {kind} : {name}",
       "reused": "Réutilisé – {kind} : {name}",
@@ -3457,7 +3456,13 @@
       "changedSince": "Cette table a changé après sa création ; elle n’a donc pas été archivée.",
       "openTable": "L’ouvrir pour l’archiver",
       "stopped": "{name} arrêté : {reason}",
-      "rowsRefused": "lignes refusées : {refused} sur {total}"
+      "rowsRefused": "lignes refusées : {refused} sur {total}",
+      "asks": {
+        "publish": "Demande avant de publier",
+        "send": "Demande avant d’envoyer",
+        "remove": "Demande avant de supprimer",
+        "again": "Redemande"
+      }
     },
     "reactions": {
       "label": "Réactions",
@@ -3610,6 +3615,63 @@
       "passage": {
         "where": "Page {page}, {base}",
         "open": "Voir dans le document"
+      }
+    },
+    "approvals": {
+      "askForChange": "Ajuster",
+      "changePlan": "Modifier le plan",
+      "rememberHere": "Ne plus demander pour cet outil dans ce chat",
+      "reaches": "Aura accès à « {name} »",
+      "invite": {
+        "ask": "{count, plural, one {Inviter cette personne dans l’organisation ?} other {Inviter {count} personnes dans l’organisation ?}}",
+        "approve": "Inviter",
+        "reject": "Ne pas inviter",
+        "effect": "Les invitations partent tout de suite. Vous pourrez retirer l’accès plus tard."
+      },
+      "publishAgent": {
+        "ask": "{count, plural, one {Publier cet agent ?} other {Publier {count} agents ?}}",
+        "effect": "Partout où cet agent répond, la nouvelle version s’applique aussitôt. Les versions précédentes restent dans l’historique.",
+        "approve": "Publier",
+        "reject": "Ne pas publier"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, one {Publier ce workflow ?} other {Publier {count} workflows ?}}",
+        "effect": "Ses déclencheurs s’activent tout de suite. Les versions précédentes restent dans l’historique.",
+        "approve": "Publier",
+        "reject": "Ne pas publier"
+      },
+      "share": {
+        "ask": "{count, plural, one {Partager ?} other {Accorder {count} accès ?}}",
+        "approve": "Partager",
+        "reject": "Ne pas partager",
+        "effect": "L’accès est immédiat. Vous pourrez le retirer plus tard."
+      },
+      "visibility": {
+        "ask": "{count, plural, one {Modifier qui peut voir ceci ?} other {Modifier la visibilité de {count} éléments ?}}",
+        "effect": "Le changement est immédiat. Vous pourrez l’annuler plus tard.",
+        "approve": "Modifier",
+        "reject": "Laisser tel quel"
+      },
+      "publicLink": {
+        "ask": "{count, plural, one {Créer un lien public ?} other {Créer {count} liens publics ?}}",
+        "approve": "Créer le lien",
+        "effect": "Toute personne ayant le lien peut ouvrir cette application, même hors de l’organisation.",
+        "reject": "Ne pas créer"
+      },
+      "role": {
+        "ask": "{count, plural, one {Modifier le rôle de cette personne ?} other {Modifier les rôles de {count} personnes ?}}",
+        "effect": "Le nouveau rôle s’applique aussitôt dans toute l’organisation.",
+        "approve": "Modifier",
+        "reject": "Laisser tel quel"
+      },
+      "plan": {
+        "ask": "{count, plural, one {Faire cette étape maintenant ?} other {Faire {count} étapes maintenant ?}}",
+        "askAll": "Accepter ce plan ?",
+        "approve": "{count, plural, one {Faire l’étape} other {Faire {count} étapes}}"
+      },
+      "cell": {
+        "where": "Table {table}. Vous pouvez l’annuler dans l’historique de l’enregistrement.",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record} : changer {column} de « {from} » à « {to} » ?} other {{record} : vider {column}, actuellement « {from} » ?}}} other {{record} : définir {column} sur « {to} » ?}}"
       }
     }
   },

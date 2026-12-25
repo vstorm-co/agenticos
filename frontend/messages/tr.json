@@ -13643,8 +13643,7 @@
         "reuse": "Yeniden kullanım",
         "remove": "Kaldırma"
       },
-      "covered": "Planı onayladığınızda yeniden sormadan çalışır",
-      "asksAgain": "Çalışmadan önce yeniden sorar",
+      "covered": "Bu onayda",
       "receipt": "Onaylanan plan",
       "step": "{operation} – {kind}: {name}",
       "reused": "Yeniden kullanıldı – {kind}: {name}",
@@ -13657,7 +13656,13 @@
       "changedSince": "Bu tablo oluşturulduktan sonra değişti, bu yüzden arşivlenmedi.",
       "openTable": "Arşivlemek için aç",
       "stopped": "{name} durdu: {reason}",
-      "rowsRefused": "reddedilen satırlar: {refused} / {total}"
+      "rowsRefused": "reddedilen satırlar: {refused} / {total}",
+      "asks": {
+        "publish": "Yayımlamadan önce sorar",
+        "send": "Göndermeden önce sorar",
+        "remove": "Kaldırmadan önce sorar",
+        "again": "Yeniden sorar"
+      }
     },
     "drafts": {
       "copyAll": "Tümünü kopyala",
@@ -13819,6 +13824,63 @@
       "passage": {
         "where": "Sayfa {page}, {base}",
         "open": "Belgede göster"
+      }
+    },
+    "approvals": {
+      "askForChange": "Düzelt",
+      "changePlan": "Planı değiştir",
+      "rememberHere": "Bu sohbette bu araç için tekrar sorma",
+      "reaches": "“{name}” erişimi alır",
+      "invite": {
+        "ask": "{count, plural, one {Bu kişi kuruluşa davet edilsin mi?} other {{count} kişi kuruluşa davet edilsin mi?}}",
+        "approve": "Davet et",
+        "reject": "Davet etme",
+        "effect": "Davetler hemen gönderilir. Erişimi sonra geri alabilirsin."
+      },
+      "publishAgent": {
+        "ask": "{count, plural, one {Bu agent yayımlansın mı?} other {{count} agent yayımlansın mı?}}",
+        "effect": "Bu agentın yanıt verdiği her yerde yeni sürüm hemen geçerli olur. Önceki sürümler geçmişte kalır.",
+        "approve": "Yayımla",
+        "reject": "Yayımlama"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, one {Bu workflow yayımlansın mı?} other {{count} workflow yayımlansın mı?}}",
+        "effect": "Tetikleyicileri hemen çalışmaya başlar. Önceki sürümler geçmişte kalır.",
+        "approve": "Yayımla",
+        "reject": "Yayımlama"
+      },
+      "share": {
+        "ask": "{count, plural, one {Paylaşılsın mı?} other {{count} erişim verilsin mi?}}",
+        "approve": "Paylaş",
+        "reject": "Paylaşma",
+        "effect": "Erişim hemen başlar. Sonra geri alabilirsin."
+      },
+      "visibility": {
+        "ask": "{count, plural, one {Bunu kimin göreceği değişsin mi?} other {{count} öğenin görünürlüğü değişsin mi?}}",
+        "effect": "Değişiklik hemen geçerli olur. Sonra geri alabilirsin.",
+        "approve": "Değiştir",
+        "reject": "Olduğu gibi bırak"
+      },
+      "publicLink": {
+        "ask": "{count, plural, one {Herkese açık bağlantı oluşturulsun mu?} other {{count} herkese açık bağlantı oluşturulsun mu?}}",
+        "approve": "Bağlantı oluştur",
+        "effect": "Bağlantıyı alan herkes bu uygulamayı açabilir, kuruluş dışından da.",
+        "reject": "Oluşturma"
+      },
+      "role": {
+        "ask": "{count, plural, one {Bu kişinin rolü değişsin mi?} other {{count} kişinin rolü değişsin mi?}}",
+        "effect": "Yeni rol kuruluşun tamamında hemen geçerli olur.",
+        "approve": "Değiştir",
+        "reject": "Olduğu gibi bırak"
+      },
+      "plan": {
+        "ask": "{count, plural, one {Bu adım şimdi yapılsın mı?} other {Şimdi {count} adım yapılsın mı?}}",
+        "askAll": "Bu plan onaylansın mı?",
+        "approve": "{count, plural, one {Adımı yap} other {{count} adım yap}}"
+      },
+      "cell": {
+        "where": "{table} tablosu. Kaydın geçmişinden geri alabilirsin.",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} “{from}” yerine “{to}” olsun mu?} other {{record}: {column} temizlensin mi (şimdi “{from}”)?}}} other {{record}: {column} “{to}” olarak ayarlansın mı?}}"
       }
     }
   },

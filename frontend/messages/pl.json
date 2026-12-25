@@ -2453,8 +2453,7 @@
         "reuse": "Ponowne użycie",
         "remove": "Usunięcie"
       },
-      "covered": "Wykona się bez pytania, gdy zatwierdzisz plan",
-      "asksAgain": "Zapyta ponownie przed wykonaniem",
+      "covered": "W tej zgodzie",
       "receipt": "Zatwierdzony plan",
       "step": "{operation} – {kind}: {name}",
       "reused": "Użyto istniejącego – {kind}: {name}",
@@ -2467,7 +2466,13 @@
       "changedSince": "Ta tabela zmieniła się po utworzeniu, więc nie została zarchiwizowana.",
       "openTable": "Otwórz ją, by zarchiwizować",
       "stopped": "{name} – zatrzymano: {reason}",
-      "rowsRefused": "odrzucone wiersze: {refused} z {total}"
+      "rowsRefused": "odrzucone wiersze: {refused} z {total}",
+      "asks": {
+        "publish": "Zapyta przed publikacją",
+        "send": "Zapyta przed wysłaniem",
+        "remove": "Zapyta przed usunięciem",
+        "again": "Zapyta ponownie"
+      }
     },
     "reactions": {
       "label": "Reakcje",
@@ -2620,6 +2625,63 @@
       "passage": {
         "where": "Strona {page}, {base}",
         "open": "Pokaż w dokumencie"
+      }
+    },
+    "approvals": {
+      "askForChange": "Popraw",
+      "changePlan": "Zmień plan",
+      "rememberHere": "Nie pytaj więcej o to narzędzie w tej rozmowie",
+      "reaches": "Zyska dostęp do „{name}”",
+      "invite": {
+        "ask": "{count, plural, one {Zaprosić tę osobę do organizacji?} few {Zaprosić {count} osoby do organizacji?} many {Zaprosić {count} osób do organizacji?} other {Zaprosić {count} osoby do organizacji?}}",
+        "approve": "Zaproś",
+        "reject": "Nie zapraszaj",
+        "effect": "Zaproszenia wyjdą od razu. Dostęp możesz potem odebrać."
+      },
+      "publishAgent": {
+        "ask": "{count, plural, one {Opublikować tego agenta?} few {Opublikować {count} agentów?} many {Opublikować {count} agentów?} other {Opublikować {count} agentów?}}",
+        "effect": "Wszędzie, gdzie ten agent odpowiada, od razu zacznie działać nowa wersja. Wcześniejsze zostają w historii.",
+        "approve": "Opublikuj",
+        "reject": "Nie publikuj"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, one {Opublikować ten workflow?} few {Opublikować {count} workflow?} many {Opublikować {count} workflow?} other {Opublikować {count} workflow?}}",
+        "effect": "Jego wyzwalacze zaczną działać od razu. Wcześniejsze wersje zostają w historii.",
+        "approve": "Opublikuj",
+        "reject": "Nie publikuj"
+      },
+      "share": {
+        "ask": "{count, plural, one {Udostępnić?} few {Dać {count} dostępy?} many {Dać {count} dostępów?} other {Dać {count} dostępy?}}",
+        "approve": "Udostępnij",
+        "reject": "Nie udostępniaj",
+        "effect": "Dostęp zacznie działać od razu. Możesz go potem odebrać."
+      },
+      "visibility": {
+        "ask": "{count, plural, one {Zmienić, kto to widzi?} few {Zmienić widoczność {count} rzeczy?} many {Zmienić widoczność {count} rzeczy?} other {Zmienić widoczność {count} rzeczy?}}",
+        "effect": "Zmiana zadziała od razu. Możesz ją potem cofnąć.",
+        "approve": "Zmień",
+        "reject": "Zostaw jak jest"
+      },
+      "publicLink": {
+        "ask": "{count, plural, one {Utworzyć publiczny link?} few {Utworzyć {count} publiczne linki?} many {Utworzyć {count} publicznych linków?} other {Utworzyć {count} publiczne linki?}}",
+        "approve": "Utwórz link",
+        "effect": "Każdy, kto dostanie link, otworzy tę aplikację, także spoza organizacji.",
+        "reject": "Nie twórz"
+      },
+      "role": {
+        "ask": "{count, plural, one {Zmienić rolę tej osoby?} few {Zmienić role {count} osób?} many {Zmienić role {count} osób?} other {Zmienić role {count} osób?}}",
+        "effect": "Nowa rola od razu zadziała w całej organizacji.",
+        "approve": "Zmień",
+        "reject": "Zostaw jak jest"
+      },
+      "plan": {
+        "ask": "{count, plural, one {Zrobić teraz ten krok?} few {Zrobić teraz {count} kroki?} many {Zrobić teraz {count} kroków?} other {Zrobić teraz {count} kroki?}}",
+        "askAll": "Zgodzić się na ten plan?",
+        "approve": "{count, plural, one {Zrób krok} few {Zrób {count} kroki} many {Zrób {count} kroków} other {Zrób {count} kroki}}"
+      },
+      "cell": {
+        "where": "Tabela {table}. Cofniesz to w historii rekordu.",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: zmienić „{column}” z „{from}” na „{to}”?} other {{record}: wyczyścić „{column}” (teraz „{from}”)?}}} other {{record}: ustawić „{column}” na „{to}”?}}"
       }
     }
   },

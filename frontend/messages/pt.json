@@ -3515,8 +3515,7 @@
         "reuse": "Reutilização",
         "remove": "Remoção"
       },
-      "covered": "Executa sem perguntar depois de aprovar o plano",
-      "asksAgain": "Pergunta de novo antes de executar",
+      "covered": "Nesta aprovação",
       "receipt": "Plano aprovado",
       "step": "{operation} – {kind}: {name}",
       "reused": "Reutilizado – {kind}: {name}",
@@ -3529,7 +3528,13 @@
       "changedSince": "Esta tabela mudou depois de criada, por isso não foi arquivada.",
       "openTable": "Abrir para arquivar",
       "stopped": "{name} parou: {reason}",
-      "rowsRefused": "linhas recusadas: {refused} de {total}"
+      "rowsRefused": "linhas recusadas: {refused} de {total}",
+      "asks": {
+        "publish": "Pergunta antes de publicar",
+        "send": "Pergunta antes de enviar",
+        "remove": "Pergunta antes de remover",
+        "again": "Pergunta de novo"
+      }
     },
     "reactions": {
       "label": "Reações",
@@ -3682,6 +3687,63 @@
       "passage": {
         "where": "Página {page}, {base}",
         "open": "Ver no documento"
+      }
+    },
+    "approvals": {
+      "askForChange": "Ajustar",
+      "changePlan": "Alterar o plano",
+      "rememberHere": "Não voltar a perguntar sobre esta ferramenta neste chat",
+      "reaches": "Terá acesso a “{name}”",
+      "invite": {
+        "ask": "{count, plural, one {Convidar esta pessoa para a organização?} other {Convidar {count} pessoas para a organização?}}",
+        "approve": "Convidar",
+        "reject": "Não convidar",
+        "effect": "Os convites são enviados de imediato. Pode retirar o acesso mais tarde."
+      },
+      "publishAgent": {
+        "ask": "{count, plural, one {Publicar este agente?} other {Publicar {count} agentes?}}",
+        "effect": "Em todos os locais onde este agente responde, a nova versão entra logo em vigor. As versões anteriores ficam no histórico.",
+        "approve": "Publicar",
+        "reject": "Não publicar"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, one {Publicar este workflow?} other {Publicar {count} workflows?}}",
+        "effect": "Os seus gatilhos começam logo a funcionar. As versões anteriores ficam no histórico.",
+        "approve": "Publicar",
+        "reject": "Não publicar"
+      },
+      "share": {
+        "ask": "{count, plural, one {Partilhar?} other {Conceder {count} acessos?}}",
+        "approve": "Partilhar",
+        "reject": "Não partilhar",
+        "effect": "O acesso é imediato. Pode retirá-lo mais tarde."
+      },
+      "visibility": {
+        "ask": "{count, plural, one {Alterar quem pode ver isto?} other {Alterar a visibilidade de {count} itens?}}",
+        "effect": "A alteração é imediata. Pode revertê-la mais tarde.",
+        "approve": "Alterar",
+        "reject": "Deixar como está"
+      },
+      "publicLink": {
+        "ask": "{count, plural, one {Criar um link público?} other {Criar {count} links públicos?}}",
+        "approve": "Criar link",
+        "effect": "Quem tiver o link pode abrir esta aplicação, mesmo fora da organização.",
+        "reject": "Não criar"
+      },
+      "role": {
+        "ask": "{count, plural, one {Alterar a função desta pessoa?} other {Alterar as funções de {count} pessoas?}}",
+        "effect": "A nova função aplica-se de imediato em toda a organização.",
+        "approve": "Alterar",
+        "reject": "Deixar como está"
+      },
+      "plan": {
+        "ask": "{count, plural, one {Fazer este passo agora?} other {Fazer {count} passos agora?}}",
+        "askAll": "Aceitar este plano?",
+        "approve": "{count, plural, one {Fazer o passo} other {Fazer {count} passos}}"
+      },
+      "cell": {
+        "where": "Tabela {table}. Pode desfazer no histórico do registo.",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: alterar {column} de “{from}” para “{to}”?} other {{record}: limpar {column}, agora “{from}”?}}} other {{record}: definir {column} como “{to}”?}}"
       }
     }
   },

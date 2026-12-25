@@ -3317,8 +3317,7 @@
         "reuse": "复用",
         "remove": "移除"
       },
-      "covered": "批准计划后无需再次询问即可运行",
-      "asksAgain": "运行时会再次询问",
+      "covered": "包含在本次批准中",
       "receipt": "已批准的计划",
       "step": "{operation} {kind}：{name}",
       "reused": "复用 {kind}：{name}",
@@ -3331,7 +3330,13 @@
       "changedSince": "此表创建后发生了更改，因此未归档。",
       "openTable": "打开后归档",
       "stopped": "{name} 已停止：{reason}",
-      "rowsRefused": "被拒绝的行：{refused} / {total}"
+      "rowsRefused": "被拒绝的行：{refused} / {total}",
+      "asks": {
+        "publish": "发布前会询问",
+        "send": "发送前会询问",
+        "remove": "移除前会询问",
+        "again": "会再次询问"
+      }
     },
     "reactions": {
       "label": "回应",
@@ -3498,6 +3503,63 @@
       "passage": {
         "where": "第 {page} 页，{base}",
         "open": "在文档中查看"
+      }
+    },
+    "approvals": {
+      "askForChange": "调整",
+      "changePlan": "更改计划",
+      "rememberHere": "在此聊天中不再询问此工具",
+      "reaches": "将可访问“{name}”",
+      "invite": {
+        "ask": "{count, plural, other {邀请 {count} 人加入组织？}}",
+        "approve": "邀请",
+        "reject": "不邀请",
+        "effect": "邀请会立即发出。之后可以收回访问权限。"
+      },
+      "publishAgent": {
+        "ask": "{count, plural, other {发布 {count} 个 agent？}}",
+        "effect": "此 agent 应答的所有位置会立即切换到新版本。较早的版本保留在历史记录中。",
+        "approve": "发布",
+        "reject": "不发布"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, other {发布 {count} 个 workflow？}}",
+        "effect": "其触发器会立即生效。较早的版本保留在历史记录中。",
+        "approve": "发布",
+        "reject": "不发布"
+      },
+      "share": {
+        "ask": "{count, plural, other {授予 {count} 项访问权限？}}",
+        "approve": "共享",
+        "reject": "不共享",
+        "effect": "访问权限立即生效。之后可以收回。"
+      },
+      "visibility": {
+        "ask": "{count, plural, other {更改 {count} 项内容的可见范围？}}",
+        "effect": "更改立即生效。之后可以改回。",
+        "approve": "更改",
+        "reject": "保持不变"
+      },
+      "publicLink": {
+        "ask": "{count, plural, other {创建 {count} 个公开链接？}}",
+        "approve": "创建链接",
+        "effect": "任何拿到链接的人都能打开此应用，包括组织外的人。",
+        "reject": "不创建"
+      },
+      "role": {
+        "ask": "{count, plural, other {更改 {count} 人的角色？}}",
+        "effect": "新角色会立即在整个组织中生效。",
+        "approve": "更改",
+        "reject": "保持不变"
+      },
+      "plan": {
+        "ask": "{count, plural, other {现在执行 {count} 个步骤？}}",
+        "askAll": "同意此计划？",
+        "approve": "{count, plural, other {执行 {count} 个步骤}}"
+      },
+      "cell": {
+        "where": "表格 {table}。可在记录的历史中撤销。",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}：将 {column} 从“{from}”改为“{to}”？} other {{record}：清空 {column}（当前为“{from}”）？}}} other {{record}：将 {column} 设为“{to}”？}}"
       }
     }
   },

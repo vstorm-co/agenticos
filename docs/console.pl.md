@@ -1,5 +1,5 @@
 ---
-source_sha: "b5a4709c8465"
+source_sha: "a7389115013f"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -853,7 +853,15 @@ Rozwinięty krok narzędzia pokazuje wynik w czytelnej postaci: wyszukiwanie w s
 
 Pytania pojawiają się wewnątrz rozmowy, poza dolnym obszarem pola wiadomości. Podczas wysyłania odpowiedzi opcje pozostają widoczne i zablokowane do potwierdzenia przez serwer. Potwierdzone pytanie zamienia się w krótkie podsumowanie; jedno rozwinięcie pokazuje wszystkie pytania i odpowiedzi. Przycisk nad polem wiadomości prowadzi do oczekującego pytania. Czytanie wcześniejszych wiadomości zachowuje pozycję, a nowe pytania nie przejmują fokusu.
 
-Zatwierdzenia w czacie pozostają jedną prostą kartą przy polu wiadomości: operacja, jej ikona i tytuł zadania lub obiektu, a dodatkowe argumenty pod Details. Przyciski Approve i Reject są obok żądania, a na wąskim ekranie pod nim. Zakończona aktywność ma spokojny znacznik ukończenia, oczekujące kroki osobny status, a działające kroki zachowują ikonę operacji zamiast osobnej animowanej kuli przy każdym wywołaniu. Gdy delegat prosi o tool z bramką, karta podaje jego nazwę („Asked by …”), tak jak karta Approvals.
+Zgoda w czacie pokazuje tym więcej, im trudniej cofnąć wywołanie. Jeden zapis na platformie, który możesz cofnąć, na przykład komórka rekordu albo zadanie, to wiersz nad polem wiadomości z pytaniem w słowach tabeli, na przykład ze starą i nową wartością. Gdy czat może zapamiętać odpowiedź, pole wyboru wyłącza pytania o to narzędzie w tej rozmowie.
+
+Zaproszenie, udostępnienie, zmiana widoczności lub roli, publikacja i publiczny link mają całą kartę: kto i co z nazwy, co stanie się od razu, oraz przycisk z nazwą czynności. [Plan](governance.md#plan-approval) wymienia kroki, oznacza te objęte zgodą i mówi, które zapytają ponownie.
+
+Każde inne wywołanie pokazuje operację, ikonę, temat i miejsce docelowe.
+
+Dokładne argumenty są pod Szczegółami, a **Popraw** odrzuca wywołanie i przekazuje agentowi, co zmienić. O tym, kto może odpowiedzieć i co da się zapamiętać, decydują te same zasady co w kolejce zatwierdzeń.
+
+Zakończona aktywność ma spokojny znacznik ukończenia, oczekujące kroki osobny status, a działające kroki zachowują ikonę operacji zamiast osobnej animowanej kuli przy każdym wywołaniu. Gdy delegat prosi o tool z bramką, karta podaje jego nazwę („Asked by …”), tak jak karta Approvals.
 
 Ponowne otwarcie czatu odtwarza też zatwierdzenia i pytania narzędzi subagenta, których nie ma na osi głównego agenta. W trakcie zatwierdzonego wznowienia przez HTTP wstrzymany subagent jest pokazywany jako pracujący. Zakończony opublikowany subagent zachowuje własny wynik, gdy agent nadrzędny zatrzyma się na kolejnej decyzji.
 

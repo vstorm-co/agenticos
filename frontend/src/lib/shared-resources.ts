@@ -11,7 +11,7 @@ export interface SharedResource {
 }
 
 /** The platform tools name a resource by its API root; sharing names it by its kind. */
-const TYPES: Record<string, SharingResourceType> = {
+export const SHARED_TYPES: Record<string, SharingResourceType> = {
   agents: "agent",
   projects: "project",
   apps: "artifact",
@@ -41,7 +41,7 @@ export function sharedResources(calls: readonly ToolCall[]): SharedResource[] {
     const tool = toolLookupName(call);
     if (!TOOLS.has(tool) || call.status !== "completed" || refused(call.result)) continue;
     const { kind, resource_id: id, user_id: user, group_id: group } = call.args;
-    const type = typeof kind === "string" ? TYPES[kind] : undefined;
+    const type = typeof kind === "string" ? SHARED_TYPES[kind] : undefined;
     if (!type || typeof id !== "string") continue;
     const key = `${type}:${id}`;
     const entry = found.get(key) ?? { type, id, subjects: [] };
