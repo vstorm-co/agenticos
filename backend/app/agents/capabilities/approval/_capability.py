@@ -63,6 +63,7 @@ from app.agents.approval import (
     ApprovalRejected,
     ApprovalRequest,
     PlanSteps,
+    needs_a_person,
     refusal,
 )
 from app.agents.audience import acting_decider
@@ -313,7 +314,11 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
     ) -> Any:
         """Ask before executing, and execute only what was asked about."""
         capability_id = tool_def.capability_id
-        always_asks = await self._always_asks(ctx, tool_def, args)
+        # A call the judge could not see whole needs a person who sees it now, so no
+        # remembered consent may answer for one.
+        always_asks = await self._always_asks(ctx, tool_def, args) or needs_a_person(
+            call.tool_call_id
+        )
         continuation = active_code.get() == call.tool_call_id and (
             ctx.deps.code_continuations.requires_approval(call.tool_call_id)
         )

@@ -4,6 +4,7 @@ import { SealedStore } from "./sealed-store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "@/stores/auth-store";
+import { permissionsOf } from "@/test-utils/role-catalog";
 import { useOfflineStore } from "@/stores/offline-store";
 import type { ConversationMessagesResponse, User } from "@/types";
 import {
@@ -14,6 +15,7 @@ import {
   keptOutbox,
   MAX_KEPT_FILE_BYTES,
   offlineAvailable,
+  permissionsInvalidator,
   readConversation,
   readThrough,
   RECENT_CONVERSATIONS,
@@ -107,6 +109,40 @@ describe("isNetworkFailure", () => {
 });
 
 describe("readThrough", () => {
+  it("discards cached and in-flight Owner permissions after transfer, preserving the outbox", async () => {
+    const owner = permissionsOf("owner");
+    await keepOutbox("c-1", [{ id: "q-1", content: "draft" }]);
+    await readThrough("permissions", async () => owner);
+    await vi.waitFor(async () => expect(await readThrough("permissions", offline)).toEqual(owner));
+
+    const late = Promise.withResolvers<typeof owner>();
+    const pending = readThrough("permissions", () => late.promise);
+    const forget = permissionsInvalidator();
+    await forget();
+    await expect(readThrough("permissions", offline)).rejects.toBeInstanceOf(TypeError);
+    expect(await keptOutbox("c-1")).toEqual([{ id: "q-1", content: "draft" }]);
+
+    const admin = permissionsOf("admin");
+    await readThrough("permissions", async () => admin);
+    await vi.waitFor(async () => expect(await readThrough("permissions", offline)).toEqual(admin));
+    const put = vi.spyOn(SealedStore.prototype, "put");
+    late.resolve(owner);
+    await pending;
+    expect(put).not.toHaveBeenCalled();
+    await expect(readThrough("permissions", offline)).resolves.toEqual(admin);
+  });
+
+  it("does not restore the old permissions if deleting the record fails", async () => {
+    const owner = permissionsOf("owner");
+    await readThrough("permissions", async () => owner);
+    await vi.waitFor(async () => expect(await readThrough("permissions", offline)).toEqual(owner));
+    vi.spyOn(SealedStore.prototype, "delete").mockRejectedValueOnce(new Error("storage refused"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await permissionsInvalidator()();
+    expect(warn).toHaveBeenCalledWith("offline", "forget permissions", expect.any(Error));
+    await expect(readThrough("permissions", offline)).rejects.toBeInstanceOf(TypeError);
+  });
+
   it("answers from the server, and from the copy when the server cannot be reached", async () => {
     const answer = { items: [], total: 3 };
     expect(await readThrough("approvals", () => Promise.resolve(answer))).toEqual(answer);

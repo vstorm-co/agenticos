@@ -700,12 +700,16 @@ class ApprovalDecidedVia(enum.StrEnum):
         REVIEWER: Approved inside the run by the agent's approval reviewer, a
             second model its spec opted into; `decided_by_reviewer` names it, and
             no person decided.
+        JUDGE: Refused before anybody was asked by the agent's tool-call judge, a
+            second model its spec opted into; `decided_by_judge` names it, and no
+            person decided. Only ever `rejected`: a judge never approves.
     """
 
     CLICK = "click"
     STANDING = "standing"
     PLAN = "plan"
     REVIEWER = "reviewer"
+    JUDGE = "judge"
 
 
 class ToolApproval(Base, TimestampMixin):
@@ -799,6 +803,10 @@ class ToolApproval(Base, TimestampMixin):
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
     )
+    decided_by_judge: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    """The tool-call judge that refused the call, by its spec name, when `decided_via` is `judge`.
+    A name and not a reference: the agent's spec may drop or rename it, and the row
+    has to keep saying who decided."""
     decided_by_reviewer: Mapped[str | None] = mapped_column(String(40), nullable=True)
     """The approval reviewer that approved the call, by its spec name, when `decided_via` is `reviewer`.
     A name and not a reference: the agent's spec may drop or rename it, and the row
@@ -864,8 +872,16 @@ class ToolApproval(Base, TimestampMixin):
             name="ck_tool_approval_status",
         ),
         CheckConstraint(
-            "decided_via IN ('click', 'standing', 'plan', 'reviewer')",
+            "decided_via IN ('click', 'standing', 'plan', 'reviewer', 'judge')",
             name="ck_tool_approval_decided_via",
+        ),
+        CheckConstraint(
+            "(decided_via = 'judge') = (decided_by_judge IS NOT NULL)",
+            name="ck_tool_approval_judge",
+        ),
+        CheckConstraint(
+            "decided_via <> 'judge' OR status = 'rejected'",
+            name="ck_tool_approval_judge_rejects",
         ),
         CheckConstraint(
             "(decided_via = 'reviewer') = (decided_by_reviewer IS NOT NULL)",

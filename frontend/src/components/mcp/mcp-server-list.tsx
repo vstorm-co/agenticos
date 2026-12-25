@@ -50,7 +50,7 @@ import {
   useMcpCatalogPage,
   useMcpServerEntry,
 } from "@/hooks/use-mcp-servers";
-import { getErrorMessage } from "@/lib/api-error";
+import { ApiError, getErrorMessage } from "@/lib/api-error";
 import type { McpConnectionRecord } from "@/lib/mcp-connections-api";
 import { startMcpOAuth } from "@/lib/mcp-connections-api";
 import {
@@ -650,6 +650,11 @@ export function McpServerList({
           ...(values.includeInstructions !== existing.include_instructions
             ? { include_instructions: values.includeInstructions }
             : {}),
+          ...(scope === "organization" &&
+          (values.sendIdentity !== (existing.send_identity ?? false) ||
+            (values.sendIdentity && url !== existing.url))
+            ? { send_identity: values.sendIdentity, send_identity_endpoint: url }
+            : {}),
           ...(values.mcpApps !== existing.mcp_apps ? { mcp_apps: values.mcpApps } : {}),
           ...(JSON.stringify(values.mcpAppDomains) !==
           JSON.stringify(existing.mcp_app_domains ?? [])
@@ -660,6 +665,12 @@ export function McpServerList({
         closeDraft();
       }
     } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 409) {
+        // The endpoint changed after the administrator reviewed it: show the
+        // current connection so member identity is chosen again for it.
+        closeDraft();
+        void organization.refresh();
+      }
       toast.error(getErrorMessage(caught, tErrors, t("couldNotSaveServer")));
     } finally {
       setSubmitting(false);

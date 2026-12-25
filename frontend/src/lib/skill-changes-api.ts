@@ -7,6 +7,7 @@
  */
 
 import type { ReachedAgent } from "@/types/authoring";
+import type { ArtifactScan } from "@/types/artifact-scan";
 import { apiClient } from "./api-client";
 
 export type ProposalStatus = "pending" | "applied" | "discarded";
@@ -25,6 +26,11 @@ export interface SkillChangeRecord {
   resources: Record<string, string>;
   /** The proposed text quotes a credential: shown redacted, and Apply and Check refuse it. */
   contains_credential?: boolean;
+  /**
+   * Attack-pattern findings in a pending change, for its reviewer; null once decided.
+   * Read with one change only: the list carries none.
+   */
+  scan?: ArtifactScan | null;
   status: ProposalStatus;
   decided_by_user_id: string | null;
   decided_at: string | null;
@@ -61,6 +67,11 @@ export async function listSkillChanges(status?: ProposalStatus): Promise<SkillCh
   const query = status === undefined ? "" : `?status=${status}`;
   const data = await apiClient.get<SkillChangeList>(`${ROOT}${query}`);
   return data.items;
+}
+
+/** One change as its reviewer opens it, with the text in it that matches an attack pattern. */
+export async function getSkillChange(id: string): Promise<SkillChangeRecord> {
+  return apiClient.get<SkillChangeRecord>(`${ROOT}/${id}`);
 }
 
 /** Accept it. The skill is rewritten and every agent bound to it follows the new body. */

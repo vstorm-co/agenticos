@@ -60,7 +60,7 @@ async def list_context_files(
     dependencies=[Depends(require(Perm.CONTEXT_CREATE))],
 )
 async def create_context_file(data: ContextFileCreate, service: ContextSvc, ctx: Auth) -> Any:
-    return await service.create(
+    created = await service.create(
         ctx,
         name=data.name,
         description=data.description,
@@ -71,11 +71,12 @@ async def create_context_file(data: ContextFileCreate, service: ContextSvc, ctx:
         group_ids=data.group_ids,
         user_ids=data.user_ids,
     )
+    return await service.read(ctx, created)
 
 
 @router.get("/{context_id}", response_model=ContextFileRead)
 async def get_context_file(context_id: UUID, service: ContextSvc, ctx: Auth) -> Any:
-    return await service.get(ctx, context_id)
+    return await service.read(ctx, await service.get(ctx, context_id))
 
 
 @router.patch("/{context_id}", response_model=ContextFileRead)
@@ -83,7 +84,7 @@ async def update_context_file(
     context_id: UUID, data: ContextFileUpdate, service: ContextSvc, ctx: Auth
 ) -> Any:
     """Edit a context file. Every agent bound to it is current on the next run."""
-    return await service.update(ctx, context_id, data)
+    return await service.read(ctx, await service.update(ctx, context_id, data))
 
 
 @router.delete(

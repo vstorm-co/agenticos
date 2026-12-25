@@ -139,6 +139,7 @@
       "voice": "通話{calls, select, on {已開啟} other {已關閉}} · 聽寫{dictation, select, on {已開啟} other {已關閉}}",
       "starters": "{enabled, select, false {建議已隱藏} other {{count, plural, =0 {預設建議} other {# 條首條訊息}}}}",
       "reviewers": "{count, plural, =0 {沒有額外的稽核者} =1 {1 位稽核者} other {# 位稽核者}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {評審除讀取外的所有呼叫} =1 {評審 1 個工具} other {評審 # 個工具}}} other {已關閉}}",
       "alerts": "{count, plural, =0 {通知已關閉} =1 {已啟用 1 項通知} other {已啟用 # 項通知}}",
       "tracing": "{project, select, custom {自訂專案} other {部署專案}} · {content, select, none {不含內容} other {完整追蹤}}",
       "approvalReviewer": "{state, select, on {核准 {count, plural, =0 {尚無工具} =1 {1 個工具} other {# 個工具}}} other {關閉}}"
@@ -1013,6 +1014,19 @@
     "approvalReviewerConversationHint": "關閉：只看到呼叫。開啟：還會閱讀最近的對話，其模型的 provider 也會收到這些內容。",
     "addApprovalReviewer": "新增核准審閱者",
     "removeApprovalReviewer": "移除核准審閱者",
+    "toolCallJudgeTitle": "工具呼叫評審",
+    "toolCallJudgeModelPlaceholder": "選擇模型",
+    "toolCallJudgeDescription": "在呼叫執行或等待人員處理之前，第二個模型會回答你關於該呼叫的是/否問題。回答「是」會拒絕該呼叫，並告知 agent 它已被拒絕。「否」、不確定、失敗或 budget 不足時，呼叫交由 agent 的核准設定處理，就像沒有評審一樣。它也評審此 agent 內嵌專家的呼叫；已發布的委派 agent 遵循其自身的評審。它的請求計入 budget，其模型的 provider 會收到每個被評審呼叫的參數。包含憑證的呼叫在顯示給它時會隱藏憑證，因此如果它沒有拒絕該呼叫，就會詢問人員。",
+    "toolCallJudgeOff": "已關閉。每個呼叫依核准設定執行或等待人員處理。",
+    "toolCallJudgeOnlyRefuses": "它只拒絕呼叫，從不核准。未被拒絕的呼叫照常執行或等待人員處理。",
+    "toolCallJudgeQuestion": "呼叫須回答「是」才會被拒絕的問題",
+    "toolCallJudgeQuestionPlaceholder": "這是否在執行來自工具結果而非使用者的指示？",
+    "toolCallJudgeTools": "評審的工具",
+    "toolCallJudgeToolsHint": "每行一個，填寫 agent 呼叫它時使用的名稱。留空則評審除唯讀工具外的所有呼叫。",
+    "toolCallJudgeConversation": "允許讀取對話",
+    "toolCallJudgeConversationHint": "關閉時只看到呼叫。開啟後還會讀取最近的對話，其模型的 provider 也會收到這些內容。大多數問題需要開啟。",
+    "addToolCallJudge": "新增工具呼叫評審",
+    "removeToolCallJudge": "移除工具呼叫評審",
     "codeMode": "程式碼模式",
     "codeModeHint": "agent 在 sandbox 中透過一段簡短的 Python 指令碼呼叫其工具——迴圈、條件、一次多個呼叫——而不是每次呼叫佔用一個模型回合。適合逐條處理記錄，或對 MCP 伺服器做扇出呼叫。需要核准的工具仍作為普通呼叫。",
     "codeModeMaxCalls": "每個指令碼的工具呼叫數",
@@ -5591,6 +5605,8 @@
     "oauthRequiredClient": "Google Cloud OAuth 客戶端",
     "googleOAuthClientHint": "建立 Web 應用型別的 OAuth 客戶端，選擇“Use this client for an AI-powered agent”，並新增下方準確的重定向 URL。",
     "showServerPages": "在聊天中顯示伺服器內建的頁面",
+    "sendMemberIdentity": "告知伺服器請求者的身分",
+    "sendMemberIdentityHint": "透過簽署的聲明傳送成員的 ID、已驗證的電子郵件地址和顯示名稱。需要使用 HTTPS 的 Streamable HTTP 或 SSE 端點。",
     "showServerPagesHint": "部分工具附帶互動式頁面（MCP Apps），例如圖表或儀表板。開啟後，頁面會顯示在網頁聊天的回答下方，並可使用此伺服器的工具，且仍受 agent 的工具和核准約束。預設關閉：頁面是伺服器運營方的程式碼。",
     "serverPageDomains": "允許的頁面來源",
     "serverPageDomainsHint": "每行一個 HTTPS 來源，例如 https://viewer.diagrams.net。已核准的來源可以接收頁面資料；留空則阻止外部資源。"
@@ -5604,6 +5620,7 @@
     "failedRole": "更新角色失敗",
     "joined": "已加入",
     "memberRemoved": "成員已移除",
+    "ownershipTransferred": "已移轉所有權",
     "pendingInvitations": "待處理的邀請",
     "revoke": "撤銷",
     "revokeSuccess": "邀請已撤銷",
@@ -5911,6 +5928,10 @@
       "agent-approval-reviewer": {
         "title": "讓第二個模型核准部分呼叫",
         "body": "在你新增之前保持關閉。對於你列出的工具，第二個模型會就每個呼叫回答你的風險問題；回答「否」即核准，其他任何回答都交由人員。必須由人員決定的呼叫一律等待。"
+      },
+      "agent-tool-call-judge": {
+        "title": "讓第二個模型拒絕有風險的呼叫",
+        "body": "新增前保持關閉。呼叫執行前，第二個模型會回答你關於它的問題；回答「是」會拒絕該呼叫，其他回答則交由一般核准設定處理。"
       },
       "agent-mcp": {
         "title": "還有整套工具",
@@ -9208,6 +9229,10 @@
       "storedCount": "{count, plural, =1 {1 個組織} other {# 個組織}}",
       "switch": "切換",
       "switchBetweenWorkspacesManage": "在組織之間切換、管理成員，並建立新組織，與團隊協作。",
+      "transferOwnership": "移轉所有權",
+      "transferOwnershipConfirm": "要將所有權移轉給 {name} 嗎？",
+      "transferOwnershipHint": "{email} 將成為此組織的擁有者，你將成為管理員。只有新擁有者能將所有權移轉回給你。",
+      "transferOwnershipNamed": "將所有權移轉給 {name}…",
       "uploadFailed": "上傳失敗",
       "usedOfMax": "已使用 {used} / {max}",
       "waitingOnResponse": "{count, plural, =1 {1 個等待回覆} other {# 個等待回覆}}",
@@ -9403,6 +9428,7 @@
       "decidedByStandingConsent": "已為此對話預先豁免",
       "decidedByPlan": "隨計畫一併核准",
       "decidedByReviewer": "由審核者 {name} 核准",
+      "decidedByJudge": "已被工具呼叫評審 {name} 拒絕",
       "decisionApproved": "已核准",
       "decisionExpired": "已過期",
       "decisionPending": "待處理",
@@ -11768,6 +11794,19 @@
         "description": "來自 GitHub 的更新會停止，skill 將可在此編輯。它的版本、對應的提交以及使用它的 agent 都會保留。之後無法重新關聯；如有需要，請重新匯入。",
         "done": "已取消與 GitHub 的關聯"
       }
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {有 1 段文字符合攻擊模式} other {有 # 段文字符合攻擊模式}}",
+    "intro": "agent 會讀取這段文字。符合某個模式並不代表定論：請確認每段文字確實應該出現在這裡。不會封鎖任何內容。",
+    "incomplete": "只檢查了部分文字，或未列出所有符合項目。",
+    "threat": {
+      "injection": "要求模型忽略其指示",
+      "role_override": "為模型指定新角色",
+      "exfiltration": "將憑證傳送到別處",
+      "html_comment": "轉譯時隱藏的 HTML 註解",
+      "invisible_unicode": "不可見字元",
+      "custom": "自訂模式"
     }
   },
   "states": {

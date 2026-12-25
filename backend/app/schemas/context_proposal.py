@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import Field
 
+from app.schemas.artifact_scan import ArtifactScanRead
 from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.resource_usage import AgentUsage, ReachedAgent
 
@@ -62,6 +63,14 @@ class ContextProposalRead(BaseSchema, TimestampSchema):
     )
     reaches_hidden: int = Field(
         default=0, description="Agents it also reaches that the reader may not see"
+    )
+    scan: ArtifactScanRead | None = Field(
+        default=None,
+        description=(
+            "Text in a pending change that matches an attack pattern, for a reader who may "
+            "apply it. A warning: Apply is not refused. None once decided, and for a reader "
+            "who may not edit the file"
+        ),
     )
 
 

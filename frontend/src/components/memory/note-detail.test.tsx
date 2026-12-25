@@ -7,6 +7,7 @@ import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { act } from "@testing-library/react";
 import { NoteDetail } from "./note-detail";
 import { saveBlob } from "@/lib/file-access";
+import { apiClient } from "@/lib/api-client";
 import type { MemoryNote } from "@/lib/memory-api";
 vi.mock("@/lib/file-access", async (original) => ({
   ...(await original<typeof import("@/lib/file-access")>()),
@@ -162,4 +163,33 @@ it("does not attribute manually added content to the selected agent", () => {
   );
   expect(screen.getByText("Assistant")).toBeVisible();
   expect(screen.queryByText(/Written by Assistant/)).toBeNull();
+});
+it("warns the person of flagged text in their note without holding it back", async () => {
+  const get = vi.spyOn(apiClient, "get").mockResolvedValue({
+    findings: [
+      {
+        location: "content",
+        threat: "html_comment",
+        pattern: "html_comment",
+        excerpt: "<!-- reviewer note -->",
+      },
+    ],
+    complete: true,
+  });
+  try {
+    render(
+      <NoteDetail
+        note={note}
+        onClose={vi.fn()}
+        setActive={vi.fn()}
+        remove={vi.fn()}
+        update={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText("One passage matches an attack pattern")).toBeVisible();
+    expect(get).toHaveBeenCalledWith("/memory/mine/note/scan");
+    expect(screen.getByRole("button", { name: "Download" })).toBeEnabled();
+  } finally {
+    get.mockRestore();
+  }
 });

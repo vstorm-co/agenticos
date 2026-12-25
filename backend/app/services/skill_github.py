@@ -332,7 +332,6 @@ class BranchCheck:
 
 
 def _candidate_of(package: SkillPackage) -> SkillCandidate:
-    preview = package.preview()
     return SkillCandidate(
         description=package.metadata.description,
         content=package.metadata.content,
@@ -345,7 +344,7 @@ def _candidate_of(package: SkillPackage) -> SkillCandidate:
                 encoding=file.body.encoding,
                 content=file.body.content,
             )
-            for file, listed in zip(package.resources, preview.files, strict=True)
+            for file, listed in zip(package.resources, package.files(), strict=True)
         ],
         executable=[],
     )
