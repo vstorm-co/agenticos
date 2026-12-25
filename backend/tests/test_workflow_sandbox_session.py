@@ -17,7 +17,12 @@ from opensandbox.adapters.filesystem_adapter import FilesystemAdapter
 from opensandbox.exceptions import SandboxApiException, SandboxException
 from opensandbox.models.sandboxes import SandboxEndpoint
 from pydantic import SecretStr
-from pydantic_ai.workspaces import CommandResult, FileEntry, WorkspaceUnavailableError
+from pydantic_ai.workspaces import (
+    CommandResult,
+    FileEntry,
+    WorkspaceError,
+    WorkspaceUnavailableError,
+)
 
 from app.agents.capabilities.sandbox._opensandbox import OpenSandboxWorkspace
 from app.core.permissions import AuthContext
@@ -139,10 +144,37 @@ async def test_a_native_file_at_the_exact_byte_limit_is_returned_and_other_reque
 
 
 @pytest.mark.security
+async def test_a_compressed_sandbox_download_is_rejected_and_closed() -> None:
+    response = httpx.Response(
+        200, headers={"Content-Encoding": "gzip"}, stream=httpx.ByteStream(b"")
+    )
+    transport = job._CappedTransport(httpx.MockTransport(lambda _: response))
+    async with httpx.AsyncClient(transport=transport) as client:
+        with pytest.raises(WorkspaceError, match="must use identity encoding"):
+            await client.get("https://sandbox.example/proxy/files/download")
+        assert response.is_closed
+
+
+@pytest.mark.security
 async def test_a_shell_fallback_read_still_obeys_the_remaining_file_budget(session) -> None:
     sandbox, _files, _backend = session
     with pytest.raises(job._TooLarge):
         await sandbox.read_bytes("/a", max_bytes=3)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("cause", [job._TooLarge(), OSError("download failed")])
+async def test_a_wrapped_download_error_preserves_the_size_limit(session, cause: Exception) -> None:
+    sandbox, workspace, _backend = session
+    sdk_error = SandboxException("SDK download failed")
+    sdk_error.__cause__ = cause
+    workspace_error = WorkspaceUnavailableError("Workspace download failed")
+    workspace_error.__cause__ = sdk_error
+    workspace.read_bytes.side_effect = workspace_error
+    expected = job._TooLarge if isinstance(cause, job._TooLarge) else WorkspaceUnavailableError
+    with pytest.raises(expected):
+        await sandbox.read_bytes("/output")
+    assert sandbox._transport.shell_read_budget is None
 
 
 async def test_outputs_added_after_measurement_are_refused_before_their_bytes_are_read(
@@ -308,6 +340,20 @@ async def test_opensandbox_missing_path_keeps_its_code_without_provider_diagnost
         assert "sensitive diagnostic" not in str(error.value)
     finally:
         await transport.aclose()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "body", [b"private host details", b'{"code":"OTHER","message":"private host details"}']
+)
+async def test_opensandbox_strips_unrecognized_not_found_diagnostics(body: bytes) -> None:
+    transport = job._CappedTransport(
+        httpx.MockTransport(lambda _: httpx.Response(404, content=body)), redact_errors=True
+    )
+    async with httpx.AsyncClient(transport=transport) as client:
+        response = await client.get("https://sandbox.example/proxy/files/info")
+    assert response.status_code == 404
+    assert response.content == b""
 
 
 @pytest.fixture(params=["python", "javascript"])
@@ -678,6 +724,43 @@ async def test_opensandbox_retry_creates_after_a_failed_lookup_before_creation(
         Waiting,
     )
     assert len(open_job.records) == len(open_job.launches) == 1
+
+
+async def test_opensandbox_incomplete_connection_fails_before_creating_a_session(
+    open_job, script
+) -> None:
+    open_job.resolve.return_value.row.base_url = None
+
+    failed = await _dispatch(open_job, script, 1)
+
+    assert isinstance(failed, Failed)
+    assert failed.error.code == "SANDBOX_UNREACHABLE"
+    open_job.manager.list_sandbox_infos.assert_not_awaited()
+    open_job.create.assert_not_awaited()
+
+
+async def test_opensandbox_discards_the_session_when_an_input_cannot_be_staged(
+    open_job, script
+) -> None:
+    failure = job.files.failed(job.files.FILE_TOO_LARGE, "The input file is too large")
+    open_job.load.return_value = failure
+
+    assert await _dispatch(open_job, script, 1) is failure
+
+    assert open_job.launches == []
+    open_job.manager.kill_sandbox.assert_awaited_once_with("remote-id")
+    open_job.handles[0].aclose.assert_awaited_once()
+
+
+@pytest.mark.parametrize(("exit_code", "stdout"), [(1, ""), (0, "invalid timestamp")])
+async def test_an_unreadable_completion_time_cannot_confirm_the_job_met_its_deadline(
+    session, exit_code: int, stdout: str
+) -> None:
+    sandbox, workspace, _backend = session
+    workspace.run.return_value = CommandResult(exit_code=exit_code, stdout=stdout, stderr="")
+
+    with pytest.raises(RuntimeError, match="Could not read the script's completion time"):
+        await job._finished(sandbox)
 
 
 @pytest.mark.parametrize("late", [False, True])
