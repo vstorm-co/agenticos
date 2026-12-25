@@ -153,6 +153,9 @@ Two things are versioned separately from this file and worth knowing about:
   agent's MCP servers did not answer for a moment. Before, the continuation
   was refused as a changed destination, and the chat waited on a decision you
   had already made.
+- Chat follows a long answer again after you scroll back to the end while it is
+  still being written. Fast answers used to undo the scrolling, and a click in
+  the text or scrolling inside a code block stopped the following for good.
 
 ### Upgrading
 
