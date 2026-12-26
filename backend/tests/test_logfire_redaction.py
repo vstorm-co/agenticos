@@ -217,6 +217,25 @@ async def test_httpx_capture_all_redacts_model_member_assertions(
 
 
 @pytest.mark.security
+@pytest.mark.parametrize(
+    "value", ["eyJ" * 100_000, "eyJ" + "a" * 300_000, "eyJa.eyJ" + "b" * 300_000]
+)
+def test_the_assertion_value_pattern_reads_a_long_value_once(value: str) -> None:
+    """Logfire runs the patterns over every attribute value, some of them a caller's."""
+    import re
+    import time
+
+    from app.core.logfire_setup import SCRUBBING_PATTERNS
+
+    pattern = re.compile("|".join(SCRUBBING_PATTERNS), re.IGNORECASE)
+    started = time.monotonic()
+    assert pattern.search(value) is None
+    # Linear: milliseconds. The backtracking pattern took minutes at this length,
+    # so a generous bound still tells them apart on a loaded runner.
+    assert time.monotonic() - started < 5.0
+
+
+@pytest.mark.security
 @pytest.mark.parametrize("setup_fails", [False, True])
 async def test_protected_agent_traces_exclude_messages_files_and_tool_data(
     configured: Captured, setup_fails: bool
