@@ -418,10 +418,9 @@ async def test_a_preview_reads_only_live_columns_a_person_can_read_and_names_cho
         }
     )
     ctx = AuthContext(user_id=ME, organization_id=ORG, role="owner")
+    db = MagicMock(execute=AsyncMock())
     with patch("app.services.virtual_tables.home.table_home_repo.preview_rows", rows):
-        shown = await previews(
-            MagicMock(), ctx, {table: columns, wordless: [_column("Owner", "user")]}
-        )
+        shown = await previews(db, ctx, {table: columns, wordless: [_column("Owner", "user")]})
     assert rows.await_args is not None
     assert rows.await_args.kwargs["organization_id"] == ORG
     assert rows.await_args.kwargs["columns"] == {

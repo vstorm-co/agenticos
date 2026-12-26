@@ -10,7 +10,8 @@ import uuid
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import event, select, update
+from sqlalchemy import event, select, text, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
@@ -21,7 +22,7 @@ from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.task_board import TaskBoard
 from app.db.models.user import User
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
-from app.repositories import resource_grant_repo
+from app.repositories import resource_grant_repo, virtual_table_repo
 from app.schemas.virtual_table import (
     ColumnInput,
     OptionInput,
@@ -30,7 +31,7 @@ from app.schemas.virtual_table import (
     TableSort,
 )
 from app.services.access import PROJECT, TABLE
-from app.services.virtual_tables import TableViewService, VirtualTableService
+from app.services.virtual_tables import TableViewService, VirtualTableService, home
 from app.services.virtual_tables.templates import TableTemplateService, list_templates
 from tests.integration.virtual_table_support import ctx_for, insert_rows, make_org, make_user
 
@@ -273,15 +274,17 @@ async def test_a_page_costs_the_same_queries_however_many_tables_it_lists(
             event.remove(engine.sync_engine, "before_cursor_execute", record)
         return len(statements)
 
-    # A preview reads records only for a table with a column to show.
+    # A preview reads records only for a table with a column to show: one query, held to
+    # a time limit of its own by a savepoint and three settings around it.
+    previewing = 6
     columns = [ColumnInput(label="Supplier", type="text")]
     await service.create_table(ctx, TableCreate(name="Offers", columns=columns))
     few = await count()
-    assert await count(with_previews=True) == few + 1
+    assert await count(with_previews=True) == few + previewing
     for index in range(6):
         await service.create_table(ctx, TableCreate(name=f"More {index}", columns=columns))
     assert await count() == few
-    assert await count(with_previews=True) == few + 1
+    assert await count(with_previews=True) == few + previewing
 
 
 @pytest.mark.security
@@ -351,3 +354,38 @@ async def test_each_template_makes_a_working_table_with_its_views(db, template) 
     assert all(view.visibility == "shared" for view in views)
     default = next(view for view in views if view.id == table.default_view_id)
     assert default.kind == listed.view_kinds[0]
+
+
+async def test_previews_that_take_too_long_leave_the_list_without_them(db, monkeypatch) -> None:
+    """The list still answers, and the limit does not outlive the query it was for."""
+    service, ctx, _org, _tables = await _home(db)
+    await service.create_table(
+        ctx, TableCreate(name="Offers", columns=[ColumnInput(label="Supplier", type="text")])
+    )
+
+    async def slow(session, **_asked):
+        await session.execute(text("SELECT pg_sleep(5)"))
+
+    monkeypatch.setattr(home, "PREVIEW_TIMEOUT_MS", 20)
+    monkeypatch.setattr(home.table_home_repo, "preview_rows", slow)
+    before = await virtual_table_repo.statement_timeout(db)
+
+    listed = await service.list_tables(ctx, with_previews=True)
+
+    assert "Offers" in {item.name for item in listed.items}
+    assert all(item.preview is None for item in listed.items)
+    assert await virtual_table_repo.statement_timeout(db) == before
+
+
+async def test_a_preview_query_that_fails_otherwise_is_not_hidden(db, monkeypatch) -> None:
+    service, ctx, _org, _tables = await _home(db)
+    await service.create_table(
+        ctx, TableCreate(name="Offers", columns=[ColumnInput(label="Supplier", type="text")])
+    )
+
+    async def broken(session, **_asked):
+        await session.execute(text("SELECT 1 / 0"))
+
+    monkeypatch.setattr(home.table_home_repo, "preview_rows", broken)
+    with pytest.raises(DBAPIError):
+        await service.list_tables(ctx, with_previews=True)
