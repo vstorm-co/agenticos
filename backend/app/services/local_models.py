@@ -11,12 +11,15 @@ large a model is and whether it can call tools.
 import asyncio
 import json
 import logging
-from collections.abc import AsyncGenerator, Sequence
-from contextlib import asynccontextmanager
+from collections import Counter
+from collections.abc import AsyncGenerator, Generator, Sequence
+from contextlib import asynccontextmanager, contextmanager
+from uuid import UUID
 
 import httpx
 from pydantic import BaseModel, Field
 
+from app.core.exceptions import RateLimitError
 from app.schemas.model_profile import LocalModelRead, LocalModelServer
 from app.services.model_profile import validate_endpoint_url
 
@@ -32,8 +35,16 @@ PROBE_TIMEOUT_SECONDS = 2.0
 ANSWER_TIMEOUT_SECONDS = 6.0
 MAX_ANSWER_BYTES = 2 * 1024 * 1024
 MAX_MODELS = 40
-MAX_ASKED_AT_ONCE = 8
-"""How many models are described at once: each answer may be `MAX_ANSWER_BYTES` long."""
+MAX_ASKED_AT_ONCE = 4
+"""How many models one search describes at once: each answer may be `MAX_ANSWER_BYTES` long."""
+MAX_SEARCHES = 8
+"""How many searches one API process runs, which bounds what their answers hold in memory."""
+MAX_SEARCHES_PER_ORG = 2
+"""So that one organization's slow server leaves room for everybody else's search."""
+DESCRIBE_TIMEOUT_SECONDS = 15.0
+"""How long one search spends describing models. Those left over are offered undescribed."""
+
+_searching: Counter[UUID] = Counter()
 
 
 _ABILITIES = frozenset({"completion", "tools"})
@@ -96,12 +107,33 @@ async def _tags(client: httpx.AsyncClient, address: str, timeout: float) -> list
         return None
 
 
+@contextmanager
+def _search_slot(organization_id: UUID) -> Generator[None]:
+    """Hold one of the process's searches, or refuse rather than queue behind slow servers."""
+    if _searching.total() >= MAX_SEARCHES or _searching[organization_id] >= MAX_SEARCHES_PER_ORG:
+        raise RateLimitError(
+            message="Other searches for local models are still running. Try again shortly.",
+            details={"retry_after_seconds": int(DESCRIBE_TIMEOUT_SECONDS)},
+        )
+    _searching[organization_id] += 1
+    try:
+        yield
+    finally:
+        _searching[organization_id] -= 1
+        if not _searching[organization_id]:
+            del _searching[organization_id]
+
+
 async def _capabilities(
-    client: httpx.AsyncClient, address: str, model: str, gate: asyncio.Semaphore
+    client: httpx.AsyncClient,
+    address: str,
+    model: str,
+    gate: asyncio.Semaphore,
+    deadline: float,
 ) -> frozenset[str] | None:
     """Which of the abilities a model is chosen by it has, or None where the server does not say."""
     try:
-        async with gate:
+        async with asyncio.timeout_at(deadline), gate:
             answer = await _ask(
                 client,
                 "POST",
@@ -121,7 +153,9 @@ def _root(address: str) -> str:
     return address.rstrip("/").removesuffix("/v1").rstrip("/")
 
 
-async def find_local_models(address: str | None = None) -> LocalModelServer | None:
+async def find_local_models(
+    organization_id: UUID, address: str | None = None
+) -> LocalModelServer | None:
     """The first Ollama that answers, with the models that can hold a chat.
 
     `address` asks one server and no other; without it the usual places are tried
@@ -129,24 +163,31 @@ async def find_local_models(address: str | None = None) -> LocalModelServer | No
 
     Raises:
         BadRequestError: The address is not one a model may be served from.
+        RateLimitError: Too many searches are running already.
     """
     asked: Sequence[str] = CANDIDATES
     if address is not None:
         asked = (_root(await validate_endpoint_url(address)),)
     timeout = PROBE_TIMEOUT_SECONDS if address is None else ANSWER_TIMEOUT_SECONDS
-    async with _client() as client:
-        answers = await asyncio.gather(*(_tags(client, place, timeout) for place in asked))
-        found = next(
-            ((place, tags) for place, tags in zip(asked, answers, strict=True) if tags is not None),
-            None,
-        )
-        if found is None:
-            return None
-        place, tags = found
-        gate = asyncio.Semaphore(MAX_ASKED_AT_ONCE)
-        described = await asyncio.gather(
-            *(_capabilities(client, place, tag.name, gate) for tag in tags)
-        )
+    with _search_slot(organization_id):
+        async with _client() as client:
+            answers = await asyncio.gather(*(_tags(client, place, timeout) for place in asked))
+            found = next(
+                (
+                    (place, tags)
+                    for place, tags in zip(asked, answers, strict=True)
+                    if tags is not None
+                ),
+                None,
+            )
+            if found is None:
+                return None
+            place, tags = found
+            gate = asyncio.Semaphore(MAX_ASKED_AT_ONCE)
+            deadline = asyncio.get_running_loop().time() + DESCRIBE_TIMEOUT_SECONDS
+            described = await asyncio.gather(
+                *(_capabilities(client, place, tag.name, gate, deadline) for tag in tags)
+            )
     models = [
         LocalModelRead(
             id=tag.name,

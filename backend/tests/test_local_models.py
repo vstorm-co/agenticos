@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import uuid
 from collections.abc import Callable
 from unittest.mock import patch
 
@@ -10,7 +11,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
-from app.core.exceptions import BadRequestError
+from app.core.exceptions import BadRequestError, RateLimitError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
 from app.services import local_models, rate_limit
@@ -18,6 +19,7 @@ from app.services.local_models import find_local_models
 
 pytestmark = pytest.mark.anyio
 
+ORG = uuid.uuid4()
 Answer = Callable[[httpx.Request], httpx.Response]
 
 
@@ -73,7 +75,7 @@ def _ollama(host: str) -> Answer:
 
 async def test_the_usual_places_are_tried_and_models_with_tools_come_first(network) -> None:
     network(_ollama("localhost"))
-    found = await find_local_models()
+    found = await find_local_models(ORG)
     assert found is not None
     assert found.base_url == "http://localhost:11434/v1"
     assert [(model.id, model.tools) for model in found.models] == [
@@ -87,7 +89,7 @@ async def test_the_usual_places_are_tried_and_models_with_tools_come_first(netwo
 
 async def test_a_named_address_is_the_only_one_asked(network) -> None:
     asked = network(_ollama("gpu.internal"))
-    found = await find_local_models("http://gpu.internal:11434/v1/")
+    found = await find_local_models(ORG, "http://gpu.internal:11434/v1/")
     assert found is not None and found.base_url == "http://gpu.internal:11434/v1"
     assert all(line.split()[1].startswith("http://gpu.internal:11434/api/") for line in asked)
 
@@ -104,7 +106,7 @@ async def test_a_named_address_is_the_only_one_asked(network) -> None:
 )
 async def test_a_server_that_is_no_ollama_is_not_one(network, answer: httpx.Response) -> None:
     network(lambda _request: answer)
-    assert await find_local_models("http://gpu.internal:11434") is None
+    assert await find_local_models(ORG, "http://gpu.internal:11434") is None
 
 
 async def test_a_model_the_server_will_not_describe_is_still_offered(network) -> None:
@@ -114,7 +116,7 @@ async def test_a_model_the_server_will_not_describe_is_still_offered(network) ->
         return httpx.Response(500)
 
     network(respond)
-    found = await find_local_models("http://gpu.internal:11434")
+    found = await find_local_models(ORG, "http://gpu.internal:11434")
     assert found is not None
     assert found.models[0].model_dump() == {"id": "qwen3:8b", "size_bytes": None, "tools": None}
 
@@ -138,9 +140,62 @@ async def test_a_server_naming_many_models_is_asked_about_a_few_at_a_time(networ
         return httpx.Response(200, stream=Slow())
 
     network(respond)
-    found = await find_local_models("http://gpu.internal:11434")
+    found = await find_local_models(ORG, "http://gpu.internal:11434")
     assert found is not None and len(found.models) == local_models.MAX_MODELS
     assert most == local_models.MAX_ASKED_AT_ONCE
+
+
+@pytest.mark.security
+async def test_searches_running_at_once_are_bounded_per_organization_and_in_all(network) -> None:
+    release = asyncio.Event()
+
+    class Held(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            await release.wait()
+            yield b'{"models": []}'
+
+    network(lambda _request: httpx.Response(200, stream=Held()))
+
+    def search(org: uuid.UUID) -> asyncio.Task:
+        return asyncio.create_task(find_local_models(org, "http://gpu.internal:11434"))
+
+    running = [search(ORG) for _ in range(local_models.MAX_SEARCHES_PER_ORG)]
+    await asyncio.sleep(0.01)
+    with pytest.raises(RateLimitError):
+        await search(ORG)
+    running += [
+        search(uuid.uuid4())
+        for _ in range(local_models.MAX_SEARCHES - local_models.MAX_SEARCHES_PER_ORG)
+    ]
+    await asyncio.sleep(0.01)
+    with pytest.raises(RateLimitError):
+        await search(uuid.uuid4())
+
+    release.set()
+    assert all(found is not None for found in await asyncio.gather(*running))
+    assert await search(ORG) is not None
+
+
+@pytest.mark.security
+async def test_models_a_slow_server_never_got_to_are_offered_undescribed(
+    network, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Never(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            await asyncio.Event().wait()
+            yield b""
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": f"m{i}"} for i in range(9)]})
+        return httpx.Response(200, stream=Never())
+
+    monkeypatch.setattr(local_models, "DESCRIBE_TIMEOUT_SECONDS", 0.05)
+    asked = network(respond)
+    found = await find_local_models(ORG, "http://gpu.internal:11434")
+    assert found is not None
+    assert [model.tools for model in found.models] == [None] * 9
+    assert len(asked) == 1 + local_models.MAX_ASKED_AT_ONCE
 
 
 @pytest.mark.security
@@ -155,21 +210,19 @@ async def test_a_server_that_answers_a_byte_at_a_time_is_given_up_on(
 
     monkeypatch.setattr(local_models, "ANSWER_TIMEOUT_SECONDS", 0.05)
     network(lambda _request: httpx.Response(200, stream=Trickle()))
-    assert await find_local_models("http://gpu.internal:11434") is None
+    assert await find_local_models(ORG, "http://gpu.internal:11434") is None
 
 
 @pytest.mark.security
 async def test_an_address_with_credentials_is_refused_before_anything_is_asked(network) -> None:
     asked = network(_ollama("gpu.internal"))
     with pytest.raises(BadRequestError):
-        await find_local_models("http://user:secret@gpu.internal:11434")
+        await find_local_models(ORG, "http://user:secret@gpu.internal:11434")
     assert asked == []
 
 
 @pytest.mark.security
 async def test_only_somebody_who_manages_models_may_send_the_server_looking() -> None:
-    import uuid
-
     def acting(role: OrgRoleName) -> None:
         app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
             user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role

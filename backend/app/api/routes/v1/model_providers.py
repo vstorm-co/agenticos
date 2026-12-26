@@ -425,6 +425,7 @@ async def list_video_models() -> Any:
     dependencies=[Depends(require(Perm.MODELS_MANAGE)), Depends(limit_connection_test)],
 )
 async def search_local_models(
+    ctx: Auth,
     base_url: Annotated[str | None, Query(max_length=2048)] = None,
 ) -> Any:
     """The Ollama this deployment reaches: at `base_url`, or in the usual places.
@@ -432,7 +433,7 @@ async def search_local_models(
     Gated like storing an endpoint is, because it sends the deployment to one, and
     counted with connection tests, which do the same.
     """
-    return LocalModelSearch(server=await find_local_models(base_url))
+    return LocalModelSearch(server=await find_local_models(ctx.organization_id, base_url))
 
 
 @router.get(
