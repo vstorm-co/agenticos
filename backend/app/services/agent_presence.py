@@ -166,8 +166,13 @@ def _one_per_chat(runs: list[PresenceRun]) -> list[PresenceRun]:
 
 
 def _headline(text: str | None) -> str | None:
-    """The first line of `text` that has words in it, without Markdown's marks."""
+    """The first line of `text` that has words in it, without Markdown's marks.
+
+    A table's rows are passed over: cut to one line they are bars and headers.
+    """
     for line in (text or "").splitlines():
+        if line.lstrip().startswith("|"):
+            continue
         words = line.strip().lstrip("#>*-+ ").replace("**", "").replace("`", "").strip()
         if words:
             if len(words) <= HEADLINE_LENGTH:

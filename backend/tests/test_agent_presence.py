@@ -22,7 +22,12 @@ from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.repositories.agent_presence import PresenceRunRow
 from app.schemas.agent import ParkedCall, ParkedQuestion
 from app.services import agent_presence as module
-from app.services.agent_presence import HEADLINE_LENGTH, RUNS_PER_AGENT, AgentPresenceService
+from app.services.agent_presence import (
+    HEADLINE_LENGTH,
+    RUNS_PER_AGENT,
+    AgentPresenceService,
+    _headline,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -622,3 +627,17 @@ async def test_pin_changes_need_the_api_key_scope(repos: SimpleNamespace, pinned
     with pytest.raises(AuthorizationError):
         await AgentPresenceService(AsyncMock()).set_pin(ctx, uuid4(), pinned=pinned)
     repos.set_pin.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("answer", "headline"),
+    [
+        (
+            "| | Harbor | Lumen |\n|---|---|---|\n| Price | 1450 | 1590 |\n\n**Take Harbor.**",
+            "Take Harbor.",
+        ),
+        ("| Price |\n|---|\n| 1450 |", None),
+    ],
+)
+async def test_a_headline_passes_over_a_table(answer: str, headline: str | None) -> None:
+    assert _headline(answer) == headline
