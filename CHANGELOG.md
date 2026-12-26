@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- See the current indexing step, progress counts, and last update for each
+  knowledge base document. Editors can retry a stalled document from its saved
+  original. (#4368)
+
 ## [1.134.0] - 2026-12-25
 
 ### Added

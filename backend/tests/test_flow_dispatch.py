@@ -15,6 +15,7 @@ the worker will read back.
 
 import tempfile
 import tracemalloc
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -633,6 +634,58 @@ async def test_retrying_a_document_conditions_the_write_on_the_attempt_it_read(
     await RAGDocumentService(session).retry_ingestion(str(document.id))
 
     assert update.call_args.kwargs["expected_attempt"] == document.ingestion_attempt
+
+
+@pytest.mark.parametrize(("minutes_ago", "claim_won"), [(1, True), (6, False), (6, True)])
+@pytest.mark.parametrize("reported", [False, True])
+async def test_processing_retry_requires_a_stalled_milestone_that_has_not_changed(
+    session, queued, monkeypatch, tmp_path: Path, minutes_ago: int, claim_won: bool, reported: bool
+) -> None:
+    document = _failed_document()
+    document.status = "processing"
+    document.updated_at = datetime.now(UTC) - timedelta(minutes=minutes_ago)
+    document.ingestion_progress = (
+        {
+            "stage": "reading_pages",
+            "completed": 1,
+            "total": 10,
+            "milestone_at": document.updated_at.isoformat(),
+            "dispatch_attempt": 1,
+            "queue_attempt": 1,
+        }
+        if reported
+        else None
+    )
+    retried = SimpleNamespace(**{**vars(document), "ingestion_attempt": 2})
+    update = AsyncMock(return_value=retried if claim_won else None)
+    monkeypatch.setattr(settings, "MEDIA_DIR", str(tmp_path))
+    monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=document))
+    monkeypatch.setattr(rag_document_repo, "update_status", update)
+    monkeypatch.setattr(rag_document_repo, "is_parsing", AsyncMock(return_value=False))
+    storage = SimpleNamespace(load=AsyncMock(return_value=b"original"))
+    monkeypatch.setattr("app.services.rag_document.get_file_storage", lambda: storage)
+    service = RAGDocumentService(session)
+
+    if minutes_ago == 1:
+        with pytest.raises(BadRequestError, match="Only failed, stored or stalled"):
+            await service.retry_ingestion(str(document.id))
+        update.assert_not_awaited()
+    else:
+        if claim_won:
+            await service.retry_ingestion(str(document.id))
+        else:
+            with pytest.raises(BadRequestError, match="no longer stalled"):
+                await service.retry_ingestion(str(document.id))
+        assert update.await_args.kwargs["retrying_stalled"] is True
+        assert update.await_args.kwargs["stalled_progress"] == document.ingestion_progress
+
+    if minutes_ago == 6 and claim_won:
+        [(_, task, payload, _)] = queued
+        assert task == jobs.INGEST_DOCUMENT
+        assert isinstance(payload, jobs.IngestDocument)
+        assert (payload.rag_document_id, payload.attempt) == (document.id, 2)
+    else:
+        assert queued == []
 
 
 async def test_retrying_a_document_with_no_stored_file_is_refused(session, monkeypatch) -> None:

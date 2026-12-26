@@ -7,7 +7,7 @@ import io
 import logging
 import random
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, call, patch
 
 import pymupdf
 import pytest
@@ -110,14 +110,21 @@ async def test_a_group_with_body_text_inside_is_decided_picture_by_picture(
         body(page, top=250, rows=6)
 
     describer = Recording()
+    progress = AsyncMock()
     document = await DocumentProcessor(
         RAGSettings(max_image_area_percent=100), describer
-    ).process_file(save(tmp_path, draw))
+    ).process_file(save(tmp_path, draw), progress=progress)
 
     with pymupdf.open(save(tmp_path, draw, "again.pdf")) as doc:
         assert len(overlapping_groups(find_placements(doc[0]))) == 1
     assert len(document.pages[0].images) == 2
     assert all(p.fate is PictureFate.DESCRIBED for p in document.pictures)
+    assert progress.await_args_list == [
+        call("reading_pages", 1, 1),
+        call("describing_pictures", 0, 2),
+        call("describing_pictures", 1, 2),
+        call("describing_pictures", 2, 2),
+    ]
 
 
 async def test_a_group_that_cannot_be_rendered_is_decided_picture_by_picture(

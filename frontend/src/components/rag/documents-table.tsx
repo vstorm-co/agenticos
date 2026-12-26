@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { SearchBadge } from "@/components/rag/grouping-editor";
 import { givenLabel } from "@/lib/editions";
 
@@ -40,8 +40,32 @@ import type { KBDocumentQuery } from "@/types/knowledge-base";
 import { DocumentProvenance } from "@/components/rag/document-cells";
 import { PictureWarning, RagStatusBadge } from "@/components/rag/rag-status-badge";
 import { kbDocumentAccess } from "@/lib/rag-api";
-import { cn, formatBytes } from "@/lib/utils";
+import { cn, formatBytes, formatDateTimeSeconds } from "@/lib/utils";
 import type { KBDocument } from "@/types";
+
+function DocumentProgress({
+  progress,
+}: {
+  progress: NonNullable<KBDocument["ingestion_progress"]>;
+}) {
+  const t = useTranslations("pages.kb");
+  const locale = useLocale();
+  const { stage, completed, total, milestone_at, may_be_stuck } = progress;
+  const step = t("ingestionStage", { stage });
+  return (
+    <>
+      <span>
+        {completed !== null && total !== null && total > 0
+          ? t("ingestionCount", { step, completed, total, fraction: completed / total })
+          : step}
+      </span>
+      <time dateTime={milestone_at} className="text-muted-foreground">
+        {t("ingestionLastProgress", { date: formatDateTimeSeconds(milestone_at, locale) })}
+      </time>
+      {may_be_stuck && <span className="font-medium">{t("ingestionMayBeStuck")}</span>}
+    </>
+  );
+}
 
 function DocumentName({
   doc,
@@ -320,6 +344,9 @@ export function DocumentsTable({
                 className="max-w-full whitespace-normal [&>svg]:shrink-0"
               />
             )}
+            {doc.status === "processing" && doc.ingestion_progress && (
+              <DocumentProgress progress={doc.ingestion_progress} />
+            )}
             <PictureWarning document={doc} />
             {doc.status === "done" &&
             doc.ingestion_warnings?.image_description?.failed &&
@@ -332,6 +359,7 @@ export function DocumentsTable({
             doc.parse_state !== "parsing" &&
             (doc.status === "stored" ||
               doc.status === "error" ||
+              (doc.status === "processing" && doc.ingestion_progress?.may_be_stuck) ||
               (doc.status === "done" &&
                 (doc.ingestion_warnings?.image_description?.failed ?? 0) > 0)) && (
               <Button

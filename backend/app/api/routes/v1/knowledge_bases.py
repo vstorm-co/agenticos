@@ -235,6 +235,8 @@ async def list_kb_documents(
     opens the original from one. Use `name_contains` for a literal substring,
     `parser=unrecorded` for legacy files and `status=missing_pictures` for partial
     results. Sorting defaults to newest first and applies before pagination.
+    Processing documents can include the latest indexing stage, measured page
+    counts, and an advisory hint if five minutes pass without a milestone.
     """
     await service.get(kb_id, ctx=ctx)
     return await rag_doc_service.list_for_kb(kb_id=kb_id, query=query)

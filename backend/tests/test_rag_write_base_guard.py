@@ -136,7 +136,12 @@ class TestTheWriteHoldsItsBase:
             assert session.statements == [f"hold {BASE}"]
             assert session.commits == 0
         hold.assert_awaited_once_with(
-            session, row_id, collection="docs", knowledge_base_id=BASE, refresh=None
+            session,
+            row_id,
+            collection="docs",
+            knowledge_base_id=BASE,
+            refresh=None,
+            expected_attempt=None,
         )
 
     async def test_the_base_is_held_in_the_inserts_own_transaction(
@@ -357,6 +362,8 @@ def worker() -> Iterator[dict[str, Any]]:
         patch.object(rag_tasks, "get_worker_db_context", new=_session),
         patch.object(rag_tasks, "_ingestion_service", new=ingestion_service),
         patch.object(rag_tasks, "_record_embedding_spend", new=AsyncMock()),
+        # The row is a stub, so the dispatch reads as still current.
+        patch.object(rag_tasks, "_dispatch_ended", new=AsyncMock(return_value=False)),
         patch.object(rag_tasks, "IngestionConfigService") as config_service,
         patch("app.services.rag_document.RAGDocumentService", return_value=documents),
     ):
@@ -462,20 +469,29 @@ class TestTheWorkerEndsARefusal:
 
 @pytest.mark.security
 @pytest.mark.parametrize("found", [True, False])
-async def test_the_tracking_row_hold_is_scoped_and_uses_key_share(found: bool) -> None:
+@pytest.mark.parametrize("attempt", [None, 2])
+async def test_the_tracking_row_hold_is_scoped_to_the_current_write(
+    found: bool, attempt: int | None
+) -> None:
     row_id = uuid4()
     result = MagicMock()
     result.scalar_one_or_none.return_value = VectorWriterKind.DOCUMENT if found else None
     db = MagicMock(execute=AsyncMock(return_value=result))
     assert await rag_document_repo.hold_for_vector_write(
-        db, row_id, collection="docs", knowledge_base_id=BASE
+        db, row_id, collection="docs", knowledge_base_id=BASE, expected_attempt=attempt
     ) == (VectorWriterKind.DOCUMENT if found else None)
     statement = db.execute.await_args.args[0].compile(dialect=postgresql.dialect())
-    assert str(statement).endswith("FOR KEY SHARE")
     # Only a row still being ingested takes chunks: a last holder's teardown fails
     # another tenant's rows under the name, and a write that reaches its hold after
     # that commits is refused rather than recreating the dropped table (#2568).
-    assert set(statement.params.values()) == {row_id, "docs", BASE, DocumentStatus.PROCESSING}
+    claim: set[object] = {row_id, "docs", BASE, DocumentStatus.PROCESSING}
+    if attempt is not None:
+        assert str(statement).endswith("FOR SHARE")
+        assert "rag_documents.ingestion_attempt =" in str(statement)
+        claim.add(attempt)
+    else:
+        assert str(statement).endswith("FOR KEY SHARE")
+    assert set(statement.params.values()) == claim
 
 
 @pytest.mark.security
@@ -595,3 +611,31 @@ async def test_picture_refresh_replaces_only_its_scoped_chunks_in_one_transactio
     assert session.commits == 1
     publish.assert_awaited_once()
     assert "DELETE FROM" in session.statements[-1]
+
+
+@pytest.mark.parametrize("superseded", [True, False])
+async def test_an_upload_checks_its_dispatch_before_it_parses(
+    worker: dict[str, Any], monkeypatch: pytest.MonkeyPatch, superseded: bool
+) -> None:
+    """A retry that took over while this waited must not pay for a second parse."""
+    ended = AsyncMock(return_value=superseded)
+    monkeypatch.setattr(rag_tasks, "_dispatch_ended", ended)
+    worker["result"] = IngestionResult(
+        status=IngestionStatus.ERROR, error_message=REFUSAL, refused=True
+    )
+    job = _job()
+
+    outcome = await rag_tasks.ingest_document(job)
+
+    ended.assert_awaited_once_with(str(job.rag_document_id), job.attempt)
+    ingest = worker["ingester"].ingest_file
+    if superseded:
+        assert outcome == {"status": "ended", "filename": job.source_path}
+        worker["documents"].get_document.assert_not_awaited()
+        ingest.assert_not_awaited()
+        worker["documents"].fail_ingestion.assert_not_awaited()
+    else:
+        assert outcome["status"] == "refused"
+        ingest.assert_awaited_once()
+        build = rag_tasks.IngestionConfigService.return_value.build_processor
+        assert build.await_args.kwargs["description_cache"]._attempt == job.attempt

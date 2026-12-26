@@ -32,10 +32,12 @@ def running(attempt: Attempt | None) -> Generator[None]:
         _current.reset(token)
 
 
-def current_attempt_number() -> int:
-    """The fencing token supplied by the worker, required for transfer side effects."""
+def current_attempt_number(*, default: int | None = None) -> int:
+    """The fencing token supplied by the worker, with an optional default for direct runs."""
     attempt = _current.get()
     if attempt is None:
+        if default is not None:
+            return default
         raise RuntimeError("A workspace transfer must run as a claimed job")
     return attempt.number
 

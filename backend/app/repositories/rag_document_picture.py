@@ -7,13 +7,27 @@ from sqlalchemy import ColumnElement, delete, not_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.rag_document import RAGDocument
+from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.db.models.rag_document_picture import RAGDocumentPicture
 
 
 async def get(db: AsyncSession, picture_id: UUID) -> RAGDocumentPicture | None:
     """One kept picture, by the id its description tag carries."""
     return await db.get(RAGDocumentPicture, picture_id)
+
+
+async def hold_attempt(db: AsyncSession, doc_id: UUID, *, attempt: int) -> bool:
+    """Hold the current attempt through a picture write or cleanup."""
+    statement = (
+        select(RAGDocument.id)
+        .where(
+            RAGDocument.id == doc_id,
+            RAGDocument.status == DocumentStatus.PROCESSING,
+            RAGDocument.ingestion_attempt == attempt,
+        )
+        .with_for_update(key_share=True)
+    )
+    return await db.scalar(statement) is not None
 
 
 async def keep(
@@ -24,8 +38,8 @@ async def keep(
     mime_type: str,
     page_num: int,
     storage_path: str,
-) -> UUID:
-    """Record a stored picture once and return its id; one kept already keeps its row.
+) -> tuple[UUID, str]:
+    """Record a picture and return its id and path, preserving both on conflict.
 
     Raises:
         IntegrityError: The document no longer exists.
@@ -37,15 +51,16 @@ async def keep(
         page_num=page_num,
         storage_path=storage_path,
     )
-    # An update rather than nothing on a conflict, so the kept row's id comes back.
+    # A no-op update returns the kept row without switching its storage path.
     result = await db.execute(
         statement.on_conflict_do_update(
             constraint="uq_rag_document_pictures_sha",
-            set_={"storage_path": statement.excluded.storage_path},
-        ).returning(RAGDocumentPicture.id)
+            set_={"storage_path": RAGDocumentPicture.storage_path},
+        ).returning(RAGDocumentPicture.id, RAGDocumentPicture.storage_path)
     )
     await db.flush()
-    return result.scalar_one()
+    picture_id, path = result.one()
+    return picture_id, path
 
 
 async def retain(db: AsyncSession, *, rag_document_id: UUID, digests: Collection[str]) -> list[str]:

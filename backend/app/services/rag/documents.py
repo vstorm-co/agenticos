@@ -12,6 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+from app.core.ingestion_progress import IngestionProgressReporter
 from app.core.office_convert import (
     OfficeConversionError,
     OfficeConversionTimeout,
@@ -1028,7 +1029,9 @@ class PyMuPDFParser(BaseDocumentParser):
             page_num=page.number + 1, image_bytes=data, mime_type="image/png", bbox=box
         )
 
-    async def _parse_pdf_file(self, filepath: Path) -> Document:
+    async def _parse_pdf_file(
+        self, filepath: Path, *, progress: IngestionProgressReporter | None = None
+    ) -> Document:
         """Parse PDF with smart extraction pipeline."""
         # Imported where a PDF is parsed: every API worker and background worker loads
         # this module, and most never parse a document (#2225). The OOXML bound for
@@ -1125,6 +1128,8 @@ class PyMuPDFParser(BaseDocumentParser):
                         dialect=dialect,
                     )
                 )
+                if progress is not None:
+                    await progress("reading_pages", len(pages), doc.page_count)
 
         additional: dict[str, Any] = {}
         if meta.get("title"):
@@ -1140,10 +1145,12 @@ class PyMuPDFParser(BaseDocumentParser):
 
         return Document(pages=pages, metadata=doc_meta)
 
-    async def parse(self, filepath: Path) -> Document:
+    async def parse(
+        self, filepath: Path, *, progress: IngestionProgressReporter | None = None
+    ) -> Document:
         if not self.is_extension_allowed(filepath):
             raise ValueError(f"Extension {filepath.suffix} not supported by PyMuPDFParser")
-        return await self._parse_pdf_file(filepath)
+        return await self._parse_pdf_file(filepath, progress=progress)
 
 
 class LlamaParseParser(BaseDocumentParser):
@@ -2037,7 +2044,12 @@ class DocumentProcessor:
         return bound
 
     async def _describe_pictures(
-        self, document: Document, order: list[str], records: dict[str, PictureRecord]
+        self,
+        document: Document,
+        order: list[str],
+        records: dict[str, PictureRecord],
+        *,
+        progress: IngestionProgressReporter | None = None,
     ) -> dict[str, str]:
         """Describe the pictures one after another and return the line for each, by id.
 
@@ -2061,6 +2073,7 @@ class DocumentProcessor:
         lines: dict[str, str] = {}
         failed = total = 0
         if describer is not None:
+            picture_count = sum(len(page.images) for page in document.pages)
             digests = {
                 image.image_bytes: hashlib.sha256(image.image_bytes).hexdigest()
                 for page in document.pages
@@ -2099,9 +2112,13 @@ class DocumentProcessor:
                         message="The original pictures or saved descriptions changed. The previous index was kept."
                     )
             position = {image_id: index for index, image_id in enumerate(order)}
+            completed = 0
             try:
                 for page in document.pages:
                     for image in page.images:
+                        if progress is not None:
+                            await progress("describing_pictures", completed, picture_count)
+                        completed += 1
                         sha = image.sha256 = digests[image.image_bytes]
                         question = _answer_id(sha, image.alt_text)
                         if question not in answers and question not in deferred:
@@ -2150,6 +2167,8 @@ class DocumentProcessor:
                             link=image.link,
                         )
                         records[image.image_id] = picture_record(page, image, PictureFate.DESCRIBED)
+                if progress is not None and picture_count:
+                    await progress("describing_pictures", completed, picture_count)
             finally:
                 if cache is not None and key is not None:
                     # Distinguish a deliberate empty answer from a missing one
@@ -2181,7 +2200,9 @@ class DocumentProcessor:
         ]
         return lines
 
-    async def process_file(self, filepath: Path) -> Document:
+    async def process_file(
+        self, filepath: Path, *, progress: IngestionProgressReporter | None = None
+    ) -> Document:
         """Main entry point: filepath -> Document with chunks.
 
         Args:
@@ -2210,7 +2231,10 @@ class DocumentProcessor:
                 # `ValueError`, the document's own failure, whichever parser
                 # reads it.
                 safe_unzip(filepath.read_bytes())
-            document = await self.pdf_parser.parse(filepath)
+            if isinstance(self.pdf_parser, PyMuPDFParser):
+                document = await self.pdf_parser.parse(filepath, progress=progress)
+            else:
+                document = await self.pdf_parser.parse(filepath)
         elif suffix in self.docx_parser.allowed:
             # The chosen parser does not read Word; the built-in reader does.
             document = await self.docx_parser.parse(filepath)
@@ -2231,7 +2255,7 @@ class DocumentProcessor:
             self.splitter.split_page(page.content, page.dialect, page.picture_spans)
             for page in pages
         ]
-        lines = await self._describe_pictures(document, order, records)
+        lines = await self._describe_pictures(document, order, records, progress=progress)
 
         # A chunk is its text and the descriptions of the pictures it held; one
         # that several long descriptions take past what an embedding model reads

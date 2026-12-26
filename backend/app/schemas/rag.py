@@ -3,8 +3,9 @@
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import Field, computed_field, field_validator
+from pydantic import AwareDatetime, Field, computed_field, field_validator
 
+from app.core.ingestion_progress import IngestionProgressStage
 from app.core.secret_kinds import SecretKind
 from app.schemas.base import BaseSchema
 from app.services.ingestion_config import IngestionOverride, PdfParserName
@@ -256,8 +257,18 @@ class DocumentEdition(BaseSchema):
     decided_by: Literal["person", "pattern"]
 
 
+class RAGIngestionProgress(BaseSchema):
+    """The latest indexing milestone. Counts, when present, measure pages read."""
+
+    stage: IngestionProgressStage
+    completed: int | None = None
+    total: int | None = None
+    milestone_at: AwareDatetime
+    may_be_stuck: bool = Field(description="At least five minutes have passed since the milestone.")
+
+
 class RAGTrackedDocumentItem(BaseSchema):
-    """A document tracked in the SQL database."""
+    """A tracked document. Progress is available once its current index job reports a milestone."""
 
     id: str
     collection_name: str
@@ -268,6 +279,7 @@ class RAGTrackedDocumentItem(BaseSchema):
     error_message: str | None = None
     vector_document_id: str | None = None
     chunk_count: int = 0
+    ingestion_progress: RAGIngestionProgress | None = None
     has_file: bool = False
     has_parsed_content: bool = False
     # A stored original's preview parse: `parsing`, `parsed` or `failed`, and

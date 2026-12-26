@@ -5,6 +5,7 @@ from pathlib import Path
 from uuid import UUID
 
 from app.core.exceptions import AppException, EmbeddingBudgetError
+from app.core.ingestion_progress import IngestionProgressReporter
 from app.db.vector_tables import VectorScope, VectorWriterKind
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.failures import IngestionStage, failure_summary
@@ -213,7 +214,10 @@ class IngestionService:
         still_wanted: Callable[[], Awaitable[bool]] | None = None,
         may_replace: Callable[[str], Awaitable[bool]] | None = None,
         picture_retry: PictureRetry | None = None,
+        progress: IngestionProgressReporter | None = None,
+        defer_replace: bool = False,
         rag_document_id: UUID | None = None,
+        ingestion_attempt: int | None = None,
         source: str | None = None,
         organizational_unit: str | None = None,
         doc_date: str | None = None,
@@ -263,8 +267,13 @@ class IngestionService:
         path.
         """
         try:
-            document: Document = await self.processor.process_file(filepath)
+            if progress is not None:
+                await progress("parsing")
+                document = await self.processor.process_file(filepath, progress=progress)
+            else:
+                document = await self.processor.process_file(filepath)
             document.metadata.rag_document_id = rag_document_id
+            document.metadata.ingestion_attempt = ingestion_attempt
             if picture_retry is not None:
                 picture_retry.prepare_replacement(document)
         except ParserRefused as exc:
@@ -354,6 +363,8 @@ class IngestionService:
                 )
 
             try:
+                if progress is not None:
+                    await progress("indexing")
                 document.metadata.writer_kind = self._writer_kind
                 if picture_retry is not None:
                     await self.store.insert_document(
@@ -377,7 +388,13 @@ class IngestionService:
                     exc, stage=IngestionStage.INDEX, filename=filepath.name, refused=True
                 )
 
-            if existing_id:
+            if existing_id and defer_replace:
+                # The caller retires the replaced document when it settles, in the
+                # transaction that checks its attempt still owns the row. Deleted
+                # here, a retry that took over after the write above would find the
+                # old index gone and this one discarded as untracked.
+                logger.info("Stored %s; %s is retired when it settles", filepath.name, existing_id)
+            elif existing_id:
                 try:
                     await self.store.delete_document(collection_name, existing_id, self._scope)
                 except Exception:

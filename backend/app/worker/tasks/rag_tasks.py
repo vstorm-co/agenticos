@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from time import monotonic
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
@@ -19,6 +20,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from app.agents.capabilities.budget import BudgetExceeded, SpendLedger, metered_by
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, EmbeddingBudgetError, NotFoundError
+from app.core.ingestion_progress import (
+    IngestionProgressReporter,
+    IngestionProgressSnapshot,
+    IngestionProgressStage,
+)
 from app.core.secret_kinds import SecretKind, StorableSecret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.locks import LockScope, hold_name, try_hold_subject_on_connection
@@ -71,7 +77,7 @@ from app.services.rag.vectorstore import EmbeddingResolver
 from app.services.rag.vectorstore import PgVectorStore as VectorStore
 from app.services.spend import assert_organization_within_budget
 from app.services.sync_source import PAUSED_SOURCE, SyncSourceService, SyncState, sync_fingerprint
-from app.worker.attempt import is_final_attempt
+from app.worker.attempt import current_attempt_number, is_final_attempt
 from app.worker.jobs import (
     IngestDocument,
     ParseDocument,
@@ -613,8 +619,9 @@ class _DocumentDescriptionCache:
     one held open across the model calls.
     """
 
-    def __init__(self, rag_document_id: str) -> None:
+    def __init__(self, rag_document_id: str, attempt: int | None = None) -> None:
         self._id = rag_document_id
+        self._attempt = attempt
 
     async def load(self, key: DescriptionKey, digests: Collection[str]) -> dict[str, str]:
         from app.services.rag_document import RAGDocumentService
@@ -647,7 +654,7 @@ class _DocumentDescriptionCache:
         try:
             async with get_worker_db_context() as db:
                 await RAGDocumentService(db).remember_image_descriptions(
-                    self._id, key, found, current
+                    self._id, key, found, current, attempt=self._attempt
                 )
         except IntegrityError:
             logger.info("Document %s was deleted while its pictures were described", self._id)
@@ -662,11 +669,12 @@ class _DocumentDescriptionCache:
 class _DocumentPictures:
     """Where one document's described pictures are stored, each in a session of its own."""
 
-    def __init__(self, rag_document_id: str) -> None:
+    def __init__(self, rag_document_id: str, attempt: int) -> None:
         self._id = rag_document_id
+        self._attempt = attempt
 
     async def keep(self, digest: str, data: bytes, mime_type: str, page_num: int) -> str | None:
-        """Store a picture; `None` for a document deleted mid-parse, whose tags then carry no id.
+        """Store a picture, or return `None` if the document was deleted or retried.
 
         Not a cache: a storage or database error fails the document, which a retry
         parses again with its descriptions already kept.
@@ -676,7 +684,12 @@ class _DocumentPictures:
         try:
             async with get_worker_db_context() as db:
                 return await RAGDocumentService(db).keep_picture(
-                    self._id, digest, data, mime_type=mime_type, page_num=page_num
+                    self._id,
+                    digest,
+                    data,
+                    mime_type=mime_type,
+                    page_num=page_num,
+                    attempt=self._attempt,
                 )
         except IntegrityError:
             logger.info("Document %s was deleted while its pictures were stored", self._id)
@@ -687,8 +700,43 @@ class _DocumentPictures:
         from app.services.rag_document import RAGDocumentService
 
         async with get_worker_db_context() as db:
-            dropped = await RAGDocumentService(db).retain_pictures(self._id, digests)
-        await delete_files_best_effort(dropped)
+            dropped = await RAGDocumentService(db).retain_pictures(
+                self._id, digests, attempt=self._attempt
+            )
+        if dropped:
+            await delete_files_best_effort(dropped)
+
+
+def _progress_reporter(doc_id: UUID, dispatch_attempt: int) -> IngestionProgressReporter:
+    queue_attempt = current_attempt_number(default=1)
+    last_stage: IngestionProgressStage | None = None
+    last_write = 0.0
+
+    async def report(
+        stage: IngestionProgressStage, completed: int | None = None, total: int | None = None
+    ) -> None:
+        nonlocal last_stage, last_write
+        now = monotonic()
+        if stage == last_stage and completed != total and now - last_write < 2.0:
+            return
+        last_stage, last_write = stage, now
+        snapshot = IngestionProgressSnapshot(
+            stage=stage,
+            completed=completed,
+            total=total,
+            milestone_at=datetime.now(UTC).isoformat(),
+            dispatch_attempt=dispatch_attempt,
+            queue_attempt=queue_attempt,
+        )
+        # Pollers need to see the milestone during work. Publish before the
+        # vector write takes its hold on the document row.
+        try:
+            async with get_worker_db_context() as db:
+                await rag_document_repo.record_ingestion_progress(db, doc_id, snapshot)
+        except SQLAlchemyError:
+            logger.warning("Could not record indexing progress for %s", doc_id, exc_info=True)
+
+    return report
 
 
 async def _run_ingestion(
@@ -711,6 +759,13 @@ async def _run_ingestion(
     the queue, and would lose the override entirely.
     """
     from app.services.rag_document import RAGDocumentService
+
+    if not retry_pictures and await _dispatch_ended(rag_document_id, attempt):
+        # Settled, or a retry took over while this waited in the queue. Parsing now
+        # would spend OCR, picture descriptions and embeddings on a write the
+        # attempt check refuses, and hold up the retry that replaced it.
+        logger.info("Ingestion %d of %s ended before it parsed", attempt, rag_document_id)
+        return {"status": "ended", "filename": source_path}
 
     async with get_worker_db_context() as db:
         try:
@@ -742,8 +797,8 @@ async def _run_ingestion(
             organization_id,
             config,
             task_store=_DocumentParserTasks(rag_document_id, attempt),
-            description_cache=_DocumentDescriptionCache(rag_document_id),
-            picture_store=_DocumentPictures(rag_document_id),
+            description_cache=_DocumentDescriptionCache(rag_document_id, attempt),
+            picture_store=_DocumentPictures(rag_document_id, attempt),
         )
         picture_retry = None
         if retry_pictures:
@@ -780,9 +835,12 @@ async def _run_ingestion(
                 result = await ingester.ingest_file(
                     filepath=file_path,
                     rag_document_id=UUID(rag_document_id),
+                    ingestion_attempt=attempt,
                     collection_name=collection_name,
                     replace=replace,
                     picture_retry=picture_retry,
+                    progress=_progress_reporter(UUID(rag_document_id), attempt),
+                    defer_replace=True,
                     source_path=source_path,
                     still_wanted=lambda: _still_ingestable(rag_document_id, collection_name),
                     may_replace=(
@@ -872,6 +930,7 @@ async def _run_ingestion(
                 replaced_document_id=result.replaced_document_id,
                 warnings=result.warnings,
                 attempt=attempt,
+                discard_replaced=scope,
             )
             if not recorded:
                 await documents.discard_untracked(collection_name, result.document_id, scope=scope)
@@ -885,7 +944,7 @@ async def _run_ingestion(
         raise
 
     if not recorded:
-        logger.info("Document %s was deleted while indexing", rag_document_id)
+        logger.info("Document %s was deleted or superseded while indexing", rag_document_id)
         return {"status": "deleted", "filename": source_path}
 
     logger.info("Ingestion complete: %s", source_path)
@@ -1062,7 +1121,7 @@ async def _run_sync(
                 # Each file's pictures are kept under its own row.
                 ingester.processor = processor.for_document(
                     description_cache=_DocumentDescriptionCache(row_id),
-                    picture_store=_DocumentPictures(row_id),
+                    picture_store=_DocumentPictures(row_id, attempt=1),
                 )
                 with metered_by(ledger), document_source(organization_id, UUID(row_id)):
                     result = await ingester.ingest_file(
@@ -2223,7 +2282,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                         # Each file's pictures are kept under its own row.
                         ingester.processor = processor.for_document(
                             description_cache=_DocumentDescriptionCache(row_id),
-                            picture_store=_DocumentPictures(row_id),
+                            picture_store=_DocumentPictures(row_id, attempt=1),
                         )
                         with metered_by(ledger), document_source(organization_id, UUID(row_id)):
                             result = await ingester.ingest_file(
