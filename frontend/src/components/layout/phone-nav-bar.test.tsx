@@ -13,6 +13,7 @@ const env = vi.hoisted(() => ({
   pathname: "/agents",
   search: "",
   can: (() => true) as (permission: string) => boolean,
+  navigation: null as readonly string[] | null,
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => env.pathname,
@@ -20,6 +21,9 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => env.phone }));
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: env.can }) }));
+vi.mock("@/components/settings/console-experience-provider", () => ({
+  useConsolePresentation: () => ({ navigation: env.navigation }),
+}));
 vi.mock("@/components/inbox/inbox-count", () => ({
   InboxCount: () => <span data-testid="inbox-count" />,
 }));
@@ -40,6 +44,7 @@ beforeEach(() => {
   env.pathname = "/agents";
   env.search = "";
   env.can = () => true;
+  env.navigation = null;
   useConversationStore.setState({ currentConversationId: null });
   useSidebarStore.setState({ isOpen: false });
 });
@@ -63,6 +68,19 @@ describe("PhoneNavBar", () => {
     expect(screen.getByRole("link", { name: "Chat" })).toContainElement(
       screen.getByTestId("chats-count"),
     );
+  });
+
+  it("leaves out what the sidebar was told to leave out", () => {
+    env.navigation = ["chat", "settings"];
+    const { unmount } = mount();
+    const places = () => screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(places()).toEqual(["/chat", "/chat?new=workspace"]);
+    unmount();
+
+    env.navigation = [];
+    mount();
+    expect(places()).toEqual(["/chat?new=workspace"]);
+    expect(screen.getByRole("button", { name: "More" })).toBeVisible();
   });
 
   it("opens the navigation drawer from More", () => {

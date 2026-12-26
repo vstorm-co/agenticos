@@ -96,7 +96,7 @@ from app.services.virtual_tables.exceptions import (
     RevisionConflictError,
     RevisionRequiredError,
 )
-from app.services.virtual_tables.media import PictureCopies, place_pictures
+from app.services.virtual_tables.media import PictureCopies, names_picture, place_pictures
 from app.services.virtual_tables.principals import principal_problems
 from app.services.virtual_tables.receipts import DeleteOutcome, WriteOutcome, run_once
 from app.services.virtual_tables.record_sources import (
@@ -902,6 +902,10 @@ class RecordOperations(Operations):
         if data.as_of is not None and data.as_of > now:
             raise InvalidQueryError("as_of", "The import timestamp cannot be in the future")
         as_of = data.as_of or now
+        if any(names_picture(record.values) for record in data.records):
+            # A row's pictures can weigh thousands of times what it does, so they are
+            # held to the ceiling as they are copied rather than after the whole batch.
+            return await self._create_all(ctx, table, data, as_of=as_of, measured=True)
         async with self.db.begin_nested() as attempt:
             result = await self._create_all(ctx, table, data, as_of=as_of, measured=False)
             # Summing the organization's stored bytes reads every row it keeps, so a
@@ -912,8 +916,6 @@ class RecordOperations(Operations):
                 await attempt.rollback()
         if fits:
             return result
-        # The pictures copied for the rolled-back rows went with them.
-        self.__dict__.pop("_picture_copies", None)
         return await self._create_all(ctx, table, data, as_of=as_of, measured=True)
 
     async def _create_all(

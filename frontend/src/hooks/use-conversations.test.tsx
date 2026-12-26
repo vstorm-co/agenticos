@@ -2075,6 +2075,39 @@ it("does not roll back a newer read when an older read fails late", async () => 
   expect(result.current.conversations[0]?.unread).toBe(false);
 });
 
+it("asks the counts again when a second read overtakes the first", async () => {
+  const invalidate = vi.spyOn(invalidation, "invalidateSoon");
+  serve({ items: [conversation("c-1", { unread: true })] });
+  const result = await hook();
+  let finish: (() => void) | undefined;
+  vi.mocked(apiClient.post).mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  let first: Promise<void> | undefined;
+  act(() => {
+    first = result.current.markRead("c-1");
+  });
+  await waitFor(() => expect(finish).toBeDefined());
+  await act(async () => result.current.markRead("c-1"));
+  await act(async () => {
+    finish?.();
+    await first;
+  });
+  const counts = () =>
+    invalidate.mock.calls.filter(
+      ([, key]) => JSON.stringify(key) === JSON.stringify(qk.conversations.unreadCount(null)),
+    );
+  expect(counts()).toHaveLength(1);
+
+  // Read already, so there is nothing left to count.
+  await act(async () => result.current.markRead("c-1"));
+  expect(counts()).toHaveLength(1);
+  invalidate.mockRestore();
+});
+
 it("ignores an older successful read after a newer read has completed", async () => {
   serve({ items: [conversation("c-1", { unread: true })] });
   const result = await hook();

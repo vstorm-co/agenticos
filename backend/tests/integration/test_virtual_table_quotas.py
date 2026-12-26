@@ -7,6 +7,7 @@ could not see that the entry survives.
 """
 
 import asyncio
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import event, func, select
@@ -637,6 +638,50 @@ async def test_a_batch_that_stops_fitting_keeps_the_rows_before_it(
     assert await _refusals(factory, ctx) == [
         {"quota": "storage_bytes", "limit": one * 3 + one // 2}
     ]
+
+
+async def test_a_batch_stops_copying_pictures_once_they_fill_the_storage(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pictures dwarf the rows naming them, so no more than one past the ceiling is staged."""
+    from app.services.virtual_tables import media
+
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    ctx = await _tenant(factory)
+    table = await _call(
+        factory,
+        lambda service: service.create_table(
+            ctx, TableCreate(name="Notes", columns=[column("Body", "rich_text")])
+        ),
+    )
+    key = str(table.columns[0].id)
+    read: list[UUID] = []
+
+    async def picture(_service: object, _ctx: object, picture_id: UUID) -> tuple[bytes, str]:
+        read.append(picture_id)
+        return picture_id.bytes * 4_000, "image/png"
+
+    monkeypatch.setattr(media.RAGDocumentService, "readable_picture", picture)
+    monkeypatch.setattr(settings, "TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION", 100_000)
+    pictures = [uuid4() for _ in range(6)]
+
+    result = await _call(
+        factory,
+        lambda service: service.create_records(
+            ctx,
+            table.id,
+            RecordBatchCreate(
+                records=[
+                    RecordCreate(values={key: f"![](picture:{picture_id})"})
+                    for picture_id in pictures
+                ]
+            ),
+        ),
+    )
+
+    assert result.created == 1
+    assert [failure.index for failure in result.failed] == [1, 2, 3, 4, 5]
+    assert read == pictures[:2]
 
 
 async def test_a_batch_reads_the_table_and_the_organizations_storage_once(
