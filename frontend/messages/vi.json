@@ -9215,7 +9215,6 @@
       "botTokenHintImessage": "Mật khẩu máy chủ BlueBubbles. Mật khẩu được lưu trong vault; đừng đặt nó trong URL máy chủ.",
       "imessageRegisterWebhook": "Đăng ký webhook iMessage",
       "imessageWebhookHint": "Hãy lưu mọi thay đổi về endpoint hoặc mật khẩu trước. Thao tác này đăng ký một callback có xác thực trên máy chủ BlueBubbles đã lưu. Với địa chỉ AgenticOS trong mạng riêng, quản trị viên BlueBubbles phải cho phép webhook API truy cập các địa chỉ cục bộ.",
-      "imessageWebhookRegistered": "Đã đăng ký webhook iMessage",
       "imessageReactionHint": "Tuỳ chọn. Tapback của iMessage cần BlueBubbles Private API; hãy tắt mục này nếu chỉ dùng AppleScript.",
       "botTokenHintDiscord": "Token nằm dưới mục Bot trong Discord Developer Portal. Bật Message Content Intent và tắt Public Bot tại đó, rồi mời bot với các scope bot và applications.commands.",
       "botTokenHintMatrix": "Access token của tài khoản Matrix của bot: token tương thích từ `mas-cli manage issue-compatibility-token` trên homeserver có MAS, hoặc token của đăng nhập bằng mật khẩu nếu không có MAS. Sau đó hãy mời bot vào từng phòng mà nó cần trả lời.",
@@ -9404,7 +9403,11 @@
       "mattermostPluginConfigure": "Đặt địa chỉ URL HTTPS của đặc vụ này, mã nhận diện tổ chức của bạn và mã nhận diện tác vụ đã được công bố trong thiết lập bổ sung.",
       "mattermostPluginInstructions": "Name",
       "mattermostPluginFinishHint": "Sau khi kết nối trong Vật Chất, làm mới các kênh ở đây, mỗi người phải liên kết tài khoản đặc vụ của mình trước khi nói chuyện.",
-      "mattermostPluginRefresh": "Cập nhật kênh"
+      "mattermostPluginRefresh": "Cập nhật kênh",
+      "botTokenHintZalo": "Token mà Zalo Bot Creator gửi cho bạn trong Zalo khi tạo bot. Sau khi lưu, mở phần cài đặt của bot và đăng ký webhook.",
+      "zaloWebhookHint": "Zalo gửi tin nhắn tới địa chỉ công khai của hệ thống này. Hãy đăng ký sau khi lưu bot, và đăng ký lại mỗi khi đổi token. Zalo kiểm tra địa chỉ ngay lúc đó: tường lửa hoặc CDN phải cho yêu cầu của Zalo đi qua.",
+      "zaloRegisterWebhook": "Đăng ký webhook Zalo",
+      "webhookRegistered": "Đã đăng ký webhook"
     },
     "invitations": {
       "acceptInvitation": "Chấp nhận lời mời",
@@ -10146,7 +10149,8 @@
         "agentRuns": "Lượt chạy tác nhân",
         "context_summary": "Tóm tắt cuộc trò chuyện",
         "accounting": "Chi phí tóm tắt đã nằm trong tổng chi phí lượt chạy. Dấu gạch ngang cho biết mức dùng hoặc giá chưa rõ."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "Không có quyền truy cập kết nối sandbox",

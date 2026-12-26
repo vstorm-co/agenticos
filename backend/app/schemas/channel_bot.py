@@ -401,6 +401,15 @@ class ChannelBotCreate(BaseSchema):
         return self
 
     @model_validator(mode="after")
+    def _a_zalo_bot_is_reached_at_its_webhook(self) -> ChannelBotCreate:
+        """Zalo is told the address and a secret minted here when the webhook is registered."""
+        if self.platform == "zalo":
+            if self.webhook_url is not None or self.webhook_secret is not None:
+                raise ValueError("A Zalo bot's webhook address and secret are set by AgenticOS")
+            self.webhook_mode = True
+        return self
+
+    @model_validator(mode="after")
     def _a_feishu_bot_carries_its_app(self) -> ChannelBotCreate:
         """Legacy submissions with both webhook credentials remain webhook registrations."""
         identity = (self.feishu_region, self.feishu_app_id, self.feishu_tenant_key)

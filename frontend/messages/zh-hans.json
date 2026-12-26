@@ -8851,7 +8851,6 @@
       "botTokenHintImessage": "BlueBubbles 服务器密码。它存储在 vault 中；请勿将其放入服务器 URL。",
       "imessageRegisterWebhook": "注册 iMessage webhook",
       "imessageWebhookHint": "请先保存所有端点或密码的更改。此操作会在已保存的 BlueBubbles 服务器上注册一个带身份验证的回调。如果 AgenticOS 地址位于专用网络，其 BlueBubbles 管理员必须允许 API webhook 访问本地地址。",
-      "imessageWebhookRegistered": "iMessage webhook 已注册",
       "imessageReactionHint": "可选。iMessage 的 tapback 需要 BlueBubbles Private API；仅使用 AppleScript 时请保持关闭。",
       "botTokenHintDiscord": "Discord Developer Portal 中 Bot 下的 token。请在该处开启 Message Content Intent 并关闭 Public Bot，然后使用 bot 和 applications.commands 作用域邀请机器人。",
       "botTokenHintMatrix": "机器人 Matrix 账户的访问 token：在使用 MAS 的 homeserver 上，是通过 `mas-cli manage issue-compatibility-token` 获取的兼容 token；没有 MAS 时，则是密码登录得到的 token。之后请将机器人邀请到它需要回复的每个房间。",
@@ -9028,7 +9027,11 @@
       "mattermostPluginOrganization": "组织 ID：<code>{id}</code>",
       "mattermostPluginInstructions": "插件与安装说明",
       "mattermostPluginFinishHint": "在 Mattermost 中连接后，请在此刷新渠道。每个人在聊天前都必须关联自己的 AgenticOS 账户。",
-      "mattermostPluginRefresh": "刷新渠道"
+      "mattermostPluginRefresh": "刷新渠道",
+      "botTokenHintZalo": "创建机器人时 Zalo Bot Creator 在 Zalo 中发给你的 token。保存后，打开机器人的设置并注册 webhook。",
+      "zaloWebhookHint": "Zalo 会把消息发送到此部署的公开地址。请在保存机器人后注册，更换 token 后需重新注册。Zalo 会立即测试该地址：防火墙或 CDN 必须放行它的请求。",
+      "zaloRegisterWebhook": "注册 Zalo webhook",
+      "webhookRegistered": "Webhook 已注册"
     },
     "invitations": {
       "acceptInvitation": "接受邀请",
@@ -9770,7 +9773,8 @@
         "agentRuns": "Agent run",
         "context_summary": "对话摘要",
         "accounting": "摘要的费用已计入 run 总额。破折号表示用量或价格未知。"
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "无权访问 sandbox 连接",

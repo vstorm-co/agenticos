@@ -3968,7 +3968,6 @@
       "botTokenHintImessage": "Hasło serwera BlueBubbles. Zostanie zapisane w sejfie; nie umieszczaj go w adresie serwera.",
       "imessageRegisterWebhook": "Zarejestruj webhook iMessage",
       "imessageWebhookHint": "Najpierw zapisz zmiany adresu lub hasła. Rejestracja utworzy uwierzytelniony callback na zapisanym serwerze BlueBubbles. Jeśli AgenticOS działa w sieci prywatnej, administrator BlueBubbles musi zezwolić webhookom API na dostęp do adresów lokalnych.",
-      "imessageWebhookRegistered": "Zarejestrowano webhook iMessage",
       "imessageReactionHint": "Opcjonalne. Reakcje iMessage wymagają Private API BlueBubbles; pozostaw wyłączone, jeśli używasz tylko AppleScript.",
       "botTokenHintDiscord": "Token z sekcji Bot w Discord Developer Portal. Włącz tam Message Content Intent, wyłącz Public Bot i zaproś bota z zakresami bot oraz applications.commands.",
       "botTokenHintMatrix": "Token dostępu konta Matrix bota: token zgodności z `mas-cli manage issue-compatibility-token` na homeserverze z MAS albo, bez MAS, token z logowania hasłem. Następnie zaproś bota do każdego pokoju, w którym ma odpowiadać.",
@@ -4145,7 +4144,11 @@
       "mattermostPluginOrganization": "ID organizacji: <code>{id}</code>",
       "mattermostPluginInstructions": "Plugin i instrukcja instalacji",
       "mattermostPluginFinishHint": "Po połączeniu w Mattermoście odśwież tutaj listę kanałów. Przed rozmową każda osoba musi powiązać własne konto AgenticOS.",
-      "mattermostPluginRefresh": "Odśwież kanały"
+      "mattermostPluginRefresh": "Odśwież kanały",
+      "botTokenHintZalo": "Token, który Zalo Bot Creator wysyła Ci w Zalo po utworzeniu bota. Po zapisaniu otwórz ustawienia bota i zarejestruj webhook.",
+      "zaloWebhookHint": "Zalo dostarcza wiadomości na publiczny adres tego wdrożenia. Zarejestruj webhook po zapisaniu bota i ponownie po każdej zmianie tokena. Zalo od razu sprawdza adres: zapora lub CDN musi przepuszczać jego żądania.",
+      "zaloRegisterWebhook": "Zarejestruj webhook Zalo",
+      "webhookRegistered": "Zarejestrowano webhook"
     },
     "invitations": {
       "acceptInvitation": "Przyjmij zaproszenie",
@@ -4883,7 +4886,8 @@
         "agentRuns": "Uruchomienia agentów",
         "context_summary": "Podsumowanie rozmowy",
         "accounting": "Koszt podsumowania jest już wliczony w koszt uruchomienia. Kreska oznacza brak danych o zużyciu lub cenie."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "Brak dostępu do połączeń sandboxów",

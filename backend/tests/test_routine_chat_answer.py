@@ -410,6 +410,7 @@ def test_the_chat_platforms_are_the_eight_that_chat() -> None:
         "google_chat",
         "discord",
         "matrix",
+        "zalo",
         "feishu",
     } == ROUTINE_CHAT_PLATFORMS
 

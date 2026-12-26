@@ -139,6 +139,7 @@ _CHANNELS = {
     "sms": "SMS",
     "email": "e-mail",
     "whatsapp": "WhatsApp",
+    "zalo": "Zalo",
     "discord": "Discord",
     "matrix": "Matrix",
     "schedule": "a scheduled run",

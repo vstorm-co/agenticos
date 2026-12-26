@@ -80,6 +80,7 @@ _CHANNELS = frozenset(
         RunSurface.SMS,
         RunSurface.EMAIL,
         RunSurface.IMESSAGE,
+        RunSurface.ZALO,
         RunSurface.DISCORD,
         RunSurface.MATRIX,
         RunSurface.GOOGLE_CHAT,

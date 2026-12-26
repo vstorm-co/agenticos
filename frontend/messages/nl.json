@@ -9138,7 +9138,6 @@
       "botTokenHintImessage": "Het wachtwoord van de BlueBubbles-server. Het wordt in de vault bewaard; zet het niet in de server-URL.",
       "imessageRegisterWebhook": "iMessage-webhook registreren",
       "imessageWebhookHint": "Sla eerst eventuele wijzigingen aan endpoint of wachtwoord op. Dit registreert een geauthenticeerde callback op de opgeslagen BlueBubbles-server. Voor een AgenticOS-adres op een privénetwerk moet de BlueBubbles-beheerder toestaan dat API-webhooks lokale adressen bereiken.",
-      "imessageWebhookRegistered": "iMessage-webhook geregistreerd",
       "imessageReactionHint": "Optioneel. Tapbacks in iMessage vereisen de Private API van BlueBubbles; laat dit uit als je alleen AppleScript gebruikt.",
       "botTokenHintDiscord": "Het token onder Bot in de Discord Developer Portal. Schakel daar Message Content Intent in en Public Bot uit, en nodig de bot dan uit met de scopes bot en applications.commands.",
       "botTokenHintMatrix": "Het toegangstoken van het Matrix-account van de bot: een compatibiliteitstoken uit `mas-cli manage issue-compatibility-token` op een homeserver met MAS, of zonder MAS het token van een login met wachtwoord. Nodig de bot daarna uit in elke ruimte waarin hij moet antwoorden.",
@@ -9327,7 +9326,11 @@
       "whatsappStepSubscribe": "Abonneer je op het veld messages.",
       "whatsappStepToken": "Gebruik een permanent toegangstoken voor een System User.",
       "whatsappVerifyToken": "Verificatietoken",
-      "whatsappVerifyTokenHint": "Kies een tekenreeks van minstens 8 tekens. Meta vraagt ernaar wanneer je je op de webhook abonneert. Het token wordt versleuteld opgeslagen en daarna niet meer getoond."
+      "whatsappVerifyTokenHint": "Kies een tekenreeks van minstens 8 tekens. Meta vraagt ernaar wanneer je je op de webhook abonneert. Het token wordt versleuteld opgeslagen en daarna niet meer getoond.",
+      "botTokenHintZalo": "Het token dat Zalo Bot Creator je in Zalo stuurt wanneer je een bot aanmaakt. Open na het opslaan de instellingen van de bot en registreer de webhook.",
+      "zaloWebhookHint": "Zalo bezorgt berichten op het openbare adres van deze installatie. Registreer de webhook zodra de bot is opgeslagen, en opnieuw nadat je het token wijzigt. Zalo test het adres meteen: een firewall of CDN moet de verzoeken doorlaten.",
+      "zaloRegisterWebhook": "Zalo-webhook registreren",
+      "webhookRegistered": "Webhook geregistreerd"
     },
     "invitations": {
       "acceptInvitation": "Uitnodiging accepteren",
@@ -10069,7 +10072,8 @@
         "agentRuns": "Agentuitvoeringen",
         "context_summary": "Gesprekssamenvatting",
         "accounting": "Samenvattingen zijn al in de kosten van de uitvoering opgenomen. Een streepje betekent dat gebruik of prijs onbekend is."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",

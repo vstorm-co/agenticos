@@ -67,6 +67,7 @@ async def test_anything_else_gets_a_conversation_of_its_own(chat_type, user, bin
         ("sms", "SMS Chat"),
         ("imessage", "iMessage Chat"),
         ("whatsapp", "WhatsApp Chat"),
+        ("zalo", "Zalo Chat"),
         ("teams", "Microsoft Teams Chat"),
         ("telegram", "Telegram Chat"),
     ],
@@ -97,6 +98,7 @@ def test_every_chat_platform_has_a_name_and_an_unknown_one_is_capitalised() -> N
             "sms",
             "imessage",
             "email",
+            "zalo",
         )
     ] == [
         "Slack",
@@ -109,5 +111,6 @@ def test_every_chat_platform_has_a_name_and_an_unknown_one_is_capitalised() -> N
         "SMS",
         "iMessage",
         "Email",
+        "Zalo",
     ]
     assert platform_name("acme") == "Acme"

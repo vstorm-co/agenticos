@@ -26,6 +26,7 @@ const PLATFORM_LABEL: Record<string, string> = {
   matrix: "Matrix",
   // i18n-exempt: a product's own name, written the same in every language
   google_chat: "Google Chat",
+  zalo: "Zalo",
   // i18n-exempt: a product's own name, written the same in every language
   feishu: "Feishu / Lark",
 };

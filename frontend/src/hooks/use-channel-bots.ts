@@ -140,7 +140,7 @@ export function useRegisterChannelWebhook() {
       ),
     onSuccess: async () => {
       await queries.invalidateQueries({ queryKey: qk.channelBots.list() });
-      toast.success(t("imessageWebhookRegistered"));
+      toast.success(t("webhookRegistered"));
     },
     onError: (error) => toast.error(getErrorMessage(error, errors)),
   });

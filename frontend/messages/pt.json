@@ -9138,7 +9138,6 @@
       "botTokenHintImessage": "A senha do servidor BlueBubbles. Ela é armazenada no vault; não a coloque na URL do servidor.",
       "imessageRegisterWebhook": "Registrar webhook do iMessage",
       "imessageWebhookHint": "Salve antes quaisquer alterações de endpoint ou senha. Isto registra um callback autenticado no servidor BlueBubbles salvo. Para um endereço do AgenticOS em rede privada, o administrador do BlueBubbles deve permitir que webhooks de API alcancem endereços locais.",
-      "imessageWebhookRegistered": "Webhook do iMessage registrado",
       "imessageReactionHint": "Opcional. Os tapbacks do iMessage exigem a Private API do BlueBubbles; deixe desativado ao usar somente AppleScript.",
       "botTokenHintDiscord": "O token em Bot no Discord Developer Portal. Ative Message Content Intent e desative Public Bot ali, depois convide o bot com os escopos bot e applications.commands.",
       "botTokenHintMatrix": "O token de acesso da conta Matrix do bot: um token de compatibilidade gerado com `mas-cli manage issue-compatibility-token` em um homeserver com MAS, ou o token de um login por senha, caso não haja MAS. Depois, convide o bot para cada sala em que ele deve responder.",
@@ -9327,7 +9326,11 @@
       "whatsappStepSubscribe": "Assine o campo messages.",
       "whatsappStepToken": "Use um token de acesso permanente de usuário do sistema.",
       "whatsappVerifyToken": "Token de verificação",
-      "whatsappVerifyTokenHint": "Escolha uma sequência com pelo menos 8 caracteres. A Meta a solicita ao assinar o webhook. O token é armazenado criptografado e nunca mais é exibido."
+      "whatsappVerifyTokenHint": "Escolha uma sequência com pelo menos 8 caracteres. A Meta a solicita ao assinar o webhook. O token é armazenado criptografado e nunca mais é exibido.",
+      "botTokenHintZalo": "O token que o Zalo Bot Creator envia para você no Zalo quando você cria um bot. Depois de salvar, abra as configurações do bot e registre o webhook.",
+      "zaloWebhookHint": "O Zalo entrega as mensagens no endereço público desta implantação. Registre o webhook depois de salvar o bot e novamente sempre que trocar o token. O Zalo testa o endereço na hora: o firewall ou a CDN precisa deixar passar as requisições.",
+      "zaloRegisterWebhook": "Registrar webhook do Zalo",
+      "webhookRegistered": "Webhook registrado"
     },
     "invitations": {
       "acceptInvitation": "Aceitar convite",
@@ -10069,7 +10072,8 @@
         "agentRuns": "Execuções de agentes",
         "context_summary": "Resumo da conversa",
         "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "Sem acesso às conexões de sandbox",
