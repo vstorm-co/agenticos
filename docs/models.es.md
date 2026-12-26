@@ -1,5 +1,5 @@
 ---
-source_sha: "25aac99d52b0"
+source_sha: "139a745e4e73"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -721,6 +721,115 @@ puede generar embeddings: regístralo en Knowledge → Integrations como **conex
 API *OpenAI-compatible* y elige la misma clave del vault (su propósito es `openai_compatible`). La colección
 usa entonces el provider de embeddings **Custom (OpenAI-compatible)** con un modelo que escribes, tras un Test
 contra sus chunks almacenados. Consulta [Procesamiento de archivos](file-processing.md#a-custom-openai-compatible-endpoint-and-the-test).
+
+### Decirle a una pasarela para quién es cada petición { #member-assertions }
+
+Un perfil `openai_compatible` envía todas las peticiones con la misma clave, así
+que la pasarela que hay detrás ve un único llamante, por muchas personas que
+ejecuten agents a través de ella. No puede contar, limitar ni registrar el uso
+por persona. Un perfil que acredita a sus miembros añade una cabecera a cada
+petición: un JWT de vida corta, firmado con una clave que la organización
+comparte con su pasarela, que nombra al miembro para el que es el run. Diez
+personas que ejecutan agents a la vez sobre un perfil envían diez aserciones
+distintas, cada una con su propia persona.
+
+Está desactivado hasta que un perfil lo activa, y solo un perfil
+`openai_compatible` puede hacerlo: a la API pública de un proveedor nunca se le
+dice quiénes son los miembros.
+
+**Configúralo.**
+
+1. Genera una clave de al menos 32 caracteres, por ejemplo con
+   `openssl rand -base64 48`, y dásela a tu pasarela.
+2. En el vault, añádela con el propósito **Model gateway member assertions**
+   (`model_member_assertion`, kind `member_assertion_key`), guardada para el
+   endpoint del perfil, igual que guardas la clave propia de la pasarela.
+3. Define `member_assertion` en el perfil a través de la API
+   (`POST` o `PATCH /api/v1/providers/model-profiles`):
+
+```json
+{
+  "member_assertion": {
+    "secret_id": "<the key's vault id>",
+    "header": "X-AgenticOS-Member-Assertion",
+    "issuer": "agenticos",
+    "subject": "user_id",
+    "lifetime_seconds": 120,
+    "when_no_member": "omit"
+  }
+}
+```
+
+Todos los campos salvo `secret_id` tienen el valor por defecto que se muestra.
+`null` deja de acreditar. La clave se comprueba igual que la clave propia del
+perfil: tiene que ser de esta organización, visible para ti y guardada para el
+endpoint. Mover el perfil a otro endpoint la comprueba de nuevo. La clave nunca
+se devuelve, y un perfil cuya clave se borró, o ya no está guardada para su
+endpoint, rechaza sus runs en lugar de enviarlos sin firmar.
+
+**Qué dice la aserción.** Un JWT compacto, con la cabecera `{"alg": "HS256",
+"typ": "JWT"}`, firmado de nuevo para cada petición, en streaming o no:
+
+| Claim | Valor |
+|---|---|
+| `iss` | El `issuer` del perfil |
+| `sub` | Con `subject: user_id`, el id del miembro en esta plataforma. Con `subject: oidc_subject`, el `sub` que le dio el `OIDC_ISSUER` del despliegue |
+| `idp` | Solo con `oidc_subject`: `OIDC_ISSUER` sin la barra final, el emisor al que pertenece ese `sub` |
+| `email` | La dirección del miembro, cuando está verificada |
+| `org` | El id de la organización |
+| `run` | El id del run |
+| `iat`, `exp` | Enteros; `exp` es `iat` más `lifetime_seconds`, de 10 a 300 |
+
+Con `oidc_subject`, un miembro que no inició sesión a través de ese emisor, por
+ejemplo con Google, no queda acreditado en ninguna petición. Un valor que los
+`extra_headers` propios del perfil den a la misma cabecera se elimina de todas
+las peticiones.
+
+**En nombre de quién va una petición.** La persona del run: el miembro del chat,
+una cuenta de canal vinculada, el creador de una programación, el principal de
+un run de workflow. Los fallbacks del agent, sus revisores y jueces, la
+comprobación de cierre, el modelo de pasos del navegador, cada delegado y el
+gemelo de texto de una llamada firman para la misma persona, cada uno con la
+clave y la cabecera de su propio perfil.
+
+Algunos runs no son para nadie: un agent que responde a todos en una sala, una
+cuenta de canal que nadie vinculó, un trigger o un formulario públicos, un
+visitante de un widget. `when_no_member` decide qué llevan sus peticiones.
+`omit` no envía cabecera y deja que la pasarela las rechace o las admita.
+`agent_owner` acredita al propietario del agent del run, cuando lo tiene.
+
+Un run que un administrador inicia mientras suplanta a alguien no acredita a
+nadie, diga lo que diga `when_no_member`: ni a la persona, que no lo pidió, ni al
+propietario. Una persona que ya no es miembro activo de la organización tampoco
+queda acreditada. El miembro se lee una vez, en la primera petición del run.
+
+**Lo que no cubre.** Las llamadas a modelos fuera de un run de agent no llevan
+aserción: la lectura de imágenes al ingerir un documento, las sugerencias
+proactivas y un run con la clave de modelo propia de una persona, que la
+pasarela ya distingue por esa clave.
+
+**Compruébala en la pasarela.** Comprueba primero la clave propia de la
+pasarela y luego la aserción. Fija HS256, el emisor y los claims en los que
+confías:
+
+```python
+# fmt: off
+import jwt
+KEY, ISSUER, ORG = "<the shared key>", "agenticos", "<your organization id>"
+def member_of(headers):
+    token = headers.get("X-AgenticOS-Member-Assertion")
+    if token is None:
+        return None  # A run for nobody: refuse it, or count it as shared.
+    claims = jwt.decode(token, KEY, algorithms=["HS256"], issuer=ISSUER, leeway=30,
+                        options={"require": ["iss", "sub", "org", "iat", "exp"]})
+    if claims["org"] != ORG or claims["exp"] - claims["iat"] > 300:
+        raise jwt.InvalidTokenError("Not one of this organization's members")
+    return claims["sub"]  # With oidc_subject, also check claims["idp"].
+```
+
+Una aserción vive como mucho cinco minutos y viaja junto a la clave propia de la
+pasarela; no la aceptes sola. El cliente puede reintentar una petición con la
+misma aserción, así que no lleva `jti` con el que rechazar una repetición.
 
 ### Cuando la credencial no es una clave de API { #when-the-credential-is-not-an-api-key }
 

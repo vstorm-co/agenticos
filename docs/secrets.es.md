@@ -1,5 +1,5 @@
 ---
-source_sha: "de335be72656"
+source_sha: "8b6b2f0d2a04"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -118,6 +118,7 @@ secreto tiene un **kind**, y el kind decide qué campos existen.
 | `smtp_account` | Servidor SMTP, puerto, TLS, remitente y credenciales sellados juntos para el correo de workflows |
 | `microsoft_oauth_app` | Los mismos tres campos, para un registro de aplicación con el que inician sesión las personas |
 | `openai_codex` | Un inicio de sesión de ChatGPT: un access token, un refresh token y el id de cuenta |
+| `member_assertion_key` | La clave, de al menos 32 caracteres, con la que un perfil de modelo firma la [aserción de miembro](models.md#member-assertions) de cada petición; guardada para el endpoint de la pasarela |
 | `none` | No es un secreto — la marca para un endpoint que no necesita credencial |
 
 **Fuentes de eventos reutilizables.** La fuente puede referenciar un secreto de Vault visible para la organización mediante `credentials.vault_secret_id`. La autenticación de proveedor, HMAC y por clave API usa `api_key`; Basic Auth entrante usa `webhook_credentials`. La fuente consulta el valor actual en cada entrega, por lo que la rotación en Vault no requiere copiar credenciales a fuentes ni definiciones de workflows. Seleccionar la clave exige `secrets:view`; se rechazan claves personales, de otra organización o incompatibles. `webhook_credentials` no sustituye a `http_credential`, limitado por orígenes, para solicitudes HTTP salientes.

@@ -19,6 +19,23 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- An `openai_compatible` model profile can tell your own gateway which member
+  each request is for, so it can count, limit and log usage per person
+  (`member_assertion` on the profile). Every request carries a fresh HS256 JWT
+  in a header you choose, signed with a vault key of the new kind
+  `member_assertion_key`, naming the run's person by platform id or by OIDC
+  subject. A run for nobody sends no assertion, or the agent's owner's if the
+  profile says so. Off unless set. See
+  [Tell a gateway who each request is for](docs/models.md#member-assertions).
+
+### Upgrading
+
+- Apply `0518_model_member_assertion.py`, which adds the nullable
+  `member_assertion` column to `model_profiles`. Existing profiles assert
+  nobody. Its downgrade drops every profile's assertion settings.
+
 ## [1.134.0] - 2026-12-25
 
 ### Added

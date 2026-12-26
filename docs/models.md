@@ -687,6 +687,109 @@ embed too: register it under Knowledge → Integrations as a **service connectio
 then uses the **Custom (OpenAI-compatible)** embedding provider with a model you type, after a Test
 against its stored chunks. See [File processing](file-processing.md#a-custom-openai-compatible-endpoint-and-the-test).
 
+### Tell a gateway who each request is for { #member-assertions }
+
+A `openai_compatible` profile sends every request with the same key, so the
+gateway behind it sees one caller however many people run agents through it. It
+cannot count, limit or log usage per person. A profile that asserts its members
+adds a header to each request: a short-lived JWT, signed with a key the
+organization shares with its gateway, naming the member the run is for. Ten
+people running agents at the same time on one profile send ten different
+assertions, each with its own person.
+
+It is off until a profile opts in, and only a `openai_compatible` profile can:
+a vendor's public API is never told who the members are.
+
+**Set it up.**
+
+1. Generate a key of at least 32 characters, such as `openssl rand -base64 48`,
+   and give it to your gateway.
+2. In the vault, add it with the purpose **Model gateway member assertions**
+   (`model_member_assertion`, kind `member_assertion_key`), stored for the
+   profile's endpoint, as you store the gateway's own key.
+3. Set `member_assertion` on the profile through the API
+   (`POST` or `PATCH /api/v1/providers/model-profiles`):
+
+```json
+{
+  "member_assertion": {
+    "secret_id": "<the key's vault id>",
+    "header": "X-AgenticOS-Member-Assertion",
+    "issuer": "agenticos",
+    "subject": "user_id",
+    "lifetime_seconds": 120,
+    "when_no_member": "omit"
+  }
+}
+```
+
+Every field but `secret_id` has the default shown. `null` stops asserting. The
+key is checked as the profile's own key is: it has to be this organization's,
+visible to you, and stored for the endpoint. Moving the profile to another
+endpoint checks it again. The key is never returned, and a profile whose key was
+deleted, or is no longer stored for its endpoint, refuses its runs rather than
+sending them unsigned.
+
+**What the assertion says.** A compact JWT, header `{"alg": "HS256", "typ":
+"JWT"}`, signed fresh for every request, streamed or not:
+
+| Claim | Value |
+|---|---|
+| `iss` | The profile's `issuer` |
+| `sub` | With `subject: user_id`, the member's id on this platform. With `subject: oidc_subject`, the `sub` the deployment's `OIDC_ISSUER` gave them |
+| `idp` | Only with `oidc_subject`: `OIDC_ISSUER` without its trailing slash, the issuer that `sub` belongs to |
+| `email` | The member's address, when it is verified |
+| `org` | The organization's id |
+| `run` | The run's id |
+| `iat`, `exp` | Integers; `exp` is `iat` plus `lifetime_seconds`, 10 to 300 |
+
+With `oidc_subject`, a member who did not sign in through that issuer, through
+Google for instance, is asserted by no request. A value the profile's own
+`extra_headers` give the same header is dropped from every request.
+
+**Whose name a request carries.** The run's person: the member in the chat, a
+linked channel account, a schedule's creator, a workflow run's principal. The
+agent's fallbacks, its reviewers and judges, the completion check, the browser's
+step model, every delegate and a call's text twin sign for the same person, each
+with its own profile's key and header.
+
+Some runs are for nobody: an agent answering everyone in a room, a channel account
+nobody linked, a public trigger or form, a visitor to a widget. `when_no_member`
+decides what their requests carry. `omit` sends no header and leaves the gateway
+to refuse or allow them. `agent_owner` asserts the owner of the run's agent, when
+it has one.
+
+A run an administrator starts while impersonating somebody asserts nobody,
+whatever `when_no_member` says: neither the person, who did not ask, nor the
+owner. A person who is no longer an active member of the organization is not
+asserted either. The member is read once, on the run's first request.
+
+**Not covered.** Model calls made outside an agent run carry no assertion: reading
+images while a document is ingested, proactive suggestions, and a run on a
+person's own model key, which the gateway already tells apart by that key.
+
+**Verify it at the gateway.** Check the gateway's own key first, then the
+assertion. Pin HS256, the issuer, and the claims you rely on:
+
+```python
+# fmt: off
+import jwt
+KEY, ISSUER, ORG = "<the shared key>", "agenticos", "<your organization id>"
+def member_of(headers):
+    token = headers.get("X-AgenticOS-Member-Assertion")
+    if token is None:
+        return None  # A run for nobody: refuse it, or count it as shared.
+    claims = jwt.decode(token, KEY, algorithms=["HS256"], issuer=ISSUER, leeway=30,
+                        options={"require": ["iss", "sub", "org", "iat", "exp"]})
+    if claims["org"] != ORG or claims["exp"] - claims["iat"] > 300:
+        raise jwt.InvalidTokenError("Not one of this organization's members")
+    return claims["sub"]  # With oidc_subject, also check claims["idp"].
+```
+
+An assertion lives for up to five minutes and travels beside the gateway's own
+key; do not accept it on its own. The client may retry a request with the same
+assertion, so it carries no `jti` to refuse a repeat with.
+
 ### When the credential is not an API key
 
 | Provider | id | Credential |

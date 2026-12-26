@@ -1,5 +1,5 @@
 ---
-source_sha: "25aac99d52b0"
+source_sha: "139a745e4e73"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -744,6 +744,121 @@ embedden: Registrieren Sie es unter Knowledge → Integrations als **Dienstverbi
 *OpenAI-compatible* und wählen Sie denselben Vault-Schlüssel (sein Zweck ist `openai_compatible`). Die
 Collection nutzt dann den Embedding-Provider **Custom (OpenAI-compatible)** mit einem Model, das Sie
 eingeben, nach einem Test gegen ihre gespeicherten Chunks. Siehe [Dateiverarbeitung](file-processing.md#a-custom-openai-compatible-endpoint-and-the-test).
+
+### Einem Gateway sagen, für wen jede Anfrage ist { #member-assertions }
+
+Ein `openai_compatible`-Profil sendet jede Anfrage mit demselben Schlüssel, also
+sieht das Gateway dahinter einen einzigen Aufrufer, egal wie viele Personen
+Agents darüber laufen lassen. Es kann die Nutzung pro Person weder zählen noch
+begrenzen noch protokollieren. Ein Profil, das seine Mitglieder bestätigt, fügt
+jeder Anfrage einen Header hinzu: ein kurzlebiges JWT, signiert mit einem
+Schlüssel, den die Organisation mit ihrem Gateway teilt, und das Mitglied
+nennend, für das der Run läuft. Zehn Personen, die gleichzeitig Agents auf
+einem Profil laufen lassen, senden zehn verschiedene Bestätigungen, jede mit
+ihrer eigenen Person.
+
+Die Funktion ist aus, bis ein Profil sie einschaltet, und nur ein
+`openai_compatible`-Profil kann es: Der öffentlichen API eines Anbieters wird
+nie gesagt, wer die Mitglieder sind.
+
+**Einrichten.**
+
+1. Erzeugen Sie einen Schlüssel mit mindestens 32 Zeichen, etwa mit
+   `openssl rand -base64 48`, und geben Sie ihn Ihrem Gateway.
+2. Legen Sie ihn im Vault mit dem Zweck **Model gateway member assertions**
+   (`model_member_assertion`, Art `member_assertion_key`) an, gespeichert für
+   den Endpunkt des Profils, so wie Sie den eigenen Schlüssel des Gateways
+   speichern.
+3. Setzen Sie `member_assertion` am Profil über die API
+   (`POST` oder `PATCH /api/v1/providers/model-profiles`):
+
+```json
+{
+  "member_assertion": {
+    "secret_id": "<the key's vault id>",
+    "header": "X-AgenticOS-Member-Assertion",
+    "issuer": "agenticos",
+    "subject": "user_id",
+    "lifetime_seconds": 120,
+    "when_no_member": "omit"
+  }
+}
+```
+
+Jedes Feld außer `secret_id` hat den gezeigten Standardwert. `null` beendet die
+Bestätigung. Der Schlüssel wird geprüft wie der eigene Schlüssel des Profils:
+Er muss dieser Organisation gehören, für Sie sichtbar und für den Endpunkt
+gespeichert sein. Wird das Profil auf einen anderen Endpunkt verschoben, wird er
+erneut geprüft. Der Schlüssel wird nie zurückgegeben, und ein Profil, dessen
+Schlüssel gelöscht wurde oder nicht mehr für seinen Endpunkt gespeichert ist,
+verweigert seine Runs, statt sie unsigniert zu senden.
+
+**Was die Bestätigung sagt.** Ein kompaktes JWT mit dem Header `{"alg": "HS256",
+"typ": "JWT"}`, für jede Anfrage neu signiert, gestreamt oder nicht:
+
+| Claim | Wert |
+|---|---|
+| `iss` | Der `issuer` des Profils |
+| `sub` | Mit `subject: user_id` die ID des Mitglieds auf dieser Plattform. Mit `subject: oidc_subject` das `sub`, das `OIDC_ISSUER` des Deployments ihm gegeben hat |
+| `idp` | Nur mit `oidc_subject`: `OIDC_ISSUER` ohne abschließenden Schrägstrich, der Aussteller, zu dem dieses `sub` gehört |
+| `email` | Die Adresse des Mitglieds, wenn sie bestätigt ist |
+| `org` | Die ID der Organisation |
+| `run` | Die ID des Runs |
+| `iat`, `exp` | Ganzzahlen; `exp` ist `iat` plus `lifetime_seconds`, 10 bis 300 |
+
+Mit `oidc_subject` wird ein Mitglied, das sich nicht über diesen Aussteller
+angemeldet hat, zum Beispiel über Google, von keiner Anfrage bestätigt. Ein
+Wert, den die eigenen `extra_headers` des Profils demselben Header geben, wird
+aus jeder Anfrage entfernt.
+
+**In wessen Namen eine Anfrage läuft.** Die Person des Runs: das Mitglied im
+Chat, ein verknüpftes Kanal-Konto, der Ersteller eines Zeitplans, der Principal
+eines Workflow-Runs. Die Fallbacks des Agents, seine Reviewer und Bewerter, die
+Abschlussprüfung, das Schrittmodell des Browsers, jeder Delegate und der
+Text-Zwilling eines Anrufs signieren für dieselbe Person, jeweils mit Schlüssel
+und Header ihres eigenen Profils.
+
+Manche Runs sind für niemanden: ein Agent, der allen in einem Raum antwortet,
+ein Kanal-Konto, das niemand verknüpft hat, ein öffentlicher Trigger oder ein
+Formular, ein Besucher eines Widgets. `when_no_member` entscheidet, was ihre
+Anfragen tragen. `omit` sendet keinen Header und überlässt dem Gateway, sie
+abzulehnen oder zuzulassen. `agent_owner` bestätigt den Eigentümer des Agents
+des Runs, wenn er einen hat.
+
+Ein Run, den ein Administrator startet, während er jemanden impersoniert,
+bestätigt niemanden, egal was `when_no_member` sagt: weder die Person, die nicht
+gefragt hat, noch den Eigentümer. Eine Person, die kein aktives Mitglied der
+Organisation mehr ist, wird ebenfalls nicht bestätigt. Das Mitglied wird einmal
+gelesen, bei der ersten Anfrage des Runs.
+
+**Nicht abgedeckt.** Modellaufrufe außerhalb eines Agent-Runs tragen keine
+Bestätigung: das Lesen von Bildern beim Einlesen eines Dokuments, proaktive
+Vorschläge und ein Run auf dem eigenen Modellschlüssel einer Person, den das
+Gateway bereits an diesem Schlüssel unterscheidet.
+
+**Am Gateway prüfen.** Prüfen Sie zuerst den eigenen Schlüssel des Gateways,
+dann die Bestätigung. Legen Sie HS256, den Aussteller und die Claims fest, auf
+die Sie sich verlassen:
+
+```python
+# fmt: off
+import jwt
+KEY, ISSUER, ORG = "<the shared key>", "agenticos", "<your organization id>"
+def member_of(headers):
+    token = headers.get("X-AgenticOS-Member-Assertion")
+    if token is None:
+        return None  # A run for nobody: refuse it, or count it as shared.
+    claims = jwt.decode(token, KEY, algorithms=["HS256"], issuer=ISSUER, leeway=30,
+                        options={"require": ["iss", "sub", "org", "iat", "exp"]})
+    if claims["org"] != ORG or claims["exp"] - claims["iat"] > 300:
+        raise jwt.InvalidTokenError("Not one of this organization's members")
+    return claims["sub"]  # With oidc_subject, also check claims["idp"].
+```
+
+Eine Bestätigung lebt höchstens fünf Minuten und reist neben dem eigenen
+Schlüssel des Gateways; akzeptieren Sie sie nicht allein. Der Client kann eine
+Anfrage mit derselben Bestätigung wiederholen, daher trägt sie kein `jti`, mit
+dem sich eine Wiederholung ablehnen ließe.
 
 ### Wenn die Zugangsdaten kein API-Key sind { #when-the-credential-is-not-an-api-key }
 
