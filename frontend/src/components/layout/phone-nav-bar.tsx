@@ -7,11 +7,12 @@ import { Ellipsis, SquarePen, type LucideIcon } from "lucide-react";
 
 import { InboxCount } from "@/components/inbox/inbox-count";
 import { UnreadChatsCount, UnreadRoomsCount } from "@/components/inbox/unread-count";
+import { useConsolePresentation } from "@/components/settings/console-experience-provider";
 import { usePermissions } from "@/hooks/use-permissions";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { stripLocale } from "@/lib/active-route";
 import { ROUTES } from "@/lib/constants";
-import { NAV_GROUPS, isActive } from "@/lib/nav-sections";
+import { NAV_GROUPS, isActive, presentedNavigation } from "@/lib/nav-sections";
 import { cn } from "@/lib/utils";
 import { useConversationStore, useSidebarStore } from "@/stores";
 
@@ -48,12 +49,19 @@ export function PhoneNavBar() {
   const inRoom = useSearchParams().has("id") && pathname === ROUTES.ROOM;
   const { isOpen, open } = useSidebarStore();
   const { can } = usePermissions();
+  const { navigation } = useConsolePresentation();
   const t = useTranslations("nav");
   const home = useTranslations("workspaceHome");
   if (!phone || inRoom || (pathname === ROUTES.CHAT && reading)) return null;
 
+  // The sidebar's rule: what the organization or the person left out is left out here.
+  const presented = new Set(
+    presentedNavigation(NAV_GROUPS, navigation).flatMap((group) =>
+      group.items.map((item) => item.labelKey),
+    ),
+  );
   const entry = ({ labelKey, href, icon: Icon, permission, count }: (typeof BEFORE)[number]) =>
-    permission && !can(permission) ? null : (
+    !presented.has(labelKey) || (permission && !can(permission)) ? null : (
       <Link
         key={href}
         href={href}
