@@ -654,6 +654,10 @@ async def test_a_question_to_an_agent_counts_towards_the_rooms_storage(
         await RoomService(db).charge_prompt(
             uuid.uuid4(), room.id, content="x", files=[], client_id=None, mentions=[]
         )
+    with pytest.raises(NotFoundError):
+        await RoomService(db).charge_prompt(
+            org.organization.id, uuid.uuid4(), content="x", files=[], client_id=None, mentions=[]
+        )
 
 
 async def test_taking_a_message_back_takes_back_what_told_people_of_it(db: AsyncSession) -> None:

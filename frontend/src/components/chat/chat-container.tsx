@@ -377,8 +377,20 @@ export function ChatContainer({
   const inRoom = (access.conversation?.kind ?? listed?.kind) === "room";
   const roomsEnabled = useRoomsEnabled();
   // A chat that quotes a room needs Rooms as much as the room does.
-  const requiresRooms =
+  // Keep that requirement after a 404 from disabling Rooms clears access metadata.
+  const knownRequiresRooms =
     inRoom || (access.conversation?.requires_rooms ?? listed?.requires_rooms) === true;
+  const [rememberedRoomsChat, setRememberedRoomsChat] = useState<string | null>(null);
+  if (
+    currentConversationId !== null &&
+    knownRequiresRooms &&
+    rememberedRoomsChat !== currentConversationId
+  ) {
+    setRememberedRoomsChat(currentConversationId);
+  }
+  const requiresRooms =
+    knownRequiresRooms ||
+    (currentConversationId !== null && rememberedRoomsChat === currentConversationId);
   const roomDisabled = requiresRooms && !roomsEnabled;
   // Seen later, perhaps, than it was opened: by then only if it is still open.
   const readOpen = useCallback(
@@ -691,7 +703,7 @@ export function ChatContainer({
     page,
     inRoom,
     conversationKnown: accessKnown && !roomDisabled,
-    outboxReady: !readOnly,
+    outboxReady: !readOnly && !roomDisabled,
     // A room is in nobody's chat list, so no listing calls it unread: a
     // teammate's message landing in the open room is read as it lands.
     onRoomMessageHeard: readWhenSeen,
