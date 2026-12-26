@@ -775,6 +775,7 @@ class RAGDocumentService:
         warnings: IngestionWarnings | None,
         attempt: int,
         claimed_by: Collection[UUID] = (),
+        discard_replaced: VectorScope | None = None,
     ) -> bool:
         """Mark a document as successfully ingested, retiring what it replaced.
 
@@ -808,6 +809,11 @@ class RAGDocumentService:
         They claim it here rather than in a call after this one, because placing a
         file locks the audit chain, and a source's deletion locks the source and
         then that chain.
+
+        `discard_replaced` is the scope of an ingest that left `replaced_document_id`
+        in the store (`defer_replace`). Its removal is queued only when this
+        attempt still owns the row, in the settling transaction, so a superseded
+        attempt never takes the index a retry may still need.
         """
         doc = await rag_document_repo.get_by_id(self.db, UUID(doc_id))
         if doc is None:
@@ -859,6 +865,10 @@ class RAGDocumentService:
                 keep_id=doc.id,
                 source_path=doc.source_path,
             )
+            if discard_replaced is not None and replaced_document_id != vector_document_id:
+                await self.discard_untracked(
+                    doc.collection_name, replaced_document_id, scope=discard_replaced
+                )
         await self._content_changed(doc)
         if indexed and kb_id is not None:
             await self._place_by_pattern(kb_id, [doc.id], renamed=renamed)
@@ -906,13 +916,23 @@ class RAGDocumentService:
         key: DescriptionKey,
         found: Mapping[str, str],
         current: Collection[str],
+        *,
+        attempt: int | None = None,
     ) -> None:
         """Keep `found` for this document and drop what it no longer holds.
+
+        With `attempt`, only while that attempt still owns the row: a superseded
+        worker must not prune the answers a retry saved under another model or
+        prompt.
 
         Raises:
             IntegrityError: The document was deleted while it was parsed, which
                 the caller treats as a reason to stop keeping, not to fail.
         """
+        if attempt is not None and not await document_picture_repo.hold_attempt(
+            self.db, UUID(doc_id), attempt=attempt
+        ):
+            return
         await image_description_repo.put_many(
             self.db,
             rag_document_id=UUID(doc_id),

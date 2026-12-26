@@ -619,8 +619,9 @@ class _DocumentDescriptionCache:
     one held open across the model calls.
     """
 
-    def __init__(self, rag_document_id: str) -> None:
+    def __init__(self, rag_document_id: str, attempt: int | None = None) -> None:
         self._id = rag_document_id
+        self._attempt = attempt
 
     async def load(self, key: DescriptionKey, digests: Collection[str]) -> dict[str, str]:
         from app.services.rag_document import RAGDocumentService
@@ -653,7 +654,7 @@ class _DocumentDescriptionCache:
         try:
             async with get_worker_db_context() as db:
                 await RAGDocumentService(db).remember_image_descriptions(
-                    self._id, key, found, current
+                    self._id, key, found, current, attempt=self._attempt
                 )
         except IntegrityError:
             logger.info("Document %s was deleted while its pictures were described", self._id)
@@ -759,6 +760,13 @@ async def _run_ingestion(
     """
     from app.services.rag_document import RAGDocumentService
 
+    if not retry_pictures and await _dispatch_ended(rag_document_id, attempt):
+        # Settled, or a retry took over while this waited in the queue. Parsing now
+        # would spend OCR, picture descriptions and embeddings on a write the
+        # attempt check refuses, and hold up the retry that replaced it.
+        logger.info("Ingestion %d of %s ended before it parsed", attempt, rag_document_id)
+        return {"status": "ended", "filename": source_path}
+
     async with get_worker_db_context() as db:
         try:
             record = await RAGDocumentService(db).get_document(rag_document_id)
@@ -789,7 +797,7 @@ async def _run_ingestion(
             organization_id,
             config,
             task_store=_DocumentParserTasks(rag_document_id, attempt),
-            description_cache=_DocumentDescriptionCache(rag_document_id),
+            description_cache=_DocumentDescriptionCache(rag_document_id, attempt),
             picture_store=_DocumentPictures(rag_document_id, attempt),
         )
         picture_retry = None
@@ -832,6 +840,7 @@ async def _run_ingestion(
                     replace=replace,
                     picture_retry=picture_retry,
                     progress=_progress_reporter(UUID(rag_document_id), attempt),
+                    defer_replace=True,
                     source_path=source_path,
                     still_wanted=lambda: _still_ingestable(rag_document_id, collection_name),
                     may_replace=(
@@ -921,6 +930,7 @@ async def _run_ingestion(
                 replaced_document_id=result.replaced_document_id,
                 warnings=result.warnings,
                 attempt=attempt,
+                discard_replaced=scope,
             )
             if not recorded:
                 await documents.discard_untracked(collection_name, result.document_id, scope=scope)

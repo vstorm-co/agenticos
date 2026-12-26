@@ -215,6 +215,7 @@ class IngestionService:
         may_replace: Callable[[str], Awaitable[bool]] | None = None,
         picture_retry: PictureRetry | None = None,
         progress: IngestionProgressReporter | None = None,
+        defer_replace: bool = False,
         rag_document_id: UUID | None = None,
         ingestion_attempt: int | None = None,
         source: str | None = None,
@@ -387,7 +388,13 @@ class IngestionService:
                     exc, stage=IngestionStage.INDEX, filename=filepath.name, refused=True
                 )
 
-            if existing_id:
+            if existing_id and defer_replace:
+                # The caller retires the replaced document when it settles, in the
+                # transaction that checks its attempt still owns the row. Deleted
+                # here, a retry that took over after the write above would find the
+                # old index gone and this one discarded as untracked.
+                logger.info("Stored %s; %s is retired when it settles", filepath.name, existing_id)
+            elif existing_id:
                 try:
                     await self.store.delete_document(collection_name, existing_id, self._scope)
                 except Exception:

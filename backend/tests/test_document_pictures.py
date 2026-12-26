@@ -28,6 +28,7 @@ from app.core.exceptions import NotFoundError
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_picture import RAGDocumentPicture
 from app.db.vector_tables import VectorScope, VectorWriterKind
+from app.services.rag.image_describer import DescriptionKey
 from app.services.rag_document import AgentPicture, RAGDocumentService
 from app.worker.tasks import rag_tasks
 
@@ -617,3 +618,62 @@ async def test_one_answer_opens_at_most_its_share_of_pictures_however_many_it_as
     refused = [call for call, content in returns.items() if str(content).startswith("Not shown")]
     assert refused == [f"c{n}" for n in range(PICTURES_PER_RUN, asked)]
     assert storage.load.await_count == PICTURES_PER_RUN
+
+
+DESCRIPTION_KEY = DescriptionKey(model="openai:gpt-4o", settings_hash="b" * 64)
+
+
+class TestTheDescriptionCacheIsFencedByAttempt:
+    """A superseded worker must not prune answers a retry kept under another key."""
+
+    @pytest.mark.parametrize("current", [True, False])
+    async def test_only_the_current_attempt_writes_or_prunes(self, current: bool) -> None:
+        db = MagicMock(scalar=AsyncMock(return_value=DOC if current else None))
+        put = AsyncMock()
+        retain = AsyncMock()
+
+        with (
+            patch(f"{SERVICE}.image_description_repo.put_many", put),
+            patch(f"{SERVICE}.image_description_repo.retain", retain),
+        ):
+            await RAGDocumentService(db).remember_image_descriptions(
+                str(DOC), DESCRIPTION_KEY, {"x": "T"}, ["x"], attempt=1
+            )
+
+        query = db.scalar.await_args.args[0].compile(dialect=postgresql.dialect())
+        assert "rag_documents.ingestion_attempt =" in str(query)
+        assert query.params["ingestion_attempt_1"] == 1
+        assert put.await_count == retain.await_count == (1 if current else 0)
+
+    async def test_an_old_worker_leaves_the_retrys_answers(self) -> None:
+        """Attempt 2 saves under a new prompt; attempt 1 then finishes and is refused."""
+        db = MagicMock(scalar=AsyncMock(side_effect=[DOC, None]))
+        put = AsyncMock()
+        retain = AsyncMock()
+
+        class _CacheSession(_Session):
+            async def __aenter__(self) -> MagicMock:
+                return db
+
+        old_key = DescriptionKey(model="openai:gpt-4o", settings_hash="c" * 64)
+        with (
+            patch.object(rag_tasks, "get_worker_db_context", _CacheSession),
+            patch(f"{SERVICE}.image_description_repo.put_many", put),
+            patch(f"{SERVICE}.image_description_repo.retain", retain),
+        ):
+            await rag_tasks._DocumentDescriptionCache(str(DOC), 2).save(
+                DESCRIPTION_KEY, {"x": "new"}, ["x"]
+            )
+            await rag_tasks._DocumentDescriptionCache(str(DOC), 1).save(
+                old_key, {"x": "old"}, ["x"]
+            )
+
+        assert put.await_count == 1
+        assert put.await_args.kwargs["settings_hash"] == DESCRIPTION_KEY.settings_hash
+        assert retain.await_count == 1
+        assert retain.await_args.kwargs["settings_hash"] == DESCRIPTION_KEY.settings_hash
+        attempts = [
+            call.args[0].compile(dialect=postgresql.dialect()).params["ingestion_attempt_1"]
+            for call in db.scalar.await_args_list
+        ]
+        assert attempts == [2, 1]

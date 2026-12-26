@@ -362,6 +362,8 @@ def worker() -> Iterator[dict[str, Any]]:
         patch.object(rag_tasks, "get_worker_db_context", new=_session),
         patch.object(rag_tasks, "_ingestion_service", new=ingestion_service),
         patch.object(rag_tasks, "_record_embedding_spend", new=AsyncMock()),
+        # The row is a stub, so the dispatch reads as still current.
+        patch.object(rag_tasks, "_dispatch_ended", new=AsyncMock(return_value=False)),
         patch.object(rag_tasks, "IngestionConfigService") as config_service,
         patch("app.services.rag_document.RAGDocumentService", return_value=documents),
     ):
@@ -609,3 +611,31 @@ async def test_picture_refresh_replaces_only_its_scoped_chunks_in_one_transactio
     assert session.commits == 1
     publish.assert_awaited_once()
     assert "DELETE FROM" in session.statements[-1]
+
+
+@pytest.mark.parametrize("superseded", [True, False])
+async def test_an_upload_checks_its_dispatch_before_it_parses(
+    worker: dict[str, Any], monkeypatch: pytest.MonkeyPatch, superseded: bool
+) -> None:
+    """A retry that took over while this waited must not pay for a second parse."""
+    ended = AsyncMock(return_value=superseded)
+    monkeypatch.setattr(rag_tasks, "_dispatch_ended", ended)
+    worker["result"] = IngestionResult(
+        status=IngestionStatus.ERROR, error_message=REFUSAL, refused=True
+    )
+    job = _job()
+
+    outcome = await rag_tasks.ingest_document(job)
+
+    ended.assert_awaited_once_with(str(job.rag_document_id), job.attempt)
+    ingest = worker["ingester"].ingest_file
+    if superseded:
+        assert outcome == {"status": "ended", "filename": job.source_path}
+        worker["documents"].get_document.assert_not_awaited()
+        ingest.assert_not_awaited()
+        worker["documents"].fail_ingestion.assert_not_awaited()
+    else:
+        assert outcome["status"] == "refused"
+        ingest.assert_awaited_once()
+        build = rag_tasks.IngestionConfigService.return_value.build_processor
+        assert build.await_args.kwargs["description_cache"]._attempt == job.attempt
