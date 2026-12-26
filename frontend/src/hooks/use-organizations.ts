@@ -78,9 +78,7 @@ export function useRoomsEnabled(): boolean {
   const selected = useOrgStore((state) => state.activeOrgId);
   // The dashboard's active organization guard owns the fetch.
   const { data: orgs } = useOrganizationList(false);
-  const org = selected
-    ? orgs?.find((item) => item.id === selected)
-    : serverFallbackOrg(orgs ?? []);
+  const org = selected ? orgs?.find((item) => item.id === selected) : serverFallbackOrg(orgs ?? []);
   return org?.rooms_enabled !== false;
 }
 

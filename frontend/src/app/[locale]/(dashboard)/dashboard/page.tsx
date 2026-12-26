@@ -232,7 +232,10 @@ export default function DashboardPage() {
   const visible = roomsEnabled
     ? allowedSections
     : allowedSections
-        .map((section) => ({ ...section, entries: section.entries.filter((entry) => entry.widget !== "rooms") }))
+        .map((section) => ({
+          ...section,
+          entries: section.entries.filter((entry) => entry.widget !== "rooms"),
+        }))
         .filter((section) => section.entries.length > 0);
 
   const changePeriod = (next: Period) => {
@@ -328,7 +331,9 @@ export default function DashboardPage() {
         <PageHeader title={tNav("dashboard")} />
         <DashboardEditor
           initialEntries={initialItems}
-          catalog={widgetCatalog(can, isAppAdmin).filter((widget) => roomsEnabled || widget.id !== "rooms")}
+          catalog={widgetCatalog(can, isAppAdmin).filter(
+            (widget) => roomsEnabled || widget.id !== "rooms",
+          )}
           period={period}
           onSave={handleSave}
           onCancel={() => setEditing(false)}

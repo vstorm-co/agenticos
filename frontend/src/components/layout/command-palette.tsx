@@ -289,7 +289,9 @@ export function CommandPalette() {
         {presentedNavigation(NAV_GROUPS, navigation).map((group) => {
           if (group.adminOnly && !admin) return null;
           const items = group.items.filter(
-            (item) => (roomsEnabled || item.labelKey !== "rooms") && (!item.permission || can(item.permission)),
+            (item) =>
+              (roomsEnabled || item.labelKey !== "rooms") &&
+              (!item.permission || can(item.permission)),
           );
           if (items.length === 0) return null;
           return (

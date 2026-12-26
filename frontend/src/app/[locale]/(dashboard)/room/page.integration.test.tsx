@@ -170,9 +170,7 @@ it("guards a linked room while Rooms are disabled before any room reads", async 
   env.phone = true;
   const read = vi.mocked(apiClient.get).getMockImplementation()!;
   vi.mocked(apiClient.get).mockImplementation(async (url, options) =>
-    url === "/orgs"
-      ? { items: [{ id: "o-1", rooms_enabled: false }] }
-      : read(url, options),
+    url === "/orgs" ? { items: [{ id: "o-1", rooms_enabled: false }] } : read(url, options),
   );
   client.setQueryData(qk.rooms.list("o-1"), rooms["o-1"]);
   open("/room?id=r-launch");
