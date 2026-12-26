@@ -32,6 +32,11 @@ PROBE_TIMEOUT_SECONDS = 2.0
 ANSWER_TIMEOUT_SECONDS = 6.0
 MAX_ANSWER_BYTES = 2 * 1024 * 1024
 MAX_MODELS = 40
+MAX_ASKED_AT_ONCE = 8
+"""How many models are described at once: each answer may be `MAX_ANSWER_BYTES` long."""
+
+
+_ABILITIES = frozenset({"completion", "tools"})
 
 
 class _Tag(BaseModel):
@@ -63,9 +68,13 @@ async def _ask(
     timeout: float,
     body: dict[str, str] | None = None,
 ) -> object:
-    async with client.stream(
-        method, url, json=body, headers={"Accept-Encoding": "identity"}, timeout=timeout
-    ) as response:
+    # httpx times each read, so a server sending a byte at a time needs the whole bounded.
+    async with (
+        asyncio.timeout(timeout),
+        client.stream(
+            method, url, json=body, headers={"Accept-Encoding": "identity"}, timeout=timeout
+        ) as response,
+    ):
         response.raise_for_status()
         answer = bytearray()
         async for chunk in response.aiter_bytes(chunk_size=65536):
@@ -81,23 +90,28 @@ async def _tags(client: httpx.AsyncClient, address: str, timeout: float) -> list
     try:
         answer = await _ask(client, "GET", f"{address}/api/tags", timeout=timeout)
         return _Tags.model_validate(answer).models[:MAX_MODELS]
-    except httpx.HTTPError, ValueError:
+    except httpx.HTTPError, ValueError, TimeoutError:
         # Nothing there is the ordinary answer for a guessed address.
         logger.debug("no_ollama_at_address", exc_info=True)
         return None
 
 
-async def _capabilities(client: httpx.AsyncClient, address: str, model: str) -> list[str] | None:
+async def _capabilities(
+    client: httpx.AsyncClient, address: str, model: str, gate: asyncio.Semaphore
+) -> frozenset[str] | None:
+    """Which of the abilities a model is chosen by it has, or None where the server does not say."""
     try:
-        answer = await _ask(
-            client,
-            "POST",
-            f"{address}/api/show",
-            timeout=ANSWER_TIMEOUT_SECONDS,
-            body={"model": model},
-        )
-        return _Shown.model_validate(answer).capabilities
-    except httpx.HTTPError, ValueError:
+        async with gate:
+            answer = await _ask(
+                client,
+                "POST",
+                f"{address}/api/show",
+                timeout=ANSWER_TIMEOUT_SECONDS,
+                body={"model": model},
+            )
+            able = _Shown.model_validate(answer).capabilities
+            return None if able is None else _ABILITIES.intersection(able)
+    except httpx.HTTPError, ValueError, TimeoutError:
         logger.warning("ollama_model_not_described", exc_info=True)
         return None
 
@@ -129,7 +143,10 @@ async def find_local_models(address: str | None = None) -> LocalModelServer | No
         if found is None:
             return None
         place, tags = found
-        described = await asyncio.gather(*(_capabilities(client, place, tag.name) for tag in tags))
+        gate = asyncio.Semaphore(MAX_ASKED_AT_ONCE)
+        described = await asyncio.gather(
+            *(_capabilities(client, place, tag.name, gate) for tag in tags)
+        )
     models = [
         LocalModelRead(
             id=tag.name,

@@ -16,7 +16,14 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.agents.model_resolver import PROVIDERS, ModelApi, ModelRegion, is_decision_api
 from app.agents.profile_pricing import catalog_token_pricing
-from app.api.deps import Auth, ModelProfileSvc, SecretSvc, SubscriptionAccountSvc, require
+from app.api.deps import (
+    Auth,
+    ModelProfileSvc,
+    SecretSvc,
+    SubscriptionAccountSvc,
+    limit_connection_test,
+    require,
+)
 from app.api.public_api import ASSISTANT, PUBLIC
 from app.clients.subscription_gateway import configured_gateway
 from app.core.exceptions import AuthorizationError, BadRequestError
@@ -415,14 +422,15 @@ async def list_video_models() -> Any:
 @router.get(
     "/local-models",
     response_model=LocalModelSearch,
-    dependencies=[Depends(require(Perm.MODELS_MANAGE))],
+    dependencies=[Depends(require(Perm.MODELS_MANAGE)), Depends(limit_connection_test)],
 )
 async def search_local_models(
     base_url: Annotated[str | None, Query(max_length=2048)] = None,
 ) -> Any:
     """The Ollama this deployment reaches: at `base_url`, or in the usual places.
 
-    Gated like storing an endpoint is, because it sends the deployment to one.
+    Gated like storing an endpoint is, because it sends the deployment to one, and
+    counted with connection tests, which do the same.
     """
     return LocalModelSearch(server=await find_local_models(base_url))
 
