@@ -10,6 +10,7 @@ from sqlalchemy import ColumnElement, Select, Text, cast, func, null, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import JSONB, array, distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core.chat_costs import ChatCostVisibility
 from app.core.permissions import OrgRoleName
@@ -34,6 +35,21 @@ def _slugify(text: str) -> str:
 
 async def get_by_id(db: AsyncSession, org_id: UUID) -> Organization | None:
     return await db.get(Organization, org_id)
+
+
+def rooms_allowed(organization_id: UUID | InstrumentedAttribute[UUID]) -> ColumnElement[bool]:
+    """A live policy predicate for a tenant id or a correlated resource column."""
+    return (
+        select(Organization.id)
+        .where(Organization.id == organization_id, Organization.rooms_enabled)
+        .correlate_except(Organization)
+        .exists()
+    )
+
+
+async def rooms_enabled(db: AsyncSession, organization_id: UUID) -> bool:
+    """Read current policy without reusing an organization from the identity map."""
+    return bool(await db.scalar(select(rooms_allowed(organization_id))))
 
 
 async def get_by_id_for_update(db: AsyncSession, org_id: UUID) -> Organization | None:
@@ -419,6 +435,13 @@ async def set_public_agenticos_attribution(
 ) -> Organization:
     """Set the footer preference shared by this organization's public viewers."""
     org.public_agenticos_attribution = enabled
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
+async def set_rooms_enabled(db: AsyncSession, org: Organization, *, enabled: bool) -> Organization:
+    org.rooms_enabled = enabled
     await db.flush()
     await db.refresh(org)
     return org

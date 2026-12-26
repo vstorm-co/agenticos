@@ -6758,6 +6758,10 @@
         "title": "共享頁面上的 AgenticOS",
         "body": "在公開的應用、儀表板和報告上，以及共享對話的下方，顯示一個帶 GitHub 連結的懸浮 AgenticOS 小徽標。"
       },
+      "org-rooms": {
+        "title": "房間",
+        "body": "為整個組織啟用或停用聊天室、Global 和私訊。"
+      },
       "org-public-live-data": {
         "title": "公開頁面上的即時資料",
         "body": "公開連結和 embed 是否可以向沒有帳戶的人顯示錶資料。預設關閉，且每個頁面的擁有者仍須確認自己的頁面。"
@@ -11934,6 +11938,9 @@
     "publicAttributionSaved": "共享頁面品牌設定已儲存",
     "publicAttributionFailed": "無法更新共享頁面品牌設定",
     "publicLiveData": "帶即時資料的公開頁面",
+    "roomsDescription": "允許成員使用聊天室，包括 Global 和私訊。",
+    "roomsSaved": "已儲存聊天室設定。",
+    "roomsSaveFailed": "無法儲存聊天室設定。",
     "publicLiveDataDescription": "公開頁面是否可以向沒有帳戶的人展示表資料。",
     "publicLiveDataHint": "預設關閉。開啟後，頁面的公開連結和 embed 在擁有者確認後會顯示其表資料。關閉會在所有位置隱藏資料，但保留已有的確認。",
     "publicLiveDataOn": "公開頁面現在可以顯示即時資料",
@@ -32760,6 +32767,7 @@
     "calendarMeetings": "顯示我行事曆中的會議"
   },
   "rooms": {
+    "disabled": "此組織已停用聊天室。",
     "mute": "將通知靜音",
     "unmute": "開啟通知",
     "muted": "通知已靜音",

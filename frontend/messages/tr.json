@@ -11756,6 +11756,10 @@
         "title": "Paylaşılan sayfalarda AgenticOS",
         "body": "Herkese açık uygulama, pano ve raporlarda yüzen bir AgenticOS rozeti ve GitHub bağlantısı; paylaşılan konuşmaların altında aynı rozeti gösterin."
       },
+      "org-rooms": {
+        "title": "Odalar",
+        "body": "Kuruluşun tamamı için odaları, Global'i ve doğrudan mesajları açın veya kapatın."
+      },
       "org-public-live-data": {
         "title": "Herkese açık sayfalardaki canlı veriler",
         "body": "Herkese açık bağlantıların ve embed’lerin tablo verilerini hesapsız kişilere gösterip gösteremeyeceğini belirleyin. Varsayılan olarak kapalıdır; her sayfanın sahibinin yine de kendi sayfasını onaylaması gerekir."
@@ -15160,6 +15164,9 @@
     "publicAttributionSaved": "Paylaşılan sayfa markalaması kaydedildi",
     "publicAttributionFailed": "Paylaşılan sayfa markalaması güncellenemedi",
     "publicLiveData": "Canlı verili herkese açık sayfalar",
+    "roomsDescription": "Üyelerin Global ve doğrudan mesajlar dahil olmak üzere odaları kullanmasına izin verin.",
+    "roomsSaved": "Oda ayarı kaydedildi.",
+    "roomsSaveFailed": "Oda ayarı kaydedilemedi.",
     "publicLiveDataDescription": "Herkese açık sayfaların tablo verilerini hesapsız kişilere gösterip gösteremeyeceği.",
     "publicLiveDataHint": "Varsayılan olarak kapalıdır. Açıldığında sayfanın sahibi onayladıktan sonra, herkese açık bağlantı ve embed’ler tablo verilerini gösterir. Kapatmak verileri her yerde gizler, ancak onayları saklar.",
     "publicLiveDataOn": "Herkese açık sayfalar artık canlı veri gösterebilir",
@@ -30067,6 +30074,7 @@
     "calendarMeetings": "Takvimimdeki toplantıları göster"
   },
   "rooms": {
+    "disabled": "Bu kuruluşta odalar devre dışı.",
     "mute": "Bildirimleri sessize al",
     "unmute": "Bildirimleri aç",
     "muted": "Bildirimler sessize alındı",

@@ -7053,6 +7053,10 @@
         "title": "AgenticOS em páginas compartilhadas",
         "body": "Mostra um pequeno selo flutuante do AgenticOS com um link para o GitHub em apps, painéis e relatórios públicos e abaixo de conversas compartilhadas."
       },
+      "org-rooms": {
+        "title": "Salas",
+        "body": "Ative ou desative salas, Global e mensagens diretas para toda a organização."
+      },
       "org-public-live-data": {
         "title": "Dados ao vivo em páginas públicas",
         "body": "Define se links públicos e incorporações podem mostrar dados de tabelas a pessoas sem conta. Essa opção vem desativada por padrão, e o proprietário de cada página ainda precisa confirmar a sua página."
@@ -12233,6 +12237,9 @@
     "publicAttributionSaved": "Configuração de marca em páginas compartilhadas salva",
     "publicAttributionFailed": "Não foi possível atualizar a marca em páginas compartilhadas",
     "publicLiveData": "Páginas públicas com dados em tempo real",
+    "roomsDescription": "Permita que os membros usem salas, incluindo Global e mensagens diretas.",
+    "roomsSaved": "Configuração de salas salva.",
+    "roomsSaveFailed": "Não foi possível salvar a configuração de salas.",
     "publicLiveDataDescription": "Define se páginas públicas podem mostrar dados de tabelas a pessoas sem conta.",
     "publicLiveDataHint": "Desativado por padrão. Quando ativado, o link público e os embeds de uma página mostram os dados da tabela depois que o proprietário confirma. Desativar oculta os dados em todos os lugares, mas mantém as confirmações.",
     "publicLiveDataOn": "Páginas públicas agora podem mostrar dados em tempo real",
@@ -33173,6 +33180,7 @@
     "calendarMeetings": "Mostrar reuniões da minha agenda"
   },
   "rooms": {
+    "disabled": "As salas estão desativadas nesta organização.",
     "mute": "Silenciar notificações",
     "unmute": "Ativar notificações",
     "muted": "Notificações silenciadas",

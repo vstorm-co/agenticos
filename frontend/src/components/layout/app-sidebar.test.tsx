@@ -22,6 +22,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next-intl", async () => ({
   useTranslations: (await import("@/test-utils/intl")).keyTranslations(),
 }));
+vi.mock("@/hooks/use-organizations", () => ({ useRoomsEnabled: () => true }));
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can }) }));
 const recentProjects = vi.fn<() => { id: string; name: string; has_unread_chats?: boolean }[]>(
   () => [],

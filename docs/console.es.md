@@ -1,5 +1,5 @@
 ---
-source_sha: "52df8182a145"
+source_sha: "1a967ec4c20c"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1429,6 +1429,8 @@ El botón del tablero, en la parte superior de la lista, abre el **Chat board**:
 
 ### Salas { #rooms }
 
+Las salas están habilitadas de forma predeterminada. Los propietarios y administradores pueden desactivar **Salas** en los ajustes de gobernanza de la organización. Esto suspende el acceso a todas las salas, incluida **Global**, y a los mensajes directos, y los oculta en la consola y en la búsqueda. Al volver a activarlas, se recuperan las mismas salas, el historial de mensajes y el estado de lectura, según las reglas habituales de retención y pertenencia.
+
 Una sala es una conversación que las personas comparten por pertenencia. **Salas** tiene su propio lugar en la navegación, en `/room`, separado de tus chats con agentes en `/chat`. La lista muestra las salas en las que estás. Un candado marca una sala privada. Un enlace que abría una sala en el chat sigue funcionando y lleva a la sala.
 
 Una sola búsqueda encuentra una sala o una persona por su nombre. **Filter and sort**, junto al encabezado, muestra solo las salas abiertas o privadas y las ordena por nombre, mensajes sin leer o menciones. La elección se guarda para tu cuenta en este navegador, aparte de la lista de chats. En el móvil la lista ocupa la pantalla y la flecha de una sala abierta vuelve a ella.
@@ -1438,7 +1440,7 @@ Una sola búsqueda encuentra una sala o una persona por su nombre. **Filter and 
 - El menú de una sala en la lista tiene **Miembros**: todos los que están en ella, y **Salir de la sala**. Su propietario también añade y quita personas ahí, y en **Ajustes** cambia el nombre, la descripción y la visibilidad, o la archiva.
 - **Mute notifications**, en el menú de una sala, evita que sus mensajes lleguen a tu móvil y a tu navegador. La sala sigue mostrando cuántos no has leído, sin sumarlos al número junto a **Rooms**, y un mensaje que te nombra se avisa igualmente. La sala **Global** empieza silenciada para todos. Consulta [push](mobile.md#push).
 
-**Global** es la sala de toda la organización, marcada con un globo terráqueo y siempre al principio de la lista. Existe desde el primer día de la organización y todos están en ella: unirte a la organización te añade a la sala, y dejarla te saca de ella. Una organización personal la recibe con su segundo miembro. Nadie puede salir por su cuenta ni ser expulsado de ella, y no se puede hacer privada ni archivar. Sus propietarios, al principio los de la organización, pueden cambiar el nombre y la descripción.
+**Global** es la sala de toda la organización, marcada con un globo terráqueo y siempre al principio de la lista. Existe desde el primer día de la organización y todos están en ella: unirte a la organización te añade a la sala, y dejarla te saca de ella. Una organización personal la recibe con su segundo miembro. Nadie puede salir por su cuenta ni ser expulsado de ella, y no se puede hacer privada ni archivar. Sus propietarios, al principio los de la organización, pueden cambiar el nombre y la descripción. La pertenencia a Global y sus propietarios siguen los cambios de la organización mientras las salas están desactivadas. Los avisos de entrada y salida se suspenden durante ese tiempo.
 
 Una sala dice quién se ha unido y quién ha salido en una línea discreta entre los mensajes; varias personas que llegan juntas comparten línea. Estas líneas no cuentan como no leídas, y los agentes consultados en la sala no las ven.
 

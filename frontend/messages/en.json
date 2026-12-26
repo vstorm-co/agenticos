@@ -7181,6 +7181,10 @@
         "title": "AgenticOS on shared pages",
         "body": "Show a small floating AgenticOS badge with a GitHub link on public apps, dashboards and reports, and below shared conversations."
       },
+      "org-rooms": {
+        "title": "Rooms",
+        "body": "Use the Rooms switch to enable or disable rooms, Global and direct messages for everyone in the organization."
+      },
       "org-public-live-data": {
         "title": "Live data on public pages",
         "body": "Whether public links and embeds may show table data to people without an account. It's off by default, and each page's owner still has to confirm their page."
@@ -12349,6 +12353,9 @@
     "publicAttributionSaved": "Shared-page branding saved",
     "publicAttributionFailed": "Could not update shared-page branding",
     "publicLiveData": "Public pages with live data",
+    "roomsDescription": "Allow members to use rooms, including Global and direct messages.",
+    "roomsSaved": "Rooms setting saved.",
+    "roomsSaveFailed": "Could not save the Rooms setting.",
     "publicLiveDataDescription": "Whether public pages may show table data to people without an account.",
     "publicLiveDataHint": "Off by default. When on, a page's public link and embeds show its table data once the owner confirms it. Turning it off hides the data everywhere but keeps the confirmations.",
     "publicLiveDataOn": "Public pages may now show live data",
@@ -33289,6 +33296,7 @@
     "calendarMeetings": "Show meetings from my calendar"
   },
   "rooms": {
+    "disabled": "Rooms are disabled for this organization.",
     "mute": "Mute notifications",
     "unmute": "Turn notifications on",
     "muted": "Notifications muted",

@@ -179,6 +179,7 @@ class TestSignalling:
         await session.handle_frame(frame)
         assert store.published == []
         session._call = ROOM
+        monkeypatch.setattr(session, "_still_reads", AsyncMock(return_value=True))
         for bad in ({"to": 7}, {"signal": "x"}, {"signal": {"sdp": "x" * 70_000}}):
             await session.handle_frame({**frame, **bad})
         assert store.published == []
@@ -186,6 +187,41 @@ class TestSignalling:
         await session.handle_frame(frame)
         await session.handle_frame(frame)
         assert len(store.published) == 1
+
+    @pytest.mark.security
+    async def test_a_call_stops_relaying_when_room_access_is_revoked(
+        self, calls: _Calls, store: _Store, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        await calls.join()
+        monkeypatch.setattr(calls.session, "_still_reads", AsyncMock(return_value=False))
+
+        await calls.session.handle_frame(
+            {"type": "call_signal", "to": "tab-g", "signal": {"sdp": "x"}}
+        )
+
+        assert all('"call_signal"' not in payload for _, payload in store.published)
+        calls.service.leave.assert_awaited_once()
+        assert calls.session._call is None
+        assert _sent_events(calls.session)[-1][0] == "call_refused"
+
+    async def test_signalling_drops_a_frame_if_the_call_switches_during_the_access_check(
+        self, calls: _Calls, store: _Store, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        await calls.join()
+        next_room = str(uuid4())
+
+        async def switch_call(room: str) -> bool:
+            assert room == ROOM
+            await calls.join(next_room)
+            return True
+
+        monkeypatch.setattr(calls.session, "_still_reads", switch_call)
+        await calls.session.handle_frame(
+            {"type": "call_signal", "to": "tab-g", "signal": {"sdp": "x"}}
+        )
+
+        assert calls.session._call == next_room
+        assert all('"call_signal"' not in payload for _, payload in store.published)
 
     async def test_a_browser_hears_only_what_concerns_its_call(
         self, calls: _Calls, monkeypatch: pytest.MonkeyPatch

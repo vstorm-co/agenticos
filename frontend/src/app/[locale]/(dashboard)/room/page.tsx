@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationList, useRoomsEnabled } from "@/hooks/use-organizations";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -11,7 +12,9 @@ import { ChatLayout } from "@/components/chat/chat-layout";
 import { PhoneChatBar, PhoneChatBarProvider } from "@/components/chat/phone-chat-bar";
 import { useListLayout } from "@/components/chat/chat-layout-settings";
 import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
+import { RoomsDisabled } from "@/components/rooms/rooms-disabled";
 import { RoomsSection } from "@/components/rooms/rooms-section";
+import { LoadingState } from "@/components/states";
 import { Button } from "@/components/ui";
 import { useConversations } from "@/hooks/use-conversations";
 import { useConversationAccess } from "@/hooks/use-conversation-shares";
@@ -180,6 +183,10 @@ function RoomWorkspace() {
 export default function RoomPage() {
   const user = useAuthStore((state) => state.user?.id);
   const org = useOrgStore((state) => state.activeOrgId);
+  const roomsEnabled = useRoomsEnabled();
+  const { isPending } = useOrganizationList();
+  if (isPending) return <LoadingState variant="pending" />;
+  if (!roomsEnabled) return <RoomsDisabled showChatLink />;
   return (
     <ChatScope key={JSON.stringify([org, user])} agentId={null} roomPage>
       <RoomWorkspace />

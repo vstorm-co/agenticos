@@ -105,7 +105,7 @@ class TestATeammateInAnOrganizationsProject:
             organization_id=org.id,
             user_id=anna.id,
         )
-        items, _, _ = await service.transcript(
+        items, _, _, _requires_rooms = await service.transcript(
             chat.id, organization_id=org.id, user_id=anna.id, include_tool_calls=True
         )
 
@@ -399,7 +399,7 @@ class TestReplyingInAProjectChat:
             user_id=anna.id,
         )
 
-        items, _, _ = await service.transcript(
+        items, _, _, _requires_rooms = await service.transcript(
             chat.id, organization_id=org.id, user_id=kacper.id, include_tool_calls=True
         )
         shown = MessageRead.model_validate(items[-1])

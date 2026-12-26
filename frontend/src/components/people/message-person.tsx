@@ -1,5 +1,6 @@
 "use client";
 
+import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { useTranslations } from "next-intl";
 import { MessageCircle } from "lucide-react";
 
@@ -18,8 +19,9 @@ export function MessagePerson({ userId }: { userId: string }) {
   const router = useConsoleRouter();
   const me = useAuthStore((state) => state.user?.id);
   const { can } = usePermissions();
+  const roomsEnabled = useRoomsEnabled();
   const direct = useDirectRoom();
-  if (userId === me || !can(Perm.roomsCreate)) return null;
+  if (!roomsEnabled || userId === me || !can(Perm.roomsCreate)) return null;
   return (
     <Button
       size="sm"

@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.chat_file import ChatFile
 from app.db.session import get_db_context
 from app.repositories import conversation_member as conversation_member_repo
+from app.repositories import organization as organization_repo
 from app.repositories import room as room_repo
 from app.repositories import room_reading as reading_repo
 from app.repositories.room_reading import RoomLine
@@ -39,6 +40,9 @@ class RoomReading:
     @asynccontextmanager
     async def _open(self) -> AsyncGenerator[AsyncSession | None]:
         async with get_db_context() as db:
+            if not await organization_repo.rooms_enabled(db, self.organization_id):
+                yield None
+                return
             room = await room_repo.get(
                 db, organization_id=self.organization_id, room_id=self.room_id
             )

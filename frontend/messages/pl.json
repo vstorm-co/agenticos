@@ -8117,6 +8117,9 @@
     "publicAttributionSaved": "Zapisano ustawienie oznaczenia stron",
     "publicAttributionFailed": "Nie udało się zapisać ustawienia oznaczenia stron",
     "publicLiveData": "Strony publiczne z danymi na żywo",
+    "roomsDescription": "Zezwalaj członkom na korzystanie z pokoi, w tym z pokoju Global i wiadomości bezpośrednich.",
+    "roomsSaved": "Zapisano ustawienie pokoi.",
+    "roomsSaveFailed": "Nie udało się zapisać ustawienia pokoi.",
     "publicLiveDataDescription": "Czy strony publiczne mogą pokazywać dane tabel osobom bez konta.",
     "publicLiveDataHint": "Domyślnie wyłączone. Gdy włączone, publiczny link i osadzenia strony pokazują jej dane tabel po potwierdzeniu przez właściciela. Wyłączenie ukrywa dane wszędzie, ale zachowuje potwierdzenia.",
     "publicLiveDataOn": "Strony publiczne mogą teraz pokazywać dane na żywo",
@@ -9514,6 +9517,10 @@
       "org-public-attribution": {
         "title": "AgenticOS na udostępnionych stronach",
         "body": "Pokazuj pływające oznaczenie AgenticOS z linkiem do GitHuba na publicznych aplikacjach, dashboardach i raportach oraz pod udostępnionymi rozmowami."
+      },
+      "org-rooms": {
+        "title": "Pokoje",
+        "body": "Przełącznik Pokoje włącza lub wyłącza pokoje, pokój Global i wiadomości bezpośrednie dla całej organizacji."
       },
       "org-public-live-data": {
         "title": "Dane na żywo na stronach publicznych",
@@ -33056,6 +33063,7 @@
     "calendarMeetings": "Pokazuj spotkania z kalendarza"
   },
   "rooms": {
+    "disabled": "Pokoje są wyłączone w tej organizacji.",
     "mute": "Wycisz powiadomienia",
     "unmute": "Włącz powiadomienia",
     "muted": "Powiadomienia wyciszone",

@@ -762,7 +762,7 @@ async def list_messages(
     returned any conversation in the deployment, transcript and tool
     arguments included.
     """
-    items, total, cost = await conversation_service.transcript(
+    items, total, cost, requires_rooms = await conversation_service.transcript(
         conversation_id,
         skip=skip,
         limit=limit,
@@ -776,7 +776,10 @@ async def list_messages(
     return await costs.transcript(
         ctx,
         MessageList(
-            items=[MessageRead.model_validate(item) for item in items], total=total, cost=cost
+            items=[MessageRead.model_validate(item) for item in items],
+            total=total,
+            cost=cost,
+            requires_rooms=requires_rooms,
         ),
     )
 

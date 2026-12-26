@@ -68,6 +68,7 @@ from app.repositories import (
     room_repo,
     user_repo,
 )
+from app.repositories import organization as organization_repo
 from app.schemas.conversation import (
     ChatPerson,
     ChatReader,
@@ -1293,10 +1294,13 @@ class ConversationService:
             if any(row.project_id is not None for row in rows)
             else set()
         )
-        rooms = await conversation_member_repo.roles_of(
-            self.db,
-            user_id=ctx.user_id,
-            conversation_ids=[row.id for row in rows if row.kind == "room"],
+        room_ids = [row.id for row in rows if row.kind == "room"]
+        rooms = (
+            await conversation_member_repo.roles_of(
+                self.db, user_id=ctx.user_id, conversation_ids=room_ids
+            )
+            if room_ids and await organization_repo.rooms_enabled(self.db, ctx.organization_id)
+            else {}
         )
         visible: set[UUID] = set()
         remaining: list[Conversation] = []
@@ -1412,9 +1416,10 @@ class ConversationService:
         return await self._may_read_trigger_log(conversation, ctx)
 
     async def _in_room(self, conversation: Conversation, user_id: UUID) -> bool:
-        """Whether this person is a member of this room."""
+        """Whether this person is a member of an enabled room."""
         return (
-            await conversation_member_repo.get(
+            await organization_repo.rooms_enabled(self.db, conversation.organization_id)
+            and await conversation_member_repo.get(
                 self.db, conversation_id=conversation.id, user_id=user_id
             )
             is not None
@@ -1629,6 +1634,7 @@ class ConversationService:
             )
             return (
                 not conversation.is_archived
+                and await organization_repo.rooms_enabled(self.db, conversation.organization_id)
                 and await conversation_member_repo.current(
                     self.db, conversation_id=conversation.id, user_id=user_id
                 )
@@ -2771,7 +2777,7 @@ class ConversationService:
         user_id: UUID | None = None,
         ctx: AuthContext | None = None,
         for_model: bool = False,
-    ) -> tuple[list[Message | MessageRead], int, ConversationCost | None]:
+    ) -> tuple[list[Message | MessageRead], int, ConversationCost | None, bool]:
         """One conversation's messages and its cost, for a reader allowed to see them.
 
         `organization_id` keeps this out of another tenant's transcript;
@@ -2792,7 +2798,8 @@ class ConversationService:
         reply excerpts; the console keeps its complete transcript.
 
         The cost is summed over every turn, not over the page asked for, and is
-        `None` where nothing in the thread was ever measured.
+        `None` where nothing in the thread was ever measured. The last field says
+        whether the device's offline copy needs Rooms enabled.
         """
         conversation = await self.get_conversation(
             conversation_id,
@@ -2827,6 +2834,7 @@ class ConversationService:
                 ),
                 total,
                 await self._cost(conversation_id),
+                conversation.requires_rooms,
             )
         await self._attach_replies(items)
         if items and user_id is not None and getattr(conversation, "kind", "chat") == "room":
@@ -2884,8 +2892,8 @@ class ConversationService:
                         conversation_id, msg_schema.run_id
                     )
                 enriched.append(msg_schema)
-            return await self.shown_calls(enriched, ctx), total, cost
-        return await self.shown_calls(list(items), ctx), total, cost
+            return await self.shown_calls(enriched, ctx), total, cost, conversation.requires_rooms
+        return await self.shown_calls(list(items), ctx), total, cost, conversation.requires_rooms
 
     async def as_read(
         self, conversation: Conversation, ctx: AuthContext | None

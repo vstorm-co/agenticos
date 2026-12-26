@@ -327,6 +327,10 @@ class Conversation(Base, TimestampMixin):
         order_by="Message.ordinal",
     )
 
+    @property
+    def requires_rooms(self) -> bool:
+        return self.kind == "room" or bool(self.source_room_ids)
+
     def __repr__(self) -> str:
         return f"<Conversation(id={self.id}, title={self.title})>"
 

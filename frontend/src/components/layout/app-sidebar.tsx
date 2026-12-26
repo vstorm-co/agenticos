@@ -1,4 +1,5 @@
 "use client";
+import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { SidebarPins } from "@/components/explore/catalog";
 
 /**
@@ -165,6 +166,7 @@ export function SidebarNav({
     };
   }, [chatOnly, collapsed, pathname]);
   const { can } = usePermissions();
+  const roomsEnabled = useRoomsEnabled();
   const t = useTranslations("nav");
 
   const { navigation, problem, retry } = useConsolePresentation();
@@ -184,6 +186,7 @@ export function SidebarNav({
       ...group,
       items: group.items.filter(
         (item) =>
+          (roomsEnabled || item.labelKey !== "rooms") &&
           (!chatOnly ||
             (!embeddedChats && item.labelKey === "chat") ||
             item.labelKey === "rooms" ||

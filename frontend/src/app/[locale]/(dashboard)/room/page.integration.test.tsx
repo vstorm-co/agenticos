@@ -110,6 +110,8 @@ beforeEach(() => {
   });
   vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
     for (const [path, error] of refused) if (url.startsWith(path)) throw error;
+    if (url === "/orgs")
+      return { items: Object.keys(rooms).map((id) => ({ id, rooms_enabled: true })) };
     if (url.startsWith("/rooms?")) {
       const joined = url.includes("joined=true");
       const items = joined ? (rooms[useOrgStore.getState().activeOrgId ?? ""] ?? []) : [];
@@ -148,6 +150,36 @@ it("opens a linked room at the message and question the link names", async () =>
   expect(screen.getByRole("button", { name: "Launch" })).toHaveAttribute("aria-current", "page");
   // The main chat keeps the thread it had: a room lives in stores of its own.
   expect(useConversationStore.getState().currentConversationId).toBeNull();
+});
+
+it("closes an open room when the organization disables Rooms, even with cached data", async () => {
+  open("/room?id=r-launch");
+  await waitFor(async () => expect(await transcript()).toHaveTextContent("Hello from r-launch"));
+  expect(screen.getByRole("button", { name: "Launch" })).toBeVisible();
+
+  act(() => {
+    client.setQueryData(qk.organizations.list(), [{ id: "o-1", rooms_enabled: false }]);
+  });
+
+  expect(await screen.findByText("Rooms are disabled for this organization.")).toBeVisible();
+  expect(screen.queryByRole("article", { name: "Transcript" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Launch" })).toBeNull();
+});
+
+it("guards a linked room while Rooms are disabled before any room reads", async () => {
+  env.phone = true;
+  const read = vi.mocked(apiClient.get).getMockImplementation()!;
+  vi.mocked(apiClient.get).mockImplementation(async (url, options) =>
+    url === "/orgs" ? { items: [{ id: "o-1", rooms_enabled: false }] } : read(url, options),
+  );
+  client.setQueryData(qk.rooms.list("o-1"), rooms["o-1"]);
+  open("/room?id=r-launch");
+
+  expect(await screen.findByText("Rooms are disabled for this organization.")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Chat" })).toHaveAttribute("href", "/chat");
+  expect(reads("/rooms")).toEqual([]);
+  expect(reads("/conversations")).toEqual([]);
+  expect(screen.queryByRole("article", { name: "Transcript" })).toBeNull();
 });
 
 it("ignores a question that belongs to another conversation", async () => {

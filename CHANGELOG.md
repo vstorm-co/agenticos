@@ -23,6 +23,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Organization owners and admins can pause Rooms, including Global and direct
+  messages, from governance settings. Re-enabling restores the retained rooms
+  and message history. (#4358)
 - Give an agent a [tool-call judge](docs/governance.md#tool-call-judge)
   (`tool_call_judge` in the spec): a second model that can refuse a tool call
   before it runs or waits for approval. It never approves a call; every other
