@@ -1,7 +1,13 @@
 "use client";
 
 import { useCallback } from "react";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
@@ -23,7 +29,11 @@ import type {
   RecordCommentUpdate,
   RecordCommentWrite,
   RecordRead,
+  RecordRevision,
 } from "@/types/tables";
+
+/** The most one read of a record's history answers. */
+const SPAN_PAGE = 100;
 
 /** The record, its changes and the table's rows: what a restore changes. */
 function useRefreshRecord(tableId: string, recordId: string) {
@@ -73,6 +83,44 @@ export function useRecordRevisions(tableId: string, recordId: string) {
     refetch,
     restore,
   };
+}
+
+/** The changes `from` to `to` of a record now at revision `current`, or [] when not all are kept. */
+async function readRevisionSpan(
+  tableId: string,
+  recordId: string,
+  { from, to }: { from: number; to: number },
+  current: number,
+): Promise<RecordRevision[]> {
+  const read: RecordRevision[] = [];
+  // Newest first and one entry a revision, so the span starts this far down.
+  let skip = Math.max(0, current - to);
+  for (;;) {
+    const page = await listRecordRevisions(tableId, recordId, skip, SPAN_PAGE);
+    read.push(...page.items.filter((item) => item.revision >= from && item.revision <= to));
+    const oldest = page.items.at(-1)?.revision;
+    if (oldest === undefined || oldest <= from || !page.has_more) break;
+    skip += page.items.length;
+  }
+  // Without its first change, a later one would pass for what the record held before.
+  return read.some((item) => item.revision === from) ? read : [];
+}
+
+/** The changes one turn made to a record, however many came after them. */
+export function useRevisionSpan(
+  tableId: string,
+  recordId: string,
+  span: { from: number; to: number },
+  current: number | undefined,
+): RecordRevision[] {
+  const { data } = useQuery({
+    queryKey: [...qk.tables.revisions(tableId, recordId), span.from, span.to, current],
+    queryFn: () => readRevisionSpan(tableId, recordId, span, current ?? span.to),
+    // A record the span created is told by what it holds now.
+    enabled: current !== undefined && span.from > 1,
+    placeholderData: keepPreviousData,
+  });
+  return data ?? [];
 }
 
 /**

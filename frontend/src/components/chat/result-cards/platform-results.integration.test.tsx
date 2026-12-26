@@ -109,6 +109,35 @@ it("undoes the changed record only, from the revision the turn left", async () =
   await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());
 });
 
+it("finds the turn's change under everything written since", async () => {
+  answers[`/tables/${TABLE}/records/${RECORD}`] = record(RECORD, "Lumena", 1, 80);
+  show(writes);
+  expect((await screen.findByText("18,400")).tagName).toBe("DEL");
+  const history = vi
+    .mocked(apiClient.get)
+    .mock.calls.map(([url]) => url)
+    .filter((url) => url.includes("/revisions"));
+  expect(history).toEqual([`/tables/${TABLE}/records/${RECORD}/revisions?skip=77&limit=100`]);
+});
+
+it("shows no cells when the turn's first change is no longer kept", async () => {
+  show([
+    call(
+      "agenticos_update_virtual_table_record",
+      { id: RECORD, table_id: TABLE, revision: 2, values: {} },
+      { update: { expected_revision: 1, values: {} } },
+    ),
+    ...writes.slice(0, 1),
+  ]);
+  await waitFor(() =>
+    expect(vi.mocked(apiClient.get).mock.calls.some(([url]) => url.includes("/revisions"))).toBe(
+      true,
+    ),
+  );
+  expect(await screen.findByRole("link", { name: "Lumena" })).toBeVisible();
+  expect(screen.queryByText("18,400")).toBeNull();
+});
+
 it("offers no undo to someone who may only read the table", async () => {
   answers[`/tables/${TABLE}`] = { ...table, can_edit: false };
   show(writes);

@@ -8,7 +8,7 @@ import { useCellText } from "@/components/chat/tool-results/table-call-data";
 import { selectChips } from "@/components/tables/option-chip";
 import { Badge, Button } from "@/components/ui";
 import { useTable, useTableRecord } from "@/hooks";
-import { useRecordRevisions, useUndoRecordChanges } from "@/hooks/use-record-page";
+import { useRevisionSpan, useUndoRecordChanges } from "@/hooks/use-record-page";
 import { ROUTES } from "@/lib/constants";
 import type { CellValue, ColumnDef, TableRead } from "@/types/tables";
 import { ResultCard, ResultHeader, ResultMark, ResultRow, ResultRows } from "./result-card";
@@ -88,7 +88,7 @@ function RecordRow({ table, change }: { table: TableRead; change: RecordChange }
   const t = useTranslations("chat.resultCards");
   const text = useCellText();
   const { record } = useTableRecord(table.id, change.id);
-  const { revisions } = useRecordRevisions(table.id, change.id);
+  const revisions = useRevisionSpan(table.id, change.id, change, record?.revision);
   const live = table.columns.filter((column) => !column.archived);
   const primary = live.find((column) => column.type === "text") ?? live[0];
   const name = record && primary ? text(primary, record.values[primary.id] ?? null) : "";
@@ -98,7 +98,7 @@ function RecordRow({ table, change }: { table: TableRead; change: RecordChange }
         .filter((column) => column.id !== primary?.id && record?.values[column.id] != null)
         .slice(0, 2)
         .map((column) => ({ column, before: null, after: record?.values[column.id] ?? null }))
-    : changedCells(revisions, change, live);
+    : changedCells(revisions, live);
 
   return (
     <ResultRow className="flex-wrap gap-y-1.5">
@@ -163,12 +163,9 @@ function changedCells(
     before: Record<string, CellValue>;
     after: Record<string, CellValue>;
   }[],
-  change: RecordChange,
   columns: ColumnDef[],
 ) {
-  const mine = revisions
-    .filter((entry) => entry.revision >= change.from && entry.revision <= change.to)
-    .sort((a, b) => a.revision - b.revision);
+  const mine = revisions.toSorted((a, b) => a.revision - b.revision);
   return columns.flatMap((column) => {
     const touched = mine.filter((entry) => column.id in entry.after || column.id in entry.before);
     const first = touched[0];
