@@ -9266,7 +9266,6 @@
       "botTokenHintImessage": "The BlueBubbles server password. It is stored in the vault; do not put it in the server URL.",
       "imessageRegisterWebhook": "Register iMessage webhook",
       "imessageWebhookHint": "Save any endpoint or password changes first. This registers an authenticated callback on the saved BlueBubbles server. For an AgenticOS address on a private network, its BlueBubbles administrator must allow API webhooks to reach local addresses.",
-      "imessageWebhookRegistered": "iMessage webhook registered",
       "imessageReactionHint": "Optional. iMessage tapbacks require BlueBubbles Private API; leave this off when using AppleScript only.",
       "botTokenHintDiscord": "The token under Bot in the Discord Developer Portal. Switch on Message Content Intent and switch off Public Bot there, then invite the bot with the bot and applications.commands scopes.",
       "botTokenHintMatrix": "The access token of the bot's Matrix account: a compatibility token from `mas-cli manage issue-compatibility-token` on a homeserver with MAS, or the token of a password login without it. Then invite the bot to each room it should answer in.",
@@ -9443,7 +9442,11 @@
       "mattermostPluginOrganization": "Organization ID: <code>{id}</code>",
       "mattermostPluginInstructions": "Plugin and installation instructions",
       "mattermostPluginFinishHint": "After connecting in Mattermost, refresh the channels here. Each person must link their own AgenticOS account before chatting.",
-      "mattermostPluginRefresh": "Refresh channels"
+      "mattermostPluginRefresh": "Refresh channels",
+      "botTokenHintZalo": "The token Zalo Bot Creator sends you in Zalo when you create a bot. After saving, open the bot's settings and register the webhook.",
+      "zaloWebhookHint": "Zalo delivers messages to this deployment's public address. Register once the bot is saved, and again after changing its token. Zalo tests the address at once: a firewall or CDN must let its requests through.",
+      "zaloRegisterWebhook": "Register Zalo webhook",
+      "webhookRegistered": "Webhook registered"
     },
     "invitations": {
       "acceptInvitation": "Accept invitation",
@@ -10185,7 +10188,8 @@
         "agentRuns": "Agent runs",
         "context_summary": "Conversation summary",
         "accounting": "Summary costs are included in run totals. A dash means usage or price is unknown."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "No access to sandbox connections",

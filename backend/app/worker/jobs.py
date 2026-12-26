@@ -174,7 +174,15 @@ class ChannelMessage(Payload):
     bot_id: UUID
     authorization_generation: UUID
     platform: Literal[
-        "slack", "telegram", "mattermost", "teams", "discord", "matrix", "google_chat", "feishu"
+        "slack",
+        "telegram",
+        "mattermost",
+        "teams",
+        "discord",
+        "matrix",
+        "google_chat",
+        "zalo",
+        "feishu",
     ]
     platform_user_id: str
     server_url: str = ""

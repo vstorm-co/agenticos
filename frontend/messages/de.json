@@ -8443,7 +8443,6 @@
       "botTokenHintImessage": "Das BlueBubbles-Serverpasswort. Es wird im Tresor gespeichert; nicht in die Server-URL eintragen.",
       "imessageRegisterWebhook": "iMessage-Webhook registrieren",
       "imessageWebhookHint": "Änderungen an Adresse oder Passwort zuerst speichern. Die Registrierung erstellt einen authentifizierten Callback auf dem gespeicherten BlueBubbles-Server. Für AgenticOS in einem privaten Netzwerk muss dessen Administrator API-Webhooks zu lokalen Adressen erlauben.",
-      "imessageWebhookRegistered": "iMessage-Webhook registriert",
       "imessageReactionHint": "Optional. iMessage-Tapbacks benötigen die BlueBubbles Private API; bei reinem AppleScript-Betrieb ausgeschaltet lassen.",
       "mapDiscordRoles": "Discord-Rollen für {bot}",
       "emailAddress": "E-Mail-Adresse",
@@ -8611,7 +8610,11 @@
       "mattermostPluginOrganization": "Organisations-ID: <code>{id}</code>",
       "mattermostPluginInstructions": "Plugin und Installationsanleitung",
       "mattermostPluginFinishHint": "Aktualisieren Sie hier nach der Verbindung in Mattermost die Kanäle. Jede Person muss vor dem Chat ihr eigenes AgenticOS-Konto verknüpfen.",
-      "mattermostPluginRefresh": "Kanäle aktualisieren"
+      "mattermostPluginRefresh": "Kanäle aktualisieren",
+      "botTokenHintZalo": "Das Token, das Zalo Bot Creator Ihnen beim Anlegen eines Bots in Zalo sendet. Öffnen Sie nach dem Speichern die Einstellungen des Bots und registrieren Sie den Webhook.",
+      "zaloWebhookHint": "Zalo stellt Nachrichten an die öffentliche Adresse dieser Installation zu. Registrieren Sie den Webhook, sobald der Bot gespeichert ist, und erneut, wenn Sie sein Token ändern. Zalo prüft die Adresse sofort: Eine Firewall oder ein CDN muss die Anfragen durchlassen.",
+      "zaloRegisterWebhook": "Zalo-Webhook registrieren",
+      "webhookRegistered": "Webhook registriert"
     },
     "invitations": {
       "acceptInvitation": "Einladung annehmen",
@@ -9351,7 +9354,8 @@
         "agentRuns": "Agentenläufe",
         "context_summary": "Gesprächszusammenfassung",
         "accounting": "Die Laufkosten enthalten die Zusammenfassungen. Ein Strich steht für fehlende Verbrauchs- oder Preisangaben."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "Kein Zugriff auf Sandbox-Verbindungen",

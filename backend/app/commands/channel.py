@@ -180,6 +180,7 @@ def _read_bot_token(token: str | None, token_file: TextIO | None) -> str:
             "email",
             "imessage",
             "whatsapp",
+            "zalo",
             "feishu",
         ]
     ),

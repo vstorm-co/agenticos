@@ -5207,3 +5207,59 @@ def test_feishu_migration_ties_region_and_app_to_the_platform_and_guards_downgra
         assert result.returncode == 0, result.stderr
     finally:
         engine.dispose()
+
+
+def test_downgrading_past_zalo_removes_its_bots_and_bindings_only() -> None:
+    from app.db.base import Base
+
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    ids = {name: uuid4() for name in ("user", "org", "agent", "zalo", "telegram")}
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                _HISTORICAL_USER_INSERT, {"id": ids["user"], "email": "zalo@example.com"}
+            )
+            connection.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {"id": ids["org"], "name": "Zalo", "slug": "zalo-org", "owner": ids["user"]},
+            )
+            connection.execute(
+                insert(Base.metadata.tables["agents"]).values(
+                    id=ids["agent"], organization_id=ids["org"], slug="zalo", name="Zalo"
+                )
+            )
+            for platform in ("zalo", "telegram"):
+                connection.execute(
+                    insert(Base.metadata.tables["channel_bots"]).values(
+                        id=ids[platform],
+                        organization_id=ids["org"],
+                        platform=platform,
+                        name=platform,
+                        token_encrypted="sealed",
+                    )
+                )
+                connection.execute(
+                    insert(Base.metadata.tables["agent_exposures"]).values(
+                        id=uuid4(),
+                        organization_id=ids["org"],
+                        agent_id=ids["agent"],
+                        channel_bot_id=ids[platform],
+                        surface=platform,
+                    )
+                )
+        result = _alembic("downgrade", "0517_mcp_identity")
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as connection:
+            for statement in (
+                "SELECT platform FROM channel_bots",
+                "SELECT surface FROM agent_exposures",
+            ):
+                assert connection.scalars(text(statement)).all() == ["telegram"]
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+        result = _alembic("check")
+        assert result.returncode == 0, result.stderr + result.stdout
+    finally:
+        engine.dispose()

@@ -25,6 +25,7 @@ export type ExposureSurface =
   | "google_chat"
   | "imessage"
   | "whatsapp"
+  | "zalo"
   | "feishu";
 
 export interface ChannelObservationConfig {

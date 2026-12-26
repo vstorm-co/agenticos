@@ -4688,7 +4688,11 @@
       "mattermostPluginOrganization": "Kuruluş kimliği: <code>{id}</code>",
       "mattermostPluginInstructions": "Eklenti ve kurulum talimatları",
       "mattermostPluginFinishHint": "Mattermost bağlantısından sonra buradaki kanalları yenileyin. Sohbetten önce herkes kendi AgenticOS hesabını bağlamalıdır.",
-      "mattermostPluginRefresh": "Kanalları yenile"
+      "mattermostPluginRefresh": "Kanalları yenile",
+      "botTokenHintZalo": "Bir bot oluşturduğunuzda Zalo Bot Creator'ın size Zalo üzerinden gönderdiği token. Kaydettikten sonra botun ayarlarını açın ve webhook'u kaydedin.",
+      "zaloWebhookHint": "Zalo, mesajları bu kurulumun herkese açık adresine iletir. Bot kaydedildikten sonra ve token her değiştiğinde webhook'u kaydedin. Zalo adresi hemen sınar: güvenlik duvarı veya CDN isteklerine izin vermelidir.",
+      "zaloRegisterWebhook": "Zalo webhook'unu kaydet",
+      "webhookRegistered": "Webhook kaydedildi"
     },
     "agents": {
       "shippedUpdate": {
@@ -6621,7 +6625,8 @@
         "agentRuns": "Ajan çalıştırmaları",
         "context_summary": "Konuşma özeti",
         "accounting": "Özet maliyeti çalıştırmaya dahildir. Çizgi, kullanım veya fiyatın bilinmediğini gösterir."
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",

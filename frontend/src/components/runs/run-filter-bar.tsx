@@ -43,6 +43,7 @@ export const SURFACES = [
   "whatsapp",
   "feishu",
   "google_chat",
+  "zalo",
   "schedule",
   "eval",
   "workflow",

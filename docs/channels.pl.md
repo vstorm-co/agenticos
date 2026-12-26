@@ -1,5 +1,5 @@
 ---
-source_sha: "55f69db6d369"
+source_sha: "69dd24f34681"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -20,6 +20,7 @@ kontrole tenanta — zmienia się powierzchnia, nie agent.
 | **Telegram** | token bota | konto Telegrama, opcjonalnie powiązane |
 | **Mattermost** | token bota i URL twojego serwera | konto Mattermosta, opcjonalnie powiązane |
 | **WhatsApp** | aplikacja Mety, numer firmowy i token dostępu | konto WhatsApp, powiązane kodem wysłanym z czatu |
+| **Zalo** | token bota | konto Zalo, opcjonalnie powiązane |
 | **Feishu / Lark** | własna aplikacja z wychodzącym połączeniem WebSocket lub publicznym webhookiem HTTPS | konto Feishu lub Lark, powiązane linkiem wysłanym z czatu |
 
 Dashboard otwiera się też jako [aplikacja desktopowa](desktop.md): okno wokół tej
@@ -2654,7 +2655,7 @@ Wyczerpane próby widać w **Admin → System → Background jobs** (`deliver-ch
 
 ### Odpowiedzi rutyn w czacie prywatnym { #routine-answers-in-a-private-chat }
 
-Gdy rutyna utworzona w czacie prywatnym na Telegramie, Slacku, Mattermoście, Teams, Google Chat, Discordzie lub Matrixie otwiera nowy czat dla każdego uruchomienia (`chat_mode=per_run`), bot publikuje odpowiedź każdego uruchomienia także w czacie, w którym ją utworzono, więc osoba czyta ją tam, gdzie o nią poprosiła. Całe uruchomienie zostaje w osobnym czacie w konsoli.
+Gdy rutyna utworzona w czacie prywatnym na Telegramie, Slacku, Mattermoście, Teams, Google Chat, Discordzie, Matrixie lub Zalo otwiera nowy czat dla każdego uruchomienia (`chat_mode=per_run`), bot publikuje odpowiedź każdego uruchomienia także w czacie, w którym ją utworzono, więc osoba czyta ją tam, gdzie o nią poprosiła. Całe uruchomienie zostaje w osobnym czacie w konsoli.
 
 Wysyłka wyniku rutyny do prywatnego czatu ma jedną trwałą próbę. Gdy worker się zatrzyma lub platforma nie potwierdzi przyjęcia, wynik zostaje oznaczony jako niedostępny zamiast automatycznie wysłany ponownie. Pełna odpowiedź pozostaje w konsoli. Takie zachowanie zapobiega powielaniu wiadomości po niepewnym wyniku wysyłki.
 
@@ -3853,6 +3854,29 @@ haseł ani czytania rozmów. Zgodny callback nie dowodzi dostarczenia wiadomośc
 ani powiązania agenta. Rejestracja webhooka pozostaje osobną, jawną operacją
 `channel-webhook-register`; polecenie nie zmienia uprawnień macOS ani Private API.
 
+
+## Zalo { #zalo }
+
+Bot Zalo działa na oficjalnej [Zalo Bot Platform](https://bot.zapps.me/docs/) i odpowiada w czatach jeden na jeden. Czaty grupowe Zalo oznacza jako beta, więc wiadomość z grupy jest ignorowana.
+
+1. W aplikacji Zalo otwórz oficjalne konto **Zalo Bot Manager** i wybierz **Tạo bot**. Nazwa bota musi zaczynać się od `Bot`. Zalo wyśle Ci token w Zalo.
+2. Zarejestruj bota: **Kanały → Dodaj kanał**, platforma **Zalo**, i wklej token. Zostanie zapieczętowany w vaulcie.
+3. Opublikuj agenta i powiąż go z botem w **Kanały → Powiąż agenta** albo na karcie **Dostępność** agenta.
+4. Otwórz edycję kanału i wybierz **Zarejestruj webhook Zalo**. W terminalu to samo robi `uv run agenticos cmd channel-webhook-register --bot-id <uuid>`.
+
+**Po zmianie tokena zarejestruj ponownie.** Nowy token zastępuje sekret webhooka, więc bot, do którego należał stary token, nie może już dostarczać wiadomości.
+
+Zalo sprawdza adres od razu przy rejestracji, a konsola pokazuje powód, gdy to się nie uda. Zalo wywołuje `/api/v1/zalo/{bot_id}/webhook` pod adresem z `PUBLIC_BASE_URL` z user agentem `Java/<version>`: zapora lub CDN, które go blokują (`webhook.http.403`), muszą go przepuścić. Każde żądanie niesie własny sekret bota w `X-Bot-Api-Secret-Token`, sprawdzany przed odczytaniem treści.
+
+**Kto mówi**, to identyfikator użytkownika Zalo nadawcy. Aby korzystać z bota jako członek AgenticOS, wyślij `/link` i potwierdź w konsoli.
+
+**Jak wyglądają odpowiedzi.** Zalo nie pozwala edytować wysłanej wiadomości, więc bot pokazuje, że pisze, a potem odpowiada w całości. Odpowiedź dłuższa niż 2000 znaków jest dzielona. Pogrubienie, kursywa, nagłówki, listy i cytaty są rysowane; tabela staje się zwykłymi wierszami, a link jest zapisany w całości.
+
+**Zatwierdzenia i pytania są numerowane.** Zalo nie ma przycisków: odpowiedz samym pokazanym numerem.
+
+**Pliki.** Agent czyta zdjęcia, pliki i wiadomości głosowe, które ktoś wysyła, do limitu przesyłania; naklejki są ignorowane. Wysyła zdjęcia do 10 MB oraz popularne dokumenty, archiwa, obrazy, audio i wideo do 50 MB.
+
+**Limity ustala Zalo.** Plan ogranicza liczbę wiadomości wysyłanych przez bota w miesiącu i liczbę obsługiwanych osób, a liczy się każda część podzielonej odpowiedzi, każdy plik i każde pytanie. Gdy limit się wyczerpie, Zalo odrzuca odpowiedź; zostaje ona w konsoli.
 
 ## Starsza historia i uwierzytelnione podglądy { #history-pages-and-live-views }
 

@@ -8851,7 +8851,6 @@
       "botTokenHintImessage": "BlueBubbles 伺服器密碼。它儲存在 vault 中；請勿將其放入伺服器 URL。",
       "imessageRegisterWebhook": "註冊 iMessage webhook",
       "imessageWebhookHint": "請先儲存所有端點或密碼的更改。此操作會在已儲存的 BlueBubbles 伺服器上註冊一個帶身分驗證的回撥。如果 AgenticOS 地址位於專用網路，其 BlueBubbles 管理員必須允許 API webhook 存取本地地址。",
-      "imessageWebhookRegistered": "iMessage webhook 已註冊",
       "imessageReactionHint": "可選。iMessage 的 tapback 需要 BlueBubbles Private API；僅使用 AppleScript 時請保持關閉。",
       "botTokenHintDiscord": "Discord Developer Portal 中 Bot 下的 token。請在該處開啟 Message Content Intent 並關閉 Public Bot，然後使用 bot 和 applications.commands 作用域邀請機器人。",
       "botTokenHintMatrix": "機器人 Matrix 帳戶的存取 token：在使用 MAS 的 homeserver 上，是透過 `mas-cli manage issue-compatibility-token` 獲取的相容 token；沒有 MAS 時，則是密碼登入得到的 token。之後請將機器人邀請到它需要回覆的每個房間。",
@@ -9028,7 +9027,11 @@
       "mattermostPluginOrganization": "組織 ID：<code>{id}</code>",
       "mattermostPluginInstructions": "外掛與安裝說明",
       "mattermostPluginFinishHint": "在 Mattermost 中連線後，請在此重新整理頻道。每個人在聊天前都必須關聯自己的 AgenticOS 帳戶。",
-      "mattermostPluginRefresh": "重新整理頻道"
+      "mattermostPluginRefresh": "重新整理頻道",
+      "botTokenHintZalo": "建立機器人時 Zalo Bot Creator 在 Zalo 中傳給你的 token。儲存後，開啟機器人的設定並註冊 webhook。",
+      "zaloWebhookHint": "Zalo 會把訊息傳送到此部署的公開位址。請在儲存機器人後註冊，更換 token 後需重新註冊。Zalo 會立即測試該位址：防火牆或 CDN 必須放行它的請求。",
+      "zaloRegisterWebhook": "註冊 Zalo webhook",
+      "webhookRegistered": "Webhook 已註冊"
     },
     "invitations": {
       "acceptInvitation": "接受邀請",
@@ -9770,7 +9773,8 @@
         "agentRuns": "Agent run",
         "context_summary": "對話摘要",
         "accounting": "摘要的費用已計入 run 總額。破折號表示用量或價格未知。"
-      }
+      },
+      "surfaceZalo": "Zalo"
     },
     "sandboxes": {
       "noAccess": "無權存取 sandbox 連線",
