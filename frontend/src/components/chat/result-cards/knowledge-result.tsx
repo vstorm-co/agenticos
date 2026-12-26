@@ -22,7 +22,9 @@ import { UsedBy } from "./used-by";
 /** A knowledge base the turn made or filled, with how far each file has been read. */
 export function KnowledgeResult({ id, title }: { id: string; title: string | null }) {
   const t = useTranslations("chat.resultCards");
-  const { base, files, total, isLoading, error, refetch } = useKnowledgeResult(id);
+  const filesText = useTranslations("chat.files");
+  const { base, files, total, isLoading, error, refetch, filesFailed, refetchFiles } =
+    useKnowledgeResult(id);
   return (
     <ResultGate
       data={base}
@@ -37,13 +39,23 @@ export function KnowledgeResult({ id, title }: { id: string; title: string | nul
           <ResultHeader
             mark={<ResultMark icon={Library} />}
             title={kb.name}
-            subtitle={t("knowledge.files", { count: total })}
+            subtitle={filesFailed ? undefined : t("knowledge.files", { count: total })}
             action={
               <Button asChild size="sm" variant="secondary">
                 <Link href={ROUTES.RAG_DETAIL(kb.id)}>{t("knowledge.open")}</Link>
               </Button>
             }
           />
+          {filesFailed && (
+            <ResultRows>
+              <ResultRow className="text-muted-foreground">
+                <span className="min-w-0 flex-1">{filesText("loadFailed")}</span>
+                <Button size="sm" variant="ghost" onClick={() => void refetchFiles()}>
+                  {t("retry")}
+                </Button>
+              </ResultRow>
+            </ResultRows>
+          )}
           {files.length > 0 && (
             <ResultRows>
               {files.map((file) => (

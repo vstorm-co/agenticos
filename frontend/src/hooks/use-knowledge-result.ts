@@ -39,5 +39,8 @@ export function useKnowledgeResult(id: string) {
     isLoading: base.isLoading || files.isLoading,
     error: base.error,
     refetch: base.refetch,
+    /** The list itself could not be read, so neither the files nor their number is known. */
+    filesFailed: files.isError && files.data === undefined,
+    refetchFiles: files.refetch,
   };
 }

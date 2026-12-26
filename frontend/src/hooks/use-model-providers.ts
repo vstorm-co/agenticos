@@ -149,7 +149,12 @@ export function useModelProfiles({ enabled = true }: { enabled?: boolean } = {})
     retry: (failureCount, cause) =>
       !(cause instanceof ApiError && cause.status === 403) && failureCount < 1,
   });
-  return { profiles: query.data?.items ?? [], loaded: query.isSuccess };
+  return {
+    profiles: query.data?.items ?? [],
+    loaded: query.isSuccess,
+    /** This caller may not read them: an answer, where a failed request is not. */
+    withheld: query.error instanceof ApiError && query.error.status === 403,
+  };
 }
 
 export function useModelProviders({ silentCreate = false }: { silentCreate?: boolean } = {}) {

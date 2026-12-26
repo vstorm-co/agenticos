@@ -30,7 +30,7 @@ export function useFinishSetup(data: Onboarding) {
   const state = useStart();
   const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
   const deployment = useDeploymentSettings();
-  const { profiles, loaded } = useModelProfiles();
+  const { profiles, loaded, withheld } = useModelProfiles();
   const saved = useSavedChatControls();
   const running = useRef<Promise<FinishedSetup> | null>(null);
   const [pending, setPending] = useState(false);
@@ -60,8 +60,8 @@ export function useFinishSetup(data: Onboarding) {
   };
 
   return {
-    /** What finishing reads has loaded. */
-    ready: loaded && (!appAdmin || deployment.settings !== null),
+    /** What finishing reads has loaded, or is not this person's to read. */
+    ready: (loaded || withheld) && (!appAdmin || deployment.settings !== null),
     pending,
     /** Finish once; a failure may be tried again. */
     finish: (profile: ModelProfile | null): Promise<FinishedSetup> => {

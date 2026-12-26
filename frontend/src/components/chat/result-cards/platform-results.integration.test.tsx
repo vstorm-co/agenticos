@@ -153,6 +153,21 @@ it("says the object is gone rather than showing what the call recorded", async (
   ).toBeVisible();
 });
 
+it("says a base's files could not be read, not that it has none, and reads them again", async () => {
+  const id = "30000000-0000-4000-8000-000000000001";
+  answers[`/kb/${id}`] = { id, name: "Contracts", used_by: [] };
+  show([call("agenticos_create_knowledge_base", { id, name: "Contracts" })]);
+  expect(await screen.findByText("Could not load these files")).toBeVisible();
+  expect(screen.queryByText(/0 files/)).toBeNull();
+  answers[`/kb/${id}/documents`] = {
+    items: [{ id: "f1", filename: "lease.pdf", status: "done" }],
+    total: 1,
+  };
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("lease.pdf")).toBeVisible();
+  expect(screen.queryByText("Could not load these files")).toBeNull();
+});
+
 it("shows a visitor without a session names only, and asks the server nothing", () => {
   useAuthStore.setState({ user: null });
   show([call("agenticos_create_virtual_table", { id: TABLE, name: "Suppliers" })]);

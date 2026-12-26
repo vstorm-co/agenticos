@@ -157,6 +157,20 @@ it("runs nothing on a refused key, and the next one replaces it", async () => {
   expect(ready).toHaveBeenCalledTimes(1);
 });
 
+it("stores a new key beside a refused one the vault held, and never replaces that", async () => {
+  env.secrets = [{ id: "v1", name: "OpenAI", kind: "api_key", purpose: "openai" }];
+  env.listing.mockResolvedValueOnce({ source: "catalog", items: [model("gpt-5.5")] });
+  const user = await open(/API key/);
+  await user.click(screen.getByRole("button", { name: "Use OpenAI from the vault" }));
+  expect(await screen.findByText(/OpenAI did not accept this key/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Use OpenAI from the vault" })).toBeVisible();
+  await user.type(screen.getByLabelText("OpenAI key"), "sk-good");
+  await user.click(screen.getByRole("button", { name: "Connect" }));
+  expect(env.rotate).not.toHaveBeenCalled();
+  expect(env.create).toHaveBeenCalledWith(expect.objectContaining({ name: "OpenAI (2)" }));
+  expect(ready).toHaveBeenCalledTimes(1);
+});
+
 it("says why a key could not be stored", async () => {
   env.create.mockRejectedValue(new Error("no"));
   const user = await open(/API key/);

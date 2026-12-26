@@ -56,11 +56,13 @@ export function KeyStep({
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  // Stored, but the provider did not answer to it: the next try replaces its value.
+  // The key the provider did not answer to.
   const [refused, setRefused] = useState<string | null>(null);
+  // The key this form stored, the only one whose value a next try may replace: a key
+  // that was in the vault already is what other agents run on.
+  const [stored, setStored] = useState<string | null>(null);
   const kept = secrets.filter(
-    (secret) =>
-      secret.purpose === provider.id && secret.kind === "api_key" && secret.id !== refused,
+    (secret) => secret.purpose === provider.id && secret.kind === "api_key" && secret.id !== stored,
   );
   const help = purposes.find((purpose) => purpose.id === provider.id)?.help_url;
 
@@ -69,6 +71,7 @@ export function KeyStep({
     setValue("");
     setFailure(null);
     setRefused(null);
+    setStored(null);
   };
 
   const connect = async (secretId: string, unconfirmed = false) => {
@@ -115,14 +118,16 @@ export function KeyStep({
 
   const store = async () => {
     const secret = { kind: "api_key" as const, api_key: value.trim() };
-    if (refused !== null) {
-      await rotate.mutateAsync({ id: refused, value: secret });
-      return refused;
+    if (stored !== null) {
+      await rotate.mutateAsync({ id: stored, value: secret });
+      return stored;
     }
     const taken = new Set(secrets.map((entry) => entry.name));
     let name: string = provider.name;
     for (let index = 2; taken.has(name); index++) name = `${provider.name} (${index})`;
-    return (await create.mutateAsync({ name, value: secret, purpose: provider.id })).id;
+    const { id: created } = await create.mutateAsync({ name, value: secret, purpose: provider.id });
+    setStored(created);
+    return created;
   };
 
   const submit = (event: FormEvent) => {

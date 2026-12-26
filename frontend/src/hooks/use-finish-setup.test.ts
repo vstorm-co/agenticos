@@ -11,6 +11,7 @@ import { useFinishSetup } from "./use-finish-setup";
 const env = vi.hoisted(() => ({
   signup: "open",
   profiles: [] as object[],
+  access: { loaded: true, withheld: false },
   save: vi.fn(),
   saveScope: vi.fn(),
   prepare: vi.fn(),
@@ -24,7 +25,7 @@ vi.mock("@/hooks/use-deployment-settings", () => ({
   useDeploymentSettings: () => ({ settings: { signup_mode: env.signup } }),
 }));
 vi.mock("@/hooks/use-model-providers", () => ({
-  useModelProfiles: () => ({ profiles: env.profiles, loaded: true }),
+  useModelProfiles: () => ({ profiles: env.profiles, ...env.access }),
 }));
 vi.mock("@/hooks/use-saved-chat-controls", () => ({
   useSavedChatControls: () => ({ update: env.update }),
@@ -59,6 +60,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   env.signup = "open";
   env.profiles = [shared];
+  env.access = { loaded: true, withheld: false };
   env.prepare.mockResolvedValue({ agent: { id: "agenticos" } });
   useAuthStore.setState({ user: { id: "owner", is_app_admin: true } as User });
 });
@@ -114,4 +116,19 @@ it("finishes once however often it is asked, and may be tried again after a fail
   });
   expect(env.save).toHaveBeenCalledTimes(2);
   expect(env.prepare).toHaveBeenCalledOnce();
+});
+
+it("waits for the models, but not for ones this person may not read", async () => {
+  env.profiles = [];
+  env.access = { loaded: false, withheld: false };
+  const { result, rerender } = renderHook(() => useFinishSetup(data({ can_prepare: false })));
+  expect(result.current.ready).toBe(false);
+  env.access = { loaded: false, withheld: true };
+  rerender();
+  expect(result.current.ready).toBe(true);
+  await act(async () => {
+    await result.current.finish(null);
+  });
+  expect(env.save).toHaveBeenCalledWith({ completed: true });
+  expect(env.prepare).not.toHaveBeenCalled();
 });
