@@ -67,8 +67,19 @@ def setup_logfire(*, service_name: str | None = None) -> None:
         service_version=__version__,
         send_to_logfire="if-token-present",
         distributed_tracing=False,
-        # HTTPX header capture includes this signed member assertion.
-        scrubbing=logfire.ScrubbingOptions(extra_patterns=[r"x[-_]agenticos[-_]identity"]),
+        # HTTPX header capture includes signed member assertions: the MCP identity
+        # header, a model gateway's default header, and - since a model profile
+        # names its own header - any compact JWS by its value, whatever header
+        # carries it. Logfire quotes the matched text in its "Scrubbed due to"
+        # note, so the value pattern matches the JWS header segment alone (it only
+        # names the algorithm), never the payload or the signature after it.
+        scrubbing=logfire.ScrubbingOptions(
+            extra_patterns=[
+                r"x[-_]agenticos[-_]identity",
+                r"x[-_]agenticos[-_]member[-_]assertion",
+                r"eyJ[\w-]+(?=\.eyJ[\w-]+\.[\w-])",
+            ]
+        ),
         additional_span_processors=[SecretPathRedactionProcessor(), RunPersonProcessor()],
         console=None if settings.LOGFIRE_CONSOLE else False,
     )

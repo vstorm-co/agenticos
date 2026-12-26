@@ -174,6 +174,49 @@ async def test_httpx_capture_all_redacts_mcp_member_assertions(
 
 
 @pytest.mark.security
+@pytest.mark.parametrize("header", ["X-AgenticOS-Member-Assertion", "X-Gateway-Person"])
+async def test_httpx_capture_all_redacts_model_member_assertions(
+    configured: Captured, monkeypatch: pytest.MonkeyPatch, header: str
+) -> None:
+    """A model profile names its own header, so the token is scrubbed by its value too."""
+    from pydantic import SecretStr
+
+    from app.agents.member_assertion import AssertedMember, MemberAssertionSigner
+
+    signer = MemberAssertionSigner(
+        header=header,
+        issuer="agents",
+        subject="user_id",
+        lifetime_seconds=60,
+        when_no_member="omit",
+        key=SecretStr("k" * 32),
+    )
+    assertion = signer.sign(AssertedMember(user_id=uuid4(), organization_id=uuid4(), run_id=None))
+    assert assertion is not None
+
+    def server(request: httpx2.Request) -> httpx2.Response:
+        assert request.headers[header] == assertion
+        return httpx2.Response(200)
+
+    monkeypatch.setenv("LOGFIRE_HTTPX_CAPTURE_ALL", "true")
+    async with httpx2.AsyncClient(transport=httpx2.MockTransport(server)) as client:
+        logfire.instrument_httpx(client)
+        await client.post(
+            "https://gateway.example/v1/chat/completions",
+            headers={header: assertion, "X-Example": "captured-header"},
+        )
+
+    exported = configured.exported()
+    assert "captured-header" in exported
+    # Logfire quotes what matched in its note: the JWS header segment, which only
+    # names the algorithm. The claims and the signature never leave.
+    _, claims, signature = assertion.split(".")
+    for part in (claims, signature):
+        assert part not in exported
+        assert part not in configured.console()
+
+
+@pytest.mark.security
 @pytest.mark.parametrize("setup_fails", [False, True])
 async def test_protected_agent_traces_exclude_messages_files_and_tool_data(
     configured: Captured, setup_fails: bool
