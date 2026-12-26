@@ -168,6 +168,20 @@ it("says a base's files could not be read, not that it has none, and reads them 
   expect(screen.queryByText("Could not load these files")).toBeNull();
 });
 
+it("says a new table's records could not be read, not that it is empty", async () => {
+  vi.mocked(apiClient.post).mockRejectedValue(new ApiError(500, "down"));
+  show([call("agenticos_create_virtual_table", { id: TABLE, name: "Suppliers" })]);
+  const again = await screen.findByRole("button", { name: "Try again" });
+  expect(screen.getByText("Suppliers could not be loaded.")).toBeVisible();
+  expect(screen.queryByText("No records yet")).toBeNull();
+  vi.mocked(apiClient.post).mockResolvedValue({
+    items: [record(RECORD, "Lumena", 17900, 3)],
+    has_more: false,
+  } as never);
+  fireEvent.click(again);
+  expect(await screen.findByText("Lumena")).toBeVisible();
+});
+
 it("shows a visitor without a session names only, and asks the server nothing", () => {
   useAuthStore.setState({ user: null });
   show([call("agenticos_create_virtual_table", { id: TABLE, name: "Suppliers" })]);

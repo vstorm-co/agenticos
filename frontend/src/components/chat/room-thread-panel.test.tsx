@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Pin } from "lucide-react";
 import { expect, it, vi } from "vitest";
@@ -7,10 +7,22 @@ import { expect, it, vi } from "vitest";
 import type { ChatMessage } from "@/types";
 
 import type { ChatInput } from "./chat-input";
+import { useChatReadingStore } from "@/stores/chat-reading-store";
 import { RoomThreadPanel } from "./room-thread-panel";
 import { useRoomThreads } from "./room-threads";
 
-vi.mock("./message-list", () => ({ MessageList: () => <Kept /> }));
+const followed = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-follow-content", () => ({ useFollowContent: followed }));
+vi.mock("./message-list", () => ({
+  MessageList: ({ messages }: { messages: ChatMessage[] }) => (
+    <>
+      {messages.map((message) => (
+        <div key={message.id} data-message-id={message.id} />
+      ))}
+      <Kept />
+    </>
+  ),
+}));
 function Kept() {
   return useRoomThreads()
     ?.keep?.({ id: "m-2", content: "Yes" })
@@ -20,12 +32,12 @@ vi.mock("./chat-input", () => ({ ChatInput: () => <textarea aria-label="Reply" /
 
 const root: ChatMessage = { id: "m-1", role: "user", content: "Friday?", timestamp: new Date(0) };
 
-function thread(contained = false) {
+function thread(contained = false, replies: ChatMessage[] = []) {
   const onClose = vi.fn();
   render(
     <RoomThreadPanel
       root={root}
-      replies={[]}
+      replies={replies}
       contained={contained}
       onClose={onClose}
       onAnswer={vi.fn()}
@@ -59,4 +71,25 @@ it("offers no full screen where it already has the whole width", () => {
 it("keeps a reply as the room keeps a message", () => {
   thread();
   expect(screen.getAllByText("Pin").length).toBeGreaterThan(0);
+});
+
+it("stops at the start of an answer being written, for a reader who does not follow", () => {
+  const answer: ChatMessage = {
+    id: "m-2",
+    role: "assistant",
+    content: "Yes",
+    timestamp: new Date(0),
+    isStreaming: true,
+  };
+  const stop = () => (followed.mock.lastCall?.[3] as () => HTMLElement | null)();
+  thread(false, [answer]);
+  expect(stop()).toBeNull();
+  useChatReadingStore.getState().set({ followAnswers: false });
+  expect(stop()).toHaveAttribute("data-message-id", "m-2");
+  cleanup();
+
+  // Opened after it was written, a thread starts at its end.
+  thread(false, [{ ...answer, isStreaming: false }]);
+  expect(stop()).toBeNull();
+  useChatReadingStore.getState().set({ followAnswers: true });
 });

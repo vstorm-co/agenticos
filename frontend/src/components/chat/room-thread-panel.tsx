@@ -1,12 +1,20 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, type ComponentProps } from "react";
+import {
+  type ComponentProps,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Maximize2, MessagesSquare, Minimize2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useFollowContent } from "@/hooks/use-follow-content";
 import { useReaderScrolledUp } from "@/hooks/use-reader-scrolled-up";
 import { cn } from "@/lib/utils";
+import { useChatReadingStore } from "@/stores/chat-reading-store";
 import { useRoomLayoutStore } from "@/stores/room-layout-store";
 import type { ChatMessage, ChatPerson, MessageReply } from "@/types";
 import { TypingIndicator } from "./typing-indicator";
@@ -70,7 +78,26 @@ export function RoomThreadPanel({
   const scrolledUp = useRef(false);
   const readingHistory = useCallback(() => scrolledUp.current, []);
   useReaderScrolledUp(scroller, scrolledUp);
-  useFollowContent(scroller, content, readingHistory);
+  // An agent's answer written while the thread is open. A thread opened later
+  // starts at its end, as any conversation does.
+  const written = useRef(false);
+  const last = replies.at(-1);
+  const writing = last?.isStreaming === true;
+  const theirs = last?.role === "user";
+  useLayoutEffect(() => {
+    if (writing) written.current = true;
+    else if (theirs) written.current = false;
+  }, [writing, theirs]);
+  const answerStart = useCallback(
+    () =>
+      written.current && !useChatReadingStore.getState().followAnswers
+        ? ([...(content.current?.querySelectorAll<HTMLElement>("[data-message-id]") ?? [])].at(
+            -1,
+          ) ?? null)
+        : null,
+    [],
+  );
+  useFollowContent(scroller, content, readingHistory, answerStart);
 
   function sendReply(...args: Parameters<typeof composer.onSend>) {
     composer.onSend(...args);

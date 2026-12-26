@@ -41,7 +41,7 @@ function TableCard({ table }: { table: TableRead }) {
   const text = useRecordText();
   const live = table.columns.filter((column) => !column.archived);
   const shown = live.slice(0, COLUMNS);
-  const { records, hasMore } = useTableRecords(table.id, {
+  const { records, hasMore, isLoading, error, refetch } = useTableRecords(table.id, {
     columns: shown.map((column) => column.id),
     limit: ROWS,
   });
@@ -90,9 +90,19 @@ function TableCard({ table }: { table: TableRead }) {
             ))}
           </tbody>
         </table>
-        {records.length === 0 && (
-          <p className="text-muted-foreground px-4 py-4 text-sm">{t("table.empty")}</p>
-        )}
+        {records.length === 0 &&
+          (error ? (
+            <div className="text-muted-foreground flex items-center gap-3 px-4 py-2.5 text-sm">
+              <span className="min-w-0 flex-1">{t("failed", { name: table.name })}</span>
+              <Button size="sm" variant="ghost" onClick={() => void refetch()}>
+                {t("retry")}
+              </Button>
+            </div>
+          ) : (
+            !isLoading && (
+              <p className="text-muted-foreground px-4 py-4 text-sm">{t("table.empty")}</p>
+            )
+          ))}
       </div>
       <ResultFooter>
         <span className="text-muted-foreground min-w-0 flex-1 truncate text-[13px]">
