@@ -10006,6 +10006,16 @@
         "agentRuns": "Exécutions des agents",
         "context_summary": "Résumé de conversation",
         "accounting": "Le coût du résumé est inclus dans celui de l’exécution. Un tiret indique un prix ou une consommation inconnus."
+      },
+      "argument": {
+        "to": "À",
+        "cc": "Cc",
+        "bcc": "Cci",
+        "email": "E-mail",
+        "recipients": "Destinataires",
+        "subject": "Objet",
+        "channel": "Canal",
+        "body": "Message"
       }
     },
     "sandboxes": {
@@ -17932,7 +17942,20 @@
       }
     },
     "advancedTitle": "Détails de l’interface",
-    "advancedHint": "Animations, halo vocal et apparence des étapes de workflow."
+    "advancedHint": "Animations, halo vocal et apparence des étapes de workflow.",
+    "reading": {
+      "title": "Lecture et écriture",
+      "textSize": "Taille du texte",
+      "sizes": {
+        "small": "Petite",
+        "standard": "Standard",
+        "large": "Grande"
+      },
+      "enterSends": "Entrée envoie le message",
+      "enterSendsHint": "Si désactivé, Entrée commence une nouvelle ligne et Ctrl+Entrée (⌘+Entrée sur Mac) envoie.",
+      "follow": "Suivre la réponse pendant sa rédaction",
+      "followHint": "Si désactivé, le chat reste au début de la réponse et vous faites défiler vous-même."
+    }
   },
   "answerFormat": {
     "title": "Format de réponse",
@@ -21427,9 +21450,7 @@
       "title": "Configurer {app}",
       "steps": {
         "source": "Modèle",
-        "connect": "Connexion",
-        "task": "Première tâche",
-        "result": "Résultat"
+        "connect": "Connexion"
       },
       "company": {
         "ask": "Comment s'appelle votre entreprise ?",
@@ -21446,27 +21467,13 @@
         "skip": "Passer pour l'instant"
       },
       "task": {
-        "connected": "{name} est connecté",
-        "ask": "Essayons sur une vraie tâche",
-        "hint": "L'agent s'en occupe maintenant et vous voyez le résultat.",
-        "try": "Essayer",
-        "own": "Ou écrivez votre propre tâche",
-        "send": "Envoyer",
         "compare": {
           "title": "Comparer des documents",
           "hint": "Deux offres côte à côte : prix, conditions et points d'attention.",
-          "examples": "Utiliser des exemples",
-          "choose": "Choisir des fichiers",
           "prompt": "Compare ces documents dans un court tableau : prix, conditions et différences importantes. Dis ensuite lequel tu choisirais et pourquoi.",
-          "files": {
-            "a": {
-              "name": "offre-harbor.txt",
-              "text": "Harbor Office Services (offre d'exemple)\nNettoyage de bureaux, 600 m², cinq jours par semaine\nPrix : 1 450 EUR par mois\nContrat : 24 mois, préavis de 3 mois\nRévision du prix : jusqu'à 8 % par an\nInclus : produits, vitres deux fois par an\nRéclamations : réponse sous 3 jours ouvrés"
-            },
-            "b": {
-              "name": "offre-lumen.txt",
-              "text": "Lumen Clean (offre d'exemple)\nNettoyage de bureaux, 600 m², cinq jours par semaine\nPrix : 1 590 EUR par mois\nContrat : 12 mois, préavis d'un mois\nRévision du prix : fixe la première année\nNon inclus : produits, environ 90 EUR par mois\nRéclamations : réponse le jour ouvré suivant"
-            }
+          "offers": {
+            "a": "Harbor Office Services (offre d'exemple)\nNettoyage de bureaux, 600 m², cinq jours par semaine\nPrix : 1 450 EUR par mois\nContrat : 24 mois, préavis de 3 mois\nRévision du prix : jusqu'à 8 % par an\nInclus : produits, vitres deux fois par an\nRéclamations : réponse sous 3 jours ouvrés",
+            "b": "Lumen Clean (offre d'exemple)\nNettoyage de bureaux, 600 m², cinq jours par semaine\nPrix : 1 590 EUR par mois\nContrat : 12 mois, préavis d'un mois\nRévision du prix : fixe la première année\nNon inclus : produits, environ 90 EUR par mois\nRéclamations : réponse le jour ouvré suivant"
           }
         },
         "research": {
@@ -21480,14 +21487,8 @@
           "prompt": "Nous déménageons des bureaux de 25 personnes dans six semaines. Fais un plan semaine par semaine : tâches, responsable habituel et les trois principaux risques."
         }
       },
-      "result": {
-        "works": "Ça marche. Et maintenant ?",
-        "open": "Ouvrir dans l'application",
-        "invite": "Inviter l'équipe",
-        "mail": "Connecter votre messagerie",
-        "rest": "Les autres réglages vous attendent dans « Terminer la configuration ».",
-        "invitationOnly": "Les nouveaux comptes se créent sur invitation tant que vous ne changez pas ce réglage."
-      }
+      "connected": "{name} est connecté",
+      "invitationOnly": "Les nouveaux comptes se créent sur invitation tant que vous ne changez pas ce réglage."
     }
   },
   "skillImprovement": {

@@ -13,8 +13,6 @@ import { useAuthStore } from "@/stores";
 import type { ModelProfile } from "@/types/providers";
 
 export interface FinishedSetup {
-  /** Who answers the first task, or null when no agent is there to ask. */
-  agentId: string | null;
   /** An open sign-up was closed to invitations, which nobody was asked about. */
   closedSignup: boolean;
 }
@@ -52,17 +50,13 @@ export function useFinishSetup(data: Onboarding) {
       await state.saveScope.mutateAsync({ scope: "organization", data: { completed: true } });
     if (!data.completed) await state.save.mutateAsync({ completed: true });
     if (profile) saved.update({ modelProfileId: profile.id });
-    const ready = data.agents.at(0);
-    if (ready) return { agentId: ready.id, closedSignup };
+    if (data.agents.length > 0) return { closedSignup };
     const shared =
       profile && choosableForOthers(profile, profiles)
         ? profile
         : profiles.find((entry) => choosableForOthers(entry, profiles));
-    if (data.can_prepare && shared) {
-      const { agent } = await state.prepare.mutateAsync(shared.id);
-      return { agentId: agent.id, closedSignup };
-    }
-    return { agentId: data.setup_agent?.id ?? null, closedSignup };
+    if (data.can_prepare && shared) await state.prepare.mutateAsync(shared.id);
+    return { closedSignup };
   };
 
   return {

@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { ProfileIdentitySettings } from "@/components/settings/profile-identity-settings";
 import { ChatHomePreferences } from "@/components/settings/chat-home-preferences";
 import { AppearanceSettings } from "@/components/settings/appearance-settings";
+import { ChatReadingSettings } from "@/components/settings/chat-reading-settings";
 import { CodingAccounts } from "@/components/settings/coding-accounts";
 import { PersonalModelKeys } from "@/components/settings/personal-model-keys";
 import { ChatAccounts } from "@/components/settings/chat-accounts";
@@ -32,6 +33,7 @@ export default function ProfileSettingsPage() {
       <SettingsDrafts>
         <ProfileIdentitySettings unifiedSave />
         <AppearanceSettings />
+        <ChatReadingSettings />
         <SettingsFold
           tour="personal-console-expand"
           title={t("consoleTitle")}

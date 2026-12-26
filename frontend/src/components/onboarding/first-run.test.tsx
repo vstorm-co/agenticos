@@ -1,14 +1,11 @@
-import type { ReactNode } from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import type { Onboarding } from "@/lib/onboarding-api";
-import { useAuthStore, useChatStore, useConversationStore } from "@/stores";
+import { useAuthStore } from "@/stores";
 import type { User } from "@/types";
-import type { ChatMessage } from "@/types/chat";
 import { FirstRun } from "./first-run";
-import { hasAnswered } from "./first-run-result";
 
 const env = vi.hoisted(() => ({
   personal: false,
@@ -19,9 +16,8 @@ const env = vi.hoisted(() => ({
   switchOrg: vi.fn(),
   finish: vi.fn(),
   push: vi.fn(),
-  upload: vi.fn(),
-  mayInvite: true,
-  prompt: null as { text: string; files?: unknown[] } | null,
+  ready: true,
+  notify: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(env.search),
@@ -34,11 +30,9 @@ vi.mock("@/hooks/use-organizations", () => ({
     switchOrg: env.switchOrg,
   }),
 }));
-vi.mock("@/hooks/use-permissions", () => ({
-  usePermissions: () => ({ can: () => env.mayInvite }),
-}));
+vi.mock("sonner", () => ({ toast: { info: env.notify } }));
 vi.mock("@/hooks/use-finish-setup", () => ({
-  useFinishSetup: () => ({ ready: true, pending: false, finish: env.finish }),
+  useFinishSetup: () => ({ ready: env.ready, pending: false, finish: env.finish }),
 }));
 vi.mock("@/hooks/use-model-providers", () => ({
   useModelProfiles: () => ({ profiles: env.profiles, loaded: true }),
@@ -46,22 +40,11 @@ vi.mock("@/hooks/use-model-providers", () => ({
 vi.mock("@/hooks/use-subscription-accounts", () => ({
   useSubscriptionAccounts: () => ({ accounts: { data: { enabled: env.gateway } } }),
 }));
-vi.mock("@/lib/file-api", () => ({ uploadFile: env.upload }));
 vi.mock("@/components/branding/branding-provider", () => ({
   useBranding: () => ({ appName: "AgenticOS" }),
 }));
 vi.mock("@/components/branding/brand-mark", () => ({ BrandMark: () => null }));
 vi.mock("./start-language", () => ({ StartLanguage: () => null }));
-// The answer is read from the page-wide store the tests fill.
-vi.mock("@/stores/chat-scope", () => ({
-  ChatScope: ({ children }: { children: ReactNode }) => children,
-}));
-vi.mock("@/components/icons/custom-icons", () => ({
-  CustomIconsProvider: ({ children }: { children: ReactNode }) => children,
-}));
-vi.mock("@/components/providers/currency-provider", () => ({
-  CurrencyProvider: ({ children }: { children: ReactNode }) => children,
-}));
 vi.mock("@/components/model-source/model-source", () => ({
   ModelSource: ({
     first,
@@ -71,22 +54,7 @@ vi.mock("@/components/model-source/model-source", () => ({
     onReady: (profile: object, name: string) => void;
   }) => <button onClick={() => onReady({ id: "p1" }, "ChatGPT")}>{`connect ${first}`}</button>,
 }));
-vi.mock("@/components/chat/chat-container", () => ({
-  ChatContainer: ({
-    prompt,
-    aboveComposer,
-  }: {
-    prompt: { text: string };
-    aboveComposer: ReactNode;
-  }) => {
-    env.prompt = prompt;
-    return <div data-testid="chat">{aboveComposer}</div>;
-  },
-}));
-
 const data = { organization_id: "org", agents: [], scopes: [] } as unknown as Onboarding;
-const answer = (extra: Partial<ChatMessage> = {}) =>
-  ({ id: "m", role: "assistant", content: "Lumen is cheaper.", ...extra }) as ChatMessage;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -95,18 +63,14 @@ beforeEach(() => {
     search: "",
     gateway: true,
     profiles: [],
-    mayInvite: true,
-    prompt: null,
+    ready: true,
   });
-  env.finish.mockResolvedValue({ agentId: "agenticos", closedSignup: true });
-  env.upload.mockImplementation(async (file: File) => ({ id: file.name }));
+  env.finish.mockResolvedValue({ closedSignup: true });
   env.createOrg.mockResolvedValue({ id: "created" });
   useAuthStore.setState({ user: { id: "owner", is_app_admin: true } as User });
-  useChatStore.setState({ messages: [] });
-  useConversationStore.setState({ currentConversationId: null });
 });
 
-it("goes from a source to a connected model and a real task", async () => {
+it("goes from a source to a connected model and straight to a new chat", async () => {
   const user = userEvent.setup();
   render(<FirstRun data={data} />);
   const [subscription, key] = screen.getAllByRole("radio");
@@ -116,42 +80,38 @@ it("goes from a source to a connected model and a real task", async () => {
   await user.click(screen.getByRole("button", { name: "connect key" }));
 
   expect(screen.getByRole("status")).toHaveTextContent("ChatGPT is connected");
-  await user.click(screen.getByRole("button", { name: "Use examples" }));
-  expect(await screen.findByTestId("chat")).toBeInTheDocument();
-  expect(env.finish).toHaveBeenCalledWith({ id: "p1" });
-  expect(env.upload).toHaveBeenCalledTimes(2);
-  expect(env.prompt?.files).toHaveLength(2);
-  // Nothing is claimed before the agent has answered.
-  expect(screen.queryByText("It works. What next?")).toBeNull();
+  expect(env.finish).toHaveBeenCalledExactlyOnceWith({ id: "p1" });
+  await waitFor(() =>
+    expect(env.push).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/answerer=agenticos/)),
+  );
+  // An open sign-up was closed without a question, so it is said.
+  expect(env.notify).toHaveBeenCalledWith(expect.stringMatching(/join by invitation/));
 });
 
-it("offers what comes next once the agent has answered, inviting only to who may", async () => {
-  env.search = "start-step=first.task";
-  useChatStore.setState({ messages: [answer()] });
+it("waits for what finishing needs, and says nothing about a sign-up it left alone", async () => {
+  env.ready = false;
+  env.finish.mockResolvedValue({ closedSignup: false });
   const user = userEvent.setup();
-  const own = () => screen.getByRole("textbox", { name: "Or write your own task" });
-  const { unmount } = render(<FirstRun data={data} />);
-  await user.type(own(), "Plan it{Enter}");
-  expect(await screen.findByText("It works. What next?")).toBeInTheDocument();
-  expect(env.prompt?.text).toBe("Plan it");
-  expect(screen.getByRole("link", { name: "Invite the team" })).toBeInTheDocument();
-  expect(screen.getByText(/New accounts join by invitation/)).toBeInTheDocument();
-  unmount();
-
-  env.mayInvite = false;
-  render(<FirstRun data={data} />);
-  await user.type(own(), "Again{Enter}");
-  await screen.findByText("It works. What next?");
-  expect(screen.queryByRole("link", { name: "Invite the team" })).toBeNull();
+  const { rerender } = render(<FirstRun data={data} />);
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  await user.click(screen.getByRole("button", { name: "connect subscription" }));
+  expect(env.finish).not.toHaveBeenCalled();
+  env.ready = true;
+  rerender(<FirstRun data={data} />);
+  await waitFor(() => expect(env.push).toHaveBeenCalledOnce());
+  expect(env.notify).not.toHaveBeenCalled();
 });
 
-it("keeps the task on screen and says why when setup cannot be finished", async () => {
-  env.search = "start-step=first.task";
-  env.finish.mockRejectedValue(new Error("Network down"));
+it("says why the chat did not open, and tries again", async () => {
+  env.finish.mockRejectedValueOnce(new Error("Network down"));
+  const user = userEvent.setup();
   render(<FirstRun data={data} />);
-  await userEvent.click(screen.getByRole("button", { name: /Try it: Break down/ }));
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  await user.click(screen.getByRole("button", { name: "connect subscription" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Network down");
-  expect(screen.queryByTestId("chat")).toBeNull();
+  expect(env.push).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => expect(env.push).toHaveBeenCalledOnce());
 });
 
 it("offers no sign-in where the deployment has none, and a model it already has", async () => {
@@ -163,7 +123,7 @@ it("offers no sign-in where the deployment has none, and a model it already has"
   expect(screen.getAllByRole("radio")).toHaveLength(2);
   expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: /^Use / }));
-  expect(screen.getByRole("heading", { name: "Let's try it on a real task" })).toBeInTheDocument();
+  expect(env.finish).toHaveBeenCalledWith(expect.objectContaining({ id: "p2" }));
 });
 
 it("leaves for the chat when the model is skipped, with setup recorded", async () => {
@@ -198,14 +158,4 @@ it("carries on without a company, and asks an organization's administrator for n
   render(<FirstRun data={data} />);
   expect(screen.queryByRole("textbox", { name: "Company name" })).toBeNull();
   expect(screen.getByRole("radiogroup")).toBeInTheDocument();
-});
-
-it.each([
-  ["nothing yet", []],
-  ["an answer still being written", [answer({ isStreaming: true })]],
-  ["a failed run", [answer({ runFailed: true })]],
-  ["an empty answer", [answer({ content: " " })]],
-  ["the question alone", [answer({ role: "user" })]],
-])("takes %s for no answer", (_, messages) => {
-  expect(hasAnswered(messages)).toBe(false);
 });

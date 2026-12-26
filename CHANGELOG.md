@@ -48,9 +48,14 @@ Two things are versioned separately from this file and worth knowing about:
   deployment, and `POST /rooms/direct` can carry the first message.
 - On phones, a bar at the bottom opens Chat, Inbox, a new chat, Rooms and the
   full menu. It steps aside in an open conversation and while you type.
-- The first run takes four steps: a model, connecting it, a real task done there
-  with ready examples, and its result. What is left waits in a short **Finish
-  setup** list on the new-chat page.
+- The first run takes two steps: a model and connecting it. The chat then opens by
+  itself with work to try, two example offers to compare among it. What is left
+  waits in a short **Finish setup** list on the new-chat page.
+- **Settings → Profile → Reading and writing** sets the size of the chat's text,
+  whether Enter sends or starts a new line, and whether the chat follows an answer
+  while it is written. Ctrl+Enter (⌘+Enter on a Mac) always sends.
+- An approval shows the text of a message about to be sent, without opening its
+  details.
 - **Explore** asks what you want to get done and shows the agents whose words
   match. Picking one starts a chat with your task already written.
 - After you publish an agent, a dialog offers to share it, run it every Monday or
@@ -69,6 +74,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The collapsed sidebar has one **More** menu in place of a button per folded group.
 - A batch of table records, and an import, reads the table's shape, its record
   count and the organization's stored bytes once instead of once per row.
 - The routines list asks about an agent once, however many routines it has.

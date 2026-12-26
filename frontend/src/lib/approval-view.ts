@@ -177,6 +177,36 @@ export function destinationArgs(args: Record<string, unknown>): [string, string]
   );
 }
 
+/** Who a message goes to: with one of these, the call's text is what they will read. */
+const RECIPIENTS = [
+  "to",
+  "cc",
+  "bcc",
+  "recipient",
+  "recipients",
+  "email",
+  "channel",
+  "channel_id",
+  "chat_id",
+];
+
+const MESSAGE_TEXT = ["body", "message", "text", "content"];
+
+/**
+ * The words a call would send to somebody, or null when it sends none. What goes out
+ * under a person's name is read before a yes, not behind Details.
+ */
+export function outgoingText(args: Record<string, unknown>): string | null {
+  for (const scope of [args, ...WRAPPERS.map((key) => args[key]).filter(isRecord)]) {
+    if (!RECIPIENTS.some((name) => name in scope)) continue;
+    for (const name of MESSAGE_TEXT) {
+      const value = scope[name];
+      if (typeof value === "string" && value.trim() !== "") return value;
+    }
+  }
+  return null;
+}
+
 /** How much of the telling argument the line shows before it stops. */
 const SUMMARY_LENGTH = 160;
 

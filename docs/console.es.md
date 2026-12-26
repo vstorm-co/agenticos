@@ -1,5 +1,5 @@
 ---
-source_sha: "6c6494d479d0"
+source_sha: "d78de485093f"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -46,7 +46,7 @@ Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista
 
 Las páginas se apoyan en una hoja redondeada junto a la barra lateral. **Nuevo chat** es el botón oscuro en la parte superior de la barra, la página abierta tiene una fila blanca y la bandeja de entrada cuenta lo pendiente en una insignia violeta.
 
-Plegada a su barra de iconos, la navegación conserva abajo la campana, los ajustes y tu avatar y deja la versión de la consola a la columna completa; una actualización sigue apareciendo como una flecha verde. Un grupo plegado es un solo ⋯ que lo abre, y uno abierto, una simple línea.
+Plegada a su barra de iconos, la navegación conserva abajo la campana, los ajustes y tu avatar y deja la versión de la consola a la columna completa; una actualización sigue apareciendo como una flecha verde. Una simple línea separa los grupos, y un único menú **More** reúne los grupos plegados y los destinos ocultos.
 
 La lista de conversaciones de /chat empieza desplegada, con el control para plegarla, el chat nuevo y la búsqueda arriba. Plegarla en su barra se recuerda para tu cuenta en este navegador hasta que vuelvas a desplegarla. Al estrechar la ventana, primero se contrae la lista de conversaciones y después la navegación de la aplicación. Una barra contraída automáticamente se abre como panel superpuesto para conservar espacio para el chat y el workspace. Al ampliar la ventana se restaura la distribución sin cambiar las preferencias guardadas.
 
@@ -890,7 +890,7 @@ Una invitación, un acceso compartido, un cambio de visibilidad o de rol, una pu
 
 Cualquier otra llamada muestra su operación, icono, tema y destino.
 
-Los argumentos exactos quedan bajo Details, y **Adjust** rechaza la llamada y dice al agente qué cambiar. Quién puede responder y qué se puede recordar sigue las mismas reglas que la cola de aprobaciones.
+Un mensaje a punto de enviarse muestra su texto en la tarjeta. Los argumentos exactos quedan bajo Details, y **Adjust** rechaza la llamada y dice al agente qué cambiar. Quién puede responder y qué se puede recordar sigue las mismas reglas que la cola de aprobaciones.
 
 La actividad terminada muestra una marca discreta, los pasos en espera un estado propio y los pasos activos conservan su icono en lugar de una esfera animada por llamada. Cuando un delegado pide una herramienta con aprobación, la tarjeta lo nombra («Asked by …»), igual que la pestaña Approvals.
 
@@ -1799,29 +1799,27 @@ El inicio respeta los permisos y el trabajo que ya existe:
 
 | Persona                               | Inicio guiado                                                                                               |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Administrador de la aplicación        | Un primer inicio en cuatro pasos: un modelo, conectarlo, una tarea real y su resultado.                     |
+| Administrador de la aplicación        | Un primer inicio en dos pasos: un modelo y conectarlo; después, el primer chat.                            |
 | Administrador de organización         | El mismo primer inicio, sin la pregunta sobre la empresa.                                                   |
 | Cuenta nueva de miembro               | Una conversación corta: solo las preguntas que la cuenta aún no ha respondido, y después el chat.           |
 | Cuenta existente en otra organización | La misma conversación en esa organización; un nombre y un idioma guardados no se vuelven a preguntar.       |
 
 Quien configura el despliegue o una organización, mientras su etapa sigue sin
-terminar, tiene un primer inicio en cuatro pasos. La barra superior nombra el paso.
+terminar, tiene un primer inicio en dos pasos. La barra superior nombra el paso.
 
 - **Model.** De dónde obtienen los agentes su modelo de IA: **My subscription**,
   **API key** o **Local model**. A un administrador de la aplicación sin empresa se le
   pide antes su nombre, o elige **It's just me**. **Skip for now** lleva directamente
   al chat, que pedirá un modelo más tarde.
 - **Connect.** Iniciar sesión, pegar una clave o elegir un modelo de un Ollama local.
-- **First task.** Comparar dos documentos, con ejemplos listos, consultar algo o
-  desglosar un proyecto. También sirven tus propios archivos o palabras.
-- **Result.** El agente hace la tarea ahí mismo, en el mismo chat de la consola, con
-  sus fuentes y aprobaciones. Cuando ha respondido, puedes abrir el chat en la
-  aplicación, invitar al equipo si puedes gestionar miembros, o conectar tu correo.
+Cuando el modelo responde, el chat se abre solo. Sus primeras propuestas son trabajo
+para probar: comparar dos ofertas, con los ejemplos ya en el mensaje, consultar algo o
+desglosar un proyecto. Se quedan hasta la primera respuesta del agente.
 
-Abrir el paso de la tarea, o saltarse el modelo, registra todas las etapas como
-terminadas, así que salir no reinicia la configuración. Si cualquiera podía
-registrarse y la etapa de despliegue seguía abierta, el registro pasa a ser solo por
-invitación, y el resultado lo dice. Si aún no hay ningún agente y existe un modelo de
+Conectar un modelo, o saltárselo, registra todas las etapas como terminadas, así que
+salir no reinicia la configuración. Si cualquiera podía registrarse y la etapa de
+despliegue seguía abierta, el registro pasa a ser solo por invitación, y un aviso en el
+chat lo dice. Si aún no hay ningún agente y existe un modelo de
 chat compartido, se publica AgenticOS; una suscripción personal solo se convierte en
 el modelo de tus propios chats.
 
@@ -1944,6 +1942,8 @@ Los grupos de la barra lateral se expanden y contraen con suavidad, igual que lo
 Abre **Ajustes → Perfil → Apariencia → Shades**. La opción predeterminada en modo claro y oscuro es **Soft**. Las demás opciones son **Deep**, **Contrast** y **Classic**. Elige **Classic** para recuperar los colores originales. Con el estilo **Standard** también cambian el fondo, la barra lateral y los paneles. Los demás estilos conservan sus propios fondos. Puedes cambiar los tonos en **Apariencia** en el menú de tu cuenta. El navegador o la aplicación recuerda tu elección en este dispositivo.
 
 Elige **Reply font** en **Apariencia** en el menú de la cuenta o en **Ajustes → Perfil → Apariencia**. Las respuestas del agente, incluidos los pasos y las tablas, usan **Geist** de forma predeterminada. Elige **Serif** o **Mono** para ver el cambio en el chat abierto. El navegador recuerda tu elección en este dispositivo. Los bloques de código y los informes conservan sus propias fuentes.
+
+**Reading and writing**, bajo **Apariencia** en los mismos ajustes, reúne otras tres opciones para este dispositivo. **Text size** hace el chat más pequeño o más grande. Con **Enter sends the message** desactivado, Enter empieza una línea nueva y Ctrl+Enter (⌘+Enter en un Mac) envía. Con **Follow an answer as it is written** desactivado, el chat se queda al principio de una respuesta larga y te desplazas tú.
 
 **API y MCP** se abre en **Clientes MCP**; **Claves API** es la segunda pestaña y `?access=api` lleva directamente a ella. La configuración móvil está en **Cuenta y seguridad**. En **Administración → Usuarios**, abre un usuario para revisar sus organizaciones, sesiones y conversaciones recientes en **Resumen**. **Acciones de la cuenta** reúne el restablecimiento de contraseña y los cambios de acceso con sus consecuencias. El perfil es una columna de tarjetas - identidad, contexto de agentes, apariencia, inicio del chat, cuentas de chat y de programación y claves de modelo personales - cuyos formularios comparten una barra de guardado. Olvidar lo que los agentes recuerdan de ti está bajo la eliminación de la cuenta en **Cuenta y seguridad**. Las listas ocupan la altura disponible. Organizaciones y grupos se abren desde **Gestionar organizaciones** en el selector de espacio. Las páginas, listas y tablas vacías comparten ilustración. Directory espera permisos y datos antes de mostrar una única acción para crear una asignación.
 

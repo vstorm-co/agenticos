@@ -6,7 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { useBranding } from "@/components/branding/branding-provider";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FIRST_RUN_STEPS, firstRunViewFrom } from "@/lib/onboarding/first-run";
+import { FIRST_RUN_STEPS } from "@/lib/onboarding/first-run";
 import { memberPlanFrom, memberStepFrom } from "@/lib/onboarding/member-start";
 import { IdleComposer, ThinkingTurn } from "./start-quick-chat";
 import first from "./first-run.module.css";
@@ -32,12 +32,9 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
   const t = useTranslations("states");
   const { appName } = useBranding();
   const quick = useTranslations("start.quick");
-  const search = useSearchParams();
   const member = useMemberShape();
   const setup = conversation === "quick";
-  const view = firstRunViewFrom(search.get("start-step"));
-  // The view a page opened on "connect" or "result" really starts from.
-  const index = setup ? (view === "task" || view === "result" ? 2 : 0) : member.index;
+  const index = setup ? 0 : member.index;
   const total = setup ? FIRST_RUN_STEPS.length : member.total;
   return (
     <div

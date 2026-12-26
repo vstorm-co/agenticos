@@ -5145,6 +5145,16 @@
         "agentRuns": "Uruchomienia agentów",
         "context_summary": "Podsumowanie rozmowy",
         "accounting": "Koszt podsumowania jest już wliczony w koszt uruchomienia. Kreska oznacza brak danych o zużyciu lub cenie."
+      },
+      "argument": {
+        "to": "Do",
+        "cc": "DW",
+        "bcc": "UDW",
+        "email": "E-mail",
+        "recipients": "Odbiorcy",
+        "subject": "Temat",
+        "channel": "Kanał",
+        "body": "Wiadomość"
       }
     },
     "sandboxes": {
@@ -15067,7 +15077,20 @@
       }
     },
     "advancedTitle": "Szczegóły interfejsu",
-    "advancedHint": "Ruch, efekt podczas dyktowania i wygląd kroków workflow."
+    "advancedHint": "Ruch, efekt podczas dyktowania i wygląd kroków workflow.",
+    "reading": {
+      "title": "Czytanie i pisanie",
+      "textSize": "Rozmiar tekstu",
+      "sizes": {
+        "small": "Mały",
+        "standard": "Standardowy",
+        "large": "Duży"
+      },
+      "enterSends": "Enter wysyła wiadomość",
+      "enterSendsHint": "Po wyłączeniu Enter zaczyna nową linię, a wysyła Ctrl+Enter (na Macu ⌘+Enter).",
+      "follow": "Przewijaj za pisaną odpowiedzią",
+      "followHint": "Po wyłączeniu czat zostaje na początku odpowiedzi i przewijasz samodzielnie."
+    }
   },
   "agentTemplates": {
     "browse": "Szablony agentów",
@@ -23074,9 +23097,7 @@
       "title": "Konfiguracja {app}",
       "steps": {
         "source": "Model",
-        "connect": "Podłączenie",
-        "task": "Pierwsze zadanie",
-        "result": "Wynik"
+        "connect": "Podłączenie"
       },
       "company": {
         "ask": "Jak nazywa się Twoja firma?",
@@ -23093,27 +23114,13 @@
         "skip": "Pomiń na razie"
       },
       "task": {
-        "connected": "{name}: podłączono",
-        "ask": "Sprawdźmy na prawdziwym zadaniu",
-        "hint": "Agent wykona je teraz, a Ty zobaczysz wynik.",
-        "try": "Wypróbuj",
-        "own": "Albo napisz własne zadanie",
-        "send": "Wyślij",
         "compare": {
           "title": "Porównaj dokumenty",
           "hint": "Dwie oferty obok siebie: cena, warunki i na co uważać.",
-          "examples": "Użyj przykładowych",
-          "choose": "Wybierz pliki",
           "prompt": "Porównaj te dokumenty w krótkiej tabeli: cena, warunki i różnice, które mają znaczenie. Potem napisz, który byś wybrał i dlaczego.",
-          "files": {
-            "a": {
-              "name": "oferta-harbor.txt",
-              "text": "Harbor Office Services (przykładowa oferta)\nSprzątanie biura, 600 m², pięć dni w tygodniu\nCena: 1450 EUR miesięcznie\nUmowa: 24 miesiące, wypowiedzenie 3 miesiące\nZmiana ceny: do 8% rocznie\nW cenie: środki czystości, mycie okien dwa razy w roku\nReklamacje: odpowiedź w 3 dni robocze"
-            },
-            "b": {
-              "name": "oferta-lumen.txt",
-              "text": "Lumen Clean (przykładowa oferta)\nSprzątanie biura, 600 m², pięć dni w tygodniu\nCena: 1590 EUR miesięcznie\nUmowa: 12 miesięcy, wypowiedzenie 1 miesiąc\nZmiana ceny: stała przez pierwszy rok\nPoza ceną: środki czystości, około 90 EUR miesięcznie\nReklamacje: odpowiedź następnego dnia roboczego"
-            }
+          "offers": {
+            "a": "Harbor Office Services (przykładowa oferta)\nSprzątanie biura, 600 m², pięć dni w tygodniu\nCena: 1450 EUR miesięcznie\nUmowa: 24 miesiące, wypowiedzenie 3 miesiące\nZmiana ceny: do 8% rocznie\nW cenie: środki czystości, mycie okien dwa razy w roku\nReklamacje: odpowiedź w 3 dni robocze",
+            "b": "Lumen Clean (przykładowa oferta)\nSprzątanie biura, 600 m², pięć dni w tygodniu\nCena: 1590 EUR miesięcznie\nUmowa: 12 miesięcy, wypowiedzenie 1 miesiąc\nZmiana ceny: stała przez pierwszy rok\nPoza ceną: środki czystości, około 90 EUR miesięcznie\nReklamacje: odpowiedź następnego dnia roboczego"
           }
         },
         "research": {
@@ -23127,14 +23134,8 @@
           "prompt": "Za sześć tygodni przenosimy biuro dla 25 osób. Rozpisz plan tydzień po tygodniu: zadania, kto zwykle za nie odpowiada i trzy największe ryzyka."
         }
       },
-      "result": {
-        "works": "Działa. Co dalej?",
-        "open": "Otwórz w aplikacji",
-        "invite": "Zaproś zespół",
-        "mail": "Podłącz pocztę",
-        "rest": "Reszta ustawień czeka na liście „Dokończ konfigurację”.",
-        "invitationOnly": "Nowe konta powstają tylko z zaproszenia, dopóki tego nie zmienisz."
-      }
+      "connected": "{name}: podłączono",
+      "invitationOnly": "Nowe konta powstają tylko z zaproszenia, dopóki tego nie zmienisz."
     }
   },
   "skillImprovement": {

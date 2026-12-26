@@ -553,7 +553,9 @@ export function TextBubble({
           data-message-text
           className={cn(
             "break-words whitespace-pre-wrap",
-            compact ? "text-[13px]" : "text-[0.9375rem] leading-relaxed font-normal",
+            compact
+              ? "text-[13px]"
+              : "text-[calc(0.9375rem*var(--chat-text-scale,1))] leading-relaxed font-normal",
           )}
         >
           <RichText text={text} mentions={mentions ?? []} />

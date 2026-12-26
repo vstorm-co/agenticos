@@ -10046,7 +10046,17 @@
         "accounting": "摘要的费用已计入 run 总额。破折号表示用量或价格未知。"
       },
       "decidedByJudge": "已被工具调用评审 {name} 拒绝",
-      "surfaceFeishu": "飞书 / Lark"
+      "surfaceFeishu": "飞书 / Lark",
+      "argument": {
+        "to": "收件人",
+        "cc": "抄送",
+        "bcc": "密送",
+        "email": "电子邮件",
+        "recipients": "收件人",
+        "subject": "主题",
+        "channel": "频道",
+        "body": "消息"
+      }
     },
     "sandboxes": {
       "noAccess": "无权访问 sandbox 连接",
@@ -18949,6 +18959,19 @@
       "soft": "柔和",
       "contrast": "高对比",
       "classic": "经典"
+    },
+    "reading": {
+      "title": "阅读与输入",
+      "textSize": "文字大小",
+      "sizes": {
+        "small": "小",
+        "standard": "标准",
+        "large": "大"
+      },
+      "enterSends": "按 Enter 发送消息",
+      "enterSendsHint": "关闭后，Enter 换行，Ctrl+Enter（Mac 上为 ⌘+Enter）发送。",
+      "follow": "回答生成时自动滚动",
+      "followHint": "关闭后，聊天停留在回答开头，由你自行滚动。"
     }
   },
   "answerFormat": {
@@ -22878,9 +22901,7 @@
       "title": "设置 {app}",
       "steps": {
         "source": "模型",
-        "connect": "连接",
-        "task": "第一个任务",
-        "result": "结果"
+        "connect": "连接"
       },
       "company": {
         "ask": "您的公司叫什么名字？",
@@ -22897,27 +22918,13 @@
         "skip": "暂时跳过"
       },
       "task": {
-        "connected": "已连接 {name}",
-        "ask": "用一个真实任务试试",
-        "hint": "智能体会立即执行，您可以看到结果。",
-        "try": "试一试",
-        "own": "或写下您自己的任务",
-        "send": "发送",
         "compare": {
           "title": "对比文档",
           "hint": "并排对比两份报价：价格、条款和注意事项。",
-          "examples": "使用示例",
-          "choose": "选择文件",
           "prompt": "用一张简短的表格对比这些文档：价格、条款和重要差异。然后说明您会选择哪一份以及原因。",
-          "files": {
-            "a": {
-              "name": "offer-harbor.txt",
-              "text": "Harbor Office Services（示例报价）\n办公室清洁，600 平方米，每周五天\n价格：每月 1,450 欧元\n合同：24 个月，提前 3 个月通知\n价格调整：每年最多 8%\n包含：清洁用品，每年两次擦窗\n投诉：3 个工作日内答复"
-            },
-            "b": {
-              "name": "offer-lumen.txt",
-              "text": "Lumen Clean（示例报价）\n办公室清洁，600 平方米，每周五天\n价格：每月 1,590 欧元\n合同：12 个月，提前 1 个月通知\n价格调整：第一年固定\n不包含：清洁用品，每月约 90 欧元\n投诉：下一个工作日答复"
-            }
+          "offers": {
+            "a": "Harbor Office Services（示例报价）\n办公室清洁，600 平方米，每周五天\n价格：每月 1,450 欧元\n合同：24 个月，提前 3 个月通知\n价格调整：每年最多 8%\n包含：清洁用品，每年两次擦窗\n投诉：3 个工作日内答复",
+            "b": "Lumen Clean（示例报价）\n办公室清洁，600 平方米，每周五天\n价格：每月 1,590 欧元\n合同：12 个月，提前 1 个月通知\n价格调整：第一年固定\n不包含：清洁用品，每月约 90 欧元\n投诉：下一个工作日答复"
           }
         },
         "research": {
@@ -22931,14 +22938,8 @@
           "prompt": "我们将在六周内搬迁一个 25 人的办公室。请按周拆解计划：任务、通常由谁负责，以及三大风险。"
         }
       },
-      "result": {
-        "works": "可以用了。接下来做什么？",
-        "open": "在应用中打开",
-        "invite": "邀请团队",
-        "mail": "连接邮箱",
-        "rest": "其余设置在“完成设置”中等您处理。",
-        "invitationOnly": "在您更改之前，新账号只能通过邀请加入。"
-      }
+      "connected": "已连接 {name}",
+      "invitationOnly": "在您更改之前，新账号只能通过邀请加入。"
     }
   },
   "skillImprovement": {

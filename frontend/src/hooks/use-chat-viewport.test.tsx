@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readingAnchor, useChatViewport } from "./use-chat-viewport";
+import { useChatReadingStore } from "@/stores/chat-reading-store";
 import type { ChatMessage } from "@/types";
 import { QuestionTurnCard } from "@/components/chat/question-turn-card";
 
@@ -411,6 +412,21 @@ it.each(["ArrowUp", "PageUp", "Home", "Enter", " "])(
     expect(scrolling.scrollTop).toBe(200);
   },
 );
+it("stays at the start of a long answer for whoever turned following off", () => {
+  useChatReadingStore.getState().set({ followAnswers: false });
+  bodyHeight = 1200;
+  const view = render(<Harness />);
+  view.rerender(<Harness messages={[old, sent]} sentTurnId="sent" />);
+  const scroller = view.getByTestId("scroll");
+  bodyHeight = 3200;
+  act(() => resized?.());
+  const start = scroller.scrollTop;
+  bodyHeight = 4200;
+  act(() => resized?.());
+  expect(scroller.scrollTop).toBe(start);
+  useChatReadingStore.getState().set({ followAnswers: true });
+});
+
 it("lets touch readers move up and resume following at the bottom", () => {
   const view = render(<Harness />);
   const scrolling = view.getByTestId("scroll");

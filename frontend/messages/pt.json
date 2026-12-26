@@ -10345,6 +10345,16 @@
         "agentRuns": "Execuções de agentes",
         "context_summary": "Resumo da conversa",
         "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
+      },
+      "argument": {
+        "to": "Para",
+        "cc": "Cc",
+        "bcc": "Cco",
+        "email": "E-mail",
+        "recipients": "Destinatários",
+        "subject": "Assunto",
+        "channel": "Canal",
+        "body": "Mensagem"
       }
     },
     "sandboxes": {
@@ -19262,7 +19272,20 @@
       }
     },
     "advancedTitle": "Detalhes da interface",
-    "advancedHint": "Movimento, brilho de voz e a aparência das etapas do workflow."
+    "advancedHint": "Movimento, brilho de voz e a aparência das etapas do workflow.",
+    "reading": {
+      "title": "Leitura e escrita",
+      "textSize": "Tamanho do texto",
+      "sizes": {
+        "small": "Pequeno",
+        "standard": "Padrão",
+        "large": "Grande"
+      },
+      "enterSends": "Enter envia a mensagem",
+      "enterSendsHint": "Quando desativado, Enter inicia uma nova linha e Ctrl+Enter (⌘+Enter no Mac) envia.",
+      "follow": "Acompanhar a resposta enquanto é escrita",
+      "followHint": "Quando desativado, o chat fica no início da resposta e você rola a página."
+    }
   },
   "answerFormat": {
     "title": "Formato da resposta",
@@ -23191,9 +23214,7 @@
       "title": "Configurar o {app}",
       "steps": {
         "source": "Modelo",
-        "connect": "Conectar",
-        "task": "Primeira tarefa",
-        "result": "Resultado"
+        "connect": "Conectar"
       },
       "company": {
         "ask": "Como se chama a sua empresa?",
@@ -23210,27 +23231,13 @@
         "skip": "Saltar por agora"
       },
       "task": {
-        "connected": "{name} ligado",
-        "ask": "Vamos experimentar com uma tarefa real",
-        "hint": "O agente trata dela agora e você vê o resultado.",
-        "try": "Experimentar",
-        "own": "Ou escreva a sua própria tarefa",
-        "send": "Enviar",
         "compare": {
           "title": "Comparar documentos",
           "hint": "Duas propostas lado a lado: preço, condições e cuidados a ter.",
-          "examples": "Usar exemplos",
-          "choose": "Escolher ficheiros",
           "prompt": "Compara estes documentos numa tabela curta: preço, condições e as diferenças que importam. Depois diz qual escolherias e porquê.",
-          "files": {
-            "a": {
-              "name": "proposta-harbor.txt",
-              "text": "Harbor Office Services (proposta de exemplo)\nLimpeza de escritório, 600 m², cinco dias por semana\nPreço: 1450 EUR por mês\nContrato: 24 meses, aviso prévio de 3 meses\nRevisão do preço: até 8% por ano\nIncluído: produtos, janelas duas vezes por ano\nReclamações: resposta em 3 dias úteis"
-            },
-            "b": {
-              "name": "proposta-lumen.txt",
-              "text": "Lumen Clean (proposta de exemplo)\nLimpeza de escritório, 600 m², cinco dias por semana\nPreço: 1590 EUR por mês\nContrato: 12 meses, aviso prévio de 1 mês\nRevisão do preço: fixo no primeiro ano\nNão incluído: produtos, cerca de 90 EUR por mês\nReclamações: resposta no dia útil seguinte"
-            }
+          "offers": {
+            "a": "Harbor Office Services (proposta de exemplo)\nLimpeza de escritório, 600 m², cinco dias por semana\nPreço: 1450 EUR por mês\nContrato: 24 meses, aviso prévio de 3 meses\nRevisão do preço: até 8% por ano\nIncluído: produtos, janelas duas vezes por ano\nReclamações: resposta em 3 dias úteis",
+            "b": "Lumen Clean (proposta de exemplo)\nLimpeza de escritório, 600 m², cinco dias por semana\nPreço: 1590 EUR por mês\nContrato: 12 meses, aviso prévio de 1 mês\nRevisão do preço: fixo no primeiro ano\nNão incluído: produtos, cerca de 90 EUR por mês\nReclamações: resposta no dia útil seguinte"
           }
         },
         "research": {
@@ -23244,14 +23251,8 @@
           "prompt": "Vamos mudar um escritório de 25 pessoas dentro de seis semanas. Faz um plano semana a semana com tarefas, quem costuma tratar de cada uma e os três maiores riscos."
         }
       },
-      "result": {
-        "works": "Funciona. E agora?",
-        "open": "Abrir no app",
-        "invite": "Convidar a equipa",
-        "mail": "Ligar o seu e-mail",
-        "rest": "As restantes definições aguardam em «Concluir a configuração».",
-        "invitationOnly": "As contas novas entram por convite até alterar isso."
-      }
+      "connected": "{name} ligado",
+      "invitationOnly": "As contas novas entram por convite até alterar isso."
     }
   },
   "skillImprovement": {

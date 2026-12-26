@@ -140,6 +140,24 @@ describe("the tool approval dialog", () => {
     expect(screen.getAllByText("customer@example.com")).toHaveLength(2);
   });
 
+  it("shows what a message says before a yes", () => {
+    mount([
+      action("a-1", {
+        args: {
+          to: "ada@acme.example",
+          subject: "Refund",
+          body: "Hi Ada,\nyour refund is on its way.",
+        },
+      }),
+    ]);
+    expect(screen.getByText(/your refund is on its way/)).toBeVisible();
+  });
+
+  it("says a one-line message once", () => {
+    mount([action("a-1", { args: { channel: "general", text: "Lunch at noon" } })]);
+    expect(screen.getAllByText("Lunch at noon")).toHaveLength(1);
+  });
+
   it("asks about a call that takes nothing without a line of arguments", () => {
     mount([action("a-1", { tool_name: "run_python", args: undefined })]);
     expect(screen.getByText("Allow Run Python?")).toBeVisible();

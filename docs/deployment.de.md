@@ -1,5 +1,5 @@
 ---
-source_sha: "c30f4cf8b0de"
+source_sha: "69d572172f5d"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -227,7 +227,7 @@ eigenen Satz der Richtlinie, denselben, den das Registrierungsformular zeigt.
 | `closed` | Niemand registriert sich, auf keinem Weg — eine Einladung setzt das nicht außer Kraft. |
 
 Der erste Start des Anwendungsadministrators ändert `open` in
-`invite_only`, wenn sich der Aufgabenschritt öffnet oder das Modell übersprungen wird, solange die Deployment-Phase
+`invite_only`, wenn ein Modell verbunden oder übersprungen wird, solange die Deployment-Phase
 noch nicht abgeschlossen ist, damit ein so eingerichtetes Deployment nicht
 standardmäßig Fremde aufnimmt. **Decide who can join** in der Liste **Einrichtung abschließen** im Dashboard führt zu **Admin → Deployment → Zugang und Konten**, wo sich
 der Modus zurückstellen lässt. Ein Deployment, dessen Administrator die

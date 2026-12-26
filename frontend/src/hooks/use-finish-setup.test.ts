@@ -66,10 +66,7 @@ beforeEach(() => {
 it("closes an open sign-up, records every stage and publishes AgenticOS on the model", async () => {
   const { result } = renderHook(() => useFinishSetup(data()));
   await act(async () => {
-    expect(await result.current.finish(shared)).toEqual({
-      agentId: "agenticos",
-      closedSignup: true,
-    });
+    expect(await result.current.finish(shared)).toEqual({ closedSignup: true });
   });
   expect(apiClient.patch).toHaveBeenCalledExactlyOnceWith("/admin/settings", {
     signup_mode: "invite_only",
@@ -100,7 +97,7 @@ it("never publishes the organization's agent on one person's subscription", asyn
     useFinishSetup(data({ setup_agent: { id: "draft", name: "AgenticOS" } })),
   );
   await act(async () => {
-    expect((await result.current.finish(own)).agentId).toBe("draft");
+    await result.current.finish(own);
   });
   expect(env.prepare).not.toHaveBeenCalled();
   expect(env.update).toHaveBeenCalledWith({ modelProfileId: "own" });

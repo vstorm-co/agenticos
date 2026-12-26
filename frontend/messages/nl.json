@@ -10345,6 +10345,16 @@
         "agentRuns": "Agentuitvoeringen",
         "context_summary": "Gesprekssamenvatting",
         "accounting": "Samenvattingen zijn al in de kosten van de uitvoering opgenomen. Een streepje betekent dat gebruik of prijs onbekend is."
+      },
+      "argument": {
+        "to": "Aan",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "email": "E-mail",
+        "recipients": "Ontvangers",
+        "subject": "Onderwerp",
+        "channel": "Kanaal",
+        "body": "Bericht"
       }
     },
     "sandboxes": {
@@ -19262,7 +19272,20 @@
       }
     },
     "advancedTitle": "Interfacedetails",
-    "advancedHint": "Beweging, spraakgloed en het uiterlijk van workflowstappen."
+    "advancedHint": "Beweging, spraakgloed en het uiterlijk van workflowstappen.",
+    "reading": {
+      "title": "Lezen en schrijven",
+      "textSize": "Tekstgrootte",
+      "sizes": {
+        "small": "Klein",
+        "standard": "Standaard",
+        "large": "Groot"
+      },
+      "enterSends": "Enter verstuurt het bericht",
+      "enterSendsHint": "Als dit uit staat, begint Enter een nieuwe regel en verstuurt Ctrl+Enter (⌘+Enter op een Mac).",
+      "follow": "Het antwoord volgen terwijl het wordt geschreven",
+      "followHint": "Als dit uit staat, blijft de chat bij het begin van het antwoord en scrol je zelf."
+    }
   },
   "answerFormat": {
     "title": "Antwoordformaat",
@@ -23191,9 +23214,7 @@
       "title": "{app} instellen",
       "steps": {
         "source": "Model",
-        "connect": "Verbinden",
-        "task": "Eerste taak",
-        "result": "Resultaat"
+        "connect": "Verbinden"
       },
       "company": {
         "ask": "Hoe heet je bedrijf?",
@@ -23210,27 +23231,13 @@
         "skip": "Nu overslaan"
       },
       "task": {
-        "connected": "{name} is verbonden",
-        "ask": "Laten we het met een echte taak proberen",
-        "hint": "De agent voert hem nu uit en jij ziet het resultaat.",
-        "try": "Proberen",
-        "own": "Of schrijf je eigen taak",
-        "send": "Versturen",
         "compare": {
           "title": "Documenten vergelijken",
           "hint": "Twee offertes naast elkaar: prijs, voorwaarden en aandachtspunten.",
-          "examples": "Voorbeelden gebruiken",
-          "choose": "Bestanden kiezen",
           "prompt": "Vergelijk deze documenten in een korte tabel: prijs, voorwaarden en de verschillen die ertoe doen. Zeg daarna welke jij zou kiezen en waarom.",
-          "files": {
-            "a": {
-              "name": "offerte-harbor.txt",
-              "text": "Harbor Office Services (voorbeeldofferte)\nKantoorschoonmaak, 600 m², vijf dagen per week\nPrijs: EUR 1.450 per maand\nContract: 24 maanden, 3 maanden opzegtermijn\nPrijswijziging: tot 8% per jaar\nInbegrepen: middelen, ramen twee keer per jaar\nKlachten: antwoord binnen 3 werkdagen"
-            },
-            "b": {
-              "name": "offerte-lumen.txt",
-              "text": "Lumen Clean (voorbeeldofferte)\nKantoorschoonmaak, 600 m², vijf dagen per week\nPrijs: EUR 1.590 per maand\nContract: 12 maanden, 1 maand opzegtermijn\nPrijswijziging: het eerste jaar vast\nNiet inbegrepen: middelen, ongeveer EUR 90 per maand\nKlachten: antwoord de volgende werkdag"
-            }
+          "offers": {
+            "a": "Harbor Office Services (voorbeeldofferte)\nKantoorschoonmaak, 600 m², vijf dagen per week\nPrijs: EUR 1.450 per maand\nContract: 24 maanden, 3 maanden opzegtermijn\nPrijswijziging: tot 8% per jaar\nInbegrepen: middelen, ramen twee keer per jaar\nKlachten: antwoord binnen 3 werkdagen",
+            "b": "Lumen Clean (voorbeeldofferte)\nKantoorschoonmaak, 600 m², vijf dagen per week\nPrijs: EUR 1.590 per maand\nContract: 12 maanden, 1 maand opzegtermijn\nPrijswijziging: het eerste jaar vast\nNiet inbegrepen: middelen, ongeveer EUR 90 per maand\nKlachten: antwoord de volgende werkdag"
           }
         },
         "research": {
@@ -23244,14 +23251,8 @@
           "prompt": "We verhuizen over zes weken een kantoor van 25 mensen. Maak een plan per week met taken, wie ze meestal doet en de drie grootste risico's."
         }
       },
-      "result": {
-        "works": "Het werkt. Wat nu?",
-        "open": "Openen in de app",
-        "invite": "Team uitnodigen",
-        "mail": "Je mail koppelen",
-        "rest": "De overige instellingen wachten bij ‘Instellen afronden’.",
-        "invitationOnly": "Nieuwe accounts komen op uitnodiging binnen, tot je dat wijzigt."
-      }
+      "connected": "{name} is verbonden",
+      "invitationOnly": "Nieuwe accounts komen op uitnodiging binnen, tot je dat wijzigt."
     }
   },
   "skillImprovement": {

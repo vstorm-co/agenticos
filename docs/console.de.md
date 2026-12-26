@@ -1,5 +1,5 @@
 ---
-source_sha: "6c6494d479d0"
+source_sha: "d78de485093f"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -44,7 +44,7 @@ Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste
 
 Seiten liegen auf einem abgerundeten Blatt neben der Seitenleiste. **Neuer Chat** ist die dunkle Schaltfläche oben in der Seitenleiste, die geöffnete Seite hat eine weiße Zeile, und der Posteingang zählt Wartendes in einem violetten Abzeichen.
 
-Zur Symbolleiste eingeklappt, behält die Navigation unten die Glocke, die Einstellungen und deinen Avatar und überlässt die Konsolenversion der vollen Spalte; ein Update zeigt sich weiterhin als grüner Pfeil. Eine eingeklappte Gruppe ist ein einzelnes ⋯, das sie öffnet, eine offene eine schlichte Linie.
+Zur Symbolleiste eingeklappt, behält die Navigation unten die Glocke, die Einstellungen und deinen Avatar und überlässt die Konsolenversion der vollen Spalte; ein Update zeigt sich weiterhin als grüner Pfeil. Eine schlichte Linie trennt die Gruppen, und ein einziges Menü **Mehr** enthält die eingeklappten Gruppen und die ausgeblendeten Ziele.
 
 Die Gesprächsliste in /chat startet aufgeklappt, oben mit Einklappsteuerung, neuem Chat und Suche. Das Einklappen auf ihre Leiste wird für Ihr Konto in diesem Browser gespeichert, bis Sie sie wieder aufklappen. Wenn das Fenster schmaler wird, klappt zuerst die Gesprächsliste ein, danach die Anwendungsnavigation. Eine automatisch eingeklappte Seitenleiste öffnet sich als Schublade, damit Chat und Workspace Platz behalten. Ein breiteres Fenster stellt das Layout wieder her, ohne gespeicherte Einstellungen zu ändern.
 
@@ -905,7 +905,7 @@ Eine Einladung, eine Freigabe an andere, eine geänderte Sichtbarkeit oder Rolle
 
 Jeder andere Aufruf zeigt Operation, Symbol, Thema und Ziel.
 
-Die genauen Argumente stehen unter Details, und **Anpassen** lehnt den Aufruf ab und teilt dem Agent mit, was sich ändern soll. Wer antworten darf und was gemerkt werden kann, folgt denselben Regeln wie die Freigabewarteschlange.
+Eine Nachricht vor dem Senden zeigt ihren Text auf der Karte. Die genauen Argumente stehen unter Details, und **Anpassen** lehnt den Aufruf ab und teilt dem Agent mit, was sich ändern soll. Wer antworten darf und was gemerkt werden kann, folgt denselben Regeln wie die Freigabewarteschlange.
 
 Abgeschlossene Aktivität erhält ein dezentes Abschlusszeichen, wartende Schritte einen eigenen Status. Laufende Schritte behalten ihr Operationssymbol statt einer animierten Kugel pro Aufruf. Bittet ein Delegat um ein Tool mit Freigabepflicht, nennt die Karte ihn („Asked by …“), wie der Tab Approvals.
 
@@ -1832,13 +1832,13 @@ Der Einstieg berücksichtigt Berechtigungen und bestehende Arbeit:
 
 | Person                                           | Geführter Einstieg                                                                                                            |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Anwendungsadministrator                          | Ein erster Start in vier Schritten: Modell, Verbindung, eine echte Aufgabe und ihr Ergebnis.                                  |
+| Anwendungsadministrator                          | Ein erster Start in zwei Schritten: Modell und Verbindung, danach der erste Chat.                                             |
 | Organisationsadministrator                       | Derselbe erste Start, ohne die Frage nach einem Unternehmen.                                                                  |
 | Neues Mitgliedskonto                             | Ein kurzes Gespräch: nur die Fragen, die das Konto noch nicht beantwortet hat, dann der Chat.                                 |
 | Bestehendes Konto in einer weiteren Organisation | Dasselbe Gespräch in dieser Organisation; ein gespeicherter Name und eine gespeicherte Sprache werden nicht erneut abgefragt. |
 
 Wer das Deployment oder eine Organisation einrichtet, solange deren Phase offen
-ist, durchläuft einen ersten Start in vier Schritten. Die Leiste oben nennt den Schritt.
+ist, durchläuft einen ersten Start in zwei Schritten. Die Leiste oben nennt den Schritt.
 
 - **Modell.** Woher Agenten ihr KI-Modell bekommen: **My subscription**, **API key**
   oder **Local model**. Ein Anwendungsadministrator ohne Unternehmen nennt zuerst
@@ -1846,16 +1846,15 @@ ist, durchläuft einen ersten Start in vier Schritten. Die Leiste oben nennt den
   Chat, der später nach einem Modell fragt.
 - **Verbinden.** Anmelden, einen Schlüssel einfügen oder ein Modell einer lokalen
   Ollama wählen.
-- **Erste Aufgabe.** Zwei Dokumente vergleichen, mit fertigen Beispielen, etwas
-  nachschlagen oder ein Projekt aufteilen. Eigene Dateien oder Worte gehen auch.
-- **Ergebnis.** Der Agent erledigt die Aufgabe dort, im selben Chat wie in der Konsole,
-  mit Quellen und Freigaben. Nach der Antwort können Sie den Chat in der App öffnen,
-  das Team einladen, wenn Sie Mitglieder verwalten dürfen, oder Ihre E-Mail verbinden.
+Sobald das Modell antwortet, öffnet sich der Chat von selbst. Seine ersten Vorschläge
+sind Arbeit zum Ausprobieren: zwei Angebote vergleichen, mit den Beispielen schon in der
+Nachricht, etwas nachschlagen oder ein Projekt aufteilen. Sie bleiben bis zur ersten
+Antwort des Agenten.
 
-Das Öffnen des Aufgabenschritts oder das Überspringen des Modells speichert alle
-Phasen als abgeschlossen; wer geht, beginnt die Einrichtung nicht von vorn. Konnte
-sich jeder registrieren und war die Deployment-Phase noch offen, wechselt die
-Registrierung auf Einladungen, und das Ergebnis sagt es. Gibt es noch keinen Agenten,
+Das Verbinden oder Überspringen des Modells speichert alle Phasen als abgeschlossen;
+wer geht, beginnt die Einrichtung nicht von vorn. Konnte sich jeder registrieren und
+war die Deployment-Phase noch offen, wechselt die Registrierung auf Einladungen, und
+ein Hinweis im Chat sagt es. Gibt es noch keinen Agenten,
 aber ein gemeinsames Chatmodell, wird AgenticOS veröffentlicht; ein persönliches
 Abonnement wird nur zum Modell Ihrer eigenen Chats.
 
@@ -1983,6 +1982,8 @@ Gruppen der Seitenleiste öffnen und schließen sich fließend, ebenso die Grupp
 Öffnen Sie **Einstellungen → Profil → Erscheinungsbild → Graustufen**. Im hellen und dunklen Modus ist **Sanft** voreingestellt. Sie können auch **Tief**, **Kontrast** oder **Klassisch** wählen. **Klassisch** stellt die ursprünglichen Farben wieder her. Beim Stil **Standard** ändern sich auch Hintergrund, Seitenleiste und Bereiche. Andere Stile behalten ihre eigenen Hintergrundfarben. Sie können die Graustufen auch unter **Erscheinungsbild** im Kontomenü ändern. Der Browser oder die App speichert Ihre Auswahl auf diesem Gerät.
 
 Wählen Sie im Kontomenü unter **Erscheinungsbild** oder unter **Einstellungen → Profil → Erscheinungsbild** die **Schrift für Antworten**. Für die Antworten des Agenten, seine Schritte und Tabellen ist **Geist** voreingestellt. Wählen Sie **Serifen** oder **Mono**, um die Antworten des Agenten im offenen Chat in dieser Schrift zu lesen. Der Browser speichert Ihre Auswahl auf diesem Gerät. Codeblöcke und Berichte behalten ihre eigene Schrift.
+
+**Lesen und Schreiben**, unter **Erscheinungsbild** in denselben Einstellungen, enthält drei weitere Optionen für dieses Gerät. **Textgröße** macht den Chat kleiner oder größer. Ist **Enter sendet die Nachricht** ausgeschaltet, beginnt Enter eine neue Zeile und Strg+Enter (⌘+Enter auf dem Mac) sendet. Ist **Der Antwort beim Schreiben folgen** ausgeschaltet, bleibt der Chat am Anfang einer langen Antwort und Sie scrollen selbst.
 
 **API & MCP** öffnet mit den **MCP-Clients**; **API-Schlüssel** ist der zweite Tab, und `?access=api` führt direkt dorthin. Die mobile Einrichtung ist unter **Konto und Sicherheit** verlinkt. Unter **Admin → Benutzer** zeigt die **Übersicht** Organisationen, Sitzungen und letzte Unterhaltungen. Unter **Kontoaktionen** stehen das Zurücksetzen des Passworts und Zugriffsänderungen mit einer Erklärung der Folgen. Das Profil ist eine Spalte von Karten - Identität, Agentenkontext, Erscheinungsbild, Chat-Startseite, Chat- und Coding-Konten und persönliche Modellschlüssel -, deren Formulare eine Speicherleiste teilen. Das Vergessen dessen, was Agenten über Sie wissen, steht unter dem Löschen des Kontos in **Konto und Sicherheit**. Listen füllen die verfügbare Höhe. Organisationen und Gruppen öffnen über **Organisationen verwalten** im Workspace-Wechsler statt über doppelte Sidebar-Einträge. Leere Seiten, Listen und Tabellen teilen dieselbe Illustration. Directory wartet auf Berechtigungen und Daten, bevor es eine einzelne Aktion zum Erstellen einer Zuordnung zeigt.
 

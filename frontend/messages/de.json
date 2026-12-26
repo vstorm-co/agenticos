@@ -9636,6 +9636,16 @@
         "agentRuns": "Agentenläufe",
         "context_summary": "Gesprächszusammenfassung",
         "accounting": "Die Laufkosten enthalten die Zusammenfassungen. Ein Strich steht für fehlende Verbrauchs- oder Preisangaben."
+      },
+      "argument": {
+        "to": "An",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "email": "E-Mail",
+        "recipients": "Empfänger",
+        "subject": "Betreff",
+        "channel": "Kanal",
+        "body": "Nachricht"
       }
     },
     "sandboxes": {
@@ -18981,7 +18991,20 @@
       }
     },
     "advancedTitle": "Oberflächendetails",
-    "advancedHint": "Bewegung, Sprachleuchten und die Darstellung von Workflow-Schritten."
+    "advancedHint": "Bewegung, Sprachleuchten und die Darstellung von Workflow-Schritten.",
+    "reading": {
+      "title": "Lesen und Schreiben",
+      "textSize": "Textgröße",
+      "sizes": {
+        "small": "Klein",
+        "standard": "Standard",
+        "large": "Groß"
+      },
+      "enterSends": "Enter sendet die Nachricht",
+      "enterSendsHint": "Wenn aus, beginnt Enter eine neue Zeile und Strg+Enter (⌘+Enter auf dem Mac) sendet.",
+      "follow": "Der Antwort beim Schreiben folgen",
+      "followHint": "Wenn aus, bleibt der Chat am Anfang der Antwort und Sie scrollen selbst."
+    }
   },
   "answerFormat": {
     "title": "Antwortformat",
@@ -22648,9 +22671,7 @@
       "title": "{app} einrichten",
       "steps": {
         "source": "Modell",
-        "connect": "Verbinden",
-        "task": "Erste Aufgabe",
-        "result": "Ergebnis"
+        "connect": "Verbinden"
       },
       "company": {
         "ask": "Wie heißt Ihr Unternehmen?",
@@ -22667,27 +22688,13 @@
         "skip": "Vorerst überspringen"
       },
       "task": {
-        "connected": "{name} ist verbunden",
-        "ask": "Probieren wir es an einer echten Aufgabe",
-        "hint": "Der Agent erledigt sie jetzt, und Sie sehen das Ergebnis.",
-        "try": "Ausprobieren",
-        "own": "Oder eine eigene Aufgabe schreiben",
-        "send": "Senden",
         "compare": {
           "title": "Dokumente vergleichen",
           "hint": "Zwei Angebote nebeneinander: Preis, Bedingungen und Risiken.",
-          "examples": "Beispiele nehmen",
-          "choose": "Dateien wählen",
           "prompt": "Vergleiche diese Dokumente in einer kurzen Tabelle: Preis, Bedingungen und die wichtigen Unterschiede. Sag dann, welches du wählen würdest und warum.",
-          "files": {
-            "a": {
-              "name": "angebot-harbor.txt",
-              "text": "Harbor Office Services (Beispielangebot)\nBüroreinigung, 600 m², fünf Tage pro Woche\nPreis: 1.450 EUR im Monat\nVertrag: 24 Monate, 3 Monate Kündigungsfrist\nPreisanpassung: bis zu 8 % pro Jahr\nEnthalten: Reinigungsmittel, Fenster zweimal im Jahr\nReklamationen: Antwort in 3 Werktagen"
-            },
-            "b": {
-              "name": "angebot-lumen.txt",
-              "text": "Lumen Clean (Beispielangebot)\nBüroreinigung, 600 m², fünf Tage pro Woche\nPreis: 1.590 EUR im Monat\nVertrag: 12 Monate, 1 Monat Kündigungsfrist\nPreisanpassung: im ersten Jahr fest\nNicht enthalten: Reinigungsmittel, etwa 90 EUR im Monat\nReklamationen: Antwort am nächsten Werktag"
-            }
+          "offers": {
+            "a": "Harbor Office Services (Beispielangebot)\nBüroreinigung, 600 m², fünf Tage pro Woche\nPreis: 1.450 EUR im Monat\nVertrag: 24 Monate, 3 Monate Kündigungsfrist\nPreisanpassung: bis zu 8 % pro Jahr\nEnthalten: Reinigungsmittel, Fenster zweimal im Jahr\nReklamationen: Antwort in 3 Werktagen",
+            "b": "Lumen Clean (Beispielangebot)\nBüroreinigung, 600 m², fünf Tage pro Woche\nPreis: 1.590 EUR im Monat\nVertrag: 12 Monate, 1 Monat Kündigungsfrist\nPreisanpassung: im ersten Jahr fest\nNicht enthalten: Reinigungsmittel, etwa 90 EUR im Monat\nReklamationen: Antwort am nächsten Werktag"
           }
         },
         "research": {
@@ -22701,14 +22708,8 @@
           "prompt": "Wir ziehen in sechs Wochen mit einem Büro von 25 Personen um. Teile das in einen Wochenplan auf: Aufgaben, wer sie üblicherweise übernimmt, und die drei größten Risiken."
         }
       },
-      "result": {
-        "works": "Es funktioniert. Wie weiter?",
-        "open": "In der App öffnen",
-        "invite": "Team einladen",
-        "mail": "E-Mail verbinden",
-        "rest": "Die übrigen Einstellungen warten unter „Einrichtung abschließen“.",
-        "invitationOnly": "Neue Konten gibt es nur per Einladung, bis Sie das ändern."
-      }
+      "connected": "{name} ist verbunden",
+      "invitationOnly": "Neue Konten gibt es nur per Einladung, bis Sie das ändern."
     }
   },
   "skillImprovement": {

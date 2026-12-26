@@ -1,5 +1,5 @@
 ---
-source_sha: "c30f4cf8b0de"
+source_sha: "69d572172f5d"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -214,7 +214,7 @@ polityki, tym samym, które pokazuje formularz rejestracji.
 | `closed` | Nikt się nie rejestruje, żadną drogą — zaproszenie tego nie omija. |
 
 Pierwsze uruchomienie administratora aplikacji zmienia `open` na `invite_only`,
-gdy otwiera się krok z zadaniem albo model zostaje pominięty, a etap wdrożenia nie jest jeszcze ukończony,
+gdy model zostaje podłączony albo pominięty, a etap wdrożenia nie jest jeszcze ukończony,
 więc wdrożenie skonfigurowane w ten sposób domyślnie nie przyjmuje obcych.
 **Zdecyduj, kto może dołączyć** (Decide who can join) na liście **Dokończ
 konfigurację** na dashboardzie prowadzi do **Administracja → Wdrożenie → Dostęp

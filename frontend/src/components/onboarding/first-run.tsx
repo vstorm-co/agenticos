@@ -1,14 +1,22 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowRight, HardDrive, KeyRound, UserRound, type LucideIcon } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  HardDrive,
+  KeyRound,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
+import { toast } from "sonner";
 
 import { useBranding } from "@/components/branding/branding-provider";
 import { ModelSource, type ModelWay } from "@/components/model-source/model-source";
-import { Button, Input, Label } from "@/components/ui";
-import { useFinishSetup, type FinishedSetup } from "@/hooks/use-finish-setup";
+import { Button, Input, Label, Spinner } from "@/components/ui";
+import { useFinishSetup } from "@/hooks/use-finish-setup";
 import { useModelProfiles } from "@/hooks/use-model-providers";
 import { useOrganizations } from "@/hooks/use-organizations";
 import { useSubscriptionAccounts } from "@/hooks/use-subscription-accounts";
@@ -27,8 +35,6 @@ import { setUrlParam } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import type { ModelProfile } from "@/types/providers";
 
-import { FirstResult, type SentTask } from "./first-run-result";
-import { FirstTaskStep } from "./first-run-task";
 import { StepTitle } from "./first-run-title";
 import { SetupTopBar, StepProgress } from "./start-quick-chat";
 import { StartLanguage } from "./start-language";
@@ -41,8 +47,8 @@ const WAYS: { id: ModelWay; icon: LucideIcon }[] = [
 ];
 
 /**
- * First run for whoever sets AgenticOS up, in four steps: where the model comes
- * from, connecting it, one real task, and the agent's own answer to it.
+ * First run for whoever sets AgenticOS up, in two steps: where the model comes
+ * from and connecting it. Then the app opens on a new chat, with things to try.
  *
  * An owner without a company names it first, or carries on alone. Nothing else
  * is asked: the rest has a working default and waits on the Finish setup list.
@@ -59,7 +65,6 @@ export function FirstRun({ data, notice }: { data: Onboarding; notice?: ReactNod
   );
   const [way, setWay] = useState<ModelWay>("subscription");
   const [model, setModel] = useState<{ profile: ModelProfile; name: string } | null>(null);
-  const [sent, setSent] = useState<SentTask | null>(null);
   const setup = useFinishSetup(data);
   useEffect(() => {
     setUrlParam("start-step", `first.${view}`);
@@ -78,47 +83,94 @@ export function FirstRun({ data, notice }: { data: Onboarding; notice?: ReactNod
         }
       />
       <div className={styles.notice}>{notice}</div>
-      {view === "result" && sent !== null ? (
-        <FirstResult task={sent} organizationId={data.organization_id} />
+      <main className={styles.scroller}>
+        <div
+          key={model ? "leaving" : view}
+          className={styles.step}
+          data-wide={(view !== "connect" && !model) || undefined}
+        >
+          {model ? (
+            <Leaving model={model} setup={setup} />
+          ) : view === "company" ? (
+            <CompanyStep onAlone={() => setView("source")} />
+          ) : view === "source" ? (
+            <SourceStep
+              way={way}
+              onWay={setWay}
+              onNext={() => setView("connect")}
+              onExisting={(profile) => setModel({ profile, name: modelName(profile) })}
+              setup={setup}
+            />
+          ) : (
+            <ModelSource
+              first={way}
+              onBack={() => setView("source")}
+              onReady={(profile, name) => setModel({ profile, name })}
+            />
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+type Setup = ReturnType<typeof useFinishSetup>;
+
+/** Records setup as finished and opens the app on a new chat. */
+function useLeave(setup: Setup) {
+  const t = useTranslations("start.first");
+  const router = useRouter();
+  return async (profile: ModelProfile | null) => {
+    const { closedSignup } = await setup.finish(profile);
+    // Nobody was asked about it, so whoever set this up is told.
+    if (closedSignup) toast.info(t("invitationOnly"));
+    router.push(firstChat());
+  };
+}
+
+/** The moment between a connected model and the chat, or why it did not open. */
+function Leaving({
+  model,
+  setup,
+}: {
+  model: { profile: ModelProfile; name: string };
+  setup: Setup;
+}) {
+  const t = useTranslations("start.first");
+  const common = useTranslations("common");
+  const errors = useTranslations("errors");
+  const leave = useLeave(setup);
+  const [failure, setFailure] = useState<string | null>(null);
+  const go = () =>
+    leave(model.profile).catch((error: unknown) => setFailure(getErrorMessage(error, errors)));
+  const goNow = useEffectEvent(go);
+  const { ready } = setup;
+  useEffect(() => {
+    if (ready) void goNow();
+  }, [ready]);
+  return (
+    <div className={styles.leaving}>
+      <p className={styles.connected} role="status">
+        <CheckCircle2 aria-hidden />
+        {t("connected", { name: model.name })}
+      </p>
+      {failure === null ? (
+        <Spinner />
       ) : (
-        <main className={styles.scroller}>
-          <div key={view} className={styles.step} data-wide={view !== "connect" || undefined}>
-            {view === "company" && <CompanyStep onAlone={() => setView("source")} />}
-            {view === "source" && (
-              <SourceStep
-                way={way}
-                onWay={setWay}
-                onNext={() => setView("connect")}
-                onExisting={(profile) => {
-                  setModel({ profile, name: modelName(profile) });
-                  setView("task");
-                }}
-                setup={setup}
-              />
-            )}
-            {view === "connect" && (
-              <ModelSource
-                first={way}
-                onBack={() => setView("source")}
-                onReady={(profile, name) => {
-                  setModel({ profile, name });
-                  setView("task");
-                }}
-              />
-            )}
-            {(view === "task" || view === "result") && (
-              <FirstTaskStep
-                connected={model?.name ?? null}
-                prepare={() => setup.finish(model?.profile ?? null)}
-                ready={setup.ready}
-                onSent={(task) => {
-                  setSent(task);
-                  setView("result");
-                }}
-              />
-            )}
-          </div>
-        </main>
+        <>
+          <p role="alert" className="text-destructive text-sm">
+            {failure}
+          </p>
+          <Button
+            type="button"
+            onClick={() => {
+              setFailure(null);
+              void go();
+            }}
+          >
+            {common("retry")}
+          </Button>
+        </>
       )}
     </div>
   );
@@ -204,12 +256,12 @@ function SourceStep({
   onWay: (way: ModelWay) => void;
   onNext: () => void;
   onExisting: (profile: ModelProfile) => void;
-  setup: { ready: boolean; pending: boolean; finish: (profile: null) => Promise<FinishedSetup> };
+  setup: Setup;
 }) {
   const t = useTranslations("start.first.source");
   const source = useTranslations("modelSource");
   const errors = useTranslations("errors");
-  const router = useRouter();
+  const leave = useLeave(setup);
   const { accounts } = useSubscriptionAccounts();
   const { profiles } = useModelProfiles();
   const [failure, setFailure] = useState<string | null>(null);
@@ -221,8 +273,7 @@ function SourceStep({
   const skip = async () => {
     setFailure(null);
     try {
-      await setup.finish(null);
-      router.push(firstChat());
+      await leave(null);
     } catch (error) {
       setFailure(getErrorMessage(error, errors));
     }

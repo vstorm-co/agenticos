@@ -10046,7 +10046,17 @@
         "accounting": "摘要的費用已計入 run 總額。破折號表示用量或價格未知。"
       },
       "decidedByJudge": "已被工具呼叫評審 {name} 拒絕",
-      "surfaceFeishu": "飛書 / Lark"
+      "surfaceFeishu": "飛書 / Lark",
+      "argument": {
+        "to": "收件者",
+        "cc": "副本",
+        "bcc": "密件副本",
+        "email": "電子郵件",
+        "recipients": "收件者",
+        "subject": "主旨",
+        "channel": "頻道",
+        "body": "訊息"
+      }
     },
     "sandboxes": {
       "noAccess": "無權存取 sandbox 連線",
@@ -18949,6 +18959,19 @@
       "soft": "柔和",
       "contrast": "高對比",
       "classic": "經典"
+    },
+    "reading": {
+      "title": "閱讀與輸入",
+      "textSize": "文字大小",
+      "sizes": {
+        "small": "小",
+        "standard": "標準",
+        "large": "大"
+      },
+      "enterSends": "按 Enter 傳送訊息",
+      "enterSendsHint": "關閉後，Enter 換行，Ctrl+Enter（Mac 上為 ⌘+Enter）傳送。",
+      "follow": "回答產生時自動捲動",
+      "followHint": "關閉後，聊天停留在回答開頭，由你自行捲動。"
     }
   },
   "answerFormat": {
@@ -22878,9 +22901,7 @@
       "title": "設定 {app}",
       "steps": {
         "source": "模型",
-        "connect": "連線",
-        "task": "第一個任務",
-        "result": "結果"
+        "connect": "連線"
       },
       "company": {
         "ask": "您的公司叫什麼名字？",
@@ -22897,27 +22918,13 @@
         "skip": "暫時略過"
       },
       "task": {
-        "connected": "已連線 {name}",
-        "ask": "用一個真實任務試試",
-        "hint": "代理會立即執行，您可以看到結果。",
-        "try": "試試看",
-        "own": "或寫下您自己的任務",
-        "send": "傳送",
         "compare": {
           "title": "比較文件",
           "hint": "並排比較兩份報價：價格、條款與注意事項。",
-          "examples": "使用範例",
-          "choose": "選擇檔案",
           "prompt": "用一張簡短的表格比較這些文件：價格、條款和重要差異。然後說明您會選擇哪一份以及原因。",
-          "files": {
-            "a": {
-              "name": "offer-harbor.txt",
-              "text": "Harbor Office Services（範例報價）\n辦公室清潔，600 平方公尺，每週五天\n價格：每月 1,450 歐元\n合約：24 個月，提前 3 個月通知\n價格調整：每年最多 8%\n包含：清潔用品，每年兩次擦窗\n客訴：3 個工作天內回覆"
-            },
-            "b": {
-              "name": "offer-lumen.txt",
-              "text": "Lumen Clean（範例報價）\n辦公室清潔，600 平方公尺，每週五天\n價格：每月 1,590 歐元\n合約：12 個月，提前 1 個月通知\n價格調整：第一年固定\n不包含：清潔用品，每月約 90 歐元\n客訴：下一個工作天回覆"
-            }
+          "offers": {
+            "a": "Harbor Office Services（範例報價）\n辦公室清潔，600 平方公尺，每週五天\n價格：每月 1,450 歐元\n合約：24 個月，提前 3 個月通知\n價格調整：每年最多 8%\n包含：清潔用品，每年兩次擦窗\n客訴：3 個工作天內回覆",
+            "b": "Lumen Clean（範例報價）\n辦公室清潔，600 平方公尺，每週五天\n價格：每月 1,590 歐元\n合約：12 個月，提前 1 個月通知\n價格調整：第一年固定\n不包含：清潔用品，每月約 90 歐元\n客訴：下一個工作天回覆"
           }
         },
         "research": {
@@ -22931,14 +22938,8 @@
           "prompt": "我們將在六週內搬遷一個 25 人的辦公室。請按週拆解計畫：任務、通常由誰負責，以及三大風險。"
         }
       },
-      "result": {
-        "works": "可以用了。接下來做什麼？",
-        "open": "在應用程式中開啟",
-        "invite": "邀請團隊",
-        "mail": "連接信箱",
-        "rest": "其餘設定在「完成設定」中等您處理。",
-        "invitationOnly": "在您變更之前，新帳號只能透過邀請加入。"
-      }
+      "connected": "已連線 {name}",
+      "invitationOnly": "在您變更之前，新帳號只能透過邀請加入。"
     }
   },
   "skillImprovement": {

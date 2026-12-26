@@ -30,14 +30,7 @@ import { scrollWithin } from "@/lib/scroll-within";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  Check,
-  ChevronRight,
-  Ellipsis,
-  Loader2,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from "lucide-react";
+import { Check, ChevronRight, Loader2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { ProjectRows } from "@/components/layout/project-rows";
 import { SidebarMore } from "@/components/layout/sidebar-more";
@@ -167,6 +160,8 @@ export function SidebarNav({
   const { can } = usePermissions();
   const t = useTranslations("nav");
 
+  const mounted = useMounted();
+  const openGroups = useSidebarStore((state) => state.openGroups);
   const { navigation, problem, retry } = useConsolePresentation();
   const experience = useTranslations("consoleExperience.presentation");
   const common = useTranslations("common");
@@ -192,6 +187,18 @@ export function SidebarNav({
       ),
     }))
     .filter((group) => !group.switcherOnly && !group.adminOnly && group.items.length > 0);
+  // The page you are on is never hidden behind a folded heading. The stored
+  // choice is read only after mount, for the same hydration reason as the rail.
+  const isOpen = (group: NavGroup) =>
+    !group.collapsible ||
+    group.items.some((item) => isActive(pathname, item.href)) ||
+    (mounted && openGroups.includes(group.labelKey ?? "main"));
+  // The rail has no headings to open, so a group folded in the column waits in
+  // its one More menu rather than behind a "⋯" of its own.
+  const shown = collapsed ? groups.filter(isOpen) : groups;
+  const folded = groups.flatMap((group) =>
+    group.labelKey !== null && !shown.includes(group) ? [group.labelKey] : [],
+  );
 
   return (
     <nav
@@ -205,80 +212,48 @@ export function SidebarNav({
         collapsed ? "items-center px-2" : "px-3",
       )}
     >
-      {groups.map((group) => (
+      {shown.map((group) => (
         <NavGroupBlock
           key={group.labelKey ?? "main"}
           group={group}
+          open={isOpen(group)}
           onNavigate={onNavigate}
           collapsed={collapsed}
         />
       ))}
-      {!chatOnly && <SidebarMore onNavigate={onNavigate} collapsed={collapsed} />}
+      {!chatOnly && <SidebarMore onNavigate={onNavigate} collapsed={collapsed} folded={folded} />}
     </nav>
   );
 }
 
 function NavGroupBlock({
   group,
+  open,
   onNavigate,
   collapsed,
 }: {
   group: NavGroup;
+  open: boolean;
   onNavigate?: () => void;
   collapsed: boolean;
 }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
-  const mounted = useMounted();
-  const openGroups = useSidebarStore((state) => state.openGroups);
   const toggleGroup = useSidebarStore((state) => state.toggleGroup);
   const key = group.labelKey ?? "main";
-  // The page you are on is never hidden behind a folded heading. The stored
-  // choice is read only after mount, for the same hydration reason as the rail.
   const holdsActive = group.items.some((item) => isActive(pathname, item.href));
-  // The rail folds too: a group closed in the column is closed on the rail, so
-  // the two show the same destinations rather than the rail every one of them.
-  const folds = !!group.collapsible;
-  const open = !folds || holdsActive || (mounted && openGroups.includes(key));
 
   return (
     <div className={cn("flex flex-col gap-0.5", collapsed && "w-full items-center")}>
       {group.labelKey &&
         // The heading is what tells the groups apart, and on the rail there is
         // no room for the word. A rule does the same job: it says "a different
-        // kind of thing starts here" without claiming to say which, which an
-        // abbreviation would do badly. A folding group's rule is its fold
-        // control, at the height the heading has in the column.
+        // kind of thing starts here" without claiming to say which.
         (collapsed ? (
-          folds ? (
-            // Open, the fold is the same rule every other group draws, and a
-            // click on it folds the group; folded, the rule gives way to "⋯",
-            // the group's destinations waiting behind it. A rule with a
-            // chevron hanging off it read as a stray dash and a stray letter.
-            <button
-              type="button"
-              onClick={() => toggleGroup(key)}
-              disabled={holdsActive}
-              aria-expanded={open}
-              aria-label={t(group.labelKey)}
-              title={t(group.labelKey)}
-              className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 group/fold touch-hit flex h-6 w-8 items-center justify-center rounded-md disabled:cursor-default disabled:hover:bg-transparent"
-            >
-              {open ? (
-                <span
-                  aria-hidden
-                  className="bg-border group-hover/fold:bg-foreground/40 h-px w-5"
-                />
-              ) : (
-                <Ellipsis className="size-4" aria-hidden />
-              )}
-            </button>
-          ) : (
-            <div aria-hidden className="flex h-6 items-center">
-              <span className="bg-border h-px w-5" />
-            </div>
-          )
-        ) : folds ? (
+          <div aria-hidden className="flex h-6 items-center">
+            <span className="bg-border h-px w-5" />
+          </div>
+        ) : group.collapsible ? (
           <button
             type="button"
             onClick={() => toggleGroup(key)}

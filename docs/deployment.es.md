@@ -1,5 +1,5 @@
 ---
-source_sha: "c30f4cf8b0de"
+source_sha: "69d572172f5d"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -220,7 +220,7 @@ formulario de registro.
 | `closed` | Nadie se registra, por ninguna vía: una invitación no lo anula. |
 
 El primer inicio del administrador de la aplicación cambia `open`
-a `invite_only` cuando se abre el paso de la tarea o se salta el modelo, mientras la etapa de
+a `invite_only` cuando se conecta un modelo o se salta, mientras la etapa de
 despliegue sigue sin terminar, de modo que un despliegue configurado así no acepta
 desconocidos por defecto. **Decide who can join** en la lista **Finish setup** del
 dashboard lleva a **Administración → Despliegue → Acceso y cuentas**, donde se

@@ -32,7 +32,7 @@
   }
 }
 .chat-layout [data-room-row] .chat-answer-copy {
-  font-size: 0.9375rem;
+  font-size: calc(0.9375rem * var(--chat-text-scale, 1));
   line-height: 1.5;
 }
 .chat-layout .composer-box {
@@ -44,7 +44,7 @@
   font-family: var(--chat-answer-font, var(--font-body));
 }
 .chat-layout .chat-answer-copy {
-  font-size: clamp(1rem, 0.9375rem + 0.2vw, 1.0625rem);
+  font-size: calc(clamp(1rem, 0.9375rem + 0.2vw, 1.0625rem) * var(--chat-text-scale, 1));
   font-weight: 400;
   line-height: 1.5;
 }

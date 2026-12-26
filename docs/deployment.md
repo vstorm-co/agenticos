@@ -206,7 +206,7 @@ sentence, which is the same one the registration form shows.
 | `closed` | Nobody registers, by any route — an invitation does not override it. |
 
 The application administrator's first run changes `open` to `invite_only`
-when its task step opens, or the model is skipped, while the deployment stage is still unfinished, so a
+when a model is connected, or skipped, while the deployment stage is still unfinished, so a
 deployment set up that way does not take strangers by default. **Decide who can
 join** in the dashboard's **Finish setup** list leads to **Admin → Deployment →
 Access & accounts**, where the mode is changed back. A deployment whose

@@ -1,9 +1,5 @@
 "use client";
 
-import {
-  PlatformTiles,
-  type PlatformObject,
-} from "@/components/chat/tool-results/platform-objects";
 import type { SharedResource } from "@/lib/shared-resources";
 import type { TurnReadings } from "@/lib/turn-readings";
 import type { DurableTask } from "@/lib/tasks-api";
@@ -11,6 +7,7 @@ import { AccessResult } from "./access-result";
 import { AgentResult } from "./agent-result";
 import { EvalResult } from "./eval-result";
 import { KnowledgeResult } from "./knowledge-result";
+import { PlatformTiles, type PlatformObject } from "./platform-tiles";
 import { ProjectResult } from "./project-result";
 import { RecordResult, type RecordChange } from "./record-result";
 import { SkillResult } from "./skill-result";

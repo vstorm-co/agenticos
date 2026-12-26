@@ -1,5 +1,5 @@
 ---
-source_sha: "6c6494d479d0"
+source_sha: "d78de485093f"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -42,7 +42,7 @@ Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciąg
 
 Strony leżą na zaokrąglonym arkuszu obok paska bocznego. **Nowa rozmowa** to ciemny przycisk na górze paska, otwarta strona ma biały wiersz, a Inbox liczy czekające sprawy w fioletowej plakietce.
 
-Zwinięta do paska ikon nawigacja zostawia na dole dzwonek, ustawienia i twój awatar, a wersję konsoli pokazuje tylko w pełnej kolumnie; dostępna aktualizacja nadal widać jako zieloną strzałkę. Zwinięta grupa to jedno ⋯, które ją rozwija, a rozwinięta - zwykła linia.
+Zwinięta do paska ikon nawigacja zostawia na dole dzwonek, ustawienia i twój awatar, a wersję konsoli pokazuje tylko w pełnej kolumnie; dostępna aktualizacja nadal widać jako zieloną strzałkę. Grupy rozdziela zwykła linia, a jedno menu **Więcej** zbiera zwinięte grupy i ukryte miejsca.
 
 Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czatem i wyszukiwaniem na górze. Zwinięcie jej do paska jest zapamiętywane dla twojego konta w tej przeglądarce, dopóki znowu jej nie rozwiniesz. Gdy okno się zwęża, najpierw zwija się lista rozmów, a potem nawigacja aplikacji. Rozwinięcie automatycznie zwiniętego paska otwiera szufladę, zachowując miejsce na czat i workspace. Poszerzenie okna przywraca układ bez zmiany zapisanych preferencji.
 
@@ -855,7 +855,7 @@ Zaproszenie, udostępnienie, zmiana widoczności lub roli, publikacja i publiczn
 
 Każde inne wywołanie pokazuje operację, ikonę, temat i miejsce docelowe.
 
-Dokładne argumenty są pod Szczegółami, a **Popraw** odrzuca wywołanie i przekazuje agentowi, co zmienić. O tym, kto może odpowiedzieć i co da się zapamiętać, decydują te same zasady co w kolejce zatwierdzeń.
+Wiadomość przed wysłaniem pokazuje na karcie swoją treść. Dokładne argumenty są pod Szczegółami, a **Popraw** odrzuca wywołanie i przekazuje agentowi, co zmienić. O tym, kto może odpowiedzieć i co da się zapamiętać, decydują te same zasady co w kolejce zatwierdzeń.
 
 Zakończona aktywność ma spokojny znacznik ukończenia, oczekujące kroki osobny status, a działające kroki zachowują ikonę operacji zamiast osobnej animowanej kuli przy każdym wywołaniu. Gdy delegat prosi o tool z bramką, karta podaje jego nazwę („Asked by …”), tak jak karta Approvals.
 
@@ -1732,30 +1732,27 @@ Start uwzględnia uprawnienia osoby i jej dotychczasową pracę:
 
 | Osoba                                                | Prowadzony start                                                                                   |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Administrator aplikacji                              | Pierwsze uruchomienie w czterech krokach: model, podłączenie, prawdziwe zadanie i jego wynik.      |
+| Administrator aplikacji                              | Pierwsze uruchomienie w dwóch krokach: model i jego podłączenie, potem pierwszy czat.               |
 | Administrator organizacji                            | To samo pierwsze uruchomienie, bez pytania o firmę.                                                |
 | Nowe konto członka                                   | Krótka rozmowa: tylko pytania, na które konto jeszcze nie odpowiedziało, a potem czat.             |
 | Istniejące konto dołączające do kolejnej organizacji | Ta sama rozmowa w tej organizacji; zapisane imię i język nie są pytane ponownie.                   |
 
 Kto konfiguruje wdrożenie albo organizację, dopóki jej etap jest nieukończony,
-przechodzi pierwsze uruchomienie w czterech krokach. Pasek na górze podaje nazwę kroku.
+przechodzi pierwsze uruchomienie w dwóch krokach. Pasek na górze podaje nazwę kroku.
 
 - **Model.** Skąd agenci biorą model AI: **Moja subskrypcja**, **Klucz API** albo
   **Model lokalny**. Administrator aplikacji bez firmy najpierw podaje jej nazwę
   albo wybiera **Tylko dla mnie**. **Pomiń na razie** prowadzi od razu do czatu,
   który zapyta o model później.
 - **Podłączenie.** Logowanie, wklejenie klucza albo wybór modelu z lokalnej Ollamy.
-- **Pierwsze zadanie.** Porównanie dwóch dokumentów, z gotowymi przykładami,
-  sprawdzenie czegoś w sieci albo rozpisanie projektu. Możesz też użyć własnych
-  plików lub słów.
-- **Wynik.** Agent wykonuje zadanie na miejscu, w tym samym czacie, który ma konsola,
-  ze źródłami i zgodami. Gdy odpowie, możesz otworzyć czat w aplikacji, zaprosić
-  zespół, jeśli zarządzasz członkami, albo podłączyć pocztę.
+Gdy model odpowiada, czat otwiera się sam. Pierwsze propozycje to praca do
+wypróbowania: porównanie dwóch ofert, z przykładami już w wiadomości, sprawdzenie
+czegoś w sieci albo rozpisanie projektu. Zostają do pierwszej odpowiedzi agenta.
 
-Otwarcie kroku z zadaniem albo pominięcie modelu zapisuje wszystkie etapy jako
-ukończone, więc wyjście nie zaczyna konfiguracji od nowa. Jeśli każdy mógł się
-zarejestrować, a etap wdrożenia był otwarty, rejestracja przechodzi na same
-zaproszenia, a ekran wyniku o tym mówi. Jeśli nie ma jeszcze agenta, a jest wspólny
+Podłączenie modelu albo jego pominięcie zapisuje wszystkie etapy jako ukończone, więc
+wyjście nie zaczyna konfiguracji od nowa. Jeśli każdy mógł się zarejestrować, a etap
+wdrożenia był otwarty, rejestracja przechodzi na same zaproszenia, a czat o tym
+powiadamia. Jeśli nie ma jeszcze agenta, a jest wspólny
 model czatu, publikowany jest AgenticOS; prywatna subskrypcja staje się modelem tylko
 Twoich czatów.
 
@@ -1872,6 +1869,8 @@ Grupy paska bocznego rozwijają się i zwijają płynnie, podobnie grupy listy c
 Wybierz **Ustawienia → Profil → Wygląd → Odcienie**. W trybie jasnym i ciemnym domyślne są **Łagodne**. Masz też do wyboru **Głębokie**, **Kontrast** i **Klasyczne**. Wybierz **Klasyczne**, aby wrócić do pierwotnych kolorów. W stylu standardowym zmieniają się też tło, pasek boczny i panele. Pozostałe style zachowują własne tła. Odcienie możesz zmienić również w sekcji **Wygląd** w menu konta. Przeglądarka lub aplikacja zapamięta wybór na tym urządzeniu.
 
 W menu konta wybierz **Wygląd → Czcionka odpowiedzi**. Tę samą opcję znajdziesz w **Ustawienia → Profil → Wygląd**. Domyślnie treść odpowiedzi, kroki agenta i tabele są wyświetlane czcionką **Geist**. Wybierz **Szeryfowa** lub **Mono**, żeby zobaczyć zmianę w otwartym czacie. Przeglądarka pamięta wybór na tym urządzeniu. Bloki kodu i raporty zachowują własne czcionki.
+
+**Czytanie i pisanie**, pod **Wyglądem** w tych samych ustawieniach, ma jeszcze trzy wybory dla tego urządzenia. **Rozmiar tekstu** zmniejsza lub powiększa czat. Gdy **Enter wysyła wiadomość** jest wyłączone, Enter zaczyna nową linię, a wysyła Ctrl+Enter (⌘+Enter na Macu). Gdy **Przewijaj za pisaną odpowiedzią** jest wyłączone, czat zostaje na początku długiej odpowiedzi i przewijasz samodzielnie.
 
 **API i MCP** otwiera się na **Klientach MCP**; **Klucze API** to druga karta, a `?access=api` prowadzi prosto do niej. Konfiguracja telefonu jest w **Konto i bezpieczeństwo**. W **Administracja → Użytkownicy** otwórz użytkownika, aby sprawdzić organizacje, sesje i ostatnie rozmowy w **Przeglądzie**. **Działania na koncie** zawierają reset hasła i zmiany dostępu wraz z opisem skutków każdej akcji.
 

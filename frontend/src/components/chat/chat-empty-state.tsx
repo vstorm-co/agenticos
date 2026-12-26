@@ -7,6 +7,9 @@ import {
   Calculator,
   Compass,
   FileSearch,
+  FileText,
+  Globe,
+  ListChecks,
   Mail,
   MapPinned,
   Plane,
@@ -22,6 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { useAgents, useAuth } from "@/hooks";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
+import { useStart } from "@/hooks/use-start";
 import { usePersonalStarterQuery, useSuggestions } from "@/hooks/use-suggestions";
 import { VISUALS_ID } from "@/lib/agent-spec";
 import { useAgentSelectionStore } from "@/stores";
@@ -31,6 +35,7 @@ import { ModelSource } from "@/components/model-source/model-source";
 import { useModelProviders } from "@/hooks/use-model-providers";
 import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { usableForAgents } from "@/lib/model-profiles";
+import { FIRST_TASKS } from "@/lib/onboarding/first-run";
 import { ChatSetupList } from "./chat-setup-list";
 import { useConnectsModel } from "./model-setup-card";
 import { useChatModelConnected } from "./waiting-command";
@@ -78,6 +83,26 @@ export function useDefaultChatSuggestions(draws: boolean): WelcomeSuggestion[] {
     icon: p.icon,
     title: t(`${p.id}Title`),
     prompt: t(`${p.id}Prompt`),
+  }));
+}
+
+const FIRST_TASK_ICONS = { compare: FileText, research: Globe, plan: ListChecks } as const;
+
+/**
+ * What a new chat offers until the person has had a first answer: work rather than
+ * a tour of the product. The two offers to compare are in the message itself.
+ */
+function useFirstTasks(): WelcomeSuggestion[] {
+  const t = useTranslations("start.first.task");
+  return FIRST_TASKS.map((task) => ({
+    key: task,
+    icon: FIRST_TASK_ICONS[task],
+    title: t(`${task}.title`),
+    prompt:
+      task === "compare"
+        ? [t("compare.prompt"), t("compare.offers.a"), t("compare.offers.b")].join("\n\n")
+        : t(`${task}.prompt`),
+    description: t(`${task}.hint`),
   }));
 }
 
@@ -223,6 +248,8 @@ function Welcome({
   const isStarter = agent?.slug === STARTER_SLUG;
   const waiting = useWaitingCount();
   const defaults = useDefaultChatSuggestions(draws);
+  const firstTasks = useFirstTasks();
+  const isNew = useStart().data?.has_result === false;
   // Without first messages, an agent that draws opens on what it can draw (#2302).
   const suggestions: WelcomeSuggestion[] = starters.length
     ? starters.slice(0, 4).map((starter, index) => ({
@@ -232,7 +259,9 @@ function Welcome({
         prompt: starter,
         description: agent?.starter_titles?.[starter]?.trim() ? starter : "",
       }))
-    : defaults;
+    : isStarter && isNew
+      ? firstTasks
+      : defaults;
 
   return (
     <ChatWelcome

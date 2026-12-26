@@ -6635,6 +6635,16 @@
         "agentRuns": "Ajan çalıştırmaları",
         "context_summary": "Konuşma özeti",
         "accounting": "Özet maliyeti çalıştırmaya dahildir. Çizgi, kullanım veya fiyatın bilinmediğini gösterir."
+      },
+      "argument": {
+        "to": "Kime",
+        "cc": "Bilgi",
+        "bcc": "Gizli",
+        "email": "E-posta",
+        "recipients": "Alıcılar",
+        "subject": "Konu",
+        "channel": "Kanal",
+        "body": "Mesaj"
       }
     },
     "adminSettingsLayout": {
@@ -17330,7 +17340,20 @@
       }
     },
     "advancedTitle": "Arayüz ayrıntıları",
-    "advancedHint": "Hareket, ses parıltısı ve iş akışı adımlarının görünümü."
+    "advancedHint": "Hareket, ses parıltısı ve iş akışı adımlarının görünümü.",
+    "reading": {
+      "title": "Okuma ve yazma",
+      "textSize": "Metin boyutu",
+      "sizes": {
+        "small": "Küçük",
+        "standard": "Standart",
+        "large": "Büyük"
+      },
+      "enterSends": "Enter mesajı gönderir",
+      "enterSendsHint": "Kapalıyken Enter yeni satır başlatır, Ctrl+Enter (Mac'te ⌘+Enter) gönderir.",
+      "follow": "Yazılırken yanıtı takip et",
+      "followHint": "Kapalıyken sohbet yanıtın başında kalır ve siz kaydırırsınız."
+    }
   },
   "voiceGlow": {
     "title": "Ses parıltısı",
@@ -18422,9 +18445,7 @@
       "title": "{app} kurulumu",
       "steps": {
         "source": "Model",
-        "connect": "Bağlantı",
-        "task": "İlk görev",
-        "result": "Sonuç"
+        "connect": "Bağlantı"
       },
       "company": {
         "ask": "Şirketinizin adı ne?",
@@ -18441,27 +18462,13 @@
         "skip": "Şimdilik geç"
       },
       "task": {
-        "connected": "{name} bağlandı",
-        "ask": "Gerçek bir görevle deneyelim",
-        "hint": "Ajan şimdi yapar, siz de sonucu görürsünüz.",
-        "try": "Dene",
-        "own": "Ya da kendi görevinizi yazın",
-        "send": "Gönder",
         "compare": {
           "title": "Belgeleri karşılaştır",
           "hint": "İki teklif yan yana: fiyat, koşullar ve dikkat edilecekler.",
-          "examples": "Örnekleri kullan",
-          "choose": "Dosya seç",
           "prompt": "Bu belgeleri kısa bir tabloda karşılaştır: fiyat, koşullar ve önemli farklar. Sonra hangisini neden seçeceğini söyle.",
-          "files": {
-            "a": {
-              "name": "teklif-harbor.txt",
-              "text": "Harbor Office Services (örnek teklif)\nOfis temizliği, 600 m², haftada beş gün\nFiyat: aylık 1.450 EUR\nSözleşme: 24 ay, 3 ay ihbar süresi\nFiyat artışı: yılda en çok %8\nDahil: temizlik malzemesi, yılda iki kez cam temizliği\nŞikâyetler: 3 iş günü içinde yanıt"
-            },
-            "b": {
-              "name": "teklif-lumen.txt",
-              "text": "Lumen Clean (örnek teklif)\nOfis temizliği, 600 m², haftada beş gün\nFiyat: aylık 1.590 EUR\nSözleşme: 12 ay, 1 ay ihbar süresi\nFiyat artışı: ilk yıl sabit\nDahil değil: temizlik malzemesi, ayda yaklaşık 90 EUR\nŞikâyetler: ertesi iş günü yanıt"
-            }
+          "offers": {
+            "a": "Harbor Office Services (örnek teklif)\nOfis temizliği, 600 m², haftada beş gün\nFiyat: aylık 1.450 EUR\nSözleşme: 24 ay, 3 ay ihbar süresi\nFiyat artışı: yılda en çok %8\nDahil: temizlik malzemesi, yılda iki kez cam temizliği\nŞikâyetler: 3 iş günü içinde yanıt",
+            "b": "Lumen Clean (örnek teklif)\nOfis temizliği, 600 m², haftada beş gün\nFiyat: aylık 1.590 EUR\nSözleşme: 12 ay, 1 ay ihbar süresi\nFiyat artışı: ilk yıl sabit\nDahil değil: temizlik malzemesi, ayda yaklaşık 90 EUR\nŞikâyetler: ertesi iş günü yanıt"
           }
         },
         "research": {
@@ -18475,14 +18482,8 @@
           "prompt": "Altı hafta içinde 25 kişilik bir ofisi taşıyoruz. Hafta hafta bir plan çıkar: görevler, genelde kimin üstlendiği ve en büyük üç risk."
         }
       },
-      "result": {
-        "works": "Çalışıyor. Sırada ne var?",
-        "open": "Uygulamada aç",
-        "invite": "Ekibi davet et",
-        "mail": "E-postanı bağla",
-        "rest": "Diğer ayarlar «Kurulumu tamamla» listesinde bekliyor.",
-        "invitationOnly": "Siz değiştirene kadar yeni hesaplar davetle katılır."
-      }
+      "connected": "{name} bağlandı",
+      "invitationOnly": "Siz değiştirene kadar yeni hesaplar davetle katılır."
     }
   },
   "notificationRoutes": {

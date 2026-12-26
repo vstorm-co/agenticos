@@ -10422,6 +10422,16 @@
         "agentRuns": "Lượt chạy tác nhân",
         "context_summary": "Tóm tắt cuộc trò chuyện",
         "accounting": "Chi phí tóm tắt đã nằm trong tổng chi phí lượt chạy. Dấu gạch ngang cho biết mức dùng hoặc giá chưa rõ."
+      },
+      "argument": {
+        "to": "Đến",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "email": "Email",
+        "recipients": "Người nhận",
+        "subject": "Chủ đề",
+        "channel": "Kênh",
+        "body": "Tin nhắn"
       }
     },
     "sandboxes": {
@@ -19339,7 +19349,20 @@
       }
     },
     "advancedTitle": "Chi tiết giao diện",
-    "advancedHint": "Chuyển động, hiệu ứng sáng giọng nói và diện mạo của các bước quy trình."
+    "advancedHint": "Chuyển động, hiệu ứng sáng giọng nói và diện mạo của các bước quy trình.",
+    "reading": {
+      "title": "Đọc và viết",
+      "textSize": "Cỡ chữ",
+      "sizes": {
+        "small": "Nhỏ",
+        "standard": "Chuẩn",
+        "large": "Lớn"
+      },
+      "enterSends": "Enter gửi tin nhắn",
+      "enterSendsHint": "Khi tắt, Enter xuống dòng mới và Ctrl+Enter (⌘+Enter trên Mac) sẽ gửi.",
+      "follow": "Cuộn theo câu trả lời khi đang viết",
+      "followHint": "Khi tắt, cuộc trò chuyện dừng ở đầu câu trả lời và bạn tự cuộn."
+    }
   },
   "answerFormat": {
     "title": "Định dạng câu trả lời",
@@ -23227,9 +23250,7 @@
       "title": "Thiết lập {app}",
       "steps": {
         "source": "Mô hình",
-        "connect": "Kết nối",
-        "task": "Việc đầu tiên",
-        "result": "Kết quả"
+        "connect": "Kết nối"
       },
       "company": {
         "ask": "Công ty của bạn tên là gì?",
@@ -23246,27 +23267,13 @@
         "skip": "Bỏ qua lúc này"
       },
       "task": {
-        "connected": "Đã kết nối {name}",
-        "ask": "Hãy thử với một việc thật",
-        "hint": "Tác nhân làm ngay và bạn xem kết quả.",
-        "try": "Thử",
-        "own": "Hoặc tự viết việc của bạn",
-        "send": "Gửi",
         "compare": {
           "title": "So sánh tài liệu",
           "hint": "Hai báo giá đặt cạnh nhau: giá, điều khoản và điều cần lưu ý.",
-          "examples": "Dùng ví dụ",
-          "choose": "Chọn tệp",
           "prompt": "Hãy so sánh các tài liệu này trong một bảng ngắn: giá, điều khoản và những khác biệt quan trọng. Sau đó cho biết bạn sẽ chọn bản nào và vì sao.",
-          "files": {
-            "a": {
-              "name": "bao-gia-harbor.txt",
-              "text": "Harbor Office Services (báo giá mẫu)\nVệ sinh văn phòng, 600 m², năm ngày mỗi tuần\nGiá: 1.450 EUR mỗi tháng\nHợp đồng: 24 tháng, báo trước 3 tháng\nĐiều chỉnh giá: tối đa 8% mỗi năm\nBao gồm: vật tư, lau cửa sổ hai lần mỗi năm\nKhiếu nại: trả lời trong 3 ngày làm việc"
-            },
-            "b": {
-              "name": "bao-gia-lumen.txt",
-              "text": "Lumen Clean (báo giá mẫu)\nVệ sinh văn phòng, 600 m², năm ngày mỗi tuần\nGiá: 1.590 EUR mỗi tháng\nHợp đồng: 12 tháng, báo trước 1 tháng\nĐiều chỉnh giá: cố định trong năm đầu\nKhông bao gồm: vật tư, khoảng 90 EUR mỗi tháng\nKhiếu nại: trả lời vào ngày làm việc tiếp theo"
-            }
+          "offers": {
+            "a": "Harbor Office Services (báo giá mẫu)\nVệ sinh văn phòng, 600 m², năm ngày mỗi tuần\nGiá: 1.450 EUR mỗi tháng\nHợp đồng: 24 tháng, báo trước 3 tháng\nĐiều chỉnh giá: tối đa 8% mỗi năm\nBao gồm: vật tư, lau cửa sổ hai lần mỗi năm\nKhiếu nại: trả lời trong 3 ngày làm việc",
+            "b": "Lumen Clean (báo giá mẫu)\nVệ sinh văn phòng, 600 m², năm ngày mỗi tuần\nGiá: 1.590 EUR mỗi tháng\nHợp đồng: 12 tháng, báo trước 1 tháng\nĐiều chỉnh giá: cố định trong năm đầu\nKhông bao gồm: vật tư, khoảng 90 EUR mỗi tháng\nKhiếu nại: trả lời vào ngày làm việc tiếp theo"
           }
         },
         "research": {
@@ -23280,14 +23287,8 @@
           "prompt": "Chúng tôi sẽ chuyển văn phòng 25 người trong sáu tuần nữa. Hãy lập kế hoạch từng tuần gồm công việc, ai thường phụ trách và ba rủi ro lớn nhất."
         }
       },
-      "result": {
-        "works": "Đã chạy được. Tiếp theo là gì?",
-        "open": "Mở trong ứng dụng",
-        "invite": "Mời nhóm",
-        "mail": "Kết nối email",
-        "rest": "Các cài đặt còn lại nằm trong mục Hoàn tất thiết lập.",
-        "invitationOnly": "Tài khoản mới chỉ tham gia qua lời mời cho đến khi bạn thay đổi."
-      }
+      "connected": "Đã kết nối {name}",
+      "invitationOnly": "Tài khoản mới chỉ tham gia qua lời mời cho đến khi bạn thay đổi."
     }
   },
   "skillImprovement": {

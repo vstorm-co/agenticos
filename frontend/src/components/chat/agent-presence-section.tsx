@@ -429,8 +429,11 @@ function AgentRow({
             }}
             className={cn(
               "hover:bg-muted/60 flex min-h-10 w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
-              // Room for the actions that show over the row on hover.
-              screen ? "pr-28" : "pr-24",
+              // Room for the actions only while they show over the row.
+              screen
+                ? "group-focus-within/agent:pr-28 group-hover/agent:pr-28"
+                : "group-focus-within/agent:pr-24 group-hover/agent:pr-24",
+              top && inFlight(top.state) && "pr-14",
             )}
           >
             <PresenceRing

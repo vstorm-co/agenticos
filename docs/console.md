@@ -38,7 +38,7 @@ Sources remains a separate compact panel, and following a citation scrolls only 
 
 Pages sit on a rounded sheet beside the sidebar. **New chat** is the dark button at the top of the sidebar, the open page has a white row, and Inbox counts what waits for you in a violet badge.
 
-Collapsed to its icon rail, the navigation keeps the bell, settings and your avatar at the foot and leaves the console version to the full column, where an update still shows as a green arrow; a folded group is a single ⋯ that opens it, an open one a plain rule.
+Collapsed to its icon rail, the navigation keeps the bell, settings and your avatar at the foot and leaves the console version to the full column, where an update still shows as a green arrow. A plain rule separates the groups, and one **More** menu holds the folded groups and the hidden destinations.
 
 The /chat conversation list starts open, with its fold control, New chat and search at the top. Folding it to its rail is remembered for your account in this browser until you open it again. As space narrows, the conversation list collapses before application navigation. Opening an automatically collapsed sidebar uses a drawer, keeping room for the chat and workspace. Widening the window restores the layout without changing saved preferences.
 
@@ -845,7 +845,7 @@ An invitation, a share, a visibility or role change, a publish or a public link 
 
 Every other call shows its operation, icon, subject and where it goes.
 
-The exact arguments stay behind Details, and **Adjust** refuses the call and sends the agent what to change. Who may answer, and what can be remembered, follows the same rules as the approval queue.
+A message about to be sent shows its text on the card. The exact arguments stay behind Details, and **Adjust** refuses the call and sends the agent what to change. Who may answer, and what can be remembered, follows the same rules as the approval queue.
 
 Completed activity uses a quiet completion mark, waiting steps keep a distinct status, and running steps retain their operation icon instead of animating a separate orb for every call. When a delegate asks for a gated tool, the card names it ("Asked by …"), as the Approvals tab does.
 
@@ -1705,29 +1705,26 @@ The start follows the person's authority and existing work:
 
 | Person                                        | Guided start                                                                                    |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Application administrator                     | A first run in four steps: a model, connecting it, a real task and its result.                  |
+| Application administrator                     | A first run in two steps: a model and connecting it, then the first chat.                       |
 | Organization administrator                    | The same first run, without the question about a company.                                       |
 | New member account                            | A short conversation: only the questions the account has not answered, then the chat.           |
 | Existing account joining another organization | The same conversation in that organization; a saved name and language are not asked again.      |
 
 Whoever sets up the deployment or an organization, while its stage is
-unfinished, has a first run in four steps. The bar at the top names the step.
+unfinished, has a first run in two steps. The bar at the top names the step.
 
 - **Model.** Where agents get their AI model: **My subscription**, **API key** or
   **Local model**. An application administrator without a company is asked for its
   name first, or chooses **It's just me**. **Skip for now** goes straight to the
   chat, which asks for a model later.
 - **Connect.** Signing in, pasting a key or picking a model of a local Ollama.
-- **First task.** Comparing two documents, with examples ready to use, looking
-  something up, or breaking down a project. Your own files or words do as well.
-- **Result.** The agent does the task there, in the same chat the console has, with
-  its sources and approvals. When it has answered, you can open the chat in the app,
-  invite the team if you may manage members, or connect your mail.
+Once the model answers, the chat opens by itself. Its first messages are work to try:
+comparing two offers, with the examples already in the message, looking something
+up, or breaking down a project. They stay until the agent has given its first answer.
 
-Opening the task step, or skipping the model, records every stage as finished, so
-leaving never starts setup again. If anyone could register and the deployment
-stage was still open, registration switches to invitation only, and the result
-says so.
+Connecting a model, or skipping it, records every stage as finished, so leaving never
+starts setup again. If anyone could register and the deployment stage was still open,
+registration switches to invitation only, and a notice in the chat says so.
 
 If there is no agent yet and a shared chat model exists, AgenticOS is
 published; a personal subscription becomes the model of your own chats only.
@@ -1846,6 +1843,8 @@ Sidebar groups expand and collapse smoothly, and so do the chat list's groups an
 In **Settings → Profile → Appearance**, choose **Shades**. **Soft** is the default in light and dark modes. The other options are **Deep**, **Contrast** and **Classic**. Choose **Classic** to restore the original colors. In the **Standard** style, shades also change the background, sidebar and panels. Other styles keep their own surfaces. You can change shades from **Appearance** in the account menu. Your browser or app remembers your choice on this device.
 
 Choose **Reply font** in the account menu under **Appearance** or in **Settings → Profile → Appearance**. Agent replies, including steps and tables, use **Geist** by default. Switch to **Serif** or **Mono** to see the change in the open chat. The browser remembers your choice on this device. Code blocks and reports keep their own fonts.
+
+**Reading and writing**, under **Appearance** in the same settings, holds three more choices for this device. **Text size** makes the chat smaller or larger. With **Enter sends the message** off, Enter starts a new line and Ctrl+Enter (⌘+Enter on a Mac) sends. With **Follow an answer as it is written** off, the chat stays at the start of a long answer and you scroll yourself.
 
 **API & MCP** opens on **MCP clients**; **API keys** is its second tab, and `?access=api` links straight to it. Mobile setup is linked from **Account & security**. Under **Admin → Users**, open a user to review organizations, sessions and recent conversations in **Overview**. **Account actions** contains password reset and access changes, with their consequences beside each action. Profile is one column of cards - identity, agent context, appearance, chat home, chat and coding accounts and personal model keys - whose forms share one save bar. Forgetting what agents remember about you sits under account deletion in **Account & security**. List workspaces stretch to the available height. Organizations and Groups are reached through **Manage organizations** in the workspace switcher rather than duplicated in the sidebar. Page, list and table empty states share the same decorative illustration. Directory waits for permissions and list data before presenting its single empty-state creation action.
 

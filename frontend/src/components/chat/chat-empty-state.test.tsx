@@ -23,6 +23,7 @@ const env = vi.hoisted(() => ({
   connected: vi.fn(async () => {}),
   approvals: 0,
   suggestions: [] as object[],
+  hasResult: undefined as boolean | undefined,
 }));
 
 vi.mock("@/hooks", () => ({
@@ -51,7 +52,13 @@ vi.mock("@/components/model-source/model-source", () => ({
   ),
 }));
 vi.mock("@/hooks/use-start", () => ({
-  useStart: () => ({ data: { support_email: "owner@example.com", organization_name: "Acme" } }),
+  useStart: () => ({
+    data: {
+      support_email: "owner@example.com",
+      organization_name: "Acme",
+      has_result: env.hasResult,
+    },
+  }),
 }));
 vi.mock("@/hooks/use-assistant", () => ({ useAssistant: () => ({ assistant: null }) }));
 vi.mock("@/components/onboarding/start-companions", () => ({ StartCompanions: () => null }));
@@ -132,6 +139,22 @@ describe("ChatEmptyState", () => {
     env.held = [];
     env.permissionsLoaded = true;
     asked.count = 0;
+    env.hasResult = undefined;
+  });
+
+  it("offers work to do until the first answer, with the offers to compare in the message", async () => {
+    env.agents = [{ ...AGENT, slug: "agenticos", starters: [] }];
+    env.hasResult = false;
+    const onPick = vi.fn();
+    const view = render(<ChatEmptyState onPick={onPick} />);
+    expect(screen.queryByText("Set up a routine")).toBeNull();
+    expect(screen.getByText("Break down a project")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Compare documents/ }));
+    expect(onPick).toHaveBeenCalledWith(expect.stringMatching(/Harbor[\s\S]*Lumen/));
+
+    env.hasResult = true;
+    view.rerender(<ChatEmptyState onPick={onPick} />);
+    expect(screen.queryByText("Break down a project")).toBeNull();
   });
 
   const WITHOUT_MODEL = {

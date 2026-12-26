@@ -21,26 +21,20 @@ const segments = (view: HTMLElement) =>
     segment.getAttribute("data-state"),
   );
 
-it("holds the first run's place: its bar on the first of four steps, the way out, no composer", () => {
+it("holds the first run's place: its bar on the first of two steps, the way out, no composer", () => {
   const { container } = render(<StartQuickSkeleton conversation="quick" />);
   expect(container.querySelector('[data-onboarding-skeleton="quick"]')).toHaveAttribute(
     "aria-busy",
     "true",
   );
-  expect(segments(container)).toEqual(["current", null, null, null]);
+  expect(segments(container)).toEqual(["current", null]);
   expect(screen.getByText("Open the app")).toBeInTheDocument();
 });
 
-it.each([
-  ["first.task", ["done", "done", "current", null]],
-  // A result needs a task just sent, so the page opens on the task.
-  ["first.result", ["done", "done", "current", null]],
-  // Connecting needs a source, so the page opens on the source.
-  ["first.connect", ["current", null, null, null]],
-])("loads %s where that page will open", (step, expected) => {
-  address.search = `start-step=${step}`;
+it("opens on the source even where the address names the connection, which needs one", () => {
+  address.search = "start-step=first.connect";
   const { container } = render(<StartQuickSkeleton conversation="quick" />);
-  expect(segments(container)).toEqual(expected);
+  expect(segments(container)).toEqual(["current", null]);
 });
 
 it("counts a member's own questions from the address", () => {

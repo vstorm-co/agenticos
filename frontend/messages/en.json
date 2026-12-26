@@ -10461,6 +10461,16 @@
         "agentRuns": "Agent runs",
         "context_summary": "Conversation summary",
         "accounting": "Summary costs are included in run totals. A dash means usage or price is unknown."
+      },
+      "argument": {
+        "to": "To",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "email": "Email",
+        "recipients": "Recipients",
+        "subject": "Subject",
+        "channel": "Channel",
+        "body": "Message"
       }
     },
     "sandboxes": {
@@ -19378,7 +19388,20 @@
       }
     },
     "advancedTitle": "Interface details",
-    "advancedHint": "Motion, voice glow and the appearance of workflow steps."
+    "advancedHint": "Motion, voice glow and the appearance of workflow steps.",
+    "reading": {
+      "title": "Reading and writing",
+      "textSize": "Text size",
+      "sizes": {
+        "small": "Small",
+        "standard": "Standard",
+        "large": "Large"
+      },
+      "enterSends": "Enter sends the message",
+      "enterSendsHint": "When off, Enter starts a new line and Ctrl+Enter (⌘+Enter on a Mac) sends.",
+      "follow": "Follow an answer as it is written",
+      "followHint": "When off, the chat stays at the start of the answer and you scroll yourself."
+    }
   },
   "answerFormat": {
     "title": "Answer format",
@@ -23307,9 +23330,7 @@
       "title": "Set up {app}",
       "steps": {
         "source": "Model",
-        "connect": "Connect",
-        "task": "First task",
-        "result": "Result"
+        "connect": "Connect"
       },
       "company": {
         "ask": "What is your company called?",
@@ -23326,27 +23347,13 @@
         "skip": "Skip for now"
       },
       "task": {
-        "connected": "{name} is connected",
-        "ask": "Let's try it on a real task",
-        "hint": "The agent does it now, and you see the result.",
-        "try": "Try it",
-        "own": "Or write your own task",
-        "send": "Send",
         "compare": {
           "title": "Compare documents",
           "hint": "Two offers side by side: price, terms and what to watch for.",
-          "examples": "Use examples",
-          "choose": "Choose files",
           "prompt": "Compare these documents in a short table: price, terms and the differences that matter. Then say which one you would choose and why.",
-          "files": {
-            "a": {
-              "name": "offer-harbor.txt",
-              "text": "Harbor Office Services (example offer)\nOffice cleaning, 600 m², five days a week\nPrice: EUR 1,450 a month\nContract: 24 months, 3 months' notice\nPrice change: up to 8% a year\nIncluded: supplies, windows twice a year\nComplaints: answered within 3 working days"
-            },
-            "b": {
-              "name": "offer-lumen.txt",
-              "text": "Lumen Clean (example offer)\nOffice cleaning, 600 m², five days a week\nPrice: EUR 1,590 a month\nContract: 12 months, 1 month's notice\nPrice change: fixed for the first year\nNot included: supplies, about EUR 90 a month\nComplaints: answered the next working day"
-            }
+          "offers": {
+            "a": "Harbor Office Services (example offer)\nOffice cleaning, 600 m², five days a week\nPrice: EUR 1,450 a month\nContract: 24 months, 3 months' notice\nPrice change: up to 8% a year\nIncluded: supplies, windows twice a year\nComplaints: answered within 3 working days",
+            "b": "Lumen Clean (example offer)\nOffice cleaning, 600 m², five days a week\nPrice: EUR 1,590 a month\nContract: 12 months, 1 month's notice\nPrice change: fixed for the first year\nNot included: supplies, about EUR 90 a month\nComplaints: answered the next working day"
           }
         },
         "research": {
@@ -23360,14 +23367,8 @@
           "prompt": "We are moving a 25-person office in six weeks. Break it down into a week-by-week plan with tasks, who usually owns each one, and the three biggest risks."
         }
       },
-      "result": {
-        "works": "It works. What next?",
-        "open": "Open in the app",
-        "invite": "Invite the team",
-        "mail": "Connect your mail",
-        "rest": "The rest of the settings wait under Finish setup.",
-        "invitationOnly": "New accounts join by invitation until you change that."
-      }
+      "connected": "{name} is connected",
+      "invitationOnly": "New accounts join by invitation until you change that."
     }
   },
   "skillImprovement": {
