@@ -10,6 +10,7 @@ import { MobileBridge } from "@/components/mobile/mobile-bridge";
 import { PullToRefresh } from "@/components/mobile/pull-to-refresh";
 import { CustomIconsProvider } from "@/components/icons/custom-icons";
 import { MobileHeader, Sidebar } from "@/components/layout";
+import { PhoneNavBar } from "@/components/layout/phone-nav-bar";
 import { MainViewport } from "@/components/layout/main-viewport";
 import { ConsoleExperienceProvider } from "@/components/settings/console-experience-provider";
 import { AccountAppearance } from "@/components/layout/account-appearance";
@@ -130,6 +131,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </DeploymentGate>
                   </MainViewport>
                 </ResponsiveChatShell>
+                {/* It reads which room is open from the address, as the bar above does. */}
+                <Suspense fallback={null}>
+                  <PhoneNavBar />
+                </Suspense>
                 <CommandPalette />
                 <AddToAgentPrompt />
                 <OnboardingTour />

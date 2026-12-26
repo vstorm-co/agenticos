@@ -917,8 +917,6 @@ export const qk = {
     messages: (id: string) => ["conversations", id, "messages"] as const,
     /** One project's chats, paged - under `all()` so a chat's change refreshes it. */
     inProject: (projectId: string) => ["conversations", "project", projectId] as const,
-    /** Which project a conversation is in - fixed once it exists. */
-    projectOf: (id: string) => ["conversations", "project-of", id] as const,
     /** Every column of the chat board; a status change moves a chat between them. */
     board: () => ["conversations", "board"] as const,
     /** One column of the chat board: the caller's chats and those shared with them. */
@@ -942,7 +940,6 @@ export const qk = {
       ["room-catch-up", roomId, orgId, since] as const,
   },
   conversationShares: {
-    accessAll: () => ["conversation-shares", "access"] as const,
     all: () => ["conversation-shares"] as const,
     list: (conversationId: string) => ["conversation-shares", conversationId] as const,
     sharedLists: () => ["conversation-shares", "shared-with-me"] as const,
@@ -952,7 +949,8 @@ export const qk = {
       orgId: string | null = null,
       includeArchived = true,
     ) => ["conversation-shares", "shared-with-me", skip, limit, orgId, includeArchived] as const,
-    /** What the reader may do in one conversation their own listing does not hold. */
+    accessAll: () => ["conversation-shares", "access"] as const,
+    /** One conversation's own row: what the reader may do in it, and its project. */
     access: (conversationId: string, orgId: string | null) =>
       ["conversation-shares", "access", conversationId, orgId] as const,
   },

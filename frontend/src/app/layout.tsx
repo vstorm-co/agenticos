@@ -23,10 +23,10 @@ import { SITE, siteOrigin } from "@/lib/seo";
 // variables reference - so the ext face joins that family instead of getting
 // one of its own that no stack names. Rename a const and its string must
 // follow.
-const display = localFont({
-  src: "./fonts/bricolage-grotesque-latin.woff2",
-  variable: "--font-display",
-  weight: "700 800",
+const geist = localFont({
+  src: "./fonts/geist-latin.woff2",
+  variable: "--font-geist",
+  weight: "400 700",
   display: "swap",
   declarations: [
     {
@@ -38,15 +38,15 @@ const display = localFont({
   ],
 });
 
-const displayExt = localFont({
-  src: "./fonts/bricolage-grotesque-latin-ext.woff2",
-  variable: "--font-display-ext",
-  weight: "700 800",
+const geistExt = localFont({
+  src: "./fonts/geist-latin-ext.woff2",
+  variable: "--font-geist-ext",
+  weight: "400 700",
   display: "swap",
   preload: false,
   adjustFontFallback: false,
   declarations: [
-    { prop: "font-family", value: "display" },
+    { prop: "font-family", value: "geist" },
     {
       prop: "unicode-range",
       value:
@@ -56,11 +56,15 @@ const displayExt = localFont({
   ],
 });
 
-const body = localFont({
+// Ukrainian and Vietnamese text: Geist has neither script here, and one word in two
+// faces reads as broken, so those locales take Inter for their Latin letters too.
+const inter = localFont({
   src: "./fonts/inter-latin.woff2",
-  variable: "--font-body",
+  variable: "--font-inter",
   weight: "400 700",
   display: "swap",
+  preload: false,
+  adjustFontFallback: false,
   declarations: [
     {
       prop: "unicode-range",
@@ -71,15 +75,15 @@ const body = localFont({
   ],
 });
 
-const bodyExt = localFont({
+const interExt = localFont({
   src: "./fonts/inter-latin-ext.woff2",
-  variable: "--font-body-ext",
+  variable: "--font-inter-ext",
   weight: "400 700",
   display: "swap",
   preload: false,
   adjustFontFallback: false,
   declarations: [
-    { prop: "font-family", value: "body" },
+    { prop: "font-family", value: "inter" },
     {
       prop: "unicode-range",
       value:
@@ -89,15 +93,15 @@ const bodyExt = localFont({
   ],
 });
 
-const bodyCyrillic = localFont({
+const geistCyrillic = localFont({
   src: "./fonts/inter-cyrillic.woff2",
-  variable: "--font-body-cyrillic",
+  variable: "--font-geist-cyrillic",
   weight: "400 700",
   display: "swap",
   preload: false,
   adjustFontFallback: false,
   declarations: [
-    { prop: "font-family", value: "body" },
+    { prop: "font-family", value: "geist" },
     { prop: "unicode-range", value: "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116" },
   ],
 });
@@ -148,33 +152,15 @@ const monoCyrillic = localFont({
   ],
 });
 
-const displayVi = localFont({
-  src: "./fonts/bricolage-grotesque-vietnamese.woff2",
-  variable: "--font-display-vi",
-  weight: "700 800",
-  display: "swap",
-  preload: false,
-  adjustFontFallback: false,
-  declarations: [
-    { prop: "font-family", value: "display" },
-    {
-      prop: "unicode-range",
-      value:
-        // i18n-exempt: a CSS unicode-range value, not copy.
-        "U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB",
-    },
-  ],
-});
-
-const bodyVi = localFont({
+const geistVi = localFont({
   src: "./fonts/inter-vietnamese.woff2",
-  variable: "--font-body-vi",
+  variable: "--font-geist-vi",
   weight: "400 700",
   display: "swap",
   preload: false,
   adjustFontFallback: false,
   declarations: [
-    { prop: "font-family", value: "body" },
+    { prop: "font-family", value: "geist" },
     {
       prop: "unicode-range",
       value:
@@ -301,7 +287,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${display.variable} ${displayExt.variable} ${displayVi.variable} ${body.variable} ${bodyExt.variable} ${bodyVi.variable} ${bodyCyrillic.variable} ${mono.variable} ${monoExt.variable} ${monoVi.variable} ${monoCyrillic.variable}`}
+      className={`${geist.variable} ${geistExt.variable} ${geistVi.variable} ${geistCyrillic.variable} ${inter.variable} ${interExt.variable} ${mono.variable} ${monoExt.variable} ${monoVi.variable} ${monoCyrillic.variable}`}
     >
       <head>
         {/* Before the first paint, so a reduced-motion preference holds from frame one. */}

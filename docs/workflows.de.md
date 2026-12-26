@@ -1,5 +1,5 @@
 ---
-source_sha: "f4436d9115c8"
+source_sha: "b3664943408f"
 ---
 
 # Workflows { #workflows }
@@ -83,10 +83,9 @@ Der Tab kann eine Übertragung nach dem Neuladen für dieselbe angemeldete Perso
 
 ### Workflows finden, benennen und stilllegen { #finding-naming-and-retiring-a-workflow }
 
-Jede Karte sagt, was den Workflow startet und wie viele Schritte er hat und wie und wann
-sein letzter Lauf ausging - bis zum ersten Lauf das Datum der Bearbeitung. Der Ring um
-sein Symbol ist grün, wenn er live ist, bernsteinfarben bei einem Entwurf und
-gestrichelt, wenn er archiviert ist; der Statusfilter zeigt dieselben Farben.
+Auf breiten Bildschirmen beginnt jede Karte mit den ersten Schritten des Workflows,
+höchstens vier. Der Punkt neben dem Status ist grün, wenn er live ist, bernsteinfarben
+bei einem Entwurf und grau, wenn er archiviert ist; der Statusfilter zeigt dieselben Farben.
 
 Über den Karten findet eine Suche einen Workflow nach Name, Beschreibung oder Tags,
 ein Tag-Filter grenzt die Liste auf einen Tag ein, und sortiert wird nach letzter

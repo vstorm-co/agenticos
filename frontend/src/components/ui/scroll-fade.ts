@@ -20,7 +20,7 @@ export const SCROLL_FADE =
  * border where macOS hides the scrollbar.
  */
 export const SCROLL_FADE_Y =
-  "data-[more]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-2rem),transparent)]";
+  "scroll-pb-8 data-[more]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-2rem),transparent)]";
 
 /**
  * Marks `ref`'s element with `data-more` while it can still scroll right - or,

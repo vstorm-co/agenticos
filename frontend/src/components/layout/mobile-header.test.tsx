@@ -43,7 +43,7 @@ describe("MobileHeader", () => {
     const { container } = mount();
 
     expect(container.querySelector("[data-scrolled-title]")).toHaveTextContent("Agents");
-    expect(container.querySelectorAll("button, a")).toHaveLength(1);
+    expect(container.querySelectorAll("button, a")).toHaveLength(0);
     scrolled.title = null;
   });
 
@@ -62,12 +62,12 @@ describe("MobileHeader", () => {
     scrolled.title = null;
   });
 
-  it("offers no conversation list away from the chat", () => {
+  it("takes no room while it has neither a way back nor a title to carry", () => {
     pathname.current = "/agents";
-    mount();
+    const { container } = mount();
 
-    expect(screen.queryByRole("button", { name: "Open conversations" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Toggle menu" })).toBeInTheDocument();
+    expect(container.querySelector("header")).toHaveClass("has-[#mobile-back-slot:empty]:hidden");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 

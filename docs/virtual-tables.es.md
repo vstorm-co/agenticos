@@ -1,5 +1,5 @@
 ---
-source_sha: "d6aced28bc8e"
+source_sha: "800126d7e52a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -100,15 +100,16 @@ En **Tablas**, tu tablero privado de tareas aparece primero si coincide con la
 búsqueda y los filtros. Las demás tablas se ordenan por el cambio más reciente,
 incluidos los cambios en los registros. Cada tarjeta muestra el propietario,
 las vistas, el tamaño y quién hizo el último cambio. Si fue un agente, verás su
-nombre. Usa **Filters** para filtrar por propietario.
+nombre. En una pantalla ancha, la tarjeta empieza con las tres primeras columnas
+y los registros más recientes. Usa **Filters** para filtrar por propietario.
 
 Encima de las tablas, **Pages** muestra los registros cuyos títulos coinciden
 con la búsqueda, empezando por los modificados más recientemente. Cada resultado
 se abre como una [página](#record-page). Solo se incluyen registros de tablas
 con una columna de documento.
 
-Las rutas detrás: `GET /tables?scope=` con `sort=home` y los recuentos
-`scopes`, `GET /tables/templates`, `POST /tables` con `template`, y `GET /tables/pages?search=` para páginas por título. El
+Las rutas detrás: `GET /tables?scope=` con `sort=home`, los recuentos
+`scopes` y `previews=true` para las primeras filas de las tarjetas, `GET /tables/templates`, `POST /tables` con `template`, y `GET /tables/pages?search=` para páginas por título. El
 título de una página es la primera columna de texto de su tabla; la búsqueda lee las 200
 tablas cambiadas más recientemente.
 

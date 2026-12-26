@@ -302,7 +302,7 @@ export default function WorkflowsPage() {
         controls={<div className="flex min-w-0 flex-wrap items-center gap-2">{statusControls}</div>}
       >
         {loading ? (
-          <CatalogLoading kind="resource" />
+          <CatalogLoading kind="preview" />
         ) : error && workflows.length === 0 ? (
           <ListCardEmpty error={error} onRetry={() => void refetch()} />
         ) : list.matched === 0 ? (

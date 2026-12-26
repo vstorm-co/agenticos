@@ -42,9 +42,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui";
+import { PreviewBand, PreviewChip } from "@/components/ui/preview-band";
 import { StatusRing } from "@/components/ui/status-ring";
 import { ROUTES } from "@/lib/constants";
 import { cn, formatDate } from "@/lib/utils";
+import { blobLook } from "@/lib/avatar-blob";
 import { isSystemAgent } from "@/lib/system-agents";
 import type { Agent } from "@/types/agents";
 import { useLocale, useTranslations } from "next-intl";
@@ -119,17 +121,15 @@ export function AgentCard({
   const labelled = isSystemAgent(agent.kind) || footer !== undefined;
   const tAudience = useTranslations("audience");
   const access = accessSummary(agent, t, tAudience);
-  const avatar = (
-    <StatusRing tone={AGENT_RING[agent.status]} label={t(AGENT_LABEL[agent.status])}>
-      <AgentAvatar
-        agentId={agent.id}
-        slug={agent.slug}
-        hasAvatar={agent.has_avatar}
-        colorSlot={agent.avatar_color}
-        size="lg"
-        className="max-md:size-10"
-      />
-    </StatusRing>
+  const portrait = (className: string) => (
+    <AgentAvatar
+      agentId={agent.id}
+      slug={agent.slug}
+      hasAvatar={agent.has_avatar}
+      colorSlot={agent.avatar_color}
+      size="lg"
+      className={className}
+    />
   );
   if (usePhoneLayout()) {
     return (
@@ -140,7 +140,11 @@ export function AgentCard({
         data-agent-id={agent.id}
         data-tour={editable ? "agent-card-edit" : undefined}
         busy={busy}
-        avatar={avatar}
+        avatar={
+          <StatusRing tone={AGENT_RING[agent.status]} label={t(AGENT_LABEL[agent.status])}>
+            {portrait("size-10")}
+          </StatusRing>
+        }
         access={access}
         actions={attention ? <AttentionBadge attention={attention} /> : undefined}
       />
@@ -149,23 +153,30 @@ export function AgentCard({
 
   return (
     <div className="h-full">
-      <ResourceCard
-        className={cn("max-sm:min-h-0 max-sm:p-3.5", busy && "pointer-events-none opacity-50")}
-      >
+      <ResourceCard className={cn(busy && "pointer-events-none opacity-50")}>
         <Link
           href={ROUTES.AGENT_DETAIL(agent.id)}
           data-tour={editable ? "agent-card-edit" : undefined}
           data-agent-id={agent.id}
-          className="focus-visible:ring-ring absolute inset-0 rounded-xl outline-none focus-visible:ring-2"
+          className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2"
           aria-label={tc("openNamed", { name: agent.name })}
         />
 
+        <PreviewBand
+          tint={blobLook(agent.slug, agent.avatar_color).body}
+          chip={
+            <PreviewChip tone={AGENT_RING[agent.status]}>
+              {t(AGENT_LABEL[agent.status])}
+            </PreviewChip>
+          }
+        >
+          {portrait("absolute -bottom-5.5 left-1/2 size-31 -translate-x-1/2")}
+        </PreviewBand>
         <ResourceCardHeader className="pointer-events-none">
-          {avatar}
           <div className="min-w-0 flex-1 space-y-1.5">
             <h3
               className={cn(
-                "text-foreground line-clamp-2 font-semibold break-words",
+                "text-foreground line-clamp-2 text-[1.0625rem] font-[650] break-words",
                 archived && "text-muted-foreground",
               )}
             >
@@ -178,7 +189,7 @@ export function AgentCard({
             </div>
           </div>
         </ResourceCardHeader>
-        <ResourceCardDescription className="pointer-events-none max-sm:my-3">
+        <ResourceCardDescription className="pointer-events-none my-4">
           {agent.description || t("noDescription")}
         </ResourceCardDescription>
         {labelled && (

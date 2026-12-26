@@ -857,6 +857,8 @@ it("says what is left when setup finished with no model connected", () => {
   env.personal = false;
   render(<StartQuickReview data={data} />, { wrapper });
   expect(screen.getByText(/no model is connected yet, so agents cannot answer/)).toBeVisible();
+  expect(screen.getByText("AI model missing")).toBeVisible();
+  expect(screen.queryByText("Setup complete")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Change: AI" })).toBeVisible();
 });
 

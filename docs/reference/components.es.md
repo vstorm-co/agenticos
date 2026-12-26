@@ -1,5 +1,5 @@
 ---
-source_sha: "767b18fe1f07"
+source_sha: "8912f2c898d4"
 ---
 
 # El inventario de componentes { #the-component-inventory }
@@ -105,7 +105,7 @@ compilan aquí y no están en el SBOM de este proyecto.
 
 | Recurso | Dónde | Procedencia |
 |---|---|---|
-| Fuentes de la interfaz | `frontend/src/app/fonts/` | Inter, Bricolage Grotesque, Geist Mono, todas OFL-1.1 |
+| Fuentes de la interfaz | `frontend/src/app/fonts/` | Geist, Inter, Geist Mono, todas OFL-1.1 |
 | Glifos de marcas y providers | `frontend/src/components/brand/`, `backend/app/core/catalog/icons/` | Font Awesome, Simple Icons y marcas dibujadas a mano; las fuentes las nombra `NOTICE` |
 | El catálogo de servidores MCP | `backend/app/core/catalog/` | Datos propios de este proyecto sobre servidores de terceros, no los servidores |
 | Valores por defecto de los perfiles de modelo | `backend/app/core/catalog/` | Datos propios de este proyecto; los modelos nunca se entregan |

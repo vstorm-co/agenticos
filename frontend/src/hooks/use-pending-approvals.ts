@@ -6,6 +6,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import { listDecidableWorkflowApprovals } from "@/lib/workflows/approvals-api";
+import { pollBehindFeed } from "@/stores/live-feed-store";
 import type { ApprovalList } from "@/types/runs";
 import { Perm } from "@/types/permissions";
 
@@ -39,7 +40,8 @@ export function usePendingApprovals() {
       }),
     staleTime: 30_000,
     gcTime: 30 * 60_000,
-    refetchInterval: 30_000,
+    // A run parking or being decided is announced; a workflow step is not, below.
+    refetchInterval: pollBehindFeed(30_000),
     enabled: loaded,
   });
   const steps = useQuery({

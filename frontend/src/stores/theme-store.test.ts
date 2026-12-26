@@ -51,15 +51,18 @@ it("keeps the reply font on this device without editing the account", async () =
   });
 });
 
-it.each([undefined, "unknown", false])("uses Inter when the saved font is %s", async (chatFont) => {
-  useThemeStore.getState().setChatFont("mono");
-  localStorage.setItem(
-    THEME_STORAGE_KEY,
-    JSON.stringify({ state: { chatFont, shade: "classic" } }),
-  );
-  await useThemeStore.persist.rehydrate();
-  expect(useThemeStore.getState()).toMatchObject({ chatFont: "sans", palette: "classic" });
-});
+it.each([undefined, "unknown", false])(
+  "uses the default when the saved font is %s",
+  async (chatFont) => {
+    useThemeStore.getState().setChatFont("mono");
+    localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ state: { chatFont, shade: "classic" } }),
+    );
+    await useThemeStore.persist.rehydrate();
+    expect(useThemeStore.getState()).toMatchObject({ chatFont: "sans", palette: "classic" });
+  },
+);
 
 it("keeps a local palette across reloads without requesting an account update", async () => {
   const revision = useThemeStore.getState().editRevision;

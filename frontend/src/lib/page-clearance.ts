@@ -7,9 +7,9 @@
  * overflows `DeploymentGate`'s `min-h-0` wrapper, so `main`'s padding edge stays
  * buried mid-content, measured at 0px below the last card at every width.
  *
- * The Architect lives in the phone header, so mobile needs only a small
- * content margin and the safe-area inset:
- * `viewportFit: "cover"` makes it 34px on a modern iPhone.
+ * The Architect lives in the phone header. The navigation bar floats over the
+ * page's foot, so inside `#main` a phone's `--safe-bottom` is the bar's room as
+ * well as the home indicator's (`[data-phone-nav]` in `globals.css`).
  *
  * Two places use it: `PageTransition`, for every page that scrolls in `main`,
  * and the maintenance screen, which `DeploymentGate` returns *instead of*

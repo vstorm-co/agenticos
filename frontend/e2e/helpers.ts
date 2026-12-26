@@ -893,3 +893,8 @@ export async function readAppearanceAs(page: Page, theme: "light" | "dark"): Pro
     });
   }
 }
+
+/** Open the phone's navigation drawer from the bar at the foot of the page. */
+export async function openPhoneMenu(page: Page): Promise<void> {
+  await page.locator("[data-phone-nav]").getByRole("button", { name: "More", exact: true }).click();
+}

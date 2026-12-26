@@ -339,6 +339,8 @@ export interface WorkflowRead {
   entry_node: string | null;
   /** How many steps the draft has. */
   step_count: number;
+  /** The node types the draft opens with, from its entry along the connections; at most four. */
+  first_steps?: string[];
   /** Its most recent run, test runs included; null in a single workflow's read and for one never run. */
   last_run: WorkflowLastRun | null;
   created_at: string | null;

@@ -113,7 +113,7 @@ export function TaskStatusMenu({
             "focus-visible:ring-ring touch:min-h-11 shrink-0 text-xs focus-visible:ring-2 focus-visible:outline-none",
             inCard
               ? "text-muted-foreground hover:bg-accent hover:text-foreground touch:min-w-11 -me-1 -mt-1 grid size-7 place-items-center rounded-md"
-              : "bg-control hover:bg-accent min-h-7 rounded-full px-2.5",
+              : "bg-control hover:bg-control-hover min-h-7 rounded-full px-2.5",
             inCard && fixed && "invisible",
           )}
         >

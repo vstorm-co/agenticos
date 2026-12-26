@@ -25,12 +25,22 @@ const DEFAULT: NumberSeparators = { separator: ",", decimalSeparator: "." };
  * A locale tag the environment cannot resolve makes `Intl.NumberFormat` throw
  * a `RangeError`, and a separator is not worth a blank page: the figure still
  * reads with the wrong comma, where nothing reads at all with an exception.
+ *
+ * Polish and Spanish leave four digits whole and group from five, so `value`,
+ * the number about to be drawn, decides whether it takes a separator at all.
  */
-export function separatorsFor(locale?: string): NumberSeparators {
+export function separatorsFor(locale?: string, value?: number): NumberSeparators {
   try {
-    const parts = new Intl.NumberFormat(locale).formatToParts(1234.5);
+    const numbers = new Intl.NumberFormat(locale);
+    const parts = numbers.formatToParts(12345.5);
+    const whole =
+      value !== undefined &&
+      Math.abs(value) < 10_000 &&
+      !numbers.formatToParts(1234).some((part) => part.type === "group");
     return {
-      separator: parts.find((part) => part.type === "group")?.value ?? DEFAULT.separator,
+      separator: whole
+        ? ""
+        : (parts.find((part) => part.type === "group")?.value ?? DEFAULT.separator),
       decimalSeparator:
         parts.find((part) => part.type === "decimal")?.value ?? DEFAULT.decimalSeparator,
     };

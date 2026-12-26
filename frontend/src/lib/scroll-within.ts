@@ -31,7 +31,9 @@ export function scrollWithin(
   if (block === "center") {
     top -= (view - box.height) / 2;
   } else if (block === "nearest") {
-    const overhang = offset + box.height - view;
+    // A strip that fades its foot keeps that much clear with `scroll-padding`.
+    const clear = Number.parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0;
+    const overhang = offset + box.height - (view - clear);
     if (offset >= 0 && overhang <= 0) return;
     if (offset > 0 && box.height <= view) top = scroller.scrollTop + overhang;
   }

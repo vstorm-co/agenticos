@@ -75,11 +75,14 @@ export function versionTally(
 /**
  * A completed share as a locale-formatted whole-number percent, or a dash for
  * an empty window. Shared so the two surfaces print one string for one number.
+ * Rounding never claims a clean sheet or an empty one: ten failures in three
+ * thousand runs read 99%, not 100%.
  */
 export function formatCompletedShare(share: number | null, locale?: string): string {
   if (share === null) return "—";
+  const shown = share > 0 && share < 1 ? Math.min(0.99, Math.max(0.01, share)) : share;
   return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(
-    share,
+    shown,
   );
 }
 

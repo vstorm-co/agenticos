@@ -30,15 +30,15 @@
 :root {
   interpolate-size: allow-keywords;
   --control-height: 2.5rem;
-  --field-height: 2.25rem;
+  --field-height: 2.375rem;
   --control-text: 0.875rem;
 }
 
 /* Portalled dialogs and page actions share the same button size. */
 @media (width >= 48rem) {
   :root {
-    --control-height: 2rem;
-    --control-text: 13px;
+    --control-height: 2.375rem;
+    --control-text: 0.875rem;
   }
 }
 
@@ -90,9 +90,9 @@
 }
 
 @utility console-page-title {
-  font-size: clamp(1.125rem, 1rem + 0.25vw, 1.25rem);
-  line-height: 1.333;
-  font-weight: 600;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-weight: 650;
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
@@ -350,6 +350,13 @@
      was a 1.01:1 difference from the column behind it, which is no difference. */
   --color-accent: #e5e5eb;
   --color-accent-foreground: oklch(22% 0.004 265);
+  /* The current page in the sidebar. A shade may lift it off the column instead. */
+  --color-nav-active: var(--color-accent);
+  /* A count that waits for the person: the one coloured mark in the navigation. */
+  --color-badge: #c7b8ff;
+  --color-badge-foreground: #1d172e;
+  /* Controls are told apart by their fill. High contrast draws their edge too. */
+  --color-control-edge: transparent;
   /* Washed from `oklch(57.7% 0.245 27.325)`, which was the loudest thing on
      any page it appeared on. At this chroma the fill still carries white text
      at 4.85:1 - above the 4.5 a label owes its button - and reads as a refusal
@@ -380,7 +387,7 @@
 
   /* Radius */
   --radius: 0.5rem;
-  --radius-card: 0.75rem;
+  --radius-card: 1.25rem;
   --radius-pill: 999px;
 
   /* Elevation, only for what floats (menus, dialogs): a resting card is
@@ -389,8 +396,8 @@
   --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.06), 0 24px 64px -16px oklch(0% 0 0 / 0.18);
 
   /* Typography */
-  --font-display: var(--font-display), "Bricolage Grotesque", system-ui, sans-serif;
-  --font-body: var(--font-body), "Inter", system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --font-body: var(--font-geist), "Geist", system-ui, sans-serif;
   --font-mono: var(--font-mono), "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Motion */
@@ -407,12 +414,27 @@
    Keep both root dark mappings aligned. */
 @theme inline {
   /* Neutral controls resolve against the current look, not whatever sits behind them. */
-  --color-control: color-mix(in oklab, var(--color-card) 92%, var(--color-foreground));
-  --color-control-hover: color-mix(in oklab, var(--color-card) 87%, var(--color-foreground));
-  --color-control-active: color-mix(in oklab, var(--color-card) 82%, var(--color-foreground));
+  --color-control: var(
+    --control-fill,
+    color-mix(in oklab, var(--color-card) 92%, var(--color-foreground))
+  );
+  --color-control-hover: var(
+    --control-fill-hover,
+    color-mix(in oklab, var(--color-card) 87%, var(--color-foreground))
+  );
+  --color-control-active: var(
+    --control-fill-active,
+    color-mix(in oklab, var(--color-card) 82%, var(--color-foreground))
+  );
   --color-input: color-mix(in oklab, var(--color-card) 82%, var(--color-foreground));
-  --color-field-border: color-mix(in oklab, var(--color-card) 50%, var(--color-foreground));
-  --color-field: color-mix(in oklab, var(--color-card) 94%, var(--color-foreground));
+  --color-field-border: var(
+    --field-edge,
+    color-mix(in oklab, var(--color-card) 50%, var(--color-foreground))
+  );
+  --color-field: var(
+    --field-fill,
+    color-mix(in oklab, var(--color-card) 94%, var(--color-foreground))
+  );
   --color-sidebar-secondary: color-mix(in oklab, var(--color-sidebar) 45%, var(--color-background));
   --color-document-link: oklch(from var(--color-foreground) calc(l * 0.4 + 0.39) 0.13 250);
   /* Dataset accents follow the foreground lightness, keeping their hue visible in both themes. */
@@ -603,6 +625,16 @@
    Section-level theme switching - a panel can pin its own light/dark.
    `.theme-dark` and `.theme-light` work regardless of root theme.
    ========================================================================= */
+
+/* A pinned panel mixes its controls from its own card, not from the page's shade. */
+:is(.theme-light, .theme-dark) {
+  --control-fill: initial;
+  --control-fill-hover: initial;
+  --control-fill-active: initial;
+  --field-edge: initial;
+  --field-fill: initial;
+  --color-nav-active: var(--color-accent);
+}
 
 .theme-light {
   --color-destructive-ink: #a52a34;
@@ -797,9 +829,10 @@
   --font-reading: Charter, Georgia, Cambria, serif;
 }
 
-/* Bricolage Grotesque has no Cyrillic. Inter keeps Ukrainian headings in one face. */
-html:lang(uk) {
-  --font-display: var(--font-body);
+/* Geist's vendored files hold neither script. Inter draws every letter of these
+   locales, so no word mixes two faces. */
+html:is(:lang(uk), :lang(vi)) {
+  --font-body: var(--font-inter), var(--font-geist), system-ui, sans-serif;
 }
 
 /* =========================================================================
@@ -3838,19 +3871,16 @@ body .tour-spotlight {
   position: absolute;
   pointer-events: none;
   z-index: -1;
-  bottom: 0;
+  top: 0;
   left: 0;
   width: var(--tab-width);
-  transform: translateX(var(--tab-x));
-  border-bottom: 2px solid var(--color-foreground);
-}
-[data-tab-indicator="pill"][data-indicator-ready]::before {
-  top: 0;
-  bottom: auto;
   height: var(--tab-height);
   transform: translate(var(--tab-x), var(--tab-y));
   border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  border-radius: 1.375rem;
+  background: var(--color-accent);
+}
+[data-tab-indicator="pill"][data-indicator-ready]::before {
   background: var(--color-control-active);
 }
 /* The resolved application preference includes an explicit Full override of the OS. */
@@ -3861,7 +3891,7 @@ body .tour-spotlight {
     height 220ms ease-out;
 }
 @media (forced-colors: active) {
-  [data-tab-indicator="pill"][data-indicator-ready]::before {
+  [data-tab-indicator][data-indicator-ready]::before {
     border-color: Highlight;
   }
 }
@@ -4004,7 +4034,7 @@ button[data-press-feedback="surface"]:active {
     padding: 3px;
     gap: 2px;
     border: 0;
-    border-radius: var(--radius-xl);
+    border-radius: 1.625rem;
     background-color: var(--color-control);
     box-shadow: none;
     scroll-padding-inline: 8px;
@@ -4012,7 +4042,6 @@ button[data-press-feedback="surface"]:active {
   [data-tab-indicator="line"]:not([aria-orientation="vertical"])
     > :is([role="tab"], [aria-pressed]) {
     border: 0;
-    border-radius: var(--radius-lg);
     min-height: 2.75rem;
     flex: 1 0 auto;
     justify-content: center;
@@ -4021,12 +4050,6 @@ button[data-press-feedback="surface"]:active {
     white-space: nowrap;
   }
   [data-tab-indicator="line"]:not([aria-orientation="vertical"])[data-indicator-ready]::before {
-    top: 0;
-    bottom: auto;
-    height: var(--tab-height);
-    transform: translate(var(--tab-x), var(--tab-y));
-    border: 1px solid transparent;
-    border-radius: var(--radius-lg);
     background-color: var(--color-background);
     box-shadow: 0 1px 3px #0001;
   }
@@ -4227,34 +4250,37 @@ button[data-press-feedback="surface"]:active {
 }
 
 @media (max-width: 767px) {
-  /* Keep the same button, permissions, tour target and focus return at both widths. */
+  /* The page's create button is a round control beside its title: the same button,
+     permissions, tour target and focus return at both widths. */
   [data-drawer-page] :is(button, a)[data-phone-create] {
-    position: fixed;
-    z-index: 25;
-    inset-inline-end: max(1rem, env(safe-area-inset-right));
-    inset-block-end: calc(1rem + var(--safe-bottom, 0px));
-    inline-size: 3rem;
-    block-size: 3rem;
+    flex-shrink: 0;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
     border-radius: 50%;
     padding: 0;
-    box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+    border: 0;
+    box-shadow: none;
+    background-color: var(--color-control);
+    color: var(--color-foreground);
+  }
+  [data-drawer-page] .page-actions > [data-tour="page-secondary-actions"] {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+  /* The title sits on the line of its 44px actions, one line or two. */
+  [data-drawer-page] [data-page-heading]:not([data-detail-heading] *):has([data-phone-create]) {
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  [data-drawer-page] :is(button, a)[data-phone-create]:active {
+    background-color: var(--color-control-active);
   }
   [data-drawer-page] :is(button, a)[data-phone-create] > svg {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.375rem;
+    height: 1.375rem;
   }
   [data-drawer-page]:has([data-empty-create]) :is(button, a)[data-phone-create] {
     display: none;
-  }
-  :root[data-typing] :is(button, a)[data-phone-create] {
-    visibility: hidden;
-  }
-  [data-drawer-page]:has([data-phone-create]):not(:has([data-empty-create])) .list-card-content {
-    padding-block-end: calc(4.5rem + var(--safe-bottom, 0px));
-    scroll-padding-block-end: calc(4.5rem + var(--safe-bottom, 0px));
-  }
-  [data-drawer-page]:has([data-phone-create]) [data-list-layout] > .sticky.bottom-0 {
-    padding-inline-end: 5rem;
   }
   /* The opened resource carries the same avatar and audience mark as its row.
      Give long names the remaining space without moving the action to a new line. */
@@ -4429,12 +4455,7 @@ button[data-press-feedback="surface"]:active {
     border: 0;
     background: linear-gradient(transparent, var(--color-background) 72%);
     padding-inline: 0;
-    padding-block: 0.5rem;
-  }
-  [data-drawer-page]:has([data-phone-create])
-    [data-list-layout]
-    > .sticky.bottom-0:has([data-page-navigation]) {
-    padding-inline-end: 4.5rem;
+    padding-block: 0.5rem calc(0.5rem + var(--safe-bottom, 0px));
   }
 }
 
@@ -4472,17 +4493,53 @@ button[data-press-feedback="surface"]:active {
 }
 
 @media (width < 48rem) {
-  /* Dock only page-level searches. Pickers and searches inside sheets stay in flow. */
+  /* The navigation floats over the page's foot. Everything that keeps clear of the
+     phone's bottom edge reads `--safe-bottom`, so the page is told the bar's room
+     there: footers, pagers and lists need no rule of their own. */
   [data-drawer-page] {
+    --phone-nav-bottom: max(0.875rem, calc(var(--device-safe-bottom) - 0.25rem));
+    --phone-foot: var(--device-safe-bottom);
     --phone-dock-height: 3rem;
     --phone-dock-end: max(1rem, env(safe-area-inset-right));
-    --phone-dock-bottom: calc(1rem + var(--safe-bottom, 0px));
+    --phone-dock-bottom: calc(1rem + var(--phone-foot));
   }
-  [data-drawer-page]:has([data-phone-create]):not(:has([data-empty-create])) {
-    --phone-dock-end: calc(
-      max(1rem, env(safe-area-inset-right)) + var(--phone-dock-height) + 0.5rem
-    );
+  :root:not([data-typing], [data-test-panel]) [data-drawer-page]:has(> [data-phone-nav]) {
+    --phone-foot: calc(var(--phone-nav-bottom) + 4.625rem);
   }
+  [data-drawer-page] #main {
+    --safe-bottom: var(--phone-foot);
+  }
+  /* What opens over the page covers the bar too. */
+  [data-drawer-page] #main :is(dialog, [role="dialog"]) {
+    --safe-bottom: var(--device-safe-bottom);
+  }
+  /* Panes that end on the edge themselves. */
+  [data-drawer-page]:has(> [data-phone-nav]) [data-own-foot] {
+    padding-block-end: max(0px, calc(var(--phone-foot) - var(--device-safe-bottom)));
+  }
+  [data-phone-nav] {
+    position: absolute;
+    z-index: 30;
+    inset-inline: max(0.875rem, env(safe-area-inset-left)) max(0.875rem, env(safe-area-inset-right));
+    bottom: var(--phone-nav-bottom);
+    height: 4.125rem;
+    padding-inline: 0.375rem;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: center;
+    border-radius: 2.0625rem;
+    background: color-mix(in oklab, var(--color-card) 94%, transparent);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--color-foreground) 7%, transparent),
+      0 10px 30px rgb(0 0 0 / 14%);
+  }
+  :root:is([data-typing], [data-test-panel]) [data-phone-nav] {
+    display: none;
+  }
+  /* A page-level search takes the whole line under the title. */
   [data-list-toolbar]:has([data-phone-search]) {
     gap: 0;
     padding-block: 0;
@@ -4499,31 +4556,25 @@ button[data-press-feedback="surface"]:active {
     padding-top: 0.25rem;
   }
   [data-phone-search] {
-    position: fixed;
-    z-index: 25;
-    inset-inline: max(1rem, env(safe-area-inset-left)) var(--phone-dock-end);
-    bottom: var(--phone-dock-bottom);
-    width: auto;
-    height: var(--phone-dock-height);
+    flex: 1 1 100%;
+    width: 100%;
     flex-wrap: nowrap;
     border-radius: 999px;
     background: var(--color-control);
-    box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
-    transition: none;
   }
   [data-phone-search] > div:has(> [data-search-input]) {
     flex: 1;
     min-width: 0;
   }
   [data-phone-search] :is([data-search-input], button[aria-haspopup]) {
-    min-height: var(--phone-dock-height);
+    min-height: 2.875rem;
     border-radius: 999px;
     border: 1px solid transparent;
     background: transparent;
     box-shadow: none;
   }
   [data-phone-search] button[aria-haspopup] {
-    min-width: var(--phone-dock-height);
+    min-width: 2.875rem;
   }
   [data-phone-search] [data-search-input] {
     padding-inline-start: 2.625rem;
@@ -4543,28 +4594,6 @@ button[data-press-feedback="surface"]:active {
   [data-phone-search]:has([data-search-input]:focus-visible) {
     outline: 1px solid var(--color-ring);
     outline-offset: -1px;
-  }
-  :root[data-typing] [data-phone-search] {
-    bottom: auto;
-    top: calc(var(--app-top, 0px) + var(--app-height, 100dvh) - var(--phone-dock-height) - 0.75rem);
-    inset-inline-end: max(1rem, env(safe-area-inset-right));
-    /* Expand while Create is hidden. On blur it returns in the same frame and needs its space. */
-    transition: inset-inline-end var(--duration-base) var(--ease-out);
-  }
-  :root[data-typing] [data-phone-search]:not(:focus-within) {
-    visibility: hidden;
-  }
-  [data-drawer-page]:has([data-phone-search]) .list-card-content {
-    padding-block-end: calc(5rem + var(--safe-bottom, 0px));
-    scroll-padding-block-end: calc(5rem + var(--safe-bottom, 0px));
-  }
-  [data-drawer-page]:has([data-phone-search])
-    [data-list-layout]
-    > .sticky.bottom-0:has([data-page-navigation]) {
-    padding-inline: 0;
-  }
-  [data-drawer-page]:has([data-phone-search]) .phone-deck-pager {
-    bottom: calc(4.5rem + var(--safe-bottom, 0px));
   }
 
   [data-edge-drawer-panel] :is([data-tour="chat-start"], nav a) {

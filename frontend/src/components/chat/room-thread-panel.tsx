@@ -109,9 +109,9 @@ export function RoomThreadPanel({
       onWidthChange={setThreadWidth}
       fullScreen={fullScreen}
     >
-      {/* The sidebar's shade, not the card's: the room stays the brightest, the
+      {/* The conversation list's shade, not the card's: the room stays the brightest, the
           thread reads as the column beside it. */}
-      <div ref={dropArea} className="bg-sidebar relative flex min-h-0 flex-1 flex-col">
+      <div ref={dropArea} className="bg-sidebar-secondary relative flex min-h-0 flex-1 flex-col">
         <ChatPanelHeader
           title={t("title")}
           icon={<MessagesSquare className="size-4" />}

@@ -366,7 +366,8 @@
 /* The bottom edge's room: the system's safe area where it reports one, or what
    the Android app measured for its gesture bar where it does not. */
 :root {
-  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--shell-inset-bottom, 0px));
+  --device-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--shell-inset-bottom, 0px));
+  --safe-bottom: var(--device-safe-bottom);
 }
 
 /* The top a surface covering the whole window keeps clear (lib/safe-area.ts):

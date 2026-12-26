@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useRef, type ReactNode } from "react";
 
 import { GroupIcon } from "@/components/groups/group-icon";
+import { TAB_TRIGGER } from "@/components/ui/control-styles";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui";
 import { SCROLL_FADE, useScrollFade } from "@/components/ui/scroll-fade";
 import type { DashboardView } from "@/lib/dashboard/layouts";
@@ -60,13 +61,13 @@ export function ViewSwitcher({
     // under one another read as two filters of equal weight.
     // On a phone the controls take a row under the tabs: beside them, three
     // icon buttons clipped the last tab to "Deploym".
-    <div className="border-border mb-4 grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:border-b md:gap-x-4">
+    <div className="mb-4 grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto] md:gap-x-4">
       <div className="min-w-0">
         <div
           ref={strip}
           data-tab-indicator="line"
           className={cn(
-            "-mb-px flex h-12 max-w-full scrollbar-none items-stretch gap-5 overflow-x-auto",
+            "flex max-w-full scrollbar-none items-center gap-1 overflow-x-auto",
             SCROLL_FADE,
           )}
           role="group"
@@ -82,10 +83,8 @@ export function ViewSwitcher({
                 aria-pressed={active}
                 onClick={() => onViewChange(option)}
                 className={cn(
-                  "touch:min-h-10 flex shrink-0 touch-manipulation items-center gap-1.5 border-b-2 px-0.5 text-sm font-medium whitespace-nowrap transition-colors",
-                  active
-                    ? "border-foreground text-foreground"
-                    : "text-muted-foreground hover:text-foreground border-transparent",
+                  TAB_TRIGGER,
+                  active ? "bg-accent text-foreground" : "text-muted-foreground",
                 )}
               >
                 <Icon className="size-4" aria-hidden />
@@ -95,7 +94,7 @@ export function ViewSwitcher({
           })}
         </div>
       </div>
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:pt-2 sm:min-h-12">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:pt-2 sm:min-h-9">
         {view === "group" && groupId !== null ? (
           <Select value={groupId} onValueChange={onGroupChange}>
             <SelectTrigger className="h-8 w-auto max-w-40 sm:min-w-44" aria-label={t("group.pick")}>

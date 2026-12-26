@@ -464,6 +464,44 @@ describe("the conversation named in the address bar", () => {
     }
   });
 
+  it("reads each list once when a page opens, and again on a later visit", async () => {
+    serve({ items: [conversation("c-1")] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(qk.organizations.list(), [{ id: "fallback", is_personal: true }]);
+    const { result } = renderHook(() => useConversations({}), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    // The mount effect runs while the first read is still on its way.
+    await act(async () => result.current.fetchConversations(new AbortController().signal));
+    await waitFor(() => expect(result.current.conversations).toHaveLength(1));
+    expect(invalidate).not.toHaveBeenCalled();
+    await act(async () => result.current.fetchConversations(new AbortController().signal));
+    expect(invalidate).toHaveBeenCalled();
+  });
+
+  it("refreshes the projects only when the thread it reads was unread", async () => {
+    serve({ items: [conversation("c-1", { unread: true })] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(qk.organizations.list(), [{ id: "fallback", is_personal: true }]);
+    client.setQueryData(qk.projects.all(), []);
+    const { result } = renderHook(() => useConversations({}), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current.conversations).toHaveLength(1));
+    const stale = () => client.getQueryState(qk.projects.all())?.isInvalidated;
+    await act(async () => result.current.markRead("c-1"));
+    await waitFor(() => expect(stale()).toBe(true));
+    client.setQueryData(qk.projects.all(), []);
+    await act(async () => result.current.markRead("c-1"));
+    await new Promise((settle) => setTimeout(settle, 400));
+    expect(stale()).toBe(false);
+  });
+
   it("does nothing for a refresh already cancelled", async () => {
     const result = await hook();
     const controller = new AbortController();
@@ -2035,6 +2073,39 @@ it("does not roll back a newer read when an older read fails late", async () => 
     await first;
   });
   expect(result.current.conversations[0]?.unread).toBe(false);
+});
+
+it("asks the counts again when a second read overtakes the first", async () => {
+  const invalidate = vi.spyOn(invalidation, "invalidateSoon");
+  serve({ items: [conversation("c-1", { unread: true })] });
+  const result = await hook();
+  let finish: (() => void) | undefined;
+  vi.mocked(apiClient.post).mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  let first: Promise<void> | undefined;
+  act(() => {
+    first = result.current.markRead("c-1");
+  });
+  await waitFor(() => expect(finish).toBeDefined());
+  await act(async () => result.current.markRead("c-1"));
+  await act(async () => {
+    finish?.();
+    await first;
+  });
+  const counts = () =>
+    invalidate.mock.calls.filter(
+      ([, key]) => JSON.stringify(key) === JSON.stringify(qk.conversations.unreadCount(null)),
+    );
+  expect(counts()).toHaveLength(1);
+
+  // Read already, so there is nothing left to count.
+  await act(async () => result.current.markRead("c-1"));
+  expect(counts()).toHaveLength(1);
+  invalidate.mockRestore();
 });
 
 it("ignores an older successful read after a newer read has completed", async () => {

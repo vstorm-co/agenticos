@@ -25,7 +25,7 @@ import {
   listProjects,
   moveProjectPath,
   moveProjectWorkspace,
-  projectOfConversation,
+  getConversationMetadata,
   removeProjectPath,
   updateProject,
   uploadProjectFile,
@@ -36,6 +36,7 @@ import type { ProjectUpload } from "@/lib/project-drop";
 import { useTenantId } from "@/hooks/use-organizations";
 import { qk } from "@/lib/query-keys";
 import { toastDone } from "@/lib/toast";
+import { useOrgStore } from "@/stores/org-store";
 import type { ProjectCreate, ProjectUpdate } from "@/types/projects";
 
 export interface ProjectsQuery {
@@ -115,6 +116,7 @@ export function useProject(projectId: string) {
       await queryClient.invalidateQueries({ queryKey: qk.projects.all() });
       // Its chats stay, as ordinary ones, so the chat list has changed too.
       await queryClient.invalidateQueries({ queryKey: qk.conversations.all() });
+      await queryClient.invalidateQueries({ queryKey: qk.conversationShares.accessAll() });
       toastDone(t("deleted"));
     },
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
@@ -266,9 +268,12 @@ const PROJECT_CHATS_POLL_MS = 20_000;
 
 /** The project a conversation is in, or null; nothing is asked for a new chat. */
 export function useProjectOfConversation(conversationId: string | null) {
+  const orgId = useOrgStore((state) => state.activeOrgId);
+  // The same read, under the same key, as the thread's own access check.
   return useQuery({
-    queryKey: qk.conversations.projectOf(conversationId ?? ""),
-    queryFn: () => projectOfConversation(conversationId as string),
+    queryKey: qk.conversationShares.access(conversationId ?? "", orgId),
+    queryFn: () => getConversationMetadata(conversationId as string),
+    select: (conversation) => conversation.project_id ?? null,
     enabled: conversationId !== null,
   });
 }

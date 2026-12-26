@@ -1,5 +1,5 @@
 ---
-source_sha: "767b18fe1f07"
+source_sha: "8912f2c898d4"
 ---
 
 # Das Komponenteninventar { #the-component-inventory }
@@ -105,7 +105,7 @@ nicht gebaut und stehen nicht im SBOM dieses Projekts.
 
 | Asset | Wo | Herkunft |
 |---|---|---|
-| Schriften der Oberfläche | `frontend/src/app/fonts/` | Inter, Bricolage Grotesque, Geist Mono, alle OFL-1.1 |
+| Schriften der Oberfläche | `frontend/src/app/fonts/` | Geist, Inter, Geist Mono, alle OFL-1.1 |
 | Marken- und Provider-Glyphen | `frontend/src/components/brand/`, `backend/app/core/catalog/icons/` | Font Awesome, Simple Icons und selbst gezeichnete Zeichen; die Quellen benennt `NOTICE` |
 | Der MCP-Server-Katalog | `backend/app/core/catalog/` | Eigene Daten dieses Projekts über Drittanbieter-Server, nicht die Server selbst |
 | Voreinstellungen der Modellprofile | `backend/app/core/catalog/` | Eigene Daten dieses Projekts; die Modelle selbst werden nie ausgeliefert |

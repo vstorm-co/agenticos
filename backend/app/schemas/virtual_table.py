@@ -614,6 +614,33 @@ class TableLastChange(_Schema):
     )
 
 
+class TablePreviewColumn(_Schema):
+    """One column of a table's preview."""
+
+    label: str
+    type: ColumnTypeName
+
+
+class TablePreviewCell(_Schema):
+    """One cell of a table's preview, as text: a choice by its label, other values as stored."""
+
+    text: str | None = Field(default=None, description="The start of the value; null when empty")
+    color: OptionColor | None = Field(
+        default=None, description="The choice's own color; empty uses the automatic palette"
+    )
+    choice: int | None = Field(
+        default=None,
+        description="Where the choice stands among its column's, which picks its automatic color",
+    )
+
+
+class TablePreview(_Schema):
+    """The first columns and the newest records of a table, for its card."""
+
+    columns: list[TablePreviewColumn]
+    rows: list[list[TablePreviewCell]] = Field(description="One list per record, in column order")
+
+
 class TableListItem(TableSummary):
     """A table as the catalog lists it: how much it holds, beside what it is."""
 
@@ -626,6 +653,11 @@ class TableListItem(TableSummary):
     )
     last_change: TableLastChange | None = Field(
         default=None, description="The latest record write; none for a table without records"
+    )
+    preview: TablePreview | None = Field(
+        default=None,
+        description="Its first columns and newest records, when the list was asked for `previews`; "
+        "none for a table without a column that reads as plain text",
     )
 
 

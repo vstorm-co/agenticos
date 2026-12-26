@@ -82,7 +82,7 @@ export function SidebarMore({
           className={cn(
             SIDEBAR_NAV_LINK,
             "data-[state=open]:bg-accent data-[state=open]:text-foreground",
-            collapsed ? "touch:min-w-10 w-9 justify-center" : "gap-2.5 px-2.5 text-left",
+            collapsed ? "touch:min-w-10 w-10.5 justify-center" : "gap-2.5 px-2.5 text-left",
           )}
         >
           <Ellipsis className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />

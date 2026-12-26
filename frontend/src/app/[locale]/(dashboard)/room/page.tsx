@@ -117,7 +117,7 @@ function RoomWorkspace() {
             aria-label={title("heading")}
             // The room keeps most of a small window, whatever was chosen on a large one.
             style={phone || listWidth === null ? undefined : { width: `min(${listWidth}px, 35vw)` }}
-            className="bg-sidebar-secondary relative flex min-h-0 w-full shrink-0 flex-col max-md:pt-14 md:w-64 xl:w-72"
+            className="md:bg-sidebar-secondary relative flex min-h-0 w-full shrink-0 flex-col max-md:pt-14 md:w-64 xl:w-72"
           >
             {!phone && (
               <ChatPanelResize

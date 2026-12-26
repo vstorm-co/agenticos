@@ -89,7 +89,11 @@ async def _codes(
     paused_for_budget: bool = False,
 ) -> list[str]:
     found = await routine_readiness.blockers(
-        MagicMock(), trigger, creator=creator, paused_for_budget=paused_for_budget
+        MagicMock(),
+        trigger,
+        creator=creator,
+        paused_for_budget=paused_for_budget,
+        agents=routine_readiness.RunnableAgents(MagicMock()),
     )
     return [blocker.code for blocker in found]
 
@@ -207,7 +211,11 @@ async def test_a_parked_previous_run_holds_a_schedule_that_does_not_overlap(
     engine.runs.get_run.return_value = MagicMock(id=run_id, status=status)
     trigger = _trigger(last_run_id=run_id, trigger_type=trigger_type, overlap=overlap)
     [blocker] = await routine_readiness.blockers(
-        MagicMock(), trigger, creator=_CREATOR_CTX, paused_for_budget=False
+        MagicMock(),
+        trigger,
+        creator=_CREATOR_CTX,
+        paused_for_budget=False,
+        agents=routine_readiness.RunnableAgents(MagicMock()),
     )
     assert (blocker.code, blocker.severity, blocker.run_id) == (code, severity, run_id)
     engine.runs.get_run.assert_awaited_once_with(ANY, run_id, organization_id=_ORG)
@@ -225,7 +233,11 @@ async def test_tools_the_review_makes_wait_are_counted(engine: MagicMock) -> Non
     engine.access.waiting.return_value = 2
     trigger = _trigger()
     [blocker] = await routine_readiness.blockers(
-        MagicMock(), trigger, creator=_CREATOR_CTX, paused_for_budget=False
+        MagicMock(),
+        trigger,
+        creator=_CREATOR_CTX,
+        paused_for_budget=False,
+        agents=routine_readiness.RunnableAgents(MagicMock()),
     )
     assert (blocker.code, blocker.severity, blocker.count) == (
         "actions_need_approval",
@@ -252,6 +264,29 @@ async def test_a_stale_review_still_counts_the_tools_it_makes_wait(engine: Magic
     engine.access.waiting.return_value = 1
     trigger = _trigger(approved_sources=_policy(mode="trust_agent").model_dump(mode="json"))
     assert await _codes(trigger) == ["sources_review", "actions_need_approval"]
+
+
+async def test_routines_sharing_an_agent_ask_about_it_once(engine: MagicMock) -> None:
+    """Fifty routines of one agent were a hundred reads of the same row."""
+    agents = routine_readiness.RunnableAgents(MagicMock())
+    agent_id = uuid.uuid4()
+    for _ in range(3):
+        assert await agents.blocker(_CREATOR_CTX, _trigger(agent_id=agent_id)) is None
+    assert engine.agents.get.await_count == 1
+    assert engine.agents.get_runnable_spec.await_count == 1
+
+    # Another version, another creator or another way of firing is another question.
+    pinned = _trigger(agent_id=agent_id, pinned_version_id=uuid.uuid4())
+    engine.agents.get_pinned_spec.side_effect = NotFoundError(message="gone")
+    refused = await agents.blocker(_CREATOR_CTX, pinned)
+    assert refused is not None and refused.code == "agent_unavailable"
+    engine.agents.get.side_effect = NotFoundError(message="hidden")
+    for other in (
+        replace(_CREATOR_CTX, user_id=uuid.uuid4()),
+        replace(_CREATOR_CTX, fired_as_creator="schedule"),
+    ):
+        refused = await agents.blocker(other, _trigger(agent_id=agent_id))
+        assert refused is not None and refused.code == "creator_cannot_run"
 
 
 def _row(**overrides: object) -> MagicMock:
@@ -311,12 +346,14 @@ async def test_the_service_evaluates_each_visible_routine_as_its_creator(
                 _CREATOR_CTX, routine_id=first.id, subject_is_publisher_fallback=True
             ),
             "paused_for_budget": False,
+            "agents": ANY,
         },
         {
             "creator": replace(_CREATOR_CTX, routine_id=second.id, fired_as_creator="event"),
             "paused_for_budget": True,
+            "agents": ANY,
         },
-        {"creator": None, "paused_for_budget": False},
+        {"creator": None, "paused_for_budget": False, "agents": ANY},
     ]
 
 
@@ -350,7 +387,11 @@ async def test_a_crash_before_last_run_linking_still_exposes_the_parked_run(
         last_run_id=None if last is None else uuid.uuid4(), conversation_id=conversation_id
     )
     [blocker] = await routine_readiness.blockers(
-        MagicMock(), trigger, creator=_CREATOR_CTX, paused_for_budget=False
+        MagicMock(),
+        trigger,
+        creator=_CREATOR_CTX,
+        paused_for_budget=False,
+        agents=routine_readiness.RunnableAgents(MagicMock()),
     )
     assert (blocker.code, blocker.severity, blocker.run_id) == (
         "awaiting_answer",

@@ -79,6 +79,7 @@ export default function TablesPage() {
     includeArchived: shown === "all",
     sort: "home",
     scope,
+    previews: true,
     skip: page * PAGE_SIZE,
     limit: PAGE_SIZE,
   });

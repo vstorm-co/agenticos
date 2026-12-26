@@ -113,7 +113,7 @@ export function KnowledgeGapEditor({
       {flags.length > 0 && (
         <KnowledgeGapFlags flags={flags} confirmed={confirmed} onConfirmed={setConfirmed} />
       )}
-      <div className="bg-card sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t py-3">
+      <div className="bg-card sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t pt-3 pb-[calc(0.75rem+var(--safe-bottom,0px))]">
         <Button
           variant="outline"
           size="sm"

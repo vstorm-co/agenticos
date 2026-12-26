@@ -15,6 +15,7 @@ import {
   SEEDED_SKILL_NAME,
   openPermissionMatrix,
   seededChatAgent,
+  openPhoneMenu,
 } from "./helpers";
 import { contentFits, expectTouchTarget } from "./touch-hit";
 
@@ -140,7 +141,7 @@ for (const platform of ["ios", "android"] as const) {
         await expect(
           page.getByRole("banner").getByRole("button", { name: /^Notifications/ }),
         ).toHaveCount(0);
-        await page.getByRole("button", { name: "Toggle menu" }).tap();
+        await openPhoneMenu(page);
         const drawer = page
           .getByRole("dialog")
           .filter({ has: page.getByRole("navigation", { name: "Primary" }) });

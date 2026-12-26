@@ -3,7 +3,7 @@
 import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
-import { ResourceIcon } from "@/components/ui/resource-icon";
+import { RESOURCE_ICONS, ResourceIcon } from "@/components/ui/resource-icon";
 
 import Link from "next/link";
 import {
@@ -34,7 +34,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
+import { PreviewBand, PreviewChip, StepsPreview } from "@/components/ui/preview-band";
 import { StatusRing } from "@/components/ui/status-ring";
+import { seedPastel } from "@/lib/avatar-blob";
+import { stepIcon } from "./node-visuals";
 import { cn } from "@/lib/utils";
 import type { WorkflowRead } from "@/lib/workflows/types";
 
@@ -73,21 +76,15 @@ export function WorkflowCard({
   const t = useTranslations("pages.workflows");
   const tc = useTranslations("common");
   const [deleting, setDeleting] = useState(false);
+  const steps = workflow.first_steps ?? [];
   const archived = workflow.status === "archived";
   const live = workflow.current_version_id !== null;
   const visibility = (
     workflow.visibility in VISIBILITY_ICON ? workflow.visibility : "private"
   ) as keyof typeof VISIBILITY_ICON;
   const VisibilityIcon = VISIBILITY_ICON[visibility];
-  const avatar = (
-    <StatusRing
-      tone={archived ? "off" : live ? "live" : "draft"}
-      label={archived ? t("statusArchived") : live ? t("statusLive") : t("statusDraft")}
-      shape="tile"
-    >
-      <ResourceIcon kind="workflow" icon={workflow.icon} className="max-md:size-10" />
-    </StatusRing>
-  );
+  const tone = archived ? "off" : live ? "live" : "draft";
+  const state = archived ? t("statusArchived") : live ? t("statusLive") : t("statusDraft");
   const management =
     canCreate || canEdit ? (
       <>
@@ -151,7 +148,11 @@ export function WorkflowCard({
       <>
         <PhoneResourceRow
           name={workflow.name}
-          avatar={avatar}
+          avatar={
+            <StatusRing tone={tone} label={state} shape="tile">
+              <ResourceIcon kind="workflow" icon={workflow.icon} className="size-10" />
+            </StatusRing>
+          }
           busy={busy}
           href={ROUTES.WORKFLOW_DETAIL(workflow.id)}
           label={tc("openNamed", { name: workflow.name })}
@@ -175,21 +176,28 @@ export function WorkflowCard({
   return (
     <div className="h-full rounded-xl">
       <ResourceCard
-        className={cn(
-          "max-sm:min-h-0 max-sm:p-3.5",
-          archived && "opacity-70",
-          busy && "pointer-events-none opacity-50",
-        )}
+        className={cn(archived && "opacity-70", busy && "pointer-events-none opacity-50")}
       >
         <Link
           href={ROUTES.WORKFLOW_DETAIL(workflow.id)}
-          className="focus-visible:ring-ring absolute inset-0 rounded-xl outline-none focus-visible:ring-2"
+          className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2"
           aria-label={tc("openNamed", { name: workflow.name })}
         />
+        <PreviewBand
+          tint={seedPastel(workflow.id)}
+          chip={<PreviewChip tone={tone}>{state}</PreviewChip>}
+        >
+          <StepsPreview
+            icons={
+              steps.length > 0 ? steps.map(stepIcon) : [RESOURCE_ICONS[workflow.icon ?? "workflow"]]
+            }
+          />
+        </PreviewBand>
         <ResourceCardHeader className="pointer-events-none">
-          {avatar}
+          {/* Only an icon somebody chose: the band already says it is a workflow. */}
+          {workflow.icon && <ResourceIcon kind="workflow" icon={workflow.icon} />}
           <div className="min-w-0 flex-1 space-y-1.5">
-            <h3 className="text-foreground line-clamp-2 font-semibold break-words max-md:line-clamp-3">
+            <h3 className="text-foreground line-clamp-2 text-[1.0625rem] font-[650] break-words">
               {workflow.name}
             </h3>
             <span
@@ -203,10 +211,10 @@ export function WorkflowCard({
             </span>
           </div>
         </ResourceCardHeader>
-        <ResourceCardDescription className="pointer-events-none max-sm:my-3">
+        <ResourceCardDescription className="pointer-events-none my-4">
           {workflow.description || t("cardNoDescription")}
         </ResourceCardDescription>
-        <ResourceCardFooter className="pointer-events-none justify-end max-sm:pt-1.5">
+        <ResourceCardFooter className="pointer-events-none justify-end pt-3">
           <div className="pointer-events-auto ml-auto flex items-center gap-1">
             <CardAction
               href={ROUTES.WORKFLOW_RUNS(workflow.id)}

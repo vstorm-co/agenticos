@@ -162,7 +162,7 @@ export function VisualWorkspace({
           >
             {workspace.open && (
               <div className="@container/tools flex shrink-0 items-center gap-1 pr-2 shadow-[inset_0_-1px_0_var(--color-border)]">
-                <TabsList aria-label={t("workspaceViews")} className="flex-1 px-2 shadow-none">
+                <TabsList aria-label={t("workspaceViews")} className="flex-1 px-2">
                   <TabsTrigger value="preview" title={t("showVisual")}>
                     <Shapes className="size-3.5" />
                     <span className="@max-[22rem]/tools:sr-only">{t("previewTab")}</span>

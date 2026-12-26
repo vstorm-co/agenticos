@@ -17,6 +17,11 @@ export function InboxCount({ collapsed }: { collapsed: boolean }) {
   const workflowQuestions = useWaitingWorkflowQuestions();
   const waiting = suggestions.length + approvals.count + questions.count + workflowQuestions.count;
   return (
-    <NavCount count={waiting} label={t("inboxCount", { count: waiting })} collapsed={collapsed} />
+    <NavCount
+      count={waiting}
+      label={t("inboxCount", { count: waiting })}
+      collapsed={collapsed}
+      loud
+    />
   );
 }

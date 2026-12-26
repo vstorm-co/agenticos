@@ -90,7 +90,8 @@ backlog opens on its **Sprint board**, which runs in sprints, beside **Backlog**
 **Tables** shows your private task board first when it matches the search and
 filters. Other tables follow in order of their latest change, including record
 edits. Each card shows who owns the table, its views, its size and who last
-changed it, including the agent's name if an agent made the change.
+changed it, including the agent's name if an agent made the change. On a wide
+screen the card opens with the table's first three columns and newest records.
 Use **Filters** to narrow the list by owner.
 
 Above the matching tables, **Pages** lists records whose titles match your
@@ -98,7 +99,7 @@ search, most recently changed first. Each result opens as a [page](#record-page)
 Only tables with a document column contribute results.
 
 The routes behind it: `GET /tables?scope=` with `sort=home` and the `scopes`
-counts, `GET /tables/templates`, `POST /tables` with `template`, and `GET /tables/pages?search=` for pages by title. A page's
+counts and `previews=true` for the cards' first rows, `GET /tables/templates`, `POST /tables` with `template`, and `GET /tables/pages?search=` for pages by title. A page's
 title is its table's first text column; the search reads the 200 tables you changed
 most recently.
 

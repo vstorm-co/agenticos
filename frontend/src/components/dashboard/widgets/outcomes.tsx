@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { completedShare, formatCompletedShare, statusTally } from "@/lib/run-outcomes";
 import { seriesColor } from "@/lib/dashboard/system";
@@ -33,6 +33,7 @@ import { UsageBody } from "./usage-body";
  */
 export function OutcomesWidget({ title, hint, period, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.outcomes");
+  const locale = useLocale();
   const style = resolveStyle("outcomes", options?.style);
 
   return (
@@ -130,7 +131,7 @@ export function OutcomesWidget({ title, hint, period, seeAll, options }: Dashboa
                 <DonutChart
                   segments={rows.filter((row) => row.value > 0)}
                   legend={legend}
-                  centerLabel={formatCompletedShare(completedShare(clean))}
+                  centerLabel={formatCompletedShare(completedShare(clean), locale)}
                   centerSub={t("completed")}
                 />
               )}

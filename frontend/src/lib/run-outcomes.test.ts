@@ -113,6 +113,13 @@ describe("formatCompletedShare", () => {
     expect(formatCompletedShare(0.9, "en")).toBe("90%");
   });
 
+  it("rounds neither a failure nor a completion away", () => {
+    expect(formatCompletedShare(2909 / 2919, "en")).toBe("99%");
+    expect(formatCompletedShare(1 / 2919, "en")).toBe("1%");
+    expect(formatCompletedShare(1, "en")).toBe("100%");
+    expect(formatCompletedShare(0, "en")).toBe("0%");
+  });
+
   it("is a dash for an empty window", () => {
     expect(formatCompletedShare(null)).toBe("—");
   });

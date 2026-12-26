@@ -1,5 +1,5 @@
 ---
-source_sha: "939711648d5b"
+source_sha: "c5143755ea26"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -229,6 +229,10 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
   schować.
 - **Tytuł zawsze widoczny.** Gdy tytuł strony zjedzie pod górny pasek, pasek go
   pokazuje. Przełącznik daje wibrację pod palcem, gdy się przestawia.
+- **Pasek nawigacji.** Pasek na dole ekranu otwiera **Czat**, **Inbox**, nową
+  rozmowę, **Agentów** oraz **Więcej**, czyli pełne menu. Znika w otwartej
+  rozmowie, która ma menu na górze, i podczas pisania. Widzisz tylko strony, do
+  których masz dostęp.
 - **Menu na telefonie.** Pływające przyciski otwierają menu i ustawienia czatu. Stuknij **Odpowiedz** pod ostatnią odpowiedzią lub przytrzymaj miejsce obok dowolnej wiadomości, aby otworzyć jej akcje. Przytrzymaj tekst, żeby go zaznaczyć. W menu konta otwarcie sekcji Język zamyka sekcję Wygląd i odwrotnie.
   W aplikacji i mobilnej przeglądarce tryb **Czat**
   udostępnia wyszukiwarkę, wybór organizacji, nowy czat, skrzynkę odbiorczą

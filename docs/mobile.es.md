@@ -1,5 +1,5 @@
 ---
-source_sha: "939711648d5b"
+source_sha: "c5143755ea26"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -237,6 +237,10 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 - **Un título que sigue a la vista.** Cuando el título de una página sube por
   debajo de la barra superior, la barra lo muestra. Un interruptor da una vibración
   bajo el dedo al cambiar.
+- **Barra de navegación.** Una barra al pie de la pantalla abre **Chat**,
+  **Inbox**, un chat nuevo, **Agents** y **More**, el menú completo. Desaparece
+  en una conversación abierta, que tiene su menú arriba, y mientras escribes.
+  Solo ves las páginas que puedes abrir.
 - **Menú del móvil.** Los botones flotantes abren el menú y los ajustes del chat. Toca **Responder** debajo de la última respuesta o mantén pulsado el espacio junto a un mensaje para abrir sus acciones. Mantén pulsado el texto para seleccionarlo. En el menú de la cuenta, al abrir Idioma se cierra Apariencia y viceversa.
   En la app y en el navegador móvil, **Chat** ofrece la
   búsqueda, el selector de organización, un chat nuevo, la bandeja

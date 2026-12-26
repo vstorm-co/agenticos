@@ -1424,7 +1424,7 @@ async def test_generic_record_writes_reject_invalid_managed_task_fields(db):
     assert board is not None
     record.values = {**record.values, board.column_ids["title"]: None}
     with pytest.raises(BadRequestError, match="Invalid task fields"):
-        await tasks.TaskLifecycle(db).changed(data.contexts[0], record)
+        await tasks.TaskLifecycle(db).changed(data.contexts[0], record, board)
 
 
 async def test_intact_managed_schema_remains_editable_and_missing_tables_cannot_list_tasks(db):

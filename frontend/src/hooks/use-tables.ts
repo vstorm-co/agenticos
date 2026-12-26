@@ -35,6 +35,7 @@ export function useTables(query: TableListQuery = {}) {
     includeArchived: query.includeArchived ?? false,
     sort: query.sort ?? "name",
     scope: query.scope ?? null,
+    previews: query.previews ?? false,
     skip: query.skip ?? 0,
     limit: query.limit ?? 50,
   };

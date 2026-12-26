@@ -7,9 +7,10 @@ could not see that the entry survives.
 """
 
 import asyncio
+from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.core.config import settings
@@ -605,6 +606,113 @@ async def test_aggregate_storage_includes_history_receipts_and_outbox_and_rolls_
         factory,
         lambda service: service.delete_record(ctx, table.id, first.record.id, expected_revision=1),
     )
+
+
+async def test_a_batch_that_stops_fitting_keeps_the_rows_before_it(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A batch is measured once, and written row by row only when it does not fit."""
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    ctx = await _tenant(factory)
+    table = await _table(factory, ctx)
+    key = str(table.columns[0].id)
+    row = RecordCreate(values={key: "x" * 1_000})
+    await _call(
+        factory,
+        lambda service: service.create_records(ctx, table.id, RecordBatchCreate(records=[row])),
+    )
+    from app.repositories import virtual_table_repo
+
+    async with factory() as db:
+        one = await virtual_table_repo.storage_bytes(db, organization_id=ctx.organization_id)
+    monkeypatch.setattr(settings, "TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION", one * 3 + one // 2)
+
+    result = await _call(
+        factory,
+        lambda service: service.create_records(ctx, table.id, RecordBatchCreate(records=[row] * 5)),
+    )
+
+    assert result.created == 2
+    assert [failure.index for failure in result.failed] == [2, 3, 4]
+    assert await _records(factory) == 3
+    assert await _refusals(factory, ctx) == [
+        {"quota": "storage_bytes", "limit": one * 3 + one // 2}
+    ]
+
+
+async def test_a_batch_stops_copying_pictures_once_they_fill_the_storage(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pictures dwarf the rows naming them, so no more than one past the ceiling is staged."""
+    from app.services.virtual_tables import media
+
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    ctx = await _tenant(factory)
+    table = await _call(
+        factory,
+        lambda service: service.create_table(
+            ctx, TableCreate(name="Notes", columns=[column("Body", "rich_text")])
+        ),
+    )
+    key = str(table.columns[0].id)
+    read: list[UUID] = []
+
+    async def picture(_service: object, _ctx: object, picture_id: UUID) -> tuple[bytes, str]:
+        read.append(picture_id)
+        return picture_id.bytes * 4_000, "image/png"
+
+    monkeypatch.setattr(media.RAGDocumentService, "readable_picture", picture)
+    monkeypatch.setattr(settings, "TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION", 100_000)
+    pictures = [uuid4() for _ in range(6)]
+
+    result = await _call(
+        factory,
+        lambda service: service.create_records(
+            ctx,
+            table.id,
+            RecordBatchCreate(
+                records=[
+                    RecordCreate(values={key: f"![](picture:{picture_id})"})
+                    for picture_id in pictures
+                ]
+            ),
+        ),
+    )
+
+    assert result.created == 1
+    assert [failure.index for failure in result.failed] == [1, 2, 3, 4, 5]
+    assert read == pictures[:2]
+
+
+async def test_a_batch_reads_the_table_and_the_organizations_storage_once(
+    engine: AsyncEngine,
+) -> None:
+    """Two hundred rows asked twenty-two hundred queries, most of them the same ones."""
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    ctx = await _tenant(factory)
+    table = await _table(factory, ctx)
+    asked: list[str] = []
+
+    def note(_c: object, _cur: object, statement: str, *_rest: object) -> None:
+        asked.append(statement)
+
+    event.listen(engine.sync_engine, "before_cursor_execute", note)
+    try:
+        result = await _call(
+            factory,
+            lambda service: service.create_records(
+                ctx, table.id, RecordBatchCreate(records=[RecordCreate(values={})] * 20)
+            ),
+        )
+    finally:
+        event.remove(engine.sync_engine, "before_cursor_execute", note)
+
+    assert result.created == 20
+    for shared in ("FROM virtual_table_schema_versions", "count(*)"):
+        assert sum(shared in statement for statement in asked) == 1, shared
+    # Once to decide who may write, once for the rows.
+    assert sum("FROM task_boards" in statement for statement in asked) == 2
+    assert sum("pg_column_size" in statement for statement in asked) == 1
 
 
 async def test_batch_storage_refusal_rolls_back_each_row_and_reports_the_rest(

@@ -41,7 +41,7 @@ export function useAccountAppearance(): void {
     enabled: userId !== null,
     // Local writes update the cache directly. Poll only for changes from elsewhere.
     staleTime: 30_000,
-    refetchInterval: 60_000,
+    refetchInterval: 5 * 60_000,
     refetchOnWindowFocus: true,
   });
   const mutation = useMutation({

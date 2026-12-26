@@ -18,8 +18,8 @@ export function NavCount({
     <span
       role="img"
       className={cn(
-        "absolute top-1 right-1 h-1.5 w-1.5 rounded-full",
-        loud ? "bg-foreground" : "bg-muted-foreground",
+        "ring-foreground/15 absolute top-1.5 right-1.5 size-[9px] rounded-full ring-1",
+        loud ? "bg-badge" : "bg-muted-foreground",
       )}
       aria-label={label}
     />
@@ -27,10 +27,8 @@ export function NavCount({
     <span
       role="img"
       className={cn(
-        "shrink-0 text-xs font-medium tabular-nums",
-        loud
-          ? "bg-foreground text-background min-w-5 rounded-full px-1.5 py-px text-center"
-          : "text-muted-foreground px-1",
+        "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums",
+        loud ? "bg-badge text-badge-foreground" : "bg-foreground/15 text-foreground",
       )}
       aria-label={label}
     >

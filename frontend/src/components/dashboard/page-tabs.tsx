@@ -156,14 +156,7 @@ export function PageTabs({
   }, [activeHref, tabs.length, vertical]);
 
   return (
-    <div
-      className={cn(
-        !vertical && "border-border border-b",
-        many && "max-md:border-0",
-        sectionMenu && "border-0",
-        className,
-      )}
-    >
+    <div className={cn(className)}>
       {many && activeTab && (
         <div className={sectionMenu ? "w-full md:w-64" : "md:hidden"}>
           {phoneIndex ? (
@@ -274,7 +267,7 @@ export function PageTabs({
         aria-label={ariaLabel}
         data-tab-indicator={vertical ? "pill" : "line"}
         className={cn(
-          "relative -mb-px flex min-w-0 [scrollbar-width:none] gap-0.5 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
+          "relative flex min-w-0 [scrollbar-width:none] gap-0.5 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
           !vertical && SCROLL_FADE,
           vertical && "mb-0 flex-col overflow-visible",
           many && "hidden md:flex",
@@ -312,10 +305,9 @@ export function PageTabs({
                 TAB_TRIGGER,
                 "focus-visible:-outline-offset-2",
                 active
-                  ? "border-foreground bg-foreground/[0.055] text-foreground"
-                  : "text-muted-foreground hover:text-foreground border-transparent",
-                vertical && "rounded-lg border-0 px-3 py-2",
-                vertical && active && "bg-muted text-foreground",
+                  ? "bg-accent text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+                vertical && "justify-start",
               )}
             >
               {tab.icon && <tab.icon className="h-4 w-4" aria-hidden />}

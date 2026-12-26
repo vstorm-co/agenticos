@@ -4,6 +4,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { listWaitingChatQuestions } from "@/lib/chat-questions-api";
 import { qk } from "@/lib/query-keys";
+import { pollBehindFeed } from "@/stores/live-feed-store";
 
 export function useWaitingChatQuestions() {
   const query = useInfiniteQuery({
@@ -14,7 +15,7 @@ export function useWaitingChatQuestions() {
       const next = offset + last.items.length;
       return last.items.length > 0 && next < last.total ? next : undefined;
     },
-    refetchInterval: 30_000,
+    refetchInterval: pollBehindFeed(30_000),
   });
   return {
     ...query,

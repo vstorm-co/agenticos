@@ -286,6 +286,8 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
   // Which re-read is the latest; an older one answering after it is dropped.
   const rereadRef = useRef(0);
   const readTickets = useRef(new Map<string, number>());
+  /** Threads seen unread whose counts still wait for the read to be acknowledged. */
+  const uncounted = useRef(new Set<string>());
 
   /**
    * Whether the account the caller started as is still the one signed in.
@@ -459,7 +461,14 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           }
         }
       };
-      await Promise.all([invalidateLists(), openAddress()]);
+      // A page just opened is already reading its lists for the first time;
+      // marking them stale would only read them a second time.
+      const firstRead =
+        signal !== undefined &&
+        !queryClient
+          .getQueriesData({ queryKey: qk.conversations.list() })
+          .some(([, held]) => held !== undefined);
+      await Promise.all([firstRead ? undefined : invalidateLists(), openAddress()]);
     },
     [
       invalidateLists,
@@ -473,6 +482,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       setError,
       t,
       tErrors,
+      queryClient,
     ],
   );
 
@@ -832,6 +842,10 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       const before = queryClient.getQueriesData<ConversationListResponse>({
         predicate: (query) => isConversationList(query.queryKey),
       });
+      const rows = before.flatMap(([, list]) => list?.items.filter((row) => row.id === id) ?? []);
+      // Kept until a read is acknowledged: a second one started meanwhile sees the
+      // badge already cleared, and the first is dropped as the older of the two.
+      if (rows.length === 0 || rows.some((row) => row.unread)) uncounted.current.add(id);
       patchUnread(id, false);
       try {
         await apiClient.post(`/conversations/${id}/read`, through?.length ? { through } : {});
@@ -843,11 +857,15 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           !stillSameTenant(organization)
         )
           return;
-        invalidateSoon(queryClient, qk.projects.all());
-        // A room's unread count lives on the rooms list, not this one (#3902).
-        const org = useOrgStore.getState().activeOrgId;
-        invalidateSoon(queryClient, qk.rooms.list(org));
-        invalidateSoon(queryClient, qk.conversations.unreadCount(org));
+        // A project's unread count, a room's on the rooms list and the count beside
+        // the navigation (#3902) move only when the thread was unread. A room is in
+        // no list here, so it always counts.
+        if (uncounted.current.delete(id)) {
+          const org = useOrgStore.getState().activeOrgId;
+          void invalidateSoon(queryClient, qk.projects.all());
+          void invalidateSoon(queryClient, qk.rooms.list(org));
+          void invalidateSoon(queryClient, qk.conversations.unreadCount(org));
+        }
         await queryClient.cancelQueries({
           predicate: (query) =>
             isConversationList(query.queryKey) && query.state.data !== undefined,

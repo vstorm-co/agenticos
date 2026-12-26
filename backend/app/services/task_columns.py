@@ -1,12 +1,8 @@
 """Stable field identities: Table, Kanban and task tools edit the same record."""
 
-from uuid import UUID
-
 from pydantic import TypeAdapter
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.task_board import TaskBoard
-from app.repositories import task as task_repo
 from app.schemas.task import TaskFields, TaskStatus
 from app.schemas.virtual_table import CellValue, ColumnInput, OptionInput
 
@@ -82,10 +78,10 @@ def from_cells(board: TaskBoard, values: dict[str, object]) -> TaskFields:
     )
 
 
-async def normalize_task_cells(
-    db: AsyncSession, organization_id: UUID, table_id: UUID, values: dict[str, CellValue]
+def normalize_task_cells(
+    board: TaskBoard | None, values: dict[str, CellValue]
 ) -> dict[str, CellValue]:
-    board = await task_repo.for_table(db, table_id, organization_id)
+    """`values` with the next actor set to the person when the task now waits on them."""
     if board is not None and values.get(board.column_ids["status"]) in {
         board.status_ids["waiting_for_user"],
         board.status_ids["blocked"],

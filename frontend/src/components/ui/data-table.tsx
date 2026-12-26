@@ -321,7 +321,7 @@ export function DataTable<T>({
     <div
       data-slot="data-table"
       className={cn(
-        "border-border bg-card overflow-hidden rounded-xl border",
+        "border-border bg-card overflow-hidden rounded-[1.25rem] border",
         stackOnNarrow &&
           "@container/table @max-md/table:[&_table]:block @max-md/table:[&_tbody]:block @max-md/table:[&_thead]:hidden @max-md/table:[&_tr]:flex @max-md/table:[&_tr]:flex-wrap",
         fillHeight &&

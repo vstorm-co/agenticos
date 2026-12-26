@@ -52,7 +52,7 @@ export function TimelineToolbar({
         value={scale}
         onValueChange={(next) => onScale(next as TimelineScale)}
       >
-        <TabsList className="bg-foreground/[0.04] gap-1 rounded-lg p-1 shadow-none">
+        <TabsList className="shrink-0">
           {SCALES.map((item) => (
             <TabsTrigger
               key={item}

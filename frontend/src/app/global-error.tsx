@@ -12,7 +12,7 @@ export default function GlobalError({
       <body
         style={{
           margin: 0,
-          fontFamily: "Inter, system-ui, sans-serif" /* i18n-exempt: a CSS font stack */,
+          fontFamily: "Geist, Inter, system-ui, sans-serif" /* i18n-exempt: a CSS font stack */,
         }}
       >
         <div

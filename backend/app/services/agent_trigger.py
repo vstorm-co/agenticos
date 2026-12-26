@@ -661,6 +661,7 @@ class AgentTriggerService:
         await self._mark_spend(list(zip(reads, rows, strict=True)))
         creators: dict[UUID | None, AuthContext | None] = {}
         answers: list[TriggerReadiness] = []
+        agents = routine_readiness.RunnableAgents(self.db)
         for read, trigger in zip(reads, rows, strict=True):
             if trigger.created_by_user_id not in creators:
                 creators[trigger.created_by_user_id] = await PrincipalService(
@@ -687,6 +688,7 @@ class AgentTriggerService:
                             else None
                         ),
                         paused_for_budget=read.paused_for_budget,
+                        agents=agents,
                     ),
                 )
             )
