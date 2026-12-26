@@ -29,6 +29,39 @@ function dayIn(moment: Date, timeZone: string): Date {
   return new Date(`${parts}T00:00:00Z`);
 }
 
+/** The moment a clock in `timeZone` shows `time` on a calendar day. */
+function momentOf(day: Date, time: string, timeZone: string): number {
+  const [hour = 0, minute = 0] = time.split(":").map(Number);
+  const wall = day.getTime() + (hour * 60 + minute) * 60_000;
+  const shown = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  });
+  const offset = (at: number) => {
+    const part = Object.fromEntries(
+      shown.formatToParts(at).map(({ type, value }) => [type, Number(value)]),
+    );
+    return (
+      Date.UTC(
+        part.year ?? 0,
+        (part.month ?? 1) - 1,
+        part.day,
+        part.hour,
+        part.minute,
+        part.second,
+      ) - at
+    );
+  };
+  // Asked twice, so a day whose clocks change uses the offset of the run itself.
+  return wall - offset(wall - offset(wall));
+}
+
 /**
  * The next runs of a schedule, starting from the one the server announced.
  *
@@ -61,12 +94,14 @@ export function nextFires(trigger: Scheduled, count = 3): NextFire[] {
 
   const zone = trigger.time_zone ?? "UTC";
   const start = dayIn(first, zone).getTime();
-  const last = ends === null ? Infinity : dayIn(ends, zone).getTime();
   const days: NextFire[] = [];
   for (let offset = 0; offset < HORIZON_DAYS && days.length < count; offset += 1) {
     const day = new Date(start + offset * DAY_MS);
-    if (day.getTime() > last) break;
-    if (offset === 0 || fires(day)) days.push({ kind: "day", day, time: summary.time });
+    if (offset > 0 && !fires(day)) continue;
+    // The first run is the server's own moment; the rest are worked out here.
+    const at = offset === 0 ? first.getTime() : momentOf(day, summary.time, zone);
+    if (ends !== null && at > ends.getTime()) break;
+    days.push({ kind: "day", day, time: summary.time });
   }
   return days;
 }

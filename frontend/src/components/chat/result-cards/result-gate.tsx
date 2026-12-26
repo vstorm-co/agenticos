@@ -35,9 +35,10 @@ export function ResultGate<T>({
   children: (data: T) => ReactNode;
 }) {
   const t = useTranslations("chat.resultCards");
-  if (data) return children(data);
-  if (isLoading) return <ResultCardLoading label={t("loading")} />;
+  // Before the copy already read: access lost since then hides that too.
   const gone = error instanceof ApiError && (error.status === 404 || error.status === 403);
+  if (data && !gone) return children(data);
+  if (isLoading) return <ResultCardLoading label={t("loading")} />;
   const name = title ?? t("untitled");
   return (
     <div className="bg-card text-muted-foreground flex w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border px-4 py-3 text-sm">

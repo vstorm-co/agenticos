@@ -24,10 +24,18 @@ import { ResultGate } from "./result-gate";
 const SHOWN = 3;
 const NEAR = 0.8;
 
+/** This calendar month in UTC, which is how the server counts a month of spend. */
+function thisMonth() {
+  const now = new Date();
+  const start = (ahead: number) =>
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + ahead, 1)).toISOString();
+  return { from: start(0), to: start(1) };
+}
+
 /** What the organization has spent this month, and on which agents. */
 export function SpendResult() {
   const t = useTranslations("chat.resultCards");
-  const { spend, isLoading, error, refetch } = useSpend();
+  const { spend, isLoading, error, refetch } = useSpend(thisMonth());
   return (
     <ResultGate
       data={spend ?? undefined}
@@ -51,8 +59,10 @@ function SpendCard({ spend }: { spend: CostSummary }) {
   const limit = organizations?.find(({ id }) => id === activeOrgId)?.monthly_budget_usd ?? null;
   const total = Number(spend.month_to_date_usd);
   const share = limit !== null && Number(limit) > 0 ? total / Number(limit) : null;
+  // The window's cost, not each agent's own month: that one counts delegated runs a
+  // second time, and the rows here have to add up to the total above them.
   const rows = spend.by_agent
-    .map((row) => ({ ...row, month: Number(row.month_to_date_usd ?? 0) }))
+    .map((row) => ({ ...row, month: Number(row.cost_usd) }))
     .filter((row) => row.month > 0)
     .sort((a, b) => b.month - a.month);
   const shown = rows.slice(0, SHOWN);

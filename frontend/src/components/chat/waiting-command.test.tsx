@@ -93,6 +93,15 @@ it("never sends a colleague's command in the reader's name", () => {
   expect(send).not.toHaveBeenCalled();
 });
 
+it("does not reach past a colleague's command for an older one of the reader's", () => {
+  const send = vi.fn();
+  const theirs = ask({ id: "u2", sender: { user_id: "other" } as ChatMessage["sender"] });
+  const { result } = renderHook(() =>
+    useWaitingCommandState([ask(), answer, theirs, kept()], "me", send),
+  );
+  expect(result.current.messageId).toBeNull();
+});
+
 it("sends nothing when the conversation moved on before the pause ended", () => {
   const send = vi.fn();
   const { result, rerender } = renderHook(

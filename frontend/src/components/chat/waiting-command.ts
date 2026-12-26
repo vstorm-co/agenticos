@@ -88,12 +88,10 @@ export function useWaitingCommandState(
   const [starting, setStarting] = useState<{ messageId: string; connected: string } | null>(null);
   const last = messages.at(-1);
   const waiting = last && keepsCommand(last) ? last : undefined;
-  const command = waiting
-    ? messages.findLast(
-        (message) =>
-          message.role === "user" && (!message.sender || message.sender.user_id === meId),
-      )
-    : undefined;
+  // The reply keeps the last question asked, whoever asked it. Looking past a
+  // colleague's for one of the reader's own would send an answered command again.
+  const asked = waiting ? messages.findLast((message) => message.role === "user") : undefined;
+  const command = !asked?.sender || asked.sender.user_id === meId ? asked : undefined;
   const messageId = waiting && command ? idOf(waiting) : null;
 
   const startedIds = useMemo(() => {

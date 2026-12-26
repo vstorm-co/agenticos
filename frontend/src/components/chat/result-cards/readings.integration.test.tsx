@@ -98,7 +98,9 @@ it("adds what the listed agents did not spend as one row", async () => {
     agent_id: id,
     agent_slug: id,
     agent_name: `Agent ${id}`,
-    month_to_date_usd: month,
+    cost_usd: month,
+    // Delegated runs included, so it would not add up to the total.
+    month_to_date_usd: "15",
   });
   answers["/spend"] = {
     month_to_date_usd: "20",
@@ -113,6 +115,10 @@ it("adds what the listed agents did not spend as one row", async () => {
     expect.stringContaining("Agent a"),
     expect.stringMatching(/Everything else.*5/),
   ]);
+  const asked = new URLSearchParams(
+    vi.mocked(apiClient.get).mock.calls.find(([path]) => path === "/spend")?.[1]?.params,
+  );
+  expect(asked.get("from")).toMatch(/-01T00:00:00\.000Z$/);
 });
 
 describe("AnswerResults", () => {

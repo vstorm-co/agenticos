@@ -126,6 +126,7 @@ export const qk = {
     boards: (scope: string) => ["durable-tasks", scope, "boards"] as const,
     records: (scope: string, table: string | undefined, skip: number) =>
       ["durable-tasks", scope, "records", table, skip] as const,
+    task: (scope: string, id: string) => ["durable-tasks", scope, "task", id] as const,
   },
   phone: {
     all: (org: string) => ["phone", org] as const,

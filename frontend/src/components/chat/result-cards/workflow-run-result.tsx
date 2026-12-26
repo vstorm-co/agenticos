@@ -48,7 +48,7 @@ const STEP: Record<NodeRunStatus, { icon: LucideIcon | null; className: string }
 
 /** A workflow run the turn started or read: its steps as they went, and a way to go on. */
 export function WorkflowRunResult({ id }: { id: string }) {
-  const { run, nodes, graph, isLoading, error, refetch, retry } = useWorkflowRun(id);
+  const { run, nodes, graph, isLoading, runError, refetch, retry } = useWorkflowRun(id);
   const { nodes: definitions } = useNodeCatalog();
   const names = graph
     ? nodeNames(graph, { items: definitions, total: definitions.length })
@@ -57,7 +57,7 @@ export function WorkflowRunResult({ id }: { id: string }) {
     <ResultGate
       data={run ?? undefined}
       isLoading={isLoading}
-      error={error}
+      error={runError}
       retry={refetch}
       title={null}
     >

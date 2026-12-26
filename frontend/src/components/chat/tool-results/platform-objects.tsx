@@ -172,6 +172,26 @@ function hrefOf(kind: Kind, id: string, tableId: string | null): string {
   }
 }
 
+/**
+ * The revisions one record write added, or null when it changed nothing.
+ *
+ * A write that matches what the record holds answers with the revision it was read
+ * at, which is somebody else's: calling it the turn's own would offer to undo it.
+ */
+function writtenSpan(
+  name: string,
+  args: unknown,
+  revision: number,
+): { from: number; to: number } | null {
+  if (name === "agenticos_add_virtual_table_record") return { from: revision, to: revision };
+  const given = object(args);
+  const read = object(given?.update ?? given?.record)?.expected_revision;
+  // An upsert that names no revision can only have created the record.
+  if (typeof read !== "number") return revision === 1 ? { from: 1, to: 1 } : null;
+  if (revision === 1 && name === "agenticos_upsert_virtual_table_record") return { from: 1, to: 1 };
+  return revision > read ? { from: read + 1, to: revision } : null;
+}
+
 /** Successful platform writes only; error envelopes never become success cards. */
 export function platformObjects(calls: ToolCall[]): PlatformObject[] {
   const found = new Map<string, PlatformObject>();
@@ -223,11 +243,15 @@ export function platformObjects(calls: ToolCall[]): PlatformObject[] {
     }
     if (kind === "record" && tableId !== null) {
       item.title = text(object(data.values)?.[primary.get(tableId) ?? ""]);
-      if (typeof data.revision === "number")
-        item.revisions = {
-          from: found.get(key)?.revisions?.from ?? data.revision,
-          to: data.revision,
-        };
+      if (typeof data.revision === "number") {
+        const span = writtenSpan(name, call.args, data.revision);
+        if (span === null) continue;
+        const earlier = found.get(key)?.revisions;
+        // Somebody wrote between two of the turn's writes: undoing past them would
+        // take their change too, so only the later write counts.
+        item.revisions =
+          earlier && earlier.to === span.from - 1 ? { from: earlier.from, to: span.to } : span;
+      }
     }
     found.set(key, item);
   }

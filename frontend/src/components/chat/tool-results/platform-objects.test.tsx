@@ -58,6 +58,36 @@ describe("platform objects", () => {
     expect(result).toHaveLength(1);
     expect(result[0]?.title).toBe("Updated title");
   });
+  describe("the revisions a turn wrote to a record", () => {
+    const write = (tool: string, args: unknown, revision: number): ToolCall => ({
+      id: `${tool}-${revision}`,
+      name: `agenticos_${tool}_virtual_table_record`,
+      args: args as ToolCall["args"],
+      status: "completed",
+      result: JSON.stringify({ id, table_id: tableId, revision, values: {} }),
+    });
+    const update = (read: number, revision: number) =>
+      write("update", { update: { expected_revision: read, values: {} } }, revision);
+    const upsert = (read: number | null, revision: number) =>
+      write("upsert", { record: { expected_revision: read, values: {} } }, revision);
+    const spans = (calls: ToolCall[]) => platformObjects(calls).map((item) => item.revisions);
+
+    it("takes no credit for a write that changed nothing", () => {
+      expect(spans([update(7, 7)])).toEqual([]);
+      expect(spans([upsert(7, 7)])).toEqual([]);
+      expect(spans([update(6, 7), update(7, 7)])).toEqual([{ from: 7, to: 7 }]);
+    });
+
+    it("joins writes that follow each other", () => {
+      expect(spans([write("add", {}, 1), update(1, 2)])).toEqual([{ from: 1, to: 2 }]);
+      expect(spans([upsert(null, 1)])).toEqual([{ from: 1, to: 1 }]);
+      expect(spans([upsert(4, 1)])).toEqual([{ from: 1, to: 1 }]);
+    });
+
+    it("leaves out a write somebody else's change came after", () => {
+      expect(spans([update(2, 3), update(4, 5)])).toEqual([{ from: 5, to: 5 }]);
+    });
+  });
 });
 
 it.each([

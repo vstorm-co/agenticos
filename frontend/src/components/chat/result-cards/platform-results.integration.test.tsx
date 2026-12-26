@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PlatformObjects } from "@/components/chat/tool-results/platform-objects";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
+import { useOrgStore } from "@/stores";
 import { useAuthStore } from "@/stores/auth-store";
 import type { ToolCall } from "@/types";
+import { ResultGate } from "./result-gate";
 
 vi.mock("@/lib/api-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api-client")>()),
@@ -74,12 +76,11 @@ beforeEach(() => {
 afterEach(() => useAuthStore.setState({ user: null }));
 
 const writes = [
-  call("agenticos_update_virtual_table_record", {
-    id: RECORD,
-    table_id: TABLE,
-    revision: 3,
-    values: {},
-  }),
+  call(
+    "agenticos_update_virtual_table_record",
+    { id: RECORD, table_id: TABLE, revision: 3, values: {} },
+    { update: { expected_revision: 2, values: {} } },
+  ),
   call("agenticos_add_virtual_table_record", {
     id: NEW,
     table_id: TABLE,
@@ -128,4 +129,55 @@ it("shows a visitor without a session names only, and asks the server nothing", 
   show([call("agenticos_create_virtual_table", { id: TABLE, name: "Suppliers" })]);
   expect(screen.getByText("Suppliers")).toBeVisible();
   expect(apiClient.get).not.toHaveBeenCalled();
+});
+
+describe("the tasks of a turn", () => {
+  const TASK = "40000000-0000-4000-8000-000000000004";
+  const task = (over = {}) => ({
+    id: TASK,
+    table_id: TABLE,
+    board_id: "50000000-0000-4000-8000-000000000005",
+    title: "Call the supplier",
+    description: "",
+    status: "planned",
+    revision: 1,
+    ...over,
+  });
+  const written = [call("agenticos_create_task", task())];
+  beforeEach(() => useOrgStore.setState({ activeOrgId: "org" }));
+  afterEach(() => useOrgStore.setState({ activeOrgId: null }));
+
+  it("reads a task the board's first page leaves out by itself", async () => {
+    answers["/tasks"] = { items: [task({ id: "other", title: "Another" })], total: 80 };
+    answers[`/tasks/${TASK}`] = task({ status: "done", revision: 2 });
+    show(written);
+    expect(await screen.findByText("Done")).toBeVisible();
+  });
+
+  it("asks for no single task the board's page already holds", async () => {
+    answers["/tasks"] = { items: [task({ status: "blocked", revision: 2 })], total: 1 };
+    show(written);
+    expect(await screen.findByText("Blocked")).toBeVisible();
+    expect(vi.mocked(apiClient.get).mock.calls.map(([url]) => url)).not.toContain(`/tasks/${TASK}`);
+  });
+});
+
+describe("ResultGate", () => {
+  const gate = (error: unknown) =>
+    render(
+      <ResultGate data="Salaries" isLoading={false} error={error} retry={vi.fn()} title="Payroll">
+        {(data) => <p>{data}</p>}
+      </ResultGate>,
+    );
+
+  it("hides what was read before access was lost", () => {
+    gate(new ApiError(403, "Forbidden"));
+    expect(screen.queryByText("Salaries")).toBeNull();
+    expect(screen.getByText(/Payroll was removed/)).toBeVisible();
+  });
+
+  it("keeps what was read when only a refresh failed", () => {
+    gate(new ApiError(502, "Bad gateway"));
+    expect(screen.getByText("Salaries")).toBeVisible();
+  });
 });

@@ -38,6 +38,16 @@ describe("the next runs of a schedule", () => {
     expect(days({ ...base, ends_at: "2026-12-30T00:00:00Z" })).toEqual(["2026-12-28 08:00"]);
   });
 
+  it("leaves out a run later on the day the schedule ends", () => {
+    const daily = { ...base, cron_expression: "0 18 * * *", next_fire_at: "2026-12-28T17:00:00Z" };
+    expect(days({ ...daily, ends_at: "2026-12-29T16:59:00Z" })).toEqual(["2026-12-28 18:00"]);
+    expect(days({ ...daily, ends_at: "2026-12-29T17:00:00Z" })).toHaveLength(2);
+    // 18:00 in Warsaw is an hour earlier in UTC once the clocks have changed.
+    const spring = { ...daily, next_fire_at: "2027-03-27T17:00:00Z" };
+    expect(days({ ...spring, ends_at: "2027-03-28T16:00:00Z" })).toHaveLength(2);
+    expect(days({ ...spring, ends_at: "2027-03-28T15:59:00Z" })).toHaveLength(1);
+  });
+
   it("adds up an interval and invents nothing for a hand-written expression", () => {
     expect(days({ ...base, schedule_kind: "interval", interval_seconds: 3600 })).toEqual([
       "2026-12-28T07:00:00.000Z",

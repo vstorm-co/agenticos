@@ -6,7 +6,7 @@ import { ListTodo } from "lucide-react";
 
 import { PrincipalBadges } from "@/components/tables/principal-cell";
 import { Badge, Button, Checkbox } from "@/components/ui";
-import { useDurableTasks } from "@/hooks";
+import { useDurableTasks, useLiveTasks } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
 import type { DurableTask, TaskStatus } from "@/lib/tasks-api";
 import { cn } from "@/lib/utils";
@@ -24,8 +24,11 @@ const TONE = {
 /** The tasks one turn wrote on a board, ticked off here or opened on the board. */
 export function TaskResult({ tableId, tasks }: { tableId: string; tasks: DurableTask[] }) {
   const t = useTranslations("chat.resultCards");
-  const { boards, records, update } = useDurableTasks(tableId);
-  const live = new Map(records.data?.items.map((task) => [task.id, task]));
+  const { boards, update } = useDurableTasks();
+  const live = useLiveTasks(
+    tableId,
+    tasks.map((task) => task.id),
+  );
   const board = boards.data?.find((candidate) => candidate.table_id === tableId);
 
   return (

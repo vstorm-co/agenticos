@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
@@ -9,6 +9,7 @@ import { qk } from "@/lib/query-keys";
 import {
   createDurableTask,
   ensureTaskBoard,
+  getDurableTask,
   listDurableTasks,
   listTaskBoards,
   updateDurableTask,
@@ -17,6 +18,8 @@ import {
   type TaskStatus,
 } from "@/lib/tasks-api";
 import { useAuthStore } from "@/stores/auth-store";
+
+const TASK_POLL_MS = 15_000;
 
 export function useDurableTasks(tableId?: string, skip = 0) {
   const tenant = useTenantId();
@@ -34,7 +37,7 @@ export function useDurableTasks(tableId?: string, skip = 0) {
     queryKey: qk.durableTasks.records(scope, tableId, skip),
     queryFn: ({ signal }) => listDurableTasks(tableId ?? "", skip, signal),
     enabled: !!tenant && !!user && !!tableId,
-    refetchInterval: 15000,
+    refetchInterval: TASK_POLL_MS,
   });
   const current = () => guard(tenant) && useAuthStore.getState().user?.id === user;
   const invalidate = () => {
@@ -62,4 +65,30 @@ export function useDurableTasks(tableId?: string, skip = 0) {
     onError: failure,
   });
   return { boards, records, ensure, create, update };
+}
+
+/**
+ * Some of a board's tasks as they are now, by id.
+ *
+ * The board's own page answers for most of them; one past that page is read by
+ * itself, so a task on a long board is as live as one on a short board.
+ */
+export function useLiveTasks(tableId: string, ids: readonly string[]): Map<string, DurableTask> {
+  const tenant = useTenantId();
+  const user = useAuthStore((state) => state.user?.id);
+  const scope = `${user ?? "-"}:${tenant ?? "-"}`;
+  const { data: page } = useDurableTasks(tableId).records;
+  const live = new Map(page?.items.map((task) => [task.id, task]));
+  const single = useQueries({
+    queries: ids
+      .filter((id) => page !== undefined && !live.has(id))
+      .map((id) => ({
+        queryKey: qk.durableTasks.task(scope, id),
+        queryFn: ({ signal }: { signal: AbortSignal }) => getDurableTask(id, signal),
+        enabled: !!tenant && !!user,
+        refetchInterval: TASK_POLL_MS,
+      })),
+  });
+  for (const { data, isError } of single) if (data && !isError) live.set(data.id, data);
+  return live;
 }
