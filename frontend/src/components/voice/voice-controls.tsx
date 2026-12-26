@@ -36,6 +36,8 @@ interface VoiceControlsProps {
   onEnd: () => void;
   /** On a dark ground - `/chat`'s pill - with the page's ink as the pressed state. */
   inverse?: boolean;
+  /** `/chat`'s call bar: Mute and End say what they do where there is room. */
+  labelled?: boolean;
 }
 
 const ICON = "h-9 w-9 shrink-0 touch-hit";
@@ -55,6 +57,7 @@ export function VoiceControls({
   onPress,
   onEnd,
   inverse = false,
+  labelled = false,
 }: VoiceControlsProps) {
   const t = useTranslations("chat.voice.controls");
   // Held by the pointer, and by Space: each lets go once, whatever happens in between.
@@ -168,15 +171,25 @@ export function VoiceControls({
       ) : (
         <Button
           type="button"
-          variant="ghost"
-          size="icon"
+          variant={labelled ? "secondary" : "ghost"}
+          size={labelled ? "sm" : "icon"}
           aria-pressed={muted}
           aria-label={muted ? t("unmute") : t("mute")}
           title={muted ? t("unmute") : t("mute")}
           onClick={() => onMutedChange(!muted)}
-          className={cn(ICON, ghost, inverse && "rounded-full", muted && on)}
+          className={cn(
+            labelled ? "touch-hit h-10 gap-2 px-3 @xl:px-4" : ICON,
+            ghost,
+            inverse && "rounded-full",
+            muted && on,
+          )}
         >
           {muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          {labelled && (
+            <span aria-hidden className="hidden @xl:inline">
+              {t(muted ? "unmute" : "mute")}
+            </span>
+          )}
         </Button>
       )}
       <Button
@@ -186,6 +199,7 @@ export function VoiceControls({
         onClick={onEnd}
         className={cn(
           "touch-hit h-9 w-9 gap-1.5 px-0",
+          labelled && "h-10 w-10",
           // The pill keeps End round and icon-only: its label is the call's.
           inverse ? "rounded-full" : "@xl:w-auto @xl:px-4",
         )}

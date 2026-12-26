@@ -186,7 +186,7 @@ An existing session without verified MFA can still reach authenticator setup. Ac
 
 The deployment user list and the organization member list for administrators show whether a local authenticator is enabled and whether OIDC MFA has previously been verified. The OIDC badge records the latest verification. Access checks use the current session.
 
-The administrator's setup conversation and a member's start do not ask for an authenticator; the dashboard's **Finish setup** list offers **Require two-step verification** instead. The deployment and organization setup stages keep their policy steps: installation administrators can set the installation policy in the access step, and organization administrators the organization policy in the workspace settings step. Each administrator can enroll their authenticator there before applying the policy.
+The administrator's first run and a member's start do not ask for an authenticator; the dashboard's **Finish setup** list offers **Require two-step verification** instead. The deployment and organization setup stages keep their policy steps: installation administrators can set the installation policy in the access step, and organization administrators the organization policy in the workspace settings step. Each administrator can enroll their authenticator there before applying the policy.
 
 ## Who may register
 
@@ -205,8 +205,8 @@ sentence, which is the same one the registration form shows.
 | `invite_only` | Only an address some organization has actually invited. |
 | `closed` | Nobody registers, by any route — an invitation does not override it. |
 
-The application administrator's setup conversation changes `open` to `invite_only`
-when its last turn opens while the deployment stage is still unfinished, so a
+The application administrator's first run changes `open` to `invite_only`
+when a model is connected, or skipped, while the deployment stage is still unfinished, so a
 deployment set up that way does not take strangers by default. **Decide who can
 join** in the dashboard's **Finish setup** list leads to **Admin → Deployment →
 Access & accounts**, where the mode is changed back. A deployment whose

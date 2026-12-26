@@ -1,0 +1,51 @@
+.panel {
+  padding: clamp(1.125rem, 3vw, 1.75rem);
+  border-radius: 1.5rem;
+  background: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--color-badge) 48%, var(--color-background)),
+    color-mix(in oklab, #9ec5ff 45%, var(--color-background))
+  );
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem;
+  padding-inline-start: 1.125rem;
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background: var(--color-card);
+  box-shadow: 0 1px 2px rgb(20 20 50 / 6%);
+}
+.field:focus-within {
+  border-color: color-mix(in oklab, var(--color-foreground) 30%, transparent);
+}
+.field input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 2.75rem;
+  background: transparent;
+  font-size: 0.9375rem;
+  outline: none;
+}
+.chip {
+  min-block-size: 2rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-card) 78%, transparent);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.chip:hover {
+  background: var(--color-card);
+}
+@media (width < 48rem) {
+  .chip {
+    min-block-size: 2.75rem;
+  }
+  /* An iPhone zooms into a field with smaller type. */
+  .field input {
+    font-size: 1rem;
+  }
+}

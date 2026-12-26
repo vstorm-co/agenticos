@@ -24,6 +24,15 @@ describe("hiddenDestinations", () => {
     expect(groups.map((group) => group.labelKey)).toEqual(["build"]);
   });
 
+  it("lists a group folded on the rail whole, under its heading", () => {
+    const [group, ...rest] = hiddenDestinations([], all, ["connections"]);
+    expect(rest).toEqual([]);
+    expect(group!.labelKey).toBe("connections");
+    expect(group!.items).toEqual(
+      NAV_GROUPS.find((candidate) => candidate.labelKey === "connections")!.items,
+    );
+  });
+
   it("offers nothing when nothing is hidden", () => {
     expect(hiddenDestinations([], all)).toEqual([]);
   });

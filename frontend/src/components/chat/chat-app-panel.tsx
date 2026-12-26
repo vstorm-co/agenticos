@@ -104,8 +104,17 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
   );
 }
 
-/** Resolve permissions only for the open panel, never once per transcript card. */
-function AppActions({ app, origin }: { app: PublishedArtifactPayload; origin: string }) {
+/** Resolve permissions only where the App itself is shown, never once per transcript card. */
+export function AppActions({
+  app,
+  origin,
+  brief = false,
+}: {
+  app: PublishedArtifactPayload;
+  origin: string;
+  /** Sharing and opening alone, where the App's name needs the room. */
+  brief?: boolean;
+}) {
   const t = useTranslations("appWorkspace");
   const chat = useTranslations("chat");
   const detail = useArtifactDetail(app.artifactId);
@@ -127,11 +136,13 @@ function AppActions({ app, origin }: { app: PublishedArtifactPayload; origin: st
   );
   return (
     <div className="flex shrink-0 items-center md:gap-0.5">
-      {current &&
+      {!brief &&
+        current &&
         page.can_edit &&
         page.discussion === "edit" &&
         action(Pencil, t("edit"), "?draft=1")}
-      {available &&
+      {!brief &&
+        available &&
         page.discussion &&
         page.discussion !== "hidden" &&
         (current || page.can_edit) &&

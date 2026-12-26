@@ -278,6 +278,8 @@ export function useWorkflowRun(runId: string) {
     run: run.data ?? null,
     isLoading: run.isLoading,
     error: run.error ?? nodes.error ?? files.error ?? graph.error,
+    /** The run's own read alone: refused steps or files do not make the run unavailable. */
+    runError: run.error,
     refetch: () => Promise.all([run.refetch(), nodes.refetch(), files.refetch(), graph.refetch()]),
     nodes: nodes.data?.items ?? [],
     files: files.data?.items ?? [],

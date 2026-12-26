@@ -33,17 +33,22 @@ export interface HiddenGroup {
  * The same two filters the sidebar applies - the groups it draws and the
  * permission each entry needs - so More never offers a page the full sidebar
  * would have refused to show this person. A group with nothing hidden is left out.
+ * On the rail a `folded` group has no heading to open, so it is listed whole.
  */
 export function hiddenDestinations(
   hidden: readonly string[],
   can: (permission: Permission) => boolean,
+  folded: readonly string[] = [],
 ): HiddenGroup[] {
   const names = new Set(hidden);
   return NAV_GROUPS.filter((group) => !group.adminOnly && !group.switcherOnly)
     .map((group) => ({
       labelKey: group.labelKey,
       items: group.items.filter(
-        (item) => names.has(item.labelKey) && (!item.permission || can(item.permission)),
+        (item) =>
+          (names.has(item.labelKey) ||
+            (group.labelKey !== null && folded.includes(group.labelKey))) &&
+          (!item.permission || can(item.permission)),
       ),
     }))
     .filter((group) => group.items.length > 0);
@@ -53,19 +58,23 @@ export function hiddenDestinations(
  * The last row of the sidebar: what the person's own selection hides.
  *
  * Choosing a shorter sidebar should not make a page harder to reach than the
- * full one did, so the rest is one menu away rather than behind Settings.
+ * full one did, so the rest is one menu away rather than behind Settings. The rail
+ * keeps its folded groups here too.
  */
 export function SidebarMore({
   onNavigate,
   collapsed = false,
+  folded,
 }: {
   onNavigate?: () => void;
   collapsed?: boolean;
+  /** Groups folded in the column, which the rail offers only here. */
+  folded?: readonly string[];
 }) {
   const t = useTranslations("nav");
   const { can } = usePermissions();
   const { hiddenNavigation = [] } = useConsolePresentation();
-  const groups = hiddenDestinations(hiddenNavigation, can);
+  const groups = hiddenDestinations(hiddenNavigation, can, folded);
   if (groups.length === 0) return null;
   const label = t("more");
   const sections = groups.filter((group) => group.labelKey !== null);

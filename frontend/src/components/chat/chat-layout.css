@@ -32,7 +32,7 @@
   }
 }
 .chat-layout [data-room-row] .chat-answer-copy {
-  font-size: 0.9375rem;
+  font-size: calc(0.9375rem * var(--chat-text-scale, 1));
   line-height: 1.5;
 }
 .chat-layout .composer-box {
@@ -44,7 +44,7 @@
   font-family: var(--chat-answer-font, var(--font-body));
 }
 .chat-layout .chat-answer-copy {
-  font-size: clamp(1rem, 0.9375rem + 0.2vw, 1.0625rem);
+  font-size: calc(clamp(1rem, 0.9375rem + 0.2vw, 1.0625rem) * var(--chat-text-scale, 1));
   font-weight: 400;
   line-height: 1.5;
 }
@@ -608,6 +608,13 @@
 .chat-layout .chat-home-timeline [data-transcript] {
   padding-block-end: 1rem;
 }
+/* The question before the first message is as wide as the box it stands above:
+   the scroller keeps room on the right that the composer does not. */
+@media (width >= 40rem) {
+  .chat-layout .chat-home-timeline .chat-welcome-setup {
+    inline-size: calc(100% + 2rem);
+  }
+}
 .chat-layout .chat-home-timeline [data-chat-welcome-heading] {
   display: grid;
   grid-template-columns: var(--chat-welcome-mark-width) minmax(0, 1fr);
@@ -998,7 +1005,7 @@
    its height above the box, so the greeting and the composer stay put. */
 .chat-layout {
   --chat-home-inbox-lead: 0rem;
-  --chat-home-inbox-block: calc(var(--chat-home-inbox-lead) + 4rem);
+  --chat-home-inbox-block: calc(var(--chat-home-inbox-lead) + 4.75rem);
 }
 /* As Mistral has it: the line is a soft grey strip of its own, and the box the
    person types in rises over its lower edge, shadow and all. */

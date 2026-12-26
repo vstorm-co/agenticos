@@ -15,8 +15,8 @@ import {
 import { setUrlParam } from "@/lib/utils";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
-import { quickStepFrom } from "@/lib/onboarding/quick-start";
-import { StartQuickSetup } from "./start-quick-setup";
+import { firstRunViewFrom } from "@/lib/onboarding/first-run";
+import { FirstRun } from "./first-run";
 import { StartQuickReview } from "./start-quick-summary";
 import { StartScopeProvider } from "./start-scope-context";
 import { StartSharedJourney } from "./start-shared-journey";
@@ -40,18 +40,18 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
   );
   const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
   const { can } = usePermissions();
-  // Whoever sets up the deployment or an organization has the conversation,
-  // in chapters by role, not the three stages. Sticky once chosen: its last
-  // step records every stage finished and must stay on screen while the
-  // person picks a task. An explicit `start-scope` (the Finish setup list's
-  // links) opens the full stage instead, and `change` is the finished
-  // setup's summary changing one answer.
-  const [quick] = useState(
+  // Whoever sets up the deployment or an organization has the first run, not
+  // the three stages. Sticky once chosen: its last steps record every stage
+  // finished and must stay on screen while the person tries a task. An
+  // explicit `start-scope` (the Finish setup list's links) opens the full
+  // stage instead, and `change` is the finished setup's summary changing one
+  // answer.
+  const [firstRun] = useState(
     () =>
       (appAdmin || can(Perm.orgSettings)) &&
       !search.has("start-scope") &&
       !search.has("change") &&
-      (quickStepFrom(search.get("start-step")) !== null ||
+      (firstRunViewFrom(search.get("start-step")) !== null ||
         required === "deployment" ||
         required === "organization"),
   );
@@ -91,7 +91,7 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
   }
   if (!userId || activeOrg?.id !== data.organization_id)
     return (
-      <StartSkeleton view={quick ? "quick" : current === "personal" ? "member" : "workspace"} />
+      <StartSkeleton view={firstRun ? "quick" : current === "personal" ? "member" : "workspace"} />
     );
   return (
     <StartScopeProvider
@@ -111,12 +111,12 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
           : undefined,
       }}
     >
-      {/* A conversation fills the screen, so it places the slot itself. */}
-      {!quick && current !== null && current !== "personal" && children}
-      {quick ? (
-        <StartQuickSetup data={data} notice={children} />
+      {/* The first run fills the screen, so it places the slot itself. */}
+      {!firstRun && current !== null && current !== "personal" && children}
+      {firstRun ? (
+        <FirstRun data={data} notice={children} />
       ) : current === null ? (
-        <StartQuickReview data={data} notice={children} />
+        <StartQuickReview notice={children} />
       ) : current !== "personal" ? (
         <StartSharedJourney
           key={`${userId}:${data.organization_id}:${current}`}

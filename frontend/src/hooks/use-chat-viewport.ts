@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "
 import { prefersReducedMotion } from "@/lib/motion";
 import { PHONE_QUERY } from "./use-phone-layout";
 import type { ChatMessage } from "@/types";
+import { useChatReadingStore } from "@/stores/chat-reading-store";
 
 interface ViewportOptions {
   mainChat?: boolean;
@@ -252,7 +253,10 @@ export function useChatViewport(options: ViewportOptions) {
             space.style.height = `${reserve}px`;
             write(scrolling.scrollTop + row.getBoundingClientRect().top - viewportTop() - inset);
             if (reserve === 0) {
-              mode = pausedForQuestion ? "reading" : "following";
+              mode =
+                pausedForQuestion || !useChatReadingStore.getState().followAnswers
+                  ? "reading"
+                  : "following";
               remember();
             }
             return;

@@ -76,6 +76,7 @@ import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { conversationApps } from "./chat-apps";
 import { ChatAppPanel } from "./chat-app-panel";
 import { AttachmentLightbox } from "./attachment-lightbox";
+import { useWaitingCommandState, WaitingCommandContext } from "./waiting-command";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
 import type { WorkspaceActivity } from "@/lib/workspace-activity";
@@ -200,6 +201,8 @@ export interface ChatPrompt {
   /** Distinguishes two sends of the same words. */
   id: number;
   text: string;
+  /** Files uploaded already, sent with the words. */
+  files?: ChatMessageFile[];
 }
 
 interface ChatContainerProps {
@@ -215,6 +218,8 @@ interface ChatContainerProps {
   prompt?: ChatPrompt | null;
   /** What an empty conversation shows instead of the generic suggestions. */
   emptyState?: (onPick: (prompt: string) => void) => React.ReactNode;
+  /** What the caller offers right above the composer, under the last answer. */
+  aboveComposer?: React.ReactNode;
   /** The conversation is with one agent, chosen by the caller: no agent picker. */
   agentFixed?: boolean;
   /** Files to attach to the next message, handed in from outside (#2063). */
@@ -250,6 +255,7 @@ export function ChatContainer({
   requestedQuestionRunId = null,
   prompt = null,
   emptyState,
+  aboveComposer,
   agentFixed = false,
   incomingFiles = null,
   testing,
@@ -1034,6 +1040,8 @@ export function ChatContainer({
     [messages, sendMessage, selectedAgentId, selectAgent, meId],
   );
 
+  const waitingCommand = useWaitingCommandState(messages, meId, sendMessage);
+
   // Only the original sender may reuse a saved attachment in a shared chat.
   const lastPrompt = messages.findLast((message) => message.role === "user");
   const otherMembersFile =
@@ -1067,7 +1075,11 @@ export function ChatContainer({
       return;
     }
     sentPromptRef.current = prompt.id;
-    sendMessage(prompt.text);
+    sendMessage(
+      prompt.text,
+      prompt.files?.map((file) => file.id),
+      prompt.files,
+    );
   }, [prompt, isConnected, holdSending, sendMessage]);
 
   // Slash command handlers - passed down to ChatInput so the / palette can
@@ -1090,147 +1102,150 @@ export function ChatContainer({
   return (
     <>
       <LocalAccessDialog />
-      <ChatUI
-        askAllLocked={askAllLocked}
-        composerDraft={composerDraft}
-        hasEarlierMessages={hasEarlierMessages}
-        isLoadingEarlier={isLoadingEarlier}
-        loadEarlierMessages={loadEarlierMessages}
-        messages={messages}
-        present={present}
-        typing={typing}
-        typingInThread={typingInThread}
-        onTyping={notifyTyping}
-        isConnected={isConnected}
-        isProcessing={isProcessing}
-        compacting={compacting}
-        compactionImpossible={compactionImpossible}
-        sandboxPreparing={sandboxPreparing}
-        interrupted={interrupted}
-        detachedTurnPending={detachedTurnPending}
-        leftTurnPending={leftTurnPending || answeringElsewhere}
-        answerLost={lostQuestion !== null}
-        onAskAgain={lostQuestion === null ? undefined : () => askAgain(lostQuestion)}
-        onRecheck={handleRecheck}
-        personalGaps={personalGaps}
-        // The live turn's cost while there is one, and the newest measured answer in
-        // the transcript otherwise - which is what makes the strip appear on a
-        // conversation somebody has just reopened instead of after their next message.
-        lastUsage={lastUsage ?? latestUsage(currentMessages, currentConversationId)}
-        contextWindow={contextWindow}
-        agentCapabilities={agentCapabilities}
-        environmentControls={
-          mainChat &&
-          !testing &&
-          !readOnly &&
-          selectedAgent?.can_run &&
-          environmentPanels.length > 0 &&
-          (currentConversationId === null || newlyCreated || listed?.user_id === meId)
-            ? {
-                agentId: selectedAgent.id,
-                panels: environmentPanels,
-                target: executionTarget,
-              }
-            : undefined
-        }
-        agentModel={agentModel}
-        // Only for the thread that is actually open. The store keeps the transcript
-        // it last loaded, so between clicking another conversation and its messages
-        // arriving this figure belongs to the one just left - the same reason
-        // `latestUsage` is given the id rather than trusting the list.
-        conversationCost={currentConversationId === null ? null : currentCost}
-        delegations={delegations}
-        browses={browses}
-        workspaceActivity={workspaceActivity}
-        conversationId={currentConversationId}
-        turns={turns}
-        attachments={attachments}
-        openingConversationId={
-          requestedConversationId !== currentConversationId ? requestedConversationId : null
-        }
-        loadingMessages={
-          currentConversationId !== null && isConversationLoading && messages.length === 0
-        }
-        isArchived={isArchived}
-        ownConversation={ownsOpenConversation ? openConversation : null}
-        roomParticipants={openConversation?.agents}
-        readOnly={readOnly}
-        viewOnly={viewOnly}
-        accessState={
-          access.failed && !newlyCreated
-            ? "error"
-            : !accessKnown
-              ? "checking"
-              : (listed?.origin ?? access.conversation?.origin) === "routine"
-                ? "routine"
-                : undefined
-        }
-        inRoom={inRoom}
-        linkedMessageId={linkedMessageId}
-        onRetryAccess={access.retry}
-        sendMessage={send}
-        // A room's message needs no agent: one sent without one is for its people.
-        missingRecipient={
-          !inRoom &&
-          !selectedWorkflow &&
-          (!selectedAgentId || (!agentFixed && (!selectedAgent || !isRunnable(selectedAgent))))
-        }
-        steers={steers}
-        // Kept here as well as pushed into the hook, because the context gauge is a
-        // share of *this* model's window: a switch has to move the figure at once,
-        // and one carried over from a 1M-context model reads "50%" for a history
-        // that is really at 390% of a 128K one.
-        onModelProfileChange={(profileId) => {
-          setModelProfile(profileId);
-        }}
-        // Only into the hook: nothing on screen is a share of it, unlike the
-        // context gauge the model switch has to move.
-        onApprovalModeChange={setApprovalMode}
-        onRegenerate={readOnly || inRoom || otherMembersFile ? undefined : handleRegenerate}
-        onFork={canForkOpenConversation && accessKnown ? handleFork : undefined}
-        forkingMessageId={forkingMessageId}
-        forkedFrom={openConversation?.forked_from ?? null}
-        onOpenForkSource={(id) => void selectConversation(id)}
-        pins={pins}
-        slashContext={slashContext}
-        slashCommands={slashCommands}
-        queuedMessages={queuedMessages}
-        onCancelQueued={cancelQueued}
-        onRetryQueued={retryQueued}
-        onResumeQueued={resumeQueued}
-        onSendQueuedNow={canSteer ? sendQueuedNow : undefined}
-        askedId={inRoom ? sentTurnId : null}
-        onMoveQueued={moveQueued}
-        transcriptRef={transcriptRef}
-        bindScroller={bindScroller}
-        dockRef={dockRef}
-        behindLatest={behind}
-        onJumpToLatest={jumpToLatest}
-        readFrom={readFrom}
-        sentTurnSpacerRef={sentTurnSpacerRef}
-        pendingApproval={pendingApproval}
-        roomDecisions={roomDecisions}
-        roomWaiting={roomWaiting}
-        onResumeDecisions={sendResumeDecisions}
-        mayRememberApproval={mayRememberApproval}
-        pendingQuestions={pendingQuestions}
-        submittingQuestions={submittingQuestions}
-        questionTarget={questionTarget}
-        onAnswerQuestions={sendAskUserResponses}
-        pendingConnection={pendingConnection}
-        onConnectionResponse={sendConnectionResponse}
-        onStop={stopGeneration}
-        isStopping={isStopping}
-        isFollowingOtherTurn={isFollowingOtherTurn}
-        canStopParked={canStopParked}
-        voice={voice}
-        onStartCall={startCall}
-        emptyState={emptyState}
-        agentFixed={agentFixed}
-        testingDraft={testing?.draft ?? false}
-        incomingFiles={incomingFiles ?? sharedHere}
-        onVisualReport={reportVisual}
-      />
+      <WaitingCommandContext value={waitingCommand}>
+        <ChatUI
+          askAllLocked={askAllLocked}
+          composerDraft={composerDraft}
+          hasEarlierMessages={hasEarlierMessages}
+          isLoadingEarlier={isLoadingEarlier}
+          loadEarlierMessages={loadEarlierMessages}
+          messages={messages}
+          present={present}
+          typing={typing}
+          typingInThread={typingInThread}
+          onTyping={notifyTyping}
+          isConnected={isConnected}
+          isProcessing={isProcessing}
+          compacting={compacting}
+          compactionImpossible={compactionImpossible}
+          sandboxPreparing={sandboxPreparing}
+          interrupted={interrupted}
+          detachedTurnPending={detachedTurnPending}
+          leftTurnPending={leftTurnPending || answeringElsewhere}
+          answerLost={lostQuestion !== null}
+          onAskAgain={lostQuestion === null ? undefined : () => askAgain(lostQuestion)}
+          onRecheck={handleRecheck}
+          personalGaps={personalGaps}
+          // The live turn's cost while there is one, and the newest measured answer in
+          // the transcript otherwise - which is what makes the strip appear on a
+          // conversation somebody has just reopened instead of after their next message.
+          lastUsage={lastUsage ?? latestUsage(currentMessages, currentConversationId)}
+          contextWindow={contextWindow}
+          agentCapabilities={agentCapabilities}
+          environmentControls={
+            mainChat &&
+            !testing &&
+            !readOnly &&
+            selectedAgent?.can_run &&
+            environmentPanels.length > 0 &&
+            (currentConversationId === null || newlyCreated || listed?.user_id === meId)
+              ? {
+                  agentId: selectedAgent.id,
+                  panels: environmentPanels,
+                  target: executionTarget,
+                }
+              : undefined
+          }
+          agentModel={agentModel}
+          // Only for the thread that is actually open. The store keeps the transcript
+          // it last loaded, so between clicking another conversation and its messages
+          // arriving this figure belongs to the one just left - the same reason
+          // `latestUsage` is given the id rather than trusting the list.
+          conversationCost={currentConversationId === null ? null : currentCost}
+          delegations={delegations}
+          browses={browses}
+          workspaceActivity={workspaceActivity}
+          conversationId={currentConversationId}
+          turns={turns}
+          attachments={attachments}
+          openingConversationId={
+            requestedConversationId !== currentConversationId ? requestedConversationId : null
+          }
+          loadingMessages={
+            currentConversationId !== null && isConversationLoading && messages.length === 0
+          }
+          isArchived={isArchived}
+          ownConversation={ownsOpenConversation ? openConversation : null}
+          roomParticipants={openConversation?.agents}
+          readOnly={readOnly}
+          viewOnly={viewOnly}
+          accessState={
+            access.failed && !newlyCreated
+              ? "error"
+              : !accessKnown
+                ? "checking"
+                : (listed?.origin ?? access.conversation?.origin) === "routine"
+                  ? "routine"
+                  : undefined
+          }
+          inRoom={inRoom}
+          linkedMessageId={linkedMessageId}
+          onRetryAccess={access.retry}
+          sendMessage={send}
+          // A room's message needs no agent: one sent without one is for its people.
+          missingRecipient={
+            !inRoom &&
+            !selectedWorkflow &&
+            (!selectedAgentId || (!agentFixed && (!selectedAgent || !isRunnable(selectedAgent))))
+          }
+          steers={steers}
+          // Kept here as well as pushed into the hook, because the context gauge is a
+          // share of *this* model's window: a switch has to move the figure at once,
+          // and one carried over from a 1M-context model reads "50%" for a history
+          // that is really at 390% of a 128K one.
+          onModelProfileChange={(profileId) => {
+            setModelProfile(profileId);
+          }}
+          // Only into the hook: nothing on screen is a share of it, unlike the
+          // context gauge the model switch has to move.
+          onApprovalModeChange={setApprovalMode}
+          onRegenerate={readOnly || inRoom || otherMembersFile ? undefined : handleRegenerate}
+          onFork={canForkOpenConversation && accessKnown ? handleFork : undefined}
+          forkingMessageId={forkingMessageId}
+          forkedFrom={openConversation?.forked_from ?? null}
+          onOpenForkSource={(id) => void selectConversation(id)}
+          pins={pins}
+          slashContext={slashContext}
+          slashCommands={slashCommands}
+          queuedMessages={queuedMessages}
+          onCancelQueued={cancelQueued}
+          onRetryQueued={retryQueued}
+          onResumeQueued={resumeQueued}
+          onSendQueuedNow={canSteer ? sendQueuedNow : undefined}
+          askedId={inRoom ? sentTurnId : null}
+          onMoveQueued={moveQueued}
+          transcriptRef={transcriptRef}
+          bindScroller={bindScroller}
+          dockRef={dockRef}
+          behindLatest={behind}
+          onJumpToLatest={jumpToLatest}
+          readFrom={readFrom}
+          sentTurnSpacerRef={sentTurnSpacerRef}
+          pendingApproval={pendingApproval}
+          roomDecisions={roomDecisions}
+          roomWaiting={roomWaiting}
+          onResumeDecisions={sendResumeDecisions}
+          mayRememberApproval={mayRememberApproval}
+          pendingQuestions={pendingQuestions}
+          submittingQuestions={submittingQuestions}
+          questionTarget={questionTarget}
+          onAnswerQuestions={sendAskUserResponses}
+          pendingConnection={pendingConnection}
+          onConnectionResponse={sendConnectionResponse}
+          onStop={stopGeneration}
+          isStopping={isStopping}
+          isFollowingOtherTurn={isFollowingOtherTurn}
+          canStopParked={canStopParked}
+          voice={voice}
+          onStartCall={startCall}
+          emptyState={emptyState}
+          aboveComposer={aboveComposer}
+          agentFixed={agentFixed}
+          testingDraft={testing?.draft ?? false}
+          incomingFiles={incomingFiles ?? sharedHere}
+          onVisualReport={reportVisual}
+        />
+      </WaitingCommandContext>
     </>
   );
 }
@@ -1253,6 +1268,7 @@ interface ChatUIProps {
   onVisualReport?: (toolCallId: string, errors: string[]) => void;
   /** Replaces the generic empty-conversation suggestions. */
   emptyState?: (onPick: (prompt: string) => void) => React.ReactNode;
+  aboveComposer?: React.ReactNode;
   agentFixed: boolean;
   /** The Builder's test panel running the draft, which is what `@` then offers from. */
   testingDraft: boolean;
@@ -1525,6 +1541,7 @@ function ChatUIContent({
   voice,
   onStartCall,
   emptyState,
+  aboveComposer,
   agentFixed,
   testingDraft,
   incomingFiles,
@@ -2350,7 +2367,15 @@ function ChatUIContent({
                     message={{
                       id: `voice-${turn.turnId}`,
                       role: turn.role === "user" ? "user" : "assistant",
-                      content: turn.text,
+                      // While it is spoken, the last words are the ones still in doubt.
+                      content:
+                        turn.role === "user"
+                          ? turn.text.slice(0, turn.settledLength).trimEnd()
+                          : turn.text,
+                      speaking:
+                        turn.role === "user" && turn.live
+                          ? { unsettled: turn.text.slice(turn.settledLength).trim() }
+                          : undefined,
                       timestamp: callStartedAt,
                       turnId: turn.turnId,
                       agentId: turn.role === "user" ? undefined : callAgent?.id,
@@ -2420,7 +2445,7 @@ function ChatUIContent({
                 className="absolute inset-x-0 bottom-full mx-(--chat-scroll-gutter) pb-2"
               >
                 <div className={contentRail}>
-                  <div className="chat-composer-width pointer-events-auto max-h-[min(50dvh,28rem)] overflow-y-auto overscroll-contain rounded-xl shadow-lg">
+                  <div className="chat-composer-width pointer-events-auto rounded-[1.25rem] shadow-lg">
                     <ToolApprovalDialog
                       savedDecisions={pendingApproval.savedDecisions}
                       actionRequests={pendingApproval.actionRequests}
@@ -2565,6 +2590,7 @@ function ChatUIContent({
                     <div className="relative">
                       <FloatingPill
                         embedded={mainChat}
+                        wide={onCall}
                         pill={
                           onCall
                             ? {
@@ -2582,7 +2608,7 @@ function ChatUIContent({
                                           slug={callAgent.slug}
                                           hasAvatar={callAgent.has_avatar}
                                           colorSlot={callAgent.avatar_color}
-                                          size="sm"
+                                          size="md"
                                           className="rounded-full"
                                         />
                                       ) : undefined
@@ -2598,6 +2624,7 @@ function ChatUIContent({
                         }
                       />
                       <div>
+                        {aboveComposer}
                         {!readOnly && !onCall && !inRoom && (
                           <NextSteps steps={nextSteps} onPick={(step) => sendMessage(step)} />
                         )}

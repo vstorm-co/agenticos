@@ -1024,6 +1024,7 @@ include = [
     "app/services/decision_models.py",
     "app/services/image_models.py",
     "app/services/model_profile.py",
+    "app/services/local_models.py",
     # Whether an agent can run on a model. A classification that quietly widens
     # hides chat models from every picker; one that narrows lets a speech model
     # through publish (#2487).
@@ -2311,6 +2312,7 @@ include = [
     "app/services/decision_models.py",
     "app/services/image_models.py",
     "app/services/model_profile.py",
+    "app/services/local_models.py",
     # Whether an agent can run on a model. A classification that quietly widens
     # hides chat models from every picker; one that narrows lets a speech model
     # through publish (#2487).

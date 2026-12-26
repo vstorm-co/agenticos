@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import {
   CheckCheck,
   CircleAlert,
+  Layers,
+  List,
   Radar,
   SlidersHorizontal,
   Sparkles,
@@ -49,11 +52,15 @@ import { timeAgo } from "@/lib/utils";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
 import { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questions";
+import { InboxStack } from "./inbox-stack";
 import { ApprovalsWaiting } from "./approvals-waiting";
 import styles from "./inbox-row.module.css";
 import { QuestionsWaiting } from "./questions-waiting";
 import { SuggestionRows } from "./suggestion-rows";
-import { WorkflowQuestionsWaiting } from "./workflow-questions-waiting";
+import {
+  useStackedWorkflowQuestions,
+  WorkflowQuestionsWaiting,
+} from "./workflow-questions-waiting";
 
 type Filter = "all" | "urgent" | "watches" | "suggestions" | "done";
 
@@ -124,6 +131,13 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
     if (next) setFilter(next === "all" ? null : next);
   };
 
+  const waitingWorkflowQuestions = useStackedWorkflowQuestions(workflowQuestions.items);
+  // A phone goes through what waits one card at a time; the list is one tap away,
+  // and is what every narrower view and anything not loaded falls back to.
+  const [listed, setListed] = useState(false);
+  const stackable = phone && !preview && filter === "all" && counted;
+  const stacked = stackable && !listed;
+
   const list = (
     <ListCard
       fill={!preview}
@@ -193,7 +207,7 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
           the card - the strip Runs and a project use - not pills inside it. */}
       {phone ? (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <div className="shrink-0" data-tour="inbox-filters">
+          <div className="flex shrink-0 items-center gap-2" data-tour="inbox-filters">
             <Select value={filter} onValueChange={changeFilter}>
               <SelectTrigger aria-label={t("filterLabel")} className="h-11 w-full min-w-0">
                 <SelectValue />
@@ -220,8 +234,33 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
                 })}
               </SelectContent>
             </Select>
+            {stackable && (
+              <Button
+                variant="outline"
+                size="icon"
+                className="size-11 shrink-0"
+                aria-label={t(listed ? "stack.showOne" : "stack.showList")}
+                title={t(listed ? "stack.showOne" : "stack.showList")}
+                onClick={() => setListed(!listed)}
+              >
+                {listed ? <Layers aria-hidden /> : <List aria-hidden />}
+              </Button>
+            )}
           </div>
-          {list}
+          {stacked ? (
+            <InboxStack
+              total={waiting}
+              inbox={{
+                questions: questions.items,
+                workflowQuestions: waitingWorkflowQuestions,
+                steps: pending.steps,
+                tools: pending.tools,
+                suggestions: open,
+              }}
+            />
+          ) : (
+            list
+          )}
         </div>
       ) : (
         <Tabs value={filter} className="flex min-h-0 flex-1 flex-col" onValueChange={changeFilter}>

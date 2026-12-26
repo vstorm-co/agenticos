@@ -10,6 +10,8 @@ export interface SourceItem {
   type: "rag" | "web";
   title: string;
   subtitle?: string;
+  /** The page of the file a passage stands on, for a source that has pages. */
+  page?: number;
   url?: string;
   content?: string;
   score?: number;
@@ -58,6 +60,7 @@ export function extractSources(message: ChatMessage, t: Translate): SourceItem[]
             ]
               .filter(Boolean)
               .join(" · ") || undefined,
+          page: item.page ? Number(item.page) : undefined,
           content: item.content,
           score: item.score ? parseFloat(item.score) : undefined,
           collection: item.collection,
@@ -83,6 +86,22 @@ export function extractSources(message: ChatMessage, t: Translate): SourceItem[]
   }
 
   return sources;
+}
+
+/**
+ * The one passage worth showing under an answer: the first the text cites, and
+ * without a citation the search's closest match. Null when it quoted no file.
+ */
+export function leadingPassage(sources: SourceItem[], answer: string): SourceItem | null {
+  const passages = sources.filter((source) => source.type === "rag" && source.content);
+  for (const [, index] of answer.matchAll(/\[(\d+)\]/g)) {
+    const cited = passages.find((source) => source.index === Number(index));
+    if (cited) return cited;
+  }
+  return passages.reduce<SourceItem | null>(
+    (best, source) => (best && (best.score ?? 0) >= (source.score ?? 0) ? best : source),
+    null,
+  );
 }
 
 /** One document an answer drew on: every passage of a file, or one web page. */

@@ -9,6 +9,7 @@ import { RoomPreviewPreferences, RoomLinks } from "./room-link-preview";
 import * as workspaceUpload from "@/lib/workspace-upload";
 import { messageOf } from "./composer-editor";
 import { MainChatContext } from "./main-chat-context";
+import { useChatReadingStore } from "@/stores/chat-reading-store";
 import { ChatInput, type ComposerDictation } from "./chat-input";
 import type { DictationState } from "@/hooks/use-dictation";
 import { useChatStore } from "@/stores";
@@ -1720,6 +1721,22 @@ describe("draft recovery", () => {
     expect(onSend.mock.calls[0]?.[0]).toBe("- one\n- two");
     expect(messageOf(editor)).toBe("");
   });
+
+  it.each([{ metaKey: true }, { ctrlKey: true }])(
+    "starts a new line on Enter and sends with %j once Enter is set not to send",
+    async (modifier) => {
+      useChatReadingStore.getState().set({ enterSends: false });
+      const onSend = vi.fn();
+      render(<ChatInput onSend={onSend} />);
+      const editor = screen.getByRole("textbox");
+      await userEvent.type(editor, "one{Enter}two");
+      expect(onSend).not.toHaveBeenCalled();
+      expect(messageOf(editor)).toBe("one\ntwo");
+      fireEvent.keyDown(editor, { key: "Enter", ...modifier });
+      expect(onSend.mock.calls[0]?.[0]).toBe("one\ntwo");
+      useChatReadingStore.getState().set({ enterSends: true });
+    },
+  );
 
   it.each([{ metaKey: true }, { ctrlKey: true }])(
     "restores cleared text once in the same conversation with %j",

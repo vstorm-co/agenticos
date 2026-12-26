@@ -43,7 +43,6 @@ import {
   RotateCcw,
   SearchX,
   UserPlus,
-  X,
 } from "lucide-react";
 import {
   ChatIcon as MessageSquare,
@@ -116,6 +115,7 @@ import { ObservabilityCard } from "@/components/agents/observability-card";
 import { VoiceCard } from "@/components/agents/voice-card";
 import { ShippedUpdateDialog } from "@/components/agents/shipped-update-dialog";
 import { PublishDialog } from "@/components/agents/publish-dialog";
+import { PublishedDialog } from "@/components/agents/published-dialog";
 import { PublishRefusal } from "@/components/agents/publish-refusal";
 import { PublishState } from "@/components/agents/publish-state";
 import { ModelSettingsForm } from "@/components/agents/model-settings-form";
@@ -156,7 +156,6 @@ import {
   DialogHeader,
   DialogTitle,
   AvatarColorPicker,
-  IconButton,
   Card,
   CardContent,
   CardHeader,
@@ -437,10 +436,9 @@ function AgentBuilderPage({ params }: PageProps) {
     revealModel.current = true;
     setTab("build");
   };
-  // Set by the first publish only: the moment an agent can be reached is the
-  // moment to say where it can be reached from, which people did not find on
-  // their own (#2131).
-  const [firstPublished, setFirstPublished] = useState(false);
+  // The version just published, while its dialog asks what to do with it: the
+  // moment an agent can be reached is the moment to say how (#2131).
+  const [published, setPublished] = useState<number | null>(null);
   // Fetched only while the map shows it: the server resolves and
   // access-checks every pinned version to build this.
   const {
@@ -1714,7 +1712,9 @@ function AgentBuilderPage({ params }: PageProps) {
             try {
               await publish.mutateAsync({ updateCallers });
               setPublishOpen(false);
-              if (nextVersion === 1) setFirstPublished(true);
+              // Once others use it, a publish is an update and needs no next step.
+              if (!isSystem && (nextVersion === 1 || agent.visibility !== "org"))
+                setPublished(nextVersion);
             } catch {
               // The hook already toasts the refusal; the dialog stays open so
               // the retry is one click rather than a re-run of validation.
@@ -1731,6 +1731,30 @@ function AgentBuilderPage({ params }: PageProps) {
             />
           )}
         </PublishDialog>
+        {published !== null && (
+          <PublishedDialog
+            agent={agent}
+            version={published}
+            onShare={
+              canEdit
+                ? () => {
+                    setPublished(null);
+                    setShareOpen(true);
+                  }
+                : undefined
+            }
+            onCheck={
+              canTestDraft
+                ? () => {
+                    setPublished(null);
+                    improveView.open("baseline");
+                  }
+                : undefined
+            }
+            onChat={openInChat}
+            onClose={() => setPublished(null)}
+          />
+        )}
         {testingDraft && (
           <StartEvalDialog agentId={id} target="compare" onOpenChange={setTestingDraft} />
         )}
@@ -1827,25 +1851,6 @@ function AgentBuilderPage({ params }: PageProps) {
           onRemove={update}
           disabled={!canEdit}
         />
-
-        {firstPublished && (
-          <div className="border-border bg-muted/40 mb-6 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
-            <Radio className="text-muted-foreground size-4 shrink-0" aria-hidden />
-            <p className="min-w-0 flex-1 text-sm">{t("firstPublishNext")}</p>
-            <Button
-              size="sm"
-              onClick={() => {
-                improveView.open("baseline");
-                setFirstPublished(false);
-              }}
-            >
-              {t("setBaseline")}
-            </Button>
-            <IconButton aria-label={tc("dismiss")} onClick={() => setFirstPublished(false)}>
-              <X />
-            </IconButton>
-          </div>
-        )}
 
         {evalsReason && (
           <span id={evalsWhy} className="sr-only">

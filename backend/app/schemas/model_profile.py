@@ -519,6 +519,28 @@ class VideoProviderList(BaseSchema):
     total: int
 
 
+class LocalModelRead(BaseSchema):
+    """One model on an Ollama server of the organization's own."""
+
+    id: str
+    size_bytes: int | None = Field(default=None, description="What it takes on disk")
+    tools: bool | None = Field(
+        default=None,
+        description="Whether it can call tools; null where the server does not say",
+    )
+
+
+class LocalModelServer(BaseSchema):
+    """An Ollama the deployment reaches, and what it can chat with."""
+
+    base_url: str = Field(description="The address a model profile on this server takes")
+    models: list[LocalModelRead]
+
+
+class LocalModelSearch(BaseSchema):
+    server: LocalModelServer | None = Field(description="Null where no Ollama answered")
+
+
 class ProviderModelList(BaseSchema):
     items: list[ProviderModelRead]
     total: int

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ExternalLink, PanelRightClose, PanelRightOpen } from "lucide-react";
@@ -13,7 +14,9 @@ import { appLinkFromChat } from "@/lib/app-return";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { ToolCall } from "@/types";
-import { useAppPreview } from "../chat-app-preview";
+import { useSeen } from "@/components/artifacts/artifact-thumbnail";
+import { AppActions } from "../chat-app-panel";
+import { ChatAppPreview, useAppPreview } from "../chat-app-preview";
 import { appsOfTurn, type ChatApp } from "../chat-apps";
 import { useChatWorkspace } from "../chat-workspace-context";
 
@@ -25,7 +28,16 @@ export function publishedApps(toolCalls: ToolCall[]) {
 
 /** The preview button's hit area spans the card. The link sits above it
  * so opening the full App never changes the workspace behind it. */
-export function ChatAppCard({ app, returnTo }: { app: ChatApp; returnTo?: string }) {
+export function ChatAppCard({
+  app,
+  returnTo,
+  live = false,
+}: {
+  app: ChatApp;
+  returnTo?: string;
+  /** Run the App under its name, for the person whose session can open it. */
+  live?: boolean;
+}) {
   const t = useTranslations("chat");
   const phone = isMobileShell(useShell());
   const pathname = usePathname();
@@ -43,7 +55,8 @@ export function ChatAppCard({ app, returnTo }: { app: ChatApp; returnTo?: string
   const expanded = host?.activePanel === "apps" && host.selectedApp?.id === app.id;
   const toggle = host?.shared && host.apps.some((item) => item.id === app.id);
   const PanelIcon = expanded ? PanelRightClose : PanelRightOpen;
-  return (
+  const running = live && data !== null;
+  const card = (
     <PreviewCard
       title={label}
       detail={version}
@@ -51,6 +64,7 @@ export function ChatAppCard({ app, returnTo }: { app: ChatApp; returnTo?: string
       className={cn(
         !data &&
           "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200",
+        running && "my-0 max-w-none rounded-none border-0",
       )}
       preview={
         toggle
@@ -67,7 +81,12 @@ export function ChatAppCard({ app, returnTo }: { app: ChatApp; returnTo?: string
         !data && <PanelIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
       }
     >
-      {data && (
+      {running && (
+        <span className="relative z-10">
+          <AppActions app={data} origin={origin} brief />
+        </span>
+      )}
+      {data && !live && (
         <Link
           href={appLinkFromChat(
             `${ROUTES.ARTIFACT_DETAIL(data.artifactId)}?version=${encodeURIComponent(data.versionId)}`,
@@ -86,5 +105,23 @@ export function ChatAppCard({ app, returnTo }: { app: ChatApp; returnTo?: string
         </Link>
       )}
     </PreviewCard>
+  );
+  if (!running) return card;
+  return (
+    <div className="bg-card my-1 w-full max-w-3xl overflow-hidden rounded-2xl border">
+      {card}
+      {/* One copy at a time: beside the chat it runs in the panel instead. */}
+      {!expanded && <InlineApp app={app} />}
+    </div>
+  );
+}
+
+function InlineApp({ app }: { app: ChatApp }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useSeen(ref);
+  return (
+    <div ref={ref} className="h-[22rem] border-t max-md:h-80">
+      {seen && <ChatAppPreview published={app.published} content="" format="" />}
+    </div>
   );
 }

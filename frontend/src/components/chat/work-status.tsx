@@ -44,14 +44,37 @@ export function WorkStatusIcon({
   );
 }
 
+/** To do, In progress, Done or none, as the choices of an open menu. */
+export function WorkStatusChoices({ conversation }: { conversation: Conversation }) {
+  const t = useTranslations("chat.workStatus");
+  const setStatus = useSetWorkStatus();
+  const current: BoardColumn = conversation.work_status ?? "none";
+  return (
+    <DropdownMenuRadioGroup
+      value={current}
+      onValueChange={(next) =>
+        setStatus.mutate({
+          id: conversation.id,
+          status: next === "none" ? null : (next as WorkStatus),
+        })
+      }
+    >
+      {BOARD_COLUMNS.map((column) => (
+        <DropdownMenuRadioItem key={column} value={column} indicator="check">
+          <WorkStatusIcon status={column === "none" ? null : column} />
+          {t(column)}
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
+  );
+}
+
 /**
  * "Status" in a chat's actions menu: To do, In progress, Done, or none. Callers
  * render it only for who may change the chat (`mayChangeStatus`).
  */
 export function WorkStatusSubmenu({ conversation }: { conversation: Conversation }) {
   const t = useTranslations("chat.workStatus");
-  const setStatus = useSetWorkStatus();
-  const current: BoardColumn = conversation.work_status ?? "none";
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
@@ -59,22 +82,7 @@ export function WorkStatusSubmenu({ conversation }: { conversation: Conversation
         {t("label")}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
-        <DropdownMenuRadioGroup
-          value={current}
-          onValueChange={(next) =>
-            setStatus.mutate({
-              id: conversation.id,
-              status: next === "none" ? null : (next as WorkStatus),
-            })
-          }
-        >
-          {BOARD_COLUMNS.map((column) => (
-            <DropdownMenuRadioItem key={column} value={column} indicator="check">
-              <WorkStatusIcon status={column === "none" ? null : column} />
-              {t(column)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        <WorkStatusChoices conversation={conversation} />
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );

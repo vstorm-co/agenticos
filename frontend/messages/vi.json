@@ -1452,7 +1452,21 @@
     "callsShownArgs": "Tên và đối số, không có kết quả",
     "callsShownNone": "Không gì cả",
     "callsShownForTool": "Ai thấy các lệnh gọi {tool}",
-    "callsShownNow": "Hiển thị trong chat: {shown}"
+    "callsShownNow": "Hiển thị trong chat: {shown}",
+    "published": {
+      "title": "Đã xuất bản {name}",
+      "lead": "Phiên bản {version}. Hiện chỉ bạn dùng được.",
+      "leadShared": "Phiên bản {version}. Những người được chia sẻ có thể dùng ngay.",
+      "share": "Chia sẻ với nhóm",
+      "shareMore": "Chia sẻ với nhiều người hơn",
+      "shareHint": "Chọn người, phòng ban hoặc cả công ty",
+      "schedule": "Chạy mỗi thứ Hai",
+      "scheduleHint": "Tác vụ lúc 9:00, có thể chỉnh trước khi bật",
+      "check": "Kiểm tra câu trả lời",
+      "checkHint": "Vài câu hỏi bây giờ, để so với các phiên bản sau",
+      "chat": "Mở trong trò chuyện",
+      "close": "Đóng"
+    }
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
@@ -3099,7 +3113,9 @@
           "turns": "{count, plural, =0 {Không có lượt nào được lưu.} =1 {Đã lưu 1 lượt thành tin nhắn.} other {Đã lưu # lượt thành tin nhắn.}}",
           "newCall": "Bắt đầu cuộc gọi mới"
         },
-        "mediaFailed": "<strong>Âm thanh của cuộc gọi không truyền được,</strong> nên cuộc gọi đã kết thúc. Có thể mạng của bạn đang chặn nó. Mọi điều đã nói cho đến lúc đó đều được lưu ở trên."
+        "mediaFailed": "<strong>Âm thanh của cuộc gọi không truyền được,</strong> nên cuộc gọi đã kết thúc. Có thể mạng của bạn đang chặn nó. Mọi điều đã nói cho đến lúc đó đều được lưu ở trên.",
+        "youNow": "Bạn, đang nói",
+        "speaking": "Đang nói"
       },
       "openBuilder": "Mở trong Agent Builder",
       "askEditor": "Hãy nhờ người có quyền chỉnh sửa agent này thiết lập.",
@@ -3219,7 +3235,8 @@
       "agent": "Agent",
       "workflow": "Quy trình",
       "skill": "Skill",
-      "context": "Tệp ngữ cảnh"
+      "context": "Tệp ngữ cảnh",
+      "knowledge": "Kho kiến thức"
     },
     "drafts": {
       "copyAll": "Sao chép tất cả",
@@ -3269,22 +3286,28 @@
     "accessRetry": "Thử lại",
     "forking": "Đang tách hội thoại…",
     "modelSetup": {
-      "eyebrow": "Gần đến câu trả lời đầu tiên của bạn rồi",
-      "title": "Hãy cho tôi một mô hình để làm việc",
-      "description": "Kết nối AI bạn muốn dùng. Workspace và cuộc trò chuyện này vẫn ở ngay đây.",
-      "optionsLabel": "Các cách kết nối mô hình",
-      "subscription": "Dùng gói đăng ký của tôi",
-      "subscriptionHint": "Claude, ChatGPT hoặc Gemini, đăng nhập bằng tài khoản của bạn",
-      "apiKey": "Thêm API key",
-      "apiKeyHint": "OpenAI, Anthropic, OpenRouter và các provider khác",
-      "local": "Chạy mô hình cục bộ",
-      "localHint": "Ollama, LM Studio hoặc bất kỳ máy chủ nào trong mạng của bạn",
-      "notice": "Phản hồi thiết lập · Không có mô hình AI nào được gọi và không có mức dùng provider nào bị tính phí.",
       "ownerHint": "Quản trị viên workspace của bạn có thể kết nối AI cho nhóm. Bạn không cần tự cung cấp key.",
       "contact": "Liên hệ quản trị viên",
       "contactSubject": "Đề nghị kết nối mô hình AI trong {organization}",
-      "memberTitle": "Đang chờ mô hình AI",
-      "memberDescription": "Tôi chưa thể trả lời cho đến khi workspace này được kết nối mô hình AI."
+      "almostReady": "Sắp xong",
+      "almostReadyNamed": "Sắp xong rồi, {name}",
+      "almostReadyLead": "Trước khi hỏi, hãy cho tôi biết lấy mô hình từ đâu.",
+      "waiting": "Yêu cầu của bạn đang chờ. Không cần viết lại.",
+      "connected": "Đã kết nối mô hình",
+      "connectedNamed": "Đã kết nối {name}",
+      "starting": "Tôi bắt đầu với yêu cầu của bạn",
+      "begin": "Bắt đầu yêu cầu của tôi",
+      "askName": "Nhờ {name} kết nối mô hình",
+      "owner": "Chủ sở hữu tổ chức",
+      "admin": "Quản trị viên tổ chức",
+      "request": "Chào {name}, yêu cầu của tôi trong AgenticOS đang chờ một mô hình AI: “{command}”. Bạn kết nối giúp được không? Chỉ mất khoảng một phút: mở cuộc trò chuyện với {agent} và chọn nguồn mô hình.",
+      "requestPlain": "Chào {name}, AgenticOS chưa có mô hình AI. Bạn kết nối giúp được không? Chỉ mất khoảng một phút: mở cuộc trò chuyện với {agent} và chọn nguồn mô hình.",
+      "send": "Gửi yêu cầu",
+      "edit": "Sửa nội dung",
+      "somebodyElse": "Người khác",
+      "sent": "Đã gửi yêu cầu",
+      "openChat": "Mở cuộc trò chuyện",
+      "startsWhenReady": "Tôi sẽ bắt đầu khi mô hình sẵn sàng."
     },
     "runFailedTitle": "Run chưa hoàn tất",
     "runFailedHint": "Chưa có câu trả lời cuối cùng. Bạn có thể xem lại công việc ở trên.",
@@ -3407,7 +3430,26 @@
       "moveTo": "Chuyển sang",
       "moveNamed": "Chuyển {title}",
       "newest": "{shown} cuộc mới nhất trong {total}",
-      "shared": "Được chia sẻ với bạn"
+      "shared": "Được chia sẻ với bạn",
+      "groups": {
+        "waiting": "Đang chờ bạn",
+        "working": "Tác nhân đang làm",
+        "review": "Cần xem",
+        "in_progress": "Đang tiến hành",
+        "todo": "Cần làm",
+        "done": "Hoàn tất",
+        "none": "Chưa có trạng thái"
+      },
+      "show": "Hiện",
+      "hide": "Ẩn",
+      "showGroup": "Hiện {group}",
+      "hideGroup": "Ẩn {group}",
+      "more": "Xem thêm",
+      "actions": {
+        "review": "Xem xét",
+        "answer": "Trả lời",
+        "read": "Đọc"
+      }
     },
     "runFailedNoAnswer": "Agent không trả lời.",
     "viewRun": "Xem run",
@@ -3513,8 +3555,7 @@
         "reuse": "Dùng lại",
         "remove": "Xóa"
       },
-      "covered": "Chạy mà không hỏi lại khi bạn duyệt kế hoạch",
-      "asksAgain": "Hỏi lại trước khi chạy",
+      "covered": "Trong lần chấp thuận này",
       "receipt": "Kế hoạch đã duyệt",
       "step": "{operation} – {kind}: {name}",
       "reused": "Dùng lại – {kind}: {name}",
@@ -3527,7 +3568,13 @@
       "changedSince": "Bảng này đã thay đổi sau khi tạo, nên không được lưu trữ.",
       "openTable": "Mở để lưu trữ",
       "stopped": "{name} đã dừng: {reason}",
-      "rowsRefused": "số dòng bị từ chối: {refused} trên {total}"
+      "rowsRefused": "số dòng bị từ chối: {refused} trên {total}",
+      "asks": {
+        "publish": "Hỏi trước khi xuất bản",
+        "send": "Hỏi trước khi gửi",
+        "remove": "Hỏi trước khi xóa",
+        "again": "Hỏi lại"
+      }
     },
     "reactions": {
       "label": "Cảm xúc",
@@ -3553,6 +3600,221 @@
       "waiting": "Đang chờ phê duyệt",
       "fullScreen": "Mở toàn màn hình",
       "exitFullScreen": "Thoát toàn màn hình"
+    },
+    "resultCards": {
+      "loading": "Đang tải kết quả",
+      "untitled": "Chưa đặt tên",
+      "unavailable": "{name} đã bị xóa hoặc bạn không còn quyền truy cập.",
+      "failed": "Không tải được {name}.",
+      "retry": "Thử lại",
+      "open": "Mở",
+      "undo": "Hoàn tác",
+      "draft": "Bản nháp",
+      "published": "Đã xuất bản",
+      "publish": "Xuất bản",
+      "tryIt": "Dùng thử",
+      "usedByNobody": "Chưa agent nào dùng",
+      "usedBy": "{count, plural, other {# agent đang dùng}}",
+      "audience": {
+        "private": "Chỉ người có quyền mới xem được",
+        "team": "Đã chia sẻ với nhóm",
+        "org": "Mọi người trong tổ chức đều xem được"
+      },
+      "agent": {
+        "tools": "Công cụ",
+        "noTools": "Không có",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "Kiến thức",
+        "bases": "{count, plural, =0 {Không có} other {# kho kiến thức}}",
+        "budget": "Ngân sách",
+        "noLimit": "Không giới hạn",
+        "perMonth": "{amount} mỗi tháng",
+        "open": "Mở trình chỉnh sửa"
+      },
+      "table": {
+        "columns": "{count, plural, other {Bảng, # cột}}",
+        "open": "Mở bảng",
+        "empty": "Chưa có bản ghi",
+        "more": "Các bản ghi đầu tiên, phần còn lại nằm trong bảng."
+      },
+      "record": {
+        "added": "{count, plural, other {Đã thêm # bản ghi}}",
+        "changed": "{count, plural, other {Đã sửa # bản ghi}}",
+        "both": "Đã sửa {changed}, đã thêm {added}",
+        "new": "Mới",
+        "emptied": "trống",
+        "undone": "{count, plural, other {Đã khôi phục # bản ghi}}"
+      },
+      "task": {
+        "title": "Nhiệm vụ",
+        "count": "{count, plural, other {# nhiệm vụ}}",
+        "countOn": "{count, plural, other {# nhiệm vụ, bảng {board}}}",
+        "open": "Mở bảng việc",
+        "markDone": "Đánh dấu “{title}” đã xong"
+      },
+      "workflow": {
+        "steps": "{count, plural, other {# bước}}",
+        "open": "Mở trình chỉnh sửa"
+      },
+      "knowledge": {
+        "files": "{count, plural, other {Kho kiến thức, # tệp}}",
+        "more": "{count, plural, other {và # tệp nữa}}",
+        "open": "Mở kho"
+      },
+      "skill": {
+        "version": "Phiên bản {version}",
+        "open": "Mở skill"
+      },
+      "project": {
+        "kind": "Dự án",
+        "open": "Mở dự án",
+        "files": "Tệp",
+        "unknown": "Không có",
+        "chats": "Cuộc trò chuyện",
+        "agent": "Agent",
+        "anyAgent": "Bất kỳ",
+        "instructions": "Hướng dẫn cho agent trong dự án này"
+      },
+      "routine": {
+        "untitled": "Tác vụ định kỳ",
+        "active": "Chạy {name}",
+        "on": "Đang bật",
+        "next": "Kế tiếp, {time}",
+        "agent": "Thực hiện bởi",
+        "answer": "Câu trả lời gửi đến",
+        "answerTo": {
+          "run_log": "Lịch sử chạy",
+          "primary": "Trò chuyện với agent",
+          "conversation": "Cuộc trò chuyện đã chọn"
+        },
+        "spent": "Chi phí tháng này",
+        "spentOf": "{spent} / {limit}",
+        "change": "Thay đổi",
+        "runs": "Các lần chạy"
+      },
+      "access": {
+        "title": "Ai có quyền truy cập {name}",
+        "untitled": "Ai có quyền truy cập",
+        "count": "{count, plural, other {# người và nhóm}}",
+        "new": "Mới",
+        "more": "{count, plural, other {Và # nữa.}}"
+      },
+      "usedByOne": "{name} đang dùng",
+      "run": {
+        "open": "Mở lần chạy"
+      },
+      "eval": {
+        "asked": "{count, plural, other {# câu hỏi từ {dataset}}}",
+        "answered": "Câu trả lời tốt",
+        "fixed": "Đã sửa",
+        "broken": "Kém đi",
+        "cost": "Chi phí {cost}",
+        "open": "Xem mọi câu trả lời"
+      },
+      "spend": {
+        "title": "Đã chi tháng này",
+        "of": "{spent} / {limit}",
+        "near": "Gần giới hạn",
+        "over": "Đã đạt giới hạn",
+        "rest": "Phần còn lại",
+        "open": "Mở chi phí"
+      },
+      "python": {
+        "title": "Tính bằng Python",
+        "show": "Xem mã",
+        "hide": "Ẩn mã"
+      },
+      "passage": {
+        "where": "Trang {page}, {base}",
+        "open": "Xem trong tài liệu"
+      },
+      "agents": {
+        "title": "Tác nhân",
+        "ask": "Hỏi",
+        "askNamed": "Hỏi {name}",
+        "openNamed": "Mở {name}",
+        "of": "{shown} trên {total} tác nhân",
+        "all": "Xem tất cả"
+      },
+      "routines": {
+        "title": "Tác vụ định kỳ",
+        "count": "{off, plural, =0 {{on} đang bật} other {{on} đang bật, {off} đang tắt}}",
+        "of": "{shown} trên {total} tác vụ",
+        "all": "Xem tất cả",
+        "next": "lần tới {when}",
+        "succeeded": "Lần chạy gần nhất thành công, {when}",
+        "failed": "Lần chạy gần nhất thất bại, {when}",
+        "raiseBudget": "Tăng ngân sách"
+      }
+    },
+    "approvals": {
+      "askForChange": "Chỉnh sửa",
+      "changePlan": "Thay đổi kế hoạch",
+      "rememberHere": "Không hỏi lại về công cụ này trong cuộc trò chuyện này",
+      "reaches": "Sẽ có quyền truy cập “{name}”",
+      "invite": {
+        "ask": "{count, plural, other {Mời {count} người vào tổ chức?}}",
+        "approve": "Mời",
+        "reject": "Không mời",
+        "effect": "Lời mời được gửi ngay. Bạn có thể thu hồi quyền truy cập sau."
+      },
+      "publishAgent": {
+        "ask": "{count, plural, other {Xuất bản {count} agent?}}",
+        "effect": "Mọi nơi agent này trả lời sẽ chuyển sang phiên bản mới ngay. Các phiên bản trước vẫn còn trong lịch sử.",
+        "approve": "Xuất bản",
+        "reject": "Không xuất bản"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, other {Xuất bản {count} workflow?}}",
+        "effect": "Các trình kích hoạt hoạt động ngay. Các phiên bản trước vẫn còn trong lịch sử.",
+        "approve": "Xuất bản",
+        "reject": "Không xuất bản"
+      },
+      "share": {
+        "ask": "{count, plural, other {Chia sẻ {count} quyền truy cập?}}",
+        "approve": "Chia sẻ",
+        "reject": "Không chia sẻ",
+        "effect": "Quyền truy cập có hiệu lực ngay. Bạn có thể thu hồi sau."
+      },
+      "visibility": {
+        "ask": "{count, plural, other {Thay đổi ai có thể xem {count} mục?}}",
+        "effect": "Thay đổi có hiệu lực ngay. Bạn có thể đổi lại sau.",
+        "approve": "Thay đổi",
+        "reject": "Giữ nguyên"
+      },
+      "publicLink": {
+        "ask": "{count, plural, other {Tạo {count} liên kết công khai?}}",
+        "approve": "Tạo liên kết",
+        "effect": "Bất kỳ ai có liên kết đều mở được ứng dụng này, kể cả ngoài tổ chức.",
+        "reject": "Không tạo"
+      },
+      "role": {
+        "ask": "{count, plural, other {Thay đổi vai trò của {count} người?}}",
+        "effect": "Vai trò mới có hiệu lực ngay trong toàn tổ chức.",
+        "approve": "Thay đổi",
+        "reject": "Giữ nguyên"
+      },
+      "plan": {
+        "ask": "{count, plural, other {Thực hiện {count} bước ngay?}}",
+        "askAll": "Đồng ý với kế hoạch này?",
+        "approve": "{count, plural, other {Thực hiện {count} bước}}"
+      },
+      "cell": {
+        "where": "Bảng {table}. Bạn có thể hoàn tác trong lịch sử bản ghi.",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: đổi {column} từ “{from}” thành “{to}”?} other {{record}: xóa {column}, hiện là “{from}”?}}} other {{record}: đặt {column} thành “{to}”?}}"
+      }
+    },
+    "setup": {
+      "title": "Hoàn tất thiết lập",
+      "hide": "Ẩn danh sách",
+      "progress": "Đã xong {done} trên {total}",
+      "done": "đã xong",
+      "steps": {
+        "model": "Kết nối mô hình AI",
+        "task": "Giao việc đầu tiên cho tác nhân",
+        "connect": "Kết nối email hoặc tệp",
+        "team": "Mời nhóm của bạn"
+      }
     }
   },
   "common": {
@@ -6034,7 +6296,22 @@
     "chat": "Bắt đầu trò chuyện",
     "open": "Mở",
     "direct": "Quyền truy cập cá nhân",
-    "searchAgents": "Tìm tác nhân"
+    "searchAgents": "Tìm tác nhân",
+    "finder": {
+      "title": "Bạn muốn làm gì?",
+      "titleNamed": "{name}, bạn muốn làm gì?",
+      "placeholder": "Ví dụ: so sánh hai báo giá",
+      "find": "Tìm tác nhân",
+      "matches": "Có thể làm việc này",
+      "noMatch": "Chưa có tác nhân nào làm việc này",
+      "askAgenticOS": "Hỏi AgenticOS",
+      "recommended": "Gợi ý cho bạn",
+      "recommendedFor": "Gợi ý cho {department}",
+      "start": "{name}: {question}",
+      "everything": "Tất cả tác nhân và ứng dụng, {count}",
+      "showAll": "Xem tất cả",
+      "hideAll": "Ẩn"
+    }
   },
   "nav": {
     "rooms": "Phòng",
@@ -9015,7 +9292,6 @@
       "thisPlatformMcp": "AgenticOS (nền tảng này)",
       "testPanelOpen": "Thử nghiệm",
       "testPanelShortcut": "Kiểm thử cạnh Builder (T)",
-      "firstPublishNext": "Đặt mốc chuẩn: kiểm thử phiên bản này trên vài câu hỏi và đối chiếu các thay đổi sau này với nó.",
       "inCategoryUse": "Các danh mục đang dùng",
       "inTagUse": "Các thẻ đang dùng",
       "mcpToolLoad": "Các máy chủ MCP này đưa cho mô hình {count} công cụ trong mỗi yêu cầu - khoảng {tokens, number} token trước khi ai đó gõ gì, và nhiều công cụ hơn mức một mô hình chọn tốt. Tìm kiếm công cụ giữ chúng khuất cho đến khi agent tra cứu một công cụ.",
@@ -9030,7 +9306,6 @@
       "goToModel": "Đi tới Mô hình",
       "draftAsTested": "Bản nháp như run đã kiểm thử",
       "improveSession": "Cải thiện",
-      "setBaseline": "Đặt mốc chuẩn",
       "improveFromGaps": "Cải thiện",
       "continueConversation": "Tiếp tục cuộc hội thoại của tôi",
       "modelCredentialMode": "Truy cập mô hình",
@@ -10147,6 +10422,16 @@
         "agentRuns": "Lượt chạy tác nhân",
         "context_summary": "Tóm tắt cuộc trò chuyện",
         "accounting": "Chi phí tóm tắt đã nằm trong tổng chi phí lượt chạy. Dấu gạch ngang cho biết mức dùng hoặc giá chưa rõ."
+      },
+      "argument": {
+        "to": "Đến",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "email": "Email",
+        "recipients": "Người nhận",
+        "subject": "Chủ đề",
+        "channel": "Kênh",
+        "body": "Tin nhắn"
       }
     },
     "sandboxes": {
@@ -13012,7 +13297,6 @@
     "routineLoadError": "Không tải được tác vụ định kỳ.",
     "retryRoutine": "Thử lại",
     "routineUnavailable": "Tác vụ định kỳ này không còn khả dụng.",
-    "nextActivation": "Lần kích hoạt tiếp theo: {at}",
     "versionPolicy": "Chính sách phiên bản",
     "followPublishedVersion": "Theo phiên bản đã xuất bản",
     "pinPublishedVersion": "Ghim một phiên bản đã xuất bản",
@@ -19065,7 +19349,20 @@
       }
     },
     "advancedTitle": "Chi tiết giao diện",
-    "advancedHint": "Chuyển động, hiệu ứng sáng giọng nói và diện mạo của các bước quy trình."
+    "advancedHint": "Chuyển động, hiệu ứng sáng giọng nói và diện mạo của các bước quy trình.",
+    "reading": {
+      "title": "Đọc và viết",
+      "textSize": "Cỡ chữ",
+      "sizes": {
+        "small": "Nhỏ",
+        "standard": "Chuẩn",
+        "large": "Lớn"
+      },
+      "enterSends": "Enter gửi tin nhắn",
+      "enterSendsHint": "Khi tắt, Enter xuống dòng mới và Ctrl+Enter (⌘+Enter trên Mac) sẽ gửi.",
+      "follow": "Cuộn theo câu trả lời khi đang viết",
+      "followHint": "Khi tắt, cuộc trò chuyện dừng ở đầu câu trả lời và bạn tự cuộn."
+    }
   },
   "answerFormat": {
     "title": "Định dạng câu trả lời",
@@ -19350,6 +19647,18 @@
     "approvals": {
       "title": "Yêu cầu phê duyệt",
       "open": "Mở các phê duyệt"
+    },
+    "stack": {
+      "showOne": "Xem từng mục",
+      "showList": "Xem dạng danh sách",
+      "position": "Mục {index} trên {total}",
+      "of": "{index}/{total}",
+      "later": "Để sau",
+      "agentWaits": "Tác nhân đang chờ bạn trả lời",
+      "workflowWaits": "Quy trình đang chờ bạn trả lời",
+      "answer": "Trả lời",
+      "discuss": "Trao đổi",
+      "dismiss": "Không cần"
     }
   },
   "datasets": {
@@ -22105,7 +22414,8 @@
     "history": "Lịch sử",
     "stop": "Dừng",
     "noHistory": "Chưa có công việc nền",
-    "historyDescription": "Các tác vụ đã hoàn thành và kết quả của chúng sẽ xuất hiện tại đây."
+    "historyDescription": "Các tác vụ đã hoàn thành và kết quả của chúng sẽ xuất hiện tại đây.",
+    "waiting": "{count, plural, other {Có # việc đang chờ bạn.}}"
   },
   "starterIcons": {
     "message": "Tin nhắn",
@@ -22679,7 +22989,6 @@
         "role": "Trọng tâm",
         "ai": "AI",
         "tools": "Công cụ",
-        "task": "Chat",
         "access": "Đăng ký",
         "mfa": "Đăng nhập hai bước",
         "landing": "Người mới",
@@ -22696,15 +23005,12 @@
         "role": "Câu cuối: bạn sẽ chủ yếu làm gì ở đây?",
         "ai": "Giờ đến phần quan trọng: các agent của bạn nên kết nối với mô hình bằng cách nào?",
         "tools": "Các agent của bạn có cần dùng công cụ nào không, như GitHub, Linear hoặc Notion? Bước này không bắt buộc.",
-        "task": "Vậy là xong, cảm ơn bạn. AgenticOS đang chờ bạn trong khung chat.",
         "skipped": "Tạm bỏ qua",
         "typing": "AgenticOS đang nhập",
         "access": "Cảm ơn. Ai được phép tạo tài khoản ở đây?",
         "mfa": "Mọi người có nên đăng nhập với bước thứ hai, như ứng dụng xác thực không?",
         "landing": "Người mới nên bắt đầu ở đâu khi tham gia?",
         "team": "Bạn có muốn mời nhóm của mình ngay bây giờ không?",
-        "greeting": "Xin chào! Mình sẽ cùng bạn thiết lập qua vài câu hỏi ngắn.",
-        "greetingNamed": "Xin chào {name}! Mình sẽ cùng bạn thiết lập qua vài câu hỏi ngắn.",
         "name": "Đồng nghiệp và các agent nên gọi bạn là gì?",
         "job": "Kể cho mình một chút về bạn nhé. Vai trò của bạn là gì?",
         "work": "Dạo này bạn đang làm gì? Một hai câu là đủ.",
@@ -22781,17 +23087,6 @@
         "later": "Bạn có thể thêm công cụ bất cứ lúc nào trong Kết nối.",
         "skip": "Bỏ qua lúc này",
         "continue": "Tiếp tục với {count, plural, other {# công cụ}}"
-      },
-      "task": {
-        "hint": "Hỏi bất cứ điều gì, hoặc nói việc bạn muốn hoàn thành. Nó đã biết bạn là ai và làm việc khi nào.",
-        "later": "Ai được tham gia, xác minh hai bước, budget và nhận diện thương hiệu đang chờ trong danh sách Hoàn tất thiết lập trên bảng điều khiển.",
-        "laterTeam": "Xác minh hai bước và budget đang chờ trong danh sách Hoàn tất thiết lập trên bảng điều khiển.",
-        "invitationOnly": "Tài khoản mới chỉ tham gia theo lời mời cho đến khi bạn thay đổi ở đó.",
-        "preparing": "Đang chuẩn bị AgenticOS…",
-        "noModel": "Còn thiếu một thứ: chưa có mô hình AI nào được kết nối, nên AgenticOS chưa thể trả lời. Khung chat sẽ chỉ cách kết nối: gói đăng ký của bạn, khóa nhà cung cấp hoặc mô hình cục bộ.",
-        "ownModel": "Gói đăng ký {model} của bạn trả lời các cuộc chat của riêng bạn. Agent của đồng nghiệp cần một mô hình dùng chung; hãy thêm trong mục Hoàn tất thiết lập trên bảng điều khiển.",
-        "failed": "Đã xảy ra lỗi: {reason}",
-        "openChat": "Đến khung chat"
       },
       "chapters": {
         "deployment": "Triển khai",
@@ -22950,6 +23245,50 @@
         "chat": "Đến cuộc trò chuyện",
         "failed": "Đã xảy ra lỗi: {reason}"
       }
+    },
+    "first": {
+      "title": "Thiết lập {app}",
+      "steps": {
+        "source": "Mô hình",
+        "connect": "Kết nối"
+      },
+      "company": {
+        "ask": "Công ty của bạn tên là gì?",
+        "hint": "Nhóm của bạn sẽ tham gia không gian dưới tên này.",
+        "label": "Tên công ty",
+        "placeholder": "Northwind",
+        "next": "Tiếp theo",
+        "alone": "Chỉ mình tôi"
+      },
+      "source": {
+        "ask": "Tác nhân của bạn lấy mô hình AI từ đâu?",
+        "hint": "Sau này bạn có thể thêm mô hình khác và chọn riêng cho từng tác nhân.",
+        "next": "Tiếp theo",
+        "skip": "Bỏ qua lúc này"
+      },
+      "task": {
+        "compare": {
+          "title": "So sánh tài liệu",
+          "hint": "Hai báo giá đặt cạnh nhau: giá, điều khoản và điều cần lưu ý.",
+          "prompt": "Hãy so sánh các tài liệu này trong một bảng ngắn: giá, điều khoản và những khác biệt quan trọng. Sau đó cho biết bạn sẽ chọn bản nào và vì sao.",
+          "offers": {
+            "a": "Harbor Office Services (báo giá mẫu)\nVệ sinh văn phòng, 600 m², năm ngày mỗi tuần\nGiá: 1.450 EUR mỗi tháng\nHợp đồng: 24 tháng, báo trước 3 tháng\nĐiều chỉnh giá: tối đa 8% mỗi năm\nBao gồm: vật tư, lau cửa sổ hai lần mỗi năm\nKhiếu nại: trả lời trong 3 ngày làm việc",
+            "b": "Lumen Clean (báo giá mẫu)\nVệ sinh văn phòng, 600 m², năm ngày mỗi tuần\nGiá: 1.590 EUR mỗi tháng\nHợp đồng: 12 tháng, báo trước 1 tháng\nĐiều chỉnh giá: cố định trong năm đầu\nKhông bao gồm: vật tư, khoảng 90 EUR mỗi tháng\nKhiếu nại: trả lời vào ngày làm việc tiếp theo"
+          }
+        },
+        "research": {
+          "title": "Tra cứu thông tin",
+          "hint": "Đạo luật AI của EU yêu cầu gì ở công ty dùng AI, kèm nguồn.",
+          "prompt": "Đạo luật AI của EU yêu cầu gì ở một công ty chỉ dùng công cụ AI chứ không phát triển? Hãy kiểm tra nguồn mới, nêu năm điểm quan trọng nhất và kèm liên kết cho từng điểm."
+        },
+        "plan": {
+          "title": "Chia nhỏ dự án",
+          "hint": "Chuyển văn phòng trong sáu tuần: công việc, thứ tự và rủi ro.",
+          "prompt": "Chúng tôi sẽ chuyển văn phòng 25 người trong sáu tuần nữa. Hãy lập kế hoạch từng tuần gồm công việc, ai thường phụ trách và ba rủi ro lớn nhất."
+        }
+      },
+      "connected": "Đã kết nối {name}",
+      "invitationOnly": "Tài khoản mới chỉ tham gia qua lời mời cho đến khi bạn thay đổi."
     }
   },
   "skillImprovement": {
@@ -33499,5 +33838,66 @@
     },
     "addRoom": "Thêm phòng",
     "resizeList": "Đổi độ rộng danh sách phòng"
+  },
+  "modelSource": {
+    "label": "Mô hình lấy từ đâu",
+    "change": "Đổi nguồn",
+    "existing": "Dùng {model}",
+    "existingHint": "Đã kết nối trong tổ chức này",
+    "subscription": {
+      "title": "Gói đăng ký",
+      "hint": "Tài khoản Claude, ChatGPT hoặc Gemini",
+      "note": "Không tính thêm phí",
+      "ask": "Gói đăng ký: bạn muốn đăng nhập bằng tài khoản nào?",
+      "then": "Đăng nhập xong là bạn có thể viết ngay.",
+      "signIn": "Đăng nhập",
+      "signedIn": "Đã đăng nhập",
+      "personal": "Tài khoản này là cá nhân: chỉ dùng trong các cuộc trò chuyện của bạn.",
+      "more": "Tài khoản khác",
+      "pick": "{name}: mô hình nào sẽ trả lời?",
+      "plan": {
+        "claude": "Gói Pro hoặc Max",
+        "codex": "Gói Plus, Pro hoặc Business",
+        "antigravity": "Tài khoản Google có gói AI"
+      }
+    },
+    "key": {
+      "title": "Khóa API",
+      "hint": "OpenAI, Anthropic, OpenRouter và các bên khác",
+      "note": "Trả tiền theo mức dùng",
+      "ask": "Dán khóa từ nhà cung cấp",
+      "cost": "Nhà cung cấp tính phí mỗi câu trả lời cho chủ khóa.",
+      "provider": "Nhà cung cấp",
+      "other": "Nhà cung cấp khác",
+      "use": "Dùng {name} từ kho khóa",
+      "paste": "Khóa {provider}",
+      "connect": "Kết nối",
+      "where": "Tìm ở đâu",
+      "refused": "{provider} không xác nhận khóa này. Hãy kiểm tra xem khóa đã được sao chép đầy đủ và còn hiệu lực không.",
+      "noModels": "{provider} không có mô hình trò chuyện nào cho khóa này.",
+      "useAnyway": "Vẫn dùng",
+      "shared": "Khóa được mã hóa trong kho và AgenticOS dùng khóa này để trả lời cả tổ chức."
+    },
+    "local": {
+      "title": "Mô hình cục bộ",
+      "hint": "Ollama hoặc máy chủ khác trong mạng của bạn",
+      "note": "Dữ liệu ở lại với bạn",
+      "looking": "Đang tìm Ollama trong mạng của máy chủ…",
+      "found": "Đã tìm thấy Ollama. Mô hình nào sẽ trả lời?",
+      "empty": "Ollama đang chạy nhưng chưa có mô hình trò chuyện",
+      "nothing": "Không có Ollama nào trả lời",
+      "nothingHint": "Nhập địa chỉ nơi Ollama chạy. Máy chủ AgenticOS phải truy cập được, không chỉ máy tính của bạn.",
+      "nothingAt": "Không có gì trả lời ở địa chỉ đó. Kiểm tra cổng và xem máy chủ có lắng nghe trên mạng không.",
+      "models": "Mô hình trên máy chủ này",
+      "recommended": "Đề xuất",
+      "chatOnly": "Chỉ trò chuyện",
+      "noTools": "Mô hình này không dùng được công cụ, trong khi AgenticOS cần chúng. Câu trả lời có thể thất bại.",
+      "address": "Địa chỉ máy chủ Ollama",
+      "find": "Kiểm tra",
+      "use": "Dùng {model}",
+      "another": "Địa chỉ khác",
+      "other": "Loại máy chủ khác",
+      "private": "Câu hỏi và tệp gửi cho mô hình này không rời khỏi mạng của bạn."
+    }
   }
 }

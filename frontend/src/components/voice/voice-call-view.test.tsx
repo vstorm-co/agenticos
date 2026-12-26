@@ -639,9 +639,12 @@ it("keeps mute and end available on Minimal's subtle call surface", () => {
   expect(screen.getByRole("group", { name: "Voice call" })).toHaveClass(
     "bg-card",
     "text-foreground",
-    "rounded-2xl",
+    "rounded-[1.25rem]",
   );
+  // Whose call it is, what it is doing and for how long.
+  expect(screen.getByText("Support")).toBeVisible();
   expect(screen.getByText("Listening")).toBeVisible();
+  expect(screen.getByText("0:12")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Mute" }));
   expect(setMuted).toHaveBeenCalledWith(true);
   fireEvent.click(screen.getByRole("button", { name: "End call" }));
@@ -683,9 +686,12 @@ it("keeps the same live audio on minimize, interruption and pending approval", (
     };
     const { rerender, container } = render(renderBar(active));
     const audio = screen.getByTestId("voice-call-audio");
-    expect(screen.getByText("words about Lisbon")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Minimize call" }));
+    // Small to begin with, so the conversation stays in view; opened by the face.
+    expect(container.querySelector("[data-call-speaker]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Expand call" }));
+    expect(screen.getByText("words about Lisbon")).toBeInTheDocument();
+    // The name is said above, so the line under it only says what the agent does.
+    expect(screen.getByText("Speaking")).toBeInTheDocument();
     rerender(renderBar(live(state({ type: "state", state: "interrupted" }))));
     expect(container.querySelector("[data-call-speaker]")).toHaveAttribute(
       "data-call-speaker",

@@ -243,7 +243,6 @@ describe("SidebarNav", () => {
     renderNav();
 
     expect(screen.queryByRole("link", { name: "mcpServers" })).not.toBeInTheDocument();
-    // Folded, the group is a "⋯" button rather than a rule.
     expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -340,9 +339,8 @@ describe("SidebarNav", () => {
     recentProjects.mockReturnValue([]);
   });
 
-  it("draws the rail as the same list without its words", () => {
-    // Folded groups stay folded, so the rail offers what the column does and
-    // its fold control opens the same group; a project is named by its title.
+  it("draws the rail as the same list without its words, its folded groups under one More", async () => {
+    // A project is named by its title.
     can.mockReturnValue(true);
     currentPath.mockReturnValue("/projects");
     sidebar.openGroups = [];
@@ -351,19 +349,14 @@ describe("SidebarNav", () => {
     render(<SidebarNav collapsed />);
 
     expect(screen.queryByRole("link", { name: "mcpServers" })).not.toBeInTheDocument();
-    // Folded, the group is a "⋯" button rather than a rule.
-    expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-    expect(screen.getByRole("button", { name: "connections" }).querySelector("svg")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "connections" }));
-    expect(sidebar.toggleGroup).toHaveBeenCalledWith("connections");
+    expect(screen.queryByRole("button", { name: "connections" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Q3 launch" })).toHaveAttribute("title", "Q3 launch");
     expect(screen.getByRole("link", { name: "allProjects" })).toHaveAttribute(
       "aria-current",
       "page",
     );
+    await userEvent.click(screen.getByRole("button", { name: "more" }));
+    expect(await screen.findByRole("menuitem", { name: "mcpServers" })).toBeInTheDocument();
     recentProjects.mockReturnValue([]);
   });
 

@@ -17,8 +17,7 @@ when an embed's own switch is on. Each call is one [run](concepts.md), with the
 realtime model's name on it, so Activity, the cost screen and the audit trail
 see it like any other run.
 
-In `/chat` the call is a pill floating above the composer, which does not
-change: state, time, a waveform, mute, push-to-talk and End. The call happens
+In `/chat` the call is a bar above the composer, which does not change: state, time, a waveform, mute, push-to-talk and End. The call happens
 in the conversation, each turn drawn as the message it becomes, with tool runs
 and approval cards between them. A draft and its attachments are still in the
 composer when the call ends. A hosted page uses a call bar without approval

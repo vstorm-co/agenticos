@@ -1479,7 +1479,21 @@
     "callsShownArgs": "Nome e argumentos, sem resultado",
     "callsShownNone": "Nada",
     "callsShownForTool": "Quem vê as chamadas de {tool}",
-    "callsShownNow": "Visível no chat: {shown}"
+    "callsShownNow": "Visível no chat: {shown}",
+    "published": {
+      "title": "{name} foi publicado",
+      "lead": "Versão {version}. Por agora, só você o pode usar.",
+      "leadShared": "Versão {version}. As pessoas com acesso já o podem usar.",
+      "share": "Partilhar com a equipa",
+      "shareMore": "Partilhar com mais pessoas",
+      "shareHint": "Pessoas, um departamento ou toda a empresa",
+      "schedule": "Executar todas as segundas-feiras",
+      "scheduleHint": "Uma rotina às 9:00, que pode alterar antes",
+      "check": "Verificar as respostas",
+      "checkHint": "Algumas perguntas agora, para comparar com as versões seguintes",
+      "chat": "Abrir no chat",
+      "close": "Fechar"
+    }
   },
   "auth": {
     "mfa": {
@@ -3127,7 +3141,9 @@
           "turns": "{count, plural, =0 {Nenhuma fala foi salva.} =1 {1 fala salva como mensagem.} other {# falas salvas como mensagens.}}",
           "newCall": "Iniciar uma nova chamada"
         },
-        "mediaFailed": "<strong>O áudio da chamada não conseguiu passar,</strong> então a chamada foi encerrada. Sua rede pode estar bloqueando. Tudo o que foi dito até aqui está salvo acima."
+        "mediaFailed": "<strong>O áudio da chamada não conseguiu passar,</strong> então a chamada foi encerrada. Sua rede pode estar bloqueando. Tudo o que foi dito até aqui está salvo acima.",
+        "youNow": "Você, a falar agora",
+        "speaking": "A falar"
       },
       "openBuilder": "Abrir no Agent Builder",
       "askEditor": "Peça a alguém que possa editar este agente para configurá-lo.",
@@ -3247,7 +3263,8 @@
       "agent": "Agente",
       "workflow": "Workflow",
       "skill": "Skill",
-      "context": "Arquivo de contexto"
+      "context": "Arquivo de contexto",
+      "knowledge": "Base de conhecimento"
     },
     "drafts": {
       "versions": "Versões deste rascunho",
@@ -3297,22 +3314,28 @@
     "accessRetry": "Tentar novamente",
     "forking": "Bifurcando conversa…",
     "modelSetup": {
-      "eyebrow": "Um passo mais perto da sua primeira resposta",
-      "title": "Me dê um modelo para trabalhar",
-      "description": "Conecte a IA que você quer usar. Seu workspace e esta conversa continuam aqui.",
-      "optionsLabel": "Formas de conectar um modelo",
-      "subscription": "Usar minha assinatura",
-      "subscriptionHint": "Claude, ChatGPT ou Gemini, com o seu login",
-      "apiKey": "Adicionar uma chave de API",
-      "apiKeyHint": "OpenAI, Anthropic, OpenRouter e outros",
-      "local": "Executar um modelo local",
-      "localHint": "Ollama, LM Studio ou qualquer servidor na sua rede",
-      "notice": "Resposta de configuração · Nenhum modelo de IA foi chamado e nenhum uso do provedor foi cobrado.",
       "ownerHint": "O administrador do seu workspace pode conectar a IA para a equipe. Você não precisa fornecer sua própria chave.",
       "contact": "Fale com seu administrador",
       "contactSubject": "Por favor, conecte um modelo de IA em {organization}",
-      "memberTitle": "Aguardando um modelo de IA",
-      "memberDescription": "Não posso responder até que um modelo de IA seja conectado a este workspace."
+      "almostReady": "Quase pronto",
+      "almostReadyNamed": "Quase pronto, {name}",
+      "almostReadyLead": "Antes de perguntar, diga-me de onde devo obter um modelo.",
+      "waiting": "O seu pedido está à espera. Não precisa de o escrever de novo.",
+      "connected": "Modelo conectado",
+      "connectedNamed": "{name} conectado",
+      "starting": "A começar pelo seu pedido",
+      "begin": "Começar o meu pedido",
+      "askName": "Pedir um modelo a {name}",
+      "owner": "Proprietário da organização",
+      "admin": "Administrador da organização",
+      "request": "Olá {name}, o meu pedido no AgenticOS está à espera de um modelo de IA: “{command}”. Pode conectar um? Leva cerca de um minuto: abra um chat com {agent} e escolha a origem do modelo.",
+      "requestPlain": "Olá {name}, ainda não temos um modelo de IA no AgenticOS. Pode conectar um? Leva cerca de um minuto: abra um chat com {agent} e escolha a origem do modelo.",
+      "send": "Enviar pedido",
+      "edit": "Editar texto",
+      "somebodyElse": "Outra pessoa",
+      "sent": "Pedido enviado",
+      "openChat": "Abrir a conversa",
+      "startsWhenReady": "Começo quando o modelo estiver pronto."
     },
     "runFailedTitle": "A execução não foi concluída",
     "runFailedHint": "Nenhuma resposta final foi gerada. Você pode revisar o trabalho acima.",
@@ -3434,7 +3457,26 @@
       "moveTo": "Mover para",
       "moveNamed": "Mover {title}",
       "newest": "As {shown} mais recentes de {total}",
-      "shared": "Partilhada consigo"
+      "shared": "Partilhada consigo",
+      "groups": {
+        "waiting": "À sua espera",
+        "working": "Agente a trabalhar",
+        "review": "Para ler",
+        "in_progress": "Em curso",
+        "todo": "Por fazer",
+        "done": "Concluído",
+        "none": "Sem estado"
+      },
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "showGroup": "Mostrar: {group}",
+      "hideGroup": "Ocultar: {group}",
+      "more": "Mostrar mais",
+      "actions": {
+        "review": "Rever",
+        "answer": "Responder",
+        "read": "Ler"
+      }
     },
     "runFailedNoAnswer": "O agente não respondeu.",
     "viewRun": "Ver run",
@@ -3540,8 +3582,7 @@
         "reuse": "Reutilização",
         "remove": "Remoção"
       },
-      "covered": "Executa sem perguntar depois de aprovar o plano",
-      "asksAgain": "Pergunta de novo antes de executar",
+      "covered": "Nesta aprovação",
       "receipt": "Plano aprovado",
       "step": "{operation} – {kind}: {name}",
       "reused": "Reutilizado – {kind}: {name}",
@@ -3554,7 +3595,13 @@
       "changedSince": "Esta tabela mudou depois de criada, por isso não foi arquivada.",
       "openTable": "Abrir para arquivar",
       "stopped": "{name} parou: {reason}",
-      "rowsRefused": "linhas recusadas: {refused} de {total}"
+      "rowsRefused": "linhas recusadas: {refused} de {total}",
+      "asks": {
+        "publish": "Pergunta antes de publicar",
+        "send": "Pergunta antes de enviar",
+        "remove": "Pergunta antes de remover",
+        "again": "Pergunta de novo"
+      }
     },
     "reactions": {
       "label": "Reações",
@@ -3580,6 +3627,221 @@
       "waiting": "Aguardando aprovação",
       "fullScreen": "Abrir em tela cheia",
       "exitFullScreen": "Sair da tela cheia"
+    },
+    "resultCards": {
+      "loading": "A carregar o resultado",
+      "untitled": "Sem nome",
+      "unavailable": "{name} foi removido ou já não tem acesso.",
+      "failed": "Não foi possível carregar {name}.",
+      "retry": "Tentar novamente",
+      "open": "Abrir",
+      "undo": "Desfazer",
+      "draft": "Rascunho",
+      "published": "Publicado",
+      "publish": "Publicar",
+      "tryIt": "Experimentar",
+      "usedByNobody": "Nenhum agente o usa ainda",
+      "usedBy": "{count, plural, one {Usado por #} other {Usado por # agentes}}",
+      "audience": {
+        "private": "Visível apenas para quem tem acesso",
+        "team": "Partilhado com a equipa",
+        "org": "Visível para toda a organização"
+      },
+      "agent": {
+        "tools": "Ferramentas",
+        "noTools": "Nenhuma",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "Conhecimento",
+        "bases": "{count, plural, =0 {Nenhum} one {# base} other {# bases}}",
+        "budget": "Orçamento",
+        "noLimit": "Sem limite",
+        "perMonth": "{amount} por mês",
+        "open": "Abrir no editor"
+      },
+      "table": {
+        "columns": "{count, plural, one {Tabela, # coluna} other {Tabela, # colunas}}",
+        "open": "Abrir tabela",
+        "empty": "Ainda sem registos",
+        "more": "Os primeiros registos, o resto está na tabela."
+      },
+      "record": {
+        "added": "{count, plural, one {# registo adicionado} other {# registos adicionados}}",
+        "changed": "{count, plural, one {# registo alterado} other {# registos alterados}}",
+        "both": "Alterados: {changed}, adicionados: {added}",
+        "new": "Novo",
+        "emptied": "vazio",
+        "undone": "{count, plural, one {# registo reposto} other {# registos repostos}}"
+      },
+      "task": {
+        "title": "Tarefas",
+        "count": "{count, plural, one {# tarefa} other {# tarefas}}",
+        "countOn": "{count, plural, one {# tarefa, quadro {board}} other {# tarefas, quadro {board}}}",
+        "open": "Abrir quadro",
+        "markDone": "Marcar “{title}” como concluída"
+      },
+      "workflow": {
+        "steps": "{count, plural, one {# passo} other {# passos}}",
+        "open": "Abrir no editor"
+      },
+      "knowledge": {
+        "files": "{count, plural, one {Base de conhecimento, # ficheiro} other {Base de conhecimento, # ficheiros}}",
+        "more": "{count, plural, one {e mais # ficheiro} other {e mais # ficheiros}}",
+        "open": "Abrir base"
+      },
+      "skill": {
+        "version": "Versão {version}",
+        "open": "Abrir skill"
+      },
+      "project": {
+        "kind": "Projeto",
+        "open": "Abrir projeto",
+        "files": "Ficheiros",
+        "unknown": "Indisponível",
+        "chats": "Conversas",
+        "agent": "Agente",
+        "anyAgent": "Qualquer",
+        "instructions": "Instruções para os agentes deste projeto"
+      },
+      "routine": {
+        "untitled": "Rotina",
+        "active": "Executar {name}",
+        "on": "Ativa",
+        "next": "Próxima, {time}",
+        "agent": "Executada por",
+        "answer": "Resposta vai para",
+        "answerTo": {
+          "run_log": "Histórico de execuções",
+          "primary": "Conversa com o agente",
+          "conversation": "Uma conversa escolhida"
+        },
+        "spent": "Custo este mês",
+        "spentOf": "{spent} de {limit}",
+        "change": "Alterar",
+        "runs": "Execuções anteriores"
+      },
+      "access": {
+        "title": "Quem tem acesso a {name}",
+        "untitled": "Quem tem acesso",
+        "count": "{count, plural, one {# pessoa ou grupo} other {# pessoas e grupos}}",
+        "new": "Novo",
+        "more": "{count, plural, one {E mais #.} other {E mais #.}}"
+      },
+      "usedByOne": "Usado por {name}",
+      "run": {
+        "open": "Abrir execução"
+      },
+      "eval": {
+        "asked": "{count, plural, one {# pergunta de {dataset}} other {# perguntas de {dataset}}}",
+        "answered": "Boas respostas",
+        "fixed": "Corrigido",
+        "broken": "Piorou",
+        "cost": "Custo: {cost}",
+        "open": "Ver todas as respostas"
+      },
+      "spend": {
+        "title": "Gasto este mês",
+        "of": "{spent} de {limit}",
+        "near": "Perto do limite",
+        "over": "Limite atingido",
+        "rest": "Restante",
+        "open": "Abrir custos"
+      },
+      "python": {
+        "title": "Calculado em Python",
+        "show": "Ver código",
+        "hide": "Ocultar código"
+      },
+      "passage": {
+        "where": "Página {page}, {base}",
+        "open": "Ver no documento"
+      },
+      "agents": {
+        "title": "Agentes",
+        "ask": "Perguntar",
+        "askNamed": "Perguntar a {name}",
+        "openNamed": "Abrir {name}",
+        "of": "{shown} de {total} agentes",
+        "all": "Mostrar todos"
+      },
+      "routines": {
+        "title": "Rotinas",
+        "count": "{off, plural, =0 {Ativas: {on}} other {Ativas: {on}, desligadas: {off}}}",
+        "of": "{shown} de {total} rotinas",
+        "all": "Mostrar todas",
+        "next": "próxima {when}",
+        "succeeded": "Última execução com êxito, {when}",
+        "failed": "A última execução falhou, {when}",
+        "raiseBudget": "Aumentar o orçamento"
+      }
+    },
+    "approvals": {
+      "askForChange": "Ajustar",
+      "changePlan": "Alterar o plano",
+      "rememberHere": "Não voltar a perguntar sobre esta ferramenta neste chat",
+      "reaches": "Terá acesso a “{name}”",
+      "invite": {
+        "ask": "{count, plural, one {Convidar esta pessoa para a organização?} other {Convidar {count} pessoas para a organização?}}",
+        "approve": "Convidar",
+        "reject": "Não convidar",
+        "effect": "Os convites são enviados de imediato. Pode retirar o acesso mais tarde."
+      },
+      "publishAgent": {
+        "ask": "{count, plural, one {Publicar este agente?} other {Publicar {count} agentes?}}",
+        "effect": "Em todos os locais onde este agente responde, a nova versão entra logo em vigor. As versões anteriores ficam no histórico.",
+        "approve": "Publicar",
+        "reject": "Não publicar"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, one {Publicar este workflow?} other {Publicar {count} workflows?}}",
+        "effect": "Os seus gatilhos começam logo a funcionar. As versões anteriores ficam no histórico.",
+        "approve": "Publicar",
+        "reject": "Não publicar"
+      },
+      "share": {
+        "ask": "{count, plural, one {Partilhar?} other {Conceder {count} acessos?}}",
+        "approve": "Partilhar",
+        "reject": "Não partilhar",
+        "effect": "O acesso é imediato. Pode retirá-lo mais tarde."
+      },
+      "visibility": {
+        "ask": "{count, plural, one {Alterar quem pode ver isto?} other {Alterar a visibilidade de {count} itens?}}",
+        "effect": "A alteração é imediata. Pode revertê-la mais tarde.",
+        "approve": "Alterar",
+        "reject": "Deixar como está"
+      },
+      "publicLink": {
+        "ask": "{count, plural, one {Criar um link público?} other {Criar {count} links públicos?}}",
+        "approve": "Criar link",
+        "effect": "Quem tiver o link pode abrir esta aplicação, mesmo fora da organização.",
+        "reject": "Não criar"
+      },
+      "role": {
+        "ask": "{count, plural, one {Alterar a função desta pessoa?} other {Alterar as funções de {count} pessoas?}}",
+        "effect": "A nova função aplica-se de imediato em toda a organização.",
+        "approve": "Alterar",
+        "reject": "Deixar como está"
+      },
+      "plan": {
+        "ask": "{count, plural, one {Fazer este passo agora?} other {Fazer {count} passos agora?}}",
+        "askAll": "Aceitar este plano?",
+        "approve": "{count, plural, one {Fazer o passo} other {Fazer {count} passos}}"
+      },
+      "cell": {
+        "where": "Tabela {table}. Pode desfazer no histórico do registo.",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: alterar {column} de “{from}” para “{to}”?} other {{record}: limpar {column}, agora “{from}”?}}} other {{record}: definir {column} como “{to}”?}}"
+      }
+    },
+    "setup": {
+      "title": "Concluir a configuração",
+      "hide": "Ocultar a lista",
+      "progress": "{done} de {total} concluídos",
+      "done": "concluído",
+      "steps": {
+        "model": "Ligar um modelo de IA",
+        "task": "Dar a primeira tarefa a um agente",
+        "connect": "Ligar o e-mail ou os ficheiros",
+        "team": "Convidar a equipa"
+      }
     }
   },
   "approvalFeedback": {
@@ -5957,7 +6219,22 @@
     "chat": "Iniciar conversa",
     "open": "Abrir",
     "direct": "Acesso pessoal",
-    "searchAgents": "Buscar agentes"
+    "searchAgents": "Buscar agentes",
+    "finder": {
+      "title": "O que quer fazer?",
+      "titleNamed": "O que quer fazer, {name}?",
+      "placeholder": "Por exemplo: comparar duas propostas",
+      "find": "Encontrar um agente",
+      "matches": "Podem tratar disto",
+      "noMatch": "Ainda nenhum agente faz isto",
+      "askAgenticOS": "Perguntar ao AgenticOS",
+      "recommended": "Recomendados para si",
+      "recommendedFor": "Recomendados para {department}",
+      "start": "{name}: {question}",
+      "everything": "Todos os agentes e aplicações, {count}",
+      "showAll": "Mostrar tudo",
+      "hideAll": "Ocultar"
+    }
   },
   "nav": {
     "rooms": "Salas",
@@ -8938,7 +9215,6 @@
       "thisPlatformMcp": "AgenticOS (esta plataforma)",
       "testPanelOpen": "Testar",
       "testPanelShortcut": "Testar ao lado do Builder (T)",
-      "firstPublishNext": "Defina uma linha de base: teste esta versão com algumas perguntas e compare as mudanças futuras com ela.",
       "inCategoryUse": "Categorias já em uso",
       "inTagUse": "Tags já em uso",
       "mcpToolLoad": "Estes servidores MCP dão ao modelo {count} ferramentas em cada requisição, aproximadamente {tokens, number} tokens antes que alguém digite qualquer coisa, e mais ferramentas do que um modelo consegue escolher bem. A busca de ferramentas as mantém fora do caminho até que o agente procure uma delas.",
@@ -8953,7 +9229,6 @@
       "goToModel": "Ir para Modelo",
       "draftAsTested": "Rascunho como foi testado na execução",
       "improveSession": "Melhorar",
-      "setBaseline": "Definir uma linha de base",
       "improveFromGaps": "Melhorar",
       "continueConversation": "Continuar minha conversa",
       "modelCredentialMode": "Acesso ao modelo",
@@ -10070,6 +10345,16 @@
         "agentRuns": "Execuções de agentes",
         "context_summary": "Resumo da conversa",
         "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
+      },
+      "argument": {
+        "to": "Para",
+        "cc": "Cc",
+        "bcc": "Cco",
+        "email": "E-mail",
+        "recipients": "Destinatários",
+        "subject": "Assunto",
+        "channel": "Canal",
+        "body": "Mensagem"
       }
     },
     "sandboxes": {
@@ -12933,7 +13218,6 @@
     "routineLoadError": "Não foi possível carregar a rotina.",
     "retryRoutine": "Tentar novamente",
     "routineUnavailable": "Esta rotina não está mais disponível.",
-    "nextActivation": "Próxima ativação: {at}",
     "versionPolicy": "Política de versão",
     "followPublishedVersion": "Seguir a versão publicada",
     "pinPublishedVersion": "Fixar uma versão publicada",
@@ -18988,7 +19272,20 @@
       }
     },
     "advancedTitle": "Detalhes da interface",
-    "advancedHint": "Movimento, brilho de voz e a aparência das etapas do workflow."
+    "advancedHint": "Movimento, brilho de voz e a aparência das etapas do workflow.",
+    "reading": {
+      "title": "Leitura e escrita",
+      "textSize": "Tamanho do texto",
+      "sizes": {
+        "small": "Pequeno",
+        "standard": "Padrão",
+        "large": "Grande"
+      },
+      "enterSends": "Enter envia a mensagem",
+      "enterSendsHint": "Quando desativado, Enter inicia uma nova linha e Ctrl+Enter (⌘+Enter no Mac) envia.",
+      "follow": "Acompanhar a resposta enquanto é escrita",
+      "followHint": "Quando desativado, o chat fica no início da resposta e você rola a página."
+    }
   },
   "answerFormat": {
     "title": "Formato da resposta",
@@ -19273,6 +19570,18 @@
     "approvals": {
       "title": "Solicitações de aprovação",
       "open": "Abrir aprovações"
+    },
+    "stack": {
+      "showOne": "Mostrar um de cada vez",
+      "showList": "Mostrar em lista",
+      "position": "Item {index} de {total}",
+      "of": "{index} de {total}",
+      "later": "Mais tarde",
+      "agentWaits": "O agente aguarda a sua resposta",
+      "workflowWaits": "O workflow aguarda a sua resposta",
+      "answer": "Responder",
+      "discuss": "Conversar",
+      "dismiss": "Não é preciso"
     }
   },
   "datasets": {
@@ -22028,7 +22337,8 @@
     "history": "Histórico",
     "stop": "Parar",
     "noHistory": "Nenhum trabalho em segundo plano ainda",
-    "historyDescription": "Tarefas concluídas e seus resultados aparecerão aqui."
+    "historyDescription": "Tarefas concluídas e seus resultados aparecerão aqui.",
+    "waiting": "{count, plural, one {Há um assunto à sua espera.} other {Há # assuntos à sua espera.}}"
   },
   "starterIcons": {
     "message": "Mensagem",
@@ -22643,7 +22953,6 @@
         "role": "Foco",
         "ai": "IA",
         "tools": "Ferramentas",
-        "task": "Chat",
         "access": "Cadastro",
         "mfa": "Login em duas etapas",
         "landing": "Novas pessoas",
@@ -22660,15 +22969,12 @@
         "role": "Última pergunta: o que você vai fazer principalmente aqui?",
         "ai": "Agora o mais importante: como seus agentes devem acessar um modelo?",
         "tools": "Seus agentes devem acessar alguma ferramenta, como GitHub, Linear ou Notion? Esta etapa é opcional.",
-        "task": "É tudo, obrigado. O AgenticOS está esperando por você no chat.",
         "skipped": "Pulado por enquanto",
         "typing": "AgenticOS está digitando",
         "access": "Obrigado. Quem deve poder criar uma conta aqui?",
         "mfa": "Todos devem entrar com uma segunda etapa, como um aplicativo autenticador?",
         "landing": "Onde as novas pessoas devem começar ao entrar?",
         "team": "Quer convidar sua equipe agora?",
-        "greeting": "Olá! Vou configurar isto com você em algumas perguntas rápidas.",
-        "greetingNamed": "Olá, {name}! Vou configurar isto com você em algumas perguntas rápidas.",
         "name": "Como seus colegas e agentes devem chamar você?",
         "job": "Fale um pouco sobre você. Qual é o seu cargo?",
         "work": "No que você está trabalhando agora? Uma ou duas frases bastam.",
@@ -22745,17 +23051,6 @@
         "later": "Você pode adicionar ferramentas a qualquer momento em Conexões.",
         "skip": "Pular por enquanto",
         "continue": "Continuar com {count, plural, one {# ferramenta} other {# ferramentas}}"
-      },
-      "task": {
-        "hint": "Pergunte qualquer coisa ou diga o que você quer resolver. Ele já sabe quem você é e quando você trabalha.",
-        "later": "Quem pode entrar, verificação em duas etapas, orçamento e identidade visual ficam esperando na lista Concluir a configuração do painel.",
-        "laterTeam": "A verificação em duas etapas e o orçamento ficam esperando na lista Concluir a configuração do painel.",
-        "invitationOnly": "Novas contas entram somente por convite até você mudar isso lá.",
-        "preparing": "Preparando o AgenticOS…",
-        "noModel": "Falta uma coisa: ainda não há um modelo de IA conectado, então o AgenticOS não pode responder. O chat mostra como conectar um: sua própria assinatura, uma chave de provedor ou um modelo local.",
-        "ownModel": "Sua assinatura {model} responde aos seus próprios chats. Os agentes dos colegas precisam de um modelo compartilhado; adicione um em Concluir configuração no painel.",
-        "failed": "Algo deu errado: {reason}",
-        "openChat": "Ir para o chat"
       },
       "chapters": {
         "deployment": "Implantação",
@@ -22914,6 +23209,50 @@
         "chat": "Ir para o chat",
         "failed": "Algo deu errado: {reason}"
       }
+    },
+    "first": {
+      "title": "Configurar o {app}",
+      "steps": {
+        "source": "Modelo",
+        "connect": "Conectar"
+      },
+      "company": {
+        "ask": "Como se chama a sua empresa?",
+        "hint": "A sua equipa entra no espaço com este nome.",
+        "label": "Nome da empresa",
+        "placeholder": "Northwind",
+        "next": "Seguinte",
+        "alone": "É só para mim"
+      },
+      "source": {
+        "ask": "De onde vêm os modelos de IA dos seus agentes?",
+        "hint": "Pode adicionar outros mais tarde e escolher um por agente.",
+        "next": "Seguinte",
+        "skip": "Saltar por agora"
+      },
+      "task": {
+        "compare": {
+          "title": "Comparar documentos",
+          "hint": "Duas propostas lado a lado: preço, condições e cuidados a ter.",
+          "prompt": "Compara estes documentos numa tabela curta: preço, condições e as diferenças que importam. Depois diz qual escolherias e porquê.",
+          "offers": {
+            "a": "Harbor Office Services (proposta de exemplo)\nLimpeza de escritório, 600 m², cinco dias por semana\nPreço: 1450 EUR por mês\nContrato: 24 meses, aviso prévio de 3 meses\nRevisão do preço: até 8% por ano\nIncluído: produtos, janelas duas vezes por ano\nReclamações: resposta em 3 dias úteis",
+            "b": "Lumen Clean (proposta de exemplo)\nLimpeza de escritório, 600 m², cinco dias por semana\nPreço: 1590 EUR por mês\nContrato: 12 meses, aviso prévio de 1 mês\nRevisão do preço: fixo no primeiro ano\nNão incluído: produtos, cerca de 90 EUR por mês\nReclamações: resposta no dia útil seguinte"
+          }
+        },
+        "research": {
+          "title": "Pesquisar algo",
+          "hint": "O que o AI Act exige a uma empresa que usa IA, com fontes.",
+          "prompt": "O que exige o AI Act da UE a uma empresa que apenas usa ferramentas de IA e não as desenvolve? Consulta fontes atuais, dá os cinco pontos mais importantes e um link para cada um."
+        },
+        "plan": {
+          "title": "Dividir um projeto",
+          "hint": "Mudar de escritório em seis semanas: tarefas, ordem e riscos.",
+          "prompt": "Vamos mudar um escritório de 25 pessoas dentro de seis semanas. Faz um plano semana a semana com tarefas, quem costuma tratar de cada uma e os três maiores riscos."
+        }
+      },
+      "connected": "{name} ligado",
+      "invitationOnly": "As contas novas entram por convite até alterar isso."
     }
   },
   "skillImprovement": {
@@ -33383,5 +33722,66 @@
     },
     "addRoom": "Adicionar uma sala",
     "resizeList": "Redimensionar a lista de salas"
+  },
+  "modelSource": {
+    "label": "De onde vem o modelo",
+    "change": "Mudar a origem",
+    "existing": "Usar {model}",
+    "existingHint": "Já conectado nesta organização",
+    "subscription": {
+      "title": "Assinatura",
+      "hint": "Uma conta Claude, ChatGPT ou Gemini",
+      "note": "Sem custos adicionais",
+      "ask": "Assinatura: com qual conta quer entrar?",
+      "then": "Depois de entrar, já pode escrever.",
+      "signIn": "Entrar",
+      "signedIn": "Conectado",
+      "personal": "A conta é pessoal: funciona apenas nas suas conversas.",
+      "more": "Outras contas",
+      "pick": "{name}: qual modelo deve responder?",
+      "plan": {
+        "claude": "Plano Pro ou Max",
+        "codex": "Plano Plus, Pro ou Business",
+        "antigravity": "Conta Google com um plano de IA"
+      }
+    },
+    "key": {
+      "title": "Chave de API",
+      "hint": "OpenAI, Anthropic, OpenRouter e outros",
+      "note": "Paga por cada uso",
+      "ask": "Cole uma chave do seu fornecedor",
+      "cost": "O fornecedor cobra cada resposta ao titular da chave.",
+      "provider": "Fornecedor",
+      "other": "Outro fornecedor",
+      "use": "Usar {name} do cofre",
+      "paste": "Chave {provider}",
+      "connect": "Conectar",
+      "where": "Onde encontrar",
+      "refused": "{provider} não confirmou esta chave. Verifique se foi copiada por inteiro e se continua ativa.",
+      "noModels": "{provider} não oferece nenhum modelo de conversa para esta chave.",
+      "useAnyway": "Usar mesmo assim",
+      "shared": "A chave fica cifrada no cofre e o AgenticOS responde com ela a toda a organização."
+    },
+    "local": {
+      "title": "Modelo local",
+      "hint": "Ollama ou outro servidor na sua rede",
+      "note": "Os seus dados ficam consigo",
+      "looking": "A procurar o Ollama na rede do servidor…",
+      "found": "Ollama encontrado. Qual modelo deve responder?",
+      "empty": "O Ollama está a funcionar, mas ainda sem modelo de conversa",
+      "nothing": "Nenhum Ollama respondeu",
+      "nothingHint": "Indique o endereço onde funciona. O servidor do AgenticOS tem de o alcançar, não só o seu computador.",
+      "nothingAt": "Nada responde nesse endereço. Verifique a porta e se o servidor escuta na rede.",
+      "models": "Modelos neste servidor",
+      "recommended": "Recomendado",
+      "chatOnly": "Só conversa",
+      "noTools": "Este modelo não usa ferramentas e o AgenticOS trabalha com elas. As respostas podem falhar.",
+      "address": "Endereço do servidor Ollama",
+      "find": "Verificar",
+      "use": "Usar {model}",
+      "another": "Outro endereço",
+      "other": "Outro tipo de servidor",
+      "private": "As perguntas e os ficheiros para este modelo não saem da sua rede."
+    }
   }
 }

@@ -2,7 +2,7 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
 import en from "../../messages/en.json";
-import { extractSources, sourceDocuments } from "./chat-sources";
+import { extractSources, leadingPassage, sourceDocuments, type SourceItem } from "./chat-sources";
 import type { Translate } from "@/lib/agent-step-captions";
 import type { ChatMessage, ToolCall } from "@/types";
 
@@ -342,4 +342,28 @@ it.each([
       t,
     ),
   ).toEqual([]);
+});
+
+describe("leadingPassage", () => {
+  const passage = (index: number, score: number): SourceItem => ({
+    index,
+    type: "rag",
+    title: `file-${index}.pdf`,
+    content: "words",
+    score,
+  });
+
+  it("takes the passage the answer cites first", () => {
+    const sources = [passage(1, 0.9), passage(2, 0.4)];
+    expect(leadingPassage(sources, "Ten percent [2], see also [1].")?.index).toBe(2);
+  });
+
+  it("takes the closest match when nothing in the text is cited", () => {
+    const sources = [passage(1, 0.4), passage(2, 0.9)];
+    expect(leadingPassage(sources, "Ten percent [7].")?.index).toBe(2);
+  });
+
+  it("has none for an answer that only read the web", () => {
+    expect(leadingPassage([{ index: 1, type: "web", title: "A", content: "x" }], "[1]")).toBeNull();
+  });
 });

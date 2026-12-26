@@ -5473,7 +5473,7 @@ class TestStarterSetupReply:
             patch("app.services.agent_session.persist_assistant_turn", AsyncMock()) as persist,
             pytest.raises(RuntimeError, match="requires a persisted conversation"),
         ):
-            await session._reply_with_model_setup(uuid4(), "Architect", connects=False)
+            await session._reply_with_model_setup(uuid4(), connects=False)
         persist.assert_not_awaited()
         assert [kind for kind, _ in _sent_events(session)] == ["model_setup_required"]
 
@@ -5502,24 +5502,24 @@ class TestStarterSetupReply:
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
-        "locale, greeting",
+        "locale, opening",
         [
-            ("pl", "Cześć"),
-            ("de", "Hallo"),
-            ("tr", "Merhaba"),
-            ("fr", "Bonjour"),
-            ("nl", "Hallo"),
-            ("pt", "Olá"),
-            ("uk", "Вітаю!"),
-            ("vi", "Chào bạn"),
-            ("zh-hans", "你好"),
-            ("zh-hant", "你好"),
-            ("es", "Hi"),
+            ("pl", "Mam Twoje polecenie"),
+            ("de", "Ich habe deine Anfrage"),  # codespell:ignore deine
+            ("tr", "İsteğin bende"),
+            ("fr", "J'ai bien votre demande"),
+            ("nl", "Ik heb je opdracht"),
+            ("pt", "Tenho o seu pedido"),
+            ("uk", "Ваш запит у мене"),  # noqa: RUF001 - Ukrainian
+            ("vi", "Tôi đã nhận yêu cầu"),
+            ("zh-hans", "你的请求我已收到"),
+            ("zh-hant", "你的請求我已收到"),
+            ("es", "I have your request"),
         ],
     )
     @pytest.mark.parametrize("saved", ["saved", None])
     async def test_first_message_gets_a_persisted_setup_card_without_running_a_draft(
-        self, locale, greeting, saved
+        self, locale, opening, saved
     ):
         session = _session()
         session.user.locale = locale
@@ -5582,8 +5582,7 @@ class TestStarterSetupReply:
             "message_saved" if saved else "error",
             "complete",
         ]
-        assert greeting in events[2][1]["text"]
-        assert "Architect" in events[2][1]["text"]
+        assert events[2][1]["text"].startswith(opening)
         if saved is None:
             assert events[3][1]["code"] == "message_save_failed"
 
@@ -5638,27 +5637,19 @@ class TestStarterSetupReply:
 
         text = reply.await_args.args[1]
         if connects:
-            assert "Connect one in one of the ways below" in text
+            assert "Where should I get one?" in text
             assert "administrator" not in text
         else:
-            assert "Your workspace administrator can connect one for the team" in text
-            assert "Connect one" not in text
+            assert "An administrator connects it here" in text
+            assert "Where should I" not in text
         # Neither asks for a provider key or to publish, nor names the Builder.
         for word in ("provider key", "publish", "Builder"):
             assert word not in text
 
-    @pytest.mark.parametrize("connects", [True, False])
-    async def test_every_language_has_both_setup_replies_naming_the_agent(self, connects):
-        replies = (
-            agent_session_module._SETUP_REPLY_CONNECT
-            if connects
-            else agent_session_module._SETUP_REPLY_ASK_ADMIN
-        )
+    async def test_every_language_has_both_setup_replies(self):
         assert set(agent_session_module._SETUP_REPLY_CONNECT) == set(
             agent_session_module._SETUP_REPLY_ASK_ADMIN
         )
-        for text in replies.values():
-            assert "Ada" in text.format(name="Ada")
 
 
 @pytest.mark.security

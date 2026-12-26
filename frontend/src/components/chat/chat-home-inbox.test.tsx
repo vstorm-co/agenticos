@@ -96,9 +96,9 @@ it("lines up approvals before suggestions in one sideways track with a counter",
     "Item 4 of 4",
   ]);
   const [step, call, urgent, regular] = entries();
-  expect(step).toHaveAttribute("title", "Publishing");
+  expect(step).toHaveTextContent("Publishing");
   expect(step).toHaveTextContent("Check the summary");
-  expect(call).toHaveAttribute("title", "QA agent");
+  expect(call).toHaveTextContent("QA agent");
   expect(call).toHaveTextContent("Send channel message");
   expect(urgent).toHaveTextContent("Topic urgent");
   expect(within(urgent!).getByText("Urgent")).toBeVisible();
@@ -143,7 +143,7 @@ it("decides a suggestion in place and asks about it in the chat from its title",
   const discuss = vi.fn();
   render(<ChatHomeInbox agentId={null} onDiscuss={discuss} />);
   const [entry] = entries();
-  expect(entry).toHaveAttribute("title", expect.stringMatching(/^Notion · /));
+  expect(within(entry!).getByText(/^Notion · /)).toBeVisible();
   await userEvent.click(within(entry!).getByRole("button", { name: "Done" }));
   expect(state.take).toHaveBeenCalledExactlyOnceWith(state.items[0]);
   await userEvent.click(within(entry!).getByRole("button", { name: "Not now" }));

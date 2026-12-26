@@ -17,6 +17,16 @@ export interface LiveTurn {
   role: Caption["role"];
   text: string;
   live: boolean;
+  /** Where in `text` the words that may still change begin; its end once all of them stand. */
+  settledLength: number;
+}
+
+/** How many of the last words heard may still change: recognisers revise the end of a phrase. */
+const UNSETTLED_WORDS = 4;
+
+function settledLength(text: string): number {
+  const tail = new RegExp(`(?:\\S+\\s*){1,${UNSETTLED_WORDS}}$`).exec(text);
+  return tail ? tail.index : text.length;
 }
 
 /** Consecutive parts of one turn become one message, the way the turn is saved. */
@@ -30,14 +40,18 @@ function turns(
     if (hidden.has(line.turnId)) continue;
     const last = out.at(-1);
     if (last?.turnId === line.turnId) {
+      const before = last.text.length + 1;
       last.text = `${last.text} ${line.text}`;
       last.live ||= speaking && !line.final;
+      last.settledLength =
+        speaking && !line.final ? before + settledLength(line.text) : last.text.length;
     } else {
       out.push({
         turnId: line.turnId,
         role: line.role,
         text: line.text,
         live: speaking && !line.final,
+        settledLength: speaking && !line.final ? settledLength(line.text) : line.text.length,
       });
     }
   }

@@ -1479,7 +1479,21 @@
     "callsShownArgs": "Name and arguments, no result",
     "callsShownNone": "Nothing",
     "callsShownForTool": "Who sees the calls of {tool}",
-    "callsShownNow": "Shown in chat: {shown}"
+    "callsShownNow": "Shown in chat: {shown}",
+    "published": {
+      "title": "{name} is published",
+      "lead": "Version {version}. Only you can use it for now.",
+      "leadShared": "Version {version}. People it is shared with can use it now.",
+      "share": "Share it with your team",
+      "shareMore": "Share it with more people",
+      "shareHint": "Choose people, a department or the whole company",
+      "schedule": "Run it every Monday",
+      "scheduleHint": "A routine at 9:00, which you can change first",
+      "check": "Check its answers",
+      "checkHint": "A few questions now, compared with every later version",
+      "chat": "Open in chat",
+      "close": "Close"
+    }
   },
   "auth": {
     "mfa": {
@@ -3143,7 +3157,9 @@
           "turns": "{count, plural, =0 {No turns were saved.} =1 {1 turn saved as a message.} other {# turns saved as messages.}}",
           "newCall": "Start a new call"
         },
-        "mediaFailed": "<strong>The call's audio couldn't get through,</strong> so the call has ended. Your network may block it. Everything said until then is saved above."
+        "mediaFailed": "<strong>The call's audio couldn't get through,</strong> so the call has ended. Your network may block it. Everything said until then is saved above.",
+        "youNow": "You, speaking now",
+        "speaking": "Speaking"
       },
       "openBuilder": "Open in the Agent Builder",
       "askEditor": "Ask someone who can edit this agent to set it up.",
@@ -3263,7 +3279,8 @@
       "agent": "Agent",
       "workflow": "Workflow",
       "skill": "Skill",
-      "context": "Context file"
+      "context": "Context file",
+      "knowledge": "Knowledge base"
     },
     "drafts": {
       "versions": "Versions of this draft",
@@ -3313,22 +3330,28 @@
     "accessRetry": "Retry",
     "forking": "Forking conversation…",
     "modelSetup": {
-      "eyebrow": "One step closer to your first answer",
-      "title": "Give me a model to work with",
-      "description": "Connect the AI you want to use. Your workspace and this conversation stay right here.",
-      "optionsLabel": "Ways to connect a model",
-      "subscription": "Use my subscription",
-      "subscriptionHint": "Claude, ChatGPT or Gemini, signed in as you",
-      "apiKey": "Add an API key",
-      "apiKeyHint": "OpenAI, Anthropic, OpenRouter and others",
-      "local": "Run a local model",
-      "localHint": "Ollama, LM Studio or any server on your network",
-      "notice": "Setup response · No AI model was called and no provider usage was charged.",
       "ownerHint": "Your workspace administrator can connect AI for the team. You do not need to provide your own key.",
       "contact": "Contact your administrator",
       "contactSubject": "Please connect an AI model in {organization}",
-      "memberTitle": "Waiting for an AI model",
-      "memberDescription": "I can't answer until an AI model is connected for this workspace."
+      "almostReady": "Almost ready",
+      "almostReadyNamed": "Almost ready, {name}",
+      "almostReadyLead": "Before you ask, tell me where I should get a model.",
+      "waiting": "Your request is waiting. You won't have to write it again.",
+      "connected": "Model connected",
+      "connectedNamed": "{name} connected",
+      "starting": "Starting with your request",
+      "begin": "Start my request",
+      "askName": "Ask {name} for a model",
+      "owner": "Organization owner",
+      "admin": "Organization administrator",
+      "request": "Hi {name}, my request in AgenticOS is waiting for an AI model: “{command}”. Could you connect one? It takes about a minute: open a chat with {agent} and choose where the model comes from.",
+      "requestPlain": "Hi {name}, AgenticOS has no AI model yet. Could you connect one? It takes about a minute: open a chat with {agent} and choose where the model comes from.",
+      "send": "Send request",
+      "edit": "Edit text",
+      "somebodyElse": "Somebody else",
+      "sent": "Request sent",
+      "openChat": "Open the conversation",
+      "startsWhenReady": "I'll start when the model is ready."
     },
     "runFailedTitle": "Run did not finish",
     "runFailedHint": "No final answer was produced. You can review the work above.",
@@ -3434,7 +3457,26 @@
       "moveTo": "Move to",
       "moveNamed": "Move {title}",
       "newest": "The newest {shown} of {total}",
-      "shared": "Shared with you"
+      "shared": "Shared with you",
+      "groups": {
+        "waiting": "Waiting for you",
+        "working": "Agent at work",
+        "review": "To read",
+        "in_progress": "In progress",
+        "todo": "To do",
+        "done": "Done",
+        "none": "No status"
+      },
+      "show": "Show",
+      "hide": "Hide",
+      "showGroup": "Show {group}",
+      "hideGroup": "Hide {group}",
+      "more": "Show more",
+      "actions": {
+        "review": "Review",
+        "answer": "Answer",
+        "read": "Read"
+      }
     },
     "runFailedNoAnswer": "The agent did not answer.",
     "viewRun": "View run",
@@ -3540,8 +3582,7 @@
         "reuse": "Reuse",
         "remove": "Remove"
       },
-      "covered": "Runs without asking again once you approve the plan",
-      "asksAgain": "Asks again when it runs",
+      "covered": "In this approval",
       "receipt": "Approved plan",
       "step": "{operation} {kind}: {name}",
       "reused": "Reused {kind}: {name}",
@@ -3554,7 +3595,13 @@
       "changedSince": "This table changed after it was made, so it was not archived.",
       "openTable": "Open it to archive it",
       "stopped": "{name} stopped: {reason}",
-      "rowsRefused": "rows refused: {refused} of {total}"
+      "rowsRefused": "rows refused: {refused} of {total}",
+      "asks": {
+        "publish": "Asks before publishing",
+        "send": "Asks before sending",
+        "remove": "Asks before removing",
+        "again": "Asks again"
+      }
     },
     "reactions": {
       "label": "Reactions",
@@ -3580,6 +3627,221 @@
       "waiting": "Waiting for approval",
       "fullScreen": "Open full screen",
       "exitFullScreen": "Exit full screen"
+    },
+    "resultCards": {
+      "loading": "Loading the result",
+      "untitled": "Untitled",
+      "unavailable": "{name} was removed, or you no longer have access to it.",
+      "failed": "{name} could not be loaded.",
+      "retry": "Try again",
+      "open": "Open",
+      "undo": "Undo",
+      "draft": "Draft",
+      "published": "Published",
+      "publish": "Publish",
+      "tryIt": "Try it",
+      "usedByNobody": "No agent uses it yet",
+      "usedBy": "{count, plural, one {Used by #} other {Used by # agents}}",
+      "audience": {
+        "private": "Only people with access can see it",
+        "team": "Shared with the team",
+        "org": "Everyone in the organization can see it"
+      },
+      "agent": {
+        "tools": "Tools",
+        "noTools": "None",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "Knowledge",
+        "bases": "{count, plural, =0 {None} one {# knowledge base} other {# knowledge bases}}",
+        "budget": "Budget",
+        "noLimit": "No limit",
+        "perMonth": "{amount} a month",
+        "open": "Open the editor"
+      },
+      "table": {
+        "columns": "{count, plural, one {Table, # column} other {Table, # columns}}",
+        "open": "Open table",
+        "empty": "No records yet",
+        "more": "The first records. The rest are in the table."
+      },
+      "record": {
+        "added": "{count, plural, one {Added # record} other {Added # records}}",
+        "changed": "{count, plural, one {Changed # record} other {Changed # records}}",
+        "both": "{changed} changed, {added} added",
+        "new": "New",
+        "emptied": "empty",
+        "undone": "{count, plural, one {# record is back as it was} other {# records are back as they were}}"
+      },
+      "task": {
+        "title": "Tasks",
+        "count": "{count, plural, one {# task} other {# tasks}}",
+        "countOn": "{count, plural, one {# task, {board} board} other {# tasks, {board} board}}",
+        "open": "Open board",
+        "markDone": "Mark “{title}” as done"
+      },
+      "workflow": {
+        "steps": "{count, plural, one {# step} other {# steps}}",
+        "open": "Open the editor"
+      },
+      "knowledge": {
+        "files": "{count, plural, one {Knowledge base, # file} other {Knowledge base, # files}}",
+        "more": "{count, plural, one {and # more file} other {and # more files}}",
+        "open": "Open base"
+      },
+      "skill": {
+        "version": "Version {version}",
+        "open": "Open skill"
+      },
+      "project": {
+        "kind": "Project",
+        "open": "Open project",
+        "files": "Files",
+        "unknown": "Not available",
+        "chats": "Chats",
+        "agent": "Agent",
+        "anyAgent": "Any",
+        "instructions": "Instructions for agents in this project"
+      },
+      "routine": {
+        "untitled": "Routine",
+        "active": "Run {name}",
+        "on": "Active",
+        "next": "Next, {time}",
+        "agent": "Run by",
+        "answer": "Answer goes to",
+        "answerTo": {
+          "run_log": "Run history",
+          "primary": "Chat with the agent",
+          "conversation": "A chosen chat"
+        },
+        "spent": "Cost this month",
+        "spentOf": "{spent} of {limit}",
+        "change": "Change",
+        "runs": "Past runs"
+      },
+      "access": {
+        "title": "Who has access to {name}",
+        "untitled": "Who has access",
+        "count": "{count, plural, one {# person or group} other {# people and groups}}",
+        "new": "New",
+        "more": "{count, plural, one {And # more.} other {And # more.}}"
+      },
+      "usedByOne": "Used by {name}",
+      "run": {
+        "open": "Open run"
+      },
+      "eval": {
+        "asked": "{count, plural, one {# question from {dataset}} other {# questions from {dataset}}}",
+        "answered": "Good answers",
+        "fixed": "Fixed",
+        "broken": "Broken",
+        "cost": "Cost {cost}",
+        "open": "Show all answers"
+      },
+      "spend": {
+        "title": "Spent this month",
+        "of": "{spent} of {limit}",
+        "near": "Near the limit",
+        "over": "Limit reached",
+        "rest": "Everything else",
+        "open": "Open costs"
+      },
+      "python": {
+        "title": "Worked out in Python",
+        "show": "Show code",
+        "hide": "Hide code"
+      },
+      "passage": {
+        "where": "Page {page}, {base}",
+        "open": "Show in document"
+      },
+      "agents": {
+        "title": "Agents",
+        "ask": "Ask",
+        "askNamed": "Ask {name}",
+        "openNamed": "Open {name}",
+        "of": "{shown} of {total} agents",
+        "all": "Show all"
+      },
+      "routines": {
+        "title": "Routines",
+        "count": "{off, plural, =0 {{on} on} other {{on} on, {off} off}}",
+        "of": "{shown} of {total} routines",
+        "all": "Show all",
+        "next": "next {when}",
+        "succeeded": "Last run went well, {when}",
+        "failed": "Last run failed, {when}",
+        "raiseBudget": "Raise the budget"
+      }
+    },
+    "approvals": {
+      "askForChange": "Adjust",
+      "changePlan": "Change the plan",
+      "rememberHere": "Do not ask about this tool again in this chat",
+      "reaches": "Gets into “{name}”",
+      "invite": {
+        "ask": "{count, plural, one {Invite this person to the organization?} other {Invite {count} people to the organization?}}",
+        "approve": "Invite",
+        "reject": "Don’t invite",
+        "effect": "Invitations go out right away. You can take access back later."
+      },
+      "publishAgent": {
+        "ask": "{count, plural, one {Publish this agent?} other {Publish {count} agents?}}",
+        "effect": "Every place this agent answers switches to the new version at once. Earlier versions stay in its history.",
+        "approve": "Publish",
+        "reject": "Don’t publish"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, one {Publish this workflow?} other {Publish {count} workflows?}}",
+        "effect": "Its triggers start working right away. Earlier versions stay in its history.",
+        "approve": "Publish",
+        "reject": "Don’t publish"
+      },
+      "share": {
+        "ask": "{count, plural, one {Share this?} other {Give access {count} times?}}",
+        "approve": "Share",
+        "reject": "Don’t share",
+        "effect": "Access starts right away. You can take it back later."
+      },
+      "visibility": {
+        "ask": "{count, plural, one {Change who can see this?} other {Change who can see these {count}?}}",
+        "effect": "It applies right away. You can change it back later.",
+        "approve": "Change",
+        "reject": "Leave as is"
+      },
+      "publicLink": {
+        "ask": "{count, plural, one {Create a public link?} other {Create {count} public links?}}",
+        "approve": "Create link",
+        "effect": "Anyone who gets the link can open this app, also outside the organization.",
+        "reject": "Don’t create"
+      },
+      "role": {
+        "ask": "{count, plural, one {Change this person’s role?} other {Change the roles of {count} people?}}",
+        "effect": "The new role applies everywhere in the organization right away.",
+        "approve": "Change",
+        "reject": "Leave as is"
+      },
+      "plan": {
+        "ask": "{count, plural, one {Take this step now?} other {Take {count} steps now?}}",
+        "askAll": "Agree to this plan?",
+        "approve": "{count, plural, one {Take the step} other {Take {count} steps}}"
+      },
+      "cell": {
+        "where": "Table {table}. You can undo it in the record’s history.",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: change {column} from “{from}” to “{to}”?} other {{record}: clear {column}, now “{from}”?}}} other {{record}: set {column} to “{to}”?}}"
+      }
+    },
+    "setup": {
+      "title": "Finish setup",
+      "hide": "Hide the list",
+      "progress": "{done} of {total} done",
+      "done": "done",
+      "steps": {
+        "model": "Connect an AI model",
+        "task": "Give an agent its first task",
+        "connect": "Connect your mail or files",
+        "team": "Invite your team"
+      }
     }
   },
   "approvalFeedback": {
@@ -6073,7 +6335,22 @@
     "chat": "Start chat",
     "open": "Open",
     "direct": "Personal access",
-    "searchAgents": "Search agents"
+    "searchAgents": "Search agents",
+    "finder": {
+      "title": "What do you want to get done?",
+      "titleNamed": "What do you want to get done, {name}?",
+      "placeholder": "For example: compare two offers",
+      "find": "Find an agent",
+      "matches": "Can do this",
+      "noMatch": "No agent says it does this yet",
+      "askAgenticOS": "Ask AgenticOS",
+      "recommended": "Recommended for you",
+      "recommendedFor": "Recommended for {department}",
+      "start": "{name}: {question}",
+      "everything": "All agents and apps, {count}",
+      "showAll": "Show all",
+      "hideAll": "Hide"
+    }
   },
   "nav": {
     "rooms": "Rooms",
@@ -9054,7 +9331,6 @@
       "thisPlatformMcp": "AgenticOS (this platform)",
       "testPanelOpen": "Test",
       "testPanelShortcut": "Test beside the Builder (T)",
-      "firstPublishNext": "Set a baseline: test this version on a few questions and check future changes against it.",
       "inCategoryUse": "Categories already in use",
       "inTagUse": "Tags already in use",
       "mcpToolLoad": "These MCP servers give the model {count} tools on every request - roughly {tokens, number} tokens before anyone types, and more tools than a model chooses between well. Tool search keeps them out of the way until the agent looks one up.",
@@ -9069,7 +9345,6 @@
       "goToModel": "Go to Model",
       "draftAsTested": "Draft as the run tested it",
       "improveSession": "Improve",
-      "setBaseline": "Set a baseline",
       "improveFromGaps": "Improve",
       "continueConversation": "Continue my conversation",
       "modelCredentialMode": "Model access",
@@ -10186,6 +10461,16 @@
         "agentRuns": "Agent runs",
         "context_summary": "Conversation summary",
         "accounting": "Summary costs are included in run totals. A dash means usage or price is unknown."
+      },
+      "argument": {
+        "to": "To",
+        "cc": "Cc",
+        "bcc": "Bcc",
+        "email": "Email",
+        "recipients": "Recipients",
+        "subject": "Subject",
+        "channel": "Channel",
+        "body": "Message"
       }
     },
     "sandboxes": {
@@ -13051,7 +13336,6 @@
     "routineLoadError": "The routine could not be loaded.",
     "retryRoutine": "Try again",
     "routineUnavailable": "This routine is no longer available.",
-    "nextActivation": "Next activation: {at}",
     "versionPolicy": "Version policy",
     "followPublishedVersion": "Follow published version",
     "pinPublishedVersion": "Pin a published version",
@@ -19104,7 +19388,20 @@
       }
     },
     "advancedTitle": "Interface details",
-    "advancedHint": "Motion, voice glow and the appearance of workflow steps."
+    "advancedHint": "Motion, voice glow and the appearance of workflow steps.",
+    "reading": {
+      "title": "Reading and writing",
+      "textSize": "Text size",
+      "sizes": {
+        "small": "Small",
+        "standard": "Standard",
+        "large": "Large"
+      },
+      "enterSends": "Enter sends the message",
+      "enterSendsHint": "When off, Enter starts a new line and Ctrl+Enter (⌘+Enter on a Mac) sends.",
+      "follow": "Follow an answer as it is written",
+      "followHint": "When off, the chat stays at the start of the answer and you scroll yourself."
+    }
   },
   "answerFormat": {
     "title": "Answer format",
@@ -19389,6 +19686,18 @@
     "approvals": {
       "title": "Approval requests",
       "open": "Open approvals"
+    },
+    "stack": {
+      "showOne": "Show one at a time",
+      "showList": "Show as a list",
+      "position": "Item {index} of {total}",
+      "of": "{index} of {total}",
+      "later": "Later",
+      "agentWaits": "The agent is waiting for your answer",
+      "workflowWaits": "The workflow is waiting for your answer",
+      "answer": "Answer",
+      "discuss": "Discuss",
+      "dismiss": "Not needed"
     }
   },
   "datasets": {
@@ -22144,7 +22453,8 @@
     "history": "History",
     "stop": "Stop",
     "noHistory": "No background work yet",
-    "historyDescription": "Completed tasks and their results will appear here."
+    "historyDescription": "Completed tasks and their results will appear here.",
+    "waiting": "{count, plural, one {One thing is waiting for you.} other {# things are waiting for you.}}"
   },
   "starterIcons": {
     "message": "Message",
@@ -22759,7 +23069,6 @@
         "role": "Focus",
         "ai": "AI",
         "tools": "Tools",
-        "task": "Chat",
         "access": "Sign-up",
         "mfa": "Two-step sign-in",
         "landing": "Newcomers",
@@ -22776,15 +23085,12 @@
         "role": "Last question: what will you mostly do here?",
         "ai": "Next, the important part: how should your agents reach a model?",
         "tools": "Should your agents reach any tools, like GitHub, Linear or Notion? This one is optional.",
-        "task": "That's everything, thank you. AgenticOS is waiting for you in the chat.",
         "skipped": "Skipped for now",
         "typing": "AgenticOS is typing",
         "access": "Thanks. Who should be able to create an account here?",
         "mfa": "Should everyone sign in with a second step, like an authenticator app?",
         "landing": "Where should new people start when they join?",
         "team": "Want to invite your team now?",
-        "greeting": "Hi! I'll set this up with you in a few quick questions.",
-        "greetingNamed": "Hi {name}! I'll set this up with you in a few quick questions.",
         "name": "What should your teammates and agents call you?",
         "job": "Tell me a little about yourself. What's your role?",
         "work": "What are you working on these days? A sentence or two is plenty.",
@@ -22861,17 +23167,6 @@
         "later": "You can add tools any time from Connections.",
         "skip": "Skip for now",
         "continue": "Continue with {count, plural, one {# tool} other {# tools}}"
-      },
-      "task": {
-        "hint": "Ask it anything, or tell it what you'd like to get done. It already knows who you are and when you work.",
-        "later": "Who can join, two-step verification, budget and branding wait on the dashboard’s Finish setup list.",
-        "laterTeam": "Two-step verification and the budget wait on the dashboard’s Finish setup list.",
-        "invitationOnly": "New accounts join by invitation until you change it there.",
-        "preparing": "Preparing AgenticOS…",
-        "noModel": "One thing is missing: no AI model is connected yet, so AgenticOS can't answer. The chat shows how to connect one: your own subscription, a provider key or a local model.",
-        "ownModel": "Your {model} subscription answers your own chats. Teammates' agents need a shared model; add one from Finish setup on the dashboard.",
-        "failed": "Something went wrong: {reason}",
-        "openChat": "Go to the chat"
       },
       "chapters": {
         "deployment": "Deployment",
@@ -23030,6 +23325,50 @@
         "chat": "Go to the chat",
         "failed": "Something went wrong: {reason}"
       }
+    },
+    "first": {
+      "title": "Set up {app}",
+      "steps": {
+        "source": "Model",
+        "connect": "Connect"
+      },
+      "company": {
+        "ask": "What is your company called?",
+        "hint": "Your team joins the workspace under this name.",
+        "label": "Company name",
+        "placeholder": "Northwind",
+        "next": "Next",
+        "alone": "It's just me"
+      },
+      "source": {
+        "ask": "Where should your agents get their AI model?",
+        "hint": "You can add more later and choose a different one for each agent.",
+        "next": "Next",
+        "skip": "Skip for now"
+      },
+      "task": {
+        "compare": {
+          "title": "Compare documents",
+          "hint": "Two offers side by side: price, terms and what to watch for.",
+          "prompt": "Compare these documents in a short table: price, terms and the differences that matter. Then say which one you would choose and why.",
+          "offers": {
+            "a": "Harbor Office Services (example offer)\nOffice cleaning, 600 m², five days a week\nPrice: EUR 1,450 a month\nContract: 24 months, 3 months' notice\nPrice change: up to 8% a year\nIncluded: supplies, windows twice a year\nComplaints: answered within 3 working days",
+            "b": "Lumen Clean (example offer)\nOffice cleaning, 600 m², five days a week\nPrice: EUR 1,590 a month\nContract: 12 months, 1 month's notice\nPrice change: fixed for the first year\nNot included: supplies, about EUR 90 a month\nComplaints: answered the next working day"
+          }
+        },
+        "research": {
+          "title": "Look something up",
+          "hint": "What the EU AI Act asks of a company that uses AI, with sources.",
+          "prompt": "What does the EU AI Act require from a company that only uses AI tools and does not build them? Check current sources, give me the five most important points and link each one."
+        },
+        "plan": {
+          "title": "Break down a project",
+          "hint": "Moving the office in six weeks: tasks, order and risks.",
+          "prompt": "We are moving a 25-person office in six weeks. Break it down into a week-by-week plan with tasks, who usually owns each one, and the three biggest risks."
+        }
+      },
+      "connected": "{name} is connected",
+      "invitationOnly": "New accounts join by invitation until you change that."
     }
   },
   "skillImprovement": {
@@ -33499,5 +33838,66 @@
     },
     "addRoom": "Add a room",
     "resizeList": "Resize the room list"
+  },
+  "modelSource": {
+    "label": "Where the model comes from",
+    "change": "Change source",
+    "existing": "Use {model}",
+    "existingHint": "Already connected in this organization",
+    "subscription": {
+      "title": "Subscription",
+      "hint": "A Claude, ChatGPT or Gemini account",
+      "note": "No extra charges",
+      "ask": "Subscription: which account do you want to sign in with?",
+      "then": "Once you are signed in, you can write right away.",
+      "signIn": "Sign in",
+      "signedIn": "Signed in",
+      "personal": "The account is personal: it works only in your own chats.",
+      "more": "Other accounts",
+      "pick": "{name}: which model should answer?",
+      "plan": {
+        "claude": "Pro or Max plan",
+        "codex": "Plus, Pro or Business plan",
+        "antigravity": "Google account with an AI plan"
+      }
+    },
+    "key": {
+      "title": "API key",
+      "hint": "OpenAI, Anthropic, OpenRouter and others",
+      "note": "You pay for each use",
+      "ask": "Paste a key from your provider",
+      "cost": "The provider bills each answer to the owner of the key.",
+      "provider": "Provider",
+      "other": "Another provider",
+      "use": "Use {name} from the vault",
+      "paste": "{provider} key",
+      "connect": "Connect",
+      "where": "Where to find it",
+      "refused": "{provider} did not accept this key. Check that all of it was copied and that it is still active.",
+      "noModels": "{provider} lists no chat model for this key.",
+      "useAnyway": "Use it anyway",
+      "shared": "The key is stored encrypted in the vault, and AgenticOS answers the whole organization on it."
+    },
+    "local": {
+      "title": "Local model",
+      "hint": "Ollama or another server on your network",
+      "note": "Your data stays with you",
+      "looking": "Looking for Ollama on the server's network…",
+      "found": "Ollama is running here. Which model should answer?",
+      "empty": "Ollama is running, but it has no chat model yet",
+      "nothing": "No Ollama answered",
+      "nothingHint": "Give the address where it runs. The AgenticOS server has to reach it, not only your computer.",
+      "nothingAt": "Nothing answers at that address. Check the port and that the server listens on the network.",
+      "models": "Models on this server",
+      "recommended": "Recommended",
+      "chatOnly": "Conversation only",
+      "noTools": "This model cannot use tools, and AgenticOS works with them. Its answers may fail.",
+      "address": "Address of the Ollama server",
+      "find": "Look there",
+      "use": "Use {model}",
+      "another": "Another address",
+      "other": "Another kind of server",
+      "private": "Questions and files do not leave your network for this model."
+    }
   }
 }

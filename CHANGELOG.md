@@ -21,8 +21,50 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- On phones, a bar at the bottom opens Chat, Inbox, a new chat, Agents and the
+- When an agent creates or changes something on the platform, the chat answer
+  shows the object itself: an agent, routine, table, records, tasks, workflow,
+  knowledge base, skill, project or who has access. Changed records show the old
+  and the new value and can be put back; a routine can be paused, run or edited
+  there, and tasks ticked off. Each card shows what the object is now, and only
+  the actions you may take.
+- The chat also shows what an agent ran or read: a workflow run with its steps and
+  a retry from the failed one, an eval run with the answers that changed, this
+  month's costs against the limit, numbers a Python script printed as bars, the
+  quoted passage beside its page, and a published app running in the answer.
+- Approvals in chat ask in the words of what they change: a cell with its old and
+  new value, the people an invitation goes to, who gets into what. A write you can
+  take back is one line, with a checkbox to stop asking about that tool in the
+  chat; an invitation, a share or a publish says what happens right away; a plan
+  marks which steps your approval covers. Inbox and **Activity** ask the same way.
+- AgenticOS without a model asks for one in the chat: sign in to a subscription,
+  paste a key that is tried first, or pick a model from the Ollama it finds. A
+  message sent before that waits and starts by itself once the model is there. A
+  member who cannot connect one gets a ready request to an available administrator.
+- A voice call in the chat has a bar as wide as the composer: the agent's face and
+  name, what it is doing and for how long, a waveform, Mute and End. What you say
+  appears as your own message while you speak, with the words that may still
+  change in grey.
+- `GET /providers/local-models` lists the chat models of an Ollama near the
+  deployment, and `POST /rooms/direct` can carry the first message.
+- On phones, a bar at the bottom opens Chat, Inbox, a new chat, Rooms and the
   full menu. It steps aside in an open conversation and while you type.
+- The first run takes two steps: a model and connecting it. The chat then opens by
+  itself with work to try, two example offers to compare among it. What is left
+  waits in a short **Finish setup** list on the new-chat page.
+- **Settings → Profile → Reading and writing** sets the size of the chat's text,
+  whether Enter sends or starts a new line, and whether the chat follows an answer
+  while it is written. Ctrl+Enter (⌘+Enter on a Mac) always sends.
+- An approval shows the text of a message about to be sent, without opening its
+  details.
+- **Explore** asks what you want to get done and shows the agents whose words
+  match. Picking one starts a chat with your task already written.
+- After you publish an agent, a dialog offers to share it, run it every Monday or
+  check its answers.
+- When an agent answers about several agents or routines, the chat lists them with
+  their state, schedule and last run. An agent can be asked from there, and a
+  routine switched off or given a larger budget.
+- Inbox on phones shows one thing to decide at a time, with the answers under your
+  thumb. **Show as a list** brings the rows back.
 - Cards on wide screens show what they hold: an agent's face and status, a
   table's first rows, the kinds of file and number of documents in a knowledge
   base, and a workflow's first steps. Phones keep the plain rows.
@@ -32,6 +74,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The collapsed sidebar has one **More** menu in place of a button per folded group.
 - A batch of table records, and an import, reads the table's shape, its record
   count and the organization's stored bytes once instead of once per row.
 - The routines list asks about an agent once, however many routines it has.
@@ -39,6 +82,9 @@ Two things are versioned separately from this file and worth knowing about:
   live connection already carries runs, approvals and questions. Opening a chat no
   longer reads its lists, projects and details twice, and people without a photo
   no longer cost a failed request each.
+- The **Chat board** is one list sorted by what a chat needs: waiting for you,
+  agent at work, to read, then the statuses. Chats without a status and done ones
+  are folded. A status is set from the row's menu instead of by dragging.
 - The console has a softer look in light and dark: rounder controls and cards,
   larger titles and fields, a rounded page beside the sidebar and a dark
   **New chat** button. The other palettes and styles remain in **Appearance**;

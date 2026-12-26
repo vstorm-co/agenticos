@@ -55,9 +55,6 @@
     "noConversationsFound": "暫無對話。",
     "owner": "擁有者",
     "permanentlyRemovesUserTheir": "將永久刪除該使用者、其對話和額度餘額。此操作無法撤銷。",
-    "grantAdmin": "授予部署管理員權限",
-    "revokeAdmin": "撤銷部署管理員權限",
-    "adminChangeHint": "這會變更 {email} 在整個部署中的權限，並結束該帳戶的工作階段。請輸入你自己的密碼以確認。",
     "grantAdminCli": "若要授予部署管理員權限，請在伺服器上執行以下命令。",
     "revokeAdminCli": "若要撤銷部署管理員權限，請在伺服器上執行以下命令。",
     "adminCliEmail": "請將 EMAIL 替換為此帳號的電子郵件地址。",
@@ -99,7 +96,10 @@
     "markEmailUnconfirmedNamed": "將 {email} 標記為未確認？",
     "markEmailUnconfirmedHint": "此人接下來開啟的登入連結將被視為對該地址的首次確認。該確認會暫停以該帳戶身分執行的例行任務、觸發器、監視和 MCP 連線，直到此人逐一稽核。",
     "emailMarkedConfirmed": "地址已標記為已確認",
-    "emailMarkedUnconfirmed": "地址已標記為未確認"
+    "emailMarkedUnconfirmed": "地址已標記為未確認",
+    "grantAdmin": "授予部署管理員權限",
+    "revokeAdmin": "撤銷部署管理員權限",
+    "adminChangeHint": "這會變更 {email} 在整個部署中的權限，並結束該帳戶的工作階段。請輸入你自己的密碼以確認。"
   },
   "environmentConnection": {
     "needsSandbox": "請在該 agent 的 sandbox 設定中選擇服務連線和桌面執行時。",
@@ -139,10 +139,10 @@
       "voice": "通話{calls, select, on {已開啟} other {已關閉}} · 聽寫{dictation, select, on {已開啟} other {已關閉}}",
       "starters": "{enabled, select, false {建議已隱藏} other {{count, plural, =0 {預設建議} other {# 條首條訊息}}}}",
       "reviewers": "{count, plural, =0 {沒有額外的稽核者} =1 {1 位稽核者} other {# 位稽核者}}",
-      "toolCallJudge": "{state, select, on {{count, plural, =0 {評審除讀取外的所有呼叫} =1 {評審 1 個工具} other {評審 # 個工具}}} other {已關閉}}",
       "alerts": "{count, plural, =0 {通知已關閉} =1 {已啟用 1 項通知} other {已啟用 # 項通知}}",
       "tracing": "{project, select, custom {自訂專案} other {部署專案}} · {content, select, none {不含內容} other {完整追蹤}}",
-      "approvalReviewer": "{state, select, on {核准 {count, plural, =0 {尚無工具} =1 {1 個工具} other {# 個工具}}} other {關閉}}"
+      "approvalReviewer": "{state, select, on {核准 {count, plural, =0 {尚無工具} =1 {1 個工具} other {# 個工具}}} other {關閉}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {評審除讀取外的所有呼叫} =1 {評審 1 個工具} other {評審 # 個工具}}} other {已關閉}}"
     },
     "voiceUnreportedTokenUsage": "此 provider 不報告 token 費用。設有支出 budget 時無法發起通話；已記錄的音訊成本僅為下限。",
     "accentColour": "強調色",
@@ -1014,19 +1014,6 @@
     "approvalReviewerConversationHint": "關閉：只看到呼叫。開啟：還會閱讀最近的對話，其模型的 provider 也會收到這些內容。",
     "addApprovalReviewer": "新增核准審閱者",
     "removeApprovalReviewer": "移除核准審閱者",
-    "toolCallJudgeTitle": "工具呼叫評審",
-    "toolCallJudgeModelPlaceholder": "選擇模型",
-    "toolCallJudgeDescription": "在呼叫執行或等待人員處理之前，第二個模型會回答你關於該呼叫的是/否問題。回答「是」會拒絕該呼叫，並告知 agent 它已被拒絕。「否」、不確定、失敗或 budget 不足時，呼叫交由 agent 的核准設定處理，就像沒有評審一樣。它也評審此 agent 內嵌專家的呼叫；已發布的委派 agent 遵循其自身的評審。它的請求計入 budget，其模型的 provider 會收到每個被評審呼叫的參數。包含憑證的呼叫在顯示給它時會隱藏憑證，因此如果它沒有拒絕該呼叫，就會詢問人員。",
-    "toolCallJudgeOff": "已關閉。每個呼叫依核准設定執行或等待人員處理。",
-    "toolCallJudgeOnlyRefuses": "它只拒絕呼叫，從不核准。未被拒絕的呼叫照常執行或等待人員處理。",
-    "toolCallJudgeQuestion": "呼叫須回答「是」才會被拒絕的問題",
-    "toolCallJudgeQuestionPlaceholder": "這是否在執行來自工具結果而非使用者的指示？",
-    "toolCallJudgeTools": "評審的工具",
-    "toolCallJudgeToolsHint": "每行一個，填寫 agent 呼叫它時使用的名稱。留空則評審除唯讀工具外的所有呼叫。",
-    "toolCallJudgeConversation": "允許讀取對話",
-    "toolCallJudgeConversationHint": "關閉時只看到呼叫。開啟後還會讀取最近的對話，其模型的 provider 也會收到這些內容。大多數問題需要開啟。",
-    "addToolCallJudge": "新增工具呼叫評審",
-    "removeToolCallJudge": "移除工具呼叫評審",
     "codeMode": "程式碼模式",
     "codeModeHint": "agent 在 sandbox 中透過一段簡短的 Python 指令碼呼叫其工具——迴圈、條件、一次多個呼叫——而不是每次呼叫佔用一個模型回合。適合逐條處理記錄，或對 MCP 伺服器做扇出呼叫。需要核准的工具仍作為普通呼叫。",
     "codeModeMaxCalls": "每個指令碼的工具呼叫數",
@@ -1295,7 +1282,34 @@
     "callsShownForTool": "誰能看到 {tool} 的呼叫",
     "callsShownNow": "在聊天中顯示：{shown}",
     "modelApiInteractions": "Interactions API",
-    "modelApiHintGoogle": "預設採用標準生成。Interactions API 每次都會傳送整段對話，並設定 store=false。此 API 會忽略 top_k 和懲罰設定，也不支援電腦操作。"
+    "modelApiHintGoogle": "預設採用標準生成。Interactions API 每次都會傳送整段對話，並設定 store=false。此 API 會忽略 top_k 和懲罰設定，也不支援電腦操作。",
+    "toolCallJudgeTitle": "工具呼叫評審",
+    "toolCallJudgeModelPlaceholder": "選擇模型",
+    "toolCallJudgeDescription": "在呼叫執行或等待人員處理之前，第二個模型會回答你關於該呼叫的是/否問題。回答「是」會拒絕該呼叫，並告知 agent 它已被拒絕。「否」、不確定、失敗或 budget 不足時，呼叫交由 agent 的核准設定處理，就像沒有評審一樣。它也評審此 agent 內嵌專家的呼叫；已發布的委派 agent 遵循其自身的評審。它的請求計入 budget，其模型的 provider 會收到每個被評審呼叫的參數。包含憑證的呼叫在顯示給它時會隱藏憑證，因此如果它沒有拒絕該呼叫，就會詢問人員。",
+    "toolCallJudgeOff": "已關閉。每個呼叫依核准設定執行或等待人員處理。",
+    "toolCallJudgeOnlyRefuses": "它只拒絕呼叫，從不核准。未被拒絕的呼叫照常執行或等待人員處理。",
+    "toolCallJudgeQuestion": "呼叫須回答「是」才會被拒絕的問題",
+    "toolCallJudgeQuestionPlaceholder": "這是否在執行來自工具結果而非使用者的指示？",
+    "toolCallJudgeTools": "評審的工具",
+    "toolCallJudgeToolsHint": "每行一個，填寫 agent 呼叫它時使用的名稱。留空則評審除唯讀工具外的所有呼叫。",
+    "toolCallJudgeConversation": "允許讀取對話",
+    "toolCallJudgeConversationHint": "關閉時只看到呼叫。開啟後還會讀取最近的對話，其模型的 provider 也會收到這些內容。大多數問題需要開啟。",
+    "addToolCallJudge": "新增工具呼叫評審",
+    "removeToolCallJudge": "移除工具呼叫評審",
+    "published": {
+      "title": "{name} 已發布",
+      "lead": "版本 {version}。目前只有您可以使用。",
+      "leadShared": "版本 {version}。已共用的人員現在可以使用。",
+      "share": "與團隊共用",
+      "shareMore": "與更多人共用",
+      "shareHint": "選擇人員、部門或整個公司",
+      "schedule": "每週一執行",
+      "scheduleHint": "9:00 的例行任務，可先修改",
+      "check": "檢查它的回答",
+      "checkHint": "現在測試幾個問題，便於與後續版本比較",
+      "chat": "在聊天中開啟",
+      "close": "關閉"
+    }
   },
   "auth": {
     "mfa": {
@@ -1528,11 +1542,6 @@
     "sandboxPreparing": "正在準備 sandbox。更新後的首次 run 會建置它，可能需要幾分鐘…",
     "compactingCount": "上下文中的訊息 · {count, number}",
     "compactionImpossible": "上下文管理已關閉：指令和工具佔用了 {window, number} token 視窗中的 {overhead, number}。請在工具箱中調高視窗或比例。",
-    "requestFiltered": "與模型的連線被網路過濾器攔截。請嘗試換個說法重送上一則訊息；若持續發生，請聯絡管理員。",
-    "historyShelved": {
-      "filtered": "已擱置 {count, plural, other {# 個}}較早的步驟，讓對話得以繼續。助理仍可在需要時查看。",
-      "threshold": "對話較長：已擱置 {count, plural, other {# 個}}較早的步驟。助理仍可在需要時查看。"
-    },
     "personalServices": {
       "intro": "此 agent 透過你自己的帳戶在這些服務中工作。請先連線它們，然後再問一次。",
       "dismiss": "忽略",
@@ -2509,8 +2518,6 @@
       "presentingFile": "正在顯示檔案…",
       "presentedFile": "檔案已顯示",
       "openingPicture": "正在開啟圖片",
-      "readingDocument": "正在閱讀文件",
-      "documentText": "文件內文",
       "documentPicture": "文件圖片",
       "documentPictureFrom": "{document}，第 {page} 頁",
       "resultHidden": "結果已隱藏",
@@ -2522,6 +2529,8 @@
       "readRoom": "已閱讀房間",
       "openingRoomFile": "正在開啟房間中的檔案",
       "openedRoomFile": "已開啟房間中的檔案",
+      "readingDocument": "正在閱讀文件",
+      "documentText": "文件內文",
       "recallingToolCall": "正在回看較早的步驟",
       "earlierStep": "較早的步驟"
     },
@@ -2945,7 +2954,9 @@
           "turns": "{count, plural, =0 {沒有儲存任何回合。} =1 {1 個回合已儲存為訊息。} other {# 個回合已儲存為訊息。}}",
           "newCall": "開始新通話"
         },
-        "mediaFailed": "<strong>通話音訊無法傳輸，</strong>因此通話已結束。可能是網路阻止了它。此前說過的所有內容都已儲存在上方。"
+        "mediaFailed": "<strong>通話音訊無法傳輸，</strong>因此通話已結束。可能是網路阻止了它。此前說過的所有內容都已儲存在上方。",
+        "youNow": "你，正在說話",
+        "speaking": "正在說話"
       },
       "openBuilder": "在 Agent Builder 中開啟",
       "askEditor": "請聯絡有權編輯此 agent 的人來設定。",
@@ -3065,7 +3076,8 @@
       "agent": "Agent",
       "workflow": "工作流",
       "skill": "Skill",
-      "context": "上下文件案"
+      "context": "上下文件案",
+      "knowledge": "知識庫"
     },
     "drafts": {
       "versions": "此草稿的各個版本",
@@ -3115,22 +3127,28 @@
     "accessRetry": "重試",
     "forking": "正在派生對話…",
     "modelSetup": {
-      "eyebrow": "離你的第一個回答只差一步",
-      "title": "給我一個可用的模型",
-      "description": "連線你想使用的 AI。你的 workspace 和此對話都保留在這裡。",
-      "optionsLabel": "連線模型的方式",
-      "subscription": "使用我的訂閱",
-      "subscriptionHint": "Claude、ChatGPT 或 Gemini，以你的身分登入",
-      "apiKey": "新增 API 金鑰",
-      "apiKeyHint": "OpenAI、Anthropic、OpenRouter 等",
-      "local": "執行本地模型",
-      "localHint": "Ollama、LM Studio 或網路中的任意伺服器",
-      "notice": "設定回應 · 未呼叫任何 AI 模型，也未產生 provider 用量費用。",
       "ownerHint": "你的 workspace 管理員可以為團隊連線 AI。你無需提供自己的金鑰。",
       "contact": "聯絡管理員",
       "contactSubject": "請在 {organization} 中連線 AI 模型",
-      "memberTitle": "正在等待 AI 模型",
-      "memberDescription": "在為此 workspace 連線 AI 模型之前，我無法回答。"
+      "almostReady": "即將就緒",
+      "almostReadyNamed": "即將就緒，{name}",
+      "almostReadyLead": "提問之前，請告訴我從哪裡取得模型。",
+      "waiting": "你的請求正在等待，無需重新輸入。",
+      "connected": "模型已連線",
+      "connectedNamed": "{name} 已連線",
+      "starting": "正在處理你的請求",
+      "begin": "開始我的請求",
+      "askName": "向 {name} 請求模型",
+      "owner": "組織擁有者",
+      "admin": "組織管理員",
+      "request": "你好 {name}，我在 AgenticOS 中的請求正在等待 AI 模型：「{command}」。能幫忙連線一個嗎？大約需要一分鐘：開啟與 {agent} 的聊天並選擇模型來源。",
+      "requestPlain": "你好 {name}，AgenticOS 中還沒有 AI 模型。能幫忙連線一個嗎？大約需要一分鐘：開啟與 {agent} 的聊天並選擇模型來源。",
+      "send": "傳送請求",
+      "edit": "修改內容",
+      "somebodyElse": "換個人",
+      "sent": "請求已傳送",
+      "openChat": "開啟對話",
+      "startsWhenReady": "模型就緒後我就開始。"
     },
     "runFailedTitle": "Run 未完成",
     "runFailedHint": "沒有產生最終答案。你可以檢視上方的工作過程。",
@@ -3236,7 +3254,26 @@
       "moveTo": "移動到",
       "moveNamed": "移動 {title}",
       "newest": "最新的 {shown} 個，共 {total} 個",
-      "shared": "與你共享"
+      "shared": "與你共享",
+      "groups": {
+        "waiting": "等待您處理",
+        "working": "代理處理中",
+        "review": "待查看",
+        "in_progress": "進行中",
+        "todo": "待辦",
+        "done": "已完成",
+        "none": "無狀態"
+      },
+      "show": "顯示",
+      "hide": "隱藏",
+      "showGroup": "顯示{group}",
+      "hideGroup": "隱藏{group}",
+      "more": "顯示更多",
+      "actions": {
+        "review": "審核",
+        "answer": "回答",
+        "read": "閱讀"
+      }
     },
     "runFailedNoAnswer": "agent 沒有回答。",
     "viewRun": "檢視 run",
@@ -3342,8 +3379,7 @@
         "reuse": "複用",
         "remove": "移除"
       },
-      "covered": "核准計畫後無需再次詢問即可執行",
-      "asksAgain": "執行時會再次詢問",
+      "covered": "包含在本次核准中",
       "receipt": "已核准的計畫",
       "step": "{operation} {kind}：{name}",
       "reused": "複用 {kind}：{name}",
@@ -3356,7 +3392,13 @@
       "changedSince": "此表建立後發生了更改，因此未封存。",
       "openTable": "開啟後封存",
       "stopped": "{name} 已停止：{reason}",
-      "rowsRefused": "被拒絕的行：{refused} / {total}"
+      "rowsRefused": "被拒絕的行：{refused} / {total}",
+      "asks": {
+        "publish": "發布前會詢問",
+        "send": "傳送前會詢問",
+        "remove": "移除前會詢問",
+        "again": "會再次詢問"
+      }
     },
     "reactions": {
       "label": "回應",
@@ -3396,6 +3438,226 @@
       "unavailable": "此裝置無法朗讀這則訊息。",
       "play": "播放",
       "seek": "播放位置"
+    },
+    "resultCards": {
+      "loading": "正在載入結果",
+      "untitled": "未命名",
+      "unavailable": "{name} 已被移除，或你已無權存取。",
+      "failed": "無法載入 {name}。",
+      "retry": "重試",
+      "open": "開啟",
+      "undo": "復原",
+      "draft": "草稿",
+      "published": "已發布",
+      "publish": "發布",
+      "tryIt": "試用",
+      "usedByNobody": "還沒有智慧體使用",
+      "usedBy": "{count, plural, other {# 個智慧體在使用}}",
+      "audience": {
+        "private": "僅有權限的人可見",
+        "team": "已與團隊共用",
+        "org": "組織內所有人可見"
+      },
+      "agent": {
+        "tools": "工具",
+        "noTools": "無",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "知識",
+        "bases": "{count, plural, =0 {無} other {# 個知識庫}}",
+        "budget": "預算",
+        "noLimit": "無上限",
+        "perMonth": "每月 {amount}",
+        "open": "在編輯器中開啟"
+      },
+      "table": {
+        "columns": "{count, plural, other {表格，# 欄}}",
+        "open": "開啟表格",
+        "empty": "還沒有記錄",
+        "more": "最前面的記錄，其餘在表格中。"
+      },
+      "record": {
+        "added": "{count, plural, other {已新增 # 筆記錄}}",
+        "changed": "{count, plural, other {已變更 # 筆記錄}}",
+        "both": "變更 {changed} 筆，新增 {added} 筆",
+        "new": "新增",
+        "emptied": "空",
+        "undone": "{count, plural, other {已還原 # 筆記錄}}"
+      },
+      "task": {
+        "title": "任務",
+        "count": "{count, plural, other {# 個任務}}",
+        "countOn": "{count, plural, other {# 個任務，{board} 看板}}",
+        "open": "開啟看板",
+        "markDone": "將「{title}」標為已完成"
+      },
+      "workflow": {
+        "steps": "{count, plural, other {# 個步驟}}",
+        "open": "在編輯器中開啟"
+      },
+      "knowledge": {
+        "files": "{count, plural, other {知識庫，# 個檔案}}",
+        "more": "{count, plural, other {還有 # 個檔案}}",
+        "open": "開啟知識庫"
+      },
+      "skill": {
+        "version": "版本 {version}",
+        "open": "開啟技能"
+      },
+      "project": {
+        "kind": "專案",
+        "open": "開啟專案",
+        "files": "檔案",
+        "unknown": "無法取得",
+        "chats": "對話",
+        "agent": "智慧體",
+        "anyAgent": "任意",
+        "instructions": "給此專案中智慧體的說明"
+      },
+      "routine": {
+        "untitled": "例行任務",
+        "active": "執行 {name}",
+        "on": "已啟用",
+        "next": "下次，{time}",
+        "agent": "執行者",
+        "answer": "回答傳送到",
+        "answerTo": {
+          "run_log": "執行紀錄",
+          "primary": "與智慧體的對話",
+          "conversation": "選定的對話"
+        },
+        "spent": "本月費用",
+        "spentOf": "{spent} / {limit}",
+        "change": "變更",
+        "runs": "過往執行"
+      },
+      "access": {
+        "title": "誰可以存取 {name}",
+        "untitled": "誰可以存取",
+        "count": "{count, plural, other {# 個人員和群組}}",
+        "new": "新增",
+        "more": "{count, plural, other {還有 # 個。}}"
+      },
+      "usedByOne": "{name} 正在使用",
+      "run": {
+        "open": "開啟執行"
+      },
+      "eval": {
+        "asked": "{count, plural, other {{dataset} 中的 # 個問題}}",
+        "answered": "合格回答",
+        "fixed": "已修正",
+        "broken": "變差",
+        "cost": "費用 {cost}",
+        "open": "檢視全部回答"
+      },
+      "spend": {
+        "title": "本月支出",
+        "of": "{spent} / {limit}",
+        "near": "接近上限",
+        "over": "已達上限",
+        "rest": "其他",
+        "open": "開啟費用"
+      },
+      "python": {
+        "title": "以 Python 計算",
+        "show": "顯示程式碼",
+        "hide": "隱藏程式碼"
+      },
+      "passage": {
+        "where": "第 {page} 頁，{base}",
+        "open": "在文件中檢視"
+      },
+      "agents": {
+        "title": "代理",
+        "ask": "提問",
+        "askNamed": "向 {name} 提問",
+        "openNamed": "開啟 {name}",
+        "of": "{shown} / {total} 個代理",
+        "all": "顯示全部"
+      },
+      "routines": {
+        "title": "例行任務",
+        "count": "{off, plural, =0 {{on} 個已開啟} other {{on} 個已開啟，{off} 個已關閉}}",
+        "of": "{shown} / {total} 個例行任務",
+        "all": "顯示全部",
+        "next": "下次 {when}",
+        "succeeded": "上次執行成功，{when}",
+        "failed": "上次執行失敗，{when}",
+        "raiseBudget": "提高預算"
+      }
+    },
+    "approvals": {
+      "askForChange": "調整",
+      "changePlan": "變更計畫",
+      "rememberHere": "在此聊天中不再詢問此工具",
+      "reaches": "將可存取「{name}」",
+      "invite": {
+        "ask": "{count, plural, other {邀請 {count} 人加入組織？}}",
+        "approve": "邀請",
+        "reject": "不邀請",
+        "effect": "邀請會立即寄出。之後可以收回存取權。"
+      },
+      "publishAgent": {
+        "ask": "{count, plural, other {發布 {count} 個 agent？}}",
+        "effect": "此 agent 回應的所有位置會立即切換到新版本。較早的版本保留在歷史記錄中。",
+        "approve": "發布",
+        "reject": "不發布"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, other {發布 {count} 個 workflow？}}",
+        "effect": "其觸發器會立即生效。較早的版本保留在歷史記錄中。",
+        "approve": "發布",
+        "reject": "不發布"
+      },
+      "share": {
+        "ask": "{count, plural, other {授予 {count} 項存取權？}}",
+        "approve": "分享",
+        "reject": "不分享",
+        "effect": "存取權立即生效。之後可以收回。"
+      },
+      "visibility": {
+        "ask": "{count, plural, other {變更 {count} 個項目的可見範圍？}}",
+        "effect": "變更立即生效。之後可以改回。",
+        "approve": "變更",
+        "reject": "維持不變"
+      },
+      "publicLink": {
+        "ask": "{count, plural, other {建立 {count} 個公開連結？}}",
+        "approve": "建立連結",
+        "effect": "任何拿到連結的人都能開啟此應用程式，包括組織外的人。",
+        "reject": "不建立"
+      },
+      "role": {
+        "ask": "{count, plural, other {變更 {count} 人的角色？}}",
+        "effect": "新角色會立即在整個組織中生效。",
+        "approve": "變更",
+        "reject": "維持不變"
+      },
+      "plan": {
+        "ask": "{count, plural, other {現在執行 {count} 個步驟？}}",
+        "askAll": "同意此計畫？",
+        "approve": "{count, plural, other {執行 {count} 個步驟}}"
+      },
+      "cell": {
+        "where": "表格 {table}。可在記錄的歷史中復原。",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}：將 {column} 從「{from}」改為「{to}」？} other {{record}：清空 {column}（目前為「{from}」）？}}} other {{record}：將 {column} 設為「{to}」？}}"
+      }
+    },
+    "requestFiltered": "與模型的連線被網路過濾器攔截。請嘗試換個說法重送上一則訊息；若持續發生，請聯絡管理員。",
+    "historyShelved": {
+      "filtered": "已擱置 {count, plural, other {# 個}}較早的步驟，讓對話得以繼續。助理仍可在需要時查看。",
+      "threshold": "對話較長：已擱置 {count, plural, other {# 個}}較早的步驟。助理仍可在需要時查看。"
+    },
+    "setup": {
+      "title": "完成設定",
+      "hide": "隱藏清單",
+      "progress": "已完成 {done}/{total}",
+      "done": "已完成",
+      "steps": {
+        "model": "連接 AI 模型",
+        "task": "給代理第一個任務",
+        "connect": "連接信箱或檔案",
+        "team": "邀請團隊"
+      }
     }
   },
   "approvalFeedback": {
@@ -4298,15 +4560,6 @@
         "newSkills": "{count, plural, =1 {建議了 1 個新 skill} other {建議了 # 個新 skill}}",
         "skills": "{count, plural, =1 {1 項 skill 更改} other {# 項 skill 更改}}待稽核"
       },
-      "github-skills": {
-        "title": "來自 GitHub 的 skill",
-        "description": "跟隨 GitHub 且需要有人處理的 skill：有更新待審核、檢查失敗或自動發布已暫停。",
-        "empty": {
-          "title": "沒有需要關注的內容",
-          "description": "待審核的更新、失敗的檢查和已暫停的自動發布會列在這裡。"
-        },
-        "more": "另有 {count} 個，已在 skill 頁面上標出。"
-      },
       "improvements-waiting": {
         "title": "等你處理的改進",
         "description": "等待你進行下一步或做出決定的改進會話、skill 檢查和建議的 skill 更改。",
@@ -4373,6 +4626,15 @@
           "title": "還沒有房間",
           "description": "在聊天中建立房間或加入公開房間。"
         }
+      },
+      "github-skills": {
+        "title": "來自 GitHub 的 skill",
+        "description": "跟隨 GitHub 且需要有人處理的 skill：有更新待審核、檢查失敗或自動發布已暫停。",
+        "empty": {
+          "title": "沒有需要關注的內容",
+          "description": "待審核的更新、失敗的檢查和已暫停的自動發布會列在這裡。"
+        },
+        "more": "另有 {count} 個，已在 skill 頁面上標出。"
       }
     },
     "edit": {
@@ -5606,11 +5868,11 @@
     "oauthRequiredClient": "Google Cloud OAuth 客戶端",
     "googleOAuthClientHint": "建立 Web 應用型別的 OAuth 客戶端，選擇“Use this client for an AI-powered agent”，並新增下方準確的重定向 URL。",
     "showServerPages": "在聊天中顯示伺服器內建的頁面",
-    "sendMemberIdentity": "告知伺服器請求者的身分",
-    "sendMemberIdentityHint": "透過簽署的聲明傳送成員的 ID、已驗證的電子郵件地址和顯示名稱。需要使用 HTTPS 的 Streamable HTTP 或 SSE 端點。",
     "showServerPagesHint": "部分工具附帶互動式頁面（MCP Apps），例如圖表或儀表板。開啟後，頁面會顯示在網頁聊天的回答下方，並可使用此伺服器的工具，且仍受 agent 的工具和核准約束。預設關閉：頁面是伺服器運營方的程式碼。",
     "serverPageDomains": "允許的頁面來源",
-    "serverPageDomainsHint": "每行一個 HTTPS 來源，例如 https://viewer.diagrams.net。已核准的來源可以接收頁面資料；留空則阻止外部資源。"
+    "serverPageDomainsHint": "每行一個 HTTPS 來源，例如 https://viewer.diagrams.net。已核准的來源可以接收頁面資料；留空則阻止外部資源。",
+    "sendMemberIdentity": "告知伺服器請求者的身分",
+    "sendMemberIdentityHint": "透過簽署的聲明傳送成員的 ID、已驗證的電子郵件地址和顯示名稱。需要使用 HTTPS 的 Streamable HTTP 或 SSE 端點。"
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -5621,7 +5883,6 @@
     "failedRole": "更新角色失敗",
     "joined": "已加入",
     "memberRemoved": "成員已移除",
-    "ownershipTransferred": "已移轉所有權",
     "pendingInvitations": "待處理的邀請",
     "revoke": "撤銷",
     "revokeSuccess": "邀請已撤銷",
@@ -5629,7 +5890,8 @@
     "sendInvite": "傳送邀請",
     "sending": "正在傳送…",
     "title": "成員",
-    "you": "（你）"
+    "you": "（你）",
+    "ownershipTransferred": "已移轉所有權"
   },
   "explore": {
     "title": "探索",
@@ -5658,7 +5920,22 @@
     "chat": "開始聊天",
     "open": "開啟",
     "direct": "個人存取",
-    "searchAgents": "搜尋 agent"
+    "searchAgents": "搜尋 agent",
+    "finder": {
+      "title": "您想做什麼？",
+      "titleNamed": "{name}，您想做什麼？",
+      "placeholder": "例如：比較兩份報價",
+      "find": "尋找代理",
+      "matches": "可以完成此任務",
+      "noMatch": "目前沒有代理可以完成此任務",
+      "askAgenticOS": "詢問 AgenticOS",
+      "recommended": "為您推薦",
+      "recommendedFor": "為 {department} 推薦",
+      "start": "{name}: {question}",
+      "everything": "全部代理和應用程式，{count}",
+      "showAll": "顯示全部",
+      "hideAll": "隱藏"
+    }
   },
   "nav": {
     "rooms": "房間",
@@ -5929,10 +6206,6 @@
       "agent-approval-reviewer": {
         "title": "讓第二個模型核准部分呼叫",
         "body": "在你新增之前保持關閉。對於你列出的工具，第二個模型會就每個呼叫回答你的風險問題；回答「否」即核准，其他任何回答都交由人員。必須由人員決定的呼叫一律等待。"
-      },
-      "agent-tool-call-judge": {
-        "title": "讓第二個模型拒絕有風險的呼叫",
-        "body": "新增前保持關閉。呼叫執行前，第二個模型會回答你關於它的問題；回答「是」會拒絕該呼叫，其他回答則交由一般核准設定處理。"
       },
       "agent-mcp": {
         "title": "還有整套工具",
@@ -6225,10 +6498,6 @@
       "kb-documents": {
         "title": "裡面有什麼",
         "body": "集合中的每個文件，以及各自在解析和索引時的狀態。可在這裡新增更多文件，或預覽、移除已有的文件。"
-      },
-      "kb-versions": {
-        "title": "文件的版本",
-        "body": "無論名稱如何，檔案都可以是同一份文件的版本。搜尋只讀取目前版本。可以在下方清單中手動分組，也可以依名稱分組。"
       },
       "kb-header": {
         "title": "集合內部",
@@ -7371,6 +7640,14 @@
       "flow-app-submit": {
         "title": "開啟編輯器",
         "body": "選取「新增應用程式」。分享前，只有你能看到草稿。"
+      },
+      "agent-tool-call-judge": {
+        "title": "讓第二個模型拒絕有風險的呼叫",
+        "body": "新增前保持關閉。呼叫執行前，第二個模型會回答你關於它的問題；回答「是」會拒絕該呼叫，其他回答則交由一般核准設定處理。"
+      },
+      "kb-versions": {
+        "title": "文件的版本",
+        "body": "無論名稱如何，檔案都可以是同一份文件的版本。搜尋只讀取目前版本。可以在下方清單中手動分組，也可以依名稱分組。"
       },
       "skills-github": {
         "title": "從 GitHub 匯入",
@@ -8639,7 +8916,6 @@
       "thisPlatformMcp": "AgenticOS（本平臺）",
       "testPanelOpen": "測試",
       "testPanelShortcut": "在建置器旁測試（T）",
-      "firstPublishNext": "設立基線：用幾個問題測試此版本，並以此檢查今後的更改。",
       "inCategoryUse": "已在使用的分類",
       "inTagUse": "已在使用的標籤",
       "mcpToolLoad": "這些 MCP 伺服器會在每次請求時向模型提供 {count} 個工具，在任何人輸入之前就約佔 {tokens, number} 個 token，工具數量也超出了模型能很好取捨的範圍。工具搜尋會讓它們先不佔用空間，直到 agent 需要時再去查詢。",
@@ -8654,7 +8930,6 @@
       "goToModel": "前往“模型”",
       "draftAsTested": "該 run 測試時所用的草稿",
       "improveSession": "改進",
-      "setBaseline": "設立基線",
       "improveFromGaps": "改進",
       "continueConversation": "繼續我的對話",
       "modelCredentialMode": "模型存取",
@@ -8905,42 +9180,6 @@
       "whatsappStepLive": "將應用切換到 Live 模式。",
       "whatsappSendDown": "無法傳送回覆",
       "whatsappStepToken": "使用永久的 System User 存取 token。",
-      "botTokenHintFeishu": "請輸入飛書或 Lark 開發者主控台「憑證與基本資訊」中的 App Secret。加密儲存後不會再次顯示。",
-      "feishuTransport": "連線方式",
-      "feishuSocketRecommended": "WebSocket 長連線（推薦）",
-      "feishuSocketHint": "由本機主動建立連線，無需公開網址。",
-      "feishuWebhookHint": "需要公開的 HTTPS 網址、Encrypt Key 和 Verification Token。",
-      "feishuSocketSetup": "機器人連線成功後，請在開發者主控台的「事件設定」和「回呼設定」分別選擇長連線。連線成功不代表已訂閱。",
-      "feishuSocketCallback": "在「回呼設定」透過長連線訂閱卡片互動（card.action.trigger）。",
-      "feishuSwitch": "儲存後請同步修改開發者主控台中的事件和回呼訂閱方式。切換至長連線會清除 Webhook 憑證。",
-      "feishuSocket": "WebSocket",
-      "feishuAppSecret": "App Secret",
-      "feishuReplaceAppSecret": "更換 App Secret",
-      "feishuRegion": "版本",
-      "feishuRegionCn": "飛書（中國）",
-      "feishuRegionCnHint": "在 open.feishu.cn 建立的應用程式。",
-      "feishuRegionIntl": "Lark（國際版）",
-      "feishuRegionIntlHint": "在 open.larksuite.com 建立的應用程式。",
-      "feishuRegionFixed": "每個應用程式只屬於一個版本。註冊機器人後無法變更版本。",
-      "feishuAppId": "App ID",
-      "feishuAppIdHint": "開發者主控台「憑證與基本資訊」中以 cli_ 開頭的 App ID。",
-      "feishuEncryptKey": "Encrypt Key",
-      "feishuEncryptKeyHint": "請先在「事件與回呼」的加密策略中設定此金鑰，用於加密及簽署事件。",
-      "feishuVerificationToken": "Verification Token",
-      "feishuVerificationTokenHint": "請從「事件與回呼」的加密策略複製驗證 token。",
-      "feishuEndpoint": "請求網址",
-      "feishuEndpointHint": "請將此網址同時填入事件和回呼訂閱。儲存時飛書或 Lark 會驗證網址。",
-      "feishuSetupSteps": "在開發者主控台完成以下設定：",
-      "feishuStepEvents": "在「事件與回呼」訂閱接收訊息（im.message.receive_v1）。",
-      "feishuStepCallback": "在「回呼設定」使用同一網址訂閱卡片互動（card.action.trigger）。",
-      "feishuStepPermissions": "啟用機器人，並授予讀取和傳送訊息、讀取和上傳檔案的權限。",
-      "feishuStepPublish": "發布應用程式版本，變更才會生效。",
-      "feishuChina": "飛書",
-      "feishuInternational": "Lark",
-      "feishuTenantKey": "租戶識別碼（Tenant key）",
-      "feishuTenantKeyHint": "請填入自建應用程式所屬企業的租戶識別碼。變更租戶時需建立新的機器人。",
-      "feishuConfigured": "已設定，尚未測試連線。請確認兩項訂閱並發布應用程式，再透過私訊傳送 /link。",
-      "feishuIncomplete": "請檢查應用程式、租戶識別碼、Encrypt Key 和公開的 HTTPS 請求網址。",
       "whatsappLateTemplate": "延遲迴復範本",
       "whatsappLateTemplateHint": "當答案在客戶的 24 小時視窗關閉後才就緒時使用。每條延遲迴復都會作為範本訊息傳送，Meta 會對此收費。",
       "whatsappLateTemplateNone": "無",
@@ -9029,7 +9268,43 @@
       "mattermostPluginOrganization": "組織 ID：<code>{id}</code>",
       "mattermostPluginInstructions": "外掛與安裝說明",
       "mattermostPluginFinishHint": "在 Mattermost 中連線後，請在此重新整理頻道。每個人在聊天前都必須關聯自己的 AgenticOS 帳戶。",
-      "mattermostPluginRefresh": "重新整理頻道"
+      "mattermostPluginRefresh": "重新整理頻道",
+      "botTokenHintFeishu": "請輸入飛書或 Lark 開發者主控台「憑證與基本資訊」中的 App Secret。加密儲存後不會再次顯示。",
+      "feishuTransport": "連線方式",
+      "feishuSocketRecommended": "WebSocket 長連線（推薦）",
+      "feishuSocketHint": "由本機主動建立連線，無需公開網址。",
+      "feishuWebhookHint": "需要公開的 HTTPS 網址、Encrypt Key 和 Verification Token。",
+      "feishuSocketSetup": "機器人連線成功後，請在開發者主控台的「事件設定」和「回呼設定」分別選擇長連線。連線成功不代表已訂閱。",
+      "feishuSocketCallback": "在「回呼設定」透過長連線訂閱卡片互動（card.action.trigger）。",
+      "feishuSwitch": "儲存後請同步修改開發者主控台中的事件和回呼訂閱方式。切換至長連線會清除 Webhook 憑證。",
+      "feishuSocket": "WebSocket",
+      "feishuAppSecret": "App Secret",
+      "feishuReplaceAppSecret": "更換 App Secret",
+      "feishuRegion": "版本",
+      "feishuRegionCn": "飛書（中國）",
+      "feishuRegionCnHint": "在 open.feishu.cn 建立的應用程式。",
+      "feishuRegionIntl": "Lark（國際版）",
+      "feishuRegionIntlHint": "在 open.larksuite.com 建立的應用程式。",
+      "feishuRegionFixed": "每個應用程式只屬於一個版本。註冊機器人後無法變更版本。",
+      "feishuAppId": "App ID",
+      "feishuAppIdHint": "開發者主控台「憑證與基本資訊」中以 cli_ 開頭的 App ID。",
+      "feishuEncryptKey": "Encrypt Key",
+      "feishuEncryptKeyHint": "請先在「事件與回呼」的加密策略中設定此金鑰，用於加密及簽署事件。",
+      "feishuVerificationToken": "Verification Token",
+      "feishuVerificationTokenHint": "請從「事件與回呼」的加密策略複製驗證 token。",
+      "feishuEndpoint": "請求網址",
+      "feishuEndpointHint": "請將此網址同時填入事件和回呼訂閱。儲存時飛書或 Lark 會驗證網址。",
+      "feishuSetupSteps": "在開發者主控台完成以下設定：",
+      "feishuStepEvents": "在「事件與回呼」訂閱接收訊息（im.message.receive_v1）。",
+      "feishuStepCallback": "在「回呼設定」使用同一網址訂閱卡片互動（card.action.trigger）。",
+      "feishuStepPermissions": "啟用機器人，並授予讀取和傳送訊息、讀取和上傳檔案的權限。",
+      "feishuStepPublish": "發布應用程式版本，變更才會生效。",
+      "feishuChina": "飛書",
+      "feishuInternational": "Lark",
+      "feishuTenantKey": "租戶識別碼（Tenant key）",
+      "feishuTenantKeyHint": "請填入自建應用程式所屬企業的租戶識別碼。變更租戶時需建立新的機器人。",
+      "feishuConfigured": "已設定，尚未測試連線。請確認兩項訂閱並發布應用程式，再透過私訊傳送 /link。",
+      "feishuIncomplete": "請檢查應用程式、租戶識別碼、Encrypt Key 和公開的 HTTPS 請求網址。"
     },
     "invitations": {
       "acceptInvitation": "接受邀請",
@@ -9226,10 +9501,6 @@
       "storedCount": "{count, plural, =1 {1 個組織} other {# 個組織}}",
       "switch": "切換",
       "switchBetweenWorkspacesManage": "在組織之間切換、管理成員，並建立新組織，與團隊協作。",
-      "transferOwnership": "移轉所有權",
-      "transferOwnershipConfirm": "要將所有權移轉給 {name} 嗎？",
-      "transferOwnershipHint": "{email} 將成為此組織的擁有者，你將成為管理員。只有新擁有者能將所有權移轉回給你。",
-      "transferOwnershipNamed": "將所有權移轉給 {name}…",
       "uploadFailed": "上傳失敗",
       "usedOfMax": "已使用 {used} / {max}",
       "waitingOnResponse": "{count, plural, =1 {1 個等待回覆} other {# 個等待回覆}}",
@@ -9241,9 +9512,6 @@
       "yourRoleHere": "你在此的角色是 <badge>{role}</badge>",
       "tabAssistant": "AI 與服務",
       "editWorkspace": "編輯 workspace",
-      "deleteOrganization": "刪除組織",
-      "deleteOrganizationTitle": "要刪除 {name} 嗎？",
-      "deleteOrganizationDescription": "這會為所有成員永久刪除該組織：智慧代理、聊天、房間、檔案、知識庫、表格和已儲存的金鑰。此操作無法復原。",
       "workspaceAppearanceHint": "此 workspace 的名稱、頭像和顏色。",
       "searchMembers": "搜尋成員…",
       "filterRole": "按角色篩選",
@@ -9337,7 +9605,14 @@
       "deleteCustomRole": "刪除角色",
       "customRoleCreated": "已建立角色",
       "customRoleSaved": "已儲存角色",
-      "customRoleDeleted": "已刪除角色"
+      "customRoleDeleted": "已刪除角色",
+      "transferOwnership": "移轉所有權",
+      "transferOwnershipConfirm": "要將所有權移轉給 {name} 嗎？",
+      "transferOwnershipHint": "{email} 將成為此組織的擁有者，你將成為管理員。只有新擁有者能將所有權移轉回給你。",
+      "transferOwnershipNamed": "將所有權移轉給 {name}…",
+      "deleteOrganization": "刪除組織",
+      "deleteOrganizationTitle": "要刪除 {name} 嗎？",
+      "deleteOrganizationDescription": "這會為所有成員永久刪除該組織：智慧代理、聊天、房間、檔案、知識庫、表格和已儲存的金鑰。此操作無法復原。"
     },
     "rag": {
       "active": "活躍",
@@ -9425,7 +9700,6 @@
       "decidedByStandingConsent": "已為此對話預先豁免",
       "decidedByPlan": "隨計畫一併核准",
       "decidedByReviewer": "由審核者 {name} 核准",
-      "decidedByJudge": "已被工具呼叫評審 {name} 拒絕",
       "decisionApproved": "已核准",
       "decisionExpired": "已過期",
       "decisionPending": "待處理",
@@ -9750,7 +10024,6 @@
       "undeliveredWindowTemplateFailed": "未送達：超出 WhatsApp 的 24 小時視窗，且延遲迴復範本傳送失敗。",
       "undeliveredOther": "此答案未送達。",
       "surfaceWhatsapp": "WhatsApp",
-      "surfaceFeishu": "飛書 / Lark",
       "rag": {
         "title": "RAG 與摘要",
         "operation": "操作",
@@ -9771,6 +10044,18 @@
         "agentRuns": "Agent run",
         "context_summary": "對話摘要",
         "accounting": "摘要的費用已計入 run 總額。破折號表示用量或價格未知。"
+      },
+      "decidedByJudge": "已被工具呼叫評審 {name} 拒絕",
+      "surfaceFeishu": "飛書 / Lark",
+      "argument": {
+        "to": "收件者",
+        "cc": "副本",
+        "bcc": "密件副本",
+        "email": "電子郵件",
+        "recipients": "收件者",
+        "subject": "主旨",
+        "channel": "頻道",
+        "body": "訊息"
       }
     },
     "sandboxes": {
@@ -11793,19 +12078,6 @@
       }
     }
   },
-  "artifactFindings": {
-    "title": "{count, plural, =1 {有 1 段文字符合攻擊模式} other {有 # 段文字符合攻擊模式}}",
-    "intro": "agent 會讀取這段文字。符合某個模式並不代表定論：請確認每段文字確實應該出現在這裡。不會封鎖任何內容。",
-    "incomplete": "只檢查了部分文字，或未列出所有符合項目。",
-    "threat": {
-      "injection": "要求模型忽略其指示",
-      "role_override": "為模型指定新角色",
-      "exfiltration": "將憑證傳送到別處",
-      "html_comment": "轉譯時隱藏的 HTML 註解",
-      "invisible_unicode": "不可見字元",
-      "custom": "自訂模式"
-    }
-  },
   "states": {
     "loading": "載入中"
   },
@@ -12636,7 +12908,6 @@
     "routineLoadError": "無法載入此例行任務。",
     "retryRoutine": "重試",
     "routineUnavailable": "此例行任務已不可用。",
-    "nextActivation": "下次啟用：{at}",
     "versionPolicy": "版本政策",
     "followPublishedVersion": "跟隨已發布版本",
     "pinPublishedVersion": "固定某個已發布版本",
@@ -18688,6 +18959,19 @@
       "soft": "柔和",
       "contrast": "高對比",
       "classic": "經典"
+    },
+    "reading": {
+      "title": "閱讀與輸入",
+      "textSize": "文字大小",
+      "sizes": {
+        "small": "小",
+        "standard": "標準",
+        "large": "大"
+      },
+      "enterSends": "按 Enter 傳送訊息",
+      "enterSendsHint": "關閉後，Enter 換行，Ctrl+Enter（Mac 上為 ⌘+Enter）傳送。",
+      "follow": "回答產生時自動捲動",
+      "followHint": "關閉後，聊天停留在回答開頭，由你自行捲動。"
     }
   },
   "answerFormat": {
@@ -18973,6 +19257,18 @@
     "approvals": {
       "title": "核准請求",
       "open": "開啟核准"
+    },
+    "stack": {
+      "showOne": "逐筆顯示",
+      "showList": "以清單顯示",
+      "position": "第 {index} 筆，共 {total} 筆",
+      "of": "{index}/{total}",
+      "later": "稍後",
+      "agentWaits": "代理正在等待您的回覆",
+      "workflowWaits": "工作流程正在等待您的回覆",
+      "answer": "回答",
+      "discuss": "討論",
+      "dismiss": "不需要"
     }
   },
   "datasets": {
@@ -21728,7 +22024,8 @@
     "history": "歷史",
     "stop": "停止",
     "noHistory": "還沒有背景工作",
-    "historyDescription": "已完成的任務及其結果會顯示在這裡。"
+    "historyDescription": "已完成的任務及其結果會顯示在這裡。",
+    "waiting": "{count, plural, other {有 # 件事等待您處理。}}"
   },
   "starterIcons": {
     "message": "訊息",
@@ -22343,7 +22640,6 @@
         "role": "側重點",
         "ai": "AI",
         "tools": "工具",
-        "task": "聊天",
         "access": "註冊",
         "mfa": "兩步登入",
         "landing": "新成員",
@@ -22360,15 +22656,12 @@
         "role": "最後一個問題：你在這裡主要做什麼？",
         "ai": "接下來是重點：你的 agent 應如何接入模型？",
         "tools": "你的 agent 需要接入 GitHub、Linear 或 Notion 等工具嗎？此項為可選。",
-        "task": "完成了，謝謝。AgenticOS 正在聊天中等你。",
         "skipped": "暫時跳過",
         "typing": "AgenticOS 正在輸入",
         "access": "謝謝。誰可以在這裡建立帳戶？",
         "mfa": "是否要求所有人登入時增加第二步驗證，比如使用驗證器應用程式？",
         "landing": "新成員加入時應從哪裡開始？",
         "team": "現在要邀請團隊嗎？",
-        "greeting": "你好！我會透過幾個簡單的問題和你一起完成設定。",
-        "greetingNamed": "你好，{name}！我會透過幾個簡單的問題和你一起完成設定。",
         "name": "隊友和 agent 該怎麼稱呼你？",
         "job": "介紹一下你自己吧。你的角色是什麼？",
         "work": "你最近在忙什麼？一兩句話就夠了。",
@@ -22445,17 +22738,6 @@
         "later": "你可以隨時在“連線”中新增工具。",
         "skip": "暫時跳過",
         "continue": "繼續，已選 {count, plural, other {# 個工具}}"
-      },
-      "task": {
-        "hint": "隨便問點什麼，或告訴它你想完成什麼。它已經知道你是誰以及你的工作時間。",
-        "later": "誰可以加入、兩步驗證、budget 和品牌設定，都在儀表板的“完成設定”清單中。",
-        "laterTeam": "兩步驗證和 budget 在儀表板的“完成設定”清單中。",
-        "invitationOnly": "在你於那裡更改之前，新帳戶只能透過邀請加入。",
-        "preparing": "正在準備 AgenticOS…",
-        "noModel": "還缺一樣東西：尚未連線 AI 模型，AgenticOS 無法回答。聊天中會說明如何連線：你自己的訂閱、provider 金鑰或本地模型。",
-        "ownModel": "你的 {model} 訂閱用於回答你自己的聊天。隊友的 agent 需要共享模型；請在儀表板的“完成設定”中新增。",
-        "failed": "出錯了：{reason}",
-        "openChat": "前往聊天"
       },
       "chapters": {
         "deployment": "部署",
@@ -22614,6 +22896,50 @@
         "chat": "前往聊天",
         "failed": "出錯了：{reason}"
       }
+    },
+    "first": {
+      "title": "設定 {app}",
+      "steps": {
+        "source": "模型",
+        "connect": "連線"
+      },
+      "company": {
+        "ask": "您的公司叫什麼名字？",
+        "hint": "您的團隊將加入以此命名的工作區。",
+        "label": "公司名稱",
+        "placeholder": "Northwind",
+        "next": "下一步",
+        "alone": "僅供我自己使用"
+      },
+      "source": {
+        "ask": "代理要從哪裡取得 AI 模型？",
+        "hint": "之後可以新增更多，並為每個代理選擇不同的模型。",
+        "next": "下一步",
+        "skip": "暫時略過"
+      },
+      "task": {
+        "compare": {
+          "title": "比較文件",
+          "hint": "並排比較兩份報價：價格、條款與注意事項。",
+          "prompt": "用一張簡短的表格比較這些文件：價格、條款和重要差異。然後說明您會選擇哪一份以及原因。",
+          "offers": {
+            "a": "Harbor Office Services（範例報價）\n辦公室清潔，600 平方公尺，每週五天\n價格：每月 1,450 歐元\n合約：24 個月，提前 3 個月通知\n價格調整：每年最多 8%\n包含：清潔用品，每年兩次擦窗\n客訴：3 個工作天內回覆",
+            "b": "Lumen Clean（範例報價）\n辦公室清潔，600 平方公尺，每週五天\n價格：每月 1,590 歐元\n合約：12 個月，提前 1 個月通知\n價格調整：第一年固定\n不包含：清潔用品，每月約 90 歐元\n客訴：下一個工作天回覆"
+          }
+        },
+        "research": {
+          "title": "上網查資料",
+          "hint": "歐盟《人工智慧法》對使用 AI 的公司有何要求，附來源。",
+          "prompt": "歐盟《人工智慧法》對只使用而不開發 AI 工具的公司有什麼要求？請查閱最新來源，列出最重要的五點，並為每一點附上連結。"
+        },
+        "plan": {
+          "title": "拆解專案",
+          "hint": "六週內搬遷辦公室：任務、順序和風險。",
+          "prompt": "我們將在六週內搬遷一個 25 人的辦公室。請按週拆解計畫：任務、通常由誰負責，以及三大風險。"
+        }
+      },
+      "connected": "已連線 {name}",
+      "invitationOnly": "在您變更之前，新帳號只能透過邀請加入。"
     }
   },
   "skillImprovement": {
@@ -33154,6 +33480,80 @@
     "failed": "無法儲存草稿。請再試一次。",
     "sources": "資料來源",
     "retrieved": "擷取時間 {time}"
+  },
+  "modelSource": {
+    "label": "模型來源",
+    "change": "更換來源",
+    "existing": "使用 {model}",
+    "existingHint": "已在此組織中連線",
+    "subscription": {
+      "title": "訂閱",
+      "hint": "Claude、ChatGPT 或 Gemini 帳號",
+      "note": "無額外費用",
+      "ask": "訂閱：你想用哪個帳號登入？",
+      "then": "登入後即可開始書寫。",
+      "signIn": "登入",
+      "signedIn": "已登入",
+      "personal": "此帳號僅供個人使用：只在你自己的聊天中生效。",
+      "more": "其他帳號",
+      "pick": "{name}：由哪個模型回答？",
+      "plan": {
+        "claude": "Pro 或 Max 方案",
+        "codex": "Plus、Pro 或 Business 方案",
+        "antigravity": "附 AI 方案的 Google 帳號"
+      }
+    },
+    "key": {
+      "title": "API 金鑰",
+      "hint": "OpenAI、Anthropic、OpenRouter 等",
+      "note": "依使用量付費",
+      "ask": "貼上服務商提供的金鑰",
+      "cost": "服務商會就每次回答向金鑰擁有者收費。",
+      "provider": "服務商",
+      "other": "其他服務商",
+      "use": "使用保管庫中的 {name}",
+      "paste": "{provider} 金鑰",
+      "connect": "連線",
+      "where": "在哪裡取得",
+      "refused": "{provider} 未確認此金鑰。請檢查是否完整複製且仍然有效。",
+      "noModels": "{provider} 未為此金鑰提供聊天模型。",
+      "useAnyway": "仍要使用",
+      "shared": "金鑰會加密保存在保管庫中，AgenticOS 將用它為整個組織作答。"
+    },
+    "local": {
+      "title": "本機模型",
+      "hint": "Ollama 或你網路中的其他伺服器",
+      "note": "資料留在你這裡",
+      "looking": "正在伺服器網路中尋找 Ollama…",
+      "found": "已找到 Ollama。由哪個模型回答？",
+      "empty": "Ollama 正在執行，但還沒有聊天模型",
+      "nothing": "沒有 Ollama 回應",
+      "nothingHint": "請填寫其執行位址。AgenticOS 伺服器必須能存取它，而不只是你的電腦。",
+      "nothingAt": "該位址沒有回應。請檢查連接埠以及伺服器是否在網路上監聽。",
+      "models": "此伺服器上的模型",
+      "recommended": "推薦",
+      "chatOnly": "僅對話",
+      "noTools": "此模型無法使用工具，而 AgenticOS 仰賴工具運作，回答可能會失敗。",
+      "address": "Ollama 伺服器位址",
+      "find": "檢查",
+      "use": "使用 {model}",
+      "another": "其他位址",
+      "other": "其他類型的伺服器",
+      "private": "傳給此模型的問題和檔案不會離開你的網路。"
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {有 1 段文字符合攻擊模式} other {有 # 段文字符合攻擊模式}}",
+    "intro": "agent 會讀取這段文字。符合某個模式並不代表定論：請確認每段文字確實應該出現在這裡。不會封鎖任何內容。",
+    "incomplete": "只檢查了部分文字，或未列出所有符合項目。",
+    "threat": {
+      "injection": "要求模型忽略其指示",
+      "role_override": "為模型指定新角色",
+      "exfiltration": "將憑證傳送到別處",
+      "html_comment": "轉譯時隱藏的 HTML 註解",
+      "invisible_unicode": "不可見字元",
+      "custom": "自訂模式"
+    }
   },
   "editions": {
     "summary": "{count, plural, =1 {1 份文件有多個版本} other {# 份文件有多個版本}}",

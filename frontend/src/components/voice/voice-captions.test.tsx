@@ -56,6 +56,46 @@ describe("VoiceCaptions", () => {
     ]);
   });
 
+  it("says where the words that may still change begin, and that none may once settled", () => {
+    const parts: string[] = [];
+    const draw = (captions: Parameters<typeof VoiceCaptions>[0]["captions"], speaking = true) => {
+      parts.length = 0;
+      const view = render(
+        <VoiceCaptions
+          agentName="Support"
+          hidden={NONE}
+          speaking={speaking}
+          captions={captions}
+          renderTurn={(turn) => {
+            parts.push(
+              `${turn.text.slice(0, turn.settledLength)}|${turn.text.slice(turn.settledLength)}`,
+            );
+            return null;
+          }}
+        />,
+      );
+      view.unmount();
+      return parts[0];
+    };
+    const line = { turnId: "t1", role: "user" as const };
+    const first = { ...line, part: 0, text: "Write to them, please.", final: true };
+    const spoken = {
+      ...line,
+      part: 0,
+      text: "Write to them that the invoice is late",
+      final: false,
+    };
+    expect(draw([spoken])).toBe("Write to them that |the invoice is late");
+    expect(draw([{ ...spoken, text: "Write to" }])).toBe("|Write to");
+    expect(draw([{ ...spoken, final: true }])).toBe("Write to them that the invoice is late|");
+    // A call that is over settles whatever it heard.
+    expect(draw([spoken], false)).toBe("Write to them that the invoice is late|");
+    // A finished part before the live one stands whole.
+    expect(draw([first, { ...spoken, part: 1, text: "And one more thing today" }])).toBe(
+      "Write to them, please. And |one more thing today",
+    );
+  });
+
   it("shows the words to sighted readers and announces whole sentences to screen readers", () => {
     render(
       <VoiceCaptions

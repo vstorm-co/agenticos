@@ -29,6 +29,7 @@ import { ReplyingTo } from "./reply-quote";
 import { browserSpeechFailure } from "./browser-speech-failure";
 import { DIRECT_UPLOAD_BYTES, uploadWorkspaceFile } from "@/lib/workspace-upload";
 import { useChatStore, useOrgStore } from "@/stores";
+import { useChatReadingStore } from "@/stores/chat-reading-store";
 import { useMainChat, useMinimalComposer } from "./main-chat-context";
 import "./composer-action.css";
 import {
@@ -956,7 +957,10 @@ export function ChatInput({
     }
     // On a touch keyboard Enter is a new line, as in every messaging app: there
     // is no Shift to hold for one, and the send button is a thumb away (#2066).
-    if (e.key === "Enter" && !e.shiftKey && !touchKeyboard()) {
+    // Ctrl or Command with it always sends; Enter alone does unless turned off.
+    const sends =
+      e.ctrlKey || e.metaKey || (useChatReadingStore.getState().enterSends && !touchKeyboard());
+    if (e.key === "Enter" && !e.shiftKey && sends) {
       e.preventDefault();
       handleSubmit(e);
     }

@@ -2,7 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -17,6 +19,7 @@ import { MarkdownContent } from "@/components/chat/markdown-content";
 import { useBlobUrl } from "@/hooks/use-file-content";
 import { qk } from "@/lib/query-keys";
 import { readKBDocumentPage, readKBDocumentPicture } from "@/lib/rag-api";
+import { scrollWithin } from "@/lib/scroll-within";
 import { cn } from "@/lib/utils";
 import type { KBDocumentPage, KBParsedPicture } from "@/types";
 
@@ -27,7 +30,7 @@ const PAGE_WIDTH = 1000;
 const DRAW_AHEAD = "1200px 0px";
 
 /** One page of the original as an image URL, fetched once `enabled`. */
-function usePageImage(kbId: string, docId: string, pageNum: number, enabled: boolean) {
+export function usePageImage(kbId: string, docId: string, pageNum: number, enabled: boolean) {
   const { data } = useQuery({
     queryKey: qk.kb.documentPage(kbId, docId, pageNum),
     queryFn: () => readKBDocumentPage(kbId, docId, pageNum, PAGE_WIDTH),
@@ -38,8 +41,11 @@ function usePageImage(kbId: string, docId: string, pageNum: number, enabled: boo
   return useBlobUrl(data ?? null);
 }
 
+/** The page a citation opens the original on; null opens it at the top. */
+export const StartPageContext = createContext<number | null>(null);
+
 /** Whether the element has come within `DRAW_AHEAD` of its scroll container; stays true. */
-function useNear(ref: RefObject<HTMLElement | null>): boolean {
+export function useNear(ref: RefObject<HTMLElement | null>): boolean {
   const [near, setNear] = useState(false);
   useEffect(() => {
     const element = ref.current;
@@ -119,6 +125,11 @@ function OriginalPage({
   const skippedReason = useSkippedReason();
   const ref = useRef<HTMLElement>(null);
   const url = usePageImage(kbId, docId, page.page_num, useNear(ref));
+  const starts = useContext(StartPageContext) === page.page_num;
+  // Each page holds its drawn size before its image arrives, so this lands where it stays.
+  useEffect(() => {
+    if (starts && ref.current) scrollWithin(ref.current, "start", "instant");
+  }, [starts]);
 
   return (
     <figure ref={ref} data-page={page.page_num} className="space-y-1.5">

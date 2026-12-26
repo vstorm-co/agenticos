@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   callSummary,
   destinationArgs,
+  outgoingText,
   quotedPrice,
   serviceAction,
   spokenArgs,
@@ -32,6 +33,20 @@ describe("serviceAction", () => {
       service: null,
       action: "notion_notion",
     });
+  });
+});
+
+describe("outgoingText", () => {
+  it("is what a message to somebody says, also inside a wrapped request", () => {
+    expect(outgoingText({ to: "ada@acme.example", body: "Hi Ada" })).toBe("Hi Ada");
+    expect(outgoingText({ payload: { channel: "general", text: "Lunch at noon" } })).toBe(
+      "Lunch at noon",
+    );
+  });
+
+  it("leaves alone what goes to nobody, and a message with no words", () => {
+    expect(outgoingText({ path: "notes.md", content: "Draft" })).toBeNull();
+    expect(outgoingText({ to: "ada@acme.example", body: "  " })).toBeNull();
   });
 });
 

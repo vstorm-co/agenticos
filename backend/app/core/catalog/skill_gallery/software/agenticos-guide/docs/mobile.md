@@ -212,7 +212,7 @@ while the app is locked.
 - **Who answers.** The selected agent appears at the top center of the chat. Tap the name to pick an agent or workflow for the next message. Tap `+` to change the model or approval mode, or to attach a file. In a long list, search by name or description. Use the star to set the default agent for new chats.
 - **Panels and lists.** Pull down on a panel’s handle or title to close it. Release after a short, slow pull to keep the panel open. When you go straight back from a detail page, the list highlights the row you opened if it is still available.
 - **Date range.** In Overview or Activity, tap the period and choose **Custom range**. Tap two dates in either order. You can switch months between taps. Tap **Back** to return to the presets without applying a range.
-- **Inbox.** Open a finding’s conversation from the row, or start a discussion with an agent. The menu holds the remaining actions.
+- **Inbox.** Decide one thing at a time: the card shows what is asked, with its answers under your thumb, and **Later** moves on. **Show as a list** brings the rows back; a filter always shows a list. In the list, open a finding’s conversation from the row, or start a discussion with an agent. The menu holds the remaining actions.
 - **Chat on a phone.** Use `+` to choose Camera, Photos or Files. On iPhone and Android the selected picker opens directly. If it fails, retry from the composer without losing your draft. Tap an attachment to preview it before sending. The microphone dictates into the draft. When voice calls are available, Call is the primary action on an empty draft and becomes Send after you add text or an attachment. Swipe sideways through Inbox one item at a time. Tap the editor to fold away Inbox and suggested prompts. Sending a message dismisses the keyboard.
 - **Dictation on iPhone.** If the agent uses server dictation, its provider transcribes the audio. Otherwise, allow speech recognition when iOS asks. You can dictate for up to one minute at a time, or less if your organization sets a shorter limit.
 - **Touch controls.** On a narrow workflow canvas, open the zoom menu to tidy the graph. The hand, selection and fit buttons and the dataset case actions have separate touch targets.
@@ -228,7 +228,7 @@ while the app is locked.
 - **A title that stays in view.** Once a page's title scrolls up under the top
   bar, the bar shows it. A switch ticks under the finger as it flips.
 - **Navigation bar.** A bar at the foot of the screen opens **Chat**, **Inbox**, a
-  new chat, **Agents** and **More**, the full menu. It is gone in an open
+  new chat, **Rooms** and **More**, the full menu. It is gone in an open
   conversation, whose menu is at the top, and while you type. You see only the
   pages you may open.
 - **Phone menu.** Floating buttons open navigation and chat settings. Tap **Reply** below the latest answer or hold the space beside any message to open its actions. Hold the text itself to select it. In the account menu, opening Language closes Appearance and vice versa.

@@ -7,6 +7,9 @@ import {
   Calculator,
   Compass,
   FileSearch,
+  FileText,
+  Globe,
+  ListChecks,
   Mail,
   MapPinned,
   Plane,
@@ -14,17 +17,28 @@ import {
 } from "lucide-react";
 import { TableIcon as Table2 } from "@/components/icons/product-icons";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { STARTER_ICONS } from "@/lib/starter-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { useAgents, useAuth } from "@/hooks";
-import { usePersonalStarterQuery } from "@/hooks/use-suggestions";
+import { usePendingApprovals } from "@/hooks/use-pending-approvals";
+import { useStart } from "@/hooks/use-start";
+import { usePersonalStarterQuery, useSuggestions } from "@/hooks/use-suggestions";
 import { VISUALS_ID } from "@/lib/agent-spec";
 import { useAgentSelectionStore } from "@/stores";
 import type { Agent } from "@/types/agents";
 
+import { ModelSource } from "@/components/model-source/model-source";
+import { useModelProviders } from "@/hooks/use-model-providers";
+import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
+import { usableForAgents } from "@/lib/model-profiles";
+import { FIRST_TASKS } from "@/lib/onboarding/first-run";
+import { ChatSetupList } from "./chat-setup-list";
+import { useConnectsModel } from "./model-setup-card";
+import { useChatModelConnected } from "./waiting-command";
 import { ChatWelcome, WelcomeIcon, type WelcomeSuggestion } from "./chat-welcome";
 
 /** The starter agent also offers personalized opening messages. */
@@ -72,6 +86,26 @@ export function useDefaultChatSuggestions(draws: boolean): WelcomeSuggestion[] {
   }));
 }
 
+const FIRST_TASK_ICONS = { compare: FileText, research: Globe, plan: ListChecks } as const;
+
+/**
+ * What a new chat offers until the person has had a first answer: work rather than
+ * a tour of the product. The two offers to compare are in the message itself.
+ */
+function useFirstTasks(): WelcomeSuggestion[] {
+  const t = useTranslations("start.first.task");
+  return FIRST_TASKS.map((task) => ({
+    key: task,
+    icon: FIRST_TASK_ICONS[task],
+    title: t(`${task}.title`),
+    prompt:
+      task === "compare"
+        ? [t("compare.prompt"), t("compare.offers.a"), t("compare.offers.b")].join("\n\n")
+        : t(`${task}.prompt`),
+    description: t(`${task}.hint`),
+  }));
+}
+
 interface ChatEmptyStateProps {
   onPick: (prompt: string) => void;
   suggestionsSlot?: HTMLElement | null;
@@ -107,20 +141,80 @@ export function ChatEmptyState({
   const resolvingAgent =
     isLoading || (!agent && agents.some((candidate) => candidate.status === "published"));
   const waiting = resolvingAgent || (usePersonal && personal.isPending);
-  return (
+  const welcome = (
     <Welcome
       agent={agent}
       starters={own.length ? own : agent?.slug === STARTER_SLUG ? (personal.data ?? []) : []}
       loading={waiting || startersPending}
       suggestionsSlot={showStarters ? suggestionsSlot : null}
-      // Without a model the chat still opens as the chat: whatever is sent,
-      // a suggestion included, brings the agent's setup reply with the card.
+      // Somebody who cannot connect a model still opens the chat as the chat:
+      // whatever is sent brings the agent's setup reply, saying whom to ask.
       showSuggestions={showSuggestions}
       showGreeting={showGreeting}
       showDiscoveryHints={showDiscoveryHints}
       onPick={onPick}
     />
   );
+  return agent?.is_starter === true && agent.setup_required === true && !waiting ? (
+    <WithoutModel agent={agent}>{welcome}</WithoutModel>
+  ) : (
+    welcome
+  );
+}
+
+/**
+ * AgenticOS before it has a model, for somebody who can connect one: that question
+ * comes before the first message. Anybody else gets `children`, the usual welcome.
+ */
+function WithoutModel({ agent, children }: { agent: Agent; children: ReactNode }) {
+  const t = useTranslations("chat.modelSetup");
+  const { user } = useAuth();
+  const connects = useConnectsModel();
+  const { modelProfileId } = useSavedChatControls();
+  const { profiles, profilesStatus } = useModelProviders({ silentCreate: true });
+  const connected = useChatModelConnected();
+  // A saved choice whose profile is gone, or lost its key, answers nothing.
+  const chosen = profiles.some(
+    (profile) => profile.id === modelProfileId && usableForAgents(profile),
+  );
+  if (connects !== true || profilesStatus !== "loaded" || chosen) return children;
+  const name = user?.full_name?.trim().split(/\s+/)[0];
+  return (
+    <ChatWelcome
+      before={
+        <ModelSource
+          className="chat-welcome-setup mt-5"
+          onReady={(profile) => void connected(profile)}
+        />
+      }
+      quiet
+      mark={<WelcomeFace agent={agent} />}
+      title={name ? t("almostReadyNamed", { name }) : t("almostReady")}
+      lead={t("almostReadyLead")}
+      suggestions={[]}
+      onPick={() => {}}
+    />
+  );
+}
+
+function WelcomeFace({ agent }: { agent: Agent }) {
+  return (
+    <AgentAvatar
+      agentId={agent.id}
+      slug={agent.slug}
+      hasAvatar={agent.has_avatar}
+      colorSlot={agent.avatar_color}
+      size="lg"
+      alive
+    />
+  );
+}
+
+/** What the row over the composer goes through, counted: decisions and suggestions. */
+function useWaitingCount(): number {
+  const { suggestions } = useSuggestions();
+  const { count } = usePendingApprovals();
+  return suggestions.length + count;
 }
 
 interface WelcomeProps extends ChatEmptyStateProps {
@@ -152,7 +246,10 @@ function Welcome({
   // The published list already carries capabilities; no second request for home hints.
   const draws = agent?.published_capabilities?.includes(VISUALS_ID) === true;
   const isStarter = agent?.slug === STARTER_SLUG;
+  const waiting = useWaitingCount();
   const defaults = useDefaultChatSuggestions(draws);
+  const firstTasks = useFirstTasks();
+  const isNew = useStart().data?.has_result === false;
   // Without first messages, an agent that draws opens on what it can draw (#2302).
   const suggestions: WelcomeSuggestion[] = starters.length
     ? starters.slice(0, 4).map((starter, index) => ({
@@ -162,7 +259,9 @@ function Welcome({
         prompt: starter,
         description: agent?.starter_titles?.[starter]?.trim() ? starter : "",
       }))
-    : defaults;
+    : isStarter && isNew
+      ? firstTasks
+      : defaults;
 
   return (
     <ChatWelcome
@@ -175,14 +274,7 @@ function Welcome({
       suggestionsSlot={suggestionsSlot}
       mark={
         agent ? (
-          <AgentAvatar
-            agentId={agent.id}
-            slug={agent.slug}
-            hasAvatar={agent.has_avatar}
-            colorSlot={agent.avatar_color}
-            size="lg"
-            alive
-          />
+          <WelcomeFace agent={agent} />
         ) : loading ? (
           <Skeleton className="size-14 rounded-full" data-testid="welcome-agent-loading" />
         ) : (
@@ -196,9 +288,14 @@ function Welcome({
             ? t(greetingKey(hour), { name: firstName })
             : t("greetingAnonymous")
       }
+      note={isStarter && !loading ? <ChatSetupList /> : undefined}
       lead={
         isStarter ? (
-          th("lead")
+          waiting > 0 ? (
+            th("waiting", { count: waiting })
+          ) : (
+            th("lead")
+          )
         ) : agent ? (
           <>
             <span className="text-foreground font-medium">{agent.name}</span>

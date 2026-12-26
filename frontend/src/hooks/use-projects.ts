@@ -93,7 +93,7 @@ export function useProject(projectId: string) {
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.projects.detail(projectId),
     queryFn: () => getProject(projectId),
     refetchInterval: (query) =>
@@ -130,7 +130,7 @@ export function useProject(projectId: string) {
     },
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });
-  return { project: data ?? null, isLoading, error, update, remove, moveWorkspace };
+  return { project: data ?? null, isLoading, error, refetch, update, remove, moveWorkspace };
 }
 
 /** A path inside the project for a file being uploaded: a folder upload keeps its tree. */

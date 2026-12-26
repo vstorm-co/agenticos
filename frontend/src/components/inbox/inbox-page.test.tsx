@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   history: [] as Suggestion[],
   restore: vi.fn(),
   shown: [] as Suggestion[],
+  stacked: [] as Suggestion[],
   filter: null as string | null,
   push: vi.fn(),
 }));
@@ -126,6 +127,13 @@ vi.mock("./suggestion-rows", () => ({
   SuggestionRows: ({ items }: { items: Suggestion[] }) => {
     state.shown = items;
     return <div data-testid="rows" />;
+  },
+}));
+vi.mock("@/hooks/use-ask-agenticos", () => ({ useAskAgenticOS: () => vi.fn() }));
+vi.mock("./inbox-stack", () => ({
+  InboxStack: ({ inbox }: { inbox: { suggestions: Suggestion[] } }) => {
+    state.stacked = inbox.suggestions;
+    return <div data-testid="stack" />;
   },
 }));
 vi.mock("@/hooks", () => ({ useMcpCatalog: () => ({ servers: [] }) }));
@@ -363,15 +371,24 @@ describe("InboxPage", () => {
     });
     onTestFinished(() => media.mockRestore());
     const urgent = item("u", { urgent: true });
-    state.open = [urgent, item("normal")];
+    const normal = item("normal");
+    state.open = [urgent, normal];
     render(<InboxPage />);
+
+    // Everything that waits goes one card at a time; the list is a press away.
+    expect(state.stacked).toEqual([urgent, normal]);
+    await userEvent.click(screen.getByRole("button", { name: "Show as a list" }));
+    expect(state.shown).toEqual([urgent, normal]);
+    await userEvent.click(screen.getByRole("button", { name: "Show one at a time" }));
 
     const filter = screen.getByRole("combobox", { name: "Show" });
     expect(screen.queryByText("2 waiting")).not.toBeInTheDocument();
     await userEvent.click(filter);
     await userEvent.click(screen.getByRole("option", { name: "Urgent" }));
     expect(filter).toHaveTextContent("Urgent");
+    // One kind of thing is a list of its own.
     expect(state.shown).toEqual([urgent]);
+    expect(screen.queryByTestId("stack")).not.toBeInTheDocument();
   });
 
   it("narrows what waits to the urgent, the watches' or the suggestions", async () => {

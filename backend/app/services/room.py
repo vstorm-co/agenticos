@@ -49,6 +49,7 @@ from app.schemas.file import FileUploadResponse
 from app.schemas.mention import Mentionable
 from app.schemas.room import (
     RoomCreate,
+    RoomDirect,
     RoomLinkPreview,
     RoomList,
     RoomMemberList,
@@ -323,6 +324,32 @@ class RoomService:
         if joined:
             self._announce(room)
         return await self._read(ctx, room)
+
+    async def write_direct(self, ctx: AuthContext, data: RoomDirect) -> RoomRead:
+        """Open the conversation with a colleague and say `data.message` there, if any.
+
+        For a request sent from another page, such as asking an administrator for a
+        model: the words arrive as an ordinary message, with its notices.
+
+        Raises:
+            BadRequestError: They named themselves or somebody outside the organization.
+            RateLimitError: Too many begun by this person or the organization.
+        """
+        room = await self.direct(ctx, data.user_id)
+        if data.message is None:
+            return room
+        posted, inserted = await self.post_message(
+            ctx,
+            room.id,
+            RoomMessagePost(content=data.message, client_message_id=data.client_message_id),
+        )
+        if inserted:
+            spawn_after_commit(
+                self.db,
+                chat_room.message(str(room.id), posted.model_dump(mode="json"), socket=""),
+                name="room-direct-message",
+            )
+        return room
 
     async def list_rooms(
         self,

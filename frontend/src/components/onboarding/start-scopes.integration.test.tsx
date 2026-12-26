@@ -79,6 +79,11 @@ vi.mock("./start-member", () => ({
     </section>
   ),
 }));
+vi.mock("./first-run", () => ({
+  FirstRun: ({ notice }: { notice?: ReactNode }) => (
+    <section aria-label="First run">{notice}</section>
+  ),
+}));
 vi.mock("./start-language", () => ({ StartLanguage: () => null }));
 vi.mock("./start-quick-summary", () => ({
   StartQuickReview: ({ notice }: { notice?: ReactNode }) => (
@@ -153,22 +158,21 @@ function openStages() {
   window.history.replaceState(null, "", "/onboarding?start-scope=deployment");
 }
 
-it("opens an application administrator's first run as the setup conversation", () => {
+it("opens an application administrator's first run, not the three stages", () => {
   render(<StartScopedHub data={state()} />);
-  expect(screen.getByRole("log", { name: "Setup conversation" })).toBeVisible();
+  expect(screen.getByRole("region", { name: "First run" })).toBeVisible();
   expect(screen.queryByText("Body deployment")).toBeNull();
 });
 
-it("puts an invitation inside the setup conversation's frame, under its top bar", () => {
+it("puts an invitation inside the first run's own frame", () => {
   render(
     <StartScopedHub data={state()}>
       <aside>Invitation slot</aside>
     </StartScopedHub>,
   );
   // Above the frame it would push the dock off a screen the frame exactly fills.
-  const slot = screen.getByText("Invitation slot");
-  expect(slot.parentElement?.nextElementSibling).toContainElement(
-    screen.getByRole("log", { name: "Setup conversation" }),
+  expect(screen.getByRole("region", { name: "First run" })).toContainElement(
+    screen.getByText("Invitation slot"),
   );
 });
 

@@ -105,6 +105,11 @@ export interface ChatMessage {
   timestamp: Date;
   toolCalls?: ToolCall[];
   isStreaming?: boolean;
+  /**
+   * A person's turn on a call while they are still speaking: the last words
+   * heard, which recognition may yet change. They follow `content`.
+   */
+  speaking?: { unsettled: string };
   /** Local reveal for a newly received setup reply; absent from loaded history. */
   animateSetupReply?: boolean;
   /** Run-level pause, including gated delegate tools absent from this message. */

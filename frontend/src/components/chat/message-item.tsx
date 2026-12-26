@@ -15,6 +15,8 @@ import { buildAssistantParts } from "@/lib/conversation-to-chat";
 import { groupWorkParts } from "@/lib/turn-timeline";
 import { runsOf, TextBubble, TurnParts } from "./turn-parts";
 import type { PinnedPrompts } from "./chat-container";
+import { useOwnSession } from "@/hooks/use-own-session";
+import { AnswerResults } from "./result-cards/answer-results";
 import { MessageSources } from "./message-sources";
 import { TurnDelegations } from "./turn-delegations";
 import { PartialBadge } from "@/components/runs/partial-badge";
@@ -246,6 +248,7 @@ export const MessageItem = memo(function MessageItem({
   const sources = !isUser ? extractSources(message, t) : [];
   const canShowActions = !message.isStreaming && hasBody && endsTurn;
   const hasSources = sources.length > 0 && !message.isStreaming;
+  const ownSession = useOwnSession();
   const appCards = useMemo(
     () => (isUser ? [] : appsOfTurn(toolCallsOf(message), message)),
     [isUser, message],
@@ -289,7 +292,9 @@ export const MessageItem = memo(function MessageItem({
     : former
       ? t("rail.formerMember")
       : isUser
-        ? (flat && authUser?.full_name) || t("rail.you")
+        ? message.speaking
+          ? t("voice.view.youNow")
+          : (flat && authUser?.full_name) || t("rail.you")
         : (agent?.name ?? t("rail.agent"));
   const voice: BubbleVoice = flat
     ? { kind: "room" }
@@ -749,8 +754,9 @@ export const MessageItem = memo(function MessageItem({
             // "build me a dashboard", and it used to be one line inside the folded
             // work above the reply.
             <div className="mt-1 w-full space-y-2">
-              {appCards.map((app) => (
+              {appCards.map((app, index) => (
                 <ChatAppCard
+                  live={ownSession && index === appCards.length - 1}
                   key={app.id}
                   app={app}
                   returnTo={
@@ -770,6 +776,13 @@ export const MessageItem = memo(function MessageItem({
             />
           )}
 
+          {!isUser && !message.isStreaming && (
+            <AnswerResults
+              calls={toolCallsOf(message)}
+              sources={sources}
+              answer={message.content}
+            />
+          )}
           {hasSources && !isUser && (
             <div className="mt-1">
               <MessageSources
@@ -971,7 +984,11 @@ function MessageBody({
       {showPlaceholder && <StartingLine elapsedMs={elapsed} />}
 
       {!isUser && message.animateSetupReply && setupPart ? (
-        <ModelSetupReply text={message.content} agentId={setupPart.setupAgentId} />
+        <ModelSetupReply
+          text={message.content}
+          agentId={setupPart.setupAgentId}
+          messageId={message.persistedId ?? message.id}
+        />
       ) : useParts ? (
         /* Ordered timeline: each part in arrival order, with runs of tool
            calls on one rail. The same component the hosted page renders. */
@@ -997,9 +1014,10 @@ function MessageBody({
       ) : (
         /* Legacy fallback: user / pre-parts messages. */
         <>
-          {(message.content || quote) && (
+          {(message.content || quote || message.speaking) && (
             <TextBubble
               text={message.content}
+              unsettled={message.speaking?.unsettled}
               replyTo={quote}
               replyAgents={agents}
               showCursor={!isUser && Boolean(message.isStreaming)}

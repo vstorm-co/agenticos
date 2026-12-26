@@ -22,7 +22,7 @@ import { viewState } from "@/lib/voice/call-reducer";
 import { waveVisual } from "@/lib/voice/waveform";
 import { useVoiceCallStore, useVoiceGlowStore } from "@/stores";
 
-import { PILL_SPRING, VOICE_SURFACE } from "./floating-pill";
+import { PILL_SPRING } from "./floating-pill";
 import { voiceCallHint, type VoiceEndingCopy } from "./voice-call-strip";
 import { VoiceCallStatus } from "./voice-call-status";
 import { VoiceControls } from "./voice-controls";
@@ -127,7 +127,7 @@ export function VoiceCallBar({
   const { call, pressToTalk, setMuted, end } = session;
   const labels = useTranslations("chat.answerMedia");
   const phone = usePhoneLayout();
-  const [minimized, setMinimized] = useState(false);
+  const [minimized, setMinimized] = useState(true);
   const expandable =
     pill &&
     subtle &&
@@ -263,7 +263,7 @@ export function VoiceCallBar({
           tabIndex={-1}
           className={cn(
             subtle
-              ? cn(VOICE_SURFACE, "outline-none")
+              ? "bg-card text-foreground border-border flex w-full min-w-0 items-center gap-3 rounded-[1.25rem] border py-3 pr-3 pl-4 shadow-sm outline-none max-sm:gap-2 max-sm:p-2"
               : "bg-foreground text-background flex items-center gap-2 overflow-hidden rounded-full py-1.5 pr-1.5 pl-1.5 shadow-lg outline-none",
             call.approval !== null && "ring-warning ring-2",
           )}
@@ -271,16 +271,24 @@ export function VoiceCallBar({
           {expandable ? (
             <button
               type="button"
-              className="hover:bg-muted grid size-11 shrink-0 place-items-center rounded-full"
+              className="hover:bg-muted focus-visible:ring-ring relative grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2"
               aria-expanded={large}
               aria-label={labels(large ? "minimize" : "expand")}
               onClick={() => setMinimized((v) => !v)}
             >
-              {large ? <ChevronsDown size={20} /> : <ChevronsUp size={20} />}
+              {avatar}
+              <span
+                aria-hidden
+                className="bg-card border-border absolute -right-0.5 -bottom-0.5 grid size-5 place-items-center rounded-full border"
+              >
+                {large ? <ChevronsDown size={12} /> : <ChevronsUp size={12} />}
+              </span>
             </button>
           ) : (
             avatar && (
-              <span className="ring-background/20 shrink-0 rounded-full ring-2">{avatar}</span>
+              <span className={cn("shrink-0 rounded-full", !subtle && "ring-background/20 ring-2")}>
+                {avatar}
+              </span>
             )
           )}
           <VoiceCallStatus
@@ -291,19 +299,20 @@ export function VoiceCallBar({
             holding={holding}
             endingCopy={endingCopy}
             compact
+            titled={subtle}
           />
           {!reduced && (
             <span
               className={
-                subtle
-                  ? cn(
-                      "ml-auto w-20 shrink-0",
-                      expandable && minimized ? "w-10 max-[359px]:w-6" : "hidden sm:block",
-                    )
-                  : "w-14 shrink-0 @md:w-20"
+                subtle ? "mx-1 hidden min-w-16 flex-1 @md:block" : "w-14 shrink-0 @md:w-20"
               }
             >
-              <VoiceWaveform visual={visual} levels={{ input, output }} compact />
+              <VoiceWaveform
+                visual={visual}
+                levels={{ input, output }}
+                compact={!subtle}
+                accent={subtle}
+              />
             </span>
           )}
           <VoiceControls
@@ -315,6 +324,7 @@ export function VoiceCallBar({
             onPress={press}
             onEnd={end}
             inverse={!subtle}
+            labelled={subtle}
           />
         </motion.div>
       ) : (

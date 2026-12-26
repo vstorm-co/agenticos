@@ -211,11 +211,9 @@ export function TurnParts({
         isStreaming={isStreaming && run.isLast}
       />
     ) : run.part.type === "model_setup" ? (
-      <ModelSetupCard
-        key={run.part.id}
-        agentId={run.part.setupAgentId}
-        interactive={allowSetupActions}
-      />
+      allowSetupActions && messageId ? (
+        <ModelSetupCard key={run.part.id} agentId={run.part.setupAgentId} messageId={messageId} />
+      ) : null
     ) : run.part.type === "steer" ? (
       <SteerBlock key={run.part.id} text={run.content} />
     ) : run.part.type === "phone_call" && run.part.phoneCallId ? (
@@ -504,8 +502,11 @@ export function TextBubble({
   afterWork = false,
   replyTo,
   replyAgents = [],
+  unsettled,
 }: {
   text: string;
+  /** Words still being spoken, after `text` and greyed: they may yet change. */
+  unsettled?: string;
   replyTo?: MessageReply;
   replyAgents?: readonly DelegateRef[];
   showCursor: boolean;
@@ -552,10 +553,18 @@ export function TextBubble({
           data-message-text
           className={cn(
             "break-words whitespace-pre-wrap",
-            compact ? "text-[13px]" : "text-[0.9375rem] leading-relaxed font-normal",
+            compact
+              ? "text-[13px]"
+              : "text-[calc(0.9375rem*var(--chat-text-scale,1))] leading-relaxed font-normal",
           )}
         >
           <RichText text={text} mentions={mentions ?? []} />
+          {unsettled && (
+            <span data-unsettled className="text-muted-foreground">
+              {text ? " " : ""}
+              {unsettled}
+            </span>
+          )}
         </p>
       </div>
     );

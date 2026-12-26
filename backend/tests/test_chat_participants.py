@@ -429,3 +429,15 @@ def test_a_participant_mention_is_an_agent_id() -> None:
     ref = MentionRef(kind="participant", id=str(uuid4()))
 
     assert ref.kind == "participant"
+
+
+def test_the_reply_about_a_missing_model_is_not_history() -> None:
+    """The platform wrote it, and the question it answered is the one asked again."""
+    asked = Message(id=uuid4(), role="user", content="Write a job ad")
+    waiting = Message(
+        id=uuid4(),
+        role="assistant",
+        content="I have your request",
+        parts=[{"type": "text", "text": "I have your request"}, {"type": "model_setup"}],
+    )
+    assert _as_history([asked, waiting], asked.id) == []

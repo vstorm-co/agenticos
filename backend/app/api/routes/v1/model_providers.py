@@ -9,14 +9,21 @@ of key each provider takes, so a Bedrock form asks for an AWS key
 pair and an Ollama form asks for a URL and nothing else.
 """
 
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.agents.model_resolver import PROVIDERS, ModelApi, ModelRegion, is_decision_api
 from app.agents.profile_pricing import catalog_token_pricing
-from app.api.deps import Auth, ModelProfileSvc, SecretSvc, SubscriptionAccountSvc, require
+from app.api.deps import (
+    Auth,
+    ModelProfileSvc,
+    SecretSvc,
+    SubscriptionAccountSvc,
+    limit_connection_test,
+    require,
+)
 from app.api.public_api import ASSISTANT, PUBLIC
 from app.clients.subscription_gateway import configured_gateway
 from app.core.exceptions import AuthorizationError, BadRequestError
@@ -27,6 +34,7 @@ from app.schemas.model_profile import (
     ImageModelRead,
     ImageProviderList,
     ImageProviderRead,
+    LocalModelSearch,
     ModelProfileCreate,
     ModelProfileList,
     ModelProfileRead,
@@ -52,6 +60,7 @@ from app.schemas.model_profile import (
 from app.services import realtime_models
 from app.services.authz import PrincipalService
 from app.services.image_models import image_providers
+from app.services.local_models import find_local_models
 from app.services.model_catalog import CUSTOM_LISTINGS, models_for
 from app.services.model_outputs import stated_outputs
 from app.services.model_profile import (
@@ -408,6 +417,22 @@ async def list_video_models() -> Any:
         ],
         total=len(offered),
     )
+
+
+@router.get(
+    "/local-models",
+    response_model=LocalModelSearch,
+    dependencies=[Depends(require(Perm.MODELS_MANAGE)), Depends(limit_connection_test)],
+)
+async def search_local_models(
+    base_url: Annotated[str | None, Query(max_length=2048)] = None,
+) -> Any:
+    """The Ollama this deployment reaches: at `base_url`, or in the usual places.
+
+    Gated like storing an endpoint is, because it sends the deployment to one, and
+    counted with connection tests, which do the same.
+    """
+    return LocalModelSearch(server=await find_local_models(base_url))
 
 
 @router.get(

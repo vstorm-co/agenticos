@@ -10,7 +10,14 @@ import { MarkdownContent } from "@/components/chat/markdown-content";
 import { TableCallReadout } from "@/components/chat/tool-results/table-call";
 import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
 import { Monogram } from "@/components/icons/monogram";
-import { destinationArgs, quotedPrice, serviceAction, spokenArgs } from "@/lib/approval-view";
+import {
+  callSummary,
+  destinationArgs,
+  outgoingText,
+  quotedPrice,
+  serviceAction,
+  spokenArgs,
+} from "@/lib/approval-view";
 import { writtenOut } from "@/lib/hidden-characters";
 import { Badge } from "@/components/ui/badge";
 import { MCP_LOGOS } from "@/lib/mcp-logos.generated";
@@ -118,11 +125,23 @@ function argumentOrder(name: string): number {
   return 2;
 }
 
-/** Each argument as its name in words and its value as text. */
+/** Arguments a message is read by, named in the reader's language. */
+const NAMED = ["to", "cc", "bcc", "email", "recipients", "subject", "channel", "body"] as const;
+
+/** An argument's name in words: the reader's where it is a common one, else its own. */
+function useArgumentLabel(): (name: string) => string {
+  const t = useTranslations("pages.runs.argument");
+  return (name) => {
+    const known = NAMED.find((key) => key === name);
+    return known === undefined ? titleWords(name) : t(known);
+  };
+}
+
 /** Arguments that hold a command or code, shown as a code block. */
 const CODE_ARGUMENT = /^(command|cmd|code|script|query|sql|python|bash|shell|patch|diff)$/;
 
-function Fields({
+/** Each argument as its name in words and its value as text. */
+export function Fields({
   args,
   nested = false,
   channelMessage = false,
@@ -132,6 +151,7 @@ function Fields({
   channelMessage?: boolean;
 }) {
   const t = useTranslations("pages.runs");
+  const label = useArgumentLabel();
   return (
     <dl className={cn("divide-border/60 divide-y text-sm", !nested && "rounded-lg border px-3")}>
       {Object.entries(args)
@@ -152,7 +172,7 @@ function Fields({
               )}
             >
               <dt className="text-muted-foreground text-xs leading-5 font-medium">
-                {name === "reason" ? t("approvalAgentSays") : titleWords(name)}
+                {name === "reason" ? t("approvalAgentSays") : label(name)}
               </dt>
               <dd
                 className={cn(
@@ -191,6 +211,7 @@ export function ApprovalDetails({
   platformCall,
   channelMessage = false,
   folded = false,
+  named = false,
   open: shownFromOutside,
 }: {
   toolName: string;
@@ -203,6 +224,8 @@ export function ApprovalDetails({
   channelMessage?: boolean;
   /** Keep destinations under Details in a decided record. */
   folded?: boolean;
+  /** The card already says in names what the call does and where; only the fold is left. */
+  named?: boolean;
   /**
    * Set where something else unfolds the arguments - the inbox's row title -
    * so the card draws no Details button of its own.
@@ -210,6 +233,7 @@ export function ApprovalDetails({
   open?: boolean;
 }) {
   const t = useTranslations("pages.runs");
+  const label = useArgumentLabel();
   const locale = useLocale();
   const money = useMoney();
   const id = useId();
@@ -217,10 +241,14 @@ export function ApprovalDetails({
   const controlled = shownFromOutside !== undefined;
   const open = controlled ? shownFromOutside : openHere;
   const fields = spokenArgs(args);
-  const destinations = folded || channelMessage ? [] : destinationArgs(fields);
+  const destinations = folded || named || channelMessage ? [] : destinationArgs(fields);
+  const text = folded || named || channelMessage ? null : outgoingText(fields);
+  // A one-line message is already the card's summary.
+  const outgoing = text !== null && text.trim() !== callSummary(fields) ? text : null;
   const price = quotedPrice(toolName, args, platformCall);
   return (
-    <div className="space-y-2">
+    // A grid, whose gap skips the closed fold: a stack left its margin behind.
+    <div className="grid grid-cols-1 gap-2">
       {price !== null && (
         <p className="text-foreground text-xs font-medium">
           {t("approvalQuotedPrice", { price: money.cost(price, locale) })}
@@ -231,7 +259,7 @@ export function ApprovalDetails({
           {destinations.map(([name, value]) => (
             <div key={name} className="grid gap-x-2 @sm:grid-cols-[7rem_minmax(0,1fr)]">
               <dt className="text-muted-foreground text-xs leading-5 font-medium">
-                {name.split(".").map(titleWords).join(" › ")}
+                {name.split(".").map(label).join(" › ")}
               </dt>
               <dd className="min-w-0">
                 <Literal text={value} />
@@ -240,8 +268,13 @@ export function ApprovalDetails({
           ))}
         </dl>
       )}
+      {outgoing !== null && (
+        <div className="bg-muted/40 max-h-[min(28dvh,18rem)] scrollbar-thin overflow-y-auto rounded-xl px-3.5 py-2.5 text-sm leading-relaxed">
+          <Literal text={outgoing} />
+        </div>
+      )}
       {/* A table write in the table's own labels, above the ids it will run with. */}
-      <TableCallReadout toolName={toolName} args={args} fallback={fallback} />
+      {!named && <TableCallReadout toolName={toolName} args={args} fallback={fallback} />}
       <button
         type="button"
         hidden={controlled}
@@ -249,7 +282,7 @@ export function ApprovalDetails({
         aria-expanded={open}
         aria-controls={id}
         data-press-feedback="quiet"
-        className="text-muted-foreground hover:bg-muted/45 hover:text-foreground active:bg-muted/60 focus-visible:ring-ring inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
+        className="text-muted-foreground hover:bg-muted/45 hover:text-foreground active:bg-muted/60 focus-visible:ring-ring -ms-2 inline-flex min-h-8 items-center gap-1 justify-self-start rounded-md px-2 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
       >
         <ChevronRight
           className={cn("size-3.5 transition-transform", open && "rotate-90")}

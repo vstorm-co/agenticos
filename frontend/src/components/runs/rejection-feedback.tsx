@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MessageSquareText } from "lucide-react";
+import { MessageSquareText, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Textarea } from "@/components/ui";
@@ -26,11 +26,14 @@ export function RejectionFeedback({
   disabled,
   onReject,
   compact = false,
+  label,
 }: {
   requests: { id: string; label?: string }[];
   disabled: boolean;
   onReject: (notes: (string | undefined)[]) => void;
   compact?: boolean;
+  /** Names the way out for what would be changed; the card then draws it as a second action. */
+  label?: string;
 }) {
   const t = useTranslations("approvalFeedback");
   const common = useTranslations("common");
@@ -44,17 +47,18 @@ export function RejectionFeedback({
         <Button
           type="button"
           size={compact ? "icon-sm" : "sm"}
-          variant="ghost"
+          variant={label && !compact ? "secondary" : "ghost"}
           disabled={disabled}
-          aria-label={compact ? t("trigger") : undefined}
-          title={compact ? t("trigger") : undefined}
+          aria-label={compact ? (label ?? t("trigger")) : undefined}
+          title={compact ? (label ?? t("trigger")) : undefined}
         >
-          {compact ? <MessageSquareText aria-hidden /> : t("trigger")}
+          {label ? <Pencil aria-hidden /> : compact ? <MessageSquareText aria-hidden /> : null}
+          {!compact && (label ?? t("trigger"))}
         </Button>
       </DialogTrigger>
       <DialogContent mobilePresentation="sheet" className={cn(DIALOG_FORM, DIALOG_SCROLL)}>
         <DialogHeader>
-          <DialogTitle>{t("trigger")}</DialogTitle>
+          <DialogTitle>{label ?? t("trigger")}</DialogTitle>
           <DialogDescription>{t(batch ? "batchHint" : "hint")}</DialogDescription>
         </DialogHeader>
         <form

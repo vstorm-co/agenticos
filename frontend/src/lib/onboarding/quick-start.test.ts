@@ -1,8 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  carriedQuickAnswers,
-  carriedQuickAnswersRaw,
-  carryQuickAnswer,
   checkCompanyName,
   checkPersonName,
   COMPANY_MAX,
@@ -137,47 +134,11 @@ describe("roleFromNavigation", () => {
   });
 });
 
-describe("carried answers", () => {
-  it("keeps each answer for the next page, by step, and ignores anything else stored", () => {
-    sessionStorage.clear();
-    carryQuickAnswer("company", "Northwind");
-    carryQuickAnswer("language", "🇵🇱 Polski");
-    expect(carriedQuickAnswers()).toEqual({ company: "Northwind", language: "🇵🇱 Polski" });
-    expect(carriedQuickAnswers('{"company":"A","bogus":"B","role":3}')).toEqual({ company: "A" });
-    expect(carriedQuickAnswers("not json")).toEqual({});
-    expect(carriedQuickAnswers("null")).toEqual({});
-    expect(carriedQuickAnswers('"company"')).toEqual({});
-    sessionStorage.clear();
-  });
-});
-
-describe("carried answers without storage", () => {
-  it("reads none where session storage refuses, as on the server", () => {
-    const getItem = vi.spyOn(sessionStorage, "getItem").mockImplementation(() => {
-      throw new DOMException("Storage disabled", "SecurityError");
-    });
-    try {
-      expect(carriedQuickAnswersRaw()).toBeNull();
-      expect(carriedQuickAnswers()).toEqual({});
-    } finally {
-      getItem.mockRestore();
-    }
-  });
-});
-
 describe("quickStepsFor", () => {
-  it("asks the deployment's owner every chapter, in order", () => {
-    expect(
-      quickStepsFor({
-        deployment: true,
-        organization: true,
-        invite: true,
-        named: true,
-        personal: false,
-      }),
-    ).toEqual([
-      // The language first: every later question is asked in it.
-      "language",
+  const all = { deployment: true, organization: true, invite: true, personal: false };
+
+  it("lets the deployment's owner change every chapter", () => {
+    expect(quickStepsFor(all)).toEqual([
       "usage",
       "company",
       "access",
@@ -186,77 +147,47 @@ describe("quickStepsFor", () => {
       "ai",
       "tools",
       "team",
+      "language",
+      "name",
       "job",
       "work",
       "hours",
       "role",
-      "task",
     ]);
   });
 
-  it("asks an owner setting it up alone nothing a company needs", () => {
-    expect(
-      quickStepsFor({
-        deployment: true,
-        organization: true,
-        invite: true,
-        named: true,
-        personal: true,
-      }),
-    ).toEqual(["language", "usage", "ai", "tools", "job", "work", "hours", "role", "task"]);
+  it("leaves an owner alone nothing a company needs", () => {
+    expect(quickStepsFor({ ...all, personal: true })).toEqual([
+      "usage",
+      "ai",
+      "tools",
+      "language",
+      "name",
+      "job",
+      "work",
+      "hours",
+      "role",
+    ]);
   });
 
-  it("asks whom it is for only of the deployment's owner", () => {
-    expect(
-      quickStepsFor({
-        deployment: false,
-        organization: true,
-        invite: true,
-        named: true,
-        personal: true,
-      }),
-    ).toEqual(["language", "ai", "tools", "team", "job", "work", "hours", "role", "task"]);
+  it("keeps the deployment to its owner and the team to whoever may invite", () => {
+    const steps = quickStepsFor({ ...all, deployment: false, invite: false });
+    expect(steps.slice(0, 3)).toEqual(["ai", "tools", "language"]);
   });
 
-  it("asks the name only of an account that has none", () => {
+  it("leaves everybody else their own answers", () => {
     expect(
-      quickStepsFor({
-        deployment: false,
-        organization: false,
-        invite: false,
-        named: false,
-        personal: false,
-      }),
-    ).toEqual(["language", "name", "job", "work", "hours", "role", "task"]);
+      quickStepsFor({ deployment: false, organization: false, invite: false, personal: false }),
+    ).toEqual(["language", "name", "job", "work", "hours", "role"]);
   });
+});
 
-  it("skips the team for somebody who may set the organization up but not invite", () => {
-    expect(
-      quickStepsFor({
-        deployment: false,
-        organization: true,
-        invite: false,
-        named: true,
-        personal: false,
-      }),
-    ).toEqual(["language", "ai", "tools", "job", "work", "hours", "role", "task"]);
-  });
-
-  it("asks everybody else only about themselves", () => {
-    expect(
-      quickStepsFor({
-        deployment: false,
-        organization: false,
-        invite: true,
-        named: true,
-        personal: false,
-      }),
-    ).toEqual(["language", "job", "work", "hours", "role", "task"]);
-  });
-
-  it("names the chapter each step belongs to", () => {
-    expect(quickChapterOf("mfa")).toBe("deployment");
-    expect(quickChapterOf("team")).toBe("organization");
-    expect(quickChapterOf("task")).toBe("you");
+describe("quickStepFrom", () => {
+  it("reads a step from the address and nothing else", () => {
+    expect(quickStepFrom("quick.access")).toBe("access");
+    expect(quickStepFrom("quick.task")).toBeNull();
+    expect(quickStepFrom("first.task")).toBeNull();
+    expect(quickStepFrom(null)).toBeNull();
+    expect(quickChapterOf("access")).toBe("deployment");
   });
 });

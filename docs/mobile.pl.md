@@ -1,5 +1,5 @@
 ---
-source_sha: "c5143755ea26"
+source_sha: "1bc0ef4f1b19"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -212,7 +212,7 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
 - **Kto odpowiada.** U góry czatu, na środku, widać wybranego agenta. Stuknij jego nazwę, aby wybrać agenta lub workflow dla następnej wiadomości. Stuknij `+`, aby zmienić model, tryb zatwierdzania lub dodać plik. Na długiej liście możesz wyszukać agenta lub workflow po nazwie albo opisie. Stuknij gwiazdkę, aby ustawić domyślnego agenta dla nowych rozmów.
 - **Panele i listy.** Przeciągnij uchwyt lub tytuł panelu w dół, żeby go zamknąć. Po krótkim, powolnym przeciągnięciu panel pozostanie otwarty. Gdy wrócisz ze szczegółów bezpośrednio do listy, aplikacja podświetli wybrany wiersz, jeśli nadal jest dostępny.
 - **Zakres dat.** W Przeglądzie lub Aktywności stuknij okres i wybierz **Własny zakres**. Stuknij dwie daty w dowolnej kolejności. Między stuknięciami możesz zmienić miesiąc. Wybierz **Wstecz**, aby wrócić do listy okresów bez zmiany filtra.
-- **Skrzynka odbiorcza.** Otwórz powiązaną rozmowę lub omów wpis z agentem. Pozostałe akcje znajdziesz w menu wpisu.
+- **Skrzynka odbiorcza.** Rozstrzygaj po jednej sprawie: karta pokazuje, o co chodzi, a odpowiedzi masz pod kciukiem; **Później** przechodzi dalej. **Pokaż jako listę** przywraca wiersze; filtr zawsze pokazuje listę. Na liście otwórz powiązaną rozmowę lub omów wpis z agentem. Pozostałe akcje znajdziesz w menu wpisu.
 - **Czat na telefonie.** Użyj `+`, aby otworzyć Aparat, Zdjęcia lub Pliki. Na iPhonie i Androidzie otwiera się od razu wybrana funkcja. Jeśli wystąpi błąd, możesz ponowić próbę bez utraty szkicu. Stuknij załącznik, aby obejrzeć podgląd przed wysłaniem. Mikrofon dyktuje tekst do wiadomości. Gdy agent obsługuje rozmowy głosowe, na pustym polu główny przycisk rozpoczyna rozmowę, a po wpisaniu tekstu lub dodaniu załącznika wysyła wiadomość. Przesuwaj palcem w bok, żeby przeglądać po jednej pozycji ze skrzynki odbiorczej. Stuknij w pole wiadomości, żeby zwinąć skrzynkę i podpowiedzi. Po wysłaniu wiadomości klawiatura się chowa.
 - **Dyktowanie na iPhonie.** Jeśli agent korzysta z dyktowania na serwerze, nagranie przetwarza jego dostawca. W pozostałych przypadkach zezwól na rozpoznawanie mowy, gdy poprosi o to iOS. Możesz dyktować do minuty na raz, chyba że organizacja ustawiła krótszy limit.
 - **Sterowanie dotykiem.** Na wąskim ekranie wybierz „Uporządkuj” w menu powiększenia grafu workflow. Rączka, zaznaczanie, dopasowanie widoku i przyciski przypadków w zbiorze danych mają osobne pola dotyku.
@@ -230,7 +230,7 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
 - **Tytuł zawsze widoczny.** Gdy tytuł strony zjedzie pod górny pasek, pasek go
   pokazuje. Przełącznik daje wibrację pod palcem, gdy się przestawia.
 - **Pasek nawigacji.** Pasek na dole ekranu otwiera **Czat**, **Inbox**, nową
-  rozmowę, **Agentów** oraz **Więcej**, czyli pełne menu. Znika w otwartej
+  rozmowę, **Pokoje** oraz **Więcej**, czyli pełne menu. Znika w otwartej
   rozmowie, która ma menu na górze, i podczas pisania. Widzisz tylko strony, do
   których masz dostęp.
 - **Menu na telefonie.** Pływające przyciski otwierają menu i ustawienia czatu. Stuknij **Odpowiedz** pod ostatnią odpowiedzią lub przytrzymaj miejsce obok dowolnej wiadomości, aby otworzyć jej akcje. Przytrzymaj tekst, żeby go zaznaczyć. W menu konta otwarcie sekcji Język zamyka sekcję Wygląd i odwrotnie.

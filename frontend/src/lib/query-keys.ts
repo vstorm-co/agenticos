@@ -126,6 +126,7 @@ export const qk = {
     boards: (scope: string) => ["durable-tasks", scope, "boards"] as const,
     records: (scope: string, table: string | undefined, skip: number) =>
       ["durable-tasks", scope, "records", table, skip] as const,
+    task: (scope: string, id: string) => ["durable-tasks", scope, "task", id] as const,
   },
   phone: {
     all: (org: string) => ["phone", org] as const,
@@ -481,6 +482,7 @@ export const qk = {
     // One request rather than the catalog plus a listing per provider: which
     // models qualify is a rule the SDK enforces, so the server answers it.
     imageModels: () => ["providers", "image-models"] as const,
+    localModels: (address: string | null) => ["providers", "local-models", address] as const,
     speechToTextModels: () => ["providers", "speech-to-text-models"] as const,
     textToSpeechModels: () => ["providers", "text-to-speech-models"] as const,
     videoModels: () => ["providers", "video-models"] as const,

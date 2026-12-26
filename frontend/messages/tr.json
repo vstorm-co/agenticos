@@ -497,7 +497,22 @@
     "chat": "Sohbet başlat",
     "open": "Aç",
     "direct": "Kişisel erişim",
-    "searchAgents": "Ajan ara"
+    "searchAgents": "Ajan ara",
+    "finder": {
+      "title": "Ne yapmak istiyorsunuz?",
+      "titleNamed": "Ne yapmak istiyorsunuz, {name}?",
+      "placeholder": "Örneğin: iki teklifi karşılaştır",
+      "find": "Ajan bul",
+      "matches": "Bunu yapabilenler",
+      "noMatch": "Henüz bunu yapan bir ajan yok",
+      "askAgenticOS": "AgenticOS'a sor",
+      "recommended": "Sizin için önerilenler",
+      "recommendedFor": "{department} için önerilenler",
+      "start": "{name}: {question}",
+      "everything": "Tüm ajanlar ve uygulamalar, {count}",
+      "showAll": "Tümünü göster",
+      "hideAll": "Gizle"
+    }
   },
   "nav": {
     "rooms": "Odalar",
@@ -4833,7 +4848,6 @@
       "thisPlatformMcp": "AgenticOS (bu platform)",
       "testPanelOpen": "Test et",
       "testPanelShortcut": "Builder yanında test et (T)",
-      "firstPublishNext": "Agent artık sohbette ve API üzerinden kullanılabilir. Sonra kullanıcıların başka nerelerden erişeceğini seçin: web sitesi widgetı, barındırılan sayfa, Slack veya Telegram.",
       "inCategoryUse": "Kullanımdaki kategoriler",
       "inTagUse": "Kullanımdaki etiketler",
       "mcpToolLoad": "Bu MCP sunucuları her istekte modele {count} araç sunar; kullanıcı yazmaya başlamadan önce yaklaşık {tokens, number} token ve modelin iyi seçemeyeceği kadar çok araç anlamına gelir. Tool search, agent arayana kadar bu araçları görünümden kaldırır.",
@@ -6621,6 +6635,16 @@
         "agentRuns": "Ajan çalıştırmaları",
         "context_summary": "Konuşma özeti",
         "accounting": "Özet maliyeti çalıştırmaya dahildir. Çizgi, kullanım veya fiyatın bilinmediğini gösterir."
+      },
+      "argument": {
+        "to": "Kime",
+        "cc": "Bilgi",
+        "bcc": "Gizli",
+        "email": "E-posta",
+        "recipients": "Alıcılar",
+        "subject": "Konu",
+        "channel": "Kanal",
+        "body": "Mesaj"
       }
     },
     "adminSettingsLayout": {
@@ -9864,7 +9888,21 @@
     "callsShownArgs": "Ad ve argümanlar, sonuç yok",
     "callsShownNone": "Hiçbir şey",
     "callsShownForTool": "{tool} çağrılarını kimler görür",
-    "callsShownNow": "Sohbette görünür: {shown}"
+    "callsShownNow": "Sohbette görünür: {shown}",
+    "published": {
+      "title": "{name} yayımlandı",
+      "lead": "Sürüm {version}. Şimdilik yalnızca siz kullanabilirsiniz.",
+      "leadShared": "Sürüm {version}. Paylaşılan kişiler artık kullanabilir.",
+      "share": "Ekibinizle paylaşın",
+      "shareMore": "Daha fazla kişiyle paylaşın",
+      "shareHint": "Kişiler, bir departman ya da tüm şirket",
+      "schedule": "Her pazartesi çalıştırın",
+      "scheduleHint": "Saat 9.00'da bir rutin, önce değiştirebilirsiniz",
+      "check": "Yanıtlarını kontrol edin",
+      "checkHint": "Şimdi birkaç soru, sonraki sürümlerle karşılaştırmak için",
+      "chat": "Sohbette aç",
+      "close": "Kapat"
+    }
   },
   "dashboard": {
     "edit": {
@@ -13480,7 +13518,9 @@
           "turns": "{count, plural, =0 {Hiçbir konuşma kaydedilmedi.} =1 {1 konuşma mesaj olarak kaydedildi.} other {# konuşma mesaj olarak kaydedildi.}}",
           "newCall": "Yeni çağrı başlat"
         },
-        "mediaFailed": "<strong>Çağrının sesi iletilemedi</strong> ve çağrı sona erdi. Ağınız bunu engelliyor olabilir. O ana kadar söylenen her şey yukarıda kaydedildi."
+        "mediaFailed": "<strong>Çağrının sesi iletilemedi</strong> ve çağrı sona erdi. Ağınız bunu engelliyor olabilir. O ana kadar söylenen her şey yukarıda kaydedildi.",
+        "youNow": "Sen, şu an konuşuyorsun",
+        "speaking": "Konuşuyor"
       },
       "openBuilder": "Agent Builder'da aç",
       "askEditor": "Kurulum için bu Agent'ı düzenleyebilecek birinden yardım isteyin.",
@@ -13597,7 +13637,8 @@
       "agent": "Ajan",
       "workflow": "İş akışı",
       "skill": "Beceri",
-      "context": "Bağlam dosyası"
+      "context": "Bağlam dosyası",
+      "knowledge": "Bilgi tabanı"
     },
     "approvalRememberOptions": "Diğer onay seçenekleri",
     "approvalRememberChat": "Bu sohbette bu araca izin ver",
@@ -13639,12 +13680,27 @@
     "accessRetry": "Tekrar dene",
     "forking": "Sohbet dallandırılıyor…",
     "modelSetup": {
-      "eyebrow": "İlk yanıtına bir adım daha yakın",
-      "title": "Çalışmam için bir model bağla",
-      "description": "Kullanmak istediğin AI modelini bağla. Çalışma alanın ve bu sohbet burada kalır.",
-      "notice": "Kurulum yanıtı · AI modeli çağrılmadı ve sağlayıcı kullanım ücreti oluşmadı.",
       "ownerHint": "Çalışma alanı yöneticin ekip için AI bağlayabilir. Kendi anahtarını sağlaman gerekmez.",
-      "contact": "Yöneticinle iletişime geç"
+      "contact": "Yöneticinle iletişime geç",
+      "almostReady": "Neredeyse hazır",
+      "almostReadyNamed": "Neredeyse hazır, {name}",
+      "almostReadyLead": "Sormadan önce modeli nereden alacağımı söyle.",
+      "waiting": "İsteğin bekliyor. Yeniden yazman gerekmez.",
+      "connected": "Model bağlandı",
+      "connectedNamed": "{name} bağlandı",
+      "starting": "İsteğinle başlıyorum",
+      "begin": "İsteğime başla",
+      "askName": "{name} kişisinden model iste",
+      "owner": "Kuruluş sahibi",
+      "admin": "Kuruluş yöneticisi",
+      "request": "Merhaba {name}, AgenticOS'taki isteğim bir yapay zeka modeli bekliyor: “{command}”. Bir model bağlar mısın? Yaklaşık bir dakika sürer: {agent} ile bir sohbet aç ve modelin kaynağını seç.",
+      "requestPlain": "Merhaba {name}, AgenticOS'ta henüz yapay zeka modelimiz yok. Bir model bağlar mısın? Yaklaşık bir dakika sürer: {agent} ile bir sohbet aç ve modelin kaynağını seç.",
+      "send": "İsteği gönder",
+      "edit": "Metni düzenle",
+      "somebodyElse": "Başka biri",
+      "sent": "İstek gönderildi",
+      "openChat": "Konuşmayı aç",
+      "startsWhenReady": "Model hazır olunca başlayacağım."
     },
     "runFailedTitle": "Çalıştırma tamamlanmadı",
     "runFailedHint": "Nihai yanıt üretilmedi. Yukarıdaki çalışmayı inceleyebilirsiniz.",
@@ -13749,7 +13805,26 @@
       "moveTo": "Şuraya taşı",
       "moveNamed": "{title} sohbetini taşı",
       "newest": "{total} sohbetin en yeni {shown} tanesi",
-      "shared": "Sizinle paylaşıldı"
+      "shared": "Sizinle paylaşıldı",
+      "groups": {
+        "waiting": "Sizi bekliyor",
+        "working": "Ajan çalışıyor",
+        "review": "Okunacak",
+        "in_progress": "Devam ediyor",
+        "todo": "Yapılacak",
+        "done": "Tamamlandı",
+        "none": "Durumsuz"
+      },
+      "show": "Göster",
+      "hide": "Gizle",
+      "showGroup": "Göster: {group}",
+      "hideGroup": "Gizle: {group}",
+      "more": "Daha fazla göster",
+      "actions": {
+        "review": "İncele",
+        "answer": "Yanıtla",
+        "read": "Oku"
+      }
     },
     "runFailedNoAnswer": "Agent yanıt vermedi.",
     "viewRun": "Run'ı görüntüle",
@@ -13849,8 +13924,7 @@
         "reuse": "Yeniden kullanım",
         "remove": "Kaldırma"
       },
-      "covered": "Planı onayladığınızda yeniden sormadan çalışır",
-      "asksAgain": "Çalışmadan önce yeniden sorar",
+      "covered": "Bu onayda",
       "receipt": "Onaylanan plan",
       "step": "{operation} – {kind}: {name}",
       "reused": "Yeniden kullanıldı – {kind}: {name}",
@@ -13863,7 +13937,13 @@
       "changedSince": "Bu tablo oluşturulduktan sonra değişti, bu yüzden arşivlenmedi.",
       "openTable": "Arşivlemek için aç",
       "stopped": "{name} durdu: {reason}",
-      "rowsRefused": "reddedilen satırlar: {refused} / {total}"
+      "rowsRefused": "reddedilen satırlar: {refused} / {total}",
+      "asks": {
+        "publish": "Yayımlamadan önce sorar",
+        "send": "Göndermeden önce sorar",
+        "remove": "Kaldırmadan önce sorar",
+        "again": "Yeniden sorar"
+      }
     },
     "drafts": {
       "copyAll": "Tümünü kopyala",
@@ -13898,6 +13978,221 @@
       "waiting": "Onay bekliyor",
       "fullScreen": "Tam ekranda aç",
       "exitFullScreen": "Tam ekrandan çık"
+    },
+    "resultCards": {
+      "loading": "Sonuç yükleniyor",
+      "untitled": "Adsız",
+      "unavailable": "{name} kaldırılmış ya da artık erişiminiz yok.",
+      "failed": "{name} yüklenemedi.",
+      "retry": "Yeniden dene",
+      "open": "Aç",
+      "undo": "Geri al",
+      "draft": "Taslak",
+      "published": "Yayında",
+      "publish": "Yayınla",
+      "tryIt": "Dene",
+      "usedByNobody": "Henüz hiçbir ajan kullanmıyor",
+      "usedBy": "{count, plural, one {# kullanıyor} other {# ajan kullanıyor}}",
+      "audience": {
+        "private": "Yalnızca erişimi olanlar görebilir",
+        "team": "Ekiple paylaşıldı",
+        "org": "Kuruluştaki herkes görebilir"
+      },
+      "agent": {
+        "tools": "Araçlar",
+        "noTools": "Yok",
+        "firstAndMore": "{more, plural, =0 {{first}} other {{first} +#}}",
+        "knowledge": "Bilgi",
+        "bases": "{count, plural, =0 {Yok} one {# bilgi tabanı} other {# bilgi tabanı}}",
+        "budget": "Bütçe",
+        "noLimit": "Sınırsız",
+        "perMonth": "Ayda {amount}",
+        "open": "Düzenleyicide aç"
+      },
+      "table": {
+        "columns": "{count, plural, one {Tablo, # sütun} other {Tablo, # sütun}}",
+        "open": "Tabloyu aç",
+        "empty": "Henüz kayıt yok",
+        "more": "İlk kayıtlar, gerisi tabloda."
+      },
+      "record": {
+        "added": "{count, plural, one {# kayıt eklendi} other {# kayıt eklendi}}",
+        "changed": "{count, plural, one {# kayıt değiştirildi} other {# kayıt değiştirildi}}",
+        "both": "{changed} değiştirildi, {added} eklendi",
+        "new": "Yeni",
+        "emptied": "boş",
+        "undone": "{count, plural, one {# kayıt eski haline döndü} other {# kayıt eski haline döndü}}"
+      },
+      "task": {
+        "title": "Görevler",
+        "count": "{count, plural, one {# görev} other {# görev}}",
+        "countOn": "{count, plural, one {# görev, {board} panosu} other {# görev, {board} panosu}}",
+        "open": "Panoyu aç",
+        "markDone": "“{title}” görevini tamamlandı işaretle"
+      },
+      "workflow": {
+        "steps": "{count, plural, one {# adım} other {# adım}}",
+        "open": "Düzenleyicide aç"
+      },
+      "knowledge": {
+        "files": "{count, plural, one {Bilgi tabanı, # dosya} other {Bilgi tabanı, # dosya}}",
+        "more": "{count, plural, one {ve # dosya daha} other {ve # dosya daha}}",
+        "open": "Tabanı aç"
+      },
+      "skill": {
+        "version": "Sürüm {version}",
+        "open": "Skill’i aç"
+      },
+      "project": {
+        "kind": "Proje",
+        "open": "Projeyi aç",
+        "files": "Dosyalar",
+        "unknown": "Yok",
+        "chats": "Sohbetler",
+        "agent": "Ajan",
+        "anyAgent": "Herhangi biri",
+        "instructions": "Bu projedeki ajanlar için talimatlar"
+      },
+      "routine": {
+        "untitled": "Rutin",
+        "active": "{name} çalışsın",
+        "on": "Etkin",
+        "next": "Sıradaki, {time}",
+        "agent": "Çalıştıran",
+        "answer": "Yanıtın gideceği yer",
+        "answerTo": {
+          "run_log": "Çalıştırma geçmişi",
+          "primary": "Ajanla sohbet",
+          "conversation": "Seçilen sohbet"
+        },
+        "spent": "Bu ayki maliyet",
+        "spentOf": "{spent} / {limit}",
+        "change": "Değiştir",
+        "runs": "Geçmiş çalıştırmalar"
+      },
+      "access": {
+        "title": "{name} erişimi olanlar",
+        "untitled": "Erişimi olanlar",
+        "count": "{count, plural, one {# kişi veya grup} other {# kişi ve grup}}",
+        "new": "Yeni",
+        "more": "{count, plural, one {Ve # tane daha.} other {Ve # tane daha.}}"
+      },
+      "usedByOne": "{name} kullanıyor",
+      "run": {
+        "open": "Çalıştırmayı aç"
+      },
+      "eval": {
+        "asked": "{count, plural, one {{dataset}, # soru} other {{dataset}, # soru}}",
+        "answered": "İyi yanıtlar",
+        "fixed": "Düzeldi",
+        "broken": "Bozuldu",
+        "cost": "Maliyet: {cost}",
+        "open": "Tüm yanıtları göster"
+      },
+      "spend": {
+        "title": "Bu ay harcanan",
+        "of": "{spent} / {limit}",
+        "near": "Sınıra yakın",
+        "over": "Sınıra ulaşıldı",
+        "rest": "Diğerleri",
+        "open": "Maliyetleri aç"
+      },
+      "python": {
+        "title": "Python ile hesaplandı",
+        "show": "Kodu göster",
+        "hide": "Kodu gizle"
+      },
+      "passage": {
+        "where": "Sayfa {page}, {base}",
+        "open": "Belgede göster"
+      },
+      "agents": {
+        "title": "Ajanlar",
+        "ask": "Sor",
+        "askNamed": "{name} ajanına sor",
+        "openNamed": "{name} ajanını aç",
+        "of": "{total} ajandan {shown}",
+        "all": "Tümünü göster"
+      },
+      "routines": {
+        "title": "Rutinler",
+        "count": "{off, plural, =0 {{on} açık} other {{on} açık, {off} kapalı}}",
+        "of": "{total} rutinden {shown}",
+        "all": "Tümünü göster",
+        "next": "sonraki {when}",
+        "succeeded": "Son çalışma başarılı, {when}",
+        "failed": "Son çalışma başarısız, {when}",
+        "raiseBudget": "Bütçeyi artır"
+      }
+    },
+    "approvals": {
+      "askForChange": "Düzelt",
+      "changePlan": "Planı değiştir",
+      "rememberHere": "Bu sohbette bu araç için tekrar sorma",
+      "reaches": "“{name}” erişimi alır",
+      "invite": {
+        "ask": "{count, plural, one {Bu kişi kuruluşa davet edilsin mi?} other {{count} kişi kuruluşa davet edilsin mi?}}",
+        "approve": "Davet et",
+        "reject": "Davet etme",
+        "effect": "Davetler hemen gönderilir. Erişimi sonra geri alabilirsin."
+      },
+      "publishAgent": {
+        "ask": "{count, plural, one {Bu agent yayımlansın mı?} other {{count} agent yayımlansın mı?}}",
+        "effect": "Bu agentın yanıt verdiği her yerde yeni sürüm hemen geçerli olur. Önceki sürümler geçmişte kalır.",
+        "approve": "Yayımla",
+        "reject": "Yayımlama"
+      },
+      "publishWorkflow": {
+        "ask": "{count, plural, one {Bu workflow yayımlansın mı?} other {{count} workflow yayımlansın mı?}}",
+        "effect": "Tetikleyicileri hemen çalışmaya başlar. Önceki sürümler geçmişte kalır.",
+        "approve": "Yayımla",
+        "reject": "Yayımlama"
+      },
+      "share": {
+        "ask": "{count, plural, one {Paylaşılsın mı?} other {{count} erişim verilsin mi?}}",
+        "approve": "Paylaş",
+        "reject": "Paylaşma",
+        "effect": "Erişim hemen başlar. Sonra geri alabilirsin."
+      },
+      "visibility": {
+        "ask": "{count, plural, one {Bunu kimin göreceği değişsin mi?} other {{count} öğenin görünürlüğü değişsin mi?}}",
+        "effect": "Değişiklik hemen geçerli olur. Sonra geri alabilirsin.",
+        "approve": "Değiştir",
+        "reject": "Olduğu gibi bırak"
+      },
+      "publicLink": {
+        "ask": "{count, plural, one {Herkese açık bağlantı oluşturulsun mu?} other {{count} herkese açık bağlantı oluşturulsun mu?}}",
+        "approve": "Bağlantı oluştur",
+        "effect": "Bağlantıyı alan herkes bu uygulamayı açabilir, kuruluş dışından da.",
+        "reject": "Oluşturma"
+      },
+      "role": {
+        "ask": "{count, plural, one {Bu kişinin rolü değişsin mi?} other {{count} kişinin rolü değişsin mi?}}",
+        "effect": "Yeni rol kuruluşun tamamında hemen geçerli olur.",
+        "approve": "Değiştir",
+        "reject": "Olduğu gibi bırak"
+      },
+      "plan": {
+        "ask": "{count, plural, one {Bu adım şimdi yapılsın mı?} other {Şimdi {count} adım yapılsın mı?}}",
+        "askAll": "Bu plan onaylansın mı?",
+        "approve": "{count, plural, one {Adımı yap} other {{count} adım yap}}"
+      },
+      "cell": {
+        "where": "{table} tablosu. Kaydın geçmişinden geri alabilirsin.",
+        "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} “{from}” yerine “{to}” olsun mu?} other {{record}: {column} temizlensin mi (şimdi “{from}”)?}}} other {{record}: {column} “{to}” olarak ayarlansın mı?}}"
+      }
+    },
+    "setup": {
+      "title": "Kurulumu tamamla",
+      "hide": "Listeyi gizle",
+      "progress": "{total} adımdan {done} tamam",
+      "done": "tamam",
+      "steps": {
+        "model": "Bir yapay zekâ modeli bağla",
+        "task": "Bir ajana ilk görevini ver",
+        "connect": "E-postanı veya dosyalarını bağla",
+        "team": "Ekibini davet et"
+      }
     }
   },
   "admin": {
@@ -17045,7 +17340,20 @@
       }
     },
     "advancedTitle": "Arayüz ayrıntıları",
-    "advancedHint": "Hareket, ses parıltısı ve iş akışı adımlarının görünümü."
+    "advancedHint": "Hareket, ses parıltısı ve iş akışı adımlarının görünümü.",
+    "reading": {
+      "title": "Okuma ve yazma",
+      "textSize": "Metin boyutu",
+      "sizes": {
+        "small": "Küçük",
+        "standard": "Standart",
+        "large": "Büyük"
+      },
+      "enterSends": "Enter mesajı gönderir",
+      "enterSendsHint": "Kapalıyken Enter yeni satır başlatır, Ctrl+Enter (Mac'te ⌘+Enter) gönderir.",
+      "follow": "Yazılırken yanıtı takip et",
+      "followHint": "Kapalıyken sohbet yanıtın başında kalır ve siz kaydırırsınız."
+    }
   },
   "voiceGlow": {
     "title": "Ses parıltısı",
@@ -17313,6 +17621,18 @@
     "approvals": {
       "title": "Onay bekleyenler",
       "open": "Onayları aç"
+    },
+    "stack": {
+      "showOne": "Tek tek göster",
+      "showList": "Liste olarak göster",
+      "position": "{total} öğeden {index}.",
+      "of": "{index}/{total}",
+      "later": "Sonra",
+      "agentWaits": "Ajan yanıtınızı bekliyor",
+      "workflowWaits": "İş akışı yanıtınızı bekliyor",
+      "answer": "Yanıtla",
+      "discuss": "Konuş",
+      "dismiss": "Gerek yok"
     }
   },
   "agentLimit": {
@@ -18120,6 +18440,50 @@
       "continueShort": "Devam",
       "skipShort": "Atla",
       "finishShort": "Bitir"
+    },
+    "first": {
+      "title": "{app} kurulumu",
+      "steps": {
+        "source": "Model",
+        "connect": "Bağlantı"
+      },
+      "company": {
+        "ask": "Şirketinizin adı ne?",
+        "hint": "Ekibiniz çalışma alanına bu adla katılır.",
+        "label": "Şirket adı",
+        "placeholder": "Northwind",
+        "next": "İleri",
+        "alone": "Yalnızca ben"
+      },
+      "source": {
+        "ask": "Ajanlarınız yapay zekâ modelini nereden alsın?",
+        "hint": "Daha sonra başkalarını ekleyebilir, her ajana farklısını seçebilirsiniz.",
+        "next": "İleri",
+        "skip": "Şimdilik geç"
+      },
+      "task": {
+        "compare": {
+          "title": "Belgeleri karşılaştır",
+          "hint": "İki teklif yan yana: fiyat, koşullar ve dikkat edilecekler.",
+          "prompt": "Bu belgeleri kısa bir tabloda karşılaştır: fiyat, koşullar ve önemli farklar. Sonra hangisini neden seçeceğini söyle.",
+          "offers": {
+            "a": "Harbor Office Services (örnek teklif)\nOfis temizliği, 600 m², haftada beş gün\nFiyat: aylık 1.450 EUR\nSözleşme: 24 ay, 3 ay ihbar süresi\nFiyat artışı: yılda en çok %8\nDahil: temizlik malzemesi, yılda iki kez cam temizliği\nŞikâyetler: 3 iş günü içinde yanıt",
+            "b": "Lumen Clean (örnek teklif)\nOfis temizliği, 600 m², haftada beş gün\nFiyat: aylık 1.590 EUR\nSözleşme: 12 ay, 1 ay ihbar süresi\nFiyat artışı: ilk yıl sabit\nDahil değil: temizlik malzemesi, ayda yaklaşık 90 EUR\nŞikâyetler: ertesi iş günü yanıt"
+          }
+        },
+        "research": {
+          "title": "Bir şey araştır",
+          "hint": "AB Yapay Zekâ Yasası'nın yapay zekâ kullanan şirketten istedikleri, kaynaklarıyla.",
+          "prompt": "AB Yapay Zekâ Yasası, yapay zekâ araçlarını geliştirmeyip yalnızca kullanan bir şirketten ne ister? Güncel kaynaklara bak, en önemli beş maddeyi ver ve her birine bağlantı ekle."
+        },
+        "plan": {
+          "title": "Bir projeyi böl",
+          "hint": "Altı haftada ofis taşıma: görevler, sıra ve riskler.",
+          "prompt": "Altı hafta içinde 25 kişilik bir ofisi taşıyoruz. Hafta hafta bir plan çıkar: görevler, genelde kimin üstlendiği ve en büyük üç risk."
+        }
+      },
+      "connected": "{name} bağlandı",
+      "invitationOnly": "Siz değiştirene kadar yeni hesaplar davetle katılır."
     }
   },
   "notificationRoutes": {
@@ -29798,7 +30162,8 @@
     "deleted": "Silindi"
   },
   "workspaceHome": {
-    "backgroundEmpty": "Bir agent’tan arka planda çalışmasını isteyin ve buradan izleyin."
+    "backgroundEmpty": "Bir agent’tan arka planda çalışmasını isteyin ve buradan izleyin.",
+    "waiting": "{count, plural, one {Sizi bekleyen bir konu var.} other {Sizi bekleyen # konu var.}}"
   },
   "agentBackground": {
     "issuesTitle": "İlgilenilmesi gerekiyor",
@@ -30276,5 +30641,66 @@
     },
     "addRoom": "Oda ekle",
     "resizeList": "Oda listesini yeniden boyutlandır"
+  },
+  "modelSource": {
+    "label": "Modelin kaynağı",
+    "change": "Kaynağı değiştir",
+    "existing": "{model} kullan",
+    "existingHint": "Bu kuruluşta zaten bağlı",
+    "subscription": {
+      "title": "Abonelik",
+      "hint": "Claude, ChatGPT veya Gemini hesabı",
+      "note": "Ek ücret yok",
+      "ask": "Abonelik: Hangi hesapla giriş yapmak istiyorsun?",
+      "then": "Giriş yaptıktan sonra hemen yazabilirsin.",
+      "signIn": "Giriş yap",
+      "signedIn": "Giriş yapıldı",
+      "personal": "Hesap kişiseldir: yalnızca kendi sohbetlerinde çalışır.",
+      "more": "Diğer hesaplar",
+      "pick": "{name}: Hangi model yanıtlasın?",
+      "plan": {
+        "claude": "Pro veya Max planı",
+        "codex": "Plus, Pro veya Business planı",
+        "antigravity": "Yapay zeka planı olan Google hesabı"
+      }
+    },
+    "key": {
+      "title": "API anahtarı",
+      "hint": "OpenAI, Anthropic, OpenRouter ve diğerleri",
+      "note": "Kullandıkça ödersin",
+      "ask": "Sağlayıcından aldığın anahtarı yapıştır",
+      "cost": "Sağlayıcı her yanıtı anahtarın sahibine faturalar.",
+      "provider": "Sağlayıcı",
+      "other": "Başka sağlayıcı",
+      "use": "Kasadaki {name} anahtarını kullan",
+      "paste": "{provider} anahtarı",
+      "connect": "Bağla",
+      "where": "Nerede bulunur",
+      "refused": "{provider} bu anahtarı doğrulamadı. Eksiksiz kopyalandığını ve hâlâ etkin olduğunu kontrol et.",
+      "noModels": "{provider} bu anahtar için sohbet modeli sunmuyor.",
+      "useAnyway": "Yine de kullan",
+      "shared": "Anahtar kasada şifreli saklanır ve AgenticOS onunla tüm kuruluşa yanıt verir."
+    },
+    "local": {
+      "title": "Yerel model",
+      "hint": "Ollama veya ağındaki başka bir sunucu",
+      "note": "Verilerin sende kalır",
+      "looking": "Sunucunun ağında Ollama aranıyor…",
+      "found": "Ollama bulundu. Hangi model yanıtlasın?",
+      "empty": "Ollama çalışıyor ama henüz sohbet modeli yok",
+      "nothing": "Yanıt veren Ollama yok",
+      "nothingHint": "Çalıştığı adresi yaz. Yalnızca bilgisayarın değil, AgenticOS sunucusu da ona ulaşabilmeli.",
+      "nothingAt": "Bu adreste yanıt yok. Bağlantı noktasını ve sunucunun ağı dinlediğini kontrol et.",
+      "models": "Bu sunucudaki modeller",
+      "recommended": "Önerilen",
+      "chatOnly": "Yalnızca sohbet",
+      "noTools": "Bu model araç kullanamaz, AgenticOS ise araçlarla çalışır. Yanıtlar başarısız olabilir.",
+      "address": "Ollama sunucusunun adresi",
+      "find": "Kontrol et",
+      "use": "{model} kullan",
+      "another": "Başka adres",
+      "other": "Başka tür sunucu",
+      "private": "Bu modele giden sorular ve dosyalar ağından çıkmaz."
+    }
   }
 }

@@ -51,6 +51,47 @@ function inIntl(node: React.ReactNode) {
 }
 
 describe("PendingApproval - a request a person reads", () => {
+  it("asks about an invitation in the words the chat uses, with who it goes to in view", async () => {
+    const onDecide = vi.fn();
+    inIntl(
+      <QueryClientProvider client={new QueryClient()}>
+        <PendingApproval
+          approval={approval({
+            tool_id: "agenticos_invite_member",
+            platform_call: true,
+            tool_args: { email: "nina@example.test", role: "viewer" },
+          })}
+          deciding={false}
+          onDecide={onDecide}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText(messages.chat.approvals.invite.effect)).toBeVisible();
+    expect(screen.getByText(/nina@/)).toHaveTextContent("nina@example.test");
+    expect(screen.queryByRole("button", { name: /wants to/ })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: messages.chat.approvals.invite.approve }),
+    );
+    expect(onDecide).toHaveBeenCalledWith(true);
+  });
+
+  it("keeps the general request for a reader who may not see the arguments", () => {
+    inIntl(
+      <PendingApproval
+        approval={approval({
+          tool_id: "agenticos_invite_member",
+          platform_call: true,
+          content_hidden: true,
+          tool_args: {},
+        })}
+        deciding={false}
+        onDecide={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /wants to/ })).toBeVisible();
+  });
+
   it("unfolds a channel message and its destination safely from its request", async () => {
     const onDecide = vi.fn();
     inIntl(
@@ -161,7 +202,7 @@ describe("PendingApproval - a request a person reads", () => {
       />,
     );
     expect(screen.getByText("Vendor review")).toBeVisible();
-    expect(screen.getByText("Asks again when it runs")).toBeVisible();
+    expect(screen.getByText("Asks again")).toBeVisible();
 
     inIntl(
       <DecidedApproval

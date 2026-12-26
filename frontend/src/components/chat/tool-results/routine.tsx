@@ -2,9 +2,9 @@
 
 import { toolLookupName } from "@/lib/tool-identity";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
-import { TriggerRow } from "@/components/triggers/trigger-row";
+import { RoutineCard } from "@/components/chat/result-cards/routine-card";
 import { Button } from "@/components/ui/button";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
@@ -56,7 +56,6 @@ export function writtenRoutines(calls: readonly ToolCall[]): RoutineReference[] 
 /** Fetch current authorized state; a recorded tool result never grants management rights. */
 export function RoutineResult({ routine }: { routine: RoutineReference }) {
   const t = useTranslations("triggers");
-  const format = useFormatter();
   const { triggers, isLoading, error, refetch } = useTriggers(routine.agentId);
   const readiness = useRoutinesReadiness(triggers.filter((item) => item.id === routine.id));
   if (isLoading)
@@ -76,19 +75,5 @@ export function RoutineResult({ routine }: { routine: RoutineReference }) {
     );
   const trigger = triggers.find((item) => item.id === routine.id);
   if (!trigger) return <p className="text-muted-foreground text-sm">{t("routineUnavailable")}</p>;
-  return (
-    <div className="space-y-1">
-      <TriggerRow trigger={trigger} showAgent blockers={readiness(trigger)} />
-      {trigger.is_active && !trigger.paused_for_budget && trigger.next_fire_at && (
-        <p className="text-muted-foreground text-xs">
-          {t("nextActivation", {
-            at: format.dateTime(new Date(trigger.next_fire_at), {
-              dateStyle: "medium",
-              timeStyle: "short",
-            }),
-          })}
-        </p>
-      )}
-    </div>
-  );
+  return <RoutineCard trigger={trigger} blockers={readiness(trigger)} />;
 }
