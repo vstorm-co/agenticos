@@ -3,7 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { addressOf, type SecretRequirement } from "@/types/secrets";
-import { EndpointsField, endpointsError, endpointsOf } from "./endpoints-field";
+import {
+  EndpointsField,
+  endpointsError,
+  endpointsOf,
+  storedWithEndpoints,
+} from "./endpoints-field";
 
 const t = (key: string, values: Record<string, string | number>) =>
   `${key}:${values.line}:${values.message}`;
@@ -14,6 +19,12 @@ describe("the addresses a key is stored for", () => {
       "https://a.example/v1",
       "https://b.example",
     ]);
+  });
+
+  it("are asked for an API key and a member assertion key, and no other kind", () => {
+    expect(storedWithEndpoints("api_key")).toBe(true);
+    expect(storedWithEndpoints("member_assertion_key")).toBe(true);
+    expect(storedWithEndpoints("http_credential")).toBe(false);
   });
 
   it("are refused on the line the server named", () => {
