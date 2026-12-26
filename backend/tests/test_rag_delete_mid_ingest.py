@@ -50,19 +50,26 @@ class TestCompletingAnIngest:
     async def test_a_row_deleted_before_the_update_reports_it(self, monkeypatch) -> None:
         monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=MagicMock()))
         monkeypatch.setattr(rag_document_repo, "update_status", AsyncMock(return_value=None))
-        monkeypatch.setattr(rag_document_repo, "is_present", AsyncMock(return_value=False))
+        monkeypatch.setattr(
+            rag_document_repo, "tracks_vector_document", AsyncMock(return_value=False)
+        )
 
         assert await _complete(RAGDocumentService(MagicMock(execute=AsyncMock()))) is False
 
-    async def test_a_superseded_attempt_is_not_mistaken_for_a_deletion(self, monkeypatch) -> None:
-        """A newer retry owns the row: these chunks are not this settlement's to drop."""
+    @pytest.mark.parametrize("tracked", [False, True])
+    async def test_a_superseded_attempt_keeps_only_tracked_chunks(
+        self, monkeypatch, tracked: bool
+    ) -> None:
+        """A retry can take over after the vector commit but before settlement."""
         superseded = AsyncMock()
+        present = AsyncMock(return_value=tracked)
         monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=MagicMock()))
         monkeypatch.setattr(rag_document_repo, "update_status", AsyncMock(return_value=None))
-        monkeypatch.setattr(rag_document_repo, "is_present", AsyncMock(return_value=True))
+        monkeypatch.setattr(rag_document_repo, "tracks_vector_document", present)
         monkeypatch.setattr(rag_document_repo, "get_superseded", superseded)
 
-        assert await _complete(RAGDocumentService(MagicMock(execute=AsyncMock()))) is True
+        assert await _complete(RAGDocumentService(MagicMock(execute=AsyncMock()))) is tracked
+        assert present.await_args.kwargs == {"vector_document_id": "vec-1"}
         superseded.assert_not_awaited()
 
     @pytest.mark.parametrize("scoped", [False, True])
@@ -131,14 +138,59 @@ async def test_the_delete_reads_the_vector_id_from_the_deleted_row(parsed_path: 
 
 
 @pytest.mark.parametrize("found", [True, False])
-async def test_presence_is_a_query_not_the_sessions_cached_row(found: bool) -> None:
+async def test_vector_ownership_reads_past_the_cached_row(found: bool) -> None:
     """A column select, which the identity map cannot answer from a loaded row."""
     db = MagicMock(scalar=AsyncMock(return_value=uuid.uuid4() if found else None))
 
-    assert await rag_document_repo.is_present(db, uuid.uuid4()) is found
+    assert (
+        await rag_document_repo.tracks_vector_document(db, uuid.uuid4(), vector_document_id="vec-1")
+        is found
+    )
     sql = str(db.scalar.await_args.args[0].compile(dialect=postgresql.dialect()))
     assert sql.startswith("SELECT rag_documents.id")
     assert "WHERE rag_documents.id =" in sql
+    assert "AND rag_documents.vector_document_id =" in sql
+
+
+@pytest.mark.parametrize("reported", [False, True])
+async def test_a_stalled_retry_checks_the_observed_progress_even_when_absent(
+    reported: bool,
+) -> None:
+    from app.core.ingestion_progress import IngestionProgressSnapshot
+
+    snapshot = (
+        IngestionProgressSnapshot(
+            stage="parsing",
+            completed=None,
+            total=None,
+            milestone_at="",
+            dispatch_attempt=1,
+            queue_attempt=1,
+        )
+        if reported
+        else None
+    )
+    db = MagicMock(execute=AsyncMock(return_value=MagicMock(rowcount=0)))
+    assert (
+        await rag_document_repo.update_status(
+            db,
+            uuid.uuid4(),
+            status=DocumentStatus.PROCESSING,
+            expected_attempt=1,
+            retrying_stalled=True,
+            stalled_progress=snapshot,
+        )
+        is None
+    )
+
+    sql = str(db.execute.await_args.args[0].compile(dialect=postgresql.dialect()))
+    where = sql.split("WHERE", 1)[1]
+    assert "rag_documents.status =" in where
+    assert (
+        "rag_documents.ingestion_progress ="
+        if reported
+        else "rag_documents.ingestion_progress IS NULL"
+    ) in where
 
 
 @pytest.mark.parametrize("unless_parsing", [True, False])

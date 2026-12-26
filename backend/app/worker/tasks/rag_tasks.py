@@ -668,11 +668,12 @@ class _DocumentDescriptionCache:
 class _DocumentPictures:
     """Where one document's described pictures are stored, each in a session of its own."""
 
-    def __init__(self, rag_document_id: str) -> None:
+    def __init__(self, rag_document_id: str, attempt: int) -> None:
         self._id = rag_document_id
+        self._attempt = attempt
 
     async def keep(self, digest: str, data: bytes, mime_type: str, page_num: int) -> str | None:
-        """Store a picture; `None` for a document deleted mid-parse, whose tags then carry no id.
+        """Store a picture, or return `None` if the document was deleted or retried.
 
         Not a cache: a storage or database error fails the document, which a retry
         parses again with its descriptions already kept.
@@ -682,7 +683,12 @@ class _DocumentPictures:
         try:
             async with get_worker_db_context() as db:
                 return await RAGDocumentService(db).keep_picture(
-                    self._id, digest, data, mime_type=mime_type, page_num=page_num
+                    self._id,
+                    digest,
+                    data,
+                    mime_type=mime_type,
+                    page_num=page_num,
+                    attempt=self._attempt,
                 )
         except IntegrityError:
             logger.info("Document %s was deleted while its pictures were stored", self._id)
@@ -693,8 +699,11 @@ class _DocumentPictures:
         from app.services.rag_document import RAGDocumentService
 
         async with get_worker_db_context() as db:
-            dropped = await RAGDocumentService(db).retain_pictures(self._id, digests)
-        await delete_files_best_effort(dropped)
+            dropped = await RAGDocumentService(db).retain_pictures(
+                self._id, digests, attempt=self._attempt
+            )
+        if dropped:
+            await delete_files_best_effort(dropped)
 
 
 def _progress_reporter(doc_id: UUID, dispatch_attempt: int) -> IngestionProgressReporter:
@@ -781,7 +790,7 @@ async def _run_ingestion(
             config,
             task_store=_DocumentParserTasks(rag_document_id, attempt),
             description_cache=_DocumentDescriptionCache(rag_document_id),
-            picture_store=_DocumentPictures(rag_document_id),
+            picture_store=_DocumentPictures(rag_document_id, attempt),
         )
         picture_retry = None
         if retry_pictures:
@@ -925,7 +934,7 @@ async def _run_ingestion(
         raise
 
     if not recorded:
-        logger.info("Document %s was deleted while indexing", rag_document_id)
+        logger.info("Document %s was deleted or superseded while indexing", rag_document_id)
         return {"status": "deleted", "filename": source_path}
 
     logger.info("Ingestion complete: %s", source_path)
@@ -1102,7 +1111,7 @@ async def _run_sync(
                 # Each file's pictures are kept under its own row.
                 ingester.processor = processor.for_document(
                     description_cache=_DocumentDescriptionCache(row_id),
-                    picture_store=_DocumentPictures(row_id),
+                    picture_store=_DocumentPictures(row_id, attempt=1),
                 )
                 with metered_by(ledger), document_source(organization_id, UUID(row_id)):
                     result = await ingester.ingest_file(
@@ -2263,7 +2272,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                         # Each file's pictures are kept under its own row.
                         ingester.processor = processor.for_document(
                             description_cache=_DocumentDescriptionCache(row_id),
-                            picture_store=_DocumentPictures(row_id),
+                            picture_store=_DocumentPictures(row_id, attempt=1),
                         )
                         with metered_by(ledger), document_source(organization_id, UUID(row_id)):
                             result = await ingester.ingest_file(

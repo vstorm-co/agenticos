@@ -309,7 +309,32 @@ class TestTheListingShowsIt:
         assert progress.milestone_at == milestone
         assert progress.may_be_stuck is stalled
         row.ingestion_attempt += 1
+        row.updated_at = datetime.now(UTC)
         assert _tracked_item(row).ingestion_progress is None
+
+    @pytest.mark.parametrize("previous_snapshot", [False, True])
+    def test_a_processing_document_can_stall_before_its_first_milestone(
+        self, previous_snapshot: bool
+    ) -> None:
+        row = self._row(None)
+        row.status = "processing"
+        row.ingestion_attempt = 2
+        row.updated_at = datetime.now(UTC) - timedelta(minutes=6)
+        if previous_snapshot:
+            row.ingestion_progress = {
+                "stage": "indexing",
+                "completed": None,
+                "total": None,
+                "milestone_at": datetime.now(UTC).isoformat(),
+                "dispatch_attempt": 1,
+                "queue_attempt": 1,
+            }
+
+        progress = _tracked_item(row).ingestion_progress
+
+        assert progress is not None
+        assert progress.may_be_stuck
+        assert progress.milestone_at == row.updated_at
 
 
 def _done(warnings: IngestionWarnings | None = WARNED) -> IngestionResult:

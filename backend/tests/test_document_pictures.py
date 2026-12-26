@@ -14,6 +14,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCall
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import IntegrityError
 
 from app.agents.capabilities._generated import MediaSlot, StoredMedia
@@ -87,29 +88,32 @@ def _storage(data: bytes = b"png") -> MagicMock:
 
 
 class TestKeepingAPicture:
-    async def test_it_is_written_under_its_document_and_digest_and_recorded(self) -> None:
+    async def test_it_is_written_to_the_path_of_the_kept_row(self) -> None:
         storage = _storage()
-        keep = AsyncMock(return_value=PICTURE)
-        db = MagicMock()
+        path = f"rag/pictures/{DOC}/{SHA}"
+        keep = AsyncMock(return_value=(PICTURE, path))
+        db = MagicMock(scalar=AsyncMock(return_value=DOC))
         with (
             patch(f"{SERVICE}.get_file_storage", return_value=storage),
             patch(f"{SERVICE}.document_picture_repo.keep", keep),
         ):
             # Declared as something else, kept as what its bytes say.
             picture_id = await RAGDocumentService(db).keep_picture(
-                str(DOC), SHA, PNG, mime_type="image/jpeg", page_num=4
+                str(DOC), SHA, PNG, mime_type="image/jpeg", page_num=4, attempt=1
             )
 
         assert picture_id == str(PICTURE)
-        storage.save_at.assert_awaited_once_with(f"rag/pictures/{DOC}/{SHA}", PNG)
-        keep.assert_awaited_once_with(
-            db,
-            rag_document_id=DOC,
-            image_sha256=SHA,
-            mime_type="image/png",
-            page_num=4,
-            storage_path=f"rag/pictures/{DOC}/{SHA}",
-        )
+        storage.save_at.assert_awaited_once_with(path, PNG)
+        assert keep.await_args.args == (db,)
+        proposed_path = keep.await_args.kwargs["storage_path"]
+        assert proposed_path.startswith(f"rag/pictures/{DOC}/") and proposed_path != path
+        assert keep.await_args.kwargs == {
+            "rag_document_id": DOC,
+            "image_sha256": SHA,
+            "mime_type": "image/png",
+            "page_num": 4,
+            "storage_path": proposed_path,
+        }
 
     @pytest.mark.security
     @pytest.mark.parametrize(
@@ -132,7 +136,7 @@ class TestKeepingAPicture:
             patch(f"{SERVICE}.document_picture_repo.keep", keep),
         ):
             picture_id = await RAGDocumentService(MagicMock()).keep_picture(
-                str(DOC), SHA, data, mime_type="image/png", page_num=1
+                str(DOC), SHA, data, mime_type="image/png", page_num=1, attempt=1
             )
 
         assert picture_id is None
@@ -142,7 +146,8 @@ class TestKeepingAPicture:
     async def test_retaining_hands_back_the_files_to_unlink(self) -> None:
         retain = AsyncMock(return_value=["rag/pictures/x/b"])
         with patch(f"{SERVICE}.document_picture_repo.retain", retain):
-            dropped = await RAGDocumentService(MagicMock()).retain_pictures(str(DOC), [SHA])
+            db = MagicMock(scalar=AsyncMock(return_value=DOC))
+            dropped = await RAGDocumentService(db).retain_pictures(str(DOC), [SHA], attempt=1)
 
         assert dropped == ["rag/pictures/x/b"]
         assert retain.await_args.kwargs == {"rag_document_id": DOC, "digests": [SHA]}
@@ -327,11 +332,11 @@ class TestTheWorkersPictureStore:
             patch.object(rag_tasks, "get_worker_db_context", _Session),
             patch(f"{SERVICE}.RAGDocumentService", return_value=documents),
         ):
-            kept = await rag_tasks._DocumentPictures(str(DOC)).keep(SHA, b"png", "image/png", 4)
+            kept = await rag_tasks._DocumentPictures(str(DOC), 1).keep(SHA, b"png", "image/png", 4)
 
         assert kept == str(PICTURE)
         documents.keep_picture.assert_awaited_once_with(
-            str(DOC), SHA, b"png", mime_type="image/png", page_num=4
+            str(DOC), SHA, b"png", mime_type="image/png", page_num=4, attempt=1
         )
 
     @pytest.mark.parametrize("where", ["write", "commit"])
@@ -348,7 +353,7 @@ class TestTheWorkersPictureStore:
             patch(f"{SERVICE}.RAGDocumentService", return_value=documents),
         ):
             assert (
-                await rag_tasks._DocumentPictures(str(DOC)).keep(SHA, b"png", "image/png", 4)
+                await rag_tasks._DocumentPictures(str(DOC), 1).keep(SHA, b"png", "image/png", 4)
                 is None
             )
 
@@ -360,13 +365,13 @@ class TestTheWorkersPictureStore:
             patch(f"{SERVICE}.RAGDocumentService", return_value=documents),
             pytest.raises(OSError),
         ):
-            await rag_tasks._DocumentPictures(str(DOC)).keep(SHA, b"png", "image/png", 4)
+            await rag_tasks._DocumentPictures(str(DOC), 1).keep(SHA, b"png", "image/png", 4)
 
     async def test_retaining_unlinks_what_was_dropped_after_the_commit(self) -> None:
         order: list[str] = []
         documents = MagicMock(
             retain_pictures=AsyncMock(
-                side_effect=lambda *a: order.append("retain") or ["rag/pictures/x/b"]
+                side_effect=lambda *a, **kw: order.append("retain") or ["rag/pictures/x/b"]
             )
         )
 
@@ -382,9 +387,44 @@ class TestTheWorkersPictureStore:
             patch(f"{SERVICE}.RAGDocumentService", return_value=documents),
             patch("app.services.file_storage.delete_files_best_effort", unlink),
         ):
-            await rag_tasks._DocumentPictures(str(DOC)).retain([SHA])
+            await rag_tasks._DocumentPictures(str(DOC), 1).retain([SHA])
 
         assert order == ["retain", "commit", "unlink ['rag/pictures/x/b']"]
+
+    async def test_a_resumed_parser_leaves_pictures_saved_by_the_retry(self) -> None:
+        old_worker = rag_tasks._DocumentPictures(str(DOC), 1)
+        new_worker = rag_tasks._DocumentPictures(str(DOC), 2)
+        path = f"rag/pictures/{DOC}/new"
+        storage = _storage()
+        db = MagicMock(scalar=AsyncMock(side_effect=[DOC, None, None]))
+        keep = AsyncMock(return_value=(PICTURE, path))
+        retain = AsyncMock(return_value=[path])
+
+        class _PictureSession(_Session):
+            async def __aenter__(self) -> MagicMock:
+                return db
+
+        with (
+            patch.object(rag_tasks, "get_worker_db_context", _PictureSession),
+            patch(f"{SERVICE}.get_file_storage", return_value=storage),
+            patch(f"{SERVICE}.document_picture_repo.keep", keep),
+            patch(f"{SERVICE}.document_picture_repo.retain", retain),
+            patch(
+                "app.services.file_storage.delete_files_best_effort", new_callable=AsyncMock
+            ) as unlink,
+        ):
+            assert await new_worker.keep(SHA, PNG, "image/png", 1) == str(PICTURE)
+            await old_worker.retain({"digest-from-old-parser"})
+            assert await old_worker.keep(SHA, PNG, "image/png", 1) is None
+
+        storage.save_at.assert_awaited_once_with(path, PNG)
+        retain.assert_not_awaited()
+        unlink.assert_not_awaited()
+        for call, attempt in zip(db.scalar.await_args_list, [2, 1, 1], strict=True):
+            query = call.args[0].compile(dialect=postgresql.dialect())
+            assert "rag_documents.ingestion_attempt =" in str(query)
+            assert query.params["ingestion_attempt_1"] == attempt
+            assert str(query).endswith("FOR NO KEY UPDATE")
 
 
 def _ctx(

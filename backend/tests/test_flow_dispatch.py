@@ -637,19 +637,25 @@ async def test_retrying_a_document_conditions_the_write_on_the_attempt_it_read(
 
 
 @pytest.mark.parametrize(("minutes_ago", "claim_won"), [(1, True), (6, False), (6, True)])
+@pytest.mark.parametrize("reported", [False, True])
 async def test_processing_retry_requires_a_stalled_milestone_that_has_not_changed(
-    session, queued, monkeypatch, tmp_path: Path, minutes_ago: int, claim_won: bool
+    session, queued, monkeypatch, tmp_path: Path, minutes_ago: int, claim_won: bool, reported: bool
 ) -> None:
     document = _failed_document()
     document.status = "processing"
-    document.ingestion_progress = {
-        "stage": "reading_pages",
-        "completed": 1,
-        "total": 10,
-        "milestone_at": (datetime.now(UTC) - timedelta(minutes=minutes_ago)).isoformat(),
-        "dispatch_attempt": 1,
-        "queue_attempt": 1,
-    }
+    document.updated_at = datetime.now(UTC) - timedelta(minutes=minutes_ago)
+    document.ingestion_progress = (
+        {
+            "stage": "reading_pages",
+            "completed": 1,
+            "total": 10,
+            "milestone_at": document.updated_at.isoformat(),
+            "dispatch_attempt": 1,
+            "queue_attempt": 1,
+        }
+        if reported
+        else None
+    )
     retried = SimpleNamespace(**{**vars(document), "ingestion_attempt": 2})
     update = AsyncMock(return_value=retried if claim_won else None)
     monkeypatch.setattr(settings, "MEDIA_DIR", str(tmp_path))
@@ -670,6 +676,7 @@ async def test_processing_retry_requires_a_stalled_milestone_that_has_not_change
         else:
             with pytest.raises(BadRequestError, match="no longer stalled"):
                 await service.retry_ingestion(str(document.id))
+        assert update.await_args.kwargs["retrying_stalled"] is True
         assert update.await_args.kwargs["stalled_progress"] == document.ingestion_progress
 
     if minutes_ago == 6 and claim_won:

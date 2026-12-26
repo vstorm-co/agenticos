@@ -451,6 +451,7 @@ async def update_status(
     clear_ingestion_warnings: bool = False,
     unless_parsing: bool = False,
     only_processing: bool = False,
+    retrying_stalled: bool = False,
     stalled_progress: IngestionProgressSnapshot | None = None,
 ) -> RAGDocument | None:
     """Update the processing status of a RAG document.
@@ -501,11 +502,15 @@ async def update_status(
         elif ingestion_warnings is not None:
             values["ingestion_warnings"] = ingestion_warnings
         claim = [RAGDocument.id == doc_id, RAGDocument.ingestion_attempt == expected_attempt]
-        if only_processing or stalled_progress is not None:
+        if only_processing or retrying_stalled:
             claim.append(RAGDocument.status == DocumentStatus.PROCESSING)
-        if stalled_progress is not None:
+        if retrying_stalled:
             # A milestone or settlement since the read makes this retry ineligible.
-            claim.append(RAGDocument.ingestion_progress == stalled_progress)
+            claim.append(
+                RAGDocument.ingestion_progress.is_(None)
+                if stalled_progress is None
+                else RAGDocument.ingestion_progress == stalled_progress
+            )
         if unless_parsing:
             claim.append(
                 or_(
@@ -1146,9 +1151,14 @@ async def delete_with_vectors(db: AsyncSession, doc_id: UUID) -> DeletedDocument
     return await _delete_returning(db, RAGDocument.id == doc_id)
 
 
-async def is_present(db: AsyncSession, doc_id: UUID) -> bool:
-    """Whether the row is there now, read past the session's identity map."""
-    return await db.scalar(select(RAGDocument.id).where(RAGDocument.id == doc_id)) is not None
+async def tracks_vector_document(
+    db: AsyncSession, doc_id: UUID, *, vector_document_id: str
+) -> bool:
+    """Whether the row still tracks this vector document, bypassing the identity map."""
+    statement = select(RAGDocument.id).where(
+        RAGDocument.id == doc_id, RAGDocument.vector_document_id == vector_document_id
+    )
+    return await db.scalar(statement) is not None
 
 
 async def is_parsing(db: AsyncSession, doc_id: UUID) -> bool:

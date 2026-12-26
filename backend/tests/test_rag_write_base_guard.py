@@ -136,7 +136,12 @@ class TestTheWriteHoldsItsBase:
             assert session.statements == [f"hold {BASE}"]
             assert session.commits == 0
         hold.assert_awaited_once_with(
-            session, row_id, collection="docs", knowledge_base_id=BASE, refresh=None
+            session,
+            row_id,
+            collection="docs",
+            knowledge_base_id=BASE,
+            refresh=None,
+            expected_attempt=None,
         )
 
     async def test_the_base_is_held_in_the_inserts_own_transaction(

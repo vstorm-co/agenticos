@@ -182,7 +182,11 @@ def _ingestion_progress(doc: RAGDocument) -> RAGIngestionProgress | None:
         return None
     snapshot = doc.ingestion_progress
     if snapshot is None or snapshot["dispatch_attempt"] != doc.ingestion_attempt:
-        return None
+        # Queueing and fetching the original can stall before the parser reports.
+        since = doc.updated_at or doc.created_at
+        if since is None or datetime.now(UTC) - since < timedelta(minutes=5):
+            return None
+        return RAGIngestionProgress(stage="parsing", milestone_at=since, may_be_stuck=True)
     milestone_at = datetime.fromisoformat(snapshot["milestone_at"])
     return RAGIngestionProgress(
         stage=snapshot["stage"],
@@ -774,12 +778,9 @@ class RAGDocumentService:
     ) -> bool:
         """Mark a document as successfully ingested, retiring what it replaced.
 
-        Returns `False` when the tracking row is gone - the document was deleted
-        while it was being indexed - and `True` otherwise, a superseded attempt
-        included. On `False` the caller owns the chunks it has just written and
-        queues their removal with `discard_untracked`: the delete read the row
-        before it held a vector id, so it purged nothing, and nothing else tracks
-        them (#2565).
+        Returns whether the chunks are tracked. A delete or retry can win after
+        the vector commit and before settlement. If the row does not track these
+        vectors, the caller queues their removal with `discard_untracked` (#2565).
 
         Neither `chunk_count` nor `replaced_document_id` has a default on
         purpose. `chunk_count` had one, `0`, and all four call sites took it -
@@ -833,9 +834,11 @@ class RAGDocumentService:
             clear_ingestion_warnings=not stored,
         )
         if updated is None:
-            # No row matched: deleted after the read above, or moved on to a newer
-            # attempt. Only the first leaves these chunks without an owner.
-            if not await rag_document_repo.is_present(self.db, doc.id):
+            # Read past the identity map: an attempt may have committed chunks
+            # before a retry took over the row and prevented settlement.
+            if not await rag_document_repo.tracks_vector_document(
+                self.db, doc.id, vector_document_id=vector_document_id
+            ):
                 return False
             logger.info(
                 "Ignoring a stale ingestion settlement for %s: attempt %d no longer current",
@@ -926,13 +929,12 @@ class RAGDocumentService:
         )
 
     async def keep_picture(
-        self, doc_id: str, digest: str, data: bytes, *, mime_type: str, page_num: int
+        self, doc_id: str, digest: str, data: bytes, *, mime_type: str, page_num: int, attempt: int
     ) -> str | None:
         """Store one described picture of a document and return the id its tag carries.
 
-        The path is the document's own and the picture's digest, so storing the
-        same picture again, on a retry or a reindex, overwrites the same file and
-        returns the row it already has.
+        The same digest keeps its row and path. A newly inserted row gets a fresh
+        path so a pending unlink of a dropped picture cannot remove the new file.
 
         Kept under the type its own bytes say, and only as PNG, JPEG, GIF or
         WebP: `mime_type` is the parser's word, and a parser service can label
@@ -949,25 +951,31 @@ class RAGDocumentService:
         if sniffed is None or not _drawable(data):
             logger.info("A picture of %s declared as %s is not an image kept", doc_id, mime_type)
             return None
-        mime_type = sniffed
-        storage_path = f"rag/pictures/{doc_id}/{digest}"
+        document_id = UUID(doc_id)
+        if not await document_picture_repo.hold_attempt(self.db, document_id, attempt=attempt):
+            return None
         # The row first: a document deleted mid-parse refuses it before any file
         # is written, so no picture is left in storage with nothing pointing at it.
-        picture_id = await document_picture_repo.keep(
+        picture_id, storage_path = await document_picture_repo.keep(
             self.db,
-            rag_document_id=UUID(doc_id),
+            rag_document_id=document_id,
             image_sha256=digest,
-            mime_type=mime_type,
+            mime_type=sniffed,
             page_num=page_num,
-            storage_path=storage_path,
+            storage_path=f"rag/pictures/{doc_id}/{uuid4()}",
         )
         await get_file_storage().save_at(storage_path, data)
         return str(picture_id)
 
-    async def retain_pictures(self, doc_id: str, digests: Collection[str]) -> list[str]:
+    async def retain_pictures(
+        self, doc_id: str, digests: Collection[str], *, attempt: int
+    ) -> list[str]:
         """Drop the stored pictures this document no longer holds; returns the files to delete."""
+        document_id = UUID(doc_id)
+        if not await document_picture_repo.hold_attempt(self.db, document_id, attempt=attempt):
+            return []
         return await document_picture_repo.retain(
-            self.db, rag_document_id=UUID(doc_id), digests=digests
+            self.db, rag_document_id=document_id, digests=digests
         )
 
     async def document_picture(self, doc_id: str, picture_id: UUID) -> tuple[str, str]:
@@ -1081,10 +1089,10 @@ class RAGDocumentService:
     async def discard_untracked(
         self, collection_name: str, vector_document_id: str, *, scope: VectorScope
     ) -> None:
-        """Queue the removal of chunks whose document was deleted while it indexed.
+        """Queue the removal of chunks an ingestion could not attach to its tracking row.
 
         For a `complete_ingestion` that returned `False`, in the same transaction:
-        the row is gone, so the job is the only record of the chunks, and a removal
+        the job is the only record of the chunks, and a removal
         that only logged its failure left them searchable for good (#2565). `scope`
         is the one the chunks were stamped with - the ingester's.
         """
@@ -1303,6 +1311,7 @@ class RAGDocumentService:
                 not read (#2568).
         """
         doc = await self.get_document(doc_id)
+        retrying_stalled = doc.status == DocumentStatus.PROCESSING
         stalled_progress = None
         if pictures_only:
             warning = IngestionWarnings.model_validate(
@@ -1378,6 +1387,7 @@ class RAGDocumentService:
             # The check above read the row before the awaits since; a preview
             # admitted meanwhile is refused here, in the same statement.
             unless_parsing=True,
+            retrying_stalled=retrying_stalled,
             stalled_progress=stalled_progress,
         )
         if updated is None:
@@ -1386,7 +1396,7 @@ class RAGDocumentService:
                     message="This document is still being parsed; index it once the parse ends",
                     details={"doc_id": doc_id},
                 )
-            if stalled_progress is not None:
+            if retrying_stalled:
                 raise BadRequestError(
                     message="The document is no longer stalled",
                     details={"doc_id": doc_id},
