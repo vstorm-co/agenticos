@@ -10,7 +10,7 @@ import logging
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import NoReturn
@@ -284,6 +284,32 @@ class TestTheListingShowsIt:
 
     def test_a_document_without_one_has_none(self) -> None:
         assert _tracked_item(self._row(None)).ingestion_warnings is None
+
+    @pytest.mark.parametrize(("minutes_ago", "stalled"), [(1, False), (6, True)])
+    def test_a_processing_document_shows_its_latest_milestone(
+        self, minutes_ago: int, stalled: bool
+    ) -> None:
+        row = self._row(None)
+        row.status = "processing"
+        row.ingestion_attempt = 2
+        milestone = datetime.now(UTC) - timedelta(minutes=minutes_ago)
+        row.ingestion_progress = {
+            "stage": "reading_pages",
+            "completed": 3,
+            "total": 10,
+            "milestone_at": milestone.isoformat(),
+            "dispatch_attempt": 2,
+            "queue_attempt": 1,
+        }
+
+        progress = _tracked_item(row).ingestion_progress
+
+        assert progress is not None
+        assert (progress.stage, progress.completed, progress.total) == ("reading_pages", 3, 10)
+        assert progress.milestone_at == milestone
+        assert progress.may_be_stuck is stalled
+        row.ingestion_attempt += 1
+        assert _tracked_item(row).ingestion_progress is None
 
 
 def _done(warnings: IngestionWarnings | None = WARNED) -> IngestionResult:

@@ -451,6 +451,7 @@ async def update_status(
     clear_ingestion_warnings: bool = False,
     unless_parsing: bool = False,
     only_processing: bool = False,
+    stalled_progress: IngestionProgressSnapshot | None = None,
 ) -> RAGDocument | None:
     """Update the processing status of a RAG document.
 
@@ -500,8 +501,11 @@ async def update_status(
         elif ingestion_warnings is not None:
             values["ingestion_warnings"] = ingestion_warnings
         claim = [RAGDocument.id == doc_id, RAGDocument.ingestion_attempt == expected_attempt]
-        if only_processing:
+        if only_processing or stalled_progress is not None:
             claim.append(RAGDocument.status == DocumentStatus.PROCESSING)
+        if stalled_progress is not None:
+            # A milestone or settlement since the read makes this retry ineligible.
+            claim.append(RAGDocument.ingestion_progress == stalled_progress)
         if unless_parsing:
             claim.append(
                 or_(
@@ -1402,6 +1406,7 @@ async def hold_for_vector_write(
     collection: str,
     knowledge_base_id: UUID | None,
     refresh: tuple[str, int] | None = None,
+    expected_attempt: int | None = None,
 ) -> VectorWriterKind | None:
     """Hold the tracking row through the chunk commit, or refuse a cleared document.
 
@@ -1426,7 +1431,14 @@ async def hold_for_vector_write(
             RAGDocument.vector_document_id == vector_id,
             RAGDocument.ingestion_attempt == attempt,
         )
-    result = await db.execute(statement.with_for_update(read=refresh is None, key_share=True))
+    if expected_attempt is not None:
+        statement = statement.where(RAGDocument.ingestion_attempt == expected_attempt)
+    # A dispatch-scoped write must also exclude a concurrent attempt bump.
+    result = await db.execute(
+        statement.with_for_update(
+            read=refresh is None, key_share=refresh is not None or expected_attempt is None
+        )
+    )
     kind = result.scalar_one_or_none()
     return VectorWriterKind(kind) if kind is not None else None
 

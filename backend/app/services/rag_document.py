@@ -11,7 +11,7 @@ import weakref
 from dataclasses import dataclass
 from collections.abc import AsyncGenerator, Collection, Mapping, Sequence
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import IO, Any
 from uuid import UUID, uuid4
@@ -178,12 +178,10 @@ def _ingestion_status(counts: IngestionCounts) -> RAGIngestionStatus:
 
 
 def _ingestion_progress(doc: RAGDocument) -> RAGIngestionProgress | None:
+    if doc.status != DocumentStatus.PROCESSING:
+        return None
     snapshot = doc.ingestion_progress
-    if (
-        doc.status != DocumentStatus.PROCESSING
-        or snapshot is None
-        or snapshot["dispatch_attempt"] != doc.ingestion_attempt
-    ):
+    if snapshot is None or snapshot["dispatch_attempt"] != doc.ingestion_attempt:
         return None
     milestone_at = datetime.fromisoformat(snapshot["milestone_at"])
     return RAGIngestionProgress(
@@ -1257,7 +1255,7 @@ class RAGDocumentService:
     async def retry_ingestion(
         self, doc_id: str, *, override: IngestionOverride | None = None, pictures_only: bool = False
     ) -> RAGDocument:
-        """Index a stored original, retry a failed document or fill gaps in its pictures.
+        """Index a stored original, retry failed or stalled ingestion, or fill gaps in its pictures.
 
         A picture retry keeps the original parser and model configuration and
         the warning until a better index is available. Outstanding warnings on
@@ -1298,13 +1296,14 @@ class RAGDocumentService:
 
         Raises:
             NotFoundError: If document does not exist.
-            BadRequestError: If the document did not fail, was ingested
+            BadRequestError: If the document is ineligible for retry, was ingested
                 before uploads kept their file and so has nothing to re-read, or
                 is an organization's filed under no knowledge base - its chunks
                 would be indexed deployment-wide, where the base listing it does
                 not read (#2568).
         """
         doc = await self.get_document(doc_id)
+        stalled_progress = None
         if pictures_only:
             warning = IngestionWarnings.model_validate(
                 doc.ingestion_warnings or {}
@@ -1320,10 +1319,13 @@ class RAGDocumentService:
                     message="Only indexed documents with missing picture descriptions can be retried"
                 )
         elif doc.status not in (DocumentStatus.ERROR, DocumentStatus.STORED):
-            raise BadRequestError(
-                message="Only failed or stored documents can be indexed",
-                details={"doc_id": doc_id, "status": doc.status},
-            )
+            progress = _ingestion_progress(doc)
+            if progress is None or not progress.may_be_stuck:
+                raise BadRequestError(
+                    message="Only failed, stored or stalled documents can be indexed",
+                    details={"doc_id": doc_id, "status": doc.status},
+                )
+            stalled_progress = doc.ingestion_progress
         if not doc.storage_path:
             raise BadRequestError(
                 message="This document has no stored file to re-read; upload it again",
@@ -1376,11 +1378,17 @@ class RAGDocumentService:
             # The check above read the row before the awaits since; a preview
             # admitted meanwhile is refused here, in the same statement.
             unless_parsing=True,
+            stalled_progress=stalled_progress,
         )
         if updated is None:
             if await rag_document_repo.is_parsing(self.db, doc.id):
                 raise BadRequestError(
                     message="This document is still being parsed; index it once the parse ends",
+                    details={"doc_id": doc_id},
+                )
+            if stalled_progress is not None:
+                raise BadRequestError(
+                    message="The document is no longer stalled",
                     details={"doc_id": doc_id},
                 )
             raise NotFoundError(message="Document not found", details={"doc_id": doc_id})

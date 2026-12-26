@@ -22,8 +22,8 @@ from app.core.config import settings
 from app.core.exceptions import AuthorizationError, EmbeddingBudgetError, NotFoundError
 from app.core.ingestion_progress import (
     IngestionProgressReporter,
-    IngestionProgressStage,
     IngestionProgressSnapshot,
+    IngestionProgressStage,
 )
 from app.core.secret_kinds import SecretKind, StorableSecret, unseal_secret
 from app.core.vault import VaultScope
@@ -818,6 +818,7 @@ async def _run_ingestion(
                 result = await ingester.ingest_file(
                     filepath=file_path,
                     rag_document_id=UUID(rag_document_id),
+                    ingestion_attempt=attempt,
                     collection_name=collection_name,
                     replace=replace,
                     picture_retry=picture_retry,

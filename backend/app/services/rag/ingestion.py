@@ -216,6 +216,7 @@ class IngestionService:
         picture_retry: PictureRetry | None = None,
         progress: IngestionProgressReporter | None = None,
         rag_document_id: UUID | None = None,
+        ingestion_attempt: int | None = None,
         source: str | None = None,
         organizational_unit: str | None = None,
         doc_date: str | None = None,
@@ -267,8 +268,11 @@ class IngestionService:
         try:
             if progress is not None:
                 await progress("parsing")
-            document: Document = await self.processor.process_file(filepath, progress=progress)
+                document = await self.processor.process_file(filepath, progress=progress)
+            else:
+                document = await self.processor.process_file(filepath)
             document.metadata.rag_document_id = rag_document_id
+            document.metadata.ingestion_attempt = ingestion_attempt
             if picture_retry is not None:
                 picture_retry.prepare_replacement(document)
         except ParserRefused as exc:

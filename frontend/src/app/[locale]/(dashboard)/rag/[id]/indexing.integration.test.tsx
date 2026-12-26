@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Suspense, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -112,6 +112,7 @@ function serveDocuments(documents: KBDocument[], ...answers: (KBIngestion | null
       return { items: [document], total: 1 };
     }
     if (path.endsWith("/connectors")) return { items: [] };
+    if (path === "/orgs") return { items: [] };
     if (path.includes("/sync-sources")) return { items: [], total: 0 };
     return COLLECTION;
   });
@@ -199,7 +200,7 @@ describe("a KB's indexing state on its page", () => {
     expect(await screen.findByText("Reading pages, 120 of 400 (30%)")).toBeVisible();
     const filename = screen.getByText("handbook.pdf");
     expect(screen.getByText("May be stuck")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Retry.*handbook.pdf/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Retry handbook.pdf" })).toBeEnabled();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2500);
@@ -207,6 +208,7 @@ describe("a KB's indexing state on its page", () => {
     expect(await screen.findByText("Reading pages, 160 of 400 (40%)")).toBeVisible();
     expect(screen.getByText("handbook.pdf")).toBe(filename);
     expect(screen.queryByText("May be stuck")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry handbook.pdf" })).toBeNull();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3500);
@@ -219,6 +221,34 @@ describe("a KB's indexing state on its page", () => {
     });
     await waitFor(() => expect(screen.queryByText("Describing pictures")).toBeNull());
     expect(screen.queryByText(/Last progress at/)).toBeNull();
+  });
+
+  it("queues a retry for a stalled document", async () => {
+    serveDocuments(
+      [
+        {
+          ...SETTLED,
+          status: "processing",
+          ingestion_progress: {
+            stage: "indexing",
+            completed: null,
+            total: null,
+            milestone_at: "2026-01-02T00:00:00Z",
+            may_be_stuck: true,
+          },
+        },
+      ],
+      ingestion({ indexing_status: "indexing", processing_count: 1 }),
+    );
+    await mount();
+
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Retry handbook.pdf" }));
+    });
+
+    expect(apiClient.post).toHaveBeenCalledWith("/rag/documents/doc-1/retry", {
+      ingestion_override: {},
+    });
   });
 
   it("does not announce an empty collection as indexed", async () => {

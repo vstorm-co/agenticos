@@ -1,5 +1,5 @@
 ---
-source_sha: "396d35797f23"
+source_sha: "3f961fc82eb2"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2210,13 +2210,11 @@ nicht im eigenen `document_count` der Collection, per Löschen nicht erreichbar,
 und ein Fehlschlag war eine Zahl im Sync-Log ohne einen Grund pro Datei
 irgendwo.
 
-Gescheiterte Ingestionen lassen sich über `POST /rag/documents/{id}/retry` erneut
-versuchen. Es liest `storage_path` neu — die Kopie, die der Upload genau dafür
-behalten hat — und stößt das Parsen erneut an, wobei es ersetzt, was der
-gescheiterte Versuch indexiert hat. Ein Dokument, das nicht gescheitert ist oder
-das keine gespeicherte Datei hat — eines, das älter ist als das Aufbewahren durch
-Uploads, oder eines, das ein Sync eingelesen hat — wird mit einer 400 abgelehnt,
-statt nach `processing` versetzt zu werden
+Mit `POST /rag/documents/{id}/retry` lässt sich eine fehlgeschlagene oder
+stockende Indexierung wiederholen. Der Endpunkt liest das unter `storage_path`
+gespeicherte Original und reiht einen neuen Versuch ein. Bei laufender
+Indexierung ist das nach fünf Minuten ohne Fortschrittsmeldung des aktuellen
+Versuchs möglich. Fehlt das gespeicherte Original, antwortet der Endpunkt mit HTTP 400
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
 Die eigenen Einstellungen einer Collection liegen unter **Bearbeiten** (Edit) im Kopf ihrer
@@ -2228,8 +2226,10 @@ nur für die nächsten Uploads und lässt die Collection unverändert. Ein
 Deployment-Administrator sieht beim Anlegen außerdem **Jede Organisation (deploymentweit)** (Every organization (deployment-wide)): eine app-scoped Collection, die nur deploymentweite
 Verbindungen und Provider ohne Schlüssel nennen darf.
 
-In der Konsole hat ein gescheitertes Dokument neben **Fehlgeschlagen** (Failed) ein Symbol zum
-erneuten Versuch, für alle, die die Collection bearbeiten dürfen. Ein erneuter
+Die Konsole zeigt bei laufender Indexierung den aktuellen Schritt, verfügbare
+Zähler und die Uhrzeit der letzten Fortschrittsmeldung. Wer die Collection
+bearbeiten darf, kann bei fehlgeschlagenen oder möglicherweise hängenden
+Dokumenten **Erneut versuchen** wählen. Ein erneuter
 Versuch parst mit den Einstellungen der Collection, wie sie beim Klick
 sind, und hält sie am Dokument fest. Ein Scan, der bei ausgeschalteter OCR
 gescheitert ist, wird also nach dem Einschalten der OCR erneut versucht, ohne ihn

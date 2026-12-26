@@ -2044,7 +2044,12 @@ class DocumentProcessor:
         return bound
 
     async def _describe_pictures(
-        self, document: Document, order: list[str], records: dict[str, PictureRecord]
+        self,
+        document: Document,
+        order: list[str],
+        records: dict[str, PictureRecord],
+        *,
+        progress: IngestionProgressReporter | None = None,
     ) -> dict[str, str]:
         """Describe the pictures one after another and return the line for each, by id.
 
@@ -2068,6 +2073,7 @@ class DocumentProcessor:
         lines: dict[str, str] = {}
         failed = total = 0
         if describer is not None:
+            picture_count = sum(len(page.images) for page in document.pages)
             digests = {
                 image.image_bytes: hashlib.sha256(image.image_bytes).hexdigest()
                 for page in document.pages
@@ -2106,9 +2112,13 @@ class DocumentProcessor:
                         message="The original pictures or saved descriptions changed. The previous index was kept."
                     )
             position = {image_id: index for index, image_id in enumerate(order)}
+            completed = 0
             try:
                 for page in document.pages:
                     for image in page.images:
+                        if progress is not None:
+                            await progress("describing_pictures", completed, picture_count)
+                        completed += 1
                         sha = image.sha256 = digests[image.image_bytes]
                         question = _answer_id(sha, image.alt_text)
                         if question not in answers and question not in deferred:
@@ -2157,6 +2167,8 @@ class DocumentProcessor:
                             link=image.link,
                         )
                         records[image.image_id] = picture_record(page, image, PictureFate.DESCRIBED)
+                if progress is not None and picture_count:
+                    await progress("describing_pictures", completed, picture_count)
             finally:
                 if cache is not None and key is not None:
                     # Distinguish a deliberate empty answer from a missing one
@@ -2243,9 +2255,7 @@ class DocumentProcessor:
             self.splitter.split_page(page.content, page.dialect, page.picture_spans)
             for page in pages
         ]
-        if progress is not None and self.image_describer is not None and order:
-            await progress("describing_pictures")
-        lines = await self._describe_pictures(document, order, records)
+        lines = await self._describe_pictures(document, order, records, progress=progress)
 
         # A chunk is its text and the descriptions of the pictures it held; one
         # that several long descriptions take past what an embedding model reads

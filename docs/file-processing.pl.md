@@ -1,5 +1,5 @@
 ---
-source_sha: "396d35797f23"
+source_sha: "3f961fc82eb2"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2076,13 +2076,11 @@ bazy wiedzy (`GET /kb/{kb_id}/documents` czyta `get_for_kb`), nieobecny we
 własnym `document_count` kolekcji, nieosiągalny dla usunięcia, a porażka była
 liczbą w logu synchronizacji, bez powodu per plik gdziekolwiek.
 
-Nieudane ingestie da się ponowić przez `POST /rag/documents/{id}/retry`. Odczytuje
-ono ponownie `storage_path` — kopię, którą upload zachował dokładnie na tę
-okazję — i rozsyła parsowanie jeszcze raz, zastępując to, co zaindeksowała
-nieudana próba. Dokument, który nie zawiódł, albo taki, który nie ma zapisanego
-pliku — sprzed czasu, gdy uploady zaczęły zachowywać swoje, albo wciągnięty
-przez synchronizację — jest odrzucany z 400, zamiast być przestawiony na
-`processing`
+Użyj `POST /rag/documents/{id}/retry`, aby ponowić nieudane lub wstrzymane
+indeksowanie. Endpoint odczytuje oryginał zapisany pod `storage_path` i
+umieszcza nową próbę w kolejce. Trwające indeksowanie można ponowić po pięciu
+minutach bez informacji o postępie bieżącej próby. Jeśli brakuje zapisanego
+oryginału, endpoint zwraca HTTP 400
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
 Własne ustawienia kolekcji są pod **Edytuj** (Edit) w nagłówku jej strony: nazwa,
@@ -2094,8 +2092,10 @@ uploadów i zostawia kolekcję bez zmian. Administrator wdrożenia, tworząc
 kolekcję, widzi też **Każda organizacja (całe wdrożenie)** (Every organization (deployment-wide)): kolekcję app-scoped,
 która może wskazywać tylko połączenia całego wdrożenia i providerów bez klucza.
 
-W konsoli nieudany dokument ma ikonę ponowienia obok **Niepowodzenie** (Failed) dla każdego, kto
-może edytować kolekcję. Ponowienie parsuje z ustawieniami kolekcji takimi, jakie
+Podczas indeksowania konsola pokazuje bieżący etap, dostępne liczniki i czas
+ostatniej aktualizacji postępu. Osoby z uprawnieniami do edycji kolekcji mogą
+wybrać **Ponów** przy dokumencie, którego indeksowanie się nie udało lub mogło
+utknąć. Ponowienie parsuje z ustawieniami kolekcji takimi, jakie
 są w chwili kliknięcia, i zapisuje je na dokumencie. Skan, który zawiódł przy
 wyłączonym OCR, ponawia się więc po włączeniu OCR, bez ponownego uploadu.
 Ponowienie jest odrzucane, gdy obecny parser nie czyta już formatu pliku, a

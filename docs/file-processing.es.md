@@ -1,5 +1,5 @@
 ---
-source_sha: "396d35797f23"
+source_sha: "3f961fc82eb2"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2130,12 +2130,11 @@ base de conocimiento (`GET /kb/{kb_id}/documents` lee `get_for_kb`), ausente del
 propio `document_count` de la colección, inalcanzable por un borrado, y un fallo
 era un número en el log de sincronización sin motivo por archivo en ningún sitio.
 
-Las ingestas fallidas se pueden reintentar con `POST /rag/documents/{id}/retry`.
-Vuelve a leer `storage_path` — la copia que la subida guardó exactamente para esto
-— y despacha el parseo otra vez, sustituyendo lo que indexara el intento fallido.
-Un documento que no falló, o que no tiene archivo guardado — uno anterior a que
-las subidas guardaran el suyo, o uno que ingirió una sincronización — se rechaza
-con un 400 en vez de pasar a `processing`
+Usa `POST /rag/documents/{id}/retry` para reintentar una indexación fallida o
+estancada. El endpoint lee el original guardado en `storage_path` y pone en
+cola un nuevo intento. Si la indexación sigue en curso, puedes reintentar
+tras cinco minutos sin novedades del intento actual. Si falta el original
+guardado, el endpoint devuelve HTTP 400
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
 Los ajustes propios de una colección están en **Edit**, en la cabecera de su
@@ -2149,8 +2148,10 @@ deployment que crea una colección ve también **Every organization
 (deployment-wide)**: una colección app-scoped, que solo puede nombrar conexiones
 de todo el deployment y providers sin clave.
 
-En la consola, un documento fallido tiene un icono de reintento junto a **Failed**
-para quien puede editar la colección. Un reintento parsea con los ajustes de la
+Durante la indexación, la consola muestra el paso actual, los recuentos
+disponibles y la hora del último avance. Quien pueda editar la colección puede
+seleccionar **Reintentar** en documentos fallidos o que parezcan estancados.
+Un reintento parsea con los ajustes de la
 colección tal como están al pulsarlo, y los registra en el documento. Así, un
 escaneo que falló con el OCR apagado se reintenta tras activar el OCR, sin volver
 a subirlo. Se rechaza el reintento cuando el parser actual ya no lee el formato

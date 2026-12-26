@@ -1961,12 +1961,10 @@ Documents tab (`GET /kb/{kb_id}/documents` reads `get_for_kb`), absent from the
 collection's own `document_count`, unreachable by delete, and a failure was a
 number in the sync log with no per-file reason anywhere.
 
-Failed ingestions can be retried via `POST /rag/documents/{id}/retry`. It
-re-reads `storage_path` — the copy the upload kept for exactly this — and
-dispatches the parse again, replacing whatever the failed attempt indexed. A
-document that did not fail, or that has no stored file — one that predates
-uploads keeping theirs, or one a sync ingested — is refused with a 400 rather
-than moved to `processing`
+Use `POST /rag/documents/{id}/retry` to retry failed or stalled indexing.
+The endpoint reads the saved original at `storage_path` and queues a new attempt.
+A processing document is eligible after five minutes without a progress update
+from its current attempt. A document without a saved original returns HTTP 400
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
 A collection's own settings are under **Edit** in its page header: the name,
@@ -1978,9 +1976,10 @@ only and leaves the collection as it is. A deployment admin creating a collectio
 also sees **Every organization (deployment-wide)**: an app-scoped collection,
 which may name only deployment-wide connections and keyless providers.
 
-In the console, a failed document has a retry icon beside **Failed** for anyone
-who may edit the collection. A retry parses with the collection's settings as
-they are when you click it, and records them on the document. So a scan that failed
+In the console, a processing document shows its current step, counts when
+available and the time of its last progress update. Editors can select **Retry**
+on a failed document or one marked **May be stuck**. A retry parses with the
+collection's current settings and records them on the document. A scan that failed
 with OCR off is retried after turning OCR on, without uploading it again. A retry
 is refused when the current parser no longer reads the file's format, and the
 document keeps its settings. A retry replaces only what its own failed attempt

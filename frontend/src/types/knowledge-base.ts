@@ -351,6 +351,13 @@ export interface KBDocument {
    */
   status: string;
   error_message: string | null;
+  ingestion_progress?: {
+    stage: "parsing" | "reading_pages" | "describing_pictures" | "indexing";
+    completed: number | null;
+    total: number | null;
+    milestone_at: string;
+    may_be_stuck: boolean;
+  } | null;
   /** Pictures the model could not describe, once ingestion finished; `null` when none failed. */
   ingestion_warnings?: { image_description: { failed: number; total: number } } | null;
   vector_document_id: string | null;

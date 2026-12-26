@@ -1081,6 +1081,7 @@ class PgVectorStore(BaseVectorStore):
                     collection=collection_name,
                     knowledge_base_id=scope.knowledge_base_id,
                     refresh=(document.id, refresh_attempt) if refresh_attempt is not None else None,
+                    expected_attempt=document.metadata.ingestion_attempt,
                 )
                 if recorded_kind is None:
                     raise KnowledgeBaseRemovedError(

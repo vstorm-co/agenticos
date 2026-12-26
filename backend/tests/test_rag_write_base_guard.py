@@ -462,20 +462,29 @@ class TestTheWorkerEndsARefusal:
 
 @pytest.mark.security
 @pytest.mark.parametrize("found", [True, False])
-async def test_the_tracking_row_hold_is_scoped_and_uses_key_share(found: bool) -> None:
+@pytest.mark.parametrize("attempt", [None, 2])
+async def test_the_tracking_row_hold_is_scoped_to_the_current_write(
+    found: bool, attempt: int | None
+) -> None:
     row_id = uuid4()
     result = MagicMock()
     result.scalar_one_or_none.return_value = VectorWriterKind.DOCUMENT if found else None
     db = MagicMock(execute=AsyncMock(return_value=result))
     assert await rag_document_repo.hold_for_vector_write(
-        db, row_id, collection="docs", knowledge_base_id=BASE
+        db, row_id, collection="docs", knowledge_base_id=BASE, expected_attempt=attempt
     ) == (VectorWriterKind.DOCUMENT if found else None)
     statement = db.execute.await_args.args[0].compile(dialect=postgresql.dialect())
-    assert str(statement).endswith("FOR KEY SHARE")
     # Only a row still being ingested takes chunks: a last holder's teardown fails
     # another tenant's rows under the name, and a write that reaches its hold after
     # that commits is refused rather than recreating the dropped table (#2568).
-    assert set(statement.params.values()) == {row_id, "docs", BASE, DocumentStatus.PROCESSING}
+    claim: set[object] = {row_id, "docs", BASE, DocumentStatus.PROCESSING}
+    if attempt is not None:
+        assert str(statement).endswith("FOR SHARE")
+        assert "rag_documents.ingestion_attempt =" in str(statement)
+        claim.add(attempt)
+    else:
+        assert str(statement).endswith("FOR KEY SHARE")
+    assert set(statement.params.values()) == claim
 
 
 @pytest.mark.security
