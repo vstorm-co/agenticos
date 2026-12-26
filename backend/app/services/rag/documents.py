@@ -12,6 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+from app.core.ingestion_progress import IngestionProgressReporter
 from app.core.office_convert import (
     OfficeConversionError,
     OfficeConversionTimeout,
@@ -1028,7 +1029,9 @@ class PyMuPDFParser(BaseDocumentParser):
             page_num=page.number + 1, image_bytes=data, mime_type="image/png", bbox=box
         )
 
-    async def _parse_pdf_file(self, filepath: Path) -> Document:
+    async def _parse_pdf_file(
+        self, filepath: Path, *, progress: IngestionProgressReporter | None = None
+    ) -> Document:
         """Parse PDF with smart extraction pipeline."""
         # Imported where a PDF is parsed: every API worker and background worker loads
         # this module, and most never parse a document (#2225). The OOXML bound for
@@ -1125,6 +1128,8 @@ class PyMuPDFParser(BaseDocumentParser):
                         dialect=dialect,
                     )
                 )
+                if progress is not None:
+                    await progress("reading_pages", len(pages), doc.page_count)
 
         additional: dict[str, Any] = {}
         if meta.get("title"):
@@ -1140,10 +1145,12 @@ class PyMuPDFParser(BaseDocumentParser):
 
         return Document(pages=pages, metadata=doc_meta)
 
-    async def parse(self, filepath: Path) -> Document:
+    async def parse(
+        self, filepath: Path, *, progress: IngestionProgressReporter | None = None
+    ) -> Document:
         if not self.is_extension_allowed(filepath):
             raise ValueError(f"Extension {filepath.suffix} not supported by PyMuPDFParser")
-        return await self._parse_pdf_file(filepath)
+        return await self._parse_pdf_file(filepath, progress=progress)
 
 
 class LlamaParseParser(BaseDocumentParser):
@@ -2181,7 +2188,9 @@ class DocumentProcessor:
         ]
         return lines
 
-    async def process_file(self, filepath: Path) -> Document:
+    async def process_file(
+        self, filepath: Path, *, progress: IngestionProgressReporter | None = None
+    ) -> Document:
         """Main entry point: filepath -> Document with chunks.
 
         Args:
@@ -2210,7 +2219,10 @@ class DocumentProcessor:
                 # `ValueError`, the document's own failure, whichever parser
                 # reads it.
                 safe_unzip(filepath.read_bytes())
-            document = await self.pdf_parser.parse(filepath)
+            if isinstance(self.pdf_parser, PyMuPDFParser):
+                document = await self.pdf_parser.parse(filepath, progress=progress)
+            else:
+                document = await self.pdf_parser.parse(filepath)
         elif suffix in self.docx_parser.allowed:
             # The chosen parser does not read Word; the built-in reader does.
             document = await self.docx_parser.parse(filepath)
@@ -2231,6 +2243,8 @@ class DocumentProcessor:
             self.splitter.split_page(page.content, page.dialect, page.picture_spans)
             for page in pages
         ]
+        if progress is not None and self.image_describer is not None and order:
+            await progress("describing_pictures")
         lines = await self._describe_pictures(document, order, records)
 
         # A chunk is its text and the descriptions of the pictures it held; one

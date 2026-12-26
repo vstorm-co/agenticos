@@ -58,6 +58,7 @@ from app.schemas.rag import (
     DocumentEdition,
     KBDocumentQuery,
     RAGCollectionInfo,
+    RAGIngestionProgress,
     RAGIngestionStatus,
     RAGIngestResponse,
     RAGDocumentPage,
@@ -176,6 +177,24 @@ def _ingestion_status(counts: IngestionCounts) -> RAGIngestionStatus:
     )
 
 
+def _ingestion_progress(doc: RAGDocument) -> RAGIngestionProgress | None:
+    snapshot = doc.ingestion_progress
+    if (
+        doc.status != DocumentStatus.PROCESSING
+        or snapshot is None
+        or snapshot["dispatch_attempt"] != doc.ingestion_attempt
+    ):
+        return None
+    milestone_at = datetime.fromisoformat(snapshot["milestone_at"])
+    return RAGIngestionProgress(
+        stage=snapshot["stage"],
+        completed=snapshot["completed"],
+        total=snapshot["total"],
+        milestone_at=milestone_at,
+        may_be_stuck=datetime.now(UTC) - milestone_at >= timedelta(minutes=5),
+    )
+
+
 def _tracked_item(doc: RAGDocument) -> RAGTrackedDocumentItem:
     """One tracked document, including what actually read it.
 
@@ -207,6 +226,7 @@ def _tracked_item(doc: RAGDocument) -> RAGTrackedDocumentItem:
         embedding_model=doc.embedding_model,
         was_overridden=doc.ingestion_override is not None,
         organizational_unit=doc.organizational_unit,
+        ingestion_progress=_ingestion_progress(doc),
         ingestion_warnings=(
             IngestionWarnings.model_validate(doc.ingestion_warnings)
             if doc.ingestion_warnings

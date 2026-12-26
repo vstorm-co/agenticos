@@ -5,6 +5,7 @@ from pathlib import Path
 from uuid import UUID
 
 from app.core.exceptions import AppException, EmbeddingBudgetError
+from app.core.ingestion_progress import IngestionProgressReporter
 from app.db.vector_tables import VectorScope, VectorWriterKind
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.failures import IngestionStage, failure_summary
@@ -213,6 +214,7 @@ class IngestionService:
         still_wanted: Callable[[], Awaitable[bool]] | None = None,
         may_replace: Callable[[str], Awaitable[bool]] | None = None,
         picture_retry: PictureRetry | None = None,
+        progress: IngestionProgressReporter | None = None,
         rag_document_id: UUID | None = None,
         source: str | None = None,
         organizational_unit: str | None = None,
@@ -263,7 +265,9 @@ class IngestionService:
         path.
         """
         try:
-            document: Document = await self.processor.process_file(filepath)
+            if progress is not None:
+                await progress("parsing")
+            document: Document = await self.processor.process_file(filepath, progress=progress)
             document.metadata.rag_document_id = rag_document_id
             if picture_retry is not None:
                 picture_retry.prepare_replacement(document)
@@ -354,6 +358,8 @@ class IngestionService:
                 )
 
             try:
+                if progress is not None:
+                    await progress("indexing")
                 document.metadata.writer_kind = self._writer_kind
                 if picture_retry is not None:
                     await self.store.insert_document(

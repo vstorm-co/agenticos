@@ -37,6 +37,7 @@ from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError
+from app.core.ingestion_progress import IngestionProgressSnapshot
 from app.db.base import Base
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.rag_document import DocumentStatus, ParseState, RAGDocument
@@ -540,6 +541,30 @@ async def update_status(
         doc.ingestion_warnings = ingestion_warnings
     await db.flush()
     return doc
+
+
+async def record_ingestion_progress(
+    db: AsyncSession, doc_id: UUID, snapshot: IngestionProgressSnapshot
+) -> bool:
+    """Publish a milestone only for an active dispatch and its latest reporting attempt."""
+    progress = RAGDocument.ingestion_progress
+    dispatch = snapshot["dispatch_attempt"]
+    result = await db.execute(
+        sql_update(RAGDocument)
+        .where(
+            RAGDocument.id == doc_id,
+            RAGDocument.status == DocumentStatus.PROCESSING,
+            RAGDocument.ingestion_attempt == dispatch,
+            or_(
+                progress.is_(None),
+                progress["dispatch_attempt"].as_integer() != dispatch,
+                progress["queue_attempt"].as_integer() <= snapshot["queue_attempt"],
+            ),
+        )
+        .values(ingestion_progress=snapshot, updated_at=RAGDocument.updated_at)
+        .returning(RAGDocument.id)
+    )
+    return result.scalar_one_or_none() is not None
 
 
 async def set_parser_task(

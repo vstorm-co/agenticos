@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from time import monotonic
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
@@ -19,6 +20,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from app.agents.capabilities.budget import BudgetExceeded, SpendLedger, metered_by
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, EmbeddingBudgetError, NotFoundError
+from app.core.ingestion_progress import (
+    IngestionProgressReporter,
+    IngestionProgressStage,
+    IngestionProgressSnapshot,
+)
 from app.core.secret_kinds import SecretKind, StorableSecret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.locks import LockScope, hold_name, try_hold_subject_on_connection
@@ -71,7 +77,7 @@ from app.services.rag.vectorstore import EmbeddingResolver
 from app.services.rag.vectorstore import PgVectorStore as VectorStore
 from app.services.spend import assert_organization_within_budget
 from app.services.sync_source import PAUSED_SOURCE, SyncSourceService, SyncState, sync_fingerprint
-from app.worker.attempt import is_final_attempt
+from app.worker.attempt import current_attempt_number, is_final_attempt
 from app.worker.jobs import (
     IngestDocument,
     ParseDocument,
@@ -691,6 +697,38 @@ class _DocumentPictures:
         await delete_files_best_effort(dropped)
 
 
+def _progress_reporter(doc_id: UUID, dispatch_attempt: int) -> IngestionProgressReporter:
+    queue_attempt = current_attempt_number(default=1)
+    last_stage: IngestionProgressStage | None = None
+    last_write = 0.0
+
+    async def report(
+        stage: IngestionProgressStage, completed: int | None = None, total: int | None = None
+    ) -> None:
+        nonlocal last_stage, last_write
+        now = monotonic()
+        if stage == last_stage and completed != total and now - last_write < 2.0:
+            return
+        last_stage, last_write = stage, now
+        snapshot = IngestionProgressSnapshot(
+            stage=stage,
+            completed=completed,
+            total=total,
+            milestone_at=datetime.now(UTC).isoformat(),
+            dispatch_attempt=dispatch_attempt,
+            queue_attempt=queue_attempt,
+        )
+        # Pollers need to see the milestone during work. Publish before the
+        # vector write takes its hold on the document row.
+        try:
+            async with get_worker_db_context() as db:
+                await rag_document_repo.record_ingestion_progress(db, doc_id, snapshot)
+        except SQLAlchemyError:
+            logger.warning("Could not record indexing progress for %s", doc_id, exc_info=True)
+
+    return report
+
+
 async def _run_ingestion(
     rag_document_id: str,
     collection_name: str,
@@ -783,6 +821,7 @@ async def _run_ingestion(
                     collection_name=collection_name,
                     replace=replace,
                     picture_retry=picture_retry,
+                    progress=_progress_reporter(UUID(rag_document_id), attempt),
                     source_path=source_path,
                     still_wanted=lambda: _still_ingestable(rag_document_id, collection_name),
                     may_replace=(
