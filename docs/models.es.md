@@ -1,5 +1,5 @@
 ---
-source_sha: "139a745e4e73"
+source_sha: "b71188aabeee"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -803,10 +803,14 @@ nadie, diga lo que diga `when_no_member`: ni a la persona, que no lo pidió, ni 
 propietario. Una persona que ya no es miembro activo de la organización tampoco
 queda acreditada. El miembro se lee una vez, en la primera petición del run.
 
+**Claves de modelo personales.** Un run con la clave de modelo propia de una
+persona (credenciales de modelo personales) lleva la aserción como cualquier
+otro run: la clave paga, la aserción nombra a su titular, y un perfil cuya clave
+de firma ya no existe rechaza el run en lugar de enviarlo sin firmar.
+
 **Lo que no cubre.** Las llamadas a modelos fuera de un run de agent no llevan
-aserción: la lectura de imágenes al ingerir un documento, las sugerencias
-proactivas y un run con la clave de modelo propia de una persona, que la
-pasarela ya distingue por esa clave.
+aserción: la lectura de imágenes al ingerir un documento y las sugerencias
+proactivas.
 
 **Compruébala en la pasarela.** Comprueba primero la clave propia de la
 pasarela y luego la aserción. Fija HS256, el emisor y los claims en los que

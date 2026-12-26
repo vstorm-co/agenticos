@@ -112,6 +112,53 @@ def _stored_assertion(stored: Mapping[str, object] | None) -> MemberAssertion | 
     return None if stored is None else MemberAssertion.model_validate(stored)
 
 
+async def member_assertion_signer(
+    db: AsyncSession, organization_id: UUID, profile: ModelProfile
+) -> MemberAssertionSigner | None:
+    """How the profile's requests say which member they are for, its key opened.
+
+    Refused, rather than sent unsigned, when the key was deleted, is no longer
+    a member assertion key or is no longer stored for the endpoint: a gateway
+    that counts per person must not receive a profile's requests without the
+    member they promised to name. The same for a run on a person's own model key
+    (`PersonalModelKeyService.resolve`): the profile promised the member either way.
+    """
+    assertion = _stored_assertion(profile.member_assertion)
+    if assertion is None:
+        return None
+    secret = await organization_secret_repo.get(
+        db, assertion.secret_id, organization_id=organization_id
+    )
+    if (
+        secret is None
+        or secret.purpose != MEMBER_ASSERTION_PURPOSE
+        or profile.base_url is None
+        or not may_send(secret.endpoints, get_provider(profile.provider).sent_to(profile.base_url))
+    ):
+        raise BadRequestError(
+            message=(
+                f"Model '{profile.label}' signs its member assertions with a key this "
+                "organization no longer holds for its endpoint. Choose a member assertion "
+                "key stored for it in the model's settings"
+            ),
+            details={"profile_id": str(profile.id)},
+        )
+    key = unseal_kind(
+        secret.sealed_secret,
+        model=MemberAssertionKeySecret,
+        scope=VaultScope.organization(organization_id),
+        key_version=secret.key_version,
+    )
+    return MemberAssertionSigner(
+        header=assertion.header,
+        issuer=assertion.issuer,
+        subject=assertion.subject,
+        lifetime_seconds=assertion.lifetime_seconds,
+        when_no_member=assertion.when_no_member,
+        key=key.signing_key,
+    )
+
+
 def _credential_routing(secret: SecretValue) -> Mapping[str, str | None]:
     """The provider's routing fields, excluding tokens and authentication material."""
     if isinstance(secret, AzureOpenAISecret):
@@ -941,7 +988,7 @@ class ModelProfileService:
         exchange_rates = await CurrencyService(self.db).rates_for(
             pricing, include_provider_rates=profile.provider == "stav"
         )
-        member_assertion = await self._member_assertion(organization_id, profile)
+        member_assertion = await member_assertion_signer(self.db, organization_id, profile)
         if profile.secret_id is None:
             if not lacks_key(
                 profile.provider,
@@ -1025,53 +1072,6 @@ class ModelProfileService:
             api=_stored_api(profile.api),
             region=_stored_region(profile.region),
             member_assertion=member_assertion,
-        )
-
-    async def _member_assertion(
-        self, organization_id: UUID, profile: ModelProfile
-    ) -> MemberAssertionSigner | None:
-        """How the profile's requests say which member they are for, its key opened.
-
-        Refused, rather than sent unsigned, when the key was deleted, is no longer
-        a member assertion key or is no longer stored for the endpoint: a gateway
-        that counts per person must not receive a profile's requests without the
-        member they promised to name.
-        """
-        assertion = _stored_assertion(profile.member_assertion)
-        if assertion is None:
-            return None
-        secret = await organization_secret_repo.get(
-            self.db, assertion.secret_id, organization_id=organization_id
-        )
-        if (
-            secret is None
-            or secret.purpose != MEMBER_ASSERTION_PURPOSE
-            or profile.base_url is None
-            or not may_send(
-                secret.endpoints, get_provider(profile.provider).sent_to(profile.base_url)
-            )
-        ):
-            raise BadRequestError(
-                message=(
-                    f"Model '{profile.label}' signs its member assertions with a key this "
-                    "organization no longer holds for its endpoint. Choose a member assertion "
-                    "key stored for it in the model's settings"
-                ),
-                details={"profile_id": str(profile.id)},
-            )
-        key = unseal_kind(
-            secret.sealed_secret,
-            model=MemberAssertionKeySecret,
-            scope=VaultScope.organization(organization_id),
-            key_version=secret.key_version,
-        )
-        return MemberAssertionSigner(
-            header=assertion.header,
-            issuer=assertion.issuer,
-            subject=assertion.subject,
-            lifetime_seconds=assertion.lifetime_seconds,
-            when_no_member=assertion.when_no_member,
-            key=key.signing_key,
         )
 
     async def resolve(

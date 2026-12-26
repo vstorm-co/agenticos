@@ -1,5 +1,5 @@
 ---
-source_sha: "139a745e4e73"
+source_sha: "b71188aabeee"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -786,10 +786,14 @@ właściciela. Osoba, która nie jest już aktywnym członkiem organizacji, rów
 nie jest poświadczana. Członek jest odczytywany raz, przy pierwszym żądaniu
 runa.
 
+**Osobiste klucze modeli.** Run na własnym kluczu modelu osoby (osobiste dane
+uwierzytelniające modelu) niesie poświadczenie jak każdy inny run: klucz płaci,
+poświadczenie wskazuje jego właściciela, a profil, którego klucz podpisu
+zniknął, odmawia runu zamiast wysłać go bez podpisu.
+
 **Czego to nie obejmuje.** Wywołania modeli poza runem agenta nie niosą
-poświadczenia: czytanie obrazów podczas wczytywania dokumentu, proaktywne
-sugestie i run na własnym kluczu modelu osoby, którą bramka i tak rozpoznaje po
-tym kluczu.
+poświadczenia: czytanie obrazów podczas wczytywania dokumentu i proaktywne
+sugestie.
 
 **Sprawdź je w bramce.** Najpierw sprawdź własny klucz bramki, potem
 poświadczenie. Przypnij HS256, wystawcę i claimy, na których polegasz:

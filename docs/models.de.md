@@ -1,5 +1,5 @@
 ---
-source_sha: "139a745e4e73"
+source_sha: "b71188aabeee"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -831,10 +831,14 @@ gefragt hat, noch den Eigentümer. Eine Person, die kein aktives Mitglied der
 Organisation mehr ist, wird ebenfalls nicht bestätigt. Das Mitglied wird einmal
 gelesen, bei der ersten Anfrage des Runs.
 
+**Persönliche Modellschlüssel.** Ein Run auf dem eigenen Modellschlüssel einer
+Person (persönliche Modell-Zugangsdaten) trägt die Bestätigung wie jeder andere
+Run: Der Schlüssel bezahlt, die Bestätigung nennt seinen Inhaber, und ein Profil,
+dessen Signaturschlüssel fehlt, verweigert den Run, statt ihn unsigniert zu senden.
+
 **Nicht abgedeckt.** Modellaufrufe außerhalb eines Agent-Runs tragen keine
-Bestätigung: das Lesen von Bildern beim Einlesen eines Dokuments, proaktive
-Vorschläge und ein Run auf dem eigenen Modellschlüssel einer Person, den das
-Gateway bereits an diesem Schlüssel unterscheidet.
+Bestätigung: das Lesen von Bildern beim Einlesen eines Dokuments und proaktive
+Vorschläge.
 
 **Am Gateway prüfen.** Prüfen Sie zuerst den eigenen Schlüssel des Gateways,
 dann die Bestätigung. Legen Sie HS256, den Aussteller und die Claims fest, auf

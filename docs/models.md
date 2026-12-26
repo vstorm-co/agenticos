@@ -689,7 +689,7 @@ against its stored chunks. See [File processing](file-processing.md#a-custom-ope
 
 ### Tell a gateway who each request is for { #member-assertions }
 
-A `openai_compatible` profile sends every request with the same key, so the
+An `openai_compatible` profile sends every request with the same key, so the
 gateway behind it sees one caller however many people run agents through it. It
 cannot count, limit or log usage per person. A profile that asserts its members
 adds a header to each request: a short-lived JWT, signed with a key the
@@ -764,9 +764,13 @@ whatever `when_no_member` says: neither the person, who did not ask, nor the
 owner. A person who is no longer an active member of the organization is not
 asserted either. The member is read once, on the run's first request.
 
+**Personal model keys.** A run on a person's own model key (personal model
+credentials) carries the assertion as any other run does: the key pays, the
+assertion names its owner, and a profile whose signing key is gone refuses
+the run rather than send it unsigned.
+
 **Not covered.** Model calls made outside an agent run carry no assertion: reading
-images while a document is ingested, proactive suggestions, and a run on a
-person's own model key, which the gateway already tells apart by that key.
+images while a document is ingested and proactive suggestions.
 
 **Verify it at the gateway.** Check the gateway's own key first, then the
 assertion. Pin HS256, the issuer, and the claims you rely on:
