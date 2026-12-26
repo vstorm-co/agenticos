@@ -84,6 +84,7 @@ from pydantic_ai.tools import RunContext
 from pydantic_ai.usage import RequestUsage
 
 from app import __version__
+from app.agents.member_assertion import MemberAssertionModel, MemberAssertionSigner, MemberSource
 from app.agents.tool_call_id_charset import STRICT_TOOL_CALL_ID_PROVIDERS, StrictToolCallIdModel
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import (
@@ -816,6 +817,9 @@ class ResolvedCredential:
     exchange_rates: Mapping[str, Decimal] = field(default_factory=lambda: {"USD": Decimal(1)})
     custom_pricing: TokenPricing | None = None
     profile_id: UUID | None = None
+    # The profile's, like `region`: how its requests say which member they are for
+    # (`app.agents.member_assertion`). `None` for a profile that does not.
+    member_assertion: MemberAssertionSigner | None = None
 
 
 def _build_provider(
@@ -1096,16 +1100,25 @@ def preload_model_modules() -> None:
         importlib.import_module(name)
 
 
-def build_model(credential: ResolvedCredential, model: str, session: str | None = None) -> Model:
+def build_model(
+    credential: ResolvedCredential,
+    model: str,
+    session: str | None = None,
+    member: MemberSource | None = None,
+) -> Model:
     """Build a provider client for one model.
 
     `session` identifies the conversation to a provider that routes by one; see
-    :func:`_build_provider`.
+    :func:`_build_provider`. `member` is who the requests are made for, which a
+    profile that asserts its members signs into each one; without it they assert
+    nobody.
 
     Raises:
         BadRequestError: If the provider has no catalog entry.
     """
     model_client = _build_model(credential, model, session)
+    if credential.member_assertion is not None:
+        model_client = MemberAssertionModel(model_client, credential.member_assertion, member)
     if credential.provider in STRICT_TOOL_CALL_ID_PROVIDERS and not is_decision_api(
         credential.provider, credential.api
     ):
@@ -1336,22 +1349,25 @@ def build_with_fallbacks(
     primary: tuple[ResolvedCredential, str],
     fallbacks: Sequence[ProfileFallback],
     session: str | None = None,
+    member: MemberSource | None = None,
 ) -> Model:
     """Build a model that fails over to the next profile in order.
 
     A single provider outage should not take an organization's agents down when
     they have a second key or a second provider configured. Every model in the
-    chain gets the same `session`, so a fallback continues the conversation.
+    chain gets the same `session`, so a fallback continues the conversation, and
+    the same `member`, whom each profile that asserts one signs for with its own key.
     This is the chain for a bare model; an agent run moves between the same
     profiles with `app.agents.model_fallback`, which also gives each its settings.
     """
     refuse_plan_fallbacks(primary[0], fallbacks)
     session = session if session is not None else uuid4().hex
-    model = build_model(*primary, session)
+    model = build_model(*primary, session, member)
     if not fallbacks:
         return model
     return FallbackModel(
-        model, *(build_model(entry.credential, entry.model, session) for entry in fallbacks)
+        model,
+        *(build_model(entry.credential, entry.model, session, member) for entry in fallbacks),
     )
 
 
@@ -1391,8 +1407,12 @@ class ModelRequestSpec:
     # and otherwise `None`, which gives every built model a session of its own:
     # stable for that model's requests, but not across a conversation's runs.
     provider_session: str | None = None
+    # Who the requests are made for, for a profile that asserts its members. Set
+    # by the agent factory from the run, like `provider_session`; otherwise
+    # `None`, and the requests of such a profile assert nobody.
+    member: MemberSource | None = None
 
     def build(self) -> Model:
         return build_with_fallbacks(
-            (self.credential, self.model), self.fallbacks, self.provider_session
+            (self.credential, self.model), self.fallbacks, self.provider_session, self.member
         )

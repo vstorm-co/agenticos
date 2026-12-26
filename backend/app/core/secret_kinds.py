@@ -65,6 +65,12 @@ The kinds are the shapes that actually exist, and no more:
     the sign-in flow in `app/services/openai_codex.py` writes it, and the
     runtime writes it again each time the tokens rotate, because a refresh token
     is spent by the refresh that replaces it.
+`member_assertion_key`
+    The key a model profile signs each request's member assertion with, and the
+    gateway of the organization's own verifies it with. One opaque value, like
+    `api_key`, but a kind of its own because HS256 needs at least 32 bytes of key
+    (RFC 7518, section 3.2) and an eight-character API key would sign tokens
+    anyone could forge.
 
 Two unions, deliberately. :data:`StorableSecret` is what a person can save;
 :data:`SecretValue` adds `none`, which the runtime can hold but nobody can
@@ -119,6 +125,7 @@ class SecretKind(StrEnum):
     MICROSOFT_OAUTH_APP = "microsoft_oauth_app"
     OPENAI_CODEX = "openai_codex"
     OPENAI_CHATGPT = "openai_chatgpt"
+    MEMBER_ASSERTION_KEY = "member_assertion_key"
 
 
 def _reveal(value: SecretStr) -> str:
@@ -759,6 +766,45 @@ class OpenAIChatGPTSecret(_SecretBase):
         return self.client_id[-4:]
 
 
+MIN_SIGNING_KEY_LENGTH = 32
+"""The shortest member assertion key, in characters - at least as many bytes.
+
+HS256 needs a key as long as its hash, 256 bits (RFC 7518, section 3.2).
+"""
+
+
+def _long_enough_to_sign(value: SecretStr) -> SecretStr:
+    if len(value) < MIN_SIGNING_KEY_LENGTH:
+        raise ValueError(
+            f"Must be at least {MIN_SIGNING_KEY_LENGTH} characters - generate one with "
+            "`openssl rand -base64 48`"
+        )
+    return value
+
+
+class MemberAssertionKeySecret(_SecretBase):
+    """The key that signs a model profile's member assertions, shared with its gateway.
+
+    Stored with the endpoints it may be used for, like an API key: a token signed
+    with it vouches for a member for as long as it lives, so it is sent only to
+    the gateway the key's holder named.
+    """
+
+    kind: Literal[SecretKind.MEMBER_ASSERTION_KEY] = SecretKind.MEMBER_ASSERTION_KEY
+    signing_key: Annotated[
+        SealedStr,
+        AfterValidator(_long_enough_to_sign),
+        Field(max_length=512, json_schema_extra={"minLength": MIN_SIGNING_KEY_LENGTH}),
+    ] = Field(
+        title="Signing key",
+        description="The HS256 key the gateway verifies assertions with, at least 32 characters",
+    )
+
+    @property
+    def hint(self) -> str:
+        return self.signing_key.get_secret_value()[-4:]
+
+
 class GithubOAuthAppSecret(_SecretBase):
     """A GitHub OAuth App's credentials: a public client id and a secret."""
 
@@ -920,7 +966,8 @@ StorableSecret = Annotated[
     | HttpCredentialSecret
     | MicrosoftOAuthAppSecret
     | OpenAICodexSecret
-    | OpenAIChatGPTSecret,
+    | OpenAIChatGPTSecret
+    | MemberAssertionKeySecret,
     Field(discriminator="kind"),
 ]
 """Every shape a person can actually save."""
@@ -942,7 +989,8 @@ TypedSecret = Annotated[
     | SmtpAccountSecret
     | WebhookCredentialsSecret
     | HttpCredentialSecret
-    | MicrosoftOAuthAppSecret,
+    | MicrosoftOAuthAppSecret
+    | MemberAssertionKeySecret,
     Field(discriminator="kind"),
 ]
 """What a person may type into the vault: :data:`StorableSecret` but a ChatGPT sign-in.
@@ -972,7 +1020,8 @@ SecretValue = Annotated[
     | HttpCredentialSecret
     | MicrosoftOAuthAppSecret
     | OpenAICodexSecret
-    | OpenAIChatGPTSecret,
+    | OpenAIChatGPTSecret
+    | MemberAssertionKeySecret,
     Field(discriminator="kind"),
 ]
 """What the runtime holds - :data:`StorableSecret` plus "there is no credential"."""
@@ -1084,6 +1133,7 @@ _KIND_MODELS: dict[SecretKind, type[BaseModel]] = {
     SecretKind.MICROSOFT_OAUTH_APP: MicrosoftOAuthAppSecret,
     SecretKind.OPENAI_CODEX: OpenAICodexSecret,
     SecretKind.OPENAI_CHATGPT: OpenAIChatGPTSecret,
+    SecretKind.MEMBER_ASSERTION_KEY: MemberAssertionKeySecret,
 }
 
 _KIND_LABELS: dict[SecretKind, tuple[str, str]] = {
@@ -1162,6 +1212,11 @@ _KIND_LABELS: dict[SecretKind, tuple[str, str]] = {
         "ChatGPT sign-in",
         "A ChatGPT subscription's sign-in, for running models on the Codex backend. "
         "Stored by signing in with ChatGPT rather than typed.",
+    ),
+    SecretKind.MEMBER_ASSERTION_KEY: (
+        "Member assertion key",
+        "The key a model profile signs, on each request, which member a run is for - "
+        "shared with the model gateway that verifies it.",
     ),
 }
 

@@ -1024,6 +1024,10 @@ include = [
     "app/services/decision_models.py",
     "app/services/image_models.py",
     "app/services/model_profile.py",
+    # Whose name a run's model requests are signed in for a gateway of the
+    # organization's own: a branch nobody exercises is a run billed to the wrong
+    # person.
+    "app/services/model_member.py",
     # Whether an agent can run on a model. A classification that quietly widens
     # hides chat models from every picker; one that narrows lets a speech model
     # through publish (#2487).
@@ -2311,6 +2315,10 @@ include = [
     "app/services/decision_models.py",
     "app/services/image_models.py",
     "app/services/model_profile.py",
+    # Whose name a run's model requests are signed in for a gateway of the
+    # organization's own: a branch nobody exercises is a run billed to the wrong
+    # person.
+    "app/services/model_member.py",
     # Whether an agent can run on a model. A classification that quietly widens
     # hides chat models from every picker; one that narrows lets a speech model
     # through publish (#2487).

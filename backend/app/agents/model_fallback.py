@@ -170,7 +170,8 @@ def build_chain(spec: ModelRequestSpec, settings: ModelSettings) -> FallbackChai
 
     `settings` are the agent's own model settings, which outrank every profile's.
     Every model in the chain gets the same provider session, so a fallback
-    continues the conversation.
+    continues the conversation, and the spec's `member`, whom a profile that
+    asserts its members signs each request for.
 
     Raises:
         BadRequestError: If an official ChatGPT plan is part of a chain.
@@ -194,7 +195,7 @@ def build_chain(spec: ModelRequestSpec, settings: ModelSettings) -> FallbackChai
         profile = _profile_settings(provider, model, params, settings)
         candidates.append(
             Candidate(
-                ProfileModel(build_model(credential, model, session), profile),
+                ProfileModel(build_model(credential, model, session, spec.member), profile),
                 provider,
                 profile,
             )

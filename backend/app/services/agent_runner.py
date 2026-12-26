@@ -275,6 +275,7 @@ from app.agents.mcp import (
     unreachable_briefing,
 )
 from app.agents.mcp_apps import McpAppRecord
+from app.agents.member_assertion import MemberSource
 from app.agents.model_context import ModelContextCheck, checking_model_context
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.native_model_spec import NATIVE_RUNTIME_LABELS, NativeModelSpec
@@ -513,6 +514,7 @@ from app.services.message_history import (
     without_standing_instructions,
 )
 from app.services.mirage_mounts import MirageMountService
+from app.services.model_member import RunModelMember
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.model_profile import ModelProfileService, reaches_a_sign_in
 from app.services.notifications import NotificationService
@@ -4205,6 +4207,9 @@ class _Delegation:
     asks before every write where the run's input quotes other people."""
     personal_mcp: _PersonalMcpDelegation | None = None
     identity_subject: McpIdentitySubject | None = None
+    model_member: MemberSource | None = None
+    """Whom the run's model requests are for: the run's member at every level of
+    the tree, so a delegate's gateway is told the same person its caller's is."""
     personal_models_blocked: bool = False
     """Public input, voice or a local model replacement cannot spend personal keys."""
     output_screen: ScreenedStream | None = None
@@ -4422,6 +4427,7 @@ def _delegate_builder(
             # models `_reviewers` leaves each one out, and an agent reviewed when
             # called directly would run unreviewed as a delegate.
             reviewer_models=reviewer_models,
+            model_member=delegation.model_member,
             # The person waiting on the parent is the person a delegate has to
             # ask, so the gate reaches the same queue rather than refusing
             # because a delegation has no channel of its own.
@@ -6088,12 +6094,14 @@ class AgentRunnerService:
                 resources["channel_actions"] = channel_actions
         completion_judge = await self._completion_judge(models_ctx, spec, surface=surface)
         step_profile = _browser_step_profile(spec)
-        if step_profile is not None:
-            # Built here, where the vault and the session are: a fast model for
-            # `browse_web`'s steps, which are most of a browse's time.
-            resources[BROWSER_STEP_MODEL_RESOURCE] = (
-                await self.models.resolve(models_ctx, profile_id=step_profile)
-            ).build()
+        # Resolved here, where the vault and the session are, and built once the run
+        # knows whom its requests are for: a fast model for `browse_web`'s steps,
+        # which are most of a browse's time.
+        step_model = (
+            None
+            if step_profile is None
+            else await self.models.resolve(models_ctx, profile_id=step_profile)
+        )
         # Read off the run on a resume, so a continuation reaches the systems
         # the run began on.
         test_connections = await self._test_connections(
@@ -7130,6 +7138,39 @@ class AgentRunnerService:
         # Who the run is about, for its deps and its delegates'. A run that is its agent
         # names nobody: a decider resuming it is a member, and `ctx` is theirs.
         audience_user_id = None if runs_as_agent else owner_user_id or ctx.user_id
+        # Whether an administrator started this run as its person: stated by a
+        # resume from the stored terms, otherwise read from the request that is
+        # starting it or the workflow dispatch it runs inside - the only places
+        # that still know. Carried on the deps and the admitted terms, because
+        # the ambient request state is gone in a spawned task, a worker and a
+        # run resumed after an approval.
+        impersonated = (
+            impersonated
+            or current_impersonator() is not None
+            or (dispatching is not None and dispatching.impersonated)
+        )
+        # The run's own person. On a resume that is `owner_user_id` alone, never
+        # the approver's `ctx.user_id`: a run whose member was deleted lost its
+        # owner to `SET NULL`, and the approver releasing it must not fill the gap.
+        run_person = run_person_for(
+            user_id=owner_user_id if existing_run is not None else audience_user_id,
+            subject_is_publisher_fallback=subject_is_publisher_fallback,
+            surface=surface,
+            public_origin=public_origin,
+        )
+        # Whom the run's model requests are for, for a profile that tells its gateway:
+        # one for the whole run, so its delegates' requests name the same member.
+        model_member = RunModelMember(
+            organization_id=ctx.organization_id,
+            run_id=run.id,
+            agent_id=agent.id,
+            person_id=run_person,
+            impersonated=impersonated,
+        )
+        if step_model is not None:
+            resources[BROWSER_STEP_MODEL_RESOURCE] = replace(
+                step_model, member=model_member
+            ).build()
         runtime = await self._delegation_runtime(
             ctx,
             allow_mcp_apps=interactive_chat,
@@ -7154,6 +7195,7 @@ class AgentRunnerService:
             personal_mcp_user_id=personal_mcp_user_id,
             personal_mcp=personal_mcp,
             identity_subject=identity_subject,
+            model_member=model_member,
             sender_present=sender_present,
             resources=resources,
             approvals=channel,
@@ -7205,26 +7247,6 @@ class AgentRunnerService:
                 or await self._read_by_others(ctx, conversation_id),
             ),
             quotes_others=quotes_others,
-        )
-        # Whether an administrator started this run as its person: stated by a
-        # resume from the stored terms, otherwise read from the request that is
-        # starting it or the workflow dispatch it runs inside - the only places
-        # that still know. Carried on the deps and the admitted terms, because
-        # the ambient request state is gone in a spawned task, a worker and a
-        # run resumed after an approval.
-        impersonated = (
-            impersonated
-            or current_impersonator() is not None
-            or (dispatching is not None and dispatching.impersonated)
-        )
-        # The run's own person. On a resume that is `owner_user_id` alone, never
-        # the approver's `ctx.user_id`: a run whose member was deleted lost its
-        # owner to `SET NULL`, and the approver releasing it must not fill the gap.
-        run_person = run_person_for(
-            user_id=owner_user_id if existing_run is not None else audience_user_id,
-            subject_is_publisher_fallback=subject_is_publisher_fallback,
-            surface=surface,
-            public_origin=public_origin,
         )
 
         async def open_agent_executor(db: AsyncSession, actor: AuthContext) -> OpenWorkspace | None:
@@ -7364,6 +7386,7 @@ class AgentRunnerService:
                     resources=resources,
                     secrets=secrets,
                     reviewer_models=reviewer_models,
+                    model_member=model_member,
                     extra_toolsets=[*(extra_toolsets or []), *spec_toolsets],
                     request_approval=channel,
                     gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
@@ -7568,6 +7591,7 @@ class AgentRunnerService:
             resources=resources,
             secrets=secrets,
             reviewer_models=reviewer_models,
+            model_member=model_member,
             extra_toolsets=[
                 *(extra_toolsets or []),
                 *spec_toolsets,
@@ -7646,7 +7670,9 @@ class AgentRunnerService:
             workspace=workspace,
             project_workspace=project_workspace,
             hand_off=hand_off,
-            completion_judge=completion_judge,
+            completion_judge=None
+            if completion_judge is None
+            else replace(completion_judge, member=model_member),
             earlier_attachments_checked=(
                 checked_earlier
                 and workspace is not None
@@ -7760,6 +7786,7 @@ class AgentRunnerService:
         routine_sources: dict[UUID, McpSourceIdentity] | None = None,
         personal_mcp: _PersonalMcpDelegation | None = None,
         identity_subject: McpIdentitySubject | None = None,
+        model_member: MemberSource | None = None,
         with_the_person: bool,
         read_alone: bool,
         quotes_others: bool,
@@ -7799,6 +7826,8 @@ class AgentRunnerService:
                 exactly as its parent's is.
             answering_call: The call the tree works for, when it is a call's
                 text twin that delegates (#54): see `_Delegation.answering_call`.
+            model_member: Whom the run's model requests are for, shared by every
+                delegate: see `_Delegation.model_member`.
             with_the_person: The run's own audience terms for its MCP servers,
                 held by every delegate: see `_Delegation.with_the_person`.
             read_alone: As `with_the_person`.
@@ -7835,6 +7864,7 @@ class AgentRunnerService:
             personal_mcp_user_id=personal_mcp_user_id,
             personal_mcp=personal_mcp,
             identity_subject=identity_subject,
+            model_member=model_member,
             sender_present=sender_present,
             approvals=approvals,
             budget=budget,

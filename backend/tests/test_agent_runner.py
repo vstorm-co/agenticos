@@ -6558,6 +6558,7 @@ class TestResume:
 
         assert self.resumer.user_id != self.resumed_run.user_id, "the fixture must differ"
         assert build.call_args.kwargs["run_person"] == self.resumed_run.user_id
+        assert build.call_args.kwargs["model_member"].person_id == self.resumed_run.user_id
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -6571,6 +6572,7 @@ class TestResume:
 
         assert self.resumer.user_id is not None, "the approver is a real member"
         assert build.call_args.kwargs["run_person"] is None
+        assert build.call_args.kwargs["model_member"].person_id is None
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -6662,6 +6664,7 @@ class TestResume:
         )
 
         assert build.call_args.kwargs["impersonated"] is stored
+        assert build.call_args.kwargs["model_member"].impersonated is stored
 
     @pytest.mark.anyio
     @pytest.mark.security
@@ -10096,6 +10099,10 @@ class TestThePersonBehindTheRun:
         _prepared_run, built_with = await self._prepare(ctx, surface=RunSurface.WEB)
 
         assert built_with["run_person"] == ctx.user_id
+        # The member a gateway is told each model request is for is the same person.
+        member = built_with["model_member"]
+        assert (member.person_id, member.organization_id) == (ctx.user_id, ctx.organization_id)
+        assert member.impersonated is False
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -10106,6 +10113,7 @@ class TestThePersonBehindTheRun:
 
         assert prepared.admitted_as.public_origin is True
         assert built_with["run_person"] is None
+        assert built_with["model_member"].person_id is None
 
     @pytest.mark.security
     @pytest.mark.anyio
@@ -10176,6 +10184,7 @@ class TestThePersonBehindTheRun:
             set_impersonator(None)
 
         assert built_with["impersonated"] is True
+        assert built_with["model_member"].impersonated is True
         assert prepared.admitted_as.impersonated is True
 
     @pytest.mark.anyio

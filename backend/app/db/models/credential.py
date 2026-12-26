@@ -112,6 +112,14 @@ class ModelProfile(Base, TimestampMixin):
     fallback_profile_ids: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, server_default="[]"
     )
+    # How each request tells the organization's own gateway which member it is
+    # for (`app.schemas.model_profile.MemberAssertion`): the header, issuer,
+    # subject, lifetime, what a run for nobody sends, and the vault id of the key
+    # it is signed with - never the key. Null for a profile that asserts nobody,
+    # which is every profile until one opts in.
+    member_assertion: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
 
     __table_args__ = (
         UniqueConstraint("organization_id", "label", name="uq_model_profile_org_label"),

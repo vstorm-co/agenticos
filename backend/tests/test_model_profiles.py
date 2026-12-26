@@ -204,6 +204,7 @@ def _profile(
     profile.params = {}
     profile.fallback_profile_ids = [str(pid) for pid in (fallbacks or [])]
     profile.runs_without_key = False
+    profile.member_assertion = None
     return profile
 
 
@@ -2848,6 +2849,7 @@ class TestTheWindowAModelAccepts:
             region=None,
             fallback_profile_ids=[],
             context_length=128_000,
+            member_assertion=None,
         )
         with patch(
             "app.services.model_profile.credential_repo.get_profile",

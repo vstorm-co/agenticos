@@ -126,6 +126,7 @@ def _stored(model: str) -> MagicMock:
         fallback_profile_ids=[],
         context_length=None,
         runs_without_key=False,
+        member_assertion=None,
         created_at=datetime(2026, 10, 26, tzinfo=UTC),
         updated_at=None,
     )
@@ -381,3 +382,66 @@ async def test_bedrock_distinguishes_declared_nonchat_outputs_from_unknown(
     [choice] = response.json()["items"]
     assert choice["chat_capable"] is chat
     assert choice["output_modalities"] == list(modalities)
+
+
+async def test_a_member_assertion_reaches_creation_and_its_key_never_comes_back(
+    client: AsyncClient, created: AsyncMock
+):
+    secret_id = uuid.uuid4()
+    response = await client.post(
+        f"{_V1}/providers/model-profiles",
+        json=_profile(
+            provider="openai_compatible",
+            base_url="https://gateway.example/v1",
+            member_assertion={"secret_id": str(secret_id), "subject": "oidc_subject"},
+        ),
+    )
+    assert response.status_code == 201
+    assertion = created.await_args.kwargs["member_assertion"]
+    assert (assertion.secret_id, assertion.subject) == (secret_id, "oidc_subject")
+
+    stored = _stored("gpt-4.1")
+    stored.member_assertion = assertion.model_dump(mode="json")
+    app.dependency_overrides[deps.get_model_profile_service] = lambda: MagicMock(
+        list_profiles=AsyncMock(return_value=[stored])
+    )
+    listed = (await client.get(f"{_V1}/providers/model-profiles")).json()["items"][0]
+    assert listed["member_assertion"] == {
+        "secret_id": str(secret_id),
+        "header": "X-AgenticOS-Member-Assertion",
+        "issuer": "agenticos",
+        "subject": "oidc_subject",
+        "lifetime_seconds": 120,
+        "when_no_member": "omit",
+    }
+
+
+@pytest.mark.parametrize("header", ["Authorization", "Transfer-Encoding", "X Member"])
+async def test_a_member_assertion_in_a_header_of_the_requests_own_is_refused(
+    client: AsyncClient, created: AsyncMock, header: str
+):
+    response = await client.post(
+        f"{_V1}/providers/model-profiles",
+        json=_profile(
+            provider="openai_compatible",
+            base_url="https://gateway.example/v1",
+            member_assertion={"secret_id": str(uuid.uuid4()), "header": header},
+        ),
+    )
+    assert response.status_code == 422
+    created.assert_not_awaited()
+
+
+async def test_an_edit_can_stop_asserting_members(client: AsyncClient, owner: None):
+    stored = _stored("gpt-4.1")
+    update = AsyncMock(return_value=stored)
+    app.dependency_overrides[deps.get_model_profile_service] = lambda: MagicMock(
+        update_profile=update
+    )
+    response = await client.patch(
+        f"{_V1}/providers/model-profiles/{stored.id}", json={"member_assertion": None}
+    )
+    assert response.status_code == 200
+    changes = update.await_args.args[2]
+    assert changes.model_fields_set == {"member_assertion"}
+    assert changes.member_assertion is None
