@@ -10051,7 +10051,7 @@
       "share": "Спільний ресурс",
       "monthAgainstCap": "{spent} з {cap} цього місяця",
       "spendOverTime": "Витрати на час",
-      "actionInService": "{action} дюйм {service}",
+      "actionInService": "{action} у {service}",
       "approvalDetails": "Подробиці",
       "approvalAgentSays": "Агент каже",
       "approvalDestination": "Куди це потрапить",
