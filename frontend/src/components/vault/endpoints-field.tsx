@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { FormField, Textarea } from "@/components/ui";
+import type { SecretKind } from "@/types/secrets";
 
 /** The lines typed into the field, as the list the vault stores. */
 export function endpointsOf(text: string): string[] {
@@ -29,6 +30,15 @@ export function endpointsError(
   return Number.isInteger(index)
     ? t("endpointsLine", { line: index + 1, message: entry[1] })
     : entry[1];
+}
+
+/**
+ * Whether a key of this kind is stored with the addresses it may be sent to: an
+ * API key, and the key a model profile signs its member assertions with, whose
+ * tokens vouch for a member as surely as the key for as long as they live.
+ */
+export function storedWithEndpoints(kind: SecretKind): boolean {
+  return kind === "api_key" || kind === "member_assertion_key";
 }
 
 /** Every field name a form holding this field can be refused on. */

@@ -25,6 +25,7 @@ from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.oauth import (
     identity_key,
+    oidc_identity,
     redirect_uri_for,
     refusal_reason,
     sign_in_client,
@@ -185,6 +186,32 @@ class TestWhichProvidersExist:
         """Its issuer is a constant, and rewriting the key would orphan every
         account that has already signed in with it."""
         assert identity_key("google", "s-1") == "s-1"
+
+    def test_the_issuers_subject_is_read_back_out_of_the_stored_key(self, configured: None) -> None:
+        """What a model gateway behind the same issuer knows the person by."""
+        assert oidc_identity("oidc", identity_key("oidc", "s-1")) == (
+            "https://id.corp.example/realms/staff",
+            "s-1",
+        )
+
+    @pytest.mark.parametrize(
+        ("provider", "oauth_id"),
+        [
+            ("google", "https://id.corp.example/realms/staff#s-1"),
+            ("oidc", None),
+            ("oidc", "s-1"),
+            ("oidc", "https://id.other.example/realms/staff#s-1"),
+            ("oidc", "https://id.corp.example/realms/staff#"),
+        ],
+    )
+    def test_no_subject_is_read_that_the_configured_issuer_did_not_give(
+        self, configured: None, provider: str, oauth_id: str | None
+    ) -> None:
+        assert oidc_identity(provider, oauth_id) is None
+
+    def test_no_subject_is_read_without_an_issuer(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(settings, "OIDC_ISSUER", "")
+        assert oidc_identity("oidc", "#s-1") is None
 
     def test_each_provider_returns_to_its_own_registered_uri(self) -> None:
         """The value has to match the one registered at the provider exactly, so

@@ -28,7 +28,8 @@ export type SecretKind =
   | "smtp_account"
   | "microsoft_oauth_app"
   | "openai_codex"
-  | "openai_chatgpt";
+  | "openai_chatgpt"
+  | "member_assertion_key";
 
 /**
  * Every kind a person can save. `none` is not one of them: it says "there is no

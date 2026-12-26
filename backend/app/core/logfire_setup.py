@@ -39,6 +39,25 @@ class RunPersonProcessor(SpanProcessor):
             span.set_attribute("user.id", str(person))
 
 
+# HTTPX header capture includes signed member assertions: the MCP identity
+# header, a model gateway's default header, and - since a model profile names its
+# own header - any compact JWS by its value, whatever header carries it. Logfire
+# quotes the matched text in its "Scrubbed due to" note, so the value pattern
+# matches the JWS header segment alone (it only names the algorithm), never the
+# payload or the signature after it. Logfire runs these over every attribute
+# value, some of them a caller's: the value pattern starts only at a token
+# boundary - or right after a percent-encoded byte (`Bearer%20eyJ...`) or an
+# escaped newline, carriage return or tab (`\\neyJ...` in a serialized string) -
+# and its quantifiers are possessive, so a long run is read once (linear, never
+# quadratic). A token glued to a letter, digit, underscore or hyphen is not
+# caught by its value; the default header is still scrubbed by its name.
+SCRUBBING_PATTERNS = (
+    r"x[-_]agenticos[-_]identity",
+    r"x[-_]agenticos[-_]member[-_]assertion",
+    r"(?:(?<![\w-])|(?<=%[0-9a-f]{2})|(?<=\\[nrt]))eyJ[\w-]++(?=\.eyJ[\w-]++\.[\w-])",
+)
+
+
 def setup_logfire(*, service_name: str | None = None) -> None:
     """Configure Logfire instrumentation.
 
@@ -67,8 +86,7 @@ def setup_logfire(*, service_name: str | None = None) -> None:
         service_version=__version__,
         send_to_logfire="if-token-present",
         distributed_tracing=False,
-        # HTTPX header capture includes this signed member assertion.
-        scrubbing=logfire.ScrubbingOptions(extra_patterns=[r"x[-_]agenticos[-_]identity"]),
+        scrubbing=logfire.ScrubbingOptions(extra_patterns=list(SCRUBBING_PATTERNS)),
         additional_span_processors=[SecretPathRedactionProcessor(), RunPersonProcessor()],
         console=None if settings.LOGFIRE_CONSOLE else False,
     )

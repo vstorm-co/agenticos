@@ -109,6 +109,7 @@ decides which fields exist.
 | `smtp_account` | SMTP host, port, TLS mode, sender and login credentials, sealed together for workflow email |
 | `microsoft_oauth_app` | The same three fields, for an app registration people sign in through |
 | `openai_codex` | A ChatGPT sign-in: an access token, a refresh token and the account id |
+| `member_assertion_key` | The key, at least 32 characters, a model profile signs each request's [member assertion](models.md#member-assertions) with; stored for the gateway's endpoint |
 | `none` | Not a secret — the marker for an endpoint needing no credential |
 
 `github_oauth_app` is spent by the platform rather than picked by a person — the

@@ -97,6 +97,14 @@
     "description": "Alibaba's Wan video model, billed to a Giky API account."
   },
   {
+    "id": "model_member_assertion",
+    "label": "Model gateway member assertions",
+    "category": "other",
+    "kind": "member_assertion_key",
+    "help_url": "https://vstorm-co.github.io/agenticos/models/#member-assertions",
+    "description": "Signs, on each request a model profile sends to your own gateway, which member the run is for, so the gateway can count, limit and log usage per person."
+  },
+  {
     "id": "sandboxd",
     "label": "Sandbox service",
     "category": "other",
