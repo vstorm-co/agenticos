@@ -5252,11 +5252,13 @@ def test_downgrading_past_zalo_removes_its_bots_and_bindings_only() -> None:
         result = _alembic("downgrade", "0517_mcp_identity")
         assert result.returncode == 0, result.stderr
         with engine.connect() as connection:
+            # Other tests leave bots of their own in this database.
             for statement in (
-                "SELECT platform FROM channel_bots",
-                "SELECT surface FROM agent_exposures",
+                "SELECT platform FROM channel_bots WHERE organization_id = :org",
+                "SELECT surface FROM agent_exposures WHERE organization_id = :org",
             ):
-                assert connection.scalars(text(statement)).all() == ["telegram"]
+                rows = connection.scalars(text(statement), {"org": ids["org"]}).all()
+                assert rows == ["telegram"]
         result = _alembic("upgrade", "head")
         assert result.returncode == 0, result.stderr
         result = _alembic("check")
