@@ -217,8 +217,32 @@ async def test_httpx_capture_all_redacts_model_member_assertions(
 
 
 @pytest.mark.security
+@pytest.mark.parametrize("prefix", ["", "Bearer ", "Bearer%20", "token=%22", "\\n", '{"a": "'])
+def test_the_assertion_value_pattern_finds_a_token_after_a_separator(prefix: str) -> None:
+    import re
+
+    from app.core.logfire_setup import SCRUBBING_PATTERNS
+
+    def segment(part: bytes) -> str:
+        return base64.urlsafe_b64encode(part).rstrip(b"=").decode()
+
+    header = segment(json.dumps({"alg": "HS256"}).encode())
+    token = ".".join((header, segment(json.dumps({"sub": "x"}).encode()), segment(b"sig")))
+    found = re.compile("|".join(SCRUBBING_PATTERNS), re.IGNORECASE).search(prefix + token)
+    assert found is not None
+    assert found.group(0) == header
+
+
+@pytest.mark.security
 @pytest.mark.parametrize(
-    "value", ["eyJ" * 100_000, "eyJ" + "a" * 300_000, "eyJa.eyJ" + "b" * 300_000]
+    "value",
+    [
+        "eyJ" * 100_000,
+        "eyJ" + "a" * 300_000,
+        "eyJa.eyJ" + "b" * 300_000,
+        "%20eyJ" * 60_000,
+        "\\neyJ" * 60_000,
+    ],
 )
 def test_the_assertion_value_pattern_reads_a_long_value_once(value: str) -> None:
     """Logfire runs the patterns over every attribute value, some of them a caller's."""

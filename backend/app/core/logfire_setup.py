@@ -46,12 +46,15 @@ class RunPersonProcessor(SpanProcessor):
 # matches the JWS header segment alone (it only names the algorithm), never the
 # payload or the signature after it. Logfire runs these over every attribute
 # value, some of them a caller's: the value pattern starts only at a token
-# boundary and its quantifiers are possessive, so a long run is read once
-# (linear, never quadratic).
+# boundary - or right after a percent-encoded byte (`Bearer%20eyJ...`) or an
+# escaped newline, carriage return or tab (`\\neyJ...` in a serialized string) -
+# and its quantifiers are possessive, so a long run is read once (linear, never
+# quadratic). A token glued to a letter, digit, underscore or hyphen is not
+# caught by its value; the default header is still scrubbed by its name.
 SCRUBBING_PATTERNS = (
     r"x[-_]agenticos[-_]identity",
     r"x[-_]agenticos[-_]member[-_]assertion",
-    r"(?<![\w-])eyJ[\w-]++(?=\.eyJ[\w-]++\.[\w-])",
+    r"(?:(?<![\w-])|(?<=%[0-9a-f]{2})|(?<=\\[nrt]))eyJ[\w-]++(?=\.eyJ[\w-]++\.[\w-])",
 )
 
 
