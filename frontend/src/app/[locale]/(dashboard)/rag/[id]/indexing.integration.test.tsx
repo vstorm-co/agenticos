@@ -7,7 +7,7 @@ import KBDetailPage from "./page";
 import { apiClient } from "@/lib/api-client";
 import { NO_EDITIONS } from "@/test-utils/editions";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
-import type { KBDocument, KBIngestion, KnowledgeBase } from "@/types";
+import type { KBDocument, KBIngestion, KnowledgeBaseDetail } from "@/types";
 import { Perm } from "@/types/permissions";
 
 /**
@@ -33,7 +33,7 @@ vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: (permission: string) => permission === Perm.collectionsView }),
 }));
 
-const COLLECTION: KnowledgeBase = {
+const COLLECTION: KnowledgeBaseDetail = {
   id: "kb-1",
   organization_id: "org-1",
   owner_user_id: null,
