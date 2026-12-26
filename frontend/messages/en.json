@@ -5105,7 +5105,7 @@
     "pushOn": "Push",
     "pushOnHint": "This device receives push notifications",
     "finishSetup": {
-      "title": "Finish setup",
+      "title": "Settings to review",
       "hide": "Hide the list",
       "items": {
         "ai": "Connect AI",
@@ -12491,7 +12491,8 @@
         "description": "Updates from GitHub stop and the skill becomes editable here. Its versions, their commits and the agents using it stay. It cannot be linked again; import it anew for that.",
         "done": "Unlinked from GitHub"
       }
-    }
+    },
+    "builtIn": "Built-in"
   },
   "artifactFindings": {
     "title": "{count, plural, =1 {One passage matches an attack pattern} other {# passages match attack patterns}}",

@@ -200,7 +200,7 @@ export function SourceTable({
       getRowKey={(source) => source.id}
       empty={empty}
       error={error}
-      className="max-md:rounded-none max-md:border-0 max-md:bg-transparent @md/table:[&_table]:min-w-[48rem] @md/table:[&_table]:table-fixed"
+      className="rounded-none border-0 bg-transparent @md/table:[&_table]:min-w-[48rem] @md/table:[&_table]:table-fixed"
       stackOnNarrow
       fillHeight
     />

@@ -1,5 +1,5 @@
 ---
-source_sha: "d78de485093f"
+source_sha: "f8c41a4aa22e"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1760,8 +1760,8 @@ Cała reszta - kto może dołączyć, logowanie dwuetapowe, narzędzia,
 zespół, Twój profil, budżet i branding - zachowuje działające ustawienie domyślne.
 Lista **Dokończ konfigurację** (Finish setup) na stronie nowego czatu trzyma
 pierwsze z nich, dopóki ich nie zrobisz albo jej nie ukryjesz: model, pierwsze
-zadanie, pocztę lub pliki i zespół. Resztę trzyma lista **Dokończ konfigurację** na
-dashboardzie.
+zadanie, pocztę lub pliki i zespół. Resztę trzyma lista **Ustawienia do
+sprawdzenia** (Settings to review) na dashboardzie.
 
 **Pierwsze kroki** (Get started) po ukończonej konfiguracji otwiera podsumowanie w
 wyglądzie rozmowy: każdy rozdział, który osoba może ustawiać, z tym, co
@@ -1771,8 +1771,9 @@ podsumowanie mówi o tym: jako odpowiedź AI do zmiany dla kogoś, kto może go
 podłączyć, i jako oczekiwanie na administratora dla pozostałych. Linki z listy
 **Dokończ konfigurację** (Finish setup) nadal otwierają pełny formularz etapu.
 
-**Dokończ konfigurację** (Finish setup) pojawia się na dashboardzie dla osoby z
-`org:settings` po ukończeniu startu, poza organizacją osobistą. Każda pozycja -
+**Ustawienia do sprawdzenia** (Settings to review) pojawiają się na dashboardzie dla
+osoby z `org:settings` po ukończeniu startu, poza organizacją osobistą. Dopóki etap
+wdrożenia lub organizacji jest otwarty, w ich miejscu stoi karta tego etapu. Każda pozycja -
 podłączenie AI, zaproszenie zespołu, decyzja, kto może dołączyć, wymaganie
 weryfikacji dwuetapowej, budżet i branding - prowadzi tam, gdzie się ją ustawia, i
 liczy się jako zrobiona, gdy ustawienie jest na miejscu albo gdy pozycję otwarto.

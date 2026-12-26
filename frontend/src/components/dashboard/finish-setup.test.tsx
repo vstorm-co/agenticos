@@ -12,6 +12,7 @@ import { FinishSetup } from "./finish-setup";
 const env = vi.hoisted(() => ({
   manages: true,
   completed: true,
+  scopes: [] as object[],
   personal: false,
   requireMfa: false,
   profiles: [] as { id: string }[],
@@ -22,7 +23,7 @@ vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ isLoaded: true, can: () => env.manages }),
 }));
 vi.mock("@/hooks/use-start", () => ({
-  useStart: () => ({ data: { completed: env.completed } }),
+  useStart: () => ({ data: { completed: env.completed, scopes: env.scopes } }),
 }));
 vi.mock("@/hooks/use-organizations", () => ({
   useOrganizations: () => ({
@@ -55,7 +56,7 @@ beforeEach(() => {
   });
 });
 
-const list = () => screen.getByRole("region", { name: "Finish setup" });
+const list = () => screen.getByRole("region", { name: "Settings to review" });
 const item = (name: RegExp) => within(list()).getByRole("link", { name });
 
 it("lists every default an application administrator may revisit, with where to change it", () => {
@@ -108,10 +109,10 @@ it("stays hidden once closed, for this organization only", async () => {
   const user = userEvent.setup();
   const { unmount } = render(<FinishSetup orgId="o1" />);
   await user.click(screen.getByRole("button", { name: "Hide the list" }));
-  expect(screen.queryByRole("region", { name: "Finish setup" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Settings to review" })).toBeNull();
   unmount();
   render(<FinishSetup orgId="o1" />);
-  expect(screen.queryByRole("region", { name: "Finish setup" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Settings to review" })).toBeNull();
   render(<FinishSetup orgId="o2" />);
   expect(list()).toBeVisible();
 });
@@ -133,7 +134,7 @@ it.each([
 ])("is not offered to %s", (_who, change) => {
   Object.assign(env, change);
   render(<FinishSetup orgId="o1" />);
-  expect(screen.queryByRole("region", { name: "Finish setup" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Settings to review" })).toBeNull();
 });
 
 it("disappears when nothing is left", () => {
@@ -145,5 +146,12 @@ it("disappears when nothing is left", () => {
     JSON.stringify({ opened: ["access", "budget", "branding"], hidden: false }),
   );
   render(<FinishSetup orgId="o1" />);
-  expect(screen.queryByRole("region", { name: "Finish setup" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Settings to review" })).toBeNull();
+});
+
+it("gives way to the card of a setup stage that is still open", () => {
+  env.scopes = [{ scope: "organization", applicable: true, completed: false }];
+  render(<FinishSetup orgId="org" />);
+  expect(screen.queryByRole("region", { name: "Settings to review" })).toBeNull();
+  env.scopes = [];
 });

@@ -12294,7 +12294,8 @@
         "description": "Updates von GitHub enden und der Skill lässt sich hier bearbeiten. Seine Versionen, ihre Commits und die Agents, die ihn verwenden, bleiben. Er kann nicht erneut verknüpft werden; importieren Sie ihn dafür neu.",
         "done": "Von GitHub getrennt"
       }
-    }
+    },
+    "builtIn": "Integriert"
   },
   "artifactFindings": {
     "title": "{count, plural, =1 {Eine Passage entspricht einem Angriffsmuster} other {# Passagen entsprechen Angriffsmustern}}",

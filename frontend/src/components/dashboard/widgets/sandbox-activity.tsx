@@ -28,7 +28,7 @@ export function SandboxActivity({
   const t = useTranslations("dashboard.widgets.sandbox-sessions");
   const { log, error } = useSandboxEvents(connectionId, sessionId);
 
-  if (error !== null) return <p className="text-destructive text-xs">{error}</p>;
+  if (error !== null) return <p className="text-destructive-ink text-xs">{error}</p>;
   if (log === null) return <WidgetSkeleton rows={2} className="py-0" />;
   if (log.events.length === 0)
     return <p className="text-muted-foreground text-xs">{t("noActivity")}</p>;
@@ -38,7 +38,7 @@ export function SandboxActivity({
       {log.events.map((event) => (
         <li
           key={event.seq}
-          className={cn("flex items-baseline gap-2 text-xs", !event.ok && "text-destructive")}
+          className={cn("flex items-baseline gap-2 text-xs", !event.ok && "text-destructive-ink")}
         >
           <span className="shrink-0 font-mono">{event.op}</span>
           <span className="text-muted-foreground min-w-0 flex-1 truncate font-mono">

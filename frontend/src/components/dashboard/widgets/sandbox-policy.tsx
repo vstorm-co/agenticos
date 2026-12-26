@@ -95,7 +95,7 @@ function PolicyBody({ policy }: { policy: SandboxPolicy }) {
       {policy.runtimes.length === 0 ? (
         // Not an empty state: a service allowing no runtime is a service on which
         // no agent can run code at all.
-        <p className="text-destructive text-xs">{t("noRuntime")}</p>
+        <p className="text-destructive-ink text-xs">{t("noRuntime")}</p>
       ) : (
         <ul className="min-h-0 flex-1 space-y-1.5 overflow-auto">
           {policy.runtimes.map((runtime) => (

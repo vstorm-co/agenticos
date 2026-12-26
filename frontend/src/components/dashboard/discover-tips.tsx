@@ -289,7 +289,7 @@ function TipTile({ tip, lit, onDismiss }: { tip: Tip; lit: boolean; onDismiss: (
           type="button"
           onClick={onDismiss}
           aria-label={t("dismiss", { title })}
-          className="bg-background/85 text-muted-foreground hover:text-foreground touch-hit touch:opacity-100 absolute top-2 right-2 grid size-6 touch-manipulation place-items-center rounded-full opacity-0 shadow-sm backdrop-blur transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          className="bg-background/85 text-muted-foreground hover:text-foreground touch-hit touch:opacity-100 absolute top-2 right-2 z-10 grid size-6 touch-manipulation place-items-center rounded-full opacity-0 shadow-sm backdrop-blur transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
         >
           <X className="size-3.5" />
         </button>
@@ -301,7 +301,7 @@ function TipTile({ tip, lit, onDismiss }: { tip: Tip; lit: boolean; onDismiss: (
         </p>
         <Link
           href={tip.href}
-          className="text-foreground mt-auto flex items-center gap-1 pt-1.5 text-xs font-medium hover:underline"
+          className="text-foreground touch:after:absolute touch:after:inset-0 mt-auto flex items-center gap-1 pt-1.5 text-xs font-medium hover:underline"
         >
           {t(`tips.${tip.id}.cta`)}
           <ArrowRight className="size-3" aria-hidden />

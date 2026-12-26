@@ -1,5 +1,5 @@
 ---
-source_sha: "d78de485093f"
+source_sha: "f8c41a4aa22e"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1863,7 +1863,7 @@ Zwei-Schritt-Anmeldung, Werkzeuge, das Team, Ihr Profil, Budget und Branding -
 behält eine funktionierende Vorgabe. Eine Liste **Einrichtung abschließen** (Finish
 setup) auf der Seite für neue Chats enthält die ersten Punkte, bis sie erledigt sind
 oder Sie sie ausblenden: ein Modell, eine erste Aufgabe, E-Mail oder Dateien und das
-Team. Die Liste **Finish setup** im Dashboard enthält den Rest.
+Team. Die Liste **Settings to review** im Dashboard enthält den Rest.
 
 **Erste Schritte** (Get started) nach abgeschlossener Einrichtung öffnet eine Zusammenfassung im
 Aussehen des Gesprächs: jedes Kapitel, das die Person einstellen darf, mit dem
@@ -1874,8 +1874,9 @@ verbinden darf, und als Warten auf einen Administrator für alle anderen. Die
 Links der Liste **Einrichtung abschließen** öffnen weiterhin das vollständige Formular
 einer Phase.
 
-**Einrichtung abschließen** erscheint im Dashboard für Personen mit `org:settings`, sobald der
-Start abgeschlossen ist, außerhalb einer persönlichen Organisation. Jeder Punkt -
+**Settings to review** erscheint im Dashboard für Personen mit `org:settings`, sobald der
+Start abgeschlossen ist, außerhalb einer persönlichen Organisation. Solange
+eine Deployment- oder Organisationsphase offen ist, steht dort deren Karte. Jeder Punkt -
 KI verbinden, das Team einladen, entscheiden, wer beitreten darf,
 Zwei-Schritt-Verifizierung verlangen, Budget und Branding - verlinkt dorthin, wo er
 eingestellt wird, und gilt als erledigt, wenn die Einstellung vorhanden ist oder

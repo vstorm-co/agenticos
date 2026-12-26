@@ -547,15 +547,19 @@ it("keeps the active destination in view when collapsing the navigation", () => 
 it("keeps the current page in view as late rows push it down, until the reader scrolls", () => {
   // Round 3: projects and the setup card arrive after the first render.
   let grew: ResizeObserverCallback = () => undefined;
+  const observe = vi.fn();
   const Observer = vi.fn(function (this: unknown, callback: ResizeObserverCallback) {
     grew = callback;
-    return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+    return { observe, unobserve: vi.fn(), disconnect: vi.fn() };
   });
   vi.stubGlobal("ResizeObserver", Observer);
   can.mockReturnValue(true);
   currentPath.mockReturnValue("/agents");
   render(<SidebarNav />);
   const active = screen.getByRole("link", { name: "agents" });
+  // The setup card sits under the scroller and shrinks it without resizing the list.
+  const list = screen.getByRole("navigation", { name: "primary" });
+  expect(observe).toHaveBeenCalledWith(list.parentElement);
   vi.mocked(scrollWithin).mockClear();
   grew([], {} as ResizeObserver);
   expect(scrollWithin).toHaveBeenCalledWith(active, "nearest", "instant");

@@ -108,7 +108,13 @@ export function BuiltInIntegrationCards({
           icon={null}
           url={null}
           category={SERVICE_CATEGORY[provider]}
-          mark={<ProviderIcon provider={provider} brand={provider} className="size-6" />}
+          mark={
+            <ProviderIcon
+              provider={provider}
+              brand={provider}
+              className="size-6 text-neutral-900"
+            />
+          }
           badge={
             <Badge variant="outline" className="shrink-0">
               {t("builtIn")}

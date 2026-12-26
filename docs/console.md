@@ -1732,8 +1732,8 @@ published; a personal subscription becomes the model of your own chats only.
 Everything else - who may join, two-step sign-in, tools, the team, your profile,
 the budget and branding - keeps a working default. A **Finish setup** list on the
 new-chat page holds the first of them until they are done or you hide it: a model,
-a first task, your mail or files, and the team. The dashboard's **Finish setup**
-list holds the rest.
+a first task, your mail or files, and the team. The dashboard's **Settings to
+review** list holds the rest.
 
 **Get started** after setup is finished opens a summary in the conversation's
 look: each chapter the person may set, with what was chosen and **Change**
@@ -1743,8 +1743,9 @@ change, for somebody who may connect one, and as waiting on an administrator
 for anybody else. The **Finish setup** list's links still open a stage's full
 form.
 
-**Finish setup** shows on the dashboard to whoever holds `org:settings` once the
-start is finished, outside a personal organization. Each item - connecting AI,
+**Settings to review** shows on the dashboard to whoever holds `org:settings` once the
+start is finished, outside a personal organization. While a deployment or
+organization stage is still open, that stage's card stands in its place. Each item - connecting AI,
 inviting the team, deciding who can join, requiring two-step verification, the
 budget and branding - links to where it is set, and counts as done when its
 setting is in place or once it has been opened. Who can join and branding appear

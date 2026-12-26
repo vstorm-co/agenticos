@@ -1297,7 +1297,8 @@
         "description": "GitHub'dan gelen güncellemeler durur ve skill burada düzenlenebilir olur. Sürümleri, onların commit'leri ve skill'i kullanan Agent'lar kalır. Yeniden bağlanamaz; bunun için baştan içe aktarın.",
         "done": "GitHub bağlantısı kesildi"
       }
-    }
+    },
+    "builtIn": "Yerleşik"
   },
   "artifactFindings": {
     "title": "{count, plural, =1 {Bir bölüm bir saldırı kalıbıyla eşleşiyor} other {# bölüm saldırı kalıplarıyla eşleşiyor}}",

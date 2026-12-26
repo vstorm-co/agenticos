@@ -5066,7 +5066,7 @@
     "pushOn": "Push",
     "pushOnHint": "Thiết bị này nhận thông báo đẩy",
     "finishSetup": {
-      "title": "Hoàn tất thiết lập",
+      "title": "Cài đặt cần xem lại",
       "hide": "Ẩn danh sách",
       "items": {
         "ai": "Kết nối AI",
@@ -12452,7 +12452,8 @@
         "description": "Các bản cập nhật từ GitHub sẽ dừng và skill có thể chỉnh sửa tại đây. Các phiên bản, commit của chúng và các agent dùng skill vẫn giữ nguyên. Không thể liên kết lại; muốn vậy hãy nhập lại từ đầu.",
         "done": "Đã huỷ liên kết khỏi GitHub"
       }
-    }
+    },
+    "builtIn": "Tích hợp sẵn"
   },
   "artifactFindings": {
     "title": "{count, plural, =1 {1 đoạn khớp với mẫu tấn công} other {# đoạn khớp với mẫu tấn công}}",

@@ -1,5 +1,5 @@
 ---
-source_sha: "d78de485093f"
+source_sha: "f8c41a4aa22e"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1827,7 +1827,7 @@ Todo lo demás - quién puede unirse, el inicio de
 sesión en dos pasos, las herramientas, el equipo, tu perfil, el presupuesto y la
 marca - conserva un valor predeterminado que funciona. Una lista **Finish setup** en
 la página de chat nuevo reúne lo primero hasta que esté hecho o la ocultes: un modelo,
-una primera tarea, tu correo o archivos y el equipo. La lista **Finish setup** del
+una primera tarea, tu correo o archivos y el equipo. La lista **Settings to review** del
 panel reúne el resto.
 
 **Get started** con la configuración terminada abre un resumen con el aspecto de
@@ -1838,8 +1838,9 @@ respuesta de IA que cambiar, para quien puede conectar uno, y como espera a un
 administrador para los demás. Los enlaces de la lista **Finish setup** siguen
 abriendo el formulario completo de una etapa.
 
-**Finish setup** aparece en el dashboard para quien tiene `org:settings` una vez
-terminado el inicio, fuera de una organización personal. Cada elemento - conectar
+**Settings to review** aparece en el dashboard para quien tiene `org:settings` una vez
+terminado el inicio, fuera de una organización personal. Mientras una etapa
+de despliegue u organización siga abierta, su tarjeta ocupa ese lugar. Cada elemento - conectar
 la IA, invitar al equipo, decidir quién puede unirse, exigir la verificación en dos
 pasos, el presupuesto y la marca - enlaza con el lugar donde se configura, y cuenta
 como hecho cuando su ajuste existe o en cuanto se ha abierto. Quién puede unirse y

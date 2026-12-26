@@ -75,6 +75,12 @@ Two things are versioned separately from this file and worth knowing about:
 ### Changed
 
 - The collapsed sidebar has one **More** menu in place of a button per folded group.
+- The dashboard's list of settings that keep a default is called **Settings to
+  review**, apart from the **Finish setup** list on the new-chat page. It waits
+  while a setup stage is still open, so the two no longer stand side by side.
+- **Admin → System** names the first two late schedules and counts the others.
+- **Vault**, **Event sources** and **Background work** draw their list on the page,
+  without a frame around it, like the other lists.
 - A batch of table records, and an import, reads the table's shape, its record
   count and the organization's stored bytes once instead of once per row.
 - The routines list asks about an agent once, however many routines it has.
@@ -96,6 +102,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- The sidebar keeps the current page in view when the setup row appears under it.
+- Trying another API key in the model setup never replaces the value of a key the
+  vault held already.
+- On phones, Integrations keeps its add button in the search row, and the IMAP
+  mark is visible in the dark theme.
 - A budget stop in chat is worded in the reader's language, with whose budget
   ran out and how much was spent.
 - The completed share no longer rounds up to 100% while some runs failed, and

@@ -108,7 +108,6 @@ function RoutineResults({
         namedByPage
         layout="grid"
         title={t("activityTitle")}
-        contentClassName="p-0"
         counted={loading || error ? null : t("routineCount", { count: items.length })}
         controls={
           !filtered ? (

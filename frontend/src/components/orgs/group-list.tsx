@@ -142,7 +142,7 @@ export function GroupList({
       title={t("title")}
       counted={isLoading || error ? null : t("groupCount", { count: groups.length })}
       empty={!isLoading && !error && groups.length === 0}
-      contentClassName="p-0"
+      contentClassName="p-0 max-md:pt-2"
       action={groups.length > 0 && action}
       controls={
         (isLoading || groups.length > 0) &&

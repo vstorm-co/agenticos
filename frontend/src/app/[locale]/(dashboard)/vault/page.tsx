@@ -157,10 +157,7 @@ export default function VaultPage() {
           ) : undefined
         }
       />
-      <div
-        data-tour="vault-keys"
-        className="md:bg-card flex min-h-0 flex-1 flex-col md:overflow-hidden md:rounded-xl md:border"
-      >
+      <div data-tour="vault-keys" className="flex min-h-0 flex-1 flex-col">
         {errors.map((error, index) => (
           <ErrorState
             key={index}

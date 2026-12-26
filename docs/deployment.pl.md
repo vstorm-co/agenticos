@@ -1,5 +1,5 @@
 ---
-source_sha: "69d572172f5d"
+source_sha: "5e2cbfad0295"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -194,7 +194,7 @@ Istniejąca sesja bez potwierdzenia MFA daje dostęp do konfiguracji aplikacji u
 
 Lista użytkowników wdrożenia oraz lista członków widoczna dla administratorów organizacji pokazują aktywację lokalnej aplikacji i wcześniejsze potwierdzenie MFA przez OIDC. Odznaka OIDC wskazuje ostatnie potwierdzenie. Kontrola dostępu opiera się na bieżącej sesji.
 
-Pierwsze uruchomienie administratora i start członka nie pytają o aplikację uwierzytelniającą; zamiast tego lista **Dokończ konfigurację** (Finish setup) na dashboardzie oferuje **Wymagaj weryfikacji dwuetapowej** (Require two-step verification). Etapy konfiguracji wdrożenia i organizacji zachowują swoje kroki polityki: administrator wdrożenia ustawia wymóg w kroku dotyczącym dostępu, a administrator organizacji w kroku ustawień przestrzeni roboczej. Każdy z nich może w tym samym miejscu skonfigurować aplikację uwierzytelniającą przed zmianą wymogu.
+Pierwsze uruchomienie administratora i start członka nie pytają o aplikację uwierzytelniającą; zamiast tego lista **Ustawienia do sprawdzenia** (Settings to review) na dashboardzie oferuje **Wymagaj weryfikacji dwuetapowej** (Require two-step verification). Etapy konfiguracji wdrożenia i organizacji zachowują swoje kroki polityki: administrator wdrożenia ustawia wymóg w kroku dotyczącym dostępu, a administrator organizacji w kroku ustawień przestrzeni roboczej. Każdy z nich może w tym samym miejscu skonfigurować aplikację uwierzytelniającą przed zmianą wymogu.
 
 ## Kto może się zarejestrować { #who-may-register }
 
@@ -216,8 +216,8 @@ polityki, tym samym, które pokazuje formularz rejestracji.
 Pierwsze uruchomienie administratora aplikacji zmienia `open` na `invite_only`,
 gdy model zostaje podłączony albo pominięty, a etap wdrożenia nie jest jeszcze ukończony,
 więc wdrożenie skonfigurowane w ten sposób domyślnie nie przyjmuje obcych.
-**Zdecyduj, kto może dołączyć** (Decide who can join) na liście **Dokończ
-konfigurację** na dashboardzie prowadzi do **Administracja → Wdrożenie → Dostęp
+**Zdecyduj, kto może dołączyć** (Decide who can join) na liście **Ustawienia
+do sprawdzenia** na dashboardzie prowadzi do **Administracja → Wdrożenie → Dostęp
 i konta**, gdzie można przywrócić poprzedni tryb. Wdrożenie, którego administrator
 ukończył wcześniej etap wdrożenia, zachowuje swój tryb.
 

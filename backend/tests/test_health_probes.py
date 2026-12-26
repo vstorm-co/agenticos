@@ -114,6 +114,7 @@ def _heartbeat(
     every: int = 60,
     paused: tuple[str, ...] = (),
     pools: tuple[str, ...] = ("agent", "eval", "ingest", "system", "workflow"),
+    also: tuple[str, ...] = (),
 ) -> None:
     """Make the queue's tables report these workers, one schedule and these paused kinds."""
     from app.repositories import background_schedule, background_task_kind, background_worker
@@ -129,6 +130,7 @@ def _heartbeat(
             SimpleNamespace(
                 name="check-agent-triggers", interval_seconds=every, last_fired_at=fired
             ),
+            *(SimpleNamespace(name=n, interval_seconds=every, last_fired_at=fired) for n in also),
             SimpleNamespace(name="apply-retention", interval_seconds=86400, last_fired_at=None),
         ]
 
@@ -502,6 +504,21 @@ class TestSchedulerProbe:
 
         assert check.status == "unhealthy"
         assert "the check-agent-triggers schedule last fired 10 min ago" in check.detail
+
+    async def test_many_late_schedules_are_counted_rather_than_all_named(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A stopped worker makes every one late, and naming twenty hid the reason."""
+        _heartbeat(
+            monkeypatch, workers=0, fired=None, also=("deliver-notifications", "reap-runs", "poll")
+        )
+
+        check = await health.probe_scheduler(_Session())  # type: ignore[arg-type]
+
+        assert "no worker has said it is alive" in check.detail
+        assert "deliver-notifications schedule has never fired" in check.detail
+        assert "2 more schedule(s) are late too" in check.detail
+        assert "reap-runs" not in check.detail
 
     async def test_a_minute_schedule_that_never_fired_is_unhealthy(
         self, monkeypatch: pytest.MonkeyPatch

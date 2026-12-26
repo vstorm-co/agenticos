@@ -144,12 +144,14 @@ export function SidebarNav({
     keep();
     // Projects and the setup card arrive after the first render and push the
     // lower groups down, past the current page on a short screen. Keep that page
-    // in view as the list grows, until the person scrolls or clicks in it.
+    // in view as the list grows - or as the card under it takes room from the
+    // scroller - until the person scrolls or clicks in it.
     const stop = () => {
       touched = true;
     };
     const grows = new ResizeObserver(keep);
     grows.observe(list);
+    if (list.parentElement) grows.observe(list.parentElement);
     const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
     for (const name of events) list.addEventListener(name, stop, { passive: true });
     return () => {

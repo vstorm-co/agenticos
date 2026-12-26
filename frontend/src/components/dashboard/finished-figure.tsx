@@ -56,7 +56,7 @@ export function FinishedFigure({
           link: (chunks) => (
             <Link
               href={runsHref({ period, filters: { status: "problems" } })}
-              className="text-destructive underline-offset-2 hover:underline"
+              className="text-destructive-ink underline-offset-2 hover:underline"
             >
               {chunks}
             </Link>

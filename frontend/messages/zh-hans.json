@@ -4921,7 +4921,7 @@
     "pushOn": "推送",
     "pushOnHint": "此设备会接收推送通知",
     "finishSetup": {
-      "title": "完成设置",
+      "title": "待检查的设置",
       "hide": "隐藏列表",
       "items": {
         "ai": "连接 AI",
@@ -12076,7 +12076,8 @@
         "description": "来自 GitHub 的更新会停止，skill 将可在此编辑。它的版本、对应的提交以及使用它的 agent 都会保留。之后无法重新关联；如有需要，请重新导入。",
         "done": "已取消与 GitHub 的关联"
       }
-    }
+    },
+    "builtIn": "内置"
   },
   "states": {
     "loading": "加载中"

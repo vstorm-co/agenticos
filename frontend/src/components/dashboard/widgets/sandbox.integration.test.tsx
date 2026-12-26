@@ -493,7 +493,7 @@ describe("the open-sandboxes card", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Show what was done/ }));
     await screen.findByText("run");
 
-    const failed = container.querySelectorAll("li.text-destructive");
+    const failed = container.querySelectorAll("li.text-destructive-ink");
     expect(failed).toHaveLength(1);
   });
 

@@ -54,7 +54,7 @@ const STATUS_WORDS: Record<CheckStatus, string> = {
 
 const STATUS_TEXT: Record<CheckStatus, string> = {
   healthy: "text-foreground",
-  unhealthy: "text-destructive",
+  unhealthy: "text-destructive-ink",
   unconfigured: "text-muted-foreground",
   not_checked: "text-muted-foreground",
 };

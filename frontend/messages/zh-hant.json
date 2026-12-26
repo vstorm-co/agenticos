@@ -4921,7 +4921,7 @@
     "pushOn": "推送",
     "pushOnHint": "此裝置會接收推送通知",
     "finishSetup": {
-      "title": "完成設定",
+      "title": "待檢查的設定",
       "hide": "隱藏列表",
       "items": {
         "ai": "連線 AI",
@@ -12076,7 +12076,8 @@
         "description": "來自 GitHub 的更新會停止，skill 將可在此編輯。它的版本、對應的提交以及使用它的 agent 都會保留。之後無法重新關聯；如有需要，請重新匯入。",
         "done": "已取消與 GitHub 的關聯"
       }
-    }
+    },
+    "builtIn": "內建"
   },
   "states": {
     "loading": "載入中"

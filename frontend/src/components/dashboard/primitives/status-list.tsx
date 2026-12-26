@@ -32,7 +32,7 @@ const DOT: Record<StatusTone, string> = {
 const MARK: Record<StatusTone, string> = {
   ok: "text-foreground",
   warn: "text-warning",
-  err: "text-destructive",
+  err: "text-destructive-ink",
   neutral: "text-muted-foreground",
 };
 

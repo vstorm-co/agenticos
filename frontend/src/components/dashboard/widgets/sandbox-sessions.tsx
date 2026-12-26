@@ -94,7 +94,7 @@ function HostSessions({
 
   // The host's own sentence rather than an empty list: it says whether nothing is
   // running, the service is unreachable, or its credential was rotated away.
-  if (error !== null) return <p className="text-destructive text-xs">{error}</p>;
+  if (error !== null) return <p className="text-destructive-ink text-xs">{error}</p>;
   if (listing === null) return <WidgetSkeleton rows={3} />;
   if (listing.sessions.length === 0)
     return <p className="text-muted-foreground text-xs">{t("nothingRunning")}</p>;

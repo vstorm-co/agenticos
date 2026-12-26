@@ -5105,7 +5105,7 @@
     "pushOn": "Push",
     "pushOnHint": "Este dispositivo recebe notificações push",
     "finishSetup": {
-      "title": "Concluir a configuração",
+      "title": "Configurações para revisar",
       "hide": "Ocultar a lista",
       "items": {
         "ai": "Conectar IA",
@@ -12375,7 +12375,8 @@
         "description": "As atualizações do GitHub param e a skill passa a ser editável aqui. As versões dela, os commits delas e os agentes que a usam permanecem. Ela não pode ser vinculada de novo; para isso, importe-a novamente.",
         "done": "Desvinculada do GitHub"
       }
-    }
+    },
+    "builtIn": "Integrada"
   },
   "artifactFindings": {
     "title": "{count, plural, =1 {Um trecho corresponde a um padrão de ataque} other {# trechos correspondem a padrões de ataque}}",

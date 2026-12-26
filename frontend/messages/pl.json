@@ -3772,7 +3772,7 @@
       "brandingIdentityHint": "Jak to wdrożenie się nazywa, wszędzie tam, gdzie to mówi.",
       "brandingName": "Nazwa",
       "brandingNameHint": "Zostaw puste, aby zachować wbudowaną nazwę. Pokazywana w pasku bocznym, na stronie logowania, w karcie przeglądarki i w każdym e-mailu, który wysyła to wdrożenie.",
-      "brandingTagline": "Hasło",
+      "brandingTagline": "Slogan",
       "brandingTaglineHint": "Jedna linia, pokazywana obok nazwy w karcie przeglądarki i przy udostępnionym linku.",
       "brandingDescription": "Opis",
       "brandingDescriptionHint": "Używany jako opis strony i w podglądach linków.",
@@ -8118,7 +8118,7 @@
     "pushOn": "Push",
     "pushOnHint": "To urządzenie otrzymuje powiadomienia push",
     "finishSetup": {
-      "title": "Dokończ konfigurację",
+      "title": "Ustawienia do sprawdzenia",
       "hide": "Ukryj listę",
       "items": {
         "ai": "Podłącz AI",
@@ -11254,7 +11254,8 @@
         "description": "Aktualizacje z GitHuba ustają, a skill można edytować tutaj. Jego wersje, ich commity i używający go agenci pozostają. Nie można go połączyć ponownie; w tym celu zaimportuj go od nowa.",
         "done": "Odłączono od GitHuba"
       }
-    }
+    },
+    "builtIn": "Wbudowany"
   },
   "artifactFindings": {
     "title": "{count, plural, =1 {Jeden fragment pasuje do wzorca ataku} one {# fragment pasuje do wzorców ataku} few {# fragmenty pasują do wzorców ataku} many {# fragmentów pasuje do wzorców ataku} other {# fragmentu pasuje do wzorców ataku}}",

@@ -34,7 +34,7 @@ const NAMED = new Set(Object.keys(ICON));
 
 const TILE: Record<CheckStatus, string> = {
   healthy: "bg-foreground/[0.04] text-muted-foreground",
-  unhealthy: "bg-destructive/12 text-destructive",
+  unhealthy: "bg-destructive/12 text-destructive-ink",
   unconfigured: "bg-muted text-muted-foreground",
   not_checked: "bg-muted text-muted-foreground",
 };
@@ -49,7 +49,7 @@ const TONE: Record<CheckStatus, StatusTone> = {
 
 const WORD: Record<CheckStatus, string> = {
   healthy: "text-success",
-  unhealthy: "text-destructive",
+  unhealthy: "text-destructive-ink",
   unconfigured: "text-muted-foreground",
   not_checked: "text-muted-foreground",
 };

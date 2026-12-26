@@ -70,7 +70,7 @@ export function MyAgentsWidget({ title, hint, period, seeAll, options }: Dashboa
                       six agents and offered no way to open any of them. */}
                   <Link
                     href={ROUTES.AGENT_DETAIL(agent.id)}
-                    className="text-foreground min-w-0 flex-1 truncate text-sm font-medium hover:underline"
+                    className="text-foreground touch:py-3 touch:-my-3 min-w-0 flex-1 truncate text-sm font-medium hover:underline"
                   >
                     {agent.name}
                   </Link>
@@ -90,7 +90,7 @@ export function MyAgentsWidget({ title, hint, period, seeAll, options }: Dashboa
                     // last with whichever agent answered it.
                     <Link
                       href={`${ROUTES.CHAT}?with=${encodeURIComponent(agent.id)}`}
-                      className="hover:text-foreground inline-flex items-center gap-1"
+                      className="hover:text-foreground touch:min-h-11 touch:-my-3.5 inline-flex items-center gap-1"
                     >
                       {t("openChat")}
                     </Link>

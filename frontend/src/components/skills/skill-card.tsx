@@ -58,7 +58,7 @@ export function SkillCard({ skill, onOpen }: SkillCardProps) {
             {skill.name}
           </span>
           {skill.github && <SkillGitHubBadge status={skill.github} />}
-          {skill.built_in && <Badge variant="secondary">built-in</Badge>}
+          {skill.built_in && <Badge variant="secondary">{t("builtIn")}</Badge>}
           {skill.architect && (
             <Badge variant="outline" title={t("architectHint")}>
               {t("architect")}

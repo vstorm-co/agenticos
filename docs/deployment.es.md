@@ -1,5 +1,5 @@
 ---
-source_sha: "69d572172f5d"
+source_sha: "5e2cbfad0295"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -199,7 +199,7 @@ Una sesión existente sin MFA verificada permite configurar la aplicación de au
 
 La lista de usuarios del despliegue y la lista de miembros para los administradores de la organización muestran la aplicación local y la verificación previa de MFA mediante OIDC. La insignia de OIDC indica la última verificación. El control de acceso se basa en la sesión actual.
 
-El primer inicio del administrador y el inicio de un miembro no piden una aplicación de autenticación; en su lugar, la lista **Finish setup** del dashboard ofrece **Require two-step verification**. Las etapas de configuración del despliegue y de la organización conservan sus pasos de política: los administradores del despliegue pueden establecer el requisito en el paso de acceso y los de la organización en los ajustes del espacio de trabajo. Ambos pueden configurar su aplicación de autenticación en ese mismo paso antes de aplicar el requisito.
+El primer inicio del administrador y el inicio de un miembro no piden una aplicación de autenticación; en su lugar, la lista **Settings to review** del dashboard ofrece **Require two-step verification**. Las etapas de configuración del despliegue y de la organización conservan sus pasos de política: los administradores del despliegue pueden establecer el requisito en el paso de acceso y los de la organización en los ajustes del espacio de trabajo. Ambos pueden configurar su aplicación de autenticación en ese mismo paso antes de aplicar el requisito.
 
 ## Quién puede registrarse { #who-may-register }
 
@@ -222,7 +222,7 @@ formulario de registro.
 El primer inicio del administrador de la aplicación cambia `open`
 a `invite_only` cuando se conecta un modelo o se salta, mientras la etapa de
 despliegue sigue sin terminar, de modo que un despliegue configurado así no acepta
-desconocidos por defecto. **Decide who can join** en la lista **Finish setup** del
+desconocidos por defecto. **Decide who can join** en la lista **Settings to review** del
 dashboard lleva a **Administración → Despliegue → Acceso y cuentas**, donde se
 vuelve a cambiar el modo. Un despliegue cuyo administrador terminó antes la etapa
 de despliegue conserva su modo.

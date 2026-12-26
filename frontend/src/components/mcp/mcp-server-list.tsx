@@ -905,21 +905,21 @@ export function McpServerList({
                     <span className="max-lg:sr-only">{t("personalTemplates.title")}</span>
                   </Button>
                 )}
+                {canManageOrganization && allowMcpServers && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    data-tour="mcp-add"
+                    data-phone-create={includeBuiltIn || undefined}
+                    className="max-md:data-[phone-create]:bg-action max-md:data-[phone-create]:text-action-foreground max-md:data-[phone-create]:active:bg-action-active max-md:size-11 max-md:px-0"
+                    title={t("addCustomServer")}
+                    onClick={() => openCustom("organization")}
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden />
+                    <span className="max-md:sr-only">{t("addCustomServer")}</span>
+                  </Button>
+                )}
               </div>
-              {canManageOrganization && allowMcpServers && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  data-tour="mcp-add"
-                  data-phone-create={includeBuiltIn || undefined}
-                  className="max-md:data-[phone-create]:bg-action max-md:data-[phone-create]:text-action-foreground max-md:data-[phone-create]:active:bg-action-active max-md:size-11 max-md:px-0"
-                  title={t("addCustomServer")}
-                  onClick={() => openCustom("organization")}
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden />
-                  <span className="max-md:sr-only">{t("addCustomServer")}</span>
-                </Button>
-              )}
               <div
                 data-slot="list-count"
                 className="text-muted-foreground order-1 basis-full text-xs tabular-nums sm:order-none sm:ml-auto sm:basis-auto"

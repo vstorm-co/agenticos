@@ -5105,7 +5105,7 @@
     "pushOn": "Push",
     "pushOnHint": "Dit apparaat ontvangt pushmeldingen",
     "finishSetup": {
-      "title": "Instellen afronden",
+      "title": "Instellingen om na te lopen",
       "hide": "Lijst verbergen",
       "items": {
         "ai": "AI koppelen",
@@ -12375,7 +12375,8 @@
         "description": "Updates uit GitHub stoppen en de skill wordt hier bewerkbaar. Zijn versies, hun commits en de agents die hem gebruiken, blijven. Hij kan niet opnieuw worden gekoppeld; importeer hem daarvoor opnieuw.",
         "done": "Ontkoppeld van GitHub"
       }
-    }
+    },
+    "builtIn": "Ingebouwd"
   },
   "artifactFindings": {
     "title": "{count, plural, =1 {Eén passage komt overeen met een aanvalspatroon} other {# passages komen overeen met aanvalspatronen}}",

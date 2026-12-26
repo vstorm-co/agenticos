@@ -4,11 +4,13 @@ import { BackgroundIcon } from "@/components/icons/product-icons";
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowUpRight, Check, Circle, Loader2, Square } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button } from "@/components/ui/button";
+import { ListCardEmpty } from "@/components/ui/list-card-empty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { taskIsActive, useConversationTasks } from "@/hooks/use-conversation-tasks";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -20,6 +22,7 @@ export default function WorkPage() {
   const ts = useTranslations("chat.backgroundTasks");
   const tt = useTranslations("time");
   const locale = useLocale();
+  const router = useRouter();
   const tasks = useConversationTasks(null);
   const { can } = usePermissions();
   const [view, setView] = useState<"active" | "history">("active");
@@ -67,14 +70,14 @@ export default function WorkPage() {
         <TabsContent
           value={view}
           data-tour="workspace-background"
-          className="bg-card mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border max-md:rounded-none max-md:border-0 max-md:bg-transparent md:overflow-hidden"
+          className="mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
           {tasks.isPending ? (
             <LoadingState variant="skeleton-list" rows={3} />
           ) : tasks.error ? (
             <ErrorState cta={{ label: t("retry"), onClick: () => void tasks.refetch() }} />
           ) : visible.length ? (
-            <ul className="divide-y md:px-5">
+            <ul className="divide-y">
               {visible.map((task) => (
                 <li
                   key={task.id}
@@ -127,25 +130,16 @@ export default function WorkPage() {
               ))}
             </ul>
           ) : (
-            <div className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center px-4 py-16 text-center">
-              <div className="bg-muted text-muted-foreground mb-5 flex size-12 items-center justify-center rounded-2xl">
-                <BackgroundIcon className="size-5" aria-hidden />
-              </div>
-              <h2 className="text-lg font-medium">
-                {t(view === "active" ? "nothingRunning" : "noHistory")}
-              </h2>
-              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-                {t(view === "active" ? "backgroundEmpty" : "historyDescription")}
-              </p>
-              {view === "active" && (
-                <Button variant="outline" className="mt-6" asChild>
-                  <Link href="/chat">
-                    {t("backToChat")}
-                    <ArrowUpRight className="size-4" aria-hidden />
-                  </Link>
-                </Button>
-              )}
-            </div>
+            <ListCardEmpty
+              icon={BackgroundIcon}
+              title={t(view === "active" ? "nothingRunning" : "noHistory")}
+              description={t(view === "active" ? "backgroundEmpty" : "historyDescription")}
+              cta={
+                view === "active"
+                  ? { label: t("backToChat"), onClick: () => router.push("/chat") }
+                  : undefined
+              }
+            />
           )}
         </TabsContent>
       </Tabs>

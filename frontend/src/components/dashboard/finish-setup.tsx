@@ -11,6 +11,7 @@ import { useOrganizations } from "@/hooks/use-organizations";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useStart } from "@/hooks/use-start";
 import { ROUTES } from "@/lib/constants";
+import { shouldOfferStart } from "@/lib/onboarding-api";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import { Perm } from "@/types/permissions";
@@ -67,6 +68,9 @@ export function FinishSetup({ orgId }: { orgId: string }) {
   const members = useMembers(manages ? orgId : "");
   const [stored, setStored] = useState<Stored>(() => read(orgId));
   if (!manages || stored.hidden || !start.data?.completed || activeOrg?.is_personal) return null;
+  // A stage still open has its own card in this place, and two lists of setup
+  // side by side left it unclear which one to follow.
+  if (shouldOfferStart(start.data)) return null;
   const offered: { id: ItemId; href: string; done: boolean }[] = [
     { id: "ai", href: ROUTES.VAULT, done: loaded && profiles.length > 0 },
     { id: "team", href: ROUTES.ORG_MEMBERS(orgId), done: members.total > 1 },

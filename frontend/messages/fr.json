@@ -11916,7 +11916,8 @@
         "description": "Les mises à jour depuis GitHub s’arrêtent et la skill devient modifiable ici. Ses versions, leurs commits et les agents qui l’utilisent restent. Elle ne peut pas être liée à nouveau ; importez-la à neuf pour cela.",
         "done": "Dissociée de GitHub"
       }
-    }
+    },
+    "builtIn": "Intégré"
   },
   "artifactFindings": {
     "title": "{count, plural, =1 {Un passage correspond à un motif d’attaque} other {# passages correspondent à des motifs d’attaque}}",

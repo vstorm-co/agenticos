@@ -92,7 +92,7 @@ function HostCapacity({ connection }: { connection: SandboxConnectionRecord }) {
         // credential was rotated away. Rendering "0 open" for either is the
         // failure #129 calls an empty view and a dead host being the same
         // pixels. No Retry: this query already re-asks every ten seconds.
-        <p className="text-destructive">{error}</p>
+        <p className="text-destructive-ink">{error}</p>
       ) : share === null ? (
         <WidgetSkeleton rows={1} className="py-0" />
       ) : share.percent !== null ? (
