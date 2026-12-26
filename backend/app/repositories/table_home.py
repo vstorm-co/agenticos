@@ -255,7 +255,8 @@ async def preview_rows(
 
     `columns` names up to `PREVIEW_COLUMNS` columns per table. Each table's rows
     are a range scan of its created order, and only the start of each cell leaves
-    the database: a record can hold a whole document.
+    the database: a record can hold a whole document. Postgres still reads that
+    document to cut it, so the caller sets a `statement_timeout` first.
     """
     if not columns:
         return {}
