@@ -1,5 +1,5 @@
 ---
-source_sha: "7f716f78b5f4"
+source_sha: "c32a10701f59"
 ---
 
 # Die ML-Dienste { #the-ml-services }
@@ -197,6 +197,10 @@ Paar erben sie, also gehen Diktate im Composer und Sprachnachrichten aus einem
 Channel ebenfalls an den Server. Eine Verbindung mit Schlüssel zu benennen
 verlangt `connections:view`, denn ihr Schlüssel zahlt dann jede Aufnahme.
 
+Den Server zu wählen, zu wechseln oder zu entfernen hält das Audit-Log der
+Organisation als `organization.speech_server_changed` fest, mit der Verbindung
+davor und danach.
+
 Wird die Verbindung an eine andere Adresse verlegt, verliert jede Organisation,
 die sie gewählt hat, ihre Benennung: Wer eine Verbindung bearbeiten darf, ist
 nicht, wer gewählt hat, wohin Aufnahmen gehen. Das Paar wartet also darauf, dass
@@ -204,7 +208,8 @@ nicht, wer gewählt hat, wohin Aufnahmen gehen. Das Paar wartet also darauf, das
 eine Aufnahme, die schon unterwegs ist, wenn die Verlegung festgeschrieben wird,
 folgt ihr nicht: Die Wahl der Organisation und die Adresse des Servers werden
 beim Senden zusammen gelesen, also wird sie als `not_configured` abgelehnt. Das
-Audit-Log jeder Organisation hält es als `organization.speech_server_unnamed` fest.
+Audit-Log jeder Organisation hält das Entfernen der Benennung, durch Verlegen
+oder Löschen, als `organization.speech_server_unnamed` fest.
 
 An diesem Endpunkt benennt `service_id` die Verbindung für `openai_compatible`;
 fehlt es, wird der Standardserver der Organisation benutzt, und nur für diesen

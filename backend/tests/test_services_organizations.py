@@ -2331,6 +2331,7 @@ class TestASelfHostedTranscriptionServer:
         *,
         connection: MagicMock | None,
         key_scopes: frozenset[Perm] | None = None,
+        audit: AsyncMock | None = None,
     ) -> tuple[Organization, AsyncMock]:
         db = MagicMock(flush=AsyncMock(), refresh=AsyncMock())
         service = OrganizationService(db)
@@ -2340,6 +2341,7 @@ class TestASelfHostedTranscriptionServer:
                 service, "get_for_user", new=AsyncMock(return_value=(org, MagicMock(role="owner")))
             ),
             patch("app.services.organization.service_connection_repo.get_visible", new=found),
+            patch("app.services.organization.record_audit", new=audit or AsyncMock()),
             patch(
                 "app.services.organization.SpeechToTextSettingsService.key_problem",
                 new=AsyncMock(return_value=None),
@@ -2506,6 +2508,63 @@ class TestASelfHostedTranscriptionServer:
             )
 
         assert refused.value.details["fields"][0]["field"] == "speech_to_text_service_id"
+
+    @staticmethod
+    def _server_changes(audit: AsyncMock) -> list[dict[str, object]]:
+        return [
+            call.kwargs
+            for call in audit.await_args_list
+            if call.kwargs["action"] == "organization.speech_server_changed"
+        ]
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("before", "after"),
+        [
+            pytest.param(None, "server", id="named"),
+            pytest.param("other", "server", id="changed"),
+            pytest.param("server", None, id="cleared"),
+        ],
+    )
+    async def test_choosing_where_recordings_go_is_audited(
+        self, before: str | None, after: str | None
+    ) -> None:
+        """Choosing the server decides where every recording of the organization
+        goes, visitors' included, so whoever changed it and from what to what is
+        recorded - as ids, never the address or a key."""
+        other = uuid.uuid4()
+        ids = {"server": self._SERVER, "other": other, None: None}
+        org = _org_row(name="Acme")
+        if before is not None:
+            org.speech_to_text_provider, org.speech_to_text_model = "openai_compatible", "w"
+            org.speech_to_text_service_id = ids[before]
+        data = (
+            self._choose()
+            if after is not None
+            else OrganizationUpdate(speech_to_text_provider=None, speech_to_text_model=None)
+        )
+        audit = AsyncMock()
+
+        await self._update(org, data, connection=self._connection(), audit=audit)
+
+        (entry,) = self._server_changes(audit)
+        assert entry["organization_id"] == org.id
+        assert (entry["target_type"], entry["target_id"]) == ("organization", str(org.id))
+        assert entry["details"] == {
+            "from": None if ids[before] is None else str(ids[before]),
+            "to": None if ids[after] is None else str(ids[after]),
+        }
+
+    @pytest.mark.anyio
+    async def test_keeping_the_same_server_records_no_change(self) -> None:
+        org = _org_row(name="Acme")
+        org.speech_to_text_provider, org.speech_to_text_model = "openai_compatible", "w"
+        org.speech_to_text_service_id = self._SERVER
+        audit = AsyncMock()
+
+        await self._update(org, self._choose(), connection=self._connection(), audit=audit)
+
+        assert self._server_changes(audit) == []
 
     def test_the_response_names_the_server(self) -> None:
         org = _org_row(name="Acme")

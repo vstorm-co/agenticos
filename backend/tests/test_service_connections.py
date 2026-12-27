@@ -1642,3 +1642,51 @@ class TestATranscriptionServer:
             await _service().update(_ctx(), row.id, ServiceConnectionUpdate(name="Whisper 2"))
 
         forget.assert_not_awaited()
+
+    async def _delete(self, row: MagicMock, chose: list[uuid.UUID]) -> tuple[AsyncMock, AsyncMock]:
+        """Delete `row` as a caller who may; `(forget, audit)` as they were called."""
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)) as found,
+            patch(f"{_REPO}.delete", new=AsyncMock()) as delete,
+            patch(
+                "app.services.service_connection.organization_repo.forget_speech_server",
+                new=AsyncMock(return_value=chose),
+            ) as forget,
+            patch(_AUDIT, new=AsyncMock()) as audit,
+        ):
+            await _service().delete(_ctx(), row.id)
+
+        delete.assert_awaited_once()
+        # Locked first, in the order a move takes its locks.
+        assert found.await_args.kwargs["for_update"] is True
+        return forget, audit
+
+    @staticmethod
+    def _unnamed(audit: AsyncMock) -> list[dict[str, object]]:
+        return [
+            call.kwargs
+            for call in audit.await_args_list
+            if call.kwargs["action"] == "organization.speech_server_unnamed"
+        ]
+
+    async def test_deleting_it_unnames_it_on_each_organizations_record(self):
+        """The foreign key would clear the choice too, and say nothing: each
+        organization that chose the server is told, as when it is moved."""
+        row = _row(kind="speech", provider="openai_compatible")
+        chose = [uuid.uuid4(), uuid.uuid4()]
+
+        forget, audit = await self._delete(row, chose)
+
+        assert forget.await_args.args[1] == row.id
+        unnamed = self._unnamed(audit)
+        assert [entry["organization_id"] for entry in unnamed] == chose
+        assert all(
+            (entry["target_id"], entry["details"]) == (str(row.id), {"reason": "deleted"})
+            for entry in unnamed
+        )
+
+    async def test_deleting_another_kind_unnames_nothing(self):
+        forget, audit = await self._delete(_row(kind="embedding", provider="ollama"), [])
+
+        forget.assert_not_awaited()
+        assert self._unnamed(audit) == []

@@ -1,5 +1,5 @@
 ---
-source_sha: "7f716f78b5f4"
+source_sha: "c32a10701f59"
 ---
 
 # Los servicios de ML { #the-ml-services }
@@ -195,13 +195,18 @@ nombran un par propio lo heredan, así que el dictado en el compositor y las not
 de voz de un canal también van al servidor. Nombrar una conexión con clave exige
 `connections:view`, porque su clave paga entonces cada grabación.
 
+Elegir, cambiar o quitar el servidor queda en el registro de auditoría de la
+organización como `organization.speech_server_changed`, con la conexión de
+antes y la de después.
+
 Mover la conexión a otra dirección la desnombra en cada organización que la
 eligió: quien puede editar una conexión no es quien eligió adónde van las
 grabaciones, así que el par espera a que `org:settings` vuelva a elegir el
 servidor, como cuando se borra la conexión. Una grabación que ya va de camino
 cuando se confirma el cambio tampoco la sigue: la elección de la organización y
 la dirección del servidor se leen juntas al enviarla, así que se rechaza como
-`not_configured`. El registro de auditoría de cada organización lo anota como
+`not_configured`. El registro de auditoría de cada organización anota el
+desnombramiento, por un cambio de dirección o un borrado, como
 `organization.speech_server_unnamed`.
 
 En este endpoint, `service_id` nombra la conexión para `openai_compatible`; si se

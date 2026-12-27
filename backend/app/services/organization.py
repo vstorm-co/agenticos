@@ -631,7 +631,10 @@ class OrganizationService:
 
         The speech-to-text default falls under `org:settings` with the metadata,
         and is validated only when one of its fields is named - so a rename never
-        trips over a default that went stale (#1797). Calls and dictation are
+        trips over a default that went stale (#1797). Choosing, changing or
+        clearing the transcription server decides where every recording goes, so
+        it is audited `organization.speech_server_changed` with the connection
+        ids before and after. Calls and dictation are
         switched on per agent. Text-to-speech defaults are a separate group,
         inherited only by agents that explicitly choose them.
 
@@ -906,9 +909,27 @@ class OrganizationService:
                 self.db, org, enabled=data.public_agenticos_attribution
             )
         if data.model_fields_set & _SPEECH_FIELDS:
+            server_before = org.speech_to_text_service_id
             org = await self._apply_speech_settings(
                 org, data, may_view_connections=holds(Perm.CONNECTIONS_VIEW)
             )
+            if org.speech_to_text_service_id != server_before:
+                await record_audit(
+                    self.db,
+                    actor_user_id=requester_id,
+                    organization_id=org.id,
+                    action="organization.speech_server_changed",
+                    target_type="organization",
+                    target_id=str(org.id),
+                    details={
+                        "from": str(server_before) if server_before else None,
+                        "to": (
+                            str(org.speech_to_text_service_id)
+                            if org.speech_to_text_service_id
+                            else None
+                        ),
+                    },
+                )
 
         if "text_to_speech" in data.model_fields_set:
             await TextToSpeechSettingsService(self.db).validate_defaults(

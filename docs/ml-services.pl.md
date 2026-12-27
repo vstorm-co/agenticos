@@ -1,5 +1,5 @@
 ---
-source_sha: "7f716f78b5f4"
+source_sha: "c32a10701f59"
 ---
 
 # Usługi ML { #the-ml-services }
@@ -189,13 +189,17 @@ więc dyktowanie w kompozytorze i wiadomości głosowe z kanału też trafiają 
 serwer. Wskazanie połączenia z kluczem wymaga `connections:view`, bo jego klucz
 płaci wtedy za każde nagranie.
 
+Wybranie, zmiana albo usunięcie serwera trafia do dziennika audytu organizacji
+jako `organization.speech_server_changed`, z połączeniem sprzed zmiany i po niej.
+
 Przeniesienie połączenia pod inny adres usuwa je z ustawień każdej organizacji,
 która je wybrała: kto może edytować połączenie, nie jest tym, kto wybrał, dokąd
 trafiają nagrania. Para czeka więc, aż `org:settings` znów wybierze serwer, tak
 jak po usunięciu połączenia. Nagranie, które jest już w drodze, gdy przeniesienie
 zostaje zatwierdzone, też za nim nie podąża: wybór organizacji i adres serwera są
 odczytywane razem przy wysyłce, więc jest odrzucane jako `not_configured`.
-Dziennik audytu każdej organizacji zapisuje to jako
+Dziennik audytu każdej organizacji zapisuje usunięcie wskazania, przez
+przeniesienie albo usunięcie połączenia, jako
 `organization.speech_server_unnamed`.
 
 Na tym endpoincie `service_id` wskazuje połączenie dla `openai_compatible`; bez

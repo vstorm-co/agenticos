@@ -28,12 +28,14 @@ Two things are versioned separately from this file and worth knowing about:
   default names it in place of a key (`speech_to_text_service_id`), so
   dictation and channel voice notes inherit it, and
   `POST /api/v1/ml/audio/transcriptions` takes it as `service_id`. Moving the
-  connection to another address unnames it until the organization chooses it
-  again, and a recording already on its way is refused rather than sent to
-  the new address; the server's answer is bounded (unencoded, 4 MB, 60
-  seconds, no redirect, a length and a transcript no longer than the
-  recording's measured length could hold), and its usage row names the
-  connection. A server that answers no JSON is refused as `not_json`, which
+  connection to another address, or deleting it, unnames it until the
+  organization chooses it again, recorded in each organization's audit log
+  as `organization.speech_server_unnamed`, and a recording already on its
+  way is refused rather than sent to the new address. Choosing, changing or
+  clearing the server is audited as `organization.speech_server_changed`.
+  The server's answer is bounded (unencoded, 4 MB, 60 seconds, no redirect,
+  a length and a transcript no longer than the recording's measured length
+  could hold), and its usage row names the connection. A server that answers no JSON is refused as `not_json`, which
   says to ask for `json` or to check the connection's address; the console's dictation then tells whoever may
   manage connections what to check, and a hosted page or a widget says
   voice input is unavailable, rather than offering to retry. Dictation

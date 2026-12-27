@@ -551,9 +551,29 @@ class ServiceConnectionService:
         A collection naming it keeps its row: `knowledge_bases.embedding_endpoint_id`
         is `SET NULL` on delete, and the resolver then says the service is gone,
         which is the truth and a state somebody can fix.
+
+        A `speech` connection is unnamed from each organization that chose it
+        before it goes, as a move unnames it, so each one's audit log records
+        `organization.speech_server_unnamed` rather than the reference silently
+        clearing. The row is locked first, in the order a move takes its locks.
         """
-        row = await self._editable(ctx, service_id)
+        row = await self._editable(ctx, service_id, for_update=True)
+        unnamed = (
+            await organization_repo.forget_speech_server(self.db, row.id)
+            if row.kind == ServiceConnectionKind.SPEECH.value
+            else []
+        )
         await service_connection_repo.delete(self.db, row=row)
+        for organization_id in unnamed:
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=organization_id,
+                action="organization.speech_server_unnamed",
+                target_type="service_connection",
+                target_id=str(service_id),
+                details={"reason": "deleted"},
+            )
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
