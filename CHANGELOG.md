@@ -50,6 +50,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- On phones, the first tap after typing is no longer lost: Save, Cancel or Revoke
+  answered only to a second one while the navigation bar was coming back.
+- On phones, the foot of an organization's **Roles** page scrolls clear of the
+  navigation bar.
+- On a 1024 px wide screen, files, apps and the browser open beside the chat
+  again instead of covering it.
 - A budget stop in chat is worded in the reader's language, with whose budget
   ran out and how much was spent.
 - The completed share no longer rounds up to 100% while some runs failed, and

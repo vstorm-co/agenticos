@@ -279,7 +279,7 @@ describe("where the panel opens", () => {
     expect(container.firstElementChild).toHaveClass(
       "fixed",
       "inset-0",
-      "@min-[900px]/sources-layout:relative",
+      "@min-[880px]/sources-layout:relative",
     );
     expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "400");
   });

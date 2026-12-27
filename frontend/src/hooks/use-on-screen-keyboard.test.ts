@@ -438,6 +438,27 @@ describe("useOnScreenKeyboard", () => {
     }
   });
 
+  it("holds the page still through the press that ends the typing, so its click lands", () => {
+    renderHook(() => useOnScreenKeyboard());
+    const say = (type: string) => document.body.dispatchEvent(new Event(type, { bubbles: true }));
+    const field = focus("<textarea></textarea>");
+
+    say("mousedown");
+    field.blur();
+    expect(root.hasAttribute(TYPING)).toBe(true);
+    say("mouseup");
+    expect(root.hasAttribute(TYPING)).toBe(true);
+    vi.advanceTimersByTime(0);
+    expect(root.hasAttribute(TYPING)).toBe(false);
+
+    // A press that moves on to another field never brings the bar back between them.
+    say("mousedown");
+    focus("<textarea></textarea>").focus();
+    say("mouseup");
+    vi.advanceTimersByTime(0);
+    expect(root.hasAttribute(TYPING)).toBe(true);
+  });
+
   it("does not for a control that opens no keyboard, or anything off a page", () => {
     renderHook(() => useOnScreenKeyboard());
 

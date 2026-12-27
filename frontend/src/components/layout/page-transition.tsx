@@ -23,7 +23,15 @@ import { cn } from "@/lib/utils";
  * tabs above and the pager below in view.
  */
 const OWN_SCROLL_PANE =
-  /\/(?:chat|room|runs|projects\/[^/]+)(?:\/|$)|\/admin\/(?:users|organizations)\/?$|\/workflows\/[^/]+$|\/orgs\/[^/]+\/roles\/?$|\/settings\/memory\/?$|\/rag\/[^/]+\/?$/;
+  /\/(?:chat|room|runs|projects\/[^/]+)(?:\/|$)|\/admin\/(?:users|organizations)\/?$|\/workflows\/[^/]+$|\/settings\/memory\/?$|\/rag\/[^/]+\/?$/;
+
+/**
+ * One that does so only beside a wide screen's sidebar: the permission matrix
+ * scrolls in its card there. On a phone the roles above it already outgrow the
+ * window, and a box that does not grow with them leaves the last card under the
+ * navigation bar with nothing left to scroll.
+ */
+const WIDE_SCROLL_PANE = /\/orgs\/[^/]+\/roles\/?$/;
 
 /**
  * Routes that place their own room under themselves, lower down.
@@ -97,6 +105,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
       className={cn(
         "page-enter flex flex-1 flex-col",
         OWN_SCROLL_PANE.test(pathname) && !workflowRunPage && "min-h-0",
+        WIDE_SCROLL_PANE.test(pathname) && "md:min-h-0",
         (!OWN_BOTTOM_ROOM.test(pathname) || workflowRunPage) && PAGE_CLEARANCE,
         /^\/dashboard\/?$/.test(stripLocale(pathname)) &&
           "max-md:pb-[calc(var(--phone-dock-bottom)+var(--phone-dock-height)+1rem)]",

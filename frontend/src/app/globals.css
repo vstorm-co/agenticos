@@ -3967,7 +3967,7 @@ button[data-press-feedback="surface"]:active {
 }
 
 /* After the motion block above, whose shorthand would otherwise reset it. */
-@container browser-layout (min-width: 900px) {
+@container browser-layout (min-width: 880px) {
   :root:not([data-motion="reduce"]) .workspace-arrive {
     animation-name: workspace-dock;
   }

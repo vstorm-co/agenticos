@@ -189,6 +189,7 @@ async def test_a_table_is_created_with_201_and_listed_with_its_total(client, ser
         "search": "ord",
         "sort": "name",
         "scope": None,
+        "with_previews": False,
         "skip": 0,
         "limit": 50,
     }

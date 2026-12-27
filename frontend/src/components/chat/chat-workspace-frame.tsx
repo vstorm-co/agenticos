@@ -82,10 +82,10 @@ function Frame({
         // Only a viewport-sized frame leaves the console's safe area.
         !contained && FULLSCREEN_SAFE,
         !contained && workspace.shared && "md:absolute md:p-0",
-        !contained && !workspace.shared && "@min-[900px]/browser-layout:p-0",
+        !contained && !workspace.shared && "@min-[880px]/browser-layout:p-0",
         workspace.shared && visible && WORKSPACE_RAIL,
         !contained &&
-          "@min-[900px]/browser-layout:relative @min-[900px]/browser-layout:inset-auto @min-[900px]/browser-layout:z-20 @min-[900px]/browser-layout:h-full @min-[900px]/browser-layout:w-(--browser-panel-width) @min-[900px]/browser-layout:shrink-0 @min-[900px]/browser-layout:border-l",
+          "@min-[880px]/browser-layout:relative @min-[880px]/browser-layout:inset-auto @min-[880px]/browser-layout:z-20 @min-[880px]/browser-layout:h-full @min-[880px]/browser-layout:w-(--browser-panel-width) @min-[880px]/browser-layout:shrink-0 @min-[880px]/browser-layout:border-l",
       )}
     >
       {!contained && (
@@ -95,7 +95,7 @@ function Frame({
           width={width}
           onWidthChange={setWidth}
           getBounds={() => panel.current?.parentElement?.getBoundingClientRect()}
-          className="hover:bg-foreground/10 focus-visible:bg-foreground/10 absolute inset-y-0 left-0 z-30 hidden w-3 -translate-x-1/2 cursor-col-resize touch-none bg-transparent focus-visible:outline-none @min-[900px]/browser-layout:block"
+          className="hover:bg-foreground/10 focus-visible:bg-foreground/10 absolute inset-y-0 left-0 z-30 hidden w-3 -translate-x-1/2 cursor-col-resize touch-none bg-transparent focus-visible:outline-none @min-[880px]/browser-layout:block"
         />
       )}
       {visible && <ChatWorkspaceTabs panel={kind} />}

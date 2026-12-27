@@ -69,7 +69,9 @@ function revealWithinShell(field: HTMLElement, viewportTop: number, height: numb
  *
  * **The tab bar steps aside while typing.** Left up, it sits on top of the
  * keyboard and takes a fifth of what is left of the screen; `data-typing` on
- * `<html>` is what the bar and the room kept for it read.
+ * `<html>` is what the bar and the room kept for it read. When a press is what
+ * ends the typing, the bar waits for that press: back between the press and its
+ * release it moves the page, and the button under the finger never gets its click.
  */
 export function useOnScreenKeyboard(): void {
   useEffect(() => {
@@ -215,7 +217,24 @@ export function useOnScreenKeyboard(): void {
         settle();
       }
     };
+    let pressing = false;
+    let left: ReturnType<typeof setTimeout> | undefined;
+    const pressed = () => {
+      pressing = true;
+    };
+    const released = () => {
+      if (!pressing) return;
+      pressing = false;
+      // The click is dispatched after this event, in the same task.
+      clearTimeout(left);
+      left = setTimeout(() => {
+        if (!opensAKeyboard(document.activeElement)) leave();
+      });
+    };
     const blurred = () => {
+      if (!pressing) leave();
+    };
+    const leave = () => {
       if (!root.hasAttribute(TYPING)) return;
       root.removeAttribute(TYPING);
       if (restHeight) {
@@ -234,7 +253,12 @@ export function useOnScreenKeyboard(): void {
     window.addEventListener("scroll", resized, { passive: true });
     document.addEventListener("focusin", focused);
     document.addEventListener("focusout", blurred);
+    // Touch sends these too, around the focus change and just before the click.
+    document.addEventListener("mousedown", pressed, true);
+    document.addEventListener("mouseup", released, true);
+    document.addEventListener("dragend", released, true);
     return () => {
+      clearTimeout(left);
       clearTimeout(restTimer);
       resetRest();
       window.removeEventListener("resize", resized);
@@ -244,6 +268,9 @@ export function useOnScreenKeyboard(): void {
       if (frame !== null) window.cancelAnimationFrame(frame);
       document.removeEventListener("focusin", focused);
       document.removeEventListener("focusout", blurred);
+      document.removeEventListener("mousedown", pressed, true);
+      document.removeEventListener("mouseup", released, true);
+      document.removeEventListener("dragend", released, true);
       root.style.removeProperty(APP_HEIGHT);
       root.style.removeProperty(APP_TOP);
       root.removeAttribute("data-short-viewport");

@@ -17,16 +17,16 @@ const WIDTHS = {
 
 const DOCKED = {
   browser:
-    "@min-[900px]/browser-layout:relative @min-[900px]/browser-layout:inset-auto @min-[900px]/browser-layout:z-20 @min-[900px]/browser-layout:h-full @min-[900px]/browser-layout:w-(--browser-panel-width) @min-[900px]/browser-layout:shrink-0 @min-[900px]/browser-layout:border-l @min-[900px]/browser-layout:pt-0 @min-[900px]/browser-layout:pb-0",
+    "@min-[880px]/browser-layout:relative @min-[880px]/browser-layout:inset-auto @min-[880px]/browser-layout:z-20 @min-[880px]/browser-layout:h-full @min-[880px]/browser-layout:w-(--browser-panel-width) @min-[880px]/browser-layout:shrink-0 @min-[880px]/browser-layout:border-l @min-[880px]/browser-layout:pt-0 @min-[880px]/browser-layout:pb-0",
   sources:
-    "@min-[900px]/sources-layout:relative @min-[900px]/sources-layout:inset-auto @min-[900px]/sources-layout:z-20 @min-[900px]/sources-layout:h-full @min-[900px]/sources-layout:w-(--browser-panel-width) @min-[900px]/sources-layout:shrink-0 @min-[900px]/sources-layout:border-l @min-[900px]/sources-layout:pt-0 @min-[900px]/sources-layout:pb-0",
+    "@min-[880px]/sources-layout:relative @min-[880px]/sources-layout:inset-auto @min-[880px]/sources-layout:z-20 @min-[880px]/sources-layout:h-full @min-[880px]/sources-layout:w-(--browser-panel-width) @min-[880px]/sources-layout:shrink-0 @min-[880px]/sources-layout:border-l @min-[880px]/sources-layout:pt-0 @min-[880px]/sources-layout:pb-0",
   // Sooner than the others: widening the room list must not turn the thread into an overlay.
   thread:
     "@min-[680px]/sources-layout:relative @min-[680px]/sources-layout:inset-auto @min-[680px]/sources-layout:z-20 @min-[680px]/sources-layout:h-full @min-[680px]/sources-layout:w-(--browser-panel-width) @min-[680px]/sources-layout:shrink-0 @min-[680px]/sources-layout:border-l @min-[680px]/sources-layout:pt-0 @min-[680px]/sources-layout:pb-0",
 } as const;
 
 const HANDLE_SHOWN = {
-  browser: "@min-[900px]/browser-layout:block",
+  browser: "@min-[880px]/browser-layout:block",
   // A narrower Sources dock cannot resize: its 38% cap binds even at 360px.
   sources: "@min-[948px]/sources-layout:block",
   thread: "@min-[680px]/sources-layout:block",
