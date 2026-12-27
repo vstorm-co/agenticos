@@ -147,23 +147,6 @@
   line-height: 1.35;
 }
 
-.railMark {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.unfinished::after {
-  position: absolute;
-  top: -3px;
-  right: -4px;
-  inline-size: 5px;
-  block-size: 5px;
-  border-radius: 50%;
-  background: var(--color-muted-foreground);
-  content: "";
-}
-
 @media (pointer: coarse) {
   .rowLink {
     min-block-size: 44px;
@@ -180,23 +163,5 @@
   .dismiss {
     min-inline-size: 44px;
     min-block-size: 44px;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-motion="reduce"])) .unfinished::after {
-    animation: setup-signal 2.8s ease-in-out 2;
-  }
-}
-
-@keyframes setup-signal {
-  0%,
-  100% {
-    opacity: 0.65;
-  }
-
-  50% {
-    opacity: 1;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-foreground) 8%, transparent);
   }
 }

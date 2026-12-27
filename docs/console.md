@@ -24,7 +24,7 @@ Where the stage has more than one step, the card counts the steps behind you, su
 
 **Settings → Profile** always keeps a manual setup link, including when reminders are off. The reminder is a plain row: an icon, its title and an arrow. Returning is your choice: no tour starts automatically. In the same browser, the link remembers the last allowed step for this account and organization without storing form values.
 
-Setup and desktop-app offers share the foot of the sidebar. The server returns their eligibility and order together; the console requests this after the page’s initial data and never shows a desktop fallback while setup is loading or unavailable. Both are the same row - an icon, a title and an arrow - and two offers stack in one card, so nothing hides behind a carousel. The collapsed sidebar keeps only the setup offer, as an icon. Dismissing the desktop invitation pauses it for fourteen days across this account’s devices and organizations.
+Setup and desktop-app offers share the foot of the sidebar. The server returns their eligibility and order together; the console requests this after the page’s initial data and never shows a desktop fallback while setup is loading or unavailable. Both are the same row - an icon, a title and an arrow - and two offers stack in one card, so nothing hides behind a carousel. The collapsed sidebar shows neither. Dismissing the desktop invitation pauses it for fourteen days across this account’s devices and organizations.
 
 Guided setup records the current step and its update time on your organization membership. The members table shows whether setup is not started, in progress or completed, with a readable step label. Progress belongs to that membership; completing setup in one organization does not mark the others complete. Existing recorded completion remains valid, but profile contents never imply progress or completion.
 
@@ -38,7 +38,7 @@ Sources remains a separate compact panel, and following a citation scrolls only 
 
 Pages sit on a rounded sheet beside the sidebar. **New chat** is the dark button at the top of the sidebar, the open page has a white row, and Inbox counts what waits for you in a violet badge.
 
-Collapsed to its icon rail, the navigation keeps the bell, settings and your avatar at the foot and leaves the console version to the full column, where an update still shows as a green arrow. A plain rule separates the groups, and one **More** menu holds the folded groups and the hidden destinations.
+Collapsed to its icon rail, the navigation keeps the pages you use every day - Overview, Chat, Rooms, Explore, Inbox, Projects and Agents - and the page you are on. One **More** menu holds every other page under its heading. The foot keeps the bell and your avatar; an update still shows as a green arrow. Search, your recent projects, guided setup and sidebar settings return when you open the sidebar, and Cmd or Ctrl + K opens search either way.
 
 The /chat conversation list starts open, with its fold control, New chat and search at the top. Folding it to its rail is remembered for your account in this browser until you open it again. As space narrows, the conversation list collapses before application navigation. Opening an automatically collapsed sidebar uses a drawer, keeping room for the chat and workspace. Widening the window restores the layout without changing saved preferences.
 

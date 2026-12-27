@@ -32,7 +32,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, ChevronRight, Loader2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
-import { ProjectRows } from "@/components/layout/project-rows";
+import { ProjectRows, ProjectsUnreadDot } from "@/components/layout/project-rows";
 import { SidebarMore } from "@/components/layout/sidebar-more";
 
 import { BrandLink } from "@/components/layout/brand-link";
@@ -71,7 +71,9 @@ function NavLink({
 }) {
   const pathname = usePathname();
   const t = useTranslations("nav");
-  const active = item.exact ? stripLocale(pathname) === item.href : isActive(pathname, item.href);
+  // The rail has no row per project, so there the entry stands for them all.
+  const active =
+    item.exact && !collapsed ? stripLocale(pathname) === item.href : isActive(pathname, item.href);
   const label = t(item.labelKey);
 
   return (
@@ -87,8 +89,6 @@ function NavLink({
       aria-label={collapsed ? label : undefined}
       className={cn(
         SIDEBAR_NAV_LINK,
-        // One row height in both states, so collapsing the column moves no icon
-        // up or down - the rail is the same list with its words taken away.
         collapsed ? "touch:min-w-10 w-10.5 justify-center" : "gap-2.5 px-2.5",
       )}
     >
@@ -97,6 +97,7 @@ function NavLink({
       {item.count === "inbox" && <InboxCount collapsed={collapsed} />}
       {item.count === "chat" && <UnreadChatsCount collapsed={collapsed} />}
       {item.count === "rooms" && <UnreadRoomsCount collapsed={collapsed} />}
+      {collapsed && item.labelKey === "allProjects" && <ProjectsUnreadDot />}
       {active && !collapsed && <Check className="phone-choice-check hidden" aria-hidden />}
     </Link>
   );
@@ -195,12 +196,11 @@ export function SidebarNav({
     !group.collapsible ||
     group.items.some((item) => isActive(pathname, item.href)) ||
     (mounted && openGroups.includes(group.labelKey ?? "main"));
-  // The rail has no headings to open, so a group folded in the column waits in
-  // its one More menu rather than behind a "⋯" of its own.
-  const shown = collapsed ? groups.filter(isOpen) : groups;
-  const folded = groups.flatMap((group) =>
-    group.labelKey !== null && !shown.includes(group) ? [group.labelKey] : [],
-  );
+  // The rail is the short list: the daily destinations and the page you are on.
+  // Everything else waits in its one More menu, under the column's headings.
+  const onRail = (item: NavItem) => item.rail === true || isActive(pathname, item.href);
+  const shown = groups.flatMap((group) => group.items).filter(onRail);
+  const rest = groups.flatMap((group) => group.items).filter((item) => !onRail(item));
 
   return (
     <nav
@@ -214,16 +214,30 @@ export function SidebarNav({
         collapsed ? "items-center px-2" : "px-3",
       )}
     >
-      {shown.map((group) => (
-        <NavGroupBlock
-          key={group.labelKey ?? "main"}
-          group={group}
-          open={isOpen(group)}
-          onNavigate={onNavigate}
-          collapsed={collapsed}
-        />
-      ))}
-      {!chatOnly && <SidebarMore onNavigate={onNavigate} collapsed={collapsed} folded={folded} />}
+      {collapsed ? (
+        <div className="flex flex-col items-center gap-0.5">
+          {shown.map((item) => (
+            <NavLink key={item.href} item={item} onNavigate={onNavigate} collapsed />
+          ))}
+          <SidebarMore
+            onNavigate={onNavigate}
+            collapsed
+            waiting={rest.map((item) => item.labelKey)}
+          />
+        </div>
+      ) : (
+        <>
+          {groups.map((group) => (
+            <NavGroupBlock
+              key={group.labelKey ?? "main"}
+              group={group}
+              open={isOpen(group)}
+              onNavigate={onNavigate}
+            />
+          ))}
+          {!chatOnly && <SidebarMore onNavigate={onNavigate} />}
+        </>
+      )}
     </nav>
   );
 }
@@ -232,12 +246,10 @@ function NavGroupBlock({
   group,
   open,
   onNavigate,
-  collapsed,
 }: {
   group: NavGroup;
   open: boolean;
   onNavigate?: () => void;
-  collapsed: boolean;
 }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
@@ -246,16 +258,9 @@ function NavGroupBlock({
   const holdsActive = group.items.some((item) => isActive(pathname, item.href));
 
   return (
-    <div className={cn("flex flex-col gap-0.5", collapsed && "w-full items-center")}>
+    <div className="flex flex-col gap-0.5">
       {group.labelKey &&
-        // The heading is what tells the groups apart, and on the rail there is
-        // no room for the word. A rule does the same job: it says "a different
-        // kind of thing starts here" without claiming to say which.
-        (collapsed ? (
-          <div aria-hidden className="flex h-6 items-center">
-            <span className="bg-border h-px w-5" />
-          </div>
-        ) : group.collapsible ? (
+        (group.collapsible ? (
           <button
             type="button"
             onClick={() => toggleGroup(key)}
@@ -277,23 +282,18 @@ function NavGroupBlock({
             {t(group.labelKey)}
           </div>
         ))}
-      {key === "projects" && <ProjectRows onNavigate={onNavigate} collapsed={collapsed} />}
+      {key === "projects" && <ProjectRows onNavigate={onNavigate} />}
       <div
         className="sidebar-group-content"
         data-open={open || undefined}
         inert={!open}
         aria-hidden={!open || undefined}
       >
-        <div
-          className={cn(
-            "sidebar-group-links flex min-h-0 flex-col gap-0.5",
-            collapsed && "items-center",
-          )}
-        >
+        <div className="sidebar-group-links flex min-h-0 flex-col gap-0.5">
           {group.items.map((item) => (
-            <NavLink key={item.href} item={item} onNavigate={onNavigate} collapsed={collapsed} />
+            <NavLink key={item.href} item={item} onNavigate={onNavigate} />
           ))}
-          {!collapsed && group.items.some((item) => item.labelKey === "explore") && (
+          {group.items.some((item) => item.labelKey === "explore") && (
             <SidebarPins onNavigate={onNavigate} />
           )}
         </div>
@@ -393,7 +393,8 @@ export function AppSidebar() {
           it to head instead, and the collapse control sits beside it: the one
           control that is about the column rather than about anything in it,
           on the column's own title bar - where every editor and console with a
-          collapsible panel puts one. Search shares this title bar; notifications stay by the account. */}
+          collapsible panel puts one. Search shares this title bar and leaves the
+          rail, where its shortcut still opens it. */}
       {/* In the desktop app this row also drags the window. "deep", so its
           empty space drags and its controls still click -
           Tauri's drag script skips buttons and links on its own. */}
@@ -402,25 +403,18 @@ export function AppSidebar() {
         data-tauri-drag-region="deep"
         className={cn(
           "flex shrink-0 items-center",
-          collapsed ? "flex-col gap-1 px-2 py-2" : "h-14 gap-1 px-3",
+          collapsed ? "justify-center px-2 py-2" : "h-14 gap-1 px-3",
         )}
       >
-        {collapsed ? null : (
-          <div className="min-w-0 flex-1">
-            <BrandLink />
-          </div>
-        )}
-        {collapsed ? (
+        {!collapsed && (
           <>
-            {collapseControl}
+            <div className="min-w-0 flex-1">
+              <BrandLink />
+            </div>
             <SidebarSearch />
           </>
-        ) : (
-          <>
-            <SidebarSearch />
-            {collapseControl}
-          </>
         )}
+        {collapseControl}
       </div>
       <SidebarShell collapsed={collapsed}>
         <SidebarNav collapsed={collapsed} />

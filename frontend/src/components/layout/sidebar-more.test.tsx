@@ -24,13 +24,11 @@ describe("hiddenDestinations", () => {
     expect(groups.map((group) => group.labelKey)).toEqual(["build"]);
   });
 
-  it("lists a group folded on the rail whole, under its heading", () => {
-    const [group, ...rest] = hiddenDestinations([], all, ["connections"]);
+  it("adds the pages the rail has no room for, under their heading", () => {
+    const [group, ...rest] = hiddenDestinations([], all, ["vault", "mcpServers"]);
     expect(rest).toEqual([]);
     expect(group!.labelKey).toBe("connections");
-    expect(group!.items).toEqual(
-      NAV_GROUPS.find((candidate) => candidate.labelKey === "connections")!.items,
-    );
+    expect(group!.items.map((item) => item.labelKey)).toEqual(["mcpServers", "vault"]);
   });
 
   it("offers nothing when nothing is hidden", () => {

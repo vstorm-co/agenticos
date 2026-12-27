@@ -77,13 +77,6 @@ it("does not resurrect a server-dismissed card or invent a fallback", () => {
   const view = render(both());
   expect(view.container).toBeEmptyDOMElement();
 });
-it("keeps only the server-provided onboarding shortcut on the collapsed rail", () => {
-  const navigate = vi.fn();
-  render(<SidebarPromotions promotions={env} collapsed onNavigate={navigate} />);
-  fireEvent.click(screen.getByRole("link"));
-  expect(navigate).toHaveBeenCalledOnce();
-  expect(screen.queryByRole("button")).toBeNull();
-});
 it("adds no hydration copy of an unresolved decision", () => {
   env.data = undefined;
   expect(renderToString(both())).toBe("");

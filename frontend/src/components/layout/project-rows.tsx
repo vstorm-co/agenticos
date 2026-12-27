@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Check, MessageCircle, Plus } from "lucide-react";
 import { usePathname } from "next/navigation";
 
+import { NavCount } from "@/components/inbox/nav-count";
 import { useProjects } from "@/hooks/use-projects";
 import { usePermissions } from "@/hooks/use-permissions";
 import { stripLocale } from "@/lib/active-route";
@@ -21,16 +22,10 @@ const SHOWN = 3;
 /**
  * The reader's most recent projects, one row each, above "All projects".
  *
- * Each is a tile with its initial and its name - the tile alone on the rail,
- * where the row keeps its height so the column and the rail line up.
+ * Each is a tile with its initial and its name. The rail has no room for them
+ * and keeps the one Projects entry instead.
  */
-export function ProjectRows({
-  onNavigate,
-  collapsed,
-}: {
-  onNavigate?: () => void;
-  collapsed: boolean;
-}) {
+export function ProjectRows({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations("chat.sidebar");
   const tp = useTranslations("projects");
   const { can } = usePermissions();
@@ -41,48 +36,25 @@ export function ProjectRows({
     const href = ROUTES.PROJECT_DETAIL(project.id);
     const active = pathname === href || pathname.startsWith(`${href}/`);
     return (
-      <div
-        key={project.id}
-        className={cn("flex min-w-0 items-center gap-0.5", collapsed && "justify-center")}
-      >
+      <div key={project.id} className="flex min-w-0 items-center gap-0.5">
         <Link
           href={href}
           onClick={onNavigate}
           aria-current={active ? "page" : undefined}
-          title={collapsed ? project.name : undefined}
-          aria-label={
-            collapsed
-              ? `${project.name}${project.has_unread_chats ? ` · ${t("unread")}` : ""}`
-              : undefined
-          }
-          className={cn(
-            SIDEBAR_NAV_LINK,
-            "min-w-0",
-            collapsed ? "touch:min-w-10 w-10.5 justify-center" : "flex-1 gap-2.5 px-2.5",
-          )}
+          className={cn(SIDEBAR_NAV_LINK, "min-w-0 flex-1 gap-2.5 px-2.5")}
         >
-          <span className="relative shrink-0">
-            <ProjectAvatar name={project.name} />
-            {collapsed && project.has_unread_chats && (
-              <span
-                role="img"
-                aria-label={t("unread")}
-                className="bg-chart absolute -top-0.5 -right-1 size-1.5 rounded-full"
-              />
-            )}
-          </span>
-          {collapsed ? null : <span className="min-w-0 flex-1 truncate">{project.name}</span>}
-          {!collapsed && project.has_unread_chats && (
+          <ProjectAvatar name={project.name} />
+          <span className="min-w-0 flex-1 truncate">{project.name}</span>
+          {project.has_unread_chats && (
             <MessageCircle
               role="img"
               aria-label={t("unread")}
               className="text-info size-3.5 shrink-0"
             />
           )}
-          {active && !collapsed && <Check className="phone-choice-check hidden" aria-hidden />}
+          {active && <Check className="phone-choice-check hidden" aria-hidden />}
         </Link>
-        {!collapsed &&
-          project.can_use &&
+        {project.can_use &&
           !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
             <Link
               href={ROUTES.PROJECT_CHAT(project.id)}
@@ -97,4 +69,13 @@ export function ProjectRows({
       </div>
     );
   });
+}
+
+/** The rail's Projects entry, marked when a recent project has an unseen answer. */
+export function ProjectsUnreadDot() {
+  const t = useTranslations("chat.sidebar");
+  const { can } = usePermissions();
+  const { projects } = useProjects({ limit: SHOWN, enabled: can(Perm.projectsView) });
+  const unread = projects.slice(0, SHOWN).filter((project) => project.has_unread_chats).length;
+  return <NavCount count={unread} label={t("unread")} collapsed />;
 }

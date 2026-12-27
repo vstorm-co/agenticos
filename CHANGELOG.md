@@ -74,7 +74,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
-- The collapsed sidebar has one **More** menu in place of a button per folded group.
+- The collapsed sidebar keeps the everyday pages and the page you are on, and one
+  **More** menu holds the rest. Search, recent projects, guided setup and sidebar
+  settings show when it is open.
 - The dashboard's list of settings that keep a default is called **Settings to
   review**, apart from the **Finish setup** list on the new-chat page. It waits
   while a setup stage is still open, so the two no longer stand side by side.

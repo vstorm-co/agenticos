@@ -98,6 +98,12 @@ describe("SidebarShell", () => {
     );
   });
 
+  it("leaves customizing to the full column, so the rail's foot is the bell and the account", () => {
+    renderShell({ collapsed: true });
+    expect(screen.getByRole("button", { name: "the bell" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Customize sidebar" })).toBeNull();
+  });
+
   it("puts the account last", () => {
     renderShell();
 

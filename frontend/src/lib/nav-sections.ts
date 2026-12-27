@@ -59,6 +59,8 @@ export type NavItem = {
   tabbed?: boolean;
   /** Lit on its own page only - a project's page lights the project's own row instead. */
   exact?: boolean;
+  /** Stays on the collapsed rail, where every other destination waits under More. */
+  rail?: boolean;
   /** A count beside the label: what waits in the inbox, or is unread in chats and rooms. */
   count?: "inbox" | "chat" | "rooms";
 };
@@ -88,16 +90,17 @@ export const NAV_GROUPS: NavGroup[] = [
     labelKey: null,
     domain: "use",
     items: [
-      { labelKey: "dashboard", href: ROUTES.DASHBOARD, icon: LayoutDashboard },
-      { labelKey: "chat", href: ROUTES.CHAT, icon: MessageSquare, count: "chat" },
-      { labelKey: "rooms", href: ROUTES.ROOM, icon: MessagesSquare, count: "rooms" },
-      { labelKey: "explore", href: ROUTES.EXPLORE, icon: Compass },
+      { labelKey: "dashboard", href: ROUTES.DASHBOARD, icon: LayoutDashboard, rail: true },
+      { labelKey: "chat", href: ROUTES.CHAT, icon: MessageSquare, count: "chat", rail: true },
+      { labelKey: "rooms", href: ROUTES.ROOM, icon: MessagesSquare, count: "rooms", rail: true },
+      { labelKey: "explore", href: ROUTES.EXPLORE, icon: Compass, rail: true },
       {
         labelKey: "inbox",
         href: ROUTES.INBOX,
         icon: Inbox,
         dataTour: "nav-inbox",
         count: "inbox",
+        rail: true,
       },
     ],
   },
@@ -112,6 +115,7 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: Perm.projectsView,
         dataTour: "nav-projects",
         exact: true,
+        rail: true,
       },
     ],
   },
@@ -125,6 +129,7 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: BotMessageSquare,
         permission: Perm.agentsView,
         dataTour: "nav-agents",
+        rail: true,
       },
       {
         labelKey: "workflows",

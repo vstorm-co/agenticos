@@ -98,8 +98,10 @@ export function SidebarShell({
         {children}
       </div>
 
-      {!drawer && (
-        <SidebarPromotions promotions={promotions} collapsed={collapsed} onNavigate={onNavigate} />
+      {/* The rail keeps what is looked at all day. Setup, customizing and the
+          desktop app are one-off jobs, and the full column offers them. */}
+      {!drawer && !collapsed && (
+        <SidebarPromotions promotions={promotions} onNavigate={onNavigate} />
       )}
       <div
         className={cn(
@@ -115,8 +117,12 @@ export function SidebarShell({
         {!chatOnly && (
           <div className={cn("flex items-center gap-0.5", collapsed && "flex-col")}>
             {!drawer && <NotificationBell variant="icon" />}
-            <ConsoleNavigationDialog compact sidebar />
-            <SidebarDesktopOffer promotions={promotions} />
+            {!collapsed && (
+              <>
+                <ConsoleNavigationDialog compact sidebar />
+                <SidebarDesktopOffer promotions={promotions} />
+              </>
+            )}
             <ConsoleVersion collapsed={collapsed} />
           </div>
         )}

@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 it("starts a project chat directly from the general sidebar and closes mobile navigation", () => {
   const navigate = vi.fn();
-  render(<ProjectRows collapsed={false} onNavigate={navigate} />);
+  render(<ProjectRows onNavigate={navigate} />);
   const link = screen.getByRole("link", { name: "New chat in Sales" });
   expect(link).toHaveAttribute("href", "/chat?project=sales");
   fireEvent.click(link);
@@ -32,15 +32,12 @@ it("starts a project chat directly from the general sidebar and closes mobile na
 });
 it("keeps project navigation but hides chat creation from readers", () => {
   canUse = false;
-  render(<ProjectRows collapsed={false} />);
+  render(<ProjectRows />);
   expect(screen.getByRole("link", { name: "Sales" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "New chat in Sales" })).not.toBeInTheDocument();
 });
-it("does not offer chat creation while a project workspace is moving or on the collapsed rail", () => {
+it("does not offer chat creation while a project workspace is moving", () => {
   moving = true;
-  const view = render(<ProjectRows collapsed={false} />);
-  expect(screen.queryByRole("link", { name: "New chat in Sales" })).not.toBeInTheDocument();
-  moving = false;
-  view.rerender(<ProjectRows collapsed />);
+  render(<ProjectRows />);
   expect(screen.queryByRole("link", { name: "New chat in Sales" })).not.toBeInTheDocument();
 });

@@ -13,11 +13,9 @@ type Promotions = ReturnType<typeof useSidebarPromotions>;
  */
 export function SidebarPromotions({
   promotions,
-  collapsed = false,
   onNavigate,
 }: {
   promotions: Promotions;
-  collapsed?: boolean;
   onNavigate?: () => void;
 }) {
   const { href } = useOnboardingResume();
@@ -35,7 +33,6 @@ export function SidebarPromotions({
         dismissing: promotions.dismissingOnboarding,
         failed: promotions.onboardingError,
       }}
-      collapsed={collapsed}
       onNavigate={onNavigate}
     />
   );

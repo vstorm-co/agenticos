@@ -1,5 +1,5 @@
 ---
-source_sha: "f8c41a4aa22e"
+source_sha: "b808c76ca65c"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -28,7 +28,7 @@ Jeśli etap ma więcej niż jeden krok, karta liczy kroki, które masz za sobą,
 
 **Ustawienia → Profil** zawsze zachowują ręczny link do konfiguracji, również po wyłączeniu przypomnień. Przypomnienie to zwykły wiersz: ikona, tytuł i strzałka. Wracasz z własnej inicjatywy: przewodnik nie uruchamia się automatycznie. W tej samej przeglądarce link pamięta ostatni dozwolony krok dla tego konta i organizacji, bez zapisywania wartości formularza.
 
-Propozycje konfiguracji i aplikacji desktopowej dzielą dół sidebara. Serwer zwraca jednocześnie, które z nich przysługują i w jakiej kolejności; konsola pyta o nie po początkowych danych strony i nie pokazuje zaproszenia zastępczego podczas ładowania lub błędu konfiguracji. Obie mają postać tego samego wiersza - ikona, tytuł i strzałka - a dwie propozycje układają się jedna pod drugą w jednej karcie, więc nic nie chowa się w karuzeli. Zwinięty sidebar zostawia tylko propozycję konfiguracji, jako ikonę. Odrzucenie zaproszenia do aplikacji desktopowej odkłada je na czternaście dni dla konta, na wszystkich urządzeniach i w każdej organizacji.
+Propozycje konfiguracji i aplikacji desktopowej dzielą dół sidebara. Serwer zwraca jednocześnie, które z nich przysługują i w jakiej kolejności; konsola pyta o nie po początkowych danych strony i nie pokazuje zaproszenia zastępczego podczas ładowania lub błędu konfiguracji. Obie mają postać tego samego wiersza - ikona, tytuł i strzałka - a dwie propozycje układają się jedna pod drugą w jednej karcie, więc nic nie chowa się w karuzeli. Zwinięty sidebar nie pokazuje żadnej z nich. Odrzucenie zaproszenia do aplikacji desktopowej odkłada je na czternaście dni dla konta, na wszystkich urządzeniach i w każdej organizacji.
 
 Konfiguracja z przewodnikiem zapisuje bieżący krok i czas aktualizacji dla twojego członkostwa w organizacji. Tabela członków pokazuje stan nierozpoczęty, w trakcie lub ukończony wraz z czytelną nazwą kroku. Postęp dotyczy danego członkostwa; ukończenie konfiguracji w jednej organizacji nie oznacza ukończenia w pozostałych. Wcześniej zapisane ukończenie pozostaje ważne, ale zawartość profilu nigdy nie stanowi dowodu postępu ani ukończenia.
 
@@ -42,7 +42,7 @@ Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciąg
 
 Strony leżą na zaokrąglonym arkuszu obok paska bocznego. **Nowa rozmowa** to ciemny przycisk na górze paska, otwarta strona ma biały wiersz, a Inbox liczy czekające sprawy w fioletowej plakietce.
 
-Zwinięta do paska ikon nawigacja zostawia na dole dzwonek, ustawienia i twój awatar, a wersję konsoli pokazuje tylko w pełnej kolumnie; dostępna aktualizacja nadal widać jako zieloną strzałkę. Grupy rozdziela zwykła linia, a jedno menu **Więcej** zbiera zwinięte grupy i ukryte miejsca.
+Zwinięta do paska ikon nawigacja zostawia strony używane na co dzień - Przegląd, Czat, Pokoje, Odkrywaj, Inbox, Projekty i Agenci - oraz stronę, na której jesteś. Jedno menu **Więcej** zbiera wszystkie pozostałe strony pod ich nagłówkami. Na dole zostają dzwonek i twój awatar; dostępną aktualizację nadal widać jako zieloną strzałkę. Wyszukiwanie, ostatnie projekty, przewodnik konfiguracji i ustawienia sidebara wracają po jego rozwinięciu, a Cmd lub Ctrl + K otwiera wyszukiwanie w obu widokach.
 
 Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czatem i wyszukiwaniem na górze. Zwinięcie jej do paska jest zapamiętywane dla twojego konta w tej przeglądarce, dopóki znowu jej nie rozwiniesz. Gdy okno się zwęża, najpierw zwija się lista rozmów, a potem nawigacja aplikacji. Rozwinięcie automatycznie zwiniętego paska otwiera szufladę, zachowując miejsce na czat i workspace. Poszerzenie okna przywraca układ bez zmiany zapisanych preferencji.
 

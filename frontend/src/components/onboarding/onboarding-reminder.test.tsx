@@ -27,13 +27,6 @@ it.each(["deployment", "organization"] as const)(
     expect(screen.queryByRole("button")).toBeNull();
   },
 );
-it("preserves the collapsed navigation shortcut without another eligibility read", () => {
-  const navigate = vi.fn();
-  render(<OnboardingReminderCard reminder={reminder()} collapsed onNavigate={navigate} />);
-  fireEvent.click(screen.getByRole("link"));
-  expect(navigate).toHaveBeenCalledOnce();
-  expect(screen.queryByRole("button")).toBeNull();
-});
 it("keeps the pending write disabled and reports a refused save", () => {
   const value = reminder();
   const view = render(<OnboardingReminderCard reminder={{ ...value, dismissing: true }} />);

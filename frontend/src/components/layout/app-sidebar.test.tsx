@@ -334,40 +334,59 @@ describe("SidebarNav", () => {
     expect(screen.getByRole("link", { name: "allProjects" })).toBeInTheDocument();
     unmount();
     render(<SidebarNav collapsed />);
-    expect(screen.getByRole("link", { name: "Newest · unread" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "unread" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Newest/ })).toBeNull();
+    expect(
+      within(screen.getByRole("link", { name: "allProjects" })).getByRole("img", {
+        name: "unread",
+      }),
+    ).toBeInTheDocument();
     recentProjects.mockReturnValue([]);
   });
 
-  it("draws the rail as the same list without its words, its folded groups under one More", async () => {
-    // A project is named by its title.
+  it("keeps the daily pages on the rail and everything else under one More", async () => {
     can.mockReturnValue(true);
-    currentPath.mockReturnValue("/projects");
-    sidebar.openGroups = [];
-    recentProjects.mockReturnValue([{ id: "p-1", name: "Q3 launch" }]);
+    currentPath.mockReturnValue("/dashboard");
+    // A group left open in the column adds nothing to the rail.
+    sidebar.openGroups = ["connections"];
 
     render(<SidebarNav collapsed />);
 
-    expect(screen.queryByRole("link", { name: "mcpServers" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "connections" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Q3 launch" })).toHaveAttribute("title", "Q3 launch");
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("title"))).toEqual([
+      "dashboard",
+      "chat",
+      "rooms",
+      "explore",
+      "inbox",
+      "allProjects",
+      "agents",
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: "more" }));
+    for (const name of ["workflows", "knowledgeBases", "mcpServers"])
+      expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "agents" })).not.toBeInTheDocument();
+    sidebar.openGroups = [];
+  });
+
+  it("shows the page you are on while the rail otherwise leaves it to More", async () => {
+    can.mockReturnValue(true);
+    currentPath.mockReturnValue("/vault");
+    render(<SidebarNav collapsed />);
+    expect(screen.getByRole("link", { name: "vault" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(screen.getByRole("button", { name: "more" }));
+    expect(await screen.findByRole("menuitem", { name: "mcpServers" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "vault" })).not.toBeInTheDocument();
+    currentPath.mockReturnValue("/dashboard");
+  });
+
+  it("lights Projects on the rail inside a project, whose own row is not there", () => {
+    can.mockReturnValue(true);
+    currentPath.mockReturnValue("/projects/p-1");
+    render(<SidebarNav collapsed />);
     expect(screen.getByRole("link", { name: "allProjects" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    await userEvent.click(screen.getByRole("button", { name: "more" }));
-    expect(await screen.findByRole("menuitem", { name: "mcpServers" })).toBeInTheDocument();
-    recentProjects.mockReturnValue([]);
-  });
-
-  it("draws a group that never folds as a rule on the rail", () => {
-    can.mockReturnValue(true);
     currentPath.mockReturnValue("/dashboard");
-
-    render(<SidebarNav collapsed />);
-
-    expect(screen.queryByText("build")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "agents" })).toBeInTheDocument();
   });
 
   it("runs the caller's callback on navigation, so the drawer can close", () => {
