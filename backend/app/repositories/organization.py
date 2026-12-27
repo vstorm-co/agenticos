@@ -476,13 +476,16 @@ async def set_speech_settings(
     return org
 
 
-async def hold_speech_settings(db: AsyncSession, org: Organization) -> Organization:
+async def hold_speech_settings(db: AsyncSession, org: Organization) -> Organization | None:
     """Lock the organization's row `FOR UPDATE` and re-read its speech settings under it.
 
     Re-read over the session's copy, which may predate a move or a deletion that
     unnamed the server: what the caller compares and writes against is then what
-    the row holds, and nothing else changes it until the caller's commit.
+    the row holds, and nothing else changes it until the caller's commit. `None`
+    when the organization was deleted since the session read it.
     """
+    if await get_by_id_for_update(db, org.id) is None:
+        return None
     await db.refresh(
         org,
         attribute_names=[
@@ -493,7 +496,6 @@ async def hold_speech_settings(db: AsyncSession, org: Organization) -> Organizat
             "speech_to_text_language",
             "dictation_max_seconds",
         ],
-        with_for_update=True,
     )
     return org
 

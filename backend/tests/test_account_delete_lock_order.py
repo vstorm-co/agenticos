@@ -146,6 +146,10 @@ class _Account:
                 "app.repositories.telephony.user_has_unfinished_calls",
                 new=AsyncMock(return_value=False),
             ),
+            patch(
+                "app.services.user.service_connection_repo.hold_owned",
+                new=self._step("connections"),
+            ),
             patch("app.services.user.hold_name", new=self._step("name")),
             patch("app.services.user.try_hold_name", new=self._step("try name", self.granted)),
         ):
@@ -169,7 +173,7 @@ class _Account:
         return [step for step in self.order if step[0] == "user"]
 
 
-async def test_names_then_organization_then_the_user_row_without_waiting() -> None:
+async def test_names_then_connections_then_organization_then_the_user_row_without_waiting() -> None:
     account = _Account(personal=[_base("delta"), _base("alpha")])
 
     locked = await account.lock()
@@ -179,6 +183,7 @@ async def test_names_then_organization_then_the_user_row_without_waiting() -> No
         ("savepoint", None),
         ("name", "alpha"),
         ("name", "delta"),
+        ("connections", [account.organization.id]),
         ("organization", account.organization.id),
         ("user", "nowait"),
         ("release", None),
@@ -198,6 +203,7 @@ async def test_a_busy_user_row_lets_everything_go_waits_for_it_and_starts_again(
     assert account.order == [
         ("savepoint", None),
         ("name", "alpha"),
+        ("connections", [account.organization.id]),
         ("organization", account.organization.id),
         ("user", _BUSY),
         ("rollback", None),
@@ -206,6 +212,7 @@ async def test_a_busy_user_row_lets_everything_go_waits_for_it_and_starts_again(
         ("rollback", None),
         ("savepoint", None),
         ("name", "alpha"),
+        ("connections", [account.organization.id]),
         ("organization", account.organization.id),
         ("user", "nowait"),
         ("release", None),
@@ -302,6 +309,7 @@ async def test_a_base_found_only_under_the_locks_is_taken_without_waiting() -> N
     assert account.order == [
         ("savepoint", None),
         ("name", "kept"),
+        ("connections", [account.organization.id]),
         ("organization", account.organization.id),
         ("user", "nowait"),
         ("try name", "late"),

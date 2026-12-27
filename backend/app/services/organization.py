@@ -1113,6 +1113,7 @@ class OrganizationService:
 
         Raises:
             ConcurrentChangeError: If the stored server changed to one not held.
+            NotFoundError: If the organization was deleted while this waited.
         """
         stored = org.speech_to_text_service_id
         named = (
@@ -1125,7 +1126,8 @@ class OrganizationService:
             await service_connection_repo.get_visible(
                 self.db, service_id, organization_id=org.id, for_update=True
             )
-        await organization_repo.hold_speech_settings(self.db, org)
+        if await organization_repo.hold_speech_settings(self.db, org) is None:
+            raise NotFoundError(message="Organization not found", details={"org_id": str(org.id)})
         if org.speech_to_text_service_id is not None and org.speech_to_text_service_id not in held:
             raise ConcurrentChangeError(
                 message=(
@@ -1347,8 +1349,13 @@ class OrganizationService:
 
         if org.require_mfa is True:
             require_policy_session(verified=mfa_verified, organization_id=org.id)
-        # Written before the purge and kept after it: the trail is not one of the
-        # organization's rows, so the deletion stays on record once nothing else is.
+        details = {"name": org.name, "slug": org.slug}
+        await self.purge(org)
+        # After the purge's row locks, as `record_audit` asks. Written before them,
+        # it held the chain while the purge went on to lock the organization and its
+        # connections, and a settings change or a connection's edit takes those
+        # first and this chain last. The trail is not one of the organization's
+        # rows, so the deletion stays on record once nothing else is.
         await record_audit(
             self.db,
             actor_user_id=requester_id,
@@ -1356,9 +1363,8 @@ class OrganizationService:
             action="organization.deleted",
             target_type="organization",
             target_id=str(org.id),
-            details={"name": org.name, "slug": org.slug},
+            details=details,
         )
-        await self.purge(org)
 
     async def purge(self, org: Organization) -> None:
         """Remove an organization and its org-scoped collections, no guards.
@@ -1375,17 +1381,22 @@ class OrganizationService:
         filed under their base, matching the `None` read scope again rather than
         stranding them (#1684, #2537).
 
-        Two locks, in one order. Each doomed collection's `COLLECTION_TEARDOWN`
-        lock is taken first, from a snapshot read without the row lock, and only
-        then the org row `FOR UPDATE`: a claim takes the teardown lock and then the
-        org FK, so a purge that took the org row first would cross it into an ABBA
-        deadlock (#1387). The `FOR UPDATE` still comes before the authoritative
-        list-and-delete, so an org-scoped collection inserted concurrently (it
-        takes FOR KEY SHARE on this row) cannot slip between the list and the
-        DELETE, be nulled by the `SET NULL`, and violate the same CHECK - a fresh
-        read under READ COMMITTED (#1115). A collection created in the gap between
-        the snapshot and that `FOR UPDATE` is found by the authoritative list and
-        has no lock held for it, so it is taken here with `try_hold_name`: waiting
+        Three locks, in one order. Each doomed collection's
+        `COLLECTION_TEARDOWN` lock is taken first, from a snapshot read without
+        the row lock, then the organization's service connections, sorted, and
+        only then the org row `FOR UPDATE`. A claim takes the teardown lock and
+        then the org FK, so a purge that took the org row first would cross it
+        into an ABBA deadlock (#1387); a settings PATCH naming a speech server,
+        and a move or a deletion of a connection, lock the connection and then
+        the org row, which the cascade would otherwise reach the other way
+        round. A caller already holding the org row took the connections before
+        it too (`UserService._lock_account`). The `FOR UPDATE` still comes
+        before the authoritative list-and-delete, so an org-scoped collection inserted
+        concurrently (it takes FOR KEY SHARE on this row) cannot slip between the list
+        and the DELETE, be nulled by the `SET NULL`, and violate the same CHECK - a
+        fresh read under READ COMMITTED (#1115). A collection created in the gap
+        between the snapshot and that `FOR UPDATE` is found by the authoritative list
+        and has no lock held for it, so it is taken here with `try_hold_name`: waiting
         would be the deadlock the order exists to avoid, and a name this purge
         drops without reserving is a name another organization can claim in the
         commit-to-drop window - adopting a table still holding the deleted
@@ -1426,6 +1437,7 @@ class OrganizationService:
             await hold_name(self.db, LockScope.COLLECTION_TEARDOWN, collection)
             held.add(collection)
 
+        await service_connection_repo.hold_owned(self.db, [org.id])
         await organization_repo.get_by_id_for_update(self.db, org.id)
         from app.repositories import telephony as phone_repo
 

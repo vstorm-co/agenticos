@@ -49,6 +49,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Deleting an organization no longer deadlocks with an edit or a deletion of
+  one of its service connections running at the same time, which PostgreSQL
+  broke by failing one of the two: the deletion locks the organization's
+  connections before the organization, and records `organization.deleted` in
+  the audit log after its teardown rather than before it.
 - A chained Ogg recording - streams one after another, as two recordings
   joined end to end are - is measured at the length of all of them, not of
   the first. Dictation's limit, a channel's longest voice note and a

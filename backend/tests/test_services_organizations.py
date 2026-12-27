@@ -2342,6 +2342,10 @@ class TestASelfHostedTranscriptionServer:
                 service, "get_for_user", new=AsyncMock(return_value=(org, MagicMock(role="owner")))
             ),
             patch("app.services.organization.service_connection_repo.get_visible", new=found),
+            patch(
+                "app.repositories.organization.get_by_id_for_update",
+                new=AsyncMock(return_value=org),
+            ),
             patch("app.services.organization.record_audit", new=audit or AsyncMock()),
             patch(
                 "app.services.organization.SpeechToTextSettingsService.key_problem",
@@ -2540,7 +2544,7 @@ class TestASelfHostedTranscriptionServer:
 
         with patch(
             "app.services.organization.organization_repo.hold_speech_settings",
-            new=AsyncMock(side_effect=lambda *_: steps.append("hold organization")),
+            new=AsyncMock(side_effect=lambda *_: steps.append("hold organization") or org),
         ):
             await self._update(
                 org,
@@ -2552,6 +2556,26 @@ class TestASelfHostedTranscriptionServer:
 
         assert steps[:3] == [f"lock {servers[0]}", f"lock {servers[1]}", "hold organization"]
         assert "organization.public_live_data_changed" in steps[3:]
+
+    @pytest.mark.anyio
+    async def test_an_organization_deleted_while_its_server_was_awaited_is_not_found(
+        self,
+    ) -> None:
+        org = _org_row(name="Acme")
+        audit = AsyncMock()
+
+        with (
+            patch(
+                "app.services.organization.organization_repo.hold_speech_settings",
+                new=AsyncMock(return_value=None),
+            ),
+            pytest.raises(NotFoundError),
+        ):
+            await self._update(
+                org, self._choose(public_live_data=True), connection=self._connection(), audit=audit
+            )
+
+        audit.assert_not_awaited()
 
     @pytest.mark.anyio
     async def test_clearing_the_pair_clears_the_server(self) -> None:

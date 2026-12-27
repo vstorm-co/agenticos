@@ -62,6 +62,7 @@ from app.repositories import (
     organization_repo,
     organization_secret_repo,
     personal_data_repo,
+    service_connection_repo,
     session_repo,
     user_repo,
 )
@@ -1374,14 +1375,18 @@ class UserService:
            personal organizations' own bases, sorted - before the organization,
            because a claim takes the name and then the organization's foreign
            key (#1387);
-        2. the personal organizations `FOR UPDATE`, before anything under them is
+        2. the personal organizations' service connections, sorted - before the
+           organizations, because a settings PATCH naming a speech server locks
+           the connection and then the organization, as `OrganizationService.purge`
+           takes them;
+        3. the personal organizations `FOR UPDATE`, before anything under them is
            deleted: an ingest's spend takes the organization and then one of its
            documents, the order `OrganizationService.purge` locks them in, and
            deleting the documents first inverted it (#2638);
-        3. the user rows (`_lock_user_rows`), `NOWAIT`;
-        4. conversations the person owns or authored, `NOWAIT`, before their checkpoints
+        4. the user rows (`_lock_user_rows`), `NOWAIT`;
+        5. conversations the person owns or authored, `NOWAIT`, before their checkpoints
            are invalidated and their author references disappear;
-        5. the names of bases created while this waited (`_hold_late_names`).
+        6. the names of bases created while this waited (`_hold_late_names`).
 
         The user rows are never waited for while the organization is held, nor
         the organization while a user row is. A write for this person takes both
@@ -1430,6 +1435,9 @@ class UserService:
                     names = await self._teardown_names(user_id, personal_orgs)
                     for collection in sorted(names):
                         await hold_name(self.db, LockScope.COLLECTION_TEARDOWN, collection)
+                    await service_connection_repo.hold_owned(
+                        self.db, [org.id for org in personal_orgs]
+                    )
                     for org in sorted(personal_orgs, key=lambda org: org.id):
                         await organization_repo.get_by_id_for_update(self.db, org.id)
                     locked = await self._lock_user_rows(user_id, app_admins=app_admins, nowait=True)

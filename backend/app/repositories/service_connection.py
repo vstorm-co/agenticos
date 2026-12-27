@@ -150,3 +150,19 @@ async def update(
 async def delete(db: AsyncSession, *, row: ServiceConnection) -> None:
     await db.delete(row)
     await db.flush()
+
+
+async def hold_owned(db: AsyncSession, organization_ids: list[UUID]) -> None:
+    """Lock `FOR UPDATE`, sorted by id, every connection these organizations own.
+
+    What deleting an organization reaches through its cascade, taken before the
+    organization's row: a settings PATCH and a move or deletion of a connection
+    lock the connection and then the organization, and sorted is the order a
+    PATCH holding two of them takes them in.
+    """
+    await db.execute(
+        select(ServiceConnection.id)
+        .where(ServiceConnection.organization_id.in_(organization_ids))
+        .order_by(ServiceConnection.id)
+        .with_for_update()
+    )
