@@ -116,6 +116,49 @@ class TestKeepingAPicture:
             "storage_path": proposed_path,
         }
 
+    async def test_a_new_rows_file_is_removed_if_the_transaction_rolls_back(self) -> None:
+        """A retry allocates a fresh path, so an uncommitted file would be left with no row."""
+        storage = _storage()
+        db = MagicMock(scalar=AsyncMock(return_value=DOC))
+
+        async def keep_new(*_args: Any, storage_path: str, **_kwargs: Any) -> tuple[uuid.UUID, str]:
+            return PICTURE, storage_path
+
+        undo = MagicMock()
+        delete = MagicMock(return_value="unlink")
+        with (
+            patch(f"{SERVICE}.get_file_storage", return_value=storage),
+            patch(f"{SERVICE}.document_picture_repo.keep", AsyncMock(side_effect=keep_new)),
+            patch(f"{SERVICE}.spawn_after_rollback", undo),
+            patch(f"{SERVICE}.delete_files_best_effort", delete),
+        ):
+            await RAGDocumentService(db).keep_picture(
+                str(DOC), SHA, PNG, mime_type="image/png", page_num=1, attempt=1
+            )
+
+        path = storage.save_at.await_args.args[0]
+        delete.assert_called_once_with([path])
+        undo.assert_called_once_with(db, "unlink", name="remove an uncommitted document picture")
+
+    async def test_an_existing_rows_file_is_kept_if_the_transaction_rolls_back(self) -> None:
+        """The row that already held the path survives a rollback, so its file must too."""
+        storage = _storage()
+        db = MagicMock(scalar=AsyncMock(return_value=DOC))
+        undo = MagicMock()
+        with (
+            patch(f"{SERVICE}.get_file_storage", return_value=storage),
+            patch(
+                f"{SERVICE}.document_picture_repo.keep",
+                AsyncMock(return_value=(PICTURE, f"rag/pictures/{DOC}/{SHA}")),
+            ),
+            patch(f"{SERVICE}.spawn_after_rollback", undo),
+        ):
+            await RAGDocumentService(db).keep_picture(
+                str(DOC), SHA, PNG, mime_type="image/png", page_num=1, attempt=1
+            )
+
+        undo.assert_not_called()
+
     @pytest.mark.security
     @pytest.mark.parametrize(
         "data",

@@ -19,6 +19,7 @@ from uuid import UUID, uuid4
 import anyio
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.background import spawn_after_rollback
 from app.core.blocking import run_blocking
 from PIL import Image, UnidentifiedImageError
 
@@ -71,7 +72,11 @@ from app.schemas.rag import (
 )
 from app.schemas.sync_source import blank_is_absent
 from app.services.file_limits import check_knowledge_upload
-from app.services.file_storage import get_file_storage, sniff_image_header
+from app.services.file_storage import (
+    delete_files_best_effort,
+    get_file_storage,
+    sniff_image_header,
+)
 from app.services.background_jobs import enqueue
 from app.services.collection_access import readable_kb
 from app.services import rag_scratch
@@ -976,15 +981,25 @@ class RAGDocumentService:
             return None
         # The row first: a document deleted mid-parse refuses it before any file
         # is written, so no picture is left in storage with nothing pointing at it.
+        new_path = f"rag/pictures/{doc_id}/{uuid4()}"
         picture_id, storage_path = await document_picture_repo.keep(
             self.db,
             rag_document_id=document_id,
             image_sha256=digest,
             mime_type=sniffed,
             page_num=page_num,
-            storage_path=f"rag/pictures/{doc_id}/{uuid4()}",
+            storage_path=new_path,
         )
         await get_file_storage().save_at(storage_path, data)
+        if storage_path == new_path:
+            # A new row's file: if this transaction does not commit, no row points
+            # at it and a retry writes another path, so remove it on rollback. A
+            # path an existing row already held stays, since that row survives.
+            spawn_after_rollback(
+                self.db,
+                delete_files_best_effort([storage_path]),
+                name="remove an uncommitted document picture",
+            )
         return str(picture_id)
 
     async def retain_pictures(
