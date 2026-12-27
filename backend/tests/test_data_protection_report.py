@@ -178,7 +178,8 @@ class TestWhatItReports:
 
     async def test_a_transcription_server_is_reported_as_receiving_voices(self) -> None:
         """A DPO reads this table to learn where recordings go: a `speech` row has to
-        say it is sent voices, and the note that the organization's default names it."""
+        say it is sent voices, and the note that the organization's default names it -
+        or an ML API call does, without the organization choosing it."""
         db = _db(
             [
                 (
@@ -196,8 +197,13 @@ class TestWhatItReports:
 
         section = await _service_connections(db)
 
-        assert section.rows[0][section.headers.index("Receives")].startswith("voice recordings")
+        receives = section.rows[0][section.headers.index("Receives")]
+        assert receives.startswith("voice recordings")
+        assert receives.endswith("audio sent to the ML API")
         assert "speech connection receives the voice recordings" in section.note
+        # The ML API sends to a connection nobody chose as a default.
+        assert "ML API transcription that names it with `service_id`" in section.note
+        assert "chosen or not" in section.note
 
     def test_every_kind_of_connection_says_what_it_receives(self) -> None:
         assert set(_CONNECTION_RECEIVES) == {kind.value for kind in ServiceConnectionKind}

@@ -268,7 +268,8 @@ _CONNECTION_RECEIVES: dict[str, str] = {
     ServiceConnectionKind.OCR.value: "documents and images to read",
     ServiceConnectionKind.DOCUMENT_PARSER.value: "documents to parse",
     ServiceConnectionKind.SPEECH.value: (
-        "voice recordings: dictation, channel voice notes, visitors' recordings"
+        "voice recordings: dictation, channel voice notes, visitors' recordings, "
+        "audio sent to the ML API"
     ),
 }
 """What each kind of service connection is sent, for the reviewer reading its row."""
@@ -492,8 +493,10 @@ async def _service_connections(db: AsyncSession) -> Section:
         note=(
             "Endpoints collections may be pointed at, and the transcription servers an "
             "organization's speech-to-text default may name: a speech connection receives "
-            "the voice recordings of every organization that chose it. An OpenAI-compatible "
-            "one may be outside the deployment. Verify each."
+            "the voice recordings of every organization that chose it, and the audio of any "
+            "ML API transcription that names it with `service_id` - its own organization's, "
+            "or any organization's for a deployment-wide one, chosen or not. An "
+            "OpenAI-compatible one may be outside the deployment. Verify each."
         ),
         headers=(
             "Organization",
