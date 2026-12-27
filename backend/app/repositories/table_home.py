@@ -253,13 +253,12 @@ async def preview_rows(
 ) -> dict[UUID, list[list[str | None]]]:
     """The newest records of each table, as text cells of the columns asked for, in one query.
 
-    `columns` names up to `PREVIEW_COLUMNS` columns per table. Each table's rows
-    are a range scan of its created order, and only the start of each cell leaves
-    the database: a record can hold a whole document. Postgres still reads that
-    document to cut it, so the caller sets a `statement_timeout` first.
+    `columns` names up to `PREVIEW_COLUMNS` columns per table, for at least one
+    table. Each table's rows are a range scan of its created order, and only the
+    start of each cell leaves the database: a record can hold a whole document.
+    Postgres still reads that document to cut it, so the caller sets a
+    `statement_timeout` first.
     """
-    if not columns:
-        return {}
     names = [f"column_{index}" for index in range(PREVIEW_COLUMNS)]
     asked = (
         values(
