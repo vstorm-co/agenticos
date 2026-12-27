@@ -410,6 +410,7 @@ async def test_a_member_assertion_reaches_creation_and_its_key_never_comes_back(
         "secret_id": str(secret_id),
         "header": "X-AgenticOS-Member-Assertion",
         "issuer": "agenticos",
+        "audience": None,
         "subject": "oidc_subject",
         "lifetime_seconds": 120,
         "when_no_member": "omit",

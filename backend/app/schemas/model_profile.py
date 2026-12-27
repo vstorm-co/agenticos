@@ -109,9 +109,10 @@ class MemberAssertion(BaseSchema):
     """How a profile tells the organization's own gateway which member each request is for.
 
     Each request carries, in `header`, a compact HS256 JWT signed with the vault
-    key `secret_id` names: `iss`, `sub`, `org`, `iat` and `exp`, with `email` where
-    the member's address is verified, `run` where the request belongs to one and,
-    for an `oidc_subject`, `idp`: the OIDC issuer that subject belongs to.
+    key `secret_id` names: `iss`, `sub`, `org`, `iat` and `exp`, with `aud` where
+    an `audience` is set, `email` where the member's address is verified, `run`
+    where the request belongs to one and, for an `oidc_subject`, `idp`: the OIDC
+    issuer that subject belongs to.
     Only for a profile on an `openai_compatible` endpoint, with a key of purpose
     `model_member_assertion` stored for that endpoint. The key is never returned.
     """
@@ -137,6 +138,16 @@ class MemberAssertion(BaseSchema):
         min_length=1,
         max_length=255,
         description="The `iss` claim, which the gateway checks",
+    )
+    audience: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=255,
+        description=(
+            "The `aud` claim, naming the gateway the assertions are for, which it then "
+            "checks. Unset, the token carries no `aud`, and a gateway sharing the key "
+            "with another one would accept that one's tokens too"
+        ),
     )
     subject: MemberSubject = Field(
         default="user_id",

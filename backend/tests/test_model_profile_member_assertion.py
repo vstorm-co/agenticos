@@ -87,6 +87,7 @@ async def test_an_assertion_signed_with_a_key_stored_for_the_gateway_is_kept() -
         "header": "X-AgenticOS-Member-Assertion",
         "issuer": "agenticos",
         "subject": "user_id",
+        "audience": None,
         "lifetime_seconds": 120,
         "when_no_member": "agent_owner",
     }
@@ -312,7 +313,12 @@ async def test_a_run_signs_with_the_profiles_contract_and_the_opened_key() -> No
         ctx, secret=provider_key, provider="openai_compatible", base_url=GATEWAY, api="chat"
     )
     profile.member_assertion = _assertion(
-        key.id, header="X-Person", issuer="agents", subject="oidc_subject", lifetime_seconds=60
+        key.id,
+        header="X-Person",
+        issuer="agents",
+        audience="https://gateway.example",
+        subject="oidc_subject",
+        lifetime_seconds=60,
     ).model_dump(mode="json")
 
     credential = await _resolved(ctx, profile, {provider_key.id: provider_key, key.id: key})
@@ -324,7 +330,21 @@ async def test_a_run_signs_with_the_profiles_contract_and_the_opened_key() -> No
         lifetime_seconds=60,
         when_no_member="omit",
         key=SecretStr(SIGNING_KEY),
+        audience="https://gateway.example",
     )
+
+
+def test_an_assertion_stored_before_audiences_existed_still_signs_without_one() -> None:
+    """A stored row with no `audience` key reads as none: its tokens are unchanged."""
+    stored = {
+        "secret_id": str(uuid.uuid4()),
+        "header": "X-AgenticOS-Member-Assertion",
+        "issuer": "agenticos",
+        "subject": "user_id",
+        "lifetime_seconds": 120,
+        "when_no_member": "omit",
+    }
+    assert MemberAssertion.model_validate(stored).audience is None
 
 
 @pytest.mark.parametrize("change", ["deleted", "repurposed", "moved"])

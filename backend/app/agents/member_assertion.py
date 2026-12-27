@@ -136,13 +136,15 @@ class MemberAssertionSigner:
     lifetime_seconds: int
     when_no_member: WhenNoMember
     key: SecretStr = field(repr=False)
+    audience: str | None = None
 
     def sign(self, member: AssertedMember) -> str | None:
         """A compact HS256 JWT for `member`, or `None` when it has no such subject.
 
         An `oidc_subject` is unique within its issuer only, so it travels with
         that issuer as `idp`, and a member with no identity of the configured
-        issuer is not asserted at all.
+        issuer is not asserted at all. An `audience` travels as `aud`, so a
+        gateway can refuse a token minted for another one signed with the same key.
         """
         claims: dict[str, str | int] = {"iss": self.issuer}
         if self.subject == "user_id":
@@ -157,6 +159,8 @@ class MemberAssertionSigner:
             "iat": issued_at,
             "exp": issued_at + self.lifetime_seconds,
         }
+        if self.audience is not None:
+            claims["aud"] = self.audience
         if member.email is not None:
             claims["email"] = member.email
         if member.run_id is not None:

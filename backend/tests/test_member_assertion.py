@@ -313,6 +313,26 @@ async def test_an_oidc_subject_travels_with_its_issuer_and_needs_one() -> None:
     assert "idp" not in _verified(_signer().sign(_member()) or "")
 
 
+def test_an_audience_names_the_one_gateway_its_tokens_are_for() -> None:
+    """A key shared by two gateways no longer makes one's tokens good at the other."""
+    token = _signer(audience="https://gateway-a.example").sign(_member())
+    assert token is not None
+    claims = jwt.decode(
+        token, KEY, algorithms=["HS256"], issuer="agenticos", audience="https://gateway-a.example"
+    )
+    assert claims["aud"] == "https://gateway-a.example"
+    with pytest.raises(jwt.InvalidAudienceError):
+        jwt.decode(
+            token,
+            KEY,
+            algorithms=["HS256"],
+            issuer="agenticos",
+            audience="https://gateway-b.example",
+        )
+    # Unset, the token is what it was before audiences existed.
+    assert "aud" not in _verified(_signer().sign(_member()) or "")
+
+
 def test_a_decision_step_never_reaches_a_profile_that_asserts() -> None:
     """Why a workflow's decision step passes no member: it cannot build such a model.
 
@@ -444,6 +464,7 @@ def test_the_defaults_are_off_by_choice_and_neutral() -> None:
         "user_id",
     )
     assert (assertion.lifetime_seconds, assertion.when_no_member) == (120, "omit")
+    assert assertion.audience is None
 
 
 def test_the_key_never_shows_in_a_repr() -> None:
