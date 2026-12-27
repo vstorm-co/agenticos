@@ -284,6 +284,7 @@ class MLService:
             chosen = self._transcription_choice(provider, model, organization=org)
             key: UUID | None = None
             server: UUID | None = None
+            server_named = False
             shared = False
             if speech_to_text.via_connection(chosen[0]):
                 if secret_id is not None:
@@ -292,7 +293,7 @@ class MLService:
                         f"{chosen[0]} is a self-hosted server: name it with `service_id`; "
                         "its key, if it wants one, is the connection's.",
                     )
-                server = await self._transcription_server(
+                server, server_named = await self._transcription_server(
                     ctx, provider=chosen[0], service_id=service_id, organization=org
                 )
             else:
@@ -316,6 +317,7 @@ class MLService:
                 secret_id=key,
                 shared_key=shared,
                 service_id=server,
+                server_named=server_named,
             )
         except AppException as exc:
             await self._record_transcription_failure(
@@ -876,8 +878,9 @@ class MLService:
         provider: str,
         service_id: UUID | None,
         organization: Organization | None,
-    ) -> UUID:
-        """The `speech` connection an ML API transcription on `provider` is sent to.
+    ) -> tuple[UUID, bool]:
+        """The `speech` connection an ML API transcription on `provider` is sent to,
+        and whether the caller named it on an authority of its own.
 
         A connection the caller names must be one the organization may name - its
         own or the deployment's - of this provider and switched on; one carrying a
@@ -885,6 +888,11 @@ class MLService:
         it is the organization's own default. A refusal names the connection only
         to a caller holding `connections:view`, who may list it anyway. With none named, the organization's
         default server is taken, but only for the provider it was chosen for.
+
+        Taken as the default - with none named, or a keyed one named without
+        `connections:view` - it is sent to only while the organization still
+        names it (`TranscriptionService.usable_server`): what allowed it is the
+        organization's choice, and moving the connection unnames it.
 
         Raises:
             NotFoundError: The named connection is not visible to the caller.
@@ -908,7 +916,7 @@ class MLService:
                     ),
                     details={"reason": "not_configured", "provider": provider},
                 )
-            return default
+            return default, False
         row = await ServiceConnectionService(self.db).get_visible(ctx, service_id)
         may_view = PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW)
         # A connection's name is the connection list's to show, behind `connections:view`.
@@ -919,12 +927,13 @@ class MLService:
             )
         if not row.is_active:
             raise refused_field("service_id", f"{named} is turned off; turn it on or name another.")
-        if row.requires_key and row.id != default and not may_view:
+        as_default = row.requires_key and not may_view
+        if as_default and row.id != default:
             raise AuthorizationError(
                 message="Naming a keyed transcription server requires 'connections:view'",
                 details={"required": [Perm.CONNECTIONS_VIEW.value]},
             )
-        return row.id
+        return row.id, not as_default
 
     async def _record(
         self,

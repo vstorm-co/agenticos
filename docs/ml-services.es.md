@@ -1,5 +1,5 @@
 ---
-source_sha: "1ce26f2f224c"
+source_sha: "ddc162e4a44c"
 ---
 
 # Los servicios de ML { #the-ml-services }
@@ -198,8 +198,11 @@ de voz de un canal también van al servidor. Nombrar una conexión con clave exi
 Mover la conexión a otra dirección la desnombra en cada organización que la
 eligió: quien puede editar una conexión no es quien eligió adónde van las
 grabaciones, así que el par espera a que `org:settings` vuelva a elegir el
-servidor, como cuando se borra la conexión. El registro de auditoría de cada
-organización lo anota como `organization.speech_server_unnamed`.
+servidor, como cuando se borra la conexión. Una grabación que ya va de camino
+cuando se confirma el cambio tampoco la sigue: la elección de la organización y
+la dirección del servidor se leen juntas al enviarla, así que se rechaza como
+`not_configured`. El registro de auditoría de cada organización lo anota como
+`organization.speech_server_unnamed`.
 
 En este endpoint, `service_id` nombra la conexión para `openai_compatible`; si se
 omite, se usa el servidor por defecto de la organización, y solo para ese

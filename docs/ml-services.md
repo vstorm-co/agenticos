@@ -190,7 +190,10 @@ needs `connections:view`, since its key then pays for every recording.
 Moving the connection to another address unnames it from every organization that
 chose it: whoever may edit a connection is not whoever chose where recordings go,
 so the pair waits for `org:settings` to choose the server again, as it does when
-the connection is deleted. Each organization's audit log records it as
+the connection is deleted. A recording already on its way when the move commits
+does not follow it either: the organization's choice and the server's address
+are read together when the recording is sent, so it is refused as
+`not_configured`. Each organization's audit log records it as
 `organization.speech_server_unnamed`.
 
 On this endpoint, `service_id` names the connection for `openai_compatible`; omit

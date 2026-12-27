@@ -1959,6 +1959,8 @@ async def test_the_organizations_default_server_takes_the_place_of_its_key(
     assert engine.await_args.kwargs["model"] == "whisper-large-v3"
     assert engine.await_args.kwargs["service_id"] == _SERVER
     assert engine.await_args.kwargs["secret_id"] is None
+    # Inherited: sent to only while the organization still names it.
+    assert engine.await_args.kwargs["server_named"] is False
 
 
 async def test_a_caller_names_a_server_of_the_organizations() -> None:
@@ -1970,6 +1972,7 @@ async def test_a_caller_names_a_server_of_the_organizations() -> None:
 
     assert named.await_args.args[1] == row.id
     assert engine.await_args.kwargs["service_id"] == row.id
+    assert engine.await_args.kwargs["server_named"] is True
 
 
 async def test_a_server_provider_takes_no_vendor_key() -> None:
@@ -2038,6 +2041,8 @@ async def test_a_keyed_server_needs_connections_view_unless_it_is_the_default(
             _member(), provider="openai_compatible", model="whisper-1", service_id=keyed.id
         )
     assert engine.await_args.kwargs["service_id"] == keyed.id
+    # Allowed as the default, so held to still being it when the recording is sent.
+    assert engine.await_args.kwargs["server_named"] is False
 
 
 async def test_dictation_sends_the_organizations_server_along() -> None:

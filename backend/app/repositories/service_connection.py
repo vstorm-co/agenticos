@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.organization import Organization
 from app.db.models.service_connection import ServiceConnection
 
 
@@ -39,6 +40,34 @@ async def get_visible(
     if for_update:
         statement = statement.with_for_update().execution_options(populate_existing=True)
     result = await db.execute(statement)
+    return result.scalar_one_or_none()
+
+
+async def get_speech_default(
+    db: AsyncSession, service_id: UUID, *, organization_id: UUID
+) -> ServiceConnection | None:
+    """This connection, if the organization's speech-to-text default still names it.
+
+    The choice and the address are read in one statement. Moving a `speech`
+    connection unnames it in the transaction that changes its address
+    (`organization_repo.forget_speech_server`), so one snapshot holds either the
+    choice and the address chosen, or neither: two reads could pair a choice
+    read before a move with the address the move gave. Not locked: a lock on the
+    connection alone waits for a move and then re-reads only the locked row,
+    pairing the new address with the choice as it was; and a recording is
+    uploaded while the row is held. The row is re-read over the session's copy,
+    which may hold an address from before a move.
+    """
+    result = await db.execute(
+        select(ServiceConnection)
+        .join(Organization, Organization.speech_to_text_service_id == ServiceConnection.id)
+        .where(
+            ServiceConnection.id == service_id,
+            Organization.id == organization_id,
+            _visible_to(organization_id),
+        )
+        .execution_options(populate_existing=True)
+    )
     return result.scalar_one_or_none()
 
 

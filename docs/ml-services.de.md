@@ -1,5 +1,5 @@
 ---
-source_sha: "1ce26f2f224c"
+source_sha: "ddc162e4a44c"
 ---
 
 # Die ML-Dienste { #the-ml-services }
@@ -200,7 +200,10 @@ verlangt `connections:view`, denn ihr Schlüssel zahlt dann jede Aufnahme.
 Wird die Verbindung an eine andere Adresse verlegt, verliert jede Organisation,
 die sie gewählt hat, ihre Benennung: Wer eine Verbindung bearbeiten darf, ist
 nicht, wer gewählt hat, wohin Aufnahmen gehen. Das Paar wartet also darauf, dass
-`org:settings` den Server erneut wählt, wie nach dem Löschen der Verbindung. Das
+`org:settings` den Server erneut wählt, wie nach dem Löschen der Verbindung. Auch
+eine Aufnahme, die schon unterwegs ist, wenn die Verlegung festgeschrieben wird,
+folgt ihr nicht: Die Wahl der Organisation und die Adresse des Servers werden
+beim Senden zusammen gelesen, also wird sie als `not_configured` abgelehnt. Das
 Audit-Log jeder Organisation hält es als `organization.speech_server_unnamed` fest.
 
 An diesem Endpunkt benennt `service_id` die Verbindung für `openai_compatible`;

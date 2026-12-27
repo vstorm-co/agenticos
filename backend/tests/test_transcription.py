@@ -604,6 +604,8 @@ async def test_elevenlabs_scribe_uses_its_header_endpoint_and_multipart_fields(l
 
 SERVER = uuid4()
 _GET_VISIBLE = "app.services.transcription.service_connection_repo.get_visible"
+_THE_DEFAULT = "app.services.transcription.service_connection_repo.get_speech_default"
+"""Where a server inherited from the organization's default is read, choice and address together."""
 
 
 def _server(**overrides: object) -> MagicMock:
@@ -692,7 +694,7 @@ class TestASelfHostedServer:
     async def test_a_keyless_server_is_called_at_its_address_with_no_credential(self, vault_key):
         client = _streams({"text": "dzień dobry", "duration": 2.5})
 
-        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+        with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
             found = await _transcribe_on_server(client)
 
         call = client.stream.call_args
@@ -708,7 +710,7 @@ class TestASelfHostedServer:
         client = _streams({"text": "hello"})
 
         with patch(
-            _GET_VISIBLE, new=AsyncMock(return_value=_server(response_format="verbose_json"))
+            _THE_DEFAULT, new=AsyncMock(return_value=_server(response_format="verbose_json"))
         ):
             await _transcribe_on_server(client, language="pl")
 
@@ -729,7 +731,7 @@ class TestASelfHostedServer:
         client = _streams({"text": "hello"})
 
         with patch(
-            _GET_VISIBLE,
+            _THE_DEFAULT,
             new=AsyncMock(return_value=_server(requires_key=True, secret_id=connection_key)),
         ):
             await _transcribe_on_server(client, secret_id=KEY)
@@ -760,7 +762,7 @@ class TestASelfHostedServer:
         client = _streams({"text": "never"})
 
         with (
-            patch(_GET_VISIBLE, new=AsyncMock(return_value=server)),
+            patch(_THE_DEFAULT, new=AsyncMock(return_value=server)),
             pytest.raises(ConfigurationError) as raised,
         ):
             await _transcribe_on_server(client)
@@ -795,7 +797,7 @@ class TestASelfHostedServer:
 
         with (
             patch(
-                _GET_VISIBLE,
+                _THE_DEFAULT,
                 new=AsyncMock(return_value=_server(requires_key=True, secret_id=uuid4())),
             ),
             pytest.raises(ConfigurationError),
@@ -816,7 +818,7 @@ class TestASelfHostedServer:
 
         with (
             patch(
-                _GET_VISIBLE,
+                _THE_DEFAULT,
                 new=AsyncMock(return_value=_server(requires_key=True, secret_id=uuid4())),
             ),
             pytest.raises(ConfigurationError) as raised,
@@ -830,7 +832,7 @@ class TestASelfHostedServer:
         client = _streams({}, status=500)
 
         with (
-            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
+            patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())),
             pytest.raises(ExternalServiceError) as raised,
         ):
             await _transcribe_on_server(client)
@@ -844,7 +846,7 @@ class TestASelfHostedServer:
         client = _streams(chunks=[b'{"text": "past', b" the cap", b' already"}'])
 
         with (
-            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
+            patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())),
             pytest.raises(ExternalServiceError) as raised,
         ):
             await _transcribe_on_server(client)
@@ -861,7 +863,7 @@ class TestASelfHostedServer:
         client = _streams(chunks=[bomb], headers={"Content-Encoding": encoding})
 
         with (
-            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
+            patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())),
             pytest.raises(ExternalServiceError) as raised,
         ):
             await _transcribe_on_server(client)
@@ -872,7 +874,7 @@ class TestASelfHostedServer:
     async def test_an_answer_declared_identity_is_read(self):
         client = _streams({"text": "hello"}, headers={"Content-Encoding": "Identity"})
 
-        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+        with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
             found = await _transcribe_on_server(client)
 
         assert found.text == "hello"
@@ -884,7 +886,7 @@ class TestASelfHostedServer:
         client = _streams({"text": "hello"})
 
         with (
-            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
+            patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())),
             patch("app.services.transcription.httpx.AsyncClient", return_value=client) as made,
         ):
             await TranscriptionService(MagicMock()).transcribe(
@@ -906,7 +908,7 @@ class TestASelfHostedServer:
         column and lose the row, or bill an hour for a second of audio."""
         client = _streams({"text": "hello", "duration": stated})
 
-        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+        with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
             found = await _transcribe_on_server(client, size=1_500)
 
         assert found.audio_seconds == 2.0
@@ -914,7 +916,7 @@ class TestASelfHostedServer:
     async def test_a_plausible_length_is_kept(self):
         client = _streams({"text": "hello", "duration": 1.5})
 
-        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+        with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
             found = await _transcribe_on_server(client, size=1_500)
 
         assert found.audio_seconds == 1.5
@@ -924,7 +926,7 @@ class TestASelfHostedServer:
         """A second of audio is at most 30 characters of speech, not a context window."""
         client = _streams({"text": "x" * 10_000})
 
-        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+        with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
             found = await _transcribe_on_server(client, size=750)
 
         assert found.text == "x" * 30
@@ -941,7 +943,7 @@ class TestASelfHostedServer:
         client.stream.return_value.__aenter__.return_value.aiter_raw = trickle
 
         with (
-            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
+            patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())),
             pytest.raises(ExternalServiceError) as raised,
         ):
             await _transcribe_on_server(client)
@@ -966,7 +968,7 @@ class TestASelfHostedServer:
         client = _streams(chunks=[answer])
 
         with (
-            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
+            patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())),
             pytest.raises(ConfigurationError) as raised,
         ):
             await _transcribe_on_server(client)
@@ -991,7 +993,7 @@ class TestASelfHostedServer:
         client = _streams(chunks=[b"hello"])
 
         with (
-            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server(response_format="json"))),
+            patch(_THE_DEFAULT, new=AsyncMock(return_value=_server(response_format="json"))),
             pytest.raises(ConfigurationError) as raised,
         ):
             await _transcribe_on_server(client)
@@ -1006,7 +1008,7 @@ class TestASelfHostedServer:
         monkeypatch.setattr("app.services.transcription.MAX_SERVER_TEXT_CHARS", 5)
         client = _streams({"text": "abcdefghij"})
 
-        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+        with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
             found = await _transcribe_on_server(client)
 
         assert found.text == "abcde"
@@ -1022,7 +1024,7 @@ def test_a_length_too_large_for_a_float_is_infinite_not_an_overflow(payload):
 
 class TestWhetherAServerIsUsable:
     async def test_a_usable_server_counts_as_a_key(self):
-        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+        with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
             found = await TranscriptionService(MagicMock()).has_key(
                 ORG,
                 provider="openai_compatible",
@@ -1034,7 +1036,7 @@ class TestWhetherAServerIsUsable:
         assert found is True
 
     async def test_a_server_turned_off_does_not(self):
-        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server(is_active=False))):
+        with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server(is_active=False))):
             found = await TranscriptionService(MagicMock()).has_key(
                 ORG,
                 provider="openai_compatible",
@@ -1044,3 +1046,57 @@ class TestWhetherAServerIsUsable:
             )
 
         assert found is False
+
+
+class TestTheOrganizationsDefaultServer:
+    """A server inherited from the default is sent to only while the default names it."""
+
+    @pytest.mark.security
+    async def test_a_default_moved_away_before_the_recording_is_sent_is_not_configured(self):
+        """The recording resolved to the default before the connection moved: the move
+        unnamed it, and the connection at its new address is not sent a byte."""
+        moved = _server(base_url="http://elsewhere:8000/v1")
+        client = _streams({"text": "never"})
+
+        with (
+            patch(_THE_DEFAULT, new=AsyncMock(return_value=None)) as default,
+            patch(_GET_VISIBLE, new=AsyncMock(return_value=moved)) as visible,
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            await _transcribe_on_server(client)
+
+        assert raised.value.details["reason"] == "not_configured"
+        assert default.await_args.args[1] == SERVER
+        assert default.await_args.kwargs == {"organization_id": ORG}
+        visible.assert_not_awaited()
+        client.stream.assert_not_called()
+
+    async def test_readiness_asks_the_default_too(self):
+        with (
+            patch(_THE_DEFAULT, new=AsyncMock(return_value=None)),
+            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())) as visible,
+        ):
+            found = await TranscriptionService(MagicMock()).has_key(
+                ORG,
+                provider="openai_compatible",
+                secret_id=None,
+                shared_key=True,
+                service_id=SERVER,
+            )
+
+        assert found is False
+        visible.assert_not_awaited()
+
+    async def test_a_server_the_caller_named_is_read_as_named_not_as_the_default(self):
+        """The ML API's `service_id` is the caller's own choice of a visible connection."""
+        client = _streams({"text": "hello"})
+
+        with (
+            patch(_THE_DEFAULT, new=AsyncMock(return_value=None)) as default,
+            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())) as visible,
+        ):
+            found = await _transcribe_on_server(client, server_named=True)
+
+        assert found.text == "hello"
+        assert visible.await_args.kwargs == {"organization_id": ORG}
+        default.assert_not_awaited()

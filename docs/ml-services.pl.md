@@ -1,5 +1,5 @@
 ---
-source_sha: "1ce26f2f224c"
+source_sha: "ddc162e4a44c"
 ---
 
 # Usługi ML { #the-ml-services }
@@ -192,7 +192,10 @@ płaci wtedy za każde nagranie.
 Przeniesienie połączenia pod inny adres usuwa je z ustawień każdej organizacji,
 która je wybrała: kto może edytować połączenie, nie jest tym, kto wybrał, dokąd
 trafiają nagrania. Para czeka więc, aż `org:settings` znów wybierze serwer, tak
-jak po usunięciu połączenia. Dziennik audytu każdej organizacji zapisuje to jako
+jak po usunięciu połączenia. Nagranie, które jest już w drodze, gdy przeniesienie
+zostaje zatwierdzone, też za nim nie podąża: wybór organizacji i adres serwera są
+odczytywane razem przy wysyłce, więc jest odrzucane jako `not_configured`.
+Dziennik audytu każdej organizacji zapisuje to jako
 `organization.speech_server_unnamed`.
 
 Na tym endpoincie `service_id` wskazuje połączenie dla `openai_compatible`; bez

@@ -26,7 +26,9 @@ place of a key (`service_id`), which holds the server's address, the
 A keyless connection is called with no `Authorization` header at all. The
 connection must still be one the organization may name, switched on, and, when
 keyed, carry a key that is in the vault and stored for the connection's address;
-otherwise the pair is `not_configured`, as a missing vendor key is.
+one inherited from the organization's default must still be that default when
+the recording is sent. Otherwise the pair is `not_configured`, as a missing
+vendor key is.
 
 **A failure raises, and says why.** Every refusal is a domain exception carrying
 `details.reason` - `not_configured`, `not_json`, `too_large`, `empty`,
@@ -223,6 +225,7 @@ class TranscriptionService:
         shared_key: bool,
         language: str | None = None,
         service_id: UUID | None = None,
+        server_named: bool = False,
     ) -> TranscriptionResult:
         """The words in this recording, and its length where the provider states it.
 
@@ -230,7 +233,10 @@ class TranscriptionService:
         whether it is spent on everybody's behalf (`ResolvedSpeechToText.shared_key`),
         which then requires it to be organization-visible. `service_id` is the
         `speech` connection named instead, for a provider reached through one;
-        `secret_id` is then not read. `language` is an ISO-639-1 code to pin the
+        `secret_id` is then not read. It is the organization's default server,
+        sent to only while the organization still names it, unless
+        `server_named` says the caller named it for this call on an authority of
+        its own (`usable_server`). `language` is an ISO-639-1 code to pin the
         recording to; `None` leaves the engine to detect it.
 
         Raises:
@@ -267,7 +273,9 @@ class TranscriptionService:
             )
 
         if entry.via_connection:
-            server = await self.usable_server(organization_id, service_id, provider=provider)
+            server = await self.usable_server(
+                organization_id, service_id, provider=provider, named=server_named
+            )
             if server is None:
                 logger.warning("No usable %s server is named to transcribe with", provider)
                 raise ConfigurationError(
@@ -318,22 +326,39 @@ class TranscriptionService:
         )
 
     async def usable_server(
-        self, organization_id: UUID, service_id: UUID | None, *, provider: str
+        self,
+        organization_id: UUID,
+        service_id: UUID | None,
+        *,
+        provider: str,
+        named: bool = False,
     ) -> ServiceConnection | None:
         """The `speech` connection a pair on `provider` would be sent to - its key never opened.
 
         Usable means it is named, is the organization's own or the deployment's,
-        is a `speech` connection of this provider, is switched on, and - when it
-        was given a key - still holds one that is in the organization's vault, is
-        an API key of the connection's purpose, and is stored for the connection's
-        address. The key is the connection's, lent by whoever registered it, so it
+        is still the organization's default server unless the caller `named` it
+        for this one call, is a `speech` connection of this provider, is switched
+        on, and - when it was given a key - still holds one that is in the
+        organization's vault, is an API key of the connection's purpose, and is
+        stored for the connection's address. The key is the connection's, lent by whoever registered it, so it
         is not also required to be organization-visible: that is the rule every
         other connection's key follows.
+
+        The default is read with the address it sends to, in one statement
+        (`service_connection_repo.get_speech_default`): a recording resolved to the
+        default before the connection moved is refused, not sent to the new
+        address, which moving it unnamed and nobody holding `org:settings` chose.
         """
         if service_id is None:
             return None
-        row = await service_connection_repo.get_visible(
-            self.db, service_id, organization_id=organization_id
+        row = (
+            await service_connection_repo.get_visible(
+                self.db, service_id, organization_id=organization_id
+            )
+            if named
+            else await service_connection_repo.get_speech_default(
+                self.db, service_id, organization_id=organization_id
+            )
         )
         if (
             row is None
