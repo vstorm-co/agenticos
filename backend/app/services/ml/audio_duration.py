@@ -467,15 +467,19 @@ def _mp4(content: bytes, budget: _Budget) -> float | None:
     recording. A fragment belongs to the track its `tfhd` names, and its samples
     are in that track's media timescale, defaulting to that track's `trex`; it
     starts at its `tfdt` decode time where it has one, else where that track's
-    previous fragment ended. Each track's fragments are measured on their own
-    timeline: divided by another track's timescale, a minute of audio would
-    measure whatever that track's scale made of it.
+    previous fragment ended, the first after the samples the movie itself holds.
+    Each track's fragments are measured on their own timeline: divided by
+    another track's timescale, a minute of audio would measure whatever that
+    track's scale made of it. A track counts the later of where its fragments
+    reach and all its samples played one after another, so fragments whose
+    decode times step back over each other still count every sample.
 
     A second movie box, or a fragment naming a track the movie does not have, is
     an unknown length.
     """
     movie: _Movie | None = None
-    fragment_ends: dict[int, int] = {}
+    ends: dict[int, int] = {}
+    played: dict[int, int] = {}
     for kind, body, end in _boxes(content, 0, len(content), budget):
         if kind == b"moov":
             if movie is not None:
@@ -486,17 +490,20 @@ def _mp4(content: bytes, budget: _Budget) -> float | None:
                 raise _Malformed("a fragment before the movie that describes its tracks")
             for child, child_body, child_end in _boxes(content, body, end, budget):
                 if child == b"traf":
-                    track, ends_at = _track_fragment_end(
-                        content, child_body, child_end, budget, movie, fragment_ends
+                    track, base, ticks = _track_fragment(
+                        content, child_body, child_end, budget, movie
                     )
-                    fragment_ends[track] = max(fragment_ends.get(track, 0), ends_at)
+                    before = movie.track_ticks[track]
+                    reached = ends.setdefault(track, before)
+                    ends[track] = max(reached, (reached if base is None else base) + ticks)
+                    played[track] = played.get(track, before) + ticks
     if movie is None:
         return None
     figures = list(movie.seconds)
-    for track, ticks in fragment_ends.items():
+    for track, furthest in ends.items():
         if not movie.timescales[track]:
             raise _Malformed("fragments of a track with no timescale to count them in")
-        figures.append(ticks / movie.timescales[track])
+        figures.append(max(furthest, played[track]) / movie.timescales[track])
     return max(figures) if figures else None
 
 
@@ -508,6 +515,8 @@ class _Movie:
     """The movie header's duration, `mehd`'s, and each track's by its samples."""
     timescales: dict[int, int]
     """Each track's media timescale, by the track ID its `tkhd` states."""
+    track_ticks: dict[int, int]
+    """Each track's samples in the movie itself, in its timescale, by track ID."""
     default_durations: dict[int, int]
     """Each track's `trex` default sample duration, by track ID."""
 
@@ -523,6 +532,7 @@ def _movie(content: bytes, start: int, end: int, budget: _Budget) -> _Movie:
     movie_scale = duration = extends = 0
     seconds: list[float] = []
     timescales: dict[int, int] = {}
+    track_ticks: dict[int, int] = {}
     default_durations: dict[int, int] = {}
     for kind, body, child_end in _boxes(content, start, end, budget):
         if kind == b"mvhd":
@@ -537,6 +547,7 @@ def _movie(content: bytes, start: int, end: int, budget: _Budget) -> _Movie:
                 if track in timescales:
                     raise _Malformed("two tracks with one ID")
                 timescales[track] = timescale
+                track_ticks[track] = ticks
         elif kind == b"mvex":
             for child, child_body, _ in _boxes(content, body, child_end, budget):
                 if child == b"mehd":
@@ -548,7 +559,7 @@ def _movie(content: bytes, start: int, end: int, budget: _Budget) -> _Movie:
                     default_durations[track] = default
     if movie_scale:
         seconds += [ticks / movie_scale for ticks in (duration, extends) if ticks]
-    return _Movie(seconds, timescales, default_durations)
+    return _Movie(seconds, timescales, track_ticks, default_durations)
 
 
 def _once(seen: set[bytes], kind: bytes, *, as_kind: bytes | None = None) -> None:
@@ -630,6 +641,8 @@ def _time_to_sample(content: bytes, start: int, end: int, budget: _Budget) -> tu
         count, delta = struct.unpack_from(">II", content, start + 8 + index * 8)
         samples += count
         ticks += count * delta
+    if samples and not ticks:
+        raise _Malformed("a time-to-sample table whose samples take no time")
     return samples, ticks
 
 
@@ -649,23 +662,20 @@ def _versioned(content: bytes, body: int, at: int) -> int:
     return struct.unpack_from(">Q" if content[body] == 1 else ">I", content, at)[0]
 
 
-def _track_fragment_end(
-    content: bytes,
-    start: int,
-    end: int,
-    budget: _Budget,
-    movie: _Movie,
-    ends: dict[int, int],
-) -> tuple[int, int]:
-    """`(track ID, where it ends)`: one `traf`'s start plus its samples, on its track's timeline.
+def _track_fragment(
+    content: bytes, start: int, end: int, budget: _Budget, movie: _Movie
+) -> tuple[int, int | None, int]:
+    """`(track ID, tfdt decode time or None, sample ticks)` of one `traf`.
 
     The track is the one its `tfhd` names, which comes first; a fragment with
-    none, or naming a track the movie does not have, is an unknown length.
+    none, naming a track the movie does not have, or with a second `tfhd` or
+    `tfdt`, is an unknown length. The default sample duration is the `tfhd`'s,
+    else the track's `trex`; a zero one is no default.
     """
     track: int | None = None
-    default_duration = 0
+    default_duration: int | None = None
     base: int | None = None
-    total = 0
+    ticks = 0
     for kind, body, child_end in _boxes(content, start, end, budget):
         if kind == b"tfhd":
             if track is not None:
@@ -674,35 +684,49 @@ def _track_fragment_end(
             (track,) = struct.unpack_from(">I", content, body + 4)
             if track not in movie.timescales:
                 raise _Malformed("a fragment of a track the movie does not have")
-            default_duration = movie.default_durations.get(track, 0)
+            default_duration = movie.default_durations.get(track) or None
             at = body + 8 + (8 if flags & 0x01 else 0) + (4 if flags & 0x02 else 0)
             if flags & 0x08:
                 (default_duration,) = struct.unpack_from(">I", content, at)
+                default_duration = default_duration or None
         elif track is None:
             raise _Malformed("a track fragment that does not start with its header")
         elif kind == b"tfdt":
+            if base is not None:
+                raise _Malformed("a second decode time in one track fragment")
             base = _versioned(content, body, body + 4)
         elif kind == _TRACK_RUN:
-            total += _run_duration(content, body, child_end, budget, default_duration)
+            ticks += _run_duration(content, body, child_end, budget, default_duration)
     if track is None:
         raise _Malformed("a track fragment with no header")
-    return track, (ends.get(track, 0) if base is None else base) + total
+    return track, base, ticks
 
 
 def _run_duration(
-    content: bytes, start: int, end: int, budget: _Budget, default_duration: int
+    content: bytes, start: int, end: int, budget: _Budget, default_duration: int | None
 ) -> int:
-    """A track run's samples added up: each its own duration, or the default for all."""
+    """A track run's samples added up: each its own duration, or the default for all.
+
+    Samples that take no time are no length anyone plays: a run of them, or one
+    on a default nobody stated, is an unknown length.
+    """
     flags = int.from_bytes(content[start + 1 : start + 4], "big")
     (count,) = struct.unpack_from(">I", content, start + 4)
     at = start + 8 + (4 if flags & 0x001 else 0) + (4 if flags & 0x004 else 0)
+    if not count:
+        return 0
     if not flags & 0x100:
+        if default_duration is None:
+            raise _Malformed("a track run on a default duration nothing states")
         return count * default_duration
     stride = 4 * bin(flags & 0xF00).count("1")
     if at + count * stride > end:
         raise _Malformed("a track run with more samples than bytes")
     budget.spend(count)
-    return sum(struct.unpack_from(">I", content, at + index * stride)[0] for index in range(count))
+    total = sum(struct.unpack_from(">I", content, at + index * stride)[0] for index in range(count))
+    if not total:
+        raise _Malformed("a track run whose samples take no time")
+    return total
 
 
 def _boxes(

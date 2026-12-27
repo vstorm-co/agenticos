@@ -62,9 +62,11 @@ Two things are versioned separately from this file and worth knowing about:
   MP4's length is at least each track's sample durations added up, so a
   movie header rewritten to say a second no longer shortens a minute, and a
   fragment is counted in its own track's timescale rather than the first
-  track's. A sample table timing other samples than its `stsz` or `stz2`
-  sizes, a second box of a kind a track holds one of, or a fragment of a
-  track the movie does not have is an unknown length.
+  track's, after the samples the movie holds, and with every sample counted
+  where decode times step back. A sample table timing other samples than
+  its `stsz` or `stz2` sizes, a second box of a kind a track holds one of, a
+  fragment of a track the movie does not have, a run on a default duration
+  nothing states, or samples that take no time is an unknown length.
 
 ### Upgrading
 

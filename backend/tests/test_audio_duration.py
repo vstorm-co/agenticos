@@ -544,6 +544,31 @@ def test_each_track_continues_from_its_own_last_fragment() -> None:
     assert measure(recording) == pytest.approx(100 * 1024 / 48_000)
 
 
+def test_fragments_stepping_back_still_count_every_sample() -> None:
+    """Three fragments each decoded from 0 reach only as far as one, but a decoder
+    plays all three: the samples played one after another are the length."""
+    recording = _fragmented(*(moof(tfhd(), tfdt(0), track_run(1000)) for _ in range(3)))
+
+    assert measure(recording) == pytest.approx(3000 * 960 / 48_000)
+
+
+def test_fragments_continue_after_the_samples_the_movie_holds() -> None:
+    recording = _fragmented(moof(tfhd(), track_run(1500)), tracks=trak(48_000, timed=[(1500, 960)]))
+
+    assert measure(recording) == pytest.approx(60.0)
+
+
+def test_an_empty_run_needs_no_default_duration() -> None:
+    recording = _fragmented(
+        moof(tfhd(), tfdt(0), track_run(3000)),
+        moof(tfhd(track_id=2), track_run(0)),
+        tracks=trak(48_000) + trak(48_000, track_id=2),
+        defaults=mvex(defaults={1: 960}),
+    )
+
+    assert measure(recording) == pytest.approx(60.0)
+
+
 def _fragmented(
     *fragments: bytes, tracks: bytes | None = None, defaults: bytes | None = None
 ) -> bytes:
@@ -568,6 +593,11 @@ _TREX = full_box(b"trex", struct.pack(">IIIII", 1, 1, 960, 0, 0))
         + box(b"moov", header_box(b"mvhd", 1000, 60_000))
         + box(b"moov", header_box(b"mvhd", 1000, 1000)),
         _fragmented(moof()),
+        _fragmented(moof(tfhd(), tfdt(0), tfdt(96_000), track_run(3000))),
+        _fragmented(moof(tfhd(), tfdt(0), track_run(3000)), defaults=b""),
+        _fragmented(moof(tfhd(), tfdt(0), track_run(3000)), defaults=mvex(trex_duration=0)),
+        _fragmented(moof(tfhd(default_duration=0), tfdt(0), track_run(3000))),
+        _fragmented(moof(tfhd(), tfdt(0), track_run(3, [0, 0, 0]))),
     ],
     ids=[
         "a-fragment-of-a-track-the-movie-lacks",
@@ -578,6 +608,11 @@ _TREX = full_box(b"trex", struct.pack(">IIIII", 1, 1, 960, 0, 0))
         "a-fragment-before-the-movie",
         "a-second-movie",
         "an-empty-fragment",
+        "two-decode-times-in-one-fragment",
+        "no-default-duration",
+        "a-zero-default-duration",
+        "a-fragment-header-stating-a-zero-default",
+        "a-run-whose-samples-take-no-time",
     ],
 )
 def test_a_fragment_whose_track_is_not_one_answer_is_unknown(recording: bytes) -> None:
@@ -618,7 +653,7 @@ def test_box_sizes_of_one_and_zero_are_the_large_and_the_open_ended() -> None:
         + box(b"moov", header_box(b"mvhd", 1000, 0) + box(b"trak"))
         + moof(tfhd(), track_run(4)),
         ftyp()
-        + box(b"moov", header_box(b"mvhd", 1000, 0) + trak(None))
+        + box(b"moov", header_box(b"mvhd", 1000, 0) + trak(None) + mvex(trex_duration=1024))
         + moof(tfhd(), track_run(4)),
         ftyp() + struct.pack(">I", 4) + b"moov",
         ftyp()
@@ -653,6 +688,7 @@ def test_box_sizes_of_one_and_zero_are_the_large_and_the_open_ended() -> None:
                 ),
             ),
         ),
+        ftyp() + box(b"moov", header_box(b"mvhd", 1000, 1000) + trak(44_100, timed=[(2584, 0)])),
     ],
     ids=[
         "no-movie",
@@ -665,6 +701,7 @@ def test_box_sizes_of_one_and_zero_are_the_large_and_the_open_ended() -> None:
         "samples-timed-without-a-timescale",
         "fewer-samples-timed-than-sized",
         "time-to-sample-table-longer-than-its-box",
+        "samples-timed-at-no-time",
     ],
 )
 def test_an_mp4_without_a_readable_length_is_unknown(recording: bytes) -> None:
