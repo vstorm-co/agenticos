@@ -39,7 +39,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- Migration `0513_speech_service_connections` adds `speech` to the service
+- Migration `0518_speech_service_connections` adds `speech` to the service
   connection kinds, a `response_format` column on service connections,
   `speech_to_text_service_id` on organizations and `service_connection_id` on
   ML usage rows. Nothing existing changes. Downgrading refuses while a `speech`
