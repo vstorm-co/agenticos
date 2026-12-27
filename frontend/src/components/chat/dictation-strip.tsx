@@ -261,6 +261,13 @@ export function dictationHint(input: DictationHintInput, t: Translate): StripHin
   }
   if (state.phase !== "failed") return null;
 
+  const notConfigured: StripHint = {
+    key: "notConfigured",
+    tone: "hint",
+    icon: MicOff,
+    message: notSetUp(t, voiceSettingsHref, agentVoiceHref, visitor),
+    actions: dismiss,
+  };
   switch (state.reason) {
     case "speech_denied":
       return {
@@ -312,11 +319,20 @@ export function dictationHint(input: DictationHintInput, t: Translate): StripHin
         ),
       };
     case "not_configured":
+      return notConfigured;
+    case "not_json":
+      // The server's answer was no JSON: a setting, so sending it again changes
+      // nothing. A visitor can do no more about it than about a server not set
+      // up; whoever may open the Voice settings is told what to check, since the
+      // console does not show the server.
+      if (visitor) return notConfigured;
       return {
-        key: "notConfigured",
-        tone: "hint",
-        icon: MicOff,
-        message: notSetUp(t, voiceSettingsHref, agentVoiceHref, visitor),
+        key: "notJson",
+        tone: "error",
+        icon: CircleAlert,
+        message: t.rich(voiceSettingsHref === null ? "hint.notJson" : "hint.notJsonAdmin", {
+          strong,
+        }),
         actions: dismiss,
       };
     case "empty":

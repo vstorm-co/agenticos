@@ -365,6 +365,12 @@ describe("dictationHint", () => {
       /Dictation isn't set up\. This agent's speech-to-text provider has no usable key any more\. Ask an organization admin to set it up\./,
       ["Dismiss"],
     ],
+    [
+      "a server that answered no JSON, to a member, keeping nothing",
+      { state: { phase: "failed", reason: "not_json" } },
+      /^Dictation isn't set up correctly\. The transcription server didn't answer in a format dictation can read\. Ask an organization admin to check the transcription server\./,
+      ["Dismiss"],
+    ],
   ])("says %s", (_label, input, text, buttons) => {
     const { container } = show(input);
 
@@ -508,6 +514,45 @@ describe("dictationHint", () => {
     expect(container.textContent).toMatch(
       /^Voice input isn't available right now\. Please type your message instead\.Dismiss$/,
     );
+  });
+
+  it("tells a hosted page's visitor of a server that answered no JSON what to do instead", () => {
+    // The same sentence as a server not set up: the visitor can do no more about either.
+    function Visitor(input: DictationHintInput) {
+      const t = useTranslations("hosted.dictation");
+      return <DictationStrip hint={dictationHint(input, t)} />;
+    }
+    const { container } = render(
+      <Visitor
+        state={dictationState({ phase: "failed", reason: "not_json" })}
+        actions={fakeActions()}
+        maxSeconds={300}
+        voiceSettingsHref={null}
+        agentVoiceHref={null}
+        visitor
+      />,
+    );
+
+    expect(container.textContent).toMatch(
+      /^Voice input isn't available right now\. Please type your message instead\.Dismiss$/,
+    );
+  });
+
+  it("tells an org:settings holder what to check on a server that answered no JSON", () => {
+    show({
+      state: { phase: "failed", reason: "not_json" },
+      href: "/orgs/o1/members#org-voice",
+    });
+
+    expect(panel()).toHaveTextContent(
+      "Dictation isn't set up correctly. The transcription server didn't answer in JSON. Set its connection's response format to json, or check the connection's address.",
+    );
+    // The console does not show the server, so there is nowhere to link to.
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(panel()).not.toHaveTextContent(/Ask an (?:organization )?admin/);
+    expect(screen.queryAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Dismiss",
+    ]);
   });
 
   it("links an org:settings holder to the Voice card instead of asking an admin", () => {

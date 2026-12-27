@@ -2978,6 +2978,8 @@
         "keptBody": "Sua gravação de {duration} será mantida até você tentar novamente ou descartá-la.",
         "notSetUpTitle": "O ditado não está configurado.",
         "notSetUpBody": "O provedor de conversão de fala em texto deste agente não tem mais uma chave utilizável.",
+        "notJson": "<strong>O ditado não está configurado corretamente.</strong> O servidor de transcrição não respondeu em um formato que o ditado consiga ler. Peça a um administrador da organização para verificar o servidor de transcrição.",
+        "notJsonAdmin": "<strong>O ditado não está configurado corretamente.</strong> O servidor de transcrição não respondeu em JSON. Defina o formato de resposta da conexão como json ou verifique o endereço da conexão.",
         "speechDenied": "Autorize o reconhecimento de fala para este app nos Ajustes do iOS e tente novamente."
       },
       "pill": "Ditado",

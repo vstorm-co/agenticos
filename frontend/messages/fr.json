@@ -2926,6 +2926,8 @@
         "keptBody": "Votre enregistrement de {duration} est conservé jusqu’à ce que vous réessayiez ou l’abandonniez.",
         "notSetUpTitle": "La dictée n’est pas configurée.",
         "notSetUpBody": "Le provider de reconnaissance vocale de cet agent n’a plus de clé utilisable.",
+        "notJson": "<strong>La dictée n’est pas correctement configurée.</strong> Le serveur de transcription n’a pas répondu dans un format que la dictée peut lire. Demandez à un administrateur de l’organisation de vérifier le serveur de transcription.",
+        "notJsonAdmin": "<strong>La dictée n’est pas correctement configurée.</strong> Le serveur de transcription n’a pas répondu en JSON. Réglez le format de réponse de sa connexion sur json, ou vérifiez l’adresse de la connexion.",
         "speechDenied": "Autorisez la reconnaissance vocale pour cette application dans les réglages iOS, puis réessayez."
       },
       "pill": "Dictée",

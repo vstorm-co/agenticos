@@ -13331,6 +13331,8 @@
         "keptBody": "{duration} uzunluğundaki kaydınız yeniden deneyene veya silene kadar saklanır.",
         "notSetUpTitle": "Dikte ayarlanmamış.",
         "notSetUpBody": "Bu Agent'ın speech-to-text provider'ında artık kullanılabilir key yok.",
+        "notJson": "<strong>Dikte doğru ayarlanmamış.</strong> Transkripsiyon server'ı, diktenin okuyabileceği bir biçimde yanıt vermedi. Bir kuruluş yöneticisinden transkripsiyon server'ını kontrol etmesini isteyin.",
+        "notJsonAdmin": "<strong>Dikte doğru ayarlanmamış.</strong> Transkripsiyon server'ı JSON ile yanıt vermedi. Bağlantının yanıt biçimini json olarak ayarlayın veya bağlantının adresini kontrol edin.",
         "speechDenied": "iOS ayarlarında bu uygulama için konuşma tanımaya izin verip tekrar deneyin."
       },
       "pill": "Dikte",

@@ -2950,6 +2950,8 @@
         "keptBody": "Bản ghi {duration} của bạn được giữ lại cho đến khi bạn thử lại hoặc bỏ nó.",
         "notSetUpTitle": "Chưa thiết lập đọc chính tả.",
         "notSetUpBody": "Provider chuyển giọng nói thành văn bản của agent này không còn key dùng được.",
+        "notJson": "<strong>Đọc chính tả chưa được thiết lập đúng.</strong> Máy chủ phiên âm không trả lời theo định dạng mà tính năng đọc chính tả đọc được. Hãy nhờ quản trị viên kiểm tra máy chủ phiên âm.",
+        "notJsonAdmin": "<strong>Đọc chính tả chưa được thiết lập đúng.</strong> Máy chủ phiên âm không trả lời bằng JSON. Hãy đặt định dạng phản hồi của kết nối thành json, hoặc kiểm tra địa chỉ của kết nối.",
         "speechDenied": "Cho phép ứng dụng nhận dạng giọng nói trong phần Cài đặt của iOS rồi thử lại."
       },
       "pill": "Đọc chính tả",

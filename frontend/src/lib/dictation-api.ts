@@ -110,7 +110,7 @@ export function invalidateSpeechSettings(queryClient: QueryClient): Promise<void
 /**
  * Why a dictation did not become text.
  *
- * The first six are the server's own `details.reason`; the rest are what the
+ * The first seven are the server's own `details.reason`; the rest are what the
  * browser can tell without one - a 429 from a rate limit, a request that never
  * reached the server at all, a 401 the session could not refresh past, and a
  * 403 for somebody who may not dictate to this agent.
@@ -120,6 +120,7 @@ export type DictationReason =
   | "empty"
   | "unsupported_type"
   | "too_large"
+  | "not_json"
   | "provider_error"
   | "timeout"
   | "rate_limited"
@@ -132,6 +133,7 @@ const SERVER_REASONS: ReadonlySet<string> = new Set([
   "empty",
   "unsupported_type",
   "too_large",
+  "not_json",
   "provider_error",
   "timeout",
 ]);
