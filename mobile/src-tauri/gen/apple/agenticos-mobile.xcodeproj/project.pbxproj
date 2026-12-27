@@ -373,6 +373,7 @@
 				en,
 				es,
 				pl,
+				ro,
 			);
 			mainGroup = 2A28C654DE16E9262FE70487;
 			minimizedProjectReferenceProxies = 1;

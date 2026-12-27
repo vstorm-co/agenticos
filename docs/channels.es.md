@@ -1,5 +1,5 @@
 ---
-source_sha: "55f69db6d369"
+source_sha: "afdc01722c29"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -2806,8 +2806,8 @@ respuesta - la tarjeta de valoración y su formulario de comentario, `/help` y l
 demás comandos, la invitación a vincular la cuenta, el mensaje ante una respuesta
 vacía y lo que dice el mensaje mientras el agente trabaja ("Searching the web…",
 "Preparing the answer…", el "is thinking…" de Slack, el "On it." de Discord) -
-sigue el idioma que el miembro vinculado eligió para la consola. El francés está
-traducido; una frase aún sin traducir queda en inglés. Quien no tiene la cuenta
+sigue el idioma que el miembro vinculado eligió para la consola. El francés y el rumano están
+traducidos; una frase aún sin traducir queda en inglés. Quien no tiene la cuenta
 vinculada recibe inglés, salvo en Discord, donde el formulario de valoración
 sigue el idioma de su cliente de Discord. El menú de comandos de Telegram y el
 paquete de la app de Teams se fijan una vez por bot y quedan en inglés.

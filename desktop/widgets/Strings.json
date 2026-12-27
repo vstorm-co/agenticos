@@ -70,5 +70,14 @@
     "widget.subtitle": "輸入、語音輸入，或呼叫你的 agent。",
     "widget.name": "AgenticOS 快捷方式",
     "widget.description": "你的 agent，一鍵直達。"
+  },
+  "ro": {
+    "widget.ask": "Quick Ask",
+    "widget.chat": "Chat",
+    "widget.inbox": "Inbox",
+    "widget.activity": "Activitate",
+    "widget.subtitle": "Scrie, dictează sau sună-ți agentul.",
+    "widget.name": "Scurtături AgenticOS",
+    "widget.description": "Agenții tăi, la un clic distanță."
   }
 }

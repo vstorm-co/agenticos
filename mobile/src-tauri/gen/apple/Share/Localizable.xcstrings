@@ -27,6 +27,12 @@
             "state": "translated",
             "value": "Cerrar"
           }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Închide"
+          }
         }
       }
     },
@@ -55,6 +61,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo añadir"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu a putut fi adăugat"
           }
         }
       }
@@ -85,6 +97,12 @@
             "state": "translated",
             "value": "Añadiendo a AgenticOS…"
           }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se adaugă în AgenticOS…"
+          }
         }
       }
     },
@@ -113,6 +131,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo en AgenticOS"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pregătit în AgenticOS"
           }
         }
       }
@@ -143,6 +167,12 @@
             "state": "translated",
             "value": "Te espera en un mensaje nuevo para que lo envíes."
           }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te așteaptă într-un mesaj nou, gata de trimis."
+          }
         }
       }
     },
@@ -171,6 +201,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir AgenticOS"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deschide AgenticOS"
           }
         }
       }

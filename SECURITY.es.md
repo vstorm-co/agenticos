@@ -1,8 +1,8 @@
-<!-- source_sha: 05c8f5741f87 -->
+<!-- source_sha: 10605f59fecf -->
 
 # Seguridad
 
-[English](SECURITY.md) · [Polski](SECURITY.pl.md) · [Deutsch](SECURITY.de.md) · **Español**
+[English](SECURITY.md) · [Polski](SECURITY.pl.md) · [Deutsch](SECURITY.de.md) · **Español** · [Română](SECURITY.ro.md)
 
 > [!IMPORTANT]
 > El texto en inglés es el que manda. Una traducción es una comodidad y, cuando

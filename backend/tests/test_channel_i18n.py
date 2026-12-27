@@ -79,6 +79,7 @@ class TestWhichLanguage:
             ("fr-FR", "fr"),
             ("pt_BR", "pt"),
             ("DE", "de"),
+            ("ro-RO", "ro"),
             ("ja", "en"),
             ("", "en"),
             (None, "en"),
@@ -94,6 +95,7 @@ class TestWhichLanguage:
 
     def test_a_phrase_is_filled_in_its_language(self) -> None:
         assert phrase("command.start", "fr", bot="Ada").startswith("Bienvenue ! Je suis Ada.")
+        assert "Ada" in phrase("command.start", "ro", bot="Ada")
 
     def test_an_unknown_phrase_is_a_typo_not_a_gap(self) -> None:
         with pytest.raises(KeyError):

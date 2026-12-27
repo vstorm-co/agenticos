@@ -5506,6 +5506,7 @@ class TestStarterSetupReply:
             ("vi", "Chào bạn"),
             ("zh-hans", "你好"),
             ("zh-hant", "你好"),
+            ("ro", "Salut"),
             ("es", "Hi"),
         ],
     )

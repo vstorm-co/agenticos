@@ -27,6 +27,12 @@
             "state": "translated",
             "value": "Aprobaciones"
           }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobări"
+          }
         }
       }
     },
@@ -55,6 +61,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Llamar a un agente"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sună un agent"
           }
         }
       }
@@ -85,6 +97,12 @@
             "state": "translated",
             "value": "Dictar"
           }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictează"
+          }
         }
       }
     },
@@ -113,6 +131,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Para escanear el código de vinculación de tu consola y hacer una foto para un mensaje."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pentru a scana codul de asociere afișat în consolă și pentru a face o fotografie pentru un mesaj."
           }
         }
       }
@@ -143,6 +167,12 @@
             "state": "translated",
             "value": "Para desbloquear AgenticOS."
           }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pentru a debloca AgenticOS."
+          }
         }
       }
     },
@@ -171,6 +201,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chat nuevo"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat nou"
           }
         }
       }
@@ -201,6 +237,12 @@
             "state": "translated",
             "value": "Para transcribir un mensaje dictado. Si el reconocimiento en el dispositivo no está disponible, iOS puede enviar la grabación a Apple."
           }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pentru a transcrie un mesaj dictat. Dacă recunoașterea pe dispozitiv nu este disponibilă, iOS poate trimite înregistrarea către Apple."
+          }
         }
       }
     },
@@ -229,6 +271,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Para dictar mensajes y hablar por voz con tus agentes."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pentru a dicta un mesaj și a vorbi vocal cu agenții tăi."
           }
         }
       }

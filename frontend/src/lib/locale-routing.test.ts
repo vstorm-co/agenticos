@@ -20,6 +20,8 @@ describe("localePrefixOf", () => {
     expect(localePrefixOf("/ZH-Hans/login")).toBe("zh-hans");
     expect(localePrefixOf("/zh-hant/login")).toBe("zh-hant");
     expect(localePrefixOf("/ZH-Hant/login")).toBe("zh-hant");
+    expect(localePrefixOf("/ro/login")).toBe("ro");
+    expect(localePrefixOf("/RO/login")).toBe("ro");
   });
 
   it("answers null for a path that carries none", () => {
@@ -50,6 +52,7 @@ describe("pickedLocale", () => {
     expect(pickedLocale("vi")).toBe("vi");
     expect(pickedLocale("zh-hans")).toBe("zh-hans");
     expect(pickedLocale("zh-hant")).toBe("zh-hant");
+    expect(pickedLocale("ro")).toBe("ro");
   });
 
   it("answers null for the default, which needs no prefix", () => {

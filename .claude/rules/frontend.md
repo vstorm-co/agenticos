@@ -165,6 +165,12 @@ There is no `(marketing)` route group.
   approval), not a character-for-character conversion of the Simplified text.
   The locale code is lower case (`zh-hans`, `zh-hant`) because `localePrefixOf` lower-cases the
   path segment before matching it against `locales`.
+- **Romanian console copy (`ro`) keeps the English product nouns above**, inflected with
+  Romanian articles and plural endings (`agentul` / `agenți`, `spec-ul` / `spec-uri`,
+  `capability-uri`, `run-ul` / `run-uri`, `budget-ul`, `workspace-ul` / `workspace-uri`),
+  writes standard comma-below diacritics (`ș`, `ț`, never cedilla `ş`, `ţ`), and uses
+  Romanian's `one` / `few` / `other` (`20 de …`) cardinal plural branches. Legal policy
+  bodies stay English while the cookie consent controls are translated.
 - **Translate a namespace, not a branch.** Seventy translated strings among four
   hundred English ones in one dialog is worse than a consistently English one, so
   the unit of work is the namespace a person reads on one screen - which is why

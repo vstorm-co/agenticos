@@ -1,4 +1,4 @@
-<!-- source_sha: bc50e24ba45e -->
+<!-- source_sha: 15d115b46441 -->
 
 <div align="center">
 
@@ -57,7 +57,8 @@
   <b>Polski</b> &middot;
   <a href="README.de.md">Deutsch</a> &middot;
   <a href="README.es.md">Español</a> &middot;
-  <a href="README.tr.md">Türkçe</a>
+  <a href="README.tr.md">Türkçe</a> &middot;
+  <a href="README.ro.md">Română</a>
 </p>
 
 </div>
