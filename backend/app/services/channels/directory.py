@@ -97,6 +97,9 @@ PLATFORM_TOOLS: dict[str, tuple[str, ...]] = {
         "list_channel_members",
         "read_channel_history",
     ),
+    # Feishu and Lark take an app's uploads of images and files, and nothing in
+    # the Open API a bot may use here reads a directory or its history.
+    "feishu": ("send_channel_file",),
     "imessage": ("send_channel_file",),
     "email": ("send_channel_file",),
     "sms": ("send_channel_file",),

@@ -1,5 +1,5 @@
 ---
-source_sha: "3d8f01117359"
+source_sha: "6f1c1db1925f"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -464,12 +464,20 @@ Tres modos, que es lo único que varía de verdad entre servidores.
     Para servidores que requieren varias cabeceras, el administrador de la
     instalación puede añadir `personal_fields` a una entrada de token en
     `backend/app/core/catalog/mcp_servers.json`. Indica una URL HTTPS fija para
-    Streamable HTTP. Cada elemento define una variable y una cabecera, por
-    ejemplo `{"name":"KEY","label":"API key","header":"X-Service-Key"}`. También
+    Streamable HTTP. Cada elemento define una variable y una cabecera. También
     admite `description`, `type` (`text` o `password`), `required` y `sensitive`.
     Por defecto son campos de contraseña obligatorios y enmascarados. Define
-    hasta doce campos únicos, al menos uno obligatorio. Las cabeceras empiezan
-    por `X-Service-`, `X-Account-`, `X-API-`, `X-User-`, `X-Client-` o `X-Tenant-`.
+    hasta doce campos únicos, al menos uno obligatorio.
+
+    Para Atlassian, asigna `JIRA_PAT` a `X-Atlassian-Jira-Personal-Token` y
+    `CONFLUENCE_PAT` a `X-Atlassian-Confluence-Personal-Token`. Usa nombres de
+    cabecera con el formato `X-<espacio de nombres>-<nombre>`, con letras ASCII o
+    dígitos en cada segmento, un solo guion entre segmentos y un máximo de 80
+    caracteres. Los nombres se comparan sin distinguir mayúsculas de minúsculas.
+    Se reservan `X-Forwarded-*`, `X-Real-IP`, `X-Original-*`, `X-Rewrite-*`,
+    `X-HTTP-Method*`, `X-Method-Override`, `X-Accel-*`, `X-Envoy-*` y
+    `X-AgenticOS-*`. Tampoco se admiten
+    cabeceras estándar como `Authorization`, `Host` y `Cookie`.
 
     Cada miembro introduce sus propios valores. La consola envía `auth_fields`
     y `field_revision` del catálogo. La bóveda cifra todos los campos, incluidos
@@ -663,6 +671,138 @@ OAuth ve esa misma fila reautorizada en su sitio — encontrada por su clave de
 catálogo, se llamara como se llamara — en lugar de rechazada o duplicada, y el
 bearer token sigue funcionando hasta que llega el nuevo consentimiento.
 
+### Verificar la identidad del miembro { #verify-member-identity }
+
+En los ajustes de la conexión de la organización, activa la opción para
+indicar al servidor quién hace la solicitud. Esta opción envía la cabecera
+`X-AgenticOS-Identity`. Está desactivada por defecto y se aplica a la URL
+HTTPS exacta configurada con
+Streamable HTTP o SSE. Cambiar la URL requiere un
+nuevo consentimiento. La cabecera acompaña a la autenticación habitual de
+la conexión y contiene un JWT ES256 nuevo en cada solicitud.
+
+La afirmación contiene el identificador estable del miembro (`sub`), su
+correo verificado (`email`), el nombre visible opcional (`name`), el
+identificador de organización (`org`), el identificador y nombre del agente
+(`agent`), el identificador de la ejecución raíz (`run`) y `surface`
+(`dashboard`, `channel`, `api` o `page`). Un canal vinculado usa el autor
+del mensaje. Los runs de API usan al miembro que inició sesión o al emisor
+de una clave de API con delegación `mcp:personal:use`. MCP Apps usa al lector actual.
+Las llamadas de un agente en una [sala](console.md#rooms) no nombran a nadie,
+porque la respuesta llega a todos sus participantes. Si no hay una identidad de
+miembro apta, la solicitud incluye solo la autenticación habitual.
+
+Autentica la credencial de conexión en cada solicitud. Verifica el JWT contra
+el JWKS público de
+`<PUBLIC_BASE_URL>/.well-known/agenticos/identity-jwks.json`. Configura el
+emisor de confianza (`PUBLIC_BASE_URL`), la URL exacta del endpoint como
+audiencia y la organización de la conexión autenticada. Acepta solo ES256,
+exige `typ=agenticos-identity+jwt`, elige la clave por `kid` y valida
+`iat`, `nbf` y `exp`.
+
+Permite hasta 30 segundos de desfase de reloj y
+rechaza vigencias superiores a cinco minutos. Tras validar, reserva
+`(iss, jti)` de forma atómica en un almacén compartido hasta la caducidad
+más el desfase. Rechaza las repeticiones y los fallos de verificación o del
+almacén. Vincula las cuentas locales por `(iss, org, sub)` y aplica los
+permisos del servidor. Si una herramienta requiere la identidad del miembro,
+rechaza solicitudes sin afirmación.
+
+Los ejemplos usan PyJWT con el extra de criptografía o jose, y una instancia
+compartida de Redis. Implementa `authenticate_connection` /
+`authenticateConnection` para verificar la credencial Bearer u OAuth del
+servidor y vincular a ella el emisor y la organización configurados.
+
+```python
+import time
+import jwt
+ISSUER = "https://agenticos.example.com"
+AUDIENCE = "https://mcp.example.com/mcp"
+ORG = "27d291dd-b5ab-489d-be27-f72eba90aac0"
+SKEW = 30
+jwks = jwt.PyJWKClient(
+    f"{ISSUER}/.well-known/agenticos/identity-jwks.json", lifespan=3600, timeout=5
+)
+def verify_identity(headers, redis):
+    authenticate_connection(headers)  # Application code. Raises on failure.
+    token = headers["X-AgenticOS-Identity"]
+    header = jwt.get_unverified_header(token)
+    if header.get("typ") != "agenticos-identity+jwt" or header.get("alg") != "ES256":
+        raise ValueError("Unexpected assertion type or algorithm")
+    if not isinstance(header.get("kid"), str) or not header["kid"]:
+        raise ValueError("Missing key ID")
+    claims = jwt.decode(
+        token,
+        jwks.get_signing_key(header["kid"]),
+        algorithms=["ES256"],
+        issuer=ISSUER,
+        audience=AUDIENCE,
+        leeway=SKEW,
+        options={
+            "strict_aud": True,
+            "require": ["iss", "aud", "sub", "org", "iat", "nbf", "exp", "jti"],
+        },
+    )
+    if (
+        claims["org"] != ORG
+        or not claims["sub"]
+        or not claims["jti"]
+        or not all(type(claims[k]) is int for k in ("iat", "nbf", "exp"))
+        or not claims["iat"] <= claims["nbf"] < claims["exp"] <= claims["iat"] + 300
+    ):
+        raise ValueError("Invalid member assertion")
+    ttl = max(1, claims["exp"] + SKEW - int(time.time()) + 1)
+    if not redis.set(f"mcp:identity:{ISSUER}:{claims['jti']}", "1", nx=True, ex=ttl):
+        raise ValueError("Replayed member assertion")
+    return claims
+```
+
+```typescript
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import type { RedisClientType } from "redis";
+const issuer = "https://agenticos.example.com";
+const audience = "https://mcp.example.com/mcp";
+const org = "27d291dd-b5ab-489d-be27-f72eba90aac0";
+const skew = 30;
+const jwks = createRemoteJWKSet(
+  new URL(`${issuer.replace(/\/+$/, "")}/.well-known/agenticos/identity-jwks.json`),
+  { cacheMaxAge: 3_600_000, timeoutDuration: 5_000 },
+);
+async function verifyIdentity(headers: Headers, redis: RedisClientType) {
+  await authenticateConnection(headers); // Application code. Throws on failure.
+  const token = headers.get("X-AgenticOS-Identity");
+  if (!token) throw new Error("Missing member assertion");
+  const { payload, protectedHeader } = await jwtVerify(token, jwks, {
+    algorithms: ["ES256"],
+    typ: "agenticos-identity+jwt",
+    issuer,
+    audience,
+    clockTolerance: skew,
+    maxTokenAge: 300,
+    requiredClaims: ["sub", "org", "iat", "nbf", "exp", "jti"],
+  });
+  const { aud, sub, iat, nbf, exp, jti } = payload;
+  if (
+    !protectedHeader.kid || aud !== audience || payload.org !== org ||
+    typeof sub !== "string" || !sub || typeof jti !== "string" || !jti ||
+    typeof iat !== "number" || typeof nbf !== "number" || typeof exp !== "number" ||
+    ![iat, nbf, exp].every(Number.isInteger) || iat > nbf || nbf >= exp || exp - iat > 300
+  ) {
+    throw new Error("Invalid member assertion");
+  }
+  const ttl = Math.max(1, exp + skew - Math.floor(Date.now() / 1000) + 1);
+  if (!(await redis.set(`mcp:identity:${issuer}:${jti}`, "1", { NX: true, EX: ttl }))) {
+    throw new Error("Replayed member assertion");
+  }
+  return payload;
+}
+```
+
+Para rotar la clave de firma, ejecuta `agenticos keys rotate-identity` en el
+despliegue. La primera clave se activa de inmediato. Las siguientes se
+publican una hora antes de activarse. Conserva el JWKS en caché durante una
+hora como máximo. La clave anterior sigue publicada durante la transición.
+
 ## Qué pasa en un turno { #what-happens-on-a-turn }
 
 Cada servidor se sondea con un intercambio corto de `tools/list` antes de que
@@ -691,13 +831,19 @@ siendo dos herramientas. Al servidor se le sigue llamando por su nombre real.
     conexión tumbaría todos los agents que la nombran, incluidos los que nunca la
     necesitaron.
 
-    El modelo responde entonces **sin** esas herramientas, y lo sabe: las
-    instrucciones del turno nombran el servidor, dicen que no respondió o rechazó
-    la conexión, y piden al modelo que diga que no se pudo contactar en vez de
-    informar de un resultado vacío. Vale también para un servidor que respondió
-    hace un momento y falla cuando el turno se conecta. Lo correcto para un turno
-    de chat, lo incorrecto si dabas por hecho que una herramienta siempre estaba
-    ahí.
+    El modelo responde entonces **sin** esas herramientas, y lo sabe: una nota de
+    la plataforma junto al mensaje de la persona nombra el servidor, dice que no
+    respondió o rechazó la conexión, y pide al modelo que diga que no se pudo
+    contactar en vez de informar de un resultado vacío. Vale también para un
+    servidor que respondió hace un momento y falla cuando el turno se conecta. Lo
+    correcto para un turno de chat, lo incorrecto si dabas por hecho que una
+    herramienta siempre estaba ahí.
+
+    La nota no entra ni en el prompt de sistema ni en la conversación guardada, así
+    que una comprobación fallida deja el prompt de sistema como estaba. Las
+    herramientas del servidor sí salen de la petición en ese turno, por lo que la
+    caché de prompts del proveedor aún puede fallar. Una llamada recibe la nota en
+    sus instrucciones.
 
 Es un intercambio deliberado. El endpoint `/test` y `last_status` son cómo te
 enteras, y el [rastro de auditoría](governance.md#audit) registra lo que se
@@ -1335,6 +1481,7 @@ el proveedor emite un endpoint por cuenta.
 | Lucid | oauth | `https://mcp.lucid.app/mcp` |
 | Excalidraw | none | `https://mcp.excalidraw.com/mcp` |
 | Canva | oauth | `https://mcp.canva.com/mcp` |
+| Mint | oauth | `https://mcp.mint.gg/mcp` |
 | Klaviyo | oauth | `https://mcp.klaviyo.com/mcp` |
 
 ### Automatización, almacenamiento, productividad, medios { #automation-storage-productivity-media }
@@ -1349,6 +1496,7 @@ el proveedor emite un endpoint por cuenta.
 | Calendly | oauth | `https://mcp.calendly.com/` |
 | Typeform | oauth | `https://api.typeform.com/mcp` |
 | SurveyMonkey | oauth | `https://mcp.surveymonkey.com/mcp` |
+| QuestionPunk | oauth | `https://app.questionpunk.com/api/v1` |
 | DeepL | oauth | `https://mcp.deepl.com/v1/mcp` |
 | ElevenLabs | oauth | `https://api.elevenlabs.io/v1/mcp` |
 | Magic Hour | token | `https://mcp.magichour.ai/?profile=core` |

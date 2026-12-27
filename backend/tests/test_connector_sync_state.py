@@ -853,7 +853,8 @@ class TestWhatADeadRunLeftIsSettledFirst:
         )
 
         run.documents.claimants.assert_awaited_once_with([str(replaced.id)])
-        run.documents.add_claims.assert_awaited_once_with(str(OPENED_ID), sync_source_ids={other})
+        # With the settlement, whose placement locks what a claim may not wait behind.
+        assert run.documents.complete_ingestion.await_args.kwargs["claimed_by"] == {other}
 
     @pytest.mark.parametrize(
         "store",

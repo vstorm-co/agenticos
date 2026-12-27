@@ -133,7 +133,7 @@ beantworten kann, die sie stellt. `GitConnector` in
   `None` heißt unbekannt, und die Datei wird heruntergeladen und gehasht.
 - **`check(config, credential)`**: die Quelle so erreichen, wie ein Sync es täte,
   und ein `ConnectionCheck` zurückgeben, dessen `findings` Ihre eigenen Sätze
-  sind. Der Assistent bietet **Test connection** nur für einen Connector an, der
+  sind. Der Assistent bietet **Verbindung testen** (Test connection) nur für einen Connector an, der
   es überschreibt.
 - **`SourceCredentialRefused`**: auslösen, wenn der Dienst die Zugangsdaten
   ablehnt. Der Sync hält an, entfernt nichts und markiert die Quelle, bis sich ein

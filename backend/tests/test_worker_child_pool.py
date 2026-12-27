@@ -12,9 +12,10 @@ import logging
 import os
 import subprocess
 import sys
+import time
 from collections.abc import AsyncGenerator
 from datetime import timedelta
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from pydantic import JsonValue
@@ -26,6 +27,7 @@ from app.worker.executors import (
     Failed,
     Outcome,
     Succeeded,
+    _Child,
     _ChildSlot,
     describe_exit,
     resident_bytes,
@@ -375,3 +377,128 @@ async def test_a_child_that_closes_stdin_cannot_hold_a_failed_write_open() -> No
         assert "closed its connection without exiting" in outcome.reason
     finally:
         await children.close()
+
+
+@pytest.fixture
+async def idling() -> AsyncGenerator[ChildPool]:
+    """A pool whose child is idle the moment it is given back unused."""
+    children = ChildPool(
+        size=1,
+        handlers=HANDLERS,
+        memory_limit_bytes=None,
+        max_jobs=3,
+        watch_every=0.1,
+        respawn_backoff=0.01,
+        idle_timeout=0,
+    )
+    await children.start()
+    try:
+        yield children
+    finally:
+        await children.close()
+
+
+async def _park(pool: ChildPool) -> None:
+    pool.release(await pool.acquire())
+    await asyncio.gather(*pool._respawning)
+
+
+async def test_an_idle_child_is_stopped_and_the_next_job_starts_one(idling: ChildPool) -> None:
+    (first,) = idling._children
+    await _park(idling)
+
+    assert first.process.returncode is not None
+    assert not idling._children
+    assert await _child_serving(idling) is None, "a poll that finds no job starts nothing"
+
+    assert await _run(idling, "test-ok") == Succeeded()
+
+
+async def test_a_child_is_kept_until_it_has_been_idle_long_enough(idling: ChildPool) -> None:
+    idling.idle_timeout = 60
+    first = await _child_serving(idling)
+    assert await _child_serving(idling) is first
+
+    first.idle_since -= 61
+    assert await _run(idling, "test-ok") == Succeeded()
+    assert await _child_serving(idling) is first, "a job makes it busy again"
+
+
+async def test_a_running_child_is_handed_out_before_an_empty_place(idling: ChildPool) -> None:
+    child = await _child_serving_without_parking(idling)
+    idling._offer(None)
+    idling._offer(child)
+
+    slot = await idling.acquire()
+    assert isinstance(slot, _ChildSlot)
+    assert slot.child is child
+
+
+async def _child_serving_without_parking(pool: ChildPool) -> _Child:
+    slot = await pool.acquire()
+    assert isinstance(slot, _ChildSlot)
+    assert slot.child is not None
+    return slot.child
+
+
+async def test_a_child_that_fails_to_start_for_a_job_is_tried_again(idling: ChildPool) -> None:
+    await _park(idling)
+    spawn = idling._spawn
+    idling._spawn = AsyncMock(  # type: ignore[method-assign]  - two failed starts, then the real one
+        side_effect=[ChildStartFailed("not today"), OSError(24, "Too many"), await spawn()]
+    )
+    assert await _run(idling, "test-ok") == Succeeded()
+
+
+async def test_a_job_no_child_can_be_started_for_fails_and_keeps_its_place(
+    idling: ChildPool,
+) -> None:
+    await _park(idling)
+    spawn = idling._spawn
+    idling._spawn = AsyncMock(side_effect=ChildStartFailed("not today"))  # type: ignore[method-assign]  - never starts
+    outcome = await _run(idling, "test-ok")
+    assert isinstance(outcome, Failed)
+    assert "not today" in outcome.error
+    assert not outcome.permanent
+
+    idling._spawn = spawn  # type: ignore[method-assign]  - the real one again
+    assert await _run(idling, "test-ok") == Succeeded()
+
+
+async def test_a_child_that_never_gets_ready_holds_a_job_no_longer_than_its_timeout(
+    idling: ChildPool,
+) -> None:
+    await _park(idling)
+    command = idling.command
+    idling.command = (sys.executable, "-c", "import time; time.sleep(60)")
+    began = time.monotonic()
+    outcome = await _run(idling, "test-ok", timeout=timedelta(seconds=0.5))
+
+    assert time.monotonic() - began < 10
+    assert isinstance(outcome, Failed)
+    assert outcome.error.startswith("timed out after 0:00:00.500000")
+    assert not outcome.permanent
+    assert not idling._children, "the stalled child is stopped, not left starting"
+
+    idling.command = command
+    assert await _run(idling, "test-ok") == Succeeded(), "and its place is kept"
+
+
+async def test_the_time_a_child_took_to_start_counts_towards_the_jobs_timeout(
+    idling: ChildPool,
+) -> None:
+    await _park(idling)
+    child = await idling._spawn()
+
+    async def slow() -> _Child:
+        await asyncio.sleep(0.4)
+        return child
+
+    with (
+        patch.object(idling, "_spawn", slow),
+        patch.object(idling, "run_on", AsyncMock(return_value=Succeeded())) as run_on,
+    ):
+        assert await _run(idling, "test-ok", timeout=timedelta(seconds=30)) == Succeeded()
+    assert run_on.await_args is not None
+    assert run_on.await_args.kwargs["timeout"] == timedelta(seconds=30)
+    assert run_on.await_args.kwargs["spent"] >= timedelta(seconds=0.4)

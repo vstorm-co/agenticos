@@ -13,6 +13,7 @@ from app.agents.capabilities.system_reminders._capability import (
     goal_reanchor_producer,
     llm_reminder_producer,
     static_producer,
+    wrap_reminder,
 )
 
 __all__ = [
@@ -24,6 +25,7 @@ __all__ = [
     "ReminderState",
     "SystemReminders",
     "SystemRemindersConfig",
+    "wrap_reminder",
 ]
 
 _DEFAULT_LLM_INSTRUCTIONS = (

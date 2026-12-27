@@ -9,15 +9,18 @@ from pydantic import ConfigDict, Field, JsonValue, field_validator, model_valida
 
 from app.agents.capabilities import all_capabilities
 from app.core.skill_files import (
+    ExactPath,
     ResourceEncoding,
     SkillMarkdown,
     decode_skill_file,
     encode_skill_file,
     validate_skill_metadata,
 )
+from app.schemas.artifact_scan import ArtifactScanRead
 from app.schemas.base import BaseSchema
 from app.schemas.resource_grant import AudienceChoice
 from app.schemas.resource_usage import AgentUsage
+from app.schemas.skill_github import SkillGitHubStatus
 
 SKILL_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 """The Agent Skills name format: lowercase letters and digits, joined by hyphens.
@@ -77,7 +80,7 @@ class SkillResourceSummary(BaseSchema):
     """
 
     id: UUID
-    name: str
+    name: ExactPath
     description: str | None = None
     size_bytes: int
     encoding: ResourceEncoding = "utf8"
@@ -155,6 +158,20 @@ class SkillRead(BaseSchema):
         default=False, description="Whether this caller may edit, restore, fork or delete it"
     )
     forks: int = Field(default=0, description="How many forks it has that are not archived")
+    github: SkillGitHubStatus | None = Field(
+        default=None,
+        description=(
+            "The GitHub repository main follows, which is then changed there alone; null for "
+            "a skill written here"
+        ),
+    )
+    scan: ArtifactScanRead | None = Field(
+        default=None,
+        description=(
+            "Text in this version that matches an attack pattern - a warning for whoever may "
+            "edit it, and None for anyone else. It changes nothing about how agents read it"
+        ),
+    )
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -175,6 +192,9 @@ class SkillSummary(BaseSchema):
     file_count: int = Field(description="How many files the skill carries beyond its body")
     version: int = Field(default=1, description="The number of the newest main version")
     forks: int = Field(default=0, description="How many forks it has that are not archived")
+    github: SkillGitHubStatus | None = Field(
+        default=None, description="The GitHub repository main follows, and how that stands"
+    )
     built_in: bool = Field(
         description="Whether this skill shipped with the deployment, by library name"
     )

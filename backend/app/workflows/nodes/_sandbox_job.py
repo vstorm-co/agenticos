@@ -1,18 +1,13 @@
 """A script run as a durable job on a sandbox host - what the sandbox code steps share.
 
 For a script that needs packages or reads the run's files. It runs on the
-organization's `sandboxd` connection, in the runtime the connection or the step
-names, and it is handed only what it needs: the bound `args`, the input files,
-and the script. No platform credential or token is ever staged into it.
+organization's Docker (sandboxd) or OpenSandbox connection. Only the script,
+bound arguments and input files are staged.
 
-A job can outlive one dispatch, so a step never waits on it. The first dispatch
-stages the inputs and starts the script in the background, and every later one
-- the dispatcher coming back after a backoff - checks on it. The session is
-named after the step's stable operation key, so a worker that died between two
-checks, or a retry, finds the same session. The launch is proven by the
-`job.pid` it writes, not by the session existing, so a crash between staging
-and starting is completed rather than waited on forever. That is what makes the
-steps `idempotent`: a dispatch is always check-then-launch.
+Dispatches use the step's stable operation key to find the same session. An
+OpenSandbox retry can create a missing session only when the previous attempt
+proved it never submitted creation. An atomic launch marker covers a lost
+response before the PID is written.
 
 `timeout_seconds` bounds the job's whole wall clock, measured from the launch
 time the job keeps beside itself. Past it the session is purged and the step
@@ -27,27 +22,41 @@ prefix of the step's own failure codes.
 import hashlib
 import json
 import logging
-from collections.abc import AsyncIterator, Sequence
+import math
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import UUID
 
+import anyio
 import httpx
-from pydantic_ai.workspaces import FileEntry, Workspace, WorkspaceError
+from opensandbox import Sandbox, SandboxManager
+from opensandbox.config import ConnectionConfig
+from opensandbox.exceptions import SandboxException
+from opensandbox.models.sandboxes import SandboxFilter
+from pydantic import SecretStr
+from pydantic_ai.workspaces import (
+    FileEntry,
+    Workspace,
+    WorkspaceBackend,
+    WorkspaceError,
+    WorkspaceRef,
+    WorkspaceUnavailableError,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.capabilities.sandbox._opensandbox import OpenSandboxWorkspace
 from app.core.exceptions import AppException
 from app.core.permissions import AuthContext
 from app.db.session import get_worker_db_context
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.services.workflow_execution import context
+from app.services.workflow_execution.exceptions import WorkflowFileQuotaError
 from app.workflows import files
 from app.workflows.contracts.io import FileRef
 from app.workflows.contracts.results import Failed, Waiting
-
-if TYPE_CHECKING:
-    from pydantic_ai_backends.workspaces import SandboxdWorkspaceBackend
 
 logger = logging.getLogger(__name__)
 
@@ -61,20 +70,23 @@ LOG_TAIL_CHARS = 4000
 # Startup diagnostics are untrusted and can contain host paths or credentials.
 MAX_REFUSAL_BYTES = 16_384
 
-# The connection kind a `sandboxd` service is registered as - the one that runs
-# a job; a Daytona connection cannot.
 SANDBOXD_KIND = "docker"
+_SUPPORTED_KINDS = frozenset({SANDBOXD_KIND, "opensandbox"})
+_UNSUPPORTED_HOST = "Workflow scripts run on a Docker (sandboxd) or OpenSandbox connection"
+_GONE_STATES = frozenset({"stopping", "deleting", "terminated", "failed", "expired", "deleted"})
+_OPEN_SANDBOX_READY_TIMEOUT = timedelta(seconds=120)
 
 # What the job left, measured inside the sandbox before a byte of it is fetched:
 # the output count, their total size, the answer's size and the log's, one per
 # line. Only counts, never names - a script chooses its files' names.
 _MEASURE = (
-    f"cd {ROOT} && find outputs -maxdepth 1 -type f | wc -l"
-    " && find outputs -maxdepth 1 -type f -exec sh -c "
+    f"cd {ROOT} && find -L outputs -maxdepth 1 -type f | wc -l"
+    " && find -L outputs -maxdepth 1 -type f -exec sh -c "
     "'for path do wc -c < \"$path\"; done' sh {} + | awk '{n += $1} END {print n+0}'"
     " && { wc -c < result.json 2>/dev/null || echo 0; }"
     " && { wc -c < log.txt 2>/dev/null || echo 0; }"
 )
+_COMPLETED_AT = f"LC_ALL=C stat -c %y {ROOT}/done"
 
 
 @dataclass(frozen=True)
@@ -117,28 +129,32 @@ async def _connection(ctx: AuthContext, connection_id: UUID | None) -> ResolvedC
 async def check_connection(
     db: AsyncSession, ctx: AuthContext, connection_id: UUID | None
 ) -> list[tuple[str, str]]:
-    """Refuse a sandbox host the graph's author cannot use, or one that is not `sandboxd`."""
+    """Check that the graph can use the selected host for workflow scripts."""
     try:
         resolved = await SandboxConnectionService(db).resolve(ctx, connection_id)
     except AppException as exc:
         return [("connection_id", exc.message)]
-    if resolved.kind != SANDBOXD_KIND:
-        return [("connection_id", "Workflow scripts run on a sandboxd connection")]
+    if resolved.kind not in _SUPPORTED_KINDS:
+        return [("connection_id", _UNSUPPORTED_HOST)]
     return []
+
+
+@dataclass
+class _ReadBudget:
+    remaining: int
 
 
 class _CappedStream(httpx.AsyncByteStream):
     """Reject oversized responses while HTTPX is still reading their chunks."""
 
-    def __init__(self, stream: httpx.AsyncByteStream, limit: int) -> None:
+    def __init__(self, stream: httpx.AsyncByteStream, budget: _ReadBudget) -> None:
         self._stream = stream
-        self._limit = limit
+        self._budget = budget
 
     async def __aiter__(self) -> AsyncIterator[bytes]:
-        total = 0
         async for chunk in self._stream:
-            total += len(chunk)
-            if total > self._limit:
+            self._budget.remaining -= len(chunk)
+            if self._budget.remaining < 0:
                 raise _TooLarge
             yield chunk
 
@@ -149,11 +165,17 @@ class _CappedStream(httpx.AsyncByteStream):
 class _CappedTransport(httpx.AsyncBaseTransport):
     """One attempt's SDK transport; reads have a per-file remaining byte budget."""
 
-    def __init__(self, inner: httpx.AsyncBaseTransport) -> None:
+    def __init__(self, inner: httpx.AsyncBaseTransport, *, redact_errors: bool = False) -> None:
         self._inner = inner
+        self._redact_errors = redact_errors
         self.read_limit = MAX_OUTPUT_BYTES
+        self.shell_read_budget: _ReadBudget | None = None
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        file_read = request.url.path.endswith(("/files/read", "/files/download"))
+        shell_budget = self.shell_read_budget if request.url.path.endswith("/command") else None
+        if file_read or shell_budget is not None:
+            request.headers["Accept-Encoding"] = "identity"
         response = await self._inner.handle_async_request(request)
         assert isinstance(response.stream, httpx.AsyncByteStream)
         if response.is_error:
@@ -161,7 +183,9 @@ class _CappedTransport(httpx.AsyncBaseTransport):
             try:
                 # Error diagnostics are optional; never decode compressed errors or
                 # buffer a build log using the much larger output-file allowance.
-                if response.headers.get("content-encoding", "identity") == "identity":
+                if (
+                    not self._redact_errors or response.status_code == 404
+                ) and response.headers.get("content-encoding", "identity") == "identity":
                     async for chunk in response.stream:
                         if len(body) + len(chunk) > MAX_REFUSAL_BYTES:
                             body.clear()
@@ -169,15 +193,24 @@ class _CappedTransport(httpx.AsyncBaseTransport):
                         body.extend(chunk)
             finally:
                 await response.aclose()
+            if self._redact_errors:
+                # Execd's file API signals ordinary missing paths with this code.
+                # Keep the code the harness needs and discard provider diagnostics.
+                body[:] = _missing_file_body(body)
             headers = response.headers.copy()
             for name in ("content-length", "content-encoding", "transfer-encoding"):
                 headers.pop(name, None)
             return httpx.Response(response.status_code, headers=headers, content=bytes(body))
-        limit = self.read_limit if request.url.path.endswith("/files/read") else MAX_OUTPUT_BYTES
+        if (file_read or shell_budget is not None) and response.headers.get(
+            "content-encoding", "identity"
+        ) != "identity":
+            await response.aclose()
+            raise WorkspaceError("Sandbox file reads must use identity encoding")
+        budget = shell_budget or _ReadBudget(self.read_limit if file_read else MAX_OUTPUT_BYTES)
         return httpx.Response(
             response.status_code,
             headers=response.headers,
-            stream=_CappedStream(response.stream, limit),
+            stream=_CappedStream(response.stream, budget),
             extensions=response.extensions,
         )
 
@@ -185,24 +218,31 @@ class _CappedTransport(httpx.AsyncBaseTransport):
         await self._inner.aclose()
 
 
-class _Sandbox:
-    """The one `sandboxd` session a step's job lives in - only what the job needs.
+def _missing_file_body(body: bytearray) -> bytes:
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        return b""
+    if isinstance(payload, dict) and payload.get("code") == "FILE_NOT_FOUND":
+        return b'{"code":"FILE_NOT_FOUND","message":"File not found"}'
+    return b""
 
-    Files and commands go through the workspace, and purging through its
-    backend: the session is named after the step, so purging is how a finished,
-    stopped or oversized job gives its sandbox back.
-    """
+
+class _Sandbox:
+    """One dispatch's workspace, transport, and cleanup for the job's sandbox."""
 
     def __init__(
         self,
-        backend: SandboxdWorkspaceBackend,
-        client: httpx.AsyncClient,
+        backend: WorkspaceBackend,
         transport: _CappedTransport,
+        *,
+        close: Callable[[], Awaitable[None]],
+        purge: Callable[[], Awaitable[None]],
     ) -> None:
-        self._backend = backend
         self._files = Workspace(backend)
-        self._client = client
         self._transport = transport
+        self._close = close
+        self._purge = purge
 
     async def exists(self, path: str) -> bool:
         return await self._files.exists(path)
@@ -214,15 +254,32 @@ class _Sandbox:
 
     async def read_bytes(self, path: str, *, max_bytes: int = MAX_OUTPUT_BYTES) -> bytes:
         self._transport.read_limit = max_bytes
-        data = await self._files.read_bytes(path)
-        # The SDK's shell fallback has its own output cap; enforce the file's
-        # remaining budget too, whether this host supports native reads or not.
+        # OpenSandbox's fallback makes multiple command requests for base64 chunks.
+        # Share one budget across them, with room for encoding and command frames.
+        shell_budget = _ReadBudget(2 * max_bytes + 128 * 1024)
+        self._transport.shell_read_budget = shell_budget
+        try:
+            data = await self._files.read_bytes(path)
+        except (OSError, WorkspaceError, SandboxException) as exc:
+            if shell_budget.remaining < 0:
+                raise _TooLarge from None
+            # The OpenSandbox SDK wraps transport errors. Keep an oversized stream
+            # on the terminal cleanup path even when it crosses those wrappers.
+            cause = exc.__cause__
+            while cause is not None:
+                if isinstance(cause, _TooLarge):
+                    raise _TooLarge from None
+                cause = cause.__cause__
+            raise
+        finally:
+            self._transport.read_limit = MAX_OUTPUT_BYTES
+            self._transport.shell_read_budget = None
         if len(data) > max_bytes:
             raise _TooLarge
         return data
 
     async def close(self) -> None:
-        await self._client.aclose()
+        await self._close()
 
     async def list_dir(self, path: str) -> Sequence[FileEntry]:
         return await self._files.list_dir(path)
@@ -237,7 +294,7 @@ class _Sandbox:
         return result.exit_code, result.stdout + result.stderr
 
     async def purge(self) -> None:
-        await self._backend.purge()
+        await self._purge()
 
 
 def _open(resolved: ResolvedConnection, key: str, runtime: str | None, tenant: str) -> _Sandbox:
@@ -256,7 +313,112 @@ def _open(resolved: ResolvedConnection, key: str, runtime: str | None, tenant: s
         tenant=tenant,
         session_name=key,
     )
-    return _Sandbox(sandbox.backend(), client, transport)
+    backend = sandbox.backend()
+    return _Sandbox(backend, transport, close=client.aclose, purge=backend.purge)
+
+
+async def _find_open_sandbox(
+    config: ConnectionConfig, metadata: dict[str, str], *, required: bool
+) -> str | None:
+    match: str | None = None
+    gone = False
+    manager = await SandboxManager.create(connection_config=config)
+    try:
+        page = 1
+        while True:
+            found = await manager.list_sandbox_infos(SandboxFilter(metadata=metadata, page=page))
+            for info in found.sandbox_infos:
+                tags = info.metadata or {}
+                if any(tags.get(key) != value for key, value in metadata.items()):
+                    continue
+                if info.status.state.lower() in _GONE_STATES:
+                    gone = True
+                    continue
+                if match is not None:
+                    raise WorkspaceUnavailableError("Multiple OpenSandbox sessions match this job")
+                match = info.id
+            if not found.pagination.has_next_page:
+                break
+            page += 1
+    finally:
+        await manager.close()
+    if match is None and (required or gone):
+        raise WorkspaceUnavailableError("No live OpenSandbox session matches this job")
+    return match
+
+
+class _OpenSandboxLookupError(Exception):
+    """A lookup failed before an eligible attempt submitted a create request."""
+
+
+async def _open_opensandbox(
+    resolved: ResolvedConnection,
+    key: str,
+    runtime: str | None,
+    current: context.DispatchContext,
+    timeout_seconds: float,
+) -> _Sandbox:
+    try:
+        workspace = OpenSandboxWorkspace(
+            server_url=resolved.row.base_url or "",
+            api_key=SecretStr(resolved.token),
+            image=runtime or resolved.row.default_runtime or "",
+            secure_access=resolved.row.secure_access,
+        )
+    except ValueError:
+        raise WorkspaceUnavailableError("The OpenSandbox connection is incomplete") from None
+    metadata = {
+        "agenticos-workflow-session": key,
+        "agenticos-organization": str(current.organization_id),
+        "agenticos-connection": str(resolved.row.id),
+    }
+
+    stack = AsyncExitStack()
+    try:
+        transport = _CappedTransport(httpx.AsyncHTTPTransport(), redact_errors=True)
+        stack.push_async_callback(transport.aclose)
+        config = workspace.connection(transport=transport)
+        can_create = not current.resuming_wait and (
+            current.attempt_no == 1 or current.previous_effect_not_started
+        )
+        try:
+            sandbox_id = await _find_open_sandbox(config, metadata, required=not can_create)
+        except OSError, httpx.HTTPError, SandboxException:
+            if can_create:
+                raise _OpenSandboxLookupError from None
+            raise
+        if sandbox_id is None:
+            # An empty list cannot rule out a create that is still becoming visible.
+            create_config = config.model_copy(
+                update={"request_timeout": _OPEN_SANDBOX_READY_TIMEOUT}
+            )
+            created = await Sandbox.create(
+                workspace.image,
+                metadata=metadata,
+                timeout=timedelta(seconds=max(600, math.ceil(timeout_seconds) + 300)),
+                ready_timeout=_OPEN_SANDBOX_READY_TIMEOUT,
+                secure_access=workspace.secure_access,
+                connection_config=create_config,
+            )
+            sandbox_id = created.id
+            await created.close()
+        ref = WorkspaceRef(provider="opensandbox", id=sandbox_id)
+        backend = workspace.backend(ref, transport=transport)
+        stack.push_async_callback(backend.aclose)
+    except BaseException:
+        with anyio.CancelScope(shield=True):
+            await stack.aclose()
+        raise
+
+    async def purge() -> None:
+        try:
+            await workspace.destroy(ref, transport=transport)
+        except OSError, WorkspaceError, SandboxException, httpx.HTTPError:
+            # The delete may have landed. Preserve the job outcome and let any
+            # remaining sandbox expire under its provider TTL.
+            logger.warning("Could not confirm removal of the OpenSandbox session")
+
+    return _Sandbox(backend, transport, close=stack.aclose, purge=purge)
 
 
 async def _launch(
@@ -265,24 +427,26 @@ async def _launch(
     code: str,
     args: dict[str, Any],
     inputs: list[tuple[str, bytes]],
+    *,
+    atomic_marker: bool,
 ) -> None:
-    """Stage everything, then start the job in the background and record its pid.
-
-    The shell starts it only while no `job.pid` exists, so a check that wrongly
-    saw no launch - a host answering nothing for a moment - stages again but
-    never starts a second job beside the first.
-    """
+    """Stage the job and claim its launch before starting the process."""
     await sandbox.write(f"{ROOT}/args.json", json.dumps(args))
     await sandbox.write(f"{ROOT}/{language.script}", code)
     await sandbox.write(f"{ROOT}/{language.runner_name}", language.runner)
     for name, data in inputs:
         await sandbox.write(f"{ROOT}/inputs/{name}", data)
     await sandbox.write(f"{ROOT}/started_at", datetime.now(UTC).isoformat())
-    exit_code, output = await sandbox.shell(
-        f"cd {ROOT} && mkdir -p outputs && "
-        f"{{ [ -f job.pid ] || (nohup {language.interpreter} {language.runner_name} "
-        "> log.txt 2>&1 & echo $! > job.pid); }"
+    start = (
+        f"nohup {language.interpreter} {language.runner_name} "
+        "< /dev/null > log.txt 2>&1 & echo $! > job.pid"
     )
+    if atomic_marker:
+        # The atomic mkdir lets a later dispatch wait even if no PID was recorded.
+        launch = f"if mkdir launch 2>/dev/null; then {start}; elif [ ! -d launch ]; then exit 1; fi"
+    else:
+        launch = f"{{ [ -f job.pid ] || ({start}); }}"
+    exit_code, output = await sandbox.shell(f"cd {ROOT} && mkdir -p outputs && {launch}")
     if exit_code != 0:
         raise RuntimeError(f"Could not start the job: {output[:500]}")
 
@@ -323,7 +487,9 @@ async def _collect(sandbox: _Sandbox) -> tuple[dict[str, Any], bytes, list[tuple
     for entry in await sandbox.list_dir(f"{ROOT}/outputs"):
         if entry.is_dir:
             continue
-        if len(produced) >= MAX_OUTPUT_FILES:
+        if len(produced) >= MAX_OUTPUT_FILES or (
+            entry.size is not None and entry.size > MAX_OUTPUT_BYTES - total
+        ):
             raise _TooLarge
         data = await sandbox.read_bytes(entry.path, max_bytes=MAX_OUTPUT_BYTES - total)
         total += len(data)
@@ -343,6 +509,18 @@ async def _started(sandbox: _Sandbox) -> datetime:
     return datetime.fromisoformat(
         (await sandbox.read_bytes(f"{ROOT}/started_at", max_bytes=128)).decode().strip()
     )
+
+
+async def _finished(sandbox: _Sandbox) -> datetime:
+    # The marker's modification time also works for jobs launched by older workers.
+    exit_code, output = await sandbox.shell(_COMPLETED_AT)
+    if exit_code == 0:
+        try:
+            timestamp, offset = output.strip().rsplit(" ", 1)
+            return datetime.fromisoformat(timestamp + offset)
+        except ValueError:
+            pass
+    raise RuntimeError("Could not read the script's completion time")
 
 
 async def _inputs(refs: tuple[FileRef, ...]) -> list[tuple[str, bytes]] | Failed:
@@ -383,6 +561,13 @@ def _start_refusal(exc: httpx.HTTPStatusError) -> str | None:
     return "Check the sandbox host's logs for the startup failure."
 
 
+def _unreachable(*, effect_not_started: bool = False) -> Failed:
+    failure = files.failed(
+        "SANDBOX_UNREACHABLE", "The sandbox host could not be reached", retryable=True
+    )
+    return Failed(error=failure.error, effect_not_started=effect_not_started)
+
+
 async def run_job(
     language: ScriptLanguage,
     *,
@@ -399,36 +584,57 @@ async def run_job(
         resolved = await _connection(current.auth, connection_id)
     except AppException as exc:
         return files.failed("SANDBOX_UNAVAILABLE", exc.message)
-    if resolved.kind != SANDBOXD_KIND:
-        return files.failed("SANDBOX_UNAVAILABLE", "Workflow scripts run on a sandboxd connection")
+    if resolved.kind not in _SUPPORTED_KINDS:
+        return files.failed("SANDBOX_UNAVAILABLE", _UNSUPPORTED_HOST)
     key = session_key(current.idempotency_key)
     waiting = Waiting(reason="retry_backoff", resume_token=str(current.node_run_id))
     sandbox: _Sandbox | None = None
+    opensandbox = resolved.kind == "opensandbox"
     try:
         try:
-            sandbox = _open(resolved, key, runtime, str(current.organization_id))
-            if not await sandbox.exists(f"{ROOT}/job.pid"):
+            if opensandbox:
+                sandbox = await _open_opensandbox(resolved, key, runtime, current, timeout_seconds)
+            else:
+                sandbox = _open(resolved, key, runtime, str(current.organization_id))
+            launched = await sandbox.exists(f"{ROOT}/job.pid") or (
+                opensandbox and await sandbox.exists(f"{ROOT}/launch")
+            )
+            if not launched:
                 inputs = await _inputs(input_files)
                 if isinstance(inputs, Failed):
+                    if opensandbox:
+                        await sandbox.purge()
                     return inputs
-                await _launch(sandbox, language, code, args, inputs)
+                await _launch(sandbox, language, code, args, inputs, atomic_marker=opensandbox)
                 return waiting
-            if not await sandbox.exists(f"{ROOT}/done"):
-                started = await _started(sandbox)
-                if datetime.now(UTC) - started > timedelta(seconds=timeout_seconds):
-                    await sandbox.purge()
-                    return files.failed(
-                        f"{language.code_prefix}_SANDBOX_TIMEOUT",
-                        f"The script ran longer than {timeout_seconds:g} seconds and was stopped",
-                    )
+            deadline = await _started(sandbox) + timedelta(seconds=timeout_seconds)
+            checked_at = datetime.now(UTC)
+            done = await sandbox.exists(f"{ROOT}/done")
+            if done:
+                expired = datetime.now(UTC) > deadline and await _finished(sandbox) > deadline
+            else:
+                expired = checked_at > deadline
+            if expired:
+                await sandbox.purge()
+                return files.failed(
+                    f"{language.code_prefix}_SANDBOX_TIMEOUT",
+                    f"The script ran longer than {timeout_seconds:g} seconds and was stopped",
+                )
+            if not done:
                 return waiting
             answer, log, produced = await _collect(sandbox)
+        except _OpenSandboxLookupError:
+            return _unreachable(effect_not_started=True)
         except _TooLarge:
             assert sandbox is not None
             await sandbox.purge()
             return _too_large(language)
-        except (OSError, RuntimeError, WorkspaceError, httpx.HTTPError) as exc:
-            refusal = _start_refusal(exc) if isinstance(exc, httpx.HTTPStatusError) else None
+        except (OSError, RuntimeError, WorkspaceError, httpx.HTTPError, SandboxException) as exc:
+            refusal = (
+                _start_refusal(exc)
+                if not opensandbox and isinstance(exc, httpx.HTTPStatusError)
+                else None
+            )
             if refusal is not None:
                 logger.warning(
                     "The sandbox host could not start a script step's sandbox: %s", refusal
@@ -440,15 +646,29 @@ async def run_job(
                 )
             # The host went away mid-conversation, or refused a write: nothing about
             # the job is known to have changed, and the next dispatch checks again.
+            if opensandbox:
+                return _unreachable()
             logger.warning("A sandbox script step could not reach its host: %s", exc)
-            return files.failed(
-                "SANDBOX_UNREACHABLE", "The sandbox host could not be reached", retryable=True
-            )
+            return _unreachable()
 
-        if not answer.get("ok"):
-            # Failed scripts retain their diagnostic log, but publish no output files.
-            await files.save(log, content_type="text/plain", filename="log.txt")
+        ok = answer.get("ok")
+        async with files.saved_batch() as batch:
+            try:
+                log_file = await batch.save(log, content_type="text/plain", filename="log.txt")
+                outputs = (
+                    [
+                        await batch.save(data, content_type=files.sniff(data), filename=name)
+                        for name, data in produced
+                    ]
+                    if ok
+                    else []
+                )
+            except WorkflowFileQuotaError:
+                if opensandbox:
+                    await sandbox.purge()
+                raise
             await sandbox.purge()
+        if not ok:
             if answer.get("not_json"):
                 return files.failed(
                     f"{language.code_prefix}_OUTPUT_NOT_JSON",
@@ -457,14 +677,6 @@ async def run_job(
             return files.failed(
                 f"{language.code_prefix}_ERROR", f"The script failed: {answer.get('error')}"
             )
-        async with files.saved_batch() as batch:
-            # Collection checks the aggregate as it streams, before any file is stored.
-            log_file = await batch.save(log, content_type="text/plain", filename="log.txt")
-            outputs = [
-                await batch.save(data, content_type=files.sniff(data), filename=name)
-                for name, data in produced
-            ]
-            await sandbox.purge()
         return JobResult(
             result=answer.get("result"),
             stdout_tail=log.decode("utf-8", errors="replace")[-LOG_TAIL_CHARS:],
@@ -473,4 +685,5 @@ async def run_job(
         )
     finally:
         if sandbox is not None:
-            await sandbox.close()
+            with anyio.CancelScope(shield=True):
+                await sandbox.close()

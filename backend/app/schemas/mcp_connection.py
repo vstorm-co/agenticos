@@ -1,10 +1,17 @@
 """Schemas for user-configured MCP server connections."""
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import ConfigDict, Field, SecretStr, model_validator
+from pydantic import (
+    ConfigDict,
+    Field,
+    SecretStr,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.core.secret_kinds import CredentialStr
 from app.db.models.mcp_connection import McpConnection
@@ -16,6 +23,8 @@ from app.schemas.resource_usage import AgentUsage
 # Slug-style names: lowercase letters, digits, hyphens. The name doubles as
 # the tool prefix in the agent (sanitized to snake_case), so keep it tight.
 NAME_PATTERN = r"^[a-z0-9][a-z0-9-]{0,31}$"
+
+PERSONAL_HEADER_PATTERN = r"^[Xx]-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+$"
 
 MAX_ALLOWED_TOOLS = 100
 
@@ -46,10 +55,36 @@ class McpPersonalField(BaseSchema):
     type: Literal["text", "password"] = "password"
     sensitive: bool = True
     required: bool = True
-    header: str = Field(
-        max_length=80,
-        pattern=r"(?i)^X-(?:Service|Tenant|Account|API|Client|User)-[A-Z0-9]+(?:-[A-Z0-9]+)*$",
-    )
+    header: Annotated[
+        str,
+        StringConstraints(strip_whitespace=False, max_length=80, pattern=PERSONAL_HEADER_PATTERN),
+    ]
+
+    @field_validator("header", mode="before")
+    @classmethod
+    def strip_header_spaces(cls, header: object) -> object:
+        # Keep legacy space padding without stripping control characters before validation.
+        return header.strip(" ") if isinstance(header, str) else header
+
+    @field_validator("header")
+    @classmethod
+    def reject_reserved_header(cls, header: str) -> str:
+        name = header.lower()
+        if name in {"x-real-ip", "x-method-override"} or name.startswith(
+            (
+                "x-forwarded-",
+                "x-original-",
+                "x-rewrite-",
+                "x-http-method",
+                "x-accel-",
+                "x-envoy-",
+                # The platform's own, such as the signed member assertion (#4267): a
+                # value a member typed must never arrive under that name.
+                "x-agenticos-",
+            )
+        ):
+            raise ValueError("Routing, request-control and platform headers cannot be mapped")
+        return header
 
 
 class McpFieldTemplate(BaseSchema):
@@ -168,6 +203,7 @@ class McpConnectionRead(TimestampSchema, BaseSchema):
     is_enabled: bool
     include_instructions: bool = False
     mcp_apps: bool = False
+    send_identity: bool = False
     mcp_app_domains: list[str] = Field(default_factory=list)
     # "bearer" or "oauth".
     auth_type: str
@@ -227,6 +263,7 @@ class McpConnectionRead(TimestampSchema, BaseSchema):
             is_enabled=connection.is_enabled,
             include_instructions=connection.include_instructions,
             mcp_apps=connection.mcp_apps,
+            send_identity=bool(connection.send_identity),
             mcp_app_domains=connection.mcp_app_domains,
             auth_type=connection.auth_type,
             oauth_authorized=oauth_authorized,
@@ -365,6 +402,20 @@ class OrgMcpConnectionUpdate(BaseSchema):
             "Show the page a tool of this server comes with (MCP Apps) under the answer "
             "in web chat, and let it call the server's tools through the console. Off "
             "by default: the page is the server operator's code."
+        ),
+    )
+    send_identity: bool | None = Field(
+        default=None,
+        description="Send a signed member assertion to this HTTPS Streamable HTTP or SSE server.",
+    )
+    send_identity_endpoint: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=2048,
+        description=(
+            "The endpoint the administrator reviewed when changing member identity "
+            "sharing. Required with `send_identity`; the change is refused with a "
+            "conflict when the connection's endpoint (after this patch) differs."
         ),
     )
     label: str | None = Field(

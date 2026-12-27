@@ -35,6 +35,7 @@ from app.db.models.skill_proposal import ProposalStatus, SkillProposal
 from app.db.models.skill_version import SkillVersionSource
 from app.repositories import (
     resource_grant_repo,
+    skill_github_repo,
     skill_proposal_repo,
     skill_repo,
     skill_version_repo,
@@ -120,6 +121,7 @@ def _service(monkeypatch) -> SkillProposalService:
     monkeypatch.setattr(skill_repo, "lock", AsyncMock())
     monkeypatch.setattr(skill_proposal_repo, "decide_if", AsyncMock(side_effect=_decided))
     monkeypatch.setattr(skill_version_repo, "get_versions", AsyncMock(return_value={}))
+    monkeypatch.setattr(skill_github_repo, "get_many", AsyncMock(return_value={}))
     # Who may decide a proposal is the integration tests' question; here everybody may.
     monkeypatch.setattr(skill_repo, "get", AsyncMock(return_value=MagicMock()))
     monkeypatch.setattr(skill_repo, "get_many", AsyncMock(return_value={}))
@@ -600,6 +602,91 @@ class TestReading:
             await service.read(member, proposal.id)
         assert await service.list_read(member) == []
         assert (await service.read(_ctx(), proposal.id)).content == proposal.content
+
+
+class TestTheReviewersWarning:
+    """A pending change warns its reviewer of text that matches an attack pattern,
+    read from the text as shown - credentials already redacted - and blocks nothing."""
+
+    def _proposal(self, status: str = "pending") -> SkillProposal:
+        return SkillProposal(
+            id=uuid.uuid4(),
+            name="refunds",
+            description="How refunds work.",
+            content="Ask for the receipt.\n<!-- reviewer note -->",
+            resources={"templates/page.html": "<!-- layout -->", "notes.md": "plain"},
+            status=status,
+            revision=1,
+            evidence=[],
+            evidence_dropped=0,
+            rationale="",
+            expected_effect="",
+            created_at=datetime.now(UTC),
+        )
+
+    async def test_a_pending_change_carries_its_findings(self, monkeypatch):
+        service = _service(monkeypatch)
+        proposal = self._proposal()
+        monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
+
+        read = await service.read(_ctx(), proposal.id)
+
+        assert read.scan is not None
+        assert [(found.location, found.threat) for found in read.scan.findings] == [
+            ("SKILL.md", "html_comment")
+        ]
+        assert read.content == proposal.content
+
+    async def test_the_list_scans_nothing_and_opening_a_change_scans_it(self, monkeypatch):
+        service = _service(monkeypatch)
+        proposal = self._proposal()
+        monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
+        monkeypatch.setattr(
+            skill_proposal_repo, "list_for_organization", AsyncMock(return_value=[proposal])
+        )
+        scans = AsyncMock(wraps=skill_proposal_module.scan_off_loop)
+        monkeypatch.setattr(skill_proposal_module, "scan_off_loop", scans)
+
+        listed = await service.list_read(_ctx())
+
+        assert [item.scan for item in listed] == [None]
+        assert scans.await_count == 0
+        opened = await service.read(_ctx(), proposal.id)
+        assert opened.scan is not None
+        assert opened.scan.findings
+        assert scans.await_count == 1
+
+    async def test_a_decided_change_carries_none(self, monkeypatch):
+        service = _service(monkeypatch)
+        proposal = self._proposal(status=ProposalStatus.APPLIED.value)
+        monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
+
+        assert (await service.read(_ctx(), proposal.id)).scan is None
+
+    @pytest.mark.security
+    async def test_the_scan_reads_the_redacted_text(self, monkeypatch):
+        service = _service(monkeypatch)
+        proposal = self._proposal()
+        monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
+        seen: list[str] = []
+        real_scan = skill_proposal_module.scan_off_loop
+
+        async def recording(parts):
+            parts = list(parts)
+            seen.extend(part.text for part in parts)
+            return await real_scan(parts)
+
+        monkeypatch.setattr(skill_proposal_module, "scan_off_loop", recording)
+        monkeypatch.setattr(
+            skill_proposal_module,
+            "redact_credentials",
+            lambda text: ("[redacted]", 1) if text == proposal.description else (text, 0),
+        )
+
+        await service.read(_ctx(), proposal.id)
+
+        assert "[redacted]" in seen
+        assert proposal.description not in seen
 
 
 class TestRevision:

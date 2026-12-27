@@ -8,6 +8,7 @@ from app.repositories import session as session_repo
 from app.repositories import conversation as conversation_repo
 
 from app.repositories import rag_document as rag_document_repo
+from app.repositories import rag_document_group as rag_document_group_repo
 from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
 
@@ -64,6 +65,7 @@ from app.repositories import directory_mapping as directory_mapping_repo
 from app.repositories import discord_role_mapping as discord_role_mapping_repo
 from app.repositories import skill as skill_repo
 from app.repositories import skill_version as skill_version_repo
+from app.repositories import skill_github as skill_github_repo
 from app.repositories import api_key as api_key_repo
 from app.repositories import oauth as oauth_repo
 from app.repositories import artifact as artifact_repo
@@ -128,6 +130,7 @@ __all__ = [
     "session_repo",
     "conversation_repo",
     "rag_document_repo",
+    "rag_document_group_repo",
     "sync_log_repo",
     "sync_source_repo",
     "chat_file_repo",
@@ -195,6 +198,7 @@ __all__ = [
     "retention_repo",
     "skill_repo",
     "skill_version_repo",
+    "skill_github_repo",
     "api_key_repo",
     "oauth_repo",
     "artifact_repo",

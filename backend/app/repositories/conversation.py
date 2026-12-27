@@ -2112,6 +2112,48 @@ async def tool_call_in_conversation(
     return ToolCallArgs(*row) if row is not None else None
 
 
+class RecordedToolCall(NamedTuple):
+    """A recorded call's name, arguments, result and status, as the transcript kept them."""
+
+    tool_name: str
+    args: dict[str, Any]
+    result: str | None
+    status: str
+
+
+async def recorded_tool_call(
+    db: AsyncSession,
+    *,
+    conversation_id: UUID,
+    tool_call_id: str,
+    tool_name: str,
+    agent_id: UUID | None,
+) -> RecordedToolCall | None:
+    """The newest call of this tool with this provider id, whatever its outcome.
+
+    The conversation is the boundary, as in :func:`tool_call_in_conversation`: the
+    id is the model's to name, and a call in another conversation is not one it may
+    reach. A turn a guardrail refused is left out, as it is from the replayed
+    history, and so is a call another agent's author hid: `agent_id` may read back
+    only its own. Newest first, because a provider may reuse an id across turns.
+    """
+    result = await db.execute(
+        select(ToolCall.tool_name, ToolCall.args, ToolCall.result, ToolCall.status)
+        .join(Message, Message.id == ToolCall.message_id)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.guardrail_refused.is_(False),
+            ToolCall.tool_call_id == tool_call_id,
+            ToolCall.tool_name == tool_name,
+            or_(ToolCall.ui_visibility.is_(None), Message.agent_id == agent_id),
+        )
+        .order_by(ToolCall.started_at.desc())
+        .limit(1)
+    )
+    row = result.first()
+    return RecordedToolCall(*row) if row is not None else None
+
+
 class PersonRequest(NamedTuple):
     """A prompt `person_requests_since` found, and the run that took it, if one still exists."""
 

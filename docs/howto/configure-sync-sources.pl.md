@@ -138,7 +138,7 @@ liście `rag-sources`.
 
 ## Szybki start -- interfejs { #quick-start-ui }
 
-1. Przejdź do **Knowledge Base** i otwórz zakładkę **Sync**.
+1. Przejdź do **Baza wiedzy** (Knowledge Base) i otwórz zakładkę **Sync**.
 2. Kliknij **"+ Add Source"**.
 3. Wybierz typ connectora (Google Drive, S3, Website, Git
    repository, SharePoint & OneDrive, Dropbox). Pola formularza są
@@ -147,7 +147,7 @@ liście `rag-sources`.
 4. Wypełnij pola konfiguracji właściwe dla connectora (na przykład folder ID,
    nazwę bucketa). Pole listy, takie jak foldery Dropboxa, przyjmuje jeden wpis
    w wierszu.
-5. Wybierz poświadczenie. Dla SharePoint i Dropbox kliknij **Test connection**,
+5. Wybierz poświadczenie. Dla SharePoint i Dropbox kliknij **Przetestuj połączenie** (Test connection),
    żeby przed zapisaniem sprawdzić, czy poświadczenie sięga skonfigurowanych
    folderów. Test niczego nie zapisuje i poddaje się po 20 sekundach.
 6. Wybierz kolekcję docelową, tryb synchronizacji i interwał harmonogramu.
@@ -740,7 +740,7 @@ co robią **Anuluj** (Cancel), zamknięta karta i nieudana autoryzacja oraz jak
 autoryzować poświadczenie ponownie.
 
 Następnie utwórz źródło i wybierz to poświadczenie w jego kroku poświadczenia.
-Kliknij **Test connection**, żeby sprawdzić foldery przed zapisaniem.
+Kliknij **Przetestuj połączenie**, żeby sprawdzić foldery przed zapisaniem.
 
 ### 6. Pola konfiguracji connectora Dropbox { #6-dropbox-connector-config-fields }
 

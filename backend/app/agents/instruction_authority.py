@@ -29,9 +29,22 @@ from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic_ai import Authority, RunContext
 from pydantic_ai.capabilities import AbstractCapability, WrapperCapability
+from pydantic_ai.messages import InstructionPart
 
 STANDING_TEXTS_RESOURCE = "standing_texts"
 """The run's `StandingText`s, from the runner; a delegate is never handed its parent's."""
+
+TURN_NOTICES_RESOURCE = "turn_notices"
+"""What this turn is missing, from the runner; a delegate is never handed its parent's."""
+
+TURN_NOTICE = "turn-notice"
+"""The instruction part name `TurnNotices` moves out of the system prompt."""
+
+
+def turn_notice(text: str) -> InstructionPart:
+    """Platform text true of this turn only, which must not change the system prompt."""
+    return InstructionPart(text, name=TURN_NOTICE, dynamic=True)
+
 
 InstructionSourceKind = Literal[
     "project",

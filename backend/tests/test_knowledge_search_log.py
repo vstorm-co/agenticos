@@ -32,6 +32,7 @@ from app.db.vector_tables import VectorScope
 from app.services.agent_runner import AgentRunnerService, PreparedRun
 from app.services.rag.models import SearchResult
 from app.services.rag.retrieval import RetrievalService
+from tests.retrieval_fakes import reads_everything
 
 pytestmark = pytest.mark.anyio
 
@@ -51,6 +52,7 @@ def _hit(similarity: float | None, score: float = 0.02) -> SearchResult:
 
 def _retrieval(results: list[SearchResult]) -> MagicMock:
     service = MagicMock()
+    service.reading = AsyncMock(side_effect=reads_everything)
     service.resolve_scope = AsyncMock(return_value=MagicMock())
     service.retrieve = AsyncMock(return_value=results)
     service.retrieve_multi = AsyncMock(return_value=results)

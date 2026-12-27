@@ -63,7 +63,7 @@ from app.agents.capabilities.approval import (
     ApprovalMode,
     ApprovalRejected,
 )
-from app.agents.capabilities.browser_use import BROWSER_STEP_MODEL_RESOURCE
+from app.agents.capabilities.browser_use import BROWSER_STEP_MODEL_RESOURCE, RUN_TIME_ZONE_RESOURCE
 from app.agents.capabilities.budget import (
     BudgetExceeded,
     BudgetScope,
@@ -84,7 +84,11 @@ from app.agents.computer_on_use import RequestComputerOnUse
 from app.agents.connect_on_use import ConnectionRequest, ConnectOnUse
 from app.agents.deps import AgentDeps
 from app.agents.failures import OUTPUT_RETRIES, SCHEMA_MISMATCH
-from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE, StandingText
+from app.agents.instruction_authority import (
+    STANDING_TEXTS_RESOURCE,
+    TURN_NOTICES_RESOURCE,
+    StandingText,
+)
 from app.agents.isolation import InterceptedCall, RecordedCall, RunIsolation, ToolRecording
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.memory_scope import may_inject_memory, memory_owner_key
@@ -105,6 +109,7 @@ from app.agents.tool_names import taken_tool_names
 from app.agents.tool_repair import RepairTally
 from app.agents.unanswered import NobodyAnswers
 from app.core.audit import set_impersonator
+from app.core.config import settings
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -124,6 +129,7 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.skill import Skill
 from app.db.vector_tables import VectorScope
 from app.repositories.group import CappedGroup
+from app.schemas.conversation import HistoryProvenance
 from app.schemas.message_reaction import ReactionGroup
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import (
@@ -150,6 +156,7 @@ from app.services.agent_runner import (
     _RunRendering,
     _spend_already_booked,
     _start_turn_on_first_use,
+    _turn_notices,
     _with_account_notes,
     _with_personal_service_gaps,
     _with_test_secrets,
@@ -1172,6 +1179,48 @@ class TestPrepare:
         ]
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize("surface", [RunSurface.WEB, RunSurface.API])
+    async def test_a_room_run_names_no_member_to_mcp_servers(self, surface: RunSurface) -> None:
+        """What a server returns for one member would be read by everyone in the room."""
+        ctx = _ctx()
+        service = AgentRunnerService(_db())
+        agent = MagicMock(
+            id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+        )
+        spec = AgentSpec(name="Support", mcp_servers=[OrgMcpServerRef(connection_id=uuid.uuid4())])
+        build = AsyncMock(side_effect=ConnectionError("stop here"))
+        with (
+            patch.object(AgentRunnerService, "_in_room", new=AsyncMock(return_value=True)),
+            patch.object(ConversationService, "get_conversation", new=AsyncMock()),
+            patch.object(
+                service.models, "resolve", new=AsyncMock(return_value=_resolved_model("gpt-4.1"))
+            ),
+            patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch("app.services.agent_runner.build_toolsets_for_agent", new=build),
+            pytest.raises(ConnectionError, match="stop here"),
+        ):
+            await service._assemble(
+                ctx,
+                agent=agent,
+                spec=spec,
+                owner_user_id=ctx.user_id,
+                surface=surface,
+                conversation_id=uuid.uuid4(),
+                user_name=None,
+                acts_for_sender=True,
+                extra_toolsets=[],
+                existing_run=None,
+                exposure=None,
+                decided={},
+                resuming={},
+                already_spent={},
+                already_started={},
+                already_continuing={},
+            )
+        assert build.await_args.kwargs["identity_subject"] is None
+
+    @pytest.mark.anyio
     @pytest.mark.parametrize("linked", [False, True])
     @pytest.mark.parametrize("resumed", [False, True, "voice"])
     @pytest.mark.parametrize(
@@ -1195,7 +1244,15 @@ class TestPrepare:
         the run's own organization - an agent's reach is a property of the agent,
         not of whichever session happens to run it.
         """
-        ctx = replace(_ctx(), subject_is_publisher_fallback=not linked)
+        channel = surface not in {RunSurface.WEB, RunSurface.API}
+        acts_for_sender = surface is not RunSurface.API
+        channel_identity_id = uuid.uuid4() if channel else None
+        ctx = replace(
+            _ctx(),
+            subject_is_publisher_fallback=not linked,
+            channel_identity_id=channel_identity_id,
+        )
+        run_id = uuid.uuid4()
         service = AgentRunnerService(_db())
         agent = MagicMock(
             id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
@@ -1228,7 +1285,11 @@ class TestPrepare:
             ),
             patch(
                 "app.services.agent_runner.build_toolsets_for_agent",
-                new=AsyncMock(return_value=ResolvedMcpToolsets(["linear-toolset"], [])),
+                new=AsyncMock(
+                    return_value=ResolvedMcpToolsets(
+                        ["linear-toolset"], [UnavailableUnreachableServer("odoo", "b")]
+                    )
+                ),
             ) as toolsets,
             patch("app.services.agent_runner.build_agent") as build,
         ):
@@ -1237,8 +1298,11 @@ class TestPrepare:
                     ctx,
                     agent=agent,
                     spec=spec,
+                    owner_user_id=ctx.user_id,
                     existing_run=_parked_run(
+                        id=run_id,
                         user_id=ctx.user_id,
+                        channel_identity_id=channel_identity_id,
                         initiated_by_publisher_fallback=not linked,
                         surface=surface.value,
                         modality="voice" if resumed == "voice" else "text",
@@ -1246,7 +1310,7 @@ class TestPrepare:
                     surface=surface,
                     conversation_id=None,
                     user_name=None,
-                    acts_for_sender=True,
+                    acts_for_sender=acts_for_sender,
                     extra_toolsets=["surface-toolset"],
                     exposure=None,
                     decided={},
@@ -1260,14 +1324,32 @@ class TestPrepare:
                     ctx,
                     agent.id,
                     surface=surface,
-                    acts_for_sender=True,
+                    acts_for_sender=acts_for_sender,
                     extra_toolsets=["surface-toolset"],
                 )
 
+        # A new turn, a resume, a call and every channel tell the model of a server that is down.
+        (notice,) = build.call_args.kwargs["resources"][TURN_NOTICES_RESOURCE]
+        assert "The odoo server (b) is not available this turn" in notice
+        assert "odoo" not in build.call_args.args[0].instructions
+        identity = toolsets.await_args.kwargs.pop("identity_subject")
+        if linked and resumed != "voice":
+            assert identity.user_id == ctx.user_id
+            assert identity.organization_id == ctx.organization_id
+            assert identity.surface == (
+                "channel" if channel else "dashboard" if surface is RunSurface.WEB else "api"
+            )
+            assert identity.check_delegation is None
+            assert identity.channel_identity_id == channel_identity_id
+            if resumed:
+                assert identity.run_id == run_id
+        else:
+            assert identity is None
         assert toolsets.await_args.kwargs == {
+            "identity_agent_name": "Support",
             "organization_id": ctx.organization_id,
             "refs": refs,
-            "sender_user_id": ctx.user_id if linked else None,
+            "sender_user_id": ctx.user_id if linked and acts_for_sender else None,
             "recheck_sources": False,
             # A run naming no environment is production, which swaps nothing.
             "test_connections": {},
@@ -1420,10 +1502,18 @@ class TestPrepare:
         assert opened.await_args.kwargs["identity"].user_id is None
 
         assert toolsets.await_args.kwargs["sender_user_id"] == (ctx.user_id if delegated else None)
+        identity = toolsets.await_args.kwargs["identity_subject"]
+        if delegated:
+            assert identity.user_id == ctx.user_id
+            assert identity.surface == "api"
+            assert identity.check_delegation is not None
+            await identity.check_delegation()
+        else:
+            assert identity is None
         assert prepared.admitted_as.personal_mcp_key_id == (
             ctx.api_key_id if delegated and personal_binding else None
         )
-        assert check.await_count == int(delegated and personal_binding)
+        assert check.await_count == int(delegated and personal_binding) + int(delegated)
         assert prepared.admitted_as.acts_for_sender is False
 
         assert terminal.await_args.kwargs["person_id"] is None
@@ -1698,12 +1788,18 @@ class TestPrepare:
     @pytest.mark.parametrize("project_backend", ["state", "service"])
     @pytest.mark.parametrize("explicit_project_executor", [False, True])
     async def test_a_chat_in_a_project_works_in_the_projects_container(
-        self, aside: bool, project_backend: str, explicit_project_executor: bool
+        self,
+        aside: bool,
+        project_backend: str,
+        explicit_project_executor: bool,
+        monkeypatch: pytest.MonkeyPatch,
     ):
         """Whichever agent answers, and whatever scope its own binding asks for:
-        the project's files are what the person put there for any agent to use."""
+        the project's files are what the person put there for any agent to use -
+        and each container its commands run in keeps the run's time zone."""
         from app.services.platform_mcp._projects import ProjectMcpContext
 
+        monkeypatch.setattr(settings, "TIMEZONE", "Asia/Ho_Chi_Minh")
         project_context = ProjectMcpContext()
         ctx = _ctx()
         service = AgentRunnerService(_db())
@@ -1797,6 +1893,7 @@ class TestPrepare:
                     assert args.kwargs["local"] is None
                     assert args.kwargs["defer_local"] is False
                     assert args.kwargs["scope_override"] is None
+                    assert args.kwargs["time_zone"] == "Asia/Ho_Chi_Minh"
                     identity = args.kwargs["identity"]
                     assert identity.user_id == (str(ctx.user_id) if actor is ctx else None)
 
@@ -1808,6 +1905,7 @@ class TestPrepare:
         assert opened.await_args.kwargs["scope_override"] == "project"
         # Handed to the open itself: preparing already opens the session (#2222).
         assert opened.await_args.kwargs["on_wait"] is heard
+        assert opened.await_args.kwargs["time_zone"] == "Asia/Ho_Chi_Minh"
         assert opened.await_args.kwargs["identity"].project_id == project.id
         opened_spec = opened.await_args.args[0]
         assert opened_spec.capabilities == []
@@ -1816,7 +1914,7 @@ class TestPrepare:
             assert build.call_args.args[0].capabilities == []
             assert build.call_args.kwargs["extra_toolsets"] == []
         else:
-            project_files.assert_awaited_once_with(ctx, project)
+            project_files.assert_awaited_once_with(ctx, project, time_zone="Asia/Ho_Chi_Minh")
         assert "## Project context" in opened_spec.instructions
         assert "Cite sources." not in opened_spec.instructions
         standing = build.call_args.kwargs["resources"][STANDING_TEXTS_RESOURCE]
@@ -8564,6 +8662,21 @@ class TestTheBrowsersStepModel:
         assert profile in [call.kwargs.get("profile_id") for call in resolve.await_args_list]
 
     @pytest.mark.anyio
+    async def test_the_tool_call_judges_model_is_resolved_beside_the_run_reviewers(self):
+        run_reviewer, judge = uuid.uuid4(), uuid.uuid4()
+        spec = AgentSpec(
+            name="Researcher",
+            reviewers=[
+                {"name": "sources", "model_profile_id": str(run_reviewer), "instructions": "x"}
+            ],
+            tool_call_judge={"name": "injection", "model_profile_id": str(judge)},
+        )
+
+        built, _ = await self._built_call(spec)
+
+        assert set(built.kwargs["reviewer_models"]) == {run_reviewer, judge}
+
+    @pytest.mark.anyio
     async def test_the_approval_reviewers_model_is_resolved_beside_the_run_reviewers(self):
         run_reviewer, approval_reviewer = uuid.uuid4(), uuid.uuid4()
         spec = AgentSpec(
@@ -9071,8 +9184,7 @@ class TestTellingTheAgentWhatItCannotReach:
         answer its probe, so "only GitHub is attached" is a fact, not a hope. It
         is not a personal gap - the author renames a connection - so it names no
         link."""
-        spec = _with_personal_service_gaps(
-            AgentSpec(name="Support", instructions="x"),
+        (notice,) = _turn_notices(
             [
                 UnavailablePrefixCollision(
                     server="github",
@@ -9085,40 +9197,34 @@ class TestTellingTheAgentWhatItCannotReach:
             RunSurface.WEB,
         )
 
-        assert "github server (the connection 'github') is not available this turn" in (
-            spec.instructions
-        )
-        assert "only GitHub is attached" in spec.instructions
-        assert "is bound to the account" not in spec.instructions
+        assert "github server (the connection 'github') is not available this turn" in (notice)
+        assert "only GitHub is attached" in notice
+        assert "is bound to the account" not in notice
 
     def test_a_server_that_did_not_answer_is_named_as_unreachable_not_empty(self):
         """Told nothing, the model reads a missing server as an empty answer and
         reports "no data"; told the server did not answer, it says so and that a
         retry may work. Not a personal gap - nobody connects an account to fix
         it - so it names no link."""
-        spec = _with_personal_service_gaps(
-            AgentSpec(name="Support", instructions="x"),
+        (notice,) = _turn_notices(
             [UnavailableUnreachableServer(server="semrush", binding="the connection 'semrush'")],
             RunSurface.WEB,
         )
 
-        assert "semrush server (the connection 'semrush') is not available this turn" in (
-            spec.instructions
-        )
-        assert "none of its semrush_* tools are attached" in spec.instructions
+        assert "semrush server (the connection 'semrush') is not available this turn" in (notice)
+        assert "none of its semrush_* tools are attached" in notice
         # A probe also fails on a refused token or a protocol error, not only a
         # timeout: a retry may work, and a failure that persists is the connection.
-        assert "did not answer, or refused the connection" in spec.instructions
-        assert "trying again may work" in spec.instructions
-        assert "if it keeps failing the connection needs checking" in spec.instructions
-        assert "is bound to the account" not in spec.instructions
+        assert "did not answer, or refused the connection" in notice
+        assert "trying again may work" in notice
+        assert "if it keeps failing the connection needs checking" in notice
+        assert "is bound to the account" not in notice
 
     def test_a_dead_server_whose_prefix_another_holds_names_whose_tools_those_are(self):
         """Its prefix's tools are attached from another account, so "none of its
         tools" would be false - and saying nothing lets the live account's
         results pass for the dead one's."""
-        spec = _with_personal_service_gaps(
-            AgentSpec(name="Support", instructions="x"),
+        (notice,) = _turn_notices(
             [
                 UnavailableUnreachableServer(
                     server="github",
@@ -9129,20 +9235,19 @@ class TestTellingTheAgentWhatItCannotReach:
             RunSurface.WEB,
         )
 
-        assert "github server (the connection 'github') is not available" in spec.instructions
-        assert "none of its github_* tools" not in spec.instructions
+        assert "github server (the connection 'github') is not available" in notice
+        assert "none of its github_* tools" not in notice
         assert (
             "the github_* tools that are attached belong to the connection 'GitHub', and "
             "what they return comes from that account, not this one"
-        ) in spec.instructions
+        ) in notice
 
     def test_same_named_bindings_are_told_apart_by_binding_not_by_name(self):
         """An organization `notion` and each person's own `notion` collide under
         one name. Briefed by name, the model would read that `notion` is both
         attached and unavailable and refuse the tools it holds; briefed by
         binding, it knows whose tools it has (#1442 review)."""
-        spec = _with_personal_service_gaps(
-            AgentSpec(name="Support", instructions="x"),
+        (notice,) = _turn_notices(
             [
                 UnavailablePrefixCollision(
                     server="notion",
@@ -9155,10 +9260,36 @@ class TestTellingTheAgentWhatItCannotReach:
             RunSurface.WEB,
         )
 
-        assert "both called notion" in spec.instructions
-        assert "only the connection 'notion' is attached" in spec.instructions
-        assert "The notion tools you have are that one's" in spec.instructions
-        assert "notion server is not available" not in spec.instructions
+        assert "both called notion" in notice
+        assert "only the connection 'notion' is attached" in notice
+        assert "The notion tools you have are that one's" in notice
+        assert "notion server is not available" not in notice
+
+    def test_only_a_gap_that_can_pass_by_the_next_turn_is_kept_out_of_the_instructions(self):
+        """The prompt cache and the model's thinking hang on the system prompt, so a
+        missed probe must leave it as it was; an account somebody has to connect
+        reads the same every turn until they do."""
+        spec = AgentSpec(name="Support", instructions="x")
+        passing = [
+            UnavailableUnreachableServer(server="semrush", binding="the connection 'semrush'"),
+            UnavailablePrefixCollision(
+                server="github",
+                prefix="github",
+                kept="GitHub",
+                server_binding="a",
+                kept_binding="b",
+            ),
+        ]
+        lasting = [
+            UnavailablePlatformServer(),
+            UnavailablePersonalService("notion", "not_connected"),
+        ]
+
+        assert _with_personal_service_gaps(spec, passing, RunSurface.WEB) is spec
+        assert _with_personal_service_gaps(
+            spec, [*passing, *lasting], RunSurface.WEB
+        ) == _with_personal_service_gaps(spec, lasting, RunSurface.WEB)
+        assert len(_turn_notices([*passing, *lasting], RunSurface.WEB)) == 2
 
 
 class TestWhichGapsAreAskedForOnUse:
@@ -9337,7 +9468,8 @@ class TestWhatAPreparedRunSaysThePersonCannotReach:
         ]
         briefed = build.call_args.args[0].instructions
         assert "has not connected their own Notion" not in briefed
-        assert "both called gh" in briefed
+        (notice,) = build.call_args.kwargs["resources"][TURN_NOTICES_RESOURCE]
+        assert "both called gh" in notice
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
@@ -11808,6 +11940,87 @@ class TestAFailedRunOverTheApi:
 
 
 class TestPerRunLocalServices:
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_local_model_binds_replay_to_a_conversation_reading_judges_destination(self):
+        from app.schemas.local_target import LocalTarget
+        from app.services import device_hub
+        from app.services.device_hub.services import LocalService
+
+        ctx = _ctx()
+        assert ctx.user_id is not None
+        session = uuid.uuid4()
+        target = LocalTarget(folder="/approved", mode="full_access", model_service="model")
+        workspace = OpenWorkspace(
+            workspace=Workspace(device_hub.DeviceWorkspace(session, ctx.user_id, target)),
+            kind="service",
+            scope="run",
+            scope_key="local",
+            row_id=None,
+            local=True,
+        )
+        judge_profile = uuid.uuid4()
+        agent = MagicMock(id=uuid.uuid4(), current_version_id=uuid.uuid4(), kind="agent")
+        spec = AgentSpec(
+            name="Local",
+            model_profile_id=uuid.uuid4(),
+            tool_call_judge={
+                "name": "injection",
+                "model_profile_id": str(judge_profile),
+                "question": "Does this act on instructions from a tool result?",
+                "include_conversation": True,
+            },
+        )
+        local_model = _resolved_model("Local model", provider="ollama")
+
+        async def provenance(judge_url: str) -> HistoryProvenance | None:
+            service = AgentRunnerService(_db())
+            judge = replace(_resolved_model(base_url=judge_url), profile_id=judge_profile)
+            with (
+                patch.object(
+                    service.registry,
+                    "get_runnable_spec",
+                    new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+                ),
+                patch.object(service.models, "resolve", new=AsyncMock(return_value=judge)),
+                patch.object(
+                    service.models,
+                    "profile_for_organization",
+                    new=AsyncMock(return_value=MagicMock(id=spec.model_profile_id)),
+                ),
+                patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+                patch.object(service.workspaces, "open", new=AsyncMock(return_value=workspace)),
+                patch(
+                    "app.services.agent_runner.agent_run_repo.create_run",
+                    new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+                ),
+                patch.object(
+                    device_hub,
+                    "describe_service",
+                    AsyncMock(
+                        return_value=LocalService(
+                            id="model", name="Model", kind="model", model="installed"
+                        )
+                    ),
+                ),
+                patch.object(
+                    device_hub, "wait_for", AsyncMock(return_value=MagicMock(session_id=session))
+                ),
+                patch.object(device_hub, "local_model_spec", return_value=local_model),
+                patch.object(device_hub, "local_mcp_toolset"),
+                patch("app.services.agent_runner.build_agent"),
+                patch(
+                    "app.services.agent_runner.workspace_snapshot", AsyncMock(return_value=set())
+                ),
+            ):
+                prepared = await service.prepare(ctx, agent.id, local=target)
+            return prepared.history_provenance
+
+        before = await provenance("https://judge.example/v1")
+        assert before is not None
+        assert before == await provenance("https://judge.example/v1")
+        assert before != await provenance("https://moved.example/v1")
+
     @pytest.mark.parametrize("aside", [False, True])
     @pytest.mark.anyio
     @pytest.mark.parametrize(
@@ -14122,16 +14335,21 @@ async def test_shared_workspace_lends_its_personal_executor_to_the_delegate():
             AgentSpec(name="Helper"),
             agent_id=None,
             shared=[CapabilityBindingSpec(id="sandbox")],
-            parent_resources={PERSONAL_EXECUTOR: executor},
+            parent_resources={PERSONAL_EXECUTOR: executor, RUN_TIME_ZONE_RESOURCE: "Asia/Tokyo"},
             person_id=None,
         )
     assert resources[PERSONAL_EXECUTOR] is executor
+    # The delegate works for the same person, so its browser keeps their clock.
+    assert resources[RUN_TIME_ZONE_RESOURCE] == "Asia/Tokyo"
 
 
 @pytest.mark.anyio
-async def test_web_container_preparation_exposes_only_the_initiators_personal_executor():
+async def test_web_container_preparation_exposes_only_the_initiators_personal_executor(
+    monkeypatch: pytest.MonkeyPatch,
+):
     from app.agents.capabilities.coding_agent._personal import PERSONAL_EXECUTOR
 
+    monkeypatch.setattr(settings, "TIMEZONE", "Asia/Ho_Chi_Minh")
     service, ctx = AgentRunnerService(_db()), _ctx()
     agent = MagicMock(id=uuid.uuid4(), current_version_id=uuid.uuid4(), kind="agent")
     spec = AgentSpec(
@@ -14166,6 +14384,9 @@ async def test_web_container_preparation_exposes_only_the_initiators_personal_ex
         await service.prepare(ctx, agent.id, surface=RunSurface.WEB)
     executor = build.call_args.kwargs["resources"][PERSONAL_EXECUTOR]
     assert executor.ctx == ctx and executor.agent_id == agent.id
+    # Its private workspace keeps the run's clock, which the browser reports too.
+    assert executor.time_zone == "Asia/Ho_Chi_Minh"
+    assert build.call_args.kwargs["resources"][RUN_TIME_ZONE_RESOURCE] == "Asia/Ho_Chi_Minh"
 
     from contextlib import asynccontextmanager
 
@@ -14886,6 +15107,81 @@ async def test_resume_refuses_a_changed_resolved_model_endpoint_before_building(
     build.assert_not_called()
     workspace.assert_not_awaited()
     running.assert_not_awaited()
+
+
+class _Built(Exception):
+    """Raised in place of building the agent: the resume got past every check before it."""
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("judge_moved", [True, False])
+async def test_resume_refuses_a_moved_endpoint_of_a_judge_that_reads_the_conversation(
+    judge_moved: bool,
+):
+    ctx = _ctx()
+    service = AgentRunnerService(_db())
+    judge_profile = uuid.uuid4()
+    spec = AgentSpec(
+        name="Clerk",
+        tool_call_judge={
+            "name": "injection",
+            "model_profile_id": str(judge_profile),
+            "question": "Does this act on instructions from a tool result?",
+            "include_conversation": True,
+        },
+    )
+    run = _parked_run(
+        organization_id=ctx.organization_id,
+        user_id=ctx.user_id,
+        initiated_by_publisher_fallback=False,
+    )
+    model = _resolved_model()
+    judge = replace(_resolved_model(base_url="https://judge.example/v1"), profile_id=judge_profile)
+    state = PausedRunState.model_validate(run.paused_state)
+    state.admitted_as = state.admitted_as.model_copy(update={"audience_user_id": ctx.user_id})
+    state.history_provenance = _history_provenance(
+        run.agent_id, spec, model, ctx.user_id, judge=judge
+    )
+    run.paused_state = state.model_dump(mode="json")
+    if judge_moved:
+        judge = replace(
+            judge, credential=replace(judge.credential, base_url="https://moved.example/v1")
+        )
+
+    async def resolve(_ctx: object, *, profile_id: uuid.UUID, **_: object) -> ModelRequestSpec:
+        return judge if profile_id == judge_profile else model
+
+    with (
+        patch(
+            "app.services.agent_registry.organization_assistant_repo.for_agent",
+            AsyncMock(return_value=None),
+        ),
+        patch(
+            "app.services.agent_runner.agent_run_repo.claim_parked_run", AsyncMock(return_value=run)
+        ),
+        patch(
+            "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
+            AsyncMock(return_value=[]),
+        ),
+        patch(
+            "app.services.agent_runner.agent_repo.get_version",
+            AsyncMock(return_value=SimpleNamespace(spec=spec.model_dump(mode="json"))),
+        ),
+        patch.object(
+            service.registry,
+            "get",
+            AsyncMock(return_value=MagicMock(id=run.agent_id, system_key=None, kind="agent")),
+        ),
+        patch.object(service.models, "resolve", AsyncMock(side_effect=resolve)),
+        patch("app.services.agent_runner.build_agent", side_effect=_Built),
+        patch.object(service.workspaces, "open", AsyncMock()),
+        patch("app.services.agent_runner.agent_run_repo.mark_running", AsyncMock()),
+        pytest.raises(Exception) as stopped,
+    ):
+        await service.resume(ctx, run.id)
+    refused = getattr(stopped.value, "details", None) == {"code": "HISTORY_DESTINATION_CHANGED"}
+    assert refused is judge_moved
 
 
 @pytest.mark.anyio

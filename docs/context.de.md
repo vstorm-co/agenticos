@@ -1,5 +1,5 @@
 ---
-source_sha: "c133d4c99855"
+source_sha: "c1cc038d6618"
 ---
 
 # Context-Dateien { #context-files }
@@ -145,6 +145,10 @@ entscheiden [dieselben drei Schichten](permissions.md) wie überall sonst.
 Was wirklich geheim ist, gehört nicht in eine — eine Context-Datei ist Text, den
 ein Agent auf die richtige Frage hin laut vorliest. Zugangsdaten gehören in
 [den Vault](secrets.md).
+
+Die Bearbeiter einer Datei sehen den Text darin, der einem bekannten Angriffsmuster
+entspricht, im Editor der Datei und bei einer wartenden Änderung. Die Warnung blockiert
+nichts. Siehe [Musterwarnungen](security.md#pattern-warnings).
 
 ## Fazit { #recap }
 

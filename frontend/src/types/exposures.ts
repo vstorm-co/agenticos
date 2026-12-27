@@ -24,7 +24,8 @@ export type ExposureSurface =
   | "matrix"
   | "google_chat"
   | "imessage"
-  | "whatsapp";
+  | "whatsapp"
+  | "feishu";
 
 export interface ChannelObservationConfig {
   enabled: boolean;

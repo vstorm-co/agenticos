@@ -441,6 +441,7 @@ class AuthoringService:
         """What an Improve on this skill would read and cost."""
         self._require_runs_view(ctx)
         skill = await self.skills.get(ctx, skill_id, perm=Perm.SKILLS_EDIT)
+        await self.skills.versions.refuse_linked(skill)
         if body.kind != AuthoringKind.IMPROVE.value:
             raise BadRequestError(
                 message="A skill has no draft to verify; review its pending change instead",

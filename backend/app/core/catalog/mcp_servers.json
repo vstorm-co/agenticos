@@ -1507,6 +1507,17 @@
     "icon": "surveymonkey"
   },
   {
+    "key": "questionpunk",
+    "name": "QuestionPunk",
+    "description": "Create surveys and AI interviews, read responses and reports.",
+    "category": "productivity",
+    "auth": "oauth",
+    "url": "https://app.questionpunk.com/api/v1",
+    "docs_url": "https://www.questionpunk.com/features/mcp-server",
+    "token_hint": "",
+    "icon": "questionpunk"
+  },
+  {
     "key": "deepl",
     "name": "DeepL",
     "description": "Translate text and documents.",
@@ -2009,6 +2020,17 @@
     "auth": "none",
     "url": "https://api.battle.training/mcp",
     "docs_url": "https://battle.training",
+    "token_hint": "",
+    "icon": ""
+  },
+  {
+    "key": "mint",
+    "name": "Mint",
+    "description": "Generate, revise and retrieve textured 3D models as GLB files. Generation uses paid Mint Credits.",
+    "category": "design",
+    "auth": "oauth",
+    "url": "https://mcp.mint.gg/mcp",
+    "docs_url": "https://docs.mint.gg/integrations/mcp",
     "token_hint": "",
     "icon": ""
   },

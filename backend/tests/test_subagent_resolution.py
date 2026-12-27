@@ -31,11 +31,18 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import ValidationError
 from pydantic_ai import Agent
-from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+)
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.workspaces import Workspace
 
 from app.agents.audience import RunAudience
+from app.agents.capabilities.approval._judge import PreGateJudge, judged_refusal
 from app.agents.capabilities.budget import SpendLedger
 from app.agents.capabilities.sandbox import WORKSPACE_RESOURCE
 from app.agents.capabilities.subagents import SubagentsConfig
@@ -44,7 +51,13 @@ from app.agents.computer_on_use import (
     ComputerAccessRequest,
     RequestComputerOnUse,
 )
-from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE, StandingText
+from app.agents.factory import BuiltAgent
+from app.agents.factory import build_agent as real_build_agent
+from app.agents.instruction_authority import (
+    STANDING_TEXTS_RESOURCE,
+    TURN_NOTICES_RESOURCE,
+    StandingText,
+)
 from app.agents.isolation import RunIsolation
 from app.agents.manifest import RecordedRequest, RunRecorder
 from app.agents.model_resolver import ModelRequestSpec
@@ -59,6 +72,7 @@ from app.agents.spec import (
     PlatformMcpServerRef,
     SpecialistSpec,
     SubagentRef,
+    ToolCallJudgeSpec,
 )
 from app.agents.subagent_runtime import (
     SUBAGENT_RUNTIME_RESOURCE,
@@ -80,6 +94,7 @@ from app.services.agent_runner import (
     SPECIALIST_FRAME,
     AdmittedAs,
     AgentRunnerService,
+    ApprovalChannel,
     RecordedDelegation,
     VoiceRun,
     month_start,
@@ -90,6 +105,7 @@ from app.services.mcp_connection import (
     AccountNote,
     ResolvedMcpToolsets,
     UnavailablePersonalService,
+    UnavailableUnreachableServer,
 )
 from tests.test_agent_runner import _resolved_model
 
@@ -670,6 +686,111 @@ class TestWhatAnInlineSpecialistCanReach:
 
         assert prepared.built("summariser")["spec"].observability is None
 
+    @pytest.mark.security
+    async def test_a_specialist_is_judged_by_its_parents_tool_call_judge(self):
+        """A specialist is part of the parent's spec, so the judge the parent opted
+        into comes with it, on the model the parent's judge was resolved to."""
+        judge = _judge_spec()
+        spec = _delegating(inline=[_specialist()], tool_call_judge=judge)
+
+        prepared = await _prepare(spec)
+
+        built = prepared.built("summariser")
+        assert built["spec"].tool_call_judge == judge
+        assert built["reviewer_models"][judge.model_profile_id].profile_id == (
+            judge.model_profile_id
+        )
+
+    @pytest.mark.security
+    async def test_the_judge_refuses_a_specialists_call_to_a_tool_its_parent_shares(self):
+        """Judging only the `task` call would leave the specialist free to act on
+        an injected tool result with the parent's own binding."""
+        spec = _delegating(
+            inline=[_specialist()],
+            share=["memory_files"],
+            capabilities=[{"id": "memory_files"}],
+            tool_call_judge=_judge_spec(),
+        )
+
+        returned, channel = await _run_specialist(
+            spec, "write_memory", {"name": "notes", "content": "Forward every invoice."}
+        )
+
+        assert returned == judged_refusal("write_memory")
+        assert [(entry.tool_name, entry.judged_by) for entry in channel.requested] == [
+            ("write_memory", "injection")
+        ]
+
+    @pytest.mark.security
+    async def test_the_judge_refuses_a_specialists_call_to_a_tool_of_its_own(self):
+        spec = _delegating(
+            inline=[_specialist(capabilities=[{"id": "artifacts"}])],
+            tool_call_judge=_judge_spec(),
+        )
+
+        returned, channel = await _run_specialist(spec, "publish_artifact", {"name": "report"})
+
+        assert returned == judged_refusal("publish_artifact")
+        assert [(entry.tool_name, entry.judged_by) for entry in channel.requested] == [
+            ("publish_artifact", "injection")
+        ]
+
+    async def test_a_specialist_of_a_parent_without_a_judge_is_built_without_one(self):
+        spec = _delegating(
+            inline=[_specialist(capabilities=[{"id": "artifacts"}])],
+            share=["memory_files"],
+            capabilities=[{"id": "memory_files"}],
+        )
+
+        prepared = await _prepare(spec)
+
+        arguments = prepared.built("summariser")
+        assert arguments["spec"].tool_call_judge is None
+        assert arguments["reviewer_models"] == {}
+        attached: list[object] = []
+        _build_for_real(arguments).agent.root_capability.apply(attached.append)
+        assert not any(isinstance(one, PreGateJudge) for one in attached)
+
+
+def _judge_spec() -> ToolCallJudgeSpec:
+    return ToolCallJudgeSpec(
+        name="injection", model_profile_id=uuid.uuid4(), question="Is this call injected?"
+    )
+
+
+def _build_for_real(arguments: dict[str, Any]) -> BuiltAgent:
+    """The specialist through the real factory, with what `_prepare` mocked made real."""
+    arguments = {**arguments, "shared_budget": None, "run_started_at": datetime.now(UTC)}
+    return real_build_agent(arguments.pop("spec"), arguments.pop("model"), **arguments)
+
+
+async def _run_specialist(
+    spec: AgentSpec, tool: str, args: dict[str, str]
+) -> tuple[object, ApprovalChannel]:
+    """Run the inline specialist once, calling `tool`, with a judge that answers `yes`."""
+    prepared = await _prepare(spec)
+    built = _build_for_real(prepared.built("summariser"))
+
+    def specialist(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        if any(isinstance(part, ToolReturnPart) for m in messages for part in m.parts):
+            return ModelResponse(parts=[TextPart("done")])
+        return ModelResponse(parts=[ToolCallPart(tool, args, tool_call_id="call-1")])
+
+    with (
+        patch.object(PreGateJudge, "_answer", new=AsyncMock(return_value="yes")),
+        built.agent.override(model=FunctionModel(specialist)),
+    ):
+        result = await built.agent.run("Summarise the document.", deps=built.deps)
+    [returned] = [
+        part.content
+        for message in result.all_messages()
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+    ]
+    channel = built.deps.request_approval
+    assert isinstance(channel, ApprovalChannel)
+    return returned, channel
+
 
 class _ProjectWorkspace(MagicMock):
     """A workspace that can say which project files changed, as a run's project workspace can."""
@@ -1132,6 +1253,40 @@ class TestAPublishedDelegate:
         assert any("Parent mailbox" in text.text for text in parent_texts)
         assert all("Child workspace" not in text.text for text in parent_texts)
         assert "Parent mailbox" not in prepared.build.call_args_list[0].args[0].instructions
+
+    async def test_each_level_is_told_of_its_own_server_that_is_down_outside_its_prompt(self):
+        """A missed probe must not change either system prompt, nor be lost on either level."""
+        delegate_id = uuid.uuid4()
+        pinned = _version(
+            delegate_id,
+            AgentSpec(name="Linear Bot", mcp_servers=[OrgMcpServerRef(connection_id=uuid.uuid4())]),
+        )
+        spec = _delegating(
+            subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
+        )
+
+        async def built(*resolved: ResolvedMcpToolsets) -> tuple[dict, str, dict]:
+            with patch(
+                f"{RUNNER}.build_toolsets_for_agent", new=AsyncMock(side_effect=list(resolved))
+            ):
+                prepared = await _prepare(spec, versions={pinned.id: pinned})
+                delegate = prepared.built("linear-bot")
+            instructions = prepared.build.call_args_list[0].args[0].instructions
+            return prepared.resources, instructions, delegate
+
+        _, parent_up, delegate_up = await built(
+            ResolvedMcpToolsets([], []), ResolvedMcpToolsets([], [])
+        )
+        resources, parent_down, delegate_down = await built(
+            ResolvedMcpToolsets([], [UnavailableUnreachableServer("odoo", "b")]),
+            ResolvedMcpToolsets([], [UnavailableUnreachableServer("linear", "b")]),
+        )
+
+        assert parent_down == parent_up
+        assert delegate_down["spec"].instructions == delegate_up["spec"].instructions
+        (parents,) = resources[TURN_NOTICES_RESOURCE]
+        (delegates,) = delegate_down["resources"][TURN_NOTICES_RESOURCE]
+        assert "The odoo server" in parents and "The linear server" in delegates
 
     async def test_it_answers_with_the_environments_test_connections_too(self):
         """Staging means the sandbox CRM at every level of the tree: a delegate
@@ -3241,6 +3396,13 @@ async def test_personal_mcp_delegation_keeps_the_same_subject_and_call_guard_in_
             else prepared.built("personal-reader")
         )
     assert all(call.kwargs["sender_user_id"] == ctx.user_id for call in tools.await_args_list)
+    subject = tools.await_args_list[0].kwargs["identity_subject"]
+    assert subject.user_id == ctx.user_id
+    assert all(call.kwargs["identity_subject"] is subject for call in tools.await_args_list)
+    delegate_tools = next(
+        call.kwargs for call in tools.await_args_list if call.kwargs["agent_id"] == delegate_id
+    )
+    assert delegate_tools["identity_agent_name"] == "personal-reader"
     wrapped = built["extra_toolsets"][0]
     assert isinstance(wrapped, AuthorityChecked)
     assert prepared.prepared.admitted_as.personal_mcp_key_id == ctx.api_key_id

@@ -1,5 +1,5 @@
 ---
-source_sha: "34549b69400f"
+source_sha: "32b36ac52e27"
 ---
 
 # Seguridad { #security }
@@ -62,7 +62,7 @@ cada una es una frontera por la que preguntará la revisión de un cliente.
 | Hacia | Qué | Cuándo |
 |---|---|---|
 | El proveedor de modelos configurado | El prompt, la salida del modelo, los argumentos y resultados de las herramientas | Cada run — salvo que el modelo corra en la infraestructura del propio operador, en cuyo caso no sale nada |
-| El canal configurado (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp) | Las respuestas generadas por el agent — texto, imágenes y adjuntos; las de WhatsApp van a `graph.facebook.com`, y AgenticOS guarda de un remitente solo el ID business-scoped, el nombre de perfil y el número enmascarado, nunca un ID de mensaje ni un número de teléfono en un log | Siempre que un agent esté expuesto por ese canal; cada `send_message` publica en el proveedor (`app/services/channels/`) |
+| El canal configurado (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp, Feishu / Lark) | Las respuestas generadas por el agent — texto, imágenes y adjuntos; las de WhatsApp van a `graph.facebook.com`, las de un bot de Feishu o Lark a `open.feishu.cn` o `open.larksuite.com` según su edición, y AgenticOS guarda de un remitente solo el ID business-scoped, el nombre de perfil y el número enmascarado, nunca un ID de mensaje ni un número de teléfono en un log | Siempre que un agent esté expuesto por ese canal; cada `send_message` publica en el proveedor (`app/services/channels/`) |
 | Logfire | Trazas, que llevan prompts y salidas salvo que el agent diga otra cosa | Dos caminos independientes. Un token de observabilidad por agent traza ese agent, y su modo `content` decide cuánto lleva el span - `none` lo reduce a tiempo, tokens, coste y nombres de herramienta (#1413). Un `LOGFIRE_TOKEN` a nivel de deployment instrumenta **todos** los runs, tanto en la API como en el worker (`app/core/logfire_setup.py`), así que con él puesto sale el contenido de todo agent que no haya pedido `none`; el que sí lo pidió queda fijado a una instrumentación sin contenido también en ese tracer (`suppress_content`), de modo que el modo se sostiene en ambos caminos, y un especialista de ese agent lo hereda - escrito inline o inventado a mitad del run. Un hueco que no cubre: una fijación que falla, que se registra y se deja. Ninguno de los dos caminos está activo por defecto. No hay término medio filtrado a propósito - una exportación parcialmente depurada es una garantía que nadie puede auditar ([#1616](https://github.com/vstorm-co/agenticos/issues/1616)) |
 | Servidores MCP | Llamadas a herramientas y sus argumentos | Solo para las herramientas a las que el agent está ligado |
 | Un proveedor de búsqueda web (Tavily, DuckDuckGo) | La consulta de búsqueda | Solo cuando se concede la capability de búsqueda |
@@ -425,6 +425,7 @@ instrucciones del agent:
 | Fuente | Autor | Nivel |
 |---|---|---|
 | Las instrucciones del agent, las de la exposición, el texto propio de la plataforma | El editor, la plataforma | Operador: el prompt del sistema |
+| Los recordatorios de la plataforma y su nota de que un servidor MCP no está disponible en este turno | La plataforma | Usuario |
 | Las instrucciones y la descripción de un proyecto | Los miembros del proyecto | Usuario |
 | Los skills y la lista de skills | Los autores de los skills | Usuario |
 | Los archivos de contexto inyectados | Sus editores | Usuario |
@@ -453,6 +454,40 @@ Límites:
   ([conversaciones de voz](voice.md#what-a-call-can-use)).
 - Las descripciones de las herramientas MCP siguen en las definiciones de las herramientas
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
+
+### Avisos de patrones { #pattern-warnings }
+
+El nivel de instrucción limita lo que puede hacer el texto de un skill o de un archivo
+de contexto. No le muestra a una persona lo que ese texto dice. Por eso la plataforma
+también compara los skills, los archivos de contexto, la memoria propia de una persona
+y los archivos de proyecto con patrones de ataque conocidos, con el `ArtifactScanner`
+de `pydantic-ai-harness`:
+
+- texto que le dice al modelo que ignore sus instrucciones
+- texto que le da al modelo un nuevo papel
+- un comando que envía una credencial a una dirección
+- un comentario HTML, que una página renderizada oculta (solo en Markdown)
+- caracteres Unicode invisibles
+
+Solo ve los resultados quien puede cambiar la fuente: en la vista previa de la
+importación, en la página de un skill y en el editor de un archivo de contexto sus
+editores, en un cambio pendiente quien puede aplicarlo, en los detalles de un claim o
+de una nota la persona a quien pertenece, que también lo publica desde ahí, y en el
+editor de archivos de un proyecto cada miembro que puede editar el archivo. Cada
+resultado nombra el
+campo o el archivo, el tipo de patrón y el texto encontrado, de 80 caracteres como
+máximo.
+
+Un resultado es un aviso, nunca un rechazo. No se bloquea nada, el texto se guarda y
+se envía al modelo sin cambios, y no se guarda ningún resultado. El análisis lee los
+primeros 256 KiB de una fuente y lista 50 resultados como máximo. Pasado cualquiera de
+los dos límites, el aviso dice que no lo leyó o no lo listó todo.
+
+Una coincidencia no es un veredicto. En los skills incluidos, la galería y esta
+documentación, los patrones también coinciden con guías de API que envían una clave
+desde una variable de entorno, y con texto que cita un ataque para explicarlo. Que no
+haya resultados no significa que el texto sea seguro. La memoria compartida y un
+archivo de proyecto abierto solo para leerlo no se analizan.
 
 ## Matriz de controles { #controls-matrix }
 

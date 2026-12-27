@@ -9,11 +9,21 @@ best passages as typed sources: `document_id`, `filename`, `collection`,
 
 | Port | Kind | Schema | What it carries |
 |---|---|---|---|
-| `in` | input | none | control flow; `query` is bound |
-| `out` | output | `KnowledgeSearchOutput` | `sources: SourceRef[]`, best first |
+| `in` | input | none | control flow; `query` is bound, `document` and `edition` may be |
+| `out` | output | `KnowledgeSearchOutput` | `sources: SourceRef[]`, best first, and `older_editions` |
 
 Config: `collection_ids` (picked from the collections you can read) and
 `top_k` (1 to 50, default 5).
+
+## One document, one edition
+
+A document kept in several editions is searched in its current one, and
+`older_editions` names the others. `document` searches one document, by its name
+or part of it, and `edition` another edition of it. Both are optional, so a graph
+published before them runs as it did. A name that fits several documents, or
+none, fails the node with `DOCUMENT_AMBIGUOUS` or `DOCUMENT_NOT_FOUND`, with the
+names that work in `details.names`: searching a guess would answer from the wrong
+document.
 
 ## No results is an answer
 

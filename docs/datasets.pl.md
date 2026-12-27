@@ -146,13 +146,13 @@ Zatrzymaj stare procesy API i workerów przed migracją `0374_case_from_conversa
 
 ### Z pliku { #import-and-export }
 
-**Import** czyta plik `.csv` albo `.jsonl` i dodaje wszystkie przypadki z niego
+**Importuj** (Import) czyta plik `.csv` albo `.jsonl` i dodaje wszystkie przypadki z niego
 jako jedną nową wersję. Import jest typu „wszystko albo nic”: jeśli jeden
 wiersz jest błędny, nie zostaje dodany żaden, a odmowa wymienia każdy błędny
 wiersz, żebyś mógł poprawić plik i spróbować ponownie. Plik ma najwyżej 100 MiB
 i 10 000 wierszy (`DATASET_IMPORT_MAX_BYTES`, `DATASET_IMPORT_MAX_ROWS`), a
 dataset mieści najwyżej 10 000 przypadków. Wartość zagnieżdżona zbyt głęboko,
-by ją odczytać, odrzuca swój wiersz. W konsoli **Import** najpierw
+by ją odczytać, odrzuca swój wiersz. W konsoli **Importuj** najpierw
 wymienia kolumny i proponuje **Pobierz szablon** - plik CSV z każdą kolumną i
 jednym przypadkiem, który importuje się bez zmian; **Wybierz plik** otwiera
 wybór pliku.

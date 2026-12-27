@@ -48,6 +48,8 @@ class PersonalCodingSessionFactory:
     agent_id: UUID
     redis: RedisClient | None = None
     project_id: UUID | None = None
+    time_zone: str | None = None
+    """The run's zone, which the private workspace's commands keep their clock in."""
 
     async def _active(
         self, account_id: UUID, generation: UUID, conversation_id: UUID | None = None
@@ -230,6 +232,7 @@ class PersonalCodingSessionFactory:
                     namespace=namespace,
                 ),
                 scope_override="user",
+                time_zone=self.time_zone,
             )
             if opened is None:
                 raise RuntimeError("A personal coding task did not obtain its isolated workspace")

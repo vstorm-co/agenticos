@@ -17,9 +17,9 @@ Bauen Sie einen Agent, der eine Organisation recherchiert und vor einem Anruf ei
 ## Den Agent bauen { #build-the-agent }
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
-2. Aktivieren Sie in der **Toolbox** **Web search** (Methode DuckDuckGo) und **Read web pages**.
+2. Aktivieren Sie in der **Toolbox** **Websuche** (Web search, Methode DuckDuckGo) und **Webseiten lesen** (Read web pages).
 3. Legen Sie Budget und Schrittlimit für den Versuch fest. Der festgehaltene Run nutzte 20 Schritte und kostete etwa 0,26 USD.
-4. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+4. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You write a one-page brief on an organization before a call with them.

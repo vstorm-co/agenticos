@@ -100,9 +100,8 @@ async def update_current_user(
 
     No privilege can be granted from here. `UserUpdate` carries no role and no
     `is_app_admin`, so the guard this used to need - stripping a role a
-    non-admin had put in the body - has nothing left to strip. Granting the one
-    global privilege is a CLI act (`agenticos cmd create-app-admin`), which
-    keeps it off the surface a user can PATCH.
+    non-admin had put in the body - has nothing left to strip. Deployment
+    access has a separate admin-only confirmation endpoint.
 
     It can still take one away from its owner, though: `is_active` is on this
     schema and this route reaches the same column the admin route does, so

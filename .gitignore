@@ -115,6 +115,8 @@ Thumbs.db
 
 # Runtime uploads and RAG scratch files - never source
 backend/media/
+# Written by the image build (app/api/public_document.py)
+backend/app/api/_public_openapi.json
 
 # MkDocs build output.
 site/

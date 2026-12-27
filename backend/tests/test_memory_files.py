@@ -519,6 +519,25 @@ class TestIndexInjection:
         memory_store.list_files.assert_not_awaited()
         assert capability.get_toolset() is not None
 
+    async def test_the_binding_sets_how_many_notes_are_listed(self, monkeypatch):
+        """A working agent keeps more than twelve notes; past the list it would
+        not know they exist. Each costs one line, never its body."""
+        listed = AsyncMock(return_value=[_entry(f"note-{i}") for i in range(6)])
+        monkeypatch.setattr(memory_store, "list_files", listed)
+        monkeypatch.setattr(memory_store.runtime, "profile_block", AsyncMock(return_value=None))
+        capability = _build(
+            CapabilityBuildContext(
+                binding=CapabilityBinding("memory_files"),
+                config=MemoryFilesConfig(index_limit=4),
+            )
+        )
+
+        instructions = await capability.get_instructions()(_ctx(_deps()))
+
+        assert listed.await_args.kwargs["limit"] == 5
+        assert "note-3" in instructions
+        assert "note-4" not in instructions
+
     def _capability(self, *, allow_personal: bool = True) -> MemoryFiles:
         return MemoryFiles(allow_personal=allow_personal)
 
@@ -558,8 +577,12 @@ class TestTheBinding:
 
         assert built[0].get_toolset() is not None
 
-    def test_the_builder_exposes_two_independent_memory_controls(self):
-        assert set(MemoryFilesConfig.model_fields) == {"allow_personal", "inject_context"}
+    def test_the_builder_exposes_the_memory_controls(self):
+        assert set(MemoryFilesConfig.model_fields) == {
+            "allow_personal",
+            "inject_context",
+            "index_limit",
+        }
 
     def test_personal_memory_is_on_by_default(self):
         assert MemoryFilesConfig().allow_personal is True

@@ -2,20 +2,31 @@ import hashlib
 import logging
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from uuid import UUID
 
 from rank_bm25 import BM25Okapi
 
 from app.agents.capabilities.budget import assert_ambient_budget
+from app.core.blocking import run_blocking
 from app.core.exceptions import BadRequestError
+from app.core.field_errors import refused_field
 from app.db.vector_tables import VectorScope
 from app.services.rag._embedding_text import EMBEDDING_TEXT_VERSION, embedding_text
 from app.services.rag.config import RAGSettings
+from app.services.rag.document_lookup import (
+    FoundDocument,
+    Reading,
+    find_document,
+    require_document_for,
+)
+from app.services.rag.editions import OlderEdition
 from app.services.rag.filters import (
+    DocumentSelection,
     RetrievalFilters,
     RetrievalQuery,
     RetrievalScope,
+    UnscopedScope,
     compose,
     scope_for,
 )
@@ -70,6 +81,7 @@ class BaseRetrievalService(ABC):
         limit: int = 5,
         min_score: float = 0.0,
         parent_context: ParentContextMode = ParentContextMode.OFF,
+        selection: DocumentSelection | None = None,
     ) -> list[SearchResult]:
         pass
 
@@ -199,6 +211,86 @@ class RetrievalService(BaseRetrievalService):
             if s > 0
         ]
 
+    async def find(
+        self, scopes: Mapping[str, RetrievalScope], document: str, edition: str | None
+    ) -> FoundDocument:
+        """The document somebody named, among those the scopes read, by collection.
+
+        Raises:
+            DocumentChoiceError: The name fits several documents or none, or the
+                document has no such edition.
+        """
+        known = {
+            name: await self.store.known_documents(name, scope) for name, scope in scopes.items()
+        }
+        # Off the loop: telling the closest of thousands of names apart takes a while.
+        return await run_blocking(find_document, known, document, edition)
+
+    async def select(
+        self, scopes: Mapping[str, RetrievalScope], document: str, edition: str | None
+    ) -> dict[str, DocumentSelection]:
+        """What a search of one named document reads, per collection that holds it.
+
+        Its current edition, or the one named. A collection without the document is
+        left out and is not to be searched - except while a gap draft is being
+        checked, which every search must be able to find: a good draft would
+        otherwise look useless to an agent that names the document it belongs beside.
+
+        Raises:
+            DocumentChoiceError: As `find` does.
+        """
+        return _selections(scopes, await self.find(scopes, document, edition))
+
+    async def reading(
+        self,
+        scopes: Mapping[str, RetrievalScope],
+        *,
+        document: str | None = None,
+        edition: str | None = None,
+        filters: RetrievalFilters | None = None,
+    ) -> Reading:
+        """What one search reads, and which older editions it leaves out.
+
+        Asked once per search, before its queries: a search that is rephrased three
+        times looks the document up once, and what it says was left out is what was.
+
+        Raises:
+            DocumentChoiceError: As `find` does.
+            BadRequestError: For an `edition` without a `document`, and for a
+                `document` beside `filters.parent_doc_id`, which names one too.
+        """
+        require_document_for(edition, document)
+        by_id = filters is not None and filters.parent_doc_id is not None
+        if document is not None:
+            if by_id:
+                raise refused_field(
+                    "document", "Name the document or give its parent_doc_id, not both."
+                )
+            found = await self.find(scopes, document, edition)
+            return Reading(
+                selections=_selections(scopes, found), older=found.older, document=found.name
+            )
+        selections: dict[str, DocumentSelection] = {}
+        older: list[OlderEdition] = []
+        for name, scope in scopes.items():
+            left_out = () if by_id else await self.older_editions(name, scope)
+            selections[name] = DocumentSelection(without=_ids(left_out))
+            older += left_out
+        return Reading(selections=selections, older=tuple(older))
+
+    async def older_editions(
+        self, collection_name: str, scope: RetrievalScope
+    ) -> tuple[OlderEdition, ...]:
+        """The older editions a search nobody narrowed to one document leaves out.
+
+        The newest edition is chosen before the other filters, so a date range that
+        only an older one falls in finds nothing rather than outdated text. The
+        operator's unscoped search reads everything.
+        """
+        if isinstance(scope, UnscopedScope):
+            return ()
+        return await self.store.older_editions(collection_name, scope)
+
     async def retrieve(
         self,
         query: str,
@@ -209,14 +301,24 @@ class RetrievalService(BaseRetrievalService):
         limit: int = 5,
         min_score: float = 0.0,
         parent_context: ParentContextMode = ParentContextMode.OFF,
+        selection: DocumentSelection | None = None,
     ) -> list[SearchResult]:
+        """The passages of one collection nearest to `query`, within `scope` and `filters`.
+
+        `selection` is which stored documents are read. Without one, every document
+        but the older editions of a document that has several: every caller gets that
+        default here, so none can forget it.
+        """
         await assert_ambient_budget()
         # Overfetch so min-score filtering and dedup still leave `limit` results.
         fetch_multiplier = 2
 
         # Composed once and threaded through every candidate-producing query
         # (the vector leg and the BM25 rerank), so no path can skip enforcement.
-        query_filter = compose(scope, filters)
+        if selection is None:
+            reading = await self.reading({collection_name: scope}, filters=filters)
+            selection = reading.selections[collection_name]
+        query_filter = compose(scope, filters, selection)
         overlay = active_overlay()
         if (
             overlay is not None
@@ -270,12 +372,21 @@ class RetrievalService(BaseRetrievalService):
         filtered_results = [res for res in pipeline_results if res.score >= min_score]
 
         seen_keys: set[_ResultKey] = set()
+        said: dict[tuple[str, str], str | None] = {}
         deduped_results: list[SearchResult] = []
         for r in filtered_results:
             key = _result_key(r)
-            if key not in seen_keys:
-                seen_keys.add(key)
-                deduped_results.append(r)
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            # The same words in a file of the same name: one file stored twice. A
+            # passage a file repeats on another page is kept, for its page.
+            filename = r.metadata.get("filename")
+            if r.parent_doc_id and isinstance(filename, str) and filename:
+                stored_in = said.setdefault((filename, r.content), r.parent_doc_id)
+                if stored_in != r.parent_doc_id:
+                    continue
+            deduped_results.append(r)
 
         if len(deduped_results) < len(filtered_results):
             logger.info(
@@ -330,6 +441,7 @@ class RetrievalService(BaseRetrievalService):
         limit: int = 5,
         min_score: float = 0.0,
         parent_context: ParentContextMode = ParentContextMode.OFF,
+        selections: Mapping[str, DocumentSelection] | None = None,
     ) -> list[SearchResult]:
         """Search several collections and merge what they return.
 
@@ -353,6 +465,9 @@ class RetrievalService(BaseRetrievalService):
         whose scope the caller did not resolve under a *different* collection's
         tenant, which is the one mistake this whole parameter exists to prevent.
         A name with no scope is refused instead.
+
+        `selections` is `retrieve`'s `selection` per name; a name without one gets
+        the default.
 
         Raises:
             AssertionError: A name in `collection_names` has no scope. Not a
@@ -378,6 +493,7 @@ class RetrievalService(BaseRetrievalService):
                     # the per-turn character budget is shared across collections
                     # rather than granted afresh to each one.
                     parent_context=ParentContextMode.OFF,
+                    selection=None if selections is None else selections.get(name),
                 )
             )
 
@@ -419,6 +535,21 @@ class RetrievalService(BaseRetrievalService):
             return (collection, siblings) if siblings is not None else None
 
         await expand_context(self.store, results, parent_context, resolve_fetch)
+
+
+def _ids(editions: Iterable[OlderEdition]) -> frozenset[str]:
+    return frozenset(edition.document_id for edition in editions)
+
+
+def _selections(
+    scopes: Mapping[str, RetrievalScope], found: FoundDocument
+) -> dict[str, DocumentSelection]:
+    drafts = active_overlay() is not None
+    return {
+        name: DocumentSelection(only=found.only.get(name, frozenset()), or_drafts=drafts)
+        for name in scopes
+        if name in found.only or drafts
+    }
 
 
 async def fuse_over_queries(

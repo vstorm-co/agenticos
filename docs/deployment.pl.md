@@ -1,5 +1,5 @@
 ---
-source_sha: "6fe7c27ccc4c"
+source_sha: "bd1a0be5e3c3"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -616,21 +616,18 @@ W swoim wierszu w `/admin/users` nie zobaczysz opcji zawieszenia konta ani
 działania w imieniu tego użytkownika. API odrzuca obie operacje i wyjaśnia,
 dlaczego nie możesz usunąć własnego konta.
 
-W przypadku innego konta otwórz **Działania na koncie**, aby zobaczyć polecenie CLI
-odpowiednie dla bieżącego stanu. Uruchom na serwerze
-`agenticos cmd create-app-admin EMAIL`, aby nadać uprawnienia administratora
-wdrożenia. Dodaj `--revoke`, aby je odebrać. Zastąp `EMAIL` adresem e-mail
-konta. Przed odebraniem uprawnień sprawdź, czy inny aktywny administrator
-wdrożenia może się zalogować.
+W sekcji **Działania na koncie** innej osoby wybierz nadanie lub odebranie uprawnień
+administratora wdrożenia. Sprawdź adres e-mail. Potwierdź każdą zmianę własnym hasłem
+i, jeśli masz skonfigurowany uwierzytelniacz, nowym kodem lub kodem odzyskiwania.
+Zmiana kończy sesje tego konta i trafia do dziennika audytu. Nie możesz zmienić
+własnych uprawnień ani nadać ich zawieszonemu kontu.
 
-Przez API nie da się w ogóle zostawić wdrożenia bez app admina: ten jeden
-globalny przywilej przyznaje wyłącznie CLI (`agenticos cmd create-app-admin`)
-i nie ma żądania, które by go zdejmowało, więc zbiór app adminów kurczy się tylko
-przez usunięcie — a usunięcie *ostatniego* z nich jest usunięciem siebie, co
-zostaje odrzucone. Usunięcie admina, który naprawdę odchodzi, jest działaniem
-innego admina, co dodatkowo trzyma ślad audytowy czytelnym. Odzyskanie dostępu,
-gdyby kiedykolwiek było potrzebne, to nadal `create-app-admin` z powłoki na
-wdrożeniu.
+Konsola wymaga sesji osobistej i logowania hasłem lokalnym. Przy obowiązkowym MFA
+samo logowanie przez dostawcę tożsamości nie wystarcza. Jeśli nie możesz potwierdzić
+zmiany lokalnie, na serwerze użyj `agenticos cmd create-app-admin EMAIL`, a aby
+odebrać uprawnienia, dodaj `--revoke`. Najpierw sprawdź, czy inny aktywny
+administrator może się zalogować. Konsola blokuje zbiór administratorów i ponownie
+sprawdza uprawnienia osoby wykonującej operację.
 
 Ten argument dotyczy *zbioru*, a kod przez pewien czas dotyczył jednego wiersza.
 
@@ -903,9 +900,9 @@ i najbliższy termin każdego harmonogramu. Pod nim są zadania, od najnowszych,
 filtrowane po stanie i puli, każde z liczbą prób i błędem, na którym ostatnio się
 skończyło.
 
-Pod licznikami **Activity** pokazuje na wykresie, co zakończyło się w
+Pod licznikami **Aktywność** (Activity) pokazuje na wykresie, co zakończyło się w
 ostatnich 24 godzinach albo 7 dniach, z podziałem na to, jak się skończyło, a
-obok najdłuższe czekanie zadania, które jest już do wykonania. **By kind**
+obok najdłuższe czekanie zadania, które jest już do wykonania. **Według rodzaju** (By kind)
 podaje dla każdego rodzaju liczbę zadań, liczbę martwych, czas wykonania w
 medianie i 95. percentylu oraz to, jak długo jego zadania czekały na workera:
 rosnące czekanie mówi, że pula potrzebuje więcej workerów. Dashboard wdrożenia
@@ -913,11 +910,11 @@ pokazuje ten sam dzień jako kartę.
 
 Trzy akcje, każda zapisywana w audycie z tym, kto ją wykonał:
 
-- **Retry** daje martwemu zadaniu nowy zestaw prób. Martwy ingest dokumentu
+- **Ponów** (Retry) daje martwemu zadaniu nowy zestaw prób. Martwy ingest dokumentu
   jest odrzucany: jego kopia do parsowania zniknęła razem z nim, więc ponów
   dokument z jego bazy wiedzy, co ponownie parsuje zapisany plik.
-- **Cancel** wycofuje zadanie, którego nikt jeszcze nie zaczął.
-- **Resume** pozwala workerom znowu pobierać wstrzymany rodzaj.
+- **Anuluj** (Cancel) wycofuje zadanie, którego nikt jeszcze nie zaczął.
+- **Wznów** (Resume) pozwala workerom znowu pobierać wstrzymany rodzaj.
 
 Rodzaj wstrzymuje bezpiecznik workera: jego zadania zabiły swojego workera
 `WORKER_BREAKER_DEATHS` razy z rzędu, najczęściej dokument, przy którym

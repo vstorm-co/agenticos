@@ -27,6 +27,12 @@ describe("the skill changes client", () => {
     expect(apiClient.get).toHaveBeenCalledWith("/skill-changes?status=pending");
   });
 
+  it("reads one change by its id", async () => {
+    await api.getSkillChange("p-1");
+
+    expect(apiClient.get).toHaveBeenCalledWith("/skill-changes/p-1");
+  });
+
   it("accepts and refuses through separate endpoints", async () => {
     // Two verbs rather than a PATCH of `status`: a decision is terminal and the
     // server refuses a second one, which reads better as an action than a field.

@@ -1,5 +1,5 @@
 ---
-source_sha: "6fe7c27ccc4c"
+source_sha: "bd1a0be5e3c3"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -206,7 +206,7 @@ Eine vorhandene Sitzung ohne bestätigte MFA kann den Authenticator einrichten. 
 
 Die Benutzerliste der Installation und die Mitgliederliste für Organisationsadministratoren zeigen den lokalen Authenticator und eine frühere OIDC-MFA-Bestätigung. Das OIDC-Abzeichen enthält die letzte Bestätigung. Für die Zugriffskontrolle zählt die aktuelle Sitzung.
 
-Das Einrichtungsgespräch des Administrators und der Start eines Mitglieds fragen nicht nach einem Authenticator; stattdessen bietet die Liste **Finish setup** im Dashboard **Require two-step verification** an. Die Einrichtungsphasen für Deployment und Organisation behalten ihre Richtlinienschritte: Installationsadministratoren legen die Vorgabe im Schritt für den Zugang fest, Organisationsadministratoren in den Arbeitsbereichseinstellungen. Beide können dort ihren Authenticator einrichten, bevor sie die Vorgabe ändern.
+Das Einrichtungsgespräch des Administrators und der Start eines Mitglieds fragen nicht nach einem Authenticator; stattdessen bietet die Liste **Einrichtung abschließen** (Finish setup) im Dashboard **Zwei-Schritt-Verifizierung verlangen** (Require two-step verification) an. Die Einrichtungsphasen für Deployment und Organisation behalten ihre Richtlinienschritte: Installationsadministratoren legen die Vorgabe im Schritt für den Zugang fest, Organisationsadministratoren in den Arbeitsbereichseinstellungen. Beide können dort ihren Authenticator einrichten, bevor sie die Vorgabe ändern.
 
 ## Wer sich registrieren darf { #who-may-register }
 
@@ -229,8 +229,7 @@ eigenen Satz der Richtlinie, denselben, den das Registrierungsformular zeigt.
 Das Einrichtungsgespräch des Anwendungsadministrators ändert `open` in
 `invite_only`, wenn sich seine letzte Runde öffnet, solange die Deployment-Phase
 noch nicht abgeschlossen ist, damit ein so eingerichtetes Deployment nicht
-standardmäßig Fremde aufnimmt. **Decide who can join** in der Liste **Finish
-setup** im Dashboard führt zu **Admin → Deployment → Zugang und Konten**, wo sich
+standardmäßig Fremde aufnimmt. **Decide who can join** in der Liste **Einrichtung abschließen** im Dashboard führt zu **Admin → Deployment → Zugang und Konten**, wo sich
 der Modus zurückstellen lässt. Ein Deployment, dessen Administrator die
 Deployment-Phase schon vorher abgeschlossen hat, behält seinen Modus.
 
@@ -666,22 +665,20 @@ In Ihrer eigenen Zeile unter `/admin/users` sind die Aktionen zum Sperren
 und zum Annehmen der Identität ausgeblendet. Die API lehnt beide Aktionen ab
 und erklärt, warum Sie Ihr eigenes Konto nicht löschen können.
 
-Bei einem anderen Konto finden Sie unter den Kontoaktionen den passenden
-CLI-Befehl für den aktuellen Status. Führen Sie auf dem Server
-`agenticos cmd create-app-admin EMAIL` aus, um Deployment-Adminrechte zu
-vergeben. Mit `--revoke` entziehen Sie diese Rechte. Ersetzen Sie `EMAIL`
-durch die E-Mail-Adresse des Kontos. Prüfen Sie vor dem Entzug, ob sich ein
-anderer aktiver Deployment-Admin anmelden kann.
+Öffnen Sie die **Kontoaktionen** eines anderen Kontos und wählen Sie
+**Deployment-Adminrechte vergeben** oder **Deployment-Adminrechte entziehen**.
+Prüfen Sie die E-Mail-Adresse. Bestätigen Sie jede Änderung mit Ihrem eigenen
+Passwort und bei aktivierter Zwei-Faktor-Anmeldung mit einem neuen Authenticator-
+oder Wiederherstellungscode. Die Änderung beendet die Sitzungen des Zielkontos
+und wird protokolliert. Eigene Rechte lassen sich nicht ändern und gesperrte
+Konten können keine neuen Adminrechte erhalten.
 
-Das Deployment kann über die API überhaupt nicht ohne App-Admin zurückbleiben:
-das eine globale Privileg wird nur per CLI vergeben
-(`agenticos cmd create-app-admin`) und es gibt keinen Request, der es entfernt,
-die Menge der App-Admins schrumpft also nur durch Löschung — und den *letzten* zu
-löschen heißt, sich selbst zu löschen, was abgelehnt wird. Einen Admin zu
-entfernen, der tatsächlich geht, ist die Handlung eines anderen Admins, was
-zugleich den Audit-Trail lesbar hält. Die Wiederherstellung, falls sie je
-gebraucht wird, ist weiterhin `create-app-admin` aus einer Shell auf dem
-Deployment.
+Die Konsole verlangt eine persönliche Sitzung und lokale Passwortanmeldung.
+Bei verpflichtender MFA reicht die Anmeldung beim Identitätsanbieter allein nicht aus.
+Falls Sie die Änderung nicht lokal bestätigen können, verwenden Sie auf dem Server
+`agenticos cmd create-app-admin EMAIL` und zum Entziehen zusätzlich `--revoke`.
+Stellen Sie vorher sicher, dass ein anderer aktiver Administrator sich anmelden kann.
+Die Konsole sperrt die Admin-Gruppe und prüft die Berechtigung erneut.
 
 Dieses Argument handelt von der *Menge*, und eine Zeit lang handelte der Code von
 einer Zeile.
@@ -974,9 +971,9 @@ und den Grund, listet die lebenden Worker und den nächsten Termin jedes
 Zeitplans. Darunter stehen die Jobs, neueste zuerst, gefiltert nach Zustand und
 Pool, jeder mit seinen Versuchen und dem Fehler, mit dem er zuletzt endete.
 
-Unter den Zählern zeigt **Activity** als Diagramm, was in den letzten 24
+Unter den Zählern zeigt **Aktivität** (Activity) als Diagramm, was in den letzten 24
 Stunden oder 7 Tagen beendet wurde, gestapelt danach, wie es endete, daneben
-die längste Wartezeit eines jetzt fälligen Jobs. **By kind** nennt für jede
+die längste Wartezeit eines jetzt fälligen Jobs. **Nach Art** (By kind) nennt für jede
 Art die Menge, die Toten, die Laufzeit im Median und im 95. Perzentil und wie
 lange ihre Jobs auf einen Worker warteten: Eine wachsende Wartezeit sagt, dass
 einem Pool Worker fehlen. Das Dashboard des Deployments zeigt denselben Tag als
@@ -984,12 +981,12 @@ Karte.
 
 Drei Aktionen, jede mit dem Handelnden auditiert:
 
-- **Retry** gibt einem toten Job eine neue Reihe von Versuchen. Ein toter
+- **Wiederholen** (Retry) gibt einem toten Job eine neue Reihe von Versuchen. Ein toter
   Dokument-Ingest wird abgelehnt: seine Parse-Kopie ist mit ihm gegangen, also
   wiederholen Sie das Dokument aus seiner Wissensbasis, die die gespeicherte Datei
   erneut parst.
-- **Cancel** zieht einen Job zurück, den noch niemand begonnen hat.
-- **Resume** lässt die Worker eine pausierte Art wieder abholen.
+- **Abbrechen** (Cancel) zieht einen Job zurück, den noch niemand begonnen hat.
+- **Fortsetzen** (Resume) lässt die Worker eine pausierte Art wieder abholen.
 
 Eine Art pausiert der Schutzschalter des Workers: Ihre Jobs haben ihren Worker
 `WORKER_BREAKER_DEATHS`-mal in Folge umgebracht, meist ein Dokument, dessen

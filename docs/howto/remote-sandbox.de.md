@@ -90,7 +90,7 @@ von `SANDBOX_ALLOWED_IPS` mit 403 ab.
 2. Wählen Sie `docker`, geben Sie `https://` gefolgt von `SANDBOX_DOMAIN` ein und
    speichern Sie `SANDBOXD_TOKEN` als Zugangsdaten.
 3. Das Formular prüft den Host vor dem Speichern. Es meldet einen Host, der nicht
-   antwortet, oder einen abgelehnten Token und bietet unter **Default runtime**
+   antwortet, oder einen abgelehnten Token und bietet unter **Standard-Runtime** (Default runtime)
    die Umgebungen an, die der Host erlaubt.
 
 ## Festlegen, wo jeder Agent läuft { #choose-where-each-agent-runs }
@@ -98,7 +98,7 @@ von `SANDBOX_ALLOWED_IPS` mit 403 ab.
 Die lokale Sandbox und die neue Maschine können nebeneinander laufen:
 
 - **Ein Agent auf der neuen Maschine:** Wählen Sie in der Sandbox-Capability des
-  Agents unter **Sandbox connection** die neue Verbindung und veröffentlichen Sie.
+  Agents unter **Sandbox-Verbindung** (Sandbox connection) die neue Verbindung und veröffentlichen Sie.
 - **Jeder Agent ohne eigene Wahl:** Machen Sie die neue Verbindung zur Standardverbindung
   der Organisation. Agents, die eine Verbindung nennen, behalten sie.
 - **Beide behalten:** Lassen Sie die lokale Verbindung als Standard und verlagern

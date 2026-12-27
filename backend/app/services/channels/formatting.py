@@ -16,11 +16,10 @@ can say something more specific without having to restate any of this.
 
 import json
 import re
-from collections.abc import AsyncGenerator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from typing import Any, Final
+from typing import Final
 from uuid import UUID
 
 from pydantic import TypeAdapter
@@ -33,14 +32,13 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
-from pydantic_ai.models import Model, ModelRequestContext, ModelRequestParameters, StreamedResponse
-from pydantic_ai.models.wrapper import WrapperModel
-from pydantic_ai.settings import ModelSettings
+from pydantic_ai.models import Model, ModelRequestContext
 from pydantic_ai.tools import RunContext
 
 from app.agents.capabilities.guardrails._capability import GuardrailBlocked, TextDetector
 from app.agents.channel_reference import ChannelReferencePart
 from app.agents.deps import AgentDeps
+from app.agents.reattached_request import ReattachingModel
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.session import get_db_context
 from app.repositories import conversation_repo
@@ -153,6 +151,7 @@ def runtime_context(
         "slack": "Slack",
         "teams": "Microsoft Teams",
         "google_chat": "Google Chat",
+        "feishu": "Feishu / Lark",
         "telegram": "Telegram",
         "sms": "SMS (Twilio)",
         "email": "Email",
@@ -232,6 +231,19 @@ You are answering in Microsoft Teams, which renders a subset of Markdown.
 - Lead a link with an emoji when it is an action or a destination, e.g.
   📄 [the invoice](https://example.com/invoice).
 - Keep paragraphs short. A chat pane is narrow, and a wall of text is skimmed.
+"""
+
+_FEISHU = """
+You are answering in Feishu or Lark, in a message card that renders a Markdown
+subset. Write ordinary Markdown and keep to what it draws.
+
+- Bold is `**double asterisks**`, italic is `*one*`, strikethrough is `~~tildes~~`.
+- Links are `[what it is](https://example.com)`.
+- Headings (`#`), bulleted and numbered lists, quotes and fenced code blocks work.
+- There are no tables. Use a short list, one item per row.
+- Never write `<at>` or other angle-bracket tags: they are not rendered and do not
+  mention anybody.
+- Files and charts you make are posted below the answer; say what they are.
 """
 
 _GOOGLE_CHAT = """
@@ -323,6 +335,7 @@ HOUSE_STYLE: dict[str, str] = {
     "telegram": _TELEGRAM.strip(),
     "teams": _TEAMS.strip(),
     "google_chat": _GOOGLE_CHAT.strip(),
+    "feishu": _FEISHU.strip(),
     "sms": _SMS.strip(),
     "email": _EMAIL.strip(),
     "imessage": "Reply as plain text in Messages. Keep paragraphs short; use numbered options rather than Markdown tables or interactive buttons.",
@@ -529,7 +542,7 @@ class ChannelReference(AbstractCapability[AgentDeps]):
         return replace(request_context, messages=self._attached(messages, index))
 
     def get_wrapper_model(self, model: Model) -> Model | None:
-        return _ReattachedReference(model, self)
+        return ReattachingModel(model, self._reattached)
 
     def _attached(self, messages: list[ModelMessage], index: int) -> list[ModelMessage]:
         anchor = messages[index]
@@ -654,42 +667,3 @@ class ChannelReference(AbstractCapability[AgentDeps]):
                 parts.append(original)
             replaced.append(replace(message, parts=parts))
         return await handler(replace(request_context, messages=replaced))
-
-
-class _ReattachedReference(WrapperModel):
-    """Puts back channel metadata that a compaction dropped together with its anchor.
-
-    Core compacts after every `prepare_model_request` hook has run, so the copy of
-    the anchor that carries the metadata goes when the anchor does. The model is
-    the first place that sees the request as it is sent.
-    """
-
-    def __init__(self, wrapped: Model, reference: ChannelReference) -> None:
-        super().__init__(wrapped)
-        self.reference = reference
-
-    async def request(
-        self,
-        messages: list[ModelMessage],
-        model_settings: ModelSettings | None,
-        model_request_parameters: ModelRequestParameters,
-    ) -> ModelResponse:
-        return await self.wrapped.request(
-            self.reference._reattached(messages), model_settings, model_request_parameters
-        )
-
-    @asynccontextmanager
-    async def request_stream(
-        self,
-        messages: list[ModelMessage],
-        model_settings: ModelSettings | None,
-        model_request_parameters: ModelRequestParameters,
-        run_context: RunContext[Any] | None = None,
-    ) -> AsyncGenerator[StreamedResponse]:
-        async with self.wrapped.request_stream(
-            self.reference._reattached(messages),
-            model_settings,
-            model_request_parameters,
-            run_context,
-        ) as stream:
-            yield stream

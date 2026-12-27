@@ -1,5 +1,5 @@
 ---
-source_sha: "6bd3a80cd21a"
+source_sha: "de335be72656"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -149,7 +149,7 @@ i żaden inny klucz nie może go zastąpić.
 
 `http_credential` to reguła `git_token` dla kroku [`http.request`](reference/workflow-nodes.md#http-request) workflowu: URL kroku wpisuje ten, kto edytuje workflow, i może on pochodzić z wejścia runa, więc originy, do których token może trafić, są zapieczętowane razem z nim, np. `https://api.example.com`. Krok sprawdza origin URL-a, który zaraz wywoła, i każdego przekierowania, za którym idzie, i nie wysyła tokena nigdzie indziej. Żaden inny rodzaj sekretu nie może go zastąpić.
 
-Pole sekretu w kroku workflow oferuje **New secret**: formularz samego vault,
+Pole sekretu w kroku workflow oferuje **Nowy sekret** (New secret): formularz samego vault,
 ustalony na rodzaj, który pole przyjmuje, i zapisany jako `custom`, jedyny cel
 przyjmujący dowolny kształt. Nowy sekret zostaje wybrany po zapisaniu. Jego wartość
 trafia do vault i nigdzie indziej, a graf przechowuje tylko jego id.
@@ -185,7 +185,7 @@ dokładnie jeden. Zobacz [Outlook](triggers.md#outlook-1-minute-and-no-secret-an
 [zalogowanie do ChatGPT](models.md#running-on-a-chatgpt-subscription) i zmienia
 się w trakcie używania: każde odświeżenie zużywa refresh token, więc nowa para
 jest zapieczętowywana z powrotem pod tym samym id. Jego podpowiedź to ostatnie
-cztery znaki id konta. Gdy logowanie przestaje działać, **Reconnect** loguje
+cztery znaki id konta. Gdy logowanie przestaje działać, **Połącz ponownie** (Reconnect) loguje
 ponownie w jego miejsce.
 
 `aws_credentials` to najczytelniejszy argument za tym, żeby rodzaje w ogóle
@@ -367,7 +367,7 @@ podaje adres konta i przyznane zakresy, nigdy token.
 bota jednym wspólnym `key_version`: token bota, signing secret i app token
 aplikacji Slacka oraz wspólny sekret, wobec którego uwierzytelniany jest
 przychodzący webhook — `X-Telegram-Bot-Api-Secret-Token` Telegrama, token
-wychodzącego webhooka Mattermosta oraz app secret i verify token bota WhatsApp. Zobacz [Kanały](channels.md).
+wychodzącego webhooka Mattermosta, app secret i verify token bota WhatsApp oraz App Secret bota Feishu lub Lark oraz tylko dla webhooków zapieczętowany z nim Verification Token i osobny Encrypt Key. Zobacz [Kanały](channels.md).
 
 **Wyzwalacze zdarzeń.** Sekret, wobec którego weryfikowany jest przychodzący
 webhook wyzwalacza zdarzeń — klucz HMAC GitHuba albo signing secret wysyłany

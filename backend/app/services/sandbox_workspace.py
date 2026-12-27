@@ -56,7 +56,12 @@ from pydantic import SecretStr
 from pydantic_ai.workspaces import Workspace, WorkspaceBackend, WorkspaceRef
 from pydantic_ai_backends import FileData, FileInfo, StateBackend
 from pydantic_ai_backends.remote.archive import DEFAULT_TIMEOUT_SECONDS, WorkspaceArchiveError
-from pydantic_ai_backends.remote.wire import MAX_TREES, NOT_NATIVE_STATUS
+from pydantic_ai_backends.remote.wire import (
+    MAX_TREES,
+    NOT_NATIVE_STATUS,
+    TOKEN_HEADER,
+    ServicePolicy,
+)
 from pydantic_ai_backends.workspaces import (
     DaytonaWorkspace,
     FilesystemBinding,
@@ -79,6 +84,7 @@ from app.agents.capabilities.sandbox._identity import (
 )
 from app.agents.capabilities.sandbox._opensandbox import OpenSandboxWorkspace, OrgOpenSandboxBackend
 from app.agents.capabilities.sandbox._recording import RecordingWorkspace
+from app.agents.capabilities.sandbox._time_zone import zoned
 from app.agents.capabilities.tool_output_limits import OVERFLOW_PREFIX
 from app.agents.spec import AgentSpec
 from app.core.background import spawn_after_commit
@@ -937,6 +943,7 @@ class SandboxWorkspaceService:
         on_wait: SandboxWaitSink | None = None,
         local: LocalTarget | None = None,
         defer_local: bool = False,
+        time_zone: str | None = None,
     ) -> OpenWorkspace | None:
         """The workspace this run should use, or `None` when it has no sandbox.
 
@@ -954,6 +961,11 @@ class SandboxWorkspaceService:
         channel with threads in it - and one value for both was the wrong shape.
         The spec keeps the default; the binding that admitted this run may narrow
         it.
+
+        `time_zone` is the IANA zone the run's commands keep their clock in, as
+        `TZ` on each one (`prompt_variables.run_time_zone`); `None` leaves the
+        image's own, UTC. A container-backed workspace only: the person's own
+        computer already keeps their time, and a stored document runs nothing.
 
         Raises:
             BadRequestError: If the spec asks for a backend this deployment
@@ -999,6 +1011,7 @@ class SandboxWorkspaceService:
             identity=identity,
             scope=scope,
             on_wait=on_wait,
+            time_zone=time_zone,
         )
 
     async def _open_local(
@@ -1163,6 +1176,7 @@ class SandboxWorkspaceService:
         identity: WorkspaceIdentity,
         scope: SessionScope,
         on_wait: SandboxWaitSink | None = None,
+        time_zone: str | None = None,
     ) -> OpenWorkspace:
         """`open`, for a configuration already read out of a spec or a project."""
         if config.backend == "state":
@@ -1182,7 +1196,9 @@ class SandboxWorkspaceService:
         key = self._key(
             identity, scope, "service", resolved.row.id, _keyed_runtime(config, resolved)
         )
-        return await self._open_service(config, identity, key, scope, resolved, on_wait=on_wait)
+        return await self._open_service(
+            config, identity, key, scope, resolved, on_wait=on_wait, time_zone=time_zone
+        )
 
     @staticmethod
     def _key(
@@ -1240,6 +1256,7 @@ class SandboxWorkspaceService:
         resolved: ResolvedConnection,
         *,
         on_wait: SandboxWaitSink | None = None,
+        time_zone: str | None = None,
     ) -> OpenWorkspace:
         """A workspace on one of the organization's registered connections.
 
@@ -1312,7 +1329,7 @@ class SandboxWorkspaceService:
         # tool is what makes it impossible to forget for the ninth tool.
         backend = sandbox.backend(opened)
         recorder = RecordingWorkspace(
-            Workspace(backend),
+            zoned(Workspace(backend), time_zone),
             db=self.operation_db,
             organization_id=identity.organization_id,
             session_key=key,
@@ -1737,12 +1754,15 @@ class SandboxWorkspaceService:
             filesystem_binding_id=None if filesystem is None else filesystem.binding_id,
         )
 
-    async def open_project(self, ctx: AuthContext, project: Project) -> OpenWorkspace:
+    async def open_project(
+        self, ctx: AuthContext, project: Project, *, time_zone: str | None = None
+    ) -> OpenWorkspace:
         """A project's container, opened outside any run - to add or remove files.
 
         The caller has already decided the caller may work in the project. The
         same key a run in the project opens, so a file put here is the file the
-        agent finds, and `close` must follow as it does after a run.
+        agent finds, and `close` must follow as it does after a run. A run that
+        works in it passes its `time_zone`, as `open` takes it.
         """
         return await self._open_config(
             project_sandbox(project),
@@ -1755,6 +1775,7 @@ class SandboxWorkspaceService:
                 project_workspace_id=project.workspace_generation,
             ),
             scope="project",
+            time_zone=time_zone,
         )
 
     async def project_files(
@@ -2272,7 +2293,9 @@ class SandboxWorkspaceService:
         )
         try:
             resolved = await self.connections.resolve_for_teardown(ctx, row.connection_id)
-            sandbox = self._service_capability(resolved, row.scope_key)
+            sandbox = self._service_capability(
+                resolved, row.scope_key, tenant=str(row.organization_id)
+            )
         except Exception:
             # A service that is down must not stop a user deleting their chat.
             # The tombstone is committed with the deletion, and the sweep retries.
@@ -3468,8 +3491,12 @@ async def retry_pending_destroys() -> int:
                 resolved = await service.connections.resolve_for_teardown(
                     ctx, pending.connection_id
                 )
-                sandbox = service._service_capability(resolved, pending.scope_key)
-                await sandbox.destroy(WorkspaceRef(provider=_provider(sandbox), id=pending.ref_id))
+                sandbox = service._service_capability(
+                    resolved, pending.scope_key, tenant=str(pending.organization_id)
+                )
+                await _destroy_workspace(
+                    sandbox, WorkspaceRef(provider=_provider(sandbox), id=pending.ref_id)
+                )
             except Exception:
                 attempts = pending.attempts + 1
                 logger.warning(
@@ -3486,6 +3513,77 @@ async def retry_pending_destroys() -> int:
     return destroyed
 
 
+def _sandboxd_attach_error(error: httpx.HTTPStatusError, status: int, detail: bytes) -> bool:
+    return (
+        error.request.method == "POST"
+        and error.request.url.path.endswith("/sessions")
+        and error.response.status_code == status
+        and detail in error.response.content
+    )
+
+
+def _sandboxd_runtime_mismatch(error: httpx.HTTPStatusError) -> bool:
+    return _sandboxd_attach_error(error, 409, b'"Retained session scope does not match"') or (
+        _sandboxd_attach_error(error, 400, b'"Unknown runtime ')
+    )
+
+
+async def _destroy_with_runtime_fallback(sandbox: SandboxdWorkspace, ref: WorkspaceRef) -> None:
+    """Recover the runtime of a closed sandboxd session from the host's allowlist."""
+    try:
+        await sandbox.destroy(ref)
+    except httpx.HTTPStatusError as error:
+        if not _sandboxd_runtime_mismatch(error):
+            raise
+        response = await _sandboxd_http().get(
+            f"{sandbox.service_url.rstrip('/')}/policy", headers={TOKEN_HEADER: sandbox.token}
+        )
+        response.raise_for_status()
+        policy = ServicePolicy.model_validate_json(response.content)
+        attempted_runtime = sandbox.runtime or policy.default_runtime
+        # Keep the same ref and tenant. The host verifies both against the
+        # retained scope before an attach can succeed and allow a purge.
+        for runtime in policy.runtimes:
+            if runtime.alias == attempted_runtime:
+                continue
+            try:
+                await replace(sandbox, runtime=runtime.alias).destroy(ref)
+            except httpx.HTTPStatusError as alternate_error:
+                if not _sandboxd_runtime_mismatch(alternate_error):
+                    raise
+            else:
+                return
+        raise
+
+
+async def _destroy_workspace(sandbox: ServiceSandbox, ref: WorkspaceRef) -> None:
+    if not isinstance(sandbox, SandboxdWorkspace):
+        await sandbox.destroy(ref)
+        return
+    try:
+        await _destroy_with_runtime_fallback(sandbox, ref)
+    except httpx.HTTPStatusError as error:
+        if not _sandboxd_attach_error(
+            error, 409, b'"Session erasure is incomplete; retry deletion with purge"'
+        ):
+            raise
+        # A prior purge fenced this session against attaches until DELETE succeeds.
+        response = await _sandboxd_http().delete(
+            f"{sandbox.service_url.rstrip('/')}/sessions/{ref.id}",
+            params={"purge": "true"},
+            headers={TOKEN_HEADER: sandbox.token},
+            timeout=30.0,
+        )
+        if response.status_code == 404:
+            # Ambiguous 404: either a concurrent purge finished or sandboxd restarted
+            # and lost its in-memory erasure record while retained files stay on disk.
+            # Reattach and purge to confirm the scoped workspace is actually gone.
+            await _destroy_with_runtime_fallback(sandbox, ref)
+            return
+        if response.status_code != 410:
+            response.raise_for_status()
+
+
 async def _destroy_and_forget(
     sandbox: ServiceSandbox,
     ref: WorkspaceRef,
@@ -3498,7 +3596,7 @@ async def _destroy_and_forget(
     sweep tries again.
     """
     try:
-        await sandbox.destroy(ref)
+        await _destroy_workspace(sandbox, ref)
     except Exception:
         logger.warning("workspace_purge_failed", extra={"scope_key": scope_key}, exc_info=True)
         return

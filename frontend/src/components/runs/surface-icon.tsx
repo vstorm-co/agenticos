@@ -53,6 +53,7 @@ const MARKS = {
   discord: brandMark("discord"),
   matrix: brandMark("matrix"),
   whatsapp: brandMark("whatsapp"),
+  feishu: brandMark("feishu"),
   google_chat: brandMark("googlechat"),
   // Nobody sat at a keyboard for these two: a clock for the run a schedule was
   // due to make, a bolt for the one an event fired. They are in this table and
@@ -87,6 +88,7 @@ const LABEL_KEYS = {
   discord: "surfaceDiscord",
   matrix: "surfaceMatrix",
   whatsapp: "surfaceWhatsapp",
+  feishu: "surfaceFeishu",
   google_chat: "surfaceGoogleChat",
   schedule: "surfaceSchedule",
   trigger: "surfaceTrigger",

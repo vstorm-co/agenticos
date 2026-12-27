@@ -1,5 +1,7 @@
 /** The authoring assistant: what it was asked, what it proposed, and the decisions on it. */
 
+import type { ArtifactScan } from "./artifact-scan";
+
 export type AuthoringKind = "improve" | "verify";
 export type AuthoringStatus = "queued" | "running" | "completed" | "failed";
 export type HunkStatus = "pending" | "accepted" | "dismissed";
@@ -379,6 +381,8 @@ export interface ContextChange {
   reaches: ReachedAgent[];
   /** Agents it also reaches that the reader may not see. */
   reaches_hidden: number;
+  /** Attack-pattern findings in a pending change, for a reader who may apply it. */
+  scan?: ArtifactScan | null;
   created_at: string;
   updated_at: string | null;
 }

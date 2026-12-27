@@ -304,6 +304,9 @@ export function DecidedApproval({
         {approval.decided_via === "reviewer" && approval.decided_by_reviewer && (
           <span>{t("decidedByReviewer", { name: approval.decided_by_reviewer })}</span>
         )}
+        {approval.decided_via === "judge" && (
+          <span>{t("decidedByJudge", { name: approval.decided_by_judge ?? "" })}</span>
+        )}
         {approval.created_at && (
           <span title={formatDateTime(approval.created_at, locale)}>
             {timeAgo(approval.created_at, tTime, locale)}

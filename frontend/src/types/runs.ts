@@ -543,10 +543,14 @@ export interface ToolApproval {
    * `decided_by_user_id` names. Both are `approved` (#925). `plan` is that
    * person's click on a plan that listed this exact call (#3904). `reviewer` is
    * the agent's approval reviewer, a second model, with no person deciding.
+   * `judge` is the agent's tool-call judge refusing the call before anybody was
+   * asked; such a row is always `rejected`.
    */
-  decided_via: "click" | "standing" | "plan" | "reviewer";
+  decided_via: "click" | "standing" | "plan" | "reviewer" | "judge";
   /** The approval reviewer that approved the call, when `decided_via` is `reviewer`. */
   decided_by_reviewer?: string | null;
+  /** The tool-call judge that refused the call, when `decided_via` is `judge`. */
+  decided_by_judge?: string | null;
   /** The plan approval this call ran under, when `decided_via` is `plan`. */
   plan_approval_id?: string | null;
   note: string | null;

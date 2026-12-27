@@ -7,9 +7,9 @@ import logging
 from uuid import UUID
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
-from typing import TypedDict
+from typing import Any, TypedDict
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
@@ -31,6 +31,8 @@ from app.services import (
     table_viewers,
 )
 from app.services.change_feed import ChangeFeedMiddleware
+from app.services.mcp_identity import JWKS_CACHE_SECONDS, JWKS_PATH, McpIdentityKeys
+from app.api.deps import DBSession
 from app.api.exception_handlers import register_exception_handlers
 from app.api.router import api_router
 from app.agents.capabilities import load_builtins
@@ -55,9 +57,15 @@ from app.clients.redis import RedisClient
 from app.services.rag.embeddings import EmbeddingService
 from app.services.rag.vectorstore import process_vector_store
 from app.services.rag.vectorstore import BaseVectorStore
+from app.repositories import channel_bot as channel_bot_repo
 from app.repositories.channel_bot import get_active_polling_bot_ids, get_active_polling_bots
 from app.services.channel_bot import unseal_bot_token, unseal_slack_app_token
-from app.services.channels import register_adapter
+from app.services.channels import (
+    loaded_adapter,
+    prepare_adapter,
+    register_adapter,
+    register_lazy_adapter,
+)
 from app.services import rate_limit
 from app.services import trigger_dedupe
 from app.services.channels import dedupe as channel_dedupe
@@ -65,6 +73,9 @@ from app.services.channels import connection_state as channel_connection_state
 from app.services.channels import membership as channel_membership
 from app.services.channels import email_state, sms_prompts
 from app.services.channels import stream_lease
+from app.services.channels.telegram_lazy import build_telegram_adapter
+from app.services.channels.feishu import FeishuAdapter
+from app.services.channels.feishu_inbound import receive_socket
 from app.services.channels.supervisor import allow_intake, begin_shutdown, open_inbound_stream
 from app.services.voice import LIVE_CALLS, VoiceCallReaper
 
@@ -100,6 +111,20 @@ _UNSEALABLE_TOKEN = (
 async def _polling_bot_ids(*platforms: str) -> list[str]:
     async with get_db_context() as _db:
         return [str(bot_id) for bot_id in await get_active_polling_bot_ids(_db, *platforms)]
+
+
+async def _prepare_telegram() -> None:
+    """Load the Telegram SDK now if any bot will need it, and leave it out otherwise.
+
+    aiogram is about 125 MB in every worker. A deployment that has a Telegram bot pays
+    for it here, before the watchdog starts; one that registers its first bot later
+    loads it then, off the event loop (`prepare_adapter`).
+    """
+    register_lazy_adapter("telegram", build_telegram_adapter)
+    async with get_db_context() as _db:
+        in_use = await channel_bot_repo.any_active(_db, "telegram")
+    if in_use:
+        await prepare_adapter("telegram")
 
 
 async def _start_channel_polling(*platforms: str, bot_ids: Sequence[str] | None = None) -> None:
@@ -183,7 +208,7 @@ async def _start_channel_polling(*platforms: str, bot_ids: Sequence[str] | None 
 
 
 # Teams and WhatsApp are push-only: Meta and the Bot Connector post to the bot's endpoint.
-_POLLING_PLATFORMS = ("telegram", "mattermost", "slack", "discord", "matrix")
+_POLLING_PLATFORMS = ("telegram", "mattermost", "slack", "discord", "matrix", "feishu")
 
 _DISCOVER_BOTS_EVERY_SECONDS = 60.0
 """How often the keeper re-reads which bots should stream. Leases are checked on
@@ -340,16 +365,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     from app.services.channels.sms import SmsAdapter
     from app.services.channels import teams as channel_teams
     from app.services.channels.teams import TeamsAdapter
-    from app.services.channels.telegram import TelegramAdapter
     from app.services.channels.whatsapp import WhatsAppAdapter
 
     # A previous lifespan in this process (a test, a reload) may have declined
     # intake on its way down; this one is serving, so permit it again (#1119).
     allow_intake()
 
-    _telegram_adapter = TelegramAdapter()
-    register_adapter(_telegram_adapter)
     try:
+        await _prepare_telegram()
         await _start_channel_polling("telegram")
     except (OSError, ValueError, RuntimeError) as _exc:
         logger.error("Telegram: failed to start polling: %s", _exc)
@@ -370,6 +393,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     # Google Chat posts every event to the app's endpoint; nothing to open.
     _google_chat_adapter = GoogleChatAdapter()
     register_adapter(_google_chat_adapter)
+
+    _feishu_adapter = FeishuAdapter(receive=receive_socket)
+    register_adapter(_feishu_adapter)
+    try:
+        await _start_channel_polling("feishu")
+    except OSError, ValueError, RuntimeError:
+        logger.exception("Feishu / Lark: failed to start event streams")
 
     # SMS arrives only by webhook and holds no connection to open (#2082).
     sms_prompts.configure(redis_client)
@@ -437,14 +467,21 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     # polling task is work this process owns: an inbound Telegram or Slack
     # message can start a run, and a run can search, so disposing the engine
     # while one is still turning races a search in flight.
-    for _bid in list(_telegram_adapter._polling_tasks.keys()):
-        await _telegram_adapter.stop_polling(_bid)
+    _telegram_adapter = loaded_adapter("telegram")
+    if _telegram_adapter is not None:
+        from app.services.channels.telegram import TelegramAdapter
+
+        assert isinstance(_telegram_adapter, TelegramAdapter)
+        for _bid in list(_telegram_adapter._polling_tasks.keys()):
+            await _telegram_adapter.stop_polling(_bid)
     for _sbid in list(_slack_adapter._socket_tasks.keys()):
         await _slack_adapter.stop_polling(_sbid)
     for _mbid in list(_mattermost_adapter._socket_tasks.keys()):
         await _mattermost_adapter.stop_polling(_mbid)
     for _dbid in list(_discord_adapter._socket_tasks.keys()):
         await _discord_adapter.stop_polling(_dbid)
+    for _fbid in list(_feishu_adapter._socket_tasks):
+        await _feishu_adapter.stop_polling(_fbid)
     for _xbid in list(_matrix_adapter._sync_tasks.keys()):
         await _matrix_adapter.stop_polling(_xbid)
     # Intake has stopped and serving is already drained, so what is left is
@@ -460,12 +497,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     await stream_lease.leases().release()
     # Close each adapter's reused HTTP client now that no polling task or drained
     # background turn can still be mid-request on it (#952).
+    if _telegram_adapter is not None:
+        await _telegram_adapter.aclose()
     for _adapter in (
-        _telegram_adapter,
         _mattermost_adapter,
         _slack_adapter,
         _teams_adapter,
         _google_chat_adapter,
+        _feishu_adapter,
         _sms_adapter,
         _email_adapter,
         _imessage_adapter,
@@ -658,6 +697,13 @@ OS for your agents.
         SecurityHeadersMiddleware,
         exclude_paths={path for path in (docs_url, redoc_url, openapi_url) if path},
     )
+
+    @app.get(JWKS_PATH, response_model=dict[str, list[dict[str, str]]])
+    async def mcp_identity_jwks(db: DBSession, response: Response) -> Any:
+        """Publish the deployment's current, staged and overlapping MCP identity keys."""
+        keys = await McpIdentityKeys(db).public_keys()
+        response.headers["Cache-Control"] = f"public, max-age={JWKS_CACHE_SECONDS if keys else 0}"
+        return {"keys": keys}
 
     app.include_router(api_router, prefix=settings.API_V1_STR)
 

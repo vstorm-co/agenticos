@@ -1963,6 +1963,25 @@ export function useChat(options: UseChatOptions = {}) {
           break;
         }
 
+        case "history_shelved": {
+          // Earlier tool calls were set aside so the turn could carry on - because
+          // a network filter refused the history, or because it passed its
+          // threshold. Nothing to wait for, so a toast rather than the notice: the
+          // agent can still read each call back when it needs one.
+          const { reason, calls_shelved: count } = wsEvent.data as Compaction;
+          toast.info(
+            t(
+              reason === "request_filtered"
+                ? "historyShelved.filtered"
+                : "historyShelved.threshold",
+              {
+                count: count ?? 0,
+              },
+            ),
+          );
+          break;
+        }
+
         case "compaction_started":
         case "compaction_finished": {
           // Between two of the turn's own model requests, where nothing else
@@ -2046,7 +2065,13 @@ export function useChat(options: UseChatOptions = {}) {
               .update(currentChatControlScope(), { approvalMode: "follow_agent" });
             void queryClient.invalidateQueries({ queryKey: qk.agents.all() });
           }
-          const message = askAllRefused ? t("controls.askAllLocked") : said;
+          // A filter in front of the model provider, not the provider: the stored
+          // English sentence is for whoever runs the endpoint, this one for the reader.
+          const message = askAllRefused
+            ? t("controls.askAllLocked")
+            : code === "request_filtered"
+              ? t("requestFiltered")
+              : said;
           if (
             code !== "message_save_failed" &&
             followingRef.current === null &&

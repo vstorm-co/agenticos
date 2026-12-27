@@ -30,12 +30,13 @@ from pydantic_ai.capabilities import (
     ToolSearch,
     WrapToolExecuteHandler,
 )
-from pydantic_ai.capabilities.abstract import RawToolArgs
+from pydantic_ai.capabilities.abstract import RawToolArgs, _relocates_tools
 from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.settings import ThinkingEffort
 from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults, RunContext, ToolDefinition
 from pydantic_ai.toolsets import AbstractToolset, WrapperToolset
+from pydantic_ai.toolsets._tool_search import removed_tool_names
 from pydantic_ai.toolsets.abstract import ToolsetTool
 from pydantic_core import SchemaValidator, core_schema
 
@@ -266,7 +267,26 @@ class _ToolsOrUnavailable(dict[str, ToolsetTool[AgentDeps]]):
         ):
             return tool
         metadata: dict[str, bool | str] = {_UNAVAILABLE: True}
-        if tool is not None:
+        if tool is None:
+            # A deferred capability's tools are not listed until it is loaded, so an
+            # unknown name may be one of theirs.
+            loader = super().get("load_capability")
+            unloaded = sorted(
+                capability_id
+                for capability_id, capability in self._ctx.capabilities.items()
+                if capability.defer_loading is True
+                and capability_id not in self._ctx.active_capability_ids
+            )
+            if unloaded and loader is not None and self._ctx.is_tool_available(loader.tool_def):
+                named = ", ".join(repr(capability_id) for capability_id in unloaded)
+                metadata[_UNAVAILABLE_ROUTE] = (
+                    "It may belong to a capability that is not loaded yet: load "
+                    f"capability {named} with `load_capability`, then invoke the tool."
+                    if len(unloaded) == 1
+                    else "It may belong to a capability that is not loaded yet: load the one "
+                    f"it belongs to with `load_capability`, then invoke the tool. Not loaded: {named}."
+                )
+        else:
             capability = tool.tool_def.capability_id
             loader = super().get("load_capability")
             search = super().get("search_tools")
@@ -322,6 +342,11 @@ class AnswerUnknownTools(AbstractCapability[AgentDeps]):
     ) -> AbstractToolset[AgentDeps]:
         return _UnknownToolsAnswered(toolset, structured=self.structured)
 
+    async def _refuses_calls_to_withdrawn_tools(self, ctx: RunContext[AgentDeps]) -> bool:
+        # `before_tool_validate` refuses a withdrawn name without spending a retry;
+        # core's own refusal would spend one the stand-in does not have.
+        return False
+
     async def before_tool_validate(
         self,
         ctx: RunContext[AgentDeps],
@@ -332,9 +357,9 @@ class AnswerUnknownTools(AbstractCapability[AgentDeps]):
     ) -> RawToolArgs:
         # `ToolFailed` reaches the model without spending a retry, and before any
         # execution hook - an approval gate - could ask about a tool that is not there.
-        if tool_def.metadata and tool_def.metadata.get(_UNAVAILABLE):
+        if (tool_def.metadata and tool_def.metadata.get(_UNAVAILABLE)) or _withdrawn(ctx, call):
             if self.structured:
-                route = tool_def.metadata.get(_UNAVAILABLE_ROUTE)
+                route = (tool_def.metadata or {}).get(_UNAVAILABLE_ROUTE)
                 message = (
                     "This tool is not registered for direct invocation in the current context."
                 )
@@ -351,6 +376,18 @@ class AnswerUnknownTools(AbstractCapability[AgentDeps]):
                 )
             raise ToolFailed(UNAVAILABLE_TOOL.format(name=call.tool_name))
         return args
+
+
+def _withdrawn(ctx: RunContext[AgentDeps], call: ToolCallPart) -> bool:
+    """Whether core would refuse this call as one history records as withdrawn.
+
+    A capability that moves tools behind its own, as code mode does, records no
+    withdrawal and nothing that reveals a tool again, so core enforces none under it.
+    """
+    root = ctx.tool_manager.root_capability if ctx.tool_manager is not None else None
+    if root is not None and _relocates_tools(root):
+        return False
+    return call.tool_name in removed_tool_names(ctx.messages)
 
 
 async def asks_now(authority: ToolAuthority, call: ToolCallPart, tool_def: ToolDefinition) -> bool:

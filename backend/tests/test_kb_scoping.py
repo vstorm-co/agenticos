@@ -232,6 +232,7 @@ def _readable_kb(collection_name: str) -> KnowledgeBase:
         scope=KBScope.ORG.value,
         collection_name=collection_name,
         is_default=False,
+        editions_enabled=True,
         visibility=Visibility.ORG.value,
         ingestion_config=deployment_defaults().model_dump(mode="json"),
         embedding_model="text-embedding-3-small",

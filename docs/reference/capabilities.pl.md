@@ -1,5 +1,5 @@
 ---
-source_sha: "db0edf411cda"
+source_sha: "c3c14c13e4aa"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -33,7 +33,7 @@ któreś z nich zostało ustawione.
 
 Capabilities, które ma agent startowy - szablon **AgenticOS**, który świeża
 organizacja dostaje przy pierwszym uruchomieniu - mają odznakę **Polecane**, a
-agent utworzony przez **New agent** startuje dokładnie z nimi włączonymi i
+agent utworzony przez **Nowy agent** (New agent) startuje dokładnie z nimi włączonymi i
 skonfigurowanymi tak, jak konfiguruje je szablon, razem z instrukcjami, skillami,
 narzędziami platformy i budżetem szablonu. Jego autor wyłącza to, czego agent nie
 powinien robić.
@@ -127,7 +127,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 
 | id | Nazwa | Kategoria | Narzędzia | Zakres | Klucz | Głos |
 | --- | --- | --- | --- | --- | --- | --- |
-| `knowledge` | Wyszukiwanie wiedzy | wiedza | `search_documents`, `view_picture` | `knowledge:read` | — | bez zmian |
+| `knowledge` | Wyszukiwanie wiedzy | wiedza | `search_documents`, `view_picture`, `read_document` | `knowledge:read` | — | bez zmian |
 | `skills` | Skille | wiedza | `read_skill_resource` | `knowledge:read` | — | dostosowana |
 | `context` | Kontekst | wiedza | `list_context`, `read_context` | — | — | bez zmian |
 | `memory_files` | Pamięć | wiedza | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | bez zmian |
@@ -160,6 +160,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `require_verification` | [Wymagana weryfikacja](#require-verification) | użytkowe | brak, celowo | — | — | bez efektu |
 | `completion_check` | [Kontrola ukończenia](#completion-check) | użytkowe | brak, celowo | — | — | bez efektu |
 | `tool_output_limits` | Limity wyników narzędzi | użytkowe | `read_tool_result` | — | — | bez zmian |
+| `history_shelf` | [Półka historii](#history-shelf) | użytkowe | `recall_tool_call` | — | — | bez zmian |
 | `artifacts` | Aplikacje | użytkowe | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | bez zmian |
 | `channel_tools` | Informacje o kanale czatu | kanały | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | niedostępna |
 | `phone_calls` | [Połączenia telefoniczne](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
@@ -356,6 +357,9 @@ wcześniej nie wymaga ponownej ingestii.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+| `read_documents` | `false` | wł. / wył. |
+
+**Jeden dokument, jedno wydanie.** Model może podać `document`, w całości lub w części, aby przeszukać tylko ten dokument: jego bieżące wydanie albo `edition` wskazane etykietą. Nazwa, która pasuje do kilku dokumentów albo do żadnego, niczego nie przeszukuje i zwraca najwyżej dziesięć nazw, które zadziałają, wyłącznie z kolekcji podłączonych do agenta. Uwaga nad wynikami podaje dla każdego dokumentu, który ma [starsze wydania](../file-processing.md#editions-of-one-document), który plik jest bieżącym wydaniem i które starsze pominięto. Dla takiego wyszukiwania nie są wnioskowane filtry i nie liczy się ono jako luka w wiedzy.
 
 `view_picture` — _Open a picture from a document, to look at it and show it to the
 user._
@@ -375,6 +379,12 @@ model pisze `![podpis](picture:<id>)` z tym samym id, bez otwierania obrazu.
 Konsola rysuje go czytelnikowi, który może czytać bazę wiedzy. Zapisany w kolumnie
 rich text tabeli obraz jest kopiowany do tabeli, więc jej czytelnicy widzą go na
 podstawie uprawnień tabeli.
+
+`read_document` — _Read on in one document, from a place in it._
+
+Dostępne tylko przy włączonym `read_documents`, które domyślnie jest wyłączone: agent opublikowany wcześniej może wymagać zatwierdzenia wyszukiwania i nie może zyskać sposobu czytania bez niego. Włącz je dla odpowiedzi ciągnących się przez kilka stron. Jeśli `search_documents` wymaga u agenta zatwierdzenia, wymagaj go także dla `read_document`.
+
+Model podaje `document`, opcjonalne `edition` oraz `page` i `chunk`, od których zacząć. Dostaje tekst po kolei, do około 12 000 znaków w całych chunkach, jako jeden numerowany blok na stronę, który może zacytować. Odpowiedź kończy się zdaniem „Continues at page 14, chunk 2.” albo „End of document.” Format bez prawdziwych stron, jak Markdown lub `.docx`, liczy się tylko w chunkach. Dla dokumentu trzymanego w kilku plikach w jednym miejscu odpowiedzią są ich nazwy. Obowiązuje ten sam zakres co przy wyszukiwaniu.
 
 `default_top_k` obowiązuje tylko wtedy, gdy model sam nie poda liczby.
 
@@ -530,7 +540,7 @@ narzędziami w trakcie runa. Użytkownik może poprawiać własne notatki w **Se
 id — włączenie capability daje agentowi jego notatki.
 
 **Agent widzi listę swoich notatek, nigdy ich treści.** W rozmowie prywatnej
-capability dodaje do instrukcji zestawienie: najwyżej 12 ostatnich notatek, każdą
+capability dodaje do instrukcji zestawienie: najwyżej 12 (`index_limit`, do 100) ostatnich notatek, każdą
 z nazwą i opisem, przy czym nazwa jest ucinana po 128 znakach, a opis po 150. Lista
 stoi wewnątrz ogrodzenia i jest oznaczona jako dane, więc opis nie może zamknąć
 ramki ani zostać odczytany jako polecenie. Agent otwiera wymienioną notatkę przez
@@ -582,7 +592,10 @@ wynika po stronie serwera z tego, kto usłyszy odpowiedź, a nigdy z modelu — 
 [Pliki kontekstu](../context.md) służą do pisania stałych instrukcji. Agent
 przechowuje notatki robocze w zakresie osoby lub pokoju. Osoba z uprawnieniem
 `context:edit` dla całej organizacji może w ustawieniach udostępnić sprawdzoną
-kopię własnej notatki lub twierdzenia organizacji albo grupie.
+kopię własnej notatki lub twierdzenia organizacji albo grupie. Szczegóły notatki albo
+twierdzenia ostrzegają osobę, do której należą, przed tekstem pasującym do znanego
+wzorca ataku, zanim je opublikuje; zobacz
+[ostrzeżenia o wzorcach](../security.md#pattern-warnings).
 
 ### Obiekty biznesowe i historia { #memory-business-objects }
 
@@ -734,7 +747,7 @@ nigdy nie zapisuje profilu. Tylko `share_memory` poszerza claim, i to tylko na
 polecenie osoby, która może: `projects:edit` w projekcie albo `context:edit` dla
 całej organizacji. Zawsze czeka, aż osoba zatwierdzi dokładnie ten claim i odbiorców, niezależnie od ustawień zatwierdzeń agenta, więc tekst przeczytany przez agenta nie może go skłonić do udostępnienia.
 
-Nie odpowiada na nie też **Approve everything** ani zapamiętane **Zawsze zezwalaj na ten tool dla tego agenta**, a jego karta nie oferuje żadnej z tych opcji. Karta pokazuje fakt i jego odbiorców; w kolejce akceptacji fakt widzi tylko ktoś, kto może zobaczyć run, z którego pochodzi.
+Nie odpowiada na nie też **Zatwierdzaj wszystko** (Approve everything) ani zapamiętane **Zawsze zezwalaj na ten tool dla tego agenta**, a jego karta nie oferuje żadnej z tych opcji. Karta pokazuje fakt i jego odbiorców; w kolejce akceptacji fakt widzi tylko ktoś, kto może zobaczyć run, z którego pochodzi.
 
 Kopia wskazuje claim, z którego powstała, a oryginał zachowuje
 swoich odbiorców. Embed, run z kluczem API i run z harmonogramu nie czytają
@@ -1197,7 +1210,7 @@ strumieniu czatu.
 | `proxy_url` | puste | przy `proxy`: `http://`, `https://` albo `socks5://` z hostem i portem; sekret bindingu, jeśli jest, to jego `username:password` i musi być [zapisany dla tego adresu](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_url` | puste | przy `hosted`: adres CDP usługi, `wss://`; sekret bindingu to jej klucz, jest wymagany i musi być [zapisany dla tego adresu](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | jak hostowana przeglądarka nazywa swój klucz w zapytaniu adresu |
-| `timezone` | puste | strefa IANA, którą podaje przeglądarka - ustaw ją na region proxy |
+| `timezone` | puste | strefa IANA, którą podaje przeglądarka - ustaw ją na region proxy; puste podaje strefę runu (osoby, a bez niej `TIMEZONE` wdrożenia), z wyjątkiem własnej przeglądarki osoby i tej trzymanej otwartej przy czacie |
 | `locale` | puste | tag języka, np. `pl-PL`, wysyłany jako `Accept-Language` i `navigator.language` |
 
 Dla `local` wybierz lokalne przeglądanie w **Pracuj na** w sparowanej [aplikacji desktopowej](../desktop.pl.md#local-browser-models-and-mcp). Endpoint CDP serwera nie jest potrzebny. Tymczasowy, widoczny profil Chromium korzysta z sieci komputera, również usług LAN po natywnej zgodzie; lista domen stron nadal obowiązuje. Bindingi proxy i hosted są odrzucane zamiast ignorowane. Nadpisanie strefy czasowej i języka jest obsługiwane. Poniższa konfiguracja przeglądarki wdrożenia dotyczy pozostałych trybów.
@@ -1486,7 +1499,7 @@ włączone narzędzia powłoki Sandbox. Nadal obowiązują zatwierdzenia, aktual
 `ls`, `read_file`, `glob`, `grep` — _odczyt._
 `write_file`, `edit_file`, `execute` — _zapis i uruchamianie._
 `present_file` — _pokazanie pliku zapisanego przez skrypt pod odpowiedzią jako karty z
-**Open** i **Download**, tam, gdzie już leży: nic nie jest kopiowane ani przepisywane._
+**Otwórz** (Open) i **Pobierz** (Download), tam, gdzie już leży: nic nie jest kopiowane ani przepisywane._
 
 Workspace, który przeżywa między turami. `code_execution` liczy i zapomina; ten
 pamięta, a na backendzie opartym na kontenerze ma prawdziwą powłokę. Agent, któremu
@@ -2800,9 +2813,9 @@ step, or a batch, without replacing the plan._
 offered only under `enable_subtasks`._
 
 Model prowadzi listę ukończonych, aktywnych i pozostałych kroków. Narzędzia
-zmieniające plan zwracają go w ramce `<plan_reminder>`. Gdy widoczny plan różni
-się od magazynu, np. po kompakcji lub na początku runa, harness zapisuje go jako
-treść kanału użytkownika w historii runa. Plan nie staje się promptem systemowym.
+zmieniające plan zwracają go. Gdy widoczny plan różni się od magazynu, np. po
+kompakcji lub na początku runa, harness zapisuje go jako treść kanału użytkownika
+w ramce `<pyai:data kind="planning.plan_reminder">` w historii runa. Plan nie staje się promptem systemowym.
 Cache kontrolują ustawienia modelu. Jeśli agent używał `planning.cache_ttl`,
 przenieś czas przechowywania do ustawienia modelu `cache`, np. `cache: "1h"`;
 poprzednie pole capability nadal jest akceptowane, ale ignorowane.
@@ -3051,6 +3064,7 @@ run, który uderzyłby w limit modelu, pracuje dalej. Strategie pochodzą z
 | `keep_messages` | 20 | najnowsze wiadomości, które przeżywają streszczenie albo okno |
 | `keep_tool_pairs` | 3 | najnowsze wywołania narzędzi, które zachowują swoje wyniki |
 | `summary_prompt` | własny biblioteki | co dostaje model streszczający; musi zawierać `{messages}` |
+| `trigger_tokens` | nieustawione | stała liczba tokenów, powyżej której następuje kompaktowanie, niezależnie od okna; obowiązuje niższa z niej i `max_fraction`, a wskaźnik na czacie dzieli przez nią |
 | `context_window` | nieustawione | nadpisz okno — to, wobec czego to się odpala, _oraz_ to, przez co dzieli wskaźnik na czacie |
 | `fallback_context_window` | 200000 | okno przyjmowane, gdy okna modelu nie da się ustalić |
 
@@ -3074,7 +3088,8 @@ modelowe, w tym wywołania narzędzi, wyniki i odkrycia lokalnego lub natywnego
 tool search. Kompakcja działa na tej samej historii; jej streszczenie przechodzi
 do następnej tury.
 
-Zapis obejmuje najwyżej 200 wiadomości modelowych i 2 MiB zserializowanej historii.
+Zapis obejmuje najwyżej 200 wiadomości modelowych i 2 MiB zserializowanej historii
+(`MODEL_HISTORY_MESSAGES` i `MODEL_HISTORY_MAX_BYTES` w ustawieniach backendu).
 Starsze wiadomości wypadają bez rozdzielania wywołań i wyników. Komunikat o
 pominięciu każe ponownie odkryć brakujące narzędzia lub odczytać dane. Odkrycia
 wygasają wraz z ich zapisem. Każdy run nadal stosuje aktualne definicje narzędzi,
@@ -3144,6 +3159,44 @@ raportuje każdy agent, niezależnie od tego, czy kompaktuje — zobacz
 [jak pełne jest okno kontekstu](../governance.md#how-full-the-context-window-is).
 Ostrzeżenie ma największe znaczenie dla agenta, który _nie_ będzie kompaktował,
 bo to on dochodzi do sufitu i dostaje odmowę.
+
+## Półka historii { #history-shelf }
+
+`recall_tool_call`
+
+Odkłada argumenty i wyniki starszych wywołań narzędzi z historii, którą niesie
+żądanie, i zostawia każdemu krótki wskaźnik z identyfikatorem wywołania. Agent
+odczytuje wywołanie przez `recall_tool_call`, gdy go potrzebuje, po 20 000 znaków
+na stronę. Wywołania odłożone w bieżącym runie są czytane z pamięci, wcześniejsze z
+zapisanych wywołań narzędzi tej rozmowy, więc nic nowego nie jest przechowywane, a
+obowiązuje istniejąca retencja.
+
+Odczytać można tylko wywołanie, które wymienia
+historia tego runu, i nigdy takie, które ukrył autor innego agenta. Zapis czatu się
+nie zmienia: ludzie dalej widzą każdy krok.
+
+| Konfiguracja | Domyślnie | |
+|---|---|---|
+| `recover_filtered_requests` | `true` | ponów żądanie odrzucone przez filtr sieciowy, z odłożonymi starszymi wywołaniami |
+| `trigger_tokens` | nieustawione | tokeny historii, powyżej których starsze wywołania są odkładane przed wysłaniem żądania |
+| `keep_turns` | 1 | zakończone tury, których wywołania zostają w całości; bieżąca tura zawsze. Gdy to niczego nie odkłada — jedna długa tura — odkładane są wszystkie poza 3 najnowszymi wywołaniami |
+
+**Filtr sieciowy to nie dostawca.** Zapora aplikacji webowych przed bramką może
+odrzucić żądanie z powodu jego treści — wystarczy polecenie powłoki we wcześniejszym
+wywołaniu narzędzia — stroną HTML z kodem 403. Odczytana jako odpowiedź dostawcy
+wygląda na błąd uwierzytelnienia i rozmowa zawodzi w każdej kolejnej turze.
+Capability rozpoznaje tę stronę, odkłada wszystkie wywołania sprzed bieżącej tury i
+wysyła żądanie ponownie; jeśli filtr nadal odmawia, odkłada też wywołania bieżącej
+tury. To, co filtr odrzuci potem, kończy turę zdaniem, że odmówił filtr, z Ray ID
+dla tego, kto obsługuje endpoint. Ponowienia są ograniczone na proces (20 na pięć
+minut), a treść nigdy nie jest maskowana ani przepisywana, by obejść filtr:
+rozwiązaniem jest wyjątek od tego, kto filtr obsługuje.
+
+**Odkładanie nie kosztuje wywołania modelu.** To tani pierwszy krok przed
+podsumowaniem: z `trigger_tokens` niższym niż w kompaktowaniu starsze wywołania są
+odkładane najpierw, a podsumowanie jest kupowane tylko wtedy, gdy to nie wystarczy.
+Czat pokazuje krótką informację za każdym razem, gdy wywołania zostały odłożone, i
+dlaczego.
 
 ## Odciążenie z obrazów { #media-offload }
 
@@ -3770,7 +3823,7 @@ wywołanie pokazuje się jako zwykły krok. Śledzone w
 
 ## Następne kroki { #follow-ups }
 
-W Teams, Slacku, WhatsAppie i Telegramie funkcja **Następne kroki** udostępnia też głównemu agentowi narzędzie `offer_buttons` do konkretnych działań po odpowiedzi. Nie wymaga ono modelu sugestii. Możesz poprosić o maksymalnie trzy przyciski. Link otwiera adres HTTPS. Przycisk odpowiedzi wysyła swoją etykietę jako kolejną wiadomość. Zastępuje to automatyczne sugestie w tej turze. Odpowiedź nie jest zatwierdzeniem.
+W Teams, Slacku, WhatsAppie, Telegramie oraz Feishu / Lark funkcja **Następne kroki** udostępnia też głównemu agentowi narzędzie `offer_buttons` do konkretnych działań po odpowiedzi. Nie wymaga ono modelu sugestii. Możesz poprosić o maksymalnie trzy przyciski. Link otwiera adres HTTPS. Przycisk odpowiedzi wysyła swoją etykietę jako kolejną wiadomość. Zastępuje to automatyczne sugestie w tej turze. Odpowiedź nie jest zatwierdzeniem.
 
 Przyciski są obsługiwane w czacie konsoli i wymienionych kanałach wiadomości.
 Publiczne widgety, strony hostowane i surowe sockety embed nie obsługują kart

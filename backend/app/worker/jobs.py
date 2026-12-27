@@ -77,6 +77,13 @@ class SendRoomPost(Payload):
     post_id: UUID
 
 
+class CheckGitHubSkills(Payload):
+    """One look at a public branch, for every skill that follows it."""
+
+    repository: str
+    branch: str
+
+
 class CollectAppTaskRun(Payload):
     """An App task's run that ended: its delivered files go where the task keeps them."""
 
@@ -167,7 +174,7 @@ class ChannelMessage(Payload):
     bot_id: UUID
     authorization_generation: UUID
     platform: Literal[
-        "slack", "telegram", "mattermost", "teams", "discord", "matrix", "google_chat"
+        "slack", "telegram", "mattermost", "teams", "discord", "matrix", "google_chat", "feishu"
     ]
     platform_user_id: str
     server_url: str = ""
@@ -469,6 +476,10 @@ class RunAgent(Payload):
     quotes_others: bool = Field(default=False, exclude_if=lambda quotes: not quotes)
     """The prompt quotes what other people wrote - a record's document asked to be
     drafted into - so the run reaches nothing personal and every write waits."""
+    impersonated: bool = Field(default=False, exclude_if=lambda flag: not flag)
+    """An administrator was impersonating the asker when the request was queued. The
+    worker runs outside that request, so it is kept here and the run is admitted as
+    impersonated, as the synchronous call is (#4267)."""
 
 
 class AdvanceImprovement(Payload):
@@ -1348,6 +1359,16 @@ ADVANCE_SKILL_CHECK = Task(
 )
 SWEEP_SKILL_CHECKS = _sweep("sweep-skill-checks")
 
+SWEEP_GITHUB_SKILLS = _sweep("sweep-github-skills")
+CHECK_GITHUB_SKILLS = Task(
+    kind="check-github-skills",
+    payload_type=CheckGitHubSkills,
+    pool=Pool.SYSTEM,
+    # The sweep asks again: a branch that was not recorded is still due.
+    max_attempts=1,
+    timeout=timedelta(minutes=30),
+    priority=Priority.SCHEDULED,
+)
 CHECK_AGENT_TRIGGERS = _sweep("check-agent-triggers")
 POLL_PORTAL_GRANTS = _sweep("poll-portal-grants")
 DELIVER_NOTIFICATIONS = _sweep("deliver-notifications")
@@ -1649,6 +1670,8 @@ TASKS: dict[str, TaskKind] = {
         SWEEP_SKILL_IMPROVEMENTS,
         ADVANCE_SKILL_CHECK,
         SWEEP_SKILL_CHECKS,
+        SWEEP_GITHUB_SKILLS,
+        CHECK_GITHUB_SKILLS,
         CLASSIFY_GAPS,
         DRAFT_TOPIC,
         GENERATE_CASES,

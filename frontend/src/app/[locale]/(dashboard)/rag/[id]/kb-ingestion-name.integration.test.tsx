@@ -6,6 +6,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import KBDetailPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import { NO_EDITIONS } from "@/test-utils/editions";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
@@ -31,6 +32,7 @@ const KB: KnowledgeBaseDetail = {
   organization_id: "org-1",
   owner_user_id: null,
   is_default: false,
+  editions_enabled: true,
   ingestion_config: DEFAULT_INGESTION_CONFIG,
   embedding_model: "text-embedding-3-large",
   embedding_provider: "openrouter",
@@ -54,6 +56,7 @@ beforeEach(() => {
 it("names ingestion settings for the person while retaining the technical collection and API id", async () => {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
     if (path === `/kb/${KB_ID}`) return KB;
+    if (path.includes("/editions")) return NO_EDITIONS;
     if (path === `/kb/${KB_ID}/ingestion`)
       return {
         indexing_status: "complete",

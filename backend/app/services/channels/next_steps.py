@@ -30,6 +30,7 @@ from app.services.channels.base import (
     IncomingPress,
     PromptMessage,
 )
+from app.services.channels.feishu_cards import send_with_receipt
 from app.services.tool_visibility import shown_as
 from app.services.transcript import RecordedToolCall
 
@@ -147,7 +148,11 @@ class ChannelNextSteps:
                     ChannelChoice(label=b.label, value="", url=b.url) if b.url else next(replies)
                     for b in buttons
                 ]
-            await get_adapter(incoming.platform).send_prompt(
+            await send_with_receipt(
+                self.db,
+                bot,
+                prompt,
+                get_adapter(incoming.platform),
                 unseal_bot_token(bot),
                 PromptMessage(
                     platform_chat_id=incoming.platform_chat_id,

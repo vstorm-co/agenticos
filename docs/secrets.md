@@ -346,7 +346,8 @@ granted scopes, never a token.
 one shared `key_version`: the bot token, a Slack app's signing secret and app
 token, and the shared secret an inbound webhook is authenticated against —
 Telegram's `X-Telegram-Bot-Api-Secret-Token`, a Mattermost outgoing webhook's
-token, and a WhatsApp bot's Meta app secret and verify token. See [Channels](channels.md).
+token, a WhatsApp bot's Meta app secret and verify token, and a Feishu or Lark bot's App Secret
+and, only for webhooks, the Verification Token sealed with it and a separate Encrypt Key. See [Channels](channels.md).
 
 **Event triggers.** The secret an event trigger's inbound webhook is verified against -
 GitHub's HMAC key, or the signing secret a mail or API relay sends - sealed to the organization and

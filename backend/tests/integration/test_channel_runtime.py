@@ -454,7 +454,9 @@ async def test_native_turn_receipts_and_controls_are_bound_to_the_actual_sender(
     ) == {"question", "answer"}
 
 
-@pytest.mark.parametrize("platform", ["slack", "mattermost", "telegram", "discord", "matrix"])
+@pytest.mark.parametrize(
+    "platform", ["slack", "mattermost", "telegram", "discord", "matrix", "feishu"]
+)
 async def test_native_redeliveries_are_durable_and_thread_queues_stay_isolated(
     db: AsyncSession, platform: str
 ) -> None:

@@ -52,7 +52,7 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 | `API_V1_STR` | `/api/v1` | API version prefix |
 | `DEBUG` | `false` | Enable debug mode (verbose errors, auto-reload) |
 | `ENVIRONMENT` | `local` | One of: `development`, `local`, `staging`, `production` |
-| `TIMEZONE` | `UTC` | IANA timezone (e.g. `UTC`, `Europe/Warsaw`, `America/New_York`) |
+| `TIMEZONE` | `UTC` | IANA timezone (e.g. `UTC`, `Europe/Warsaw`, `America/New_York`). Also the zone a run's sandbox commands and web browser keep when neither the agent nor the person names one - see [the sandbox's clock](sandbox.md#its-clock-is-the-persons) |
 | `MODELS_CACHE_DIR` | `./models_cache` | Directory for cached ML models |
 | `MEDIA_DIR` | `./media` | Directory for uploaded files |
 | `MAX_UPLOAD_SIZE_MB` | `100` | Per original in projects and knowledge bases, in MiB |
@@ -531,6 +531,7 @@ reaches the database the API does. Every setting below is per worker process.
 | `WORKER_INGEST_CHILDREN` | `2` (`1` in the shipped compose files) | Child processes for parsing and embedding, one job each at a time |
 | `WORKER_INGEST_MEMORY_MB` | `1536` | What one child may hold, with whatever it started, before the watchdog stops it |
 | `WORKER_INGEST_MAX_JOBS` | `100` | Jobs a child runs before it is replaced |
+| `WORKER_INGEST_IDLE_SECONDS` | `0` | Seconds without a job after which a child is stopped, giving its memory back. The next file waits while a new one starts and imports the application. `0` keeps the children running |
 | `WORKER_LEASE_SECONDS` | `60` | How long a claimed job is held without a heartbeat |
 | `WORKER_BREAKER_DEATHS` | `5` | Worker deaths in a row, across one kind's jobs, that pause the kind |
 | `WORKER_HEALTH_FILE` | `/tmp/agenticos-worker-alive` | The file the container probe reads |

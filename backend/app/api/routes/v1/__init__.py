@@ -53,7 +53,7 @@ from app.api.routes.v1 import project_filesystem
 from app.api.routes.v1 import secrets
 from app.api.routes.v1 import runs as agent_runs
 from app.api.routes.v1 import stats
-from app.api.routes.v1 import context_changes, skill_changes, skill_checks
+from app.api.routes.v1 import context_changes, skill_changes, skill_checks, skill_github
 from app.api.routes.v1 import workspaces as agent_workspaces
 from app.api.routes.v1 import skills as agent_skills
 from app.api.routes.v1 import artifact_documents, artifact_slides, artifact_workspace, artifacts
@@ -86,7 +86,7 @@ from app.api.routes.v1 import permissions
 from app.api.routes.v1 import email_webhook, imessage_webhook, sms_webhook, telegram_webhook, phone
 from app.api.routes.v1 import slack_webhook
 from app.api.routes.v1 import a2a, external_agents, mattermost_webhook, portability, projects
-from app.api.routes.v1 import google_chat_webhook
+from app.api.routes.v1 import feishu_webhook, google_chat_webhook
 from app.api.routes.v1 import teams_webhook
 from app.api.routes.v1 import whatsapp_webhook
 from app.api.routes.v1 import embed as embed_widget
@@ -159,6 +159,7 @@ v1_router.include_router(embed_generated_media.router, prefix="/embed", tags=["e
 v1_router.include_router(agent_runs.router, tags=["runs"])
 v1_router.include_router(stats.router, tags=["stats"])
 v1_router.include_router(agent_skills.router, prefix="/skills", tags=["skills"])
+v1_router.include_router(skill_github.router, prefix="/skills", tags=["skills:github"])
 v1_router.include_router(skill_checks.router, prefix="/skills", tags=["skills:checks"])
 v1_router.include_router(skill_checks.awaiting, tags=["skills:checks"])
 v1_router.include_router(context_files.router, prefix="/context", tags=["context"])
@@ -358,6 +359,7 @@ v1_router.include_router(
 v1_router.include_router(teams_webhook.router, prefix="/teams", tags=["teams"])
 v1_router.include_router(whatsapp_webhook.router, prefix="/whatsapp", tags=["whatsapp"])
 v1_router.include_router(google_chat_webhook.router, prefix="/google-chat", tags=["google-chat"])
+v1_router.include_router(feishu_webhook.router, prefix="/feishu", tags=["feishu"])
 
 v1_router.include_router(organizations.router, prefix="/orgs", tags=["organizations"])
 v1_router.include_router(members.router, prefix="/orgs", tags=["members"])

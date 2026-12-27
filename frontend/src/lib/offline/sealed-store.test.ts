@@ -48,6 +48,16 @@ describe("SealedStore", () => {
     store.close();
   });
 
+  it("skips a write invalidated before encryption completed", async () => {
+    const store = await SealedStore.open<Records>("u-1", apis);
+    let current = true;
+    const pending = store.put("note", { text: "obsolete" }, () => current);
+    current = false;
+    await pending;
+    expect(await store.get("note")).toBeNull();
+    store.close();
+  });
+
   it("keeps a key nobody can export", async () => {
     const store = await SealedStore.open<Records>("u-1", apis);
     await store.put("note", { text: "x" });

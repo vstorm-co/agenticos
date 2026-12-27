@@ -799,6 +799,8 @@ class TestApprovalQueue:
             "reviewed_by": None,
             # Nor a transcript call: this caller named none (#3959 review).
             "tool_call_id": None,
+            # Nor refused by a judge: a parked call is still a person's to decide.
+            "judged_by": None,
             # An ordinary gated tool: a person may remember their answer to it.
             "always_asks": False,
             # Not one of the platform's own tools, which only a binding's mark makes one.

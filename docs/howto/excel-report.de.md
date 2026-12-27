@@ -43,7 +43,7 @@ Referenzsummen, von Hand berechnet: North 54.000, South 39.000, East 66.000, Wes
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
 2. Aktivieren Sie unter **Toolbox** **Sandbox**. Wählen Sie **Container**, wählen Sie Ihre Sandbox-Verbindung und die Runtime `workbench`, und behalten Sie den Konversations-Scope bei.
-3. Setzen Sie ein Budget für den Versuch, setzen Sie dann die folgenden Instruktionen und **Publish**.
+3. Setzen Sie ein Budget für den Versuch, setzen Sie dann die folgenden Instruktionen und **Veröffentlichen** (Publish).
 
 ```text
 You build spreadsheets and slide decks in your workspace from data the user
@@ -66,7 +66,7 @@ hand-typed numbers) plus a bar chart of revenue by region. Then build a
 slide with the chart or its key numbers. Save both files in the workspace.
 ```
 
-Wenn der Agent sein Skript ausführt, zeigt der Chat **Tool approval required**. Lesen Sie den Befehl, dann **Approve**. Siehe [Genehmigungen](../governance.md#approvals).
+Wenn der Agent sein Skript ausführt, zeigt der Chat **Tool-Freigabe erforderlich** (Tool approval required). Lesen Sie den Befehl, dann **Freigeben** (Approve). Siehe [Genehmigungen](../governance.md#approvals).
 
 ## Das Ergebnis prüfen { #check-the-result }
 
@@ -92,7 +92,7 @@ Wenn der Agent sein Skript ausführt, zeigt der Chat **Tool approval required**.
 
 ## Wenn etwas schiefgeht { #when-it-goes-wrong }
 
-- **Der Agent sagt, er habe keine Shell.** Die Capability verwendet **Files** statt **Container** - wechseln Sie zu Container und wählen Sie die Runtime `workbench`.
+- **Der Agent sagt, er habe keine Shell.** Die Capability verwendet **Dateien** (Files) statt **Container** - wechseln Sie zu Container und wählen Sie die Runtime `workbench`.
 - **Eine Summe ist eine eingetippte Zahl, keine Formel.** Bitten Sie ihn, das Zusammenfassungsblatt mit `SUM`- oder `SUMPRODUCT`-Formeln neu zu bauen, die auf das Rohdatenblatt verweisen; eine eingetippte Zahl aktualisiert sich nicht, wenn sich eine Zeile ändert.
 - **Der Workspace verweigert kurzzeitig jedes Schreiben.** Das ist einmal während der Verifikation passiert, als der zugrunde liegende Sandbox-Host die Berechtigung für den Docker-Socket verloren hatte; jedes `write_file` schlug fehl, und der Agent wich darauf aus, das Skript als Text auszugeben, statt es auszuführen. `agenticos cmd doctor` und der Status der Verbindung unter **Sandboxes** zeigen, ob der Dienst tatsächlich eine Session starten kann.
 - **Die Zahlen im Deck stimmen nicht mit der Arbeitsmappe überein.** Der Agent hat die Summen im Deck möglicherweise separat eingetippt; bitten Sie ihn, die Zahlen des Decks aus denselben Werten zu berechnen, die die Formeln der Arbeitsmappe liefern.

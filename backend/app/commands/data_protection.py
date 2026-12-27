@@ -205,6 +205,7 @@ CAPABILITIES_STAYING_INSIDE = frozenset(
         # Next steps go to the person's own screen, under the answer.
         "follow_ups",
         "guardrails",
+        "history_shelf",
         # The bytes leave the database for the deployment's own file storage,
         # which is a store this report already lists rather than a destination
         # of the capability's own.

@@ -1,5 +1,5 @@
 ---
-source_sha: "b93b5cda60cd"
+source_sha: "94841257d909"
 ---
 
 # Glossar { #glossary }
@@ -32,6 +32,7 @@ nicht bricht.
 | Aufholen | Einen festgesetzten Agent oder einen Fork auf die neueste Main-Version bringen; nur auf Wunsch und nach einer Prüfung | `/skills/behind-main` |
 | Kontext | Dauerhaftes Wissen, das ein Agent immer hat, etwa ein Glossar oder eine Richtlinie | `context` |
 | Wissensdatenbank | Dokumente, die ein Agent durchsucht und zitiert | `collection` |
+| Version (eines Dokuments) | Eine von mehreren Dateien, die dasselbe Dokument zu verschiedenen Zeiten sind. Eine Suche liest die aktuelle | `edition`, `document_group` |
 | Wissenslücke | Ein Thema aus Fragen, die eine Wissensdatenbank nicht beantworten konnte, nach Bedeutung gruppiert; Verbessern zählt sie als **Fehlendes Wissen in der Wissensdatenbank** | `knowledge_gap_topic` |
 | App | Eine Seite, die ein Agent veröffentlicht, etwa ein Bericht oder ein kleines Dashboard | `artifact` |
 | Architekt | Der optionale Assistent in der Ecke jeder Seite, standardmäßig aus, der mit dir Agents bauen kann | `platform-assistant` |
@@ -72,7 +73,7 @@ nicht bricht.
 | Gruppe | Eine Abteilung oder ein Team, mit dem Agents, Skills und Wissen geteilt werden | `group` |
 | Leitung | Ein Gruppenmitglied, das bestimmt, wer noch dazugehört | `is_lead` |
 | Freigabe | Ein Tool-Aufruf, der darauf wartet, dass ein Mensch ihn erlaubt | `approval` |
-| Routinezugriff | Was eine Routine erreichen darf und, pro Tool, Ohne Rückfrage, Erst fragen oder Off | `GET`/`PUT /agents/{id}/triggers/{trigger_id}/access` |
+| Routinezugriff | Was eine Routine erreichen darf und, pro Tool, Frei ausführen, Zuerst fragen oder Aus | `GET`/`PUT /agents/{id}/triggers/{trigger_id}/access` |
 | Dem Agent vertrauen | Ein Zeitplan, der den Quellen seines Agents ohne neue Prüfung folgt | `mode: trust_agent`, `routines_may_trust_agent` |
 | Budget | Ein Ausgabenlimit, das Runs stoppt, sobald es erreicht ist | `budget` |
 | Schutzregeln | Prüfungen, die schwärzen oder blockieren, was durch einen Run fließt | `guardrails` |
@@ -163,6 +164,7 @@ Jede ist unter [Capabilities](capabilities.md) beschrieben.
 | Coding Agent | `coding_agent` |
 | Externer ACP-Agent | `external_acp` |
 | Lange Gespräche | `compaction` |
+| Verlaufsablage | `history_shelf` |
 | Computer-Bedienung | `computer_use` |
 | Kontext | `context` |
 | Frühere Gespräche | `conversation_search` |

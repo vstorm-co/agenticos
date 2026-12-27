@@ -1623,7 +1623,7 @@ def uploads(tmp_path, monkeypatch):
     """
     monkeypatch.setattr(settings, "MEDIA_DIR", str(tmp_path))
     storage = MagicMock()
-    storage.save = AsyncMock(return_value="rag/collection/file.pdf")
+    storage.save_stream = AsyncMock(return_value="rag/collection/file.pdf")
     queued: list[str] = []
 
     monkeypatch.setattr(
@@ -2772,7 +2772,7 @@ class TestRenamingAToolOnAPublishedAgent:
 
         assert published.capabilities[0].tool_approval == {}
         assert approval_required_tools(published) == frozenset(
-            {"search_refund_policy", "view_picture"}
+            {"search_refund_policy", "read_document", "view_picture"}
         )
 
 

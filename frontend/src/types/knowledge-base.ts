@@ -155,6 +155,8 @@ export interface KnowledgeBase {
   scope: KBScope;
   collection_name: string;
   is_default: boolean;
+  /** Whether files can be versions of one document here. */
+  editions_enabled: boolean;
   ingestion_config: IngestionConfig;
   /**
    * What this collection's vectors were built with, recorded once at creation.
@@ -276,6 +278,8 @@ export interface EmbeddingProviderInput {
 export interface KnowledgeBaseUpdateInput extends EmbeddingProviderInput {
   name?: string;
   description?: string;
+  /** Off, every file is searched and nothing is grouped; the groups are kept. */
+  editions_enabled?: boolean;
   ingestion_config?: IngestionConfig;
 }
 
@@ -318,6 +322,20 @@ export interface EndpointEmbeddingModels {
 /** A single document tracked in a KB's underlying vector collection. */
 export interface KBDocument {
   id: string;
+  /** Which document the file is a version of, when it is in a group. */
+  edition?: {
+    group_id: string;
+    document: string;
+    label: string;
+    /** Which version it is, 1 being the oldest, and how many there are. */
+    number: number;
+    count: number;
+    /** False for an older version, for a duplicate, and for one that is not indexed yet. */
+    searched: boolean;
+    /** Another file of the same version is searched in its place. */
+    duplicate: boolean;
+    decided_by: "person" | "pattern";
+  } | null;
   collection_name: string;
   filename: string;
   filetype: string | null;
@@ -377,6 +395,8 @@ export interface KBDocumentQuery {
   status?: "stored" | "processing" | "done" | "error" | "parsing" | "missing_pictures";
   sort_by?: "filename" | "parser" | "status";
   direction?: "asc" | "desc";
+  /** Without the files a newer version replaces, only those, or only files in no document. */
+  versions?: "current" | "older" | "ungrouped";
 }
 
 export interface KBDocumentList {

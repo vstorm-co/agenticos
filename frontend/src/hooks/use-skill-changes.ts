@@ -6,10 +6,12 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { getErrorMessage } from "@/lib/api-error";
+import type { ArtifactScan } from "@/types/artifact-scan";
 import { qk } from "@/lib/query-keys";
 import {
   applySkillChange,
   discardSkillChange,
+  getSkillChange,
   listSkillChanges,
   type ProposalStatus,
   type SkillChangeRecord,
@@ -118,4 +120,18 @@ export function useSkillProposalsAwaiting({ enabled = true }: { enabled?: boolea
     error: query.error,
     refetch: query.refetch,
   };
+}
+
+/** The pattern warnings for one revision of a change, read once its reviewer opens it. */
+export function useSkillChangeScan(
+  id: string,
+  revision: number,
+  enabled: boolean,
+): ArtifactScan | null | undefined {
+  const query = useQuery({
+    queryKey: qk.skillChanges.detail(id, revision),
+    queryFn: () => getSkillChange(id),
+    enabled,
+  });
+  return query.data?.scan;
 }

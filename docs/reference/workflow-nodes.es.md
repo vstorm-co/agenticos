@@ -1,5 +1,5 @@
 ---
-source_sha: "6bccc5862092"
+source_sha: "cfa9dcb1d5a6"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -704,6 +704,8 @@ dentro de su propia base. Una que comparte el nombre con otra de distinto
 ámbito - una colección de todo el despliegue y una de la organización - no puede
 buscarse así, de modo que publicar rechaza el paso y un run lo hace fallar con
 `COLLECTIONS_SHARE_STORAGE`; búscalas en pasos separados.
+
+Un documento guardado en varias [ediciones](../file-processing.md#editions-of-one-document) se busca en la actual, y `older_editions` en la salida nombra las demás. Vincula el `document` opcional para buscar en un documento por su nombre o parte de él, y `edition` para otra de sus ediciones; un valor en blanco cuenta como ausente. Un nombre que encaja con varios documentos hace fallar el paso con `DOCUMENT_AMBIGUOUS`, y uno que no encaja con ninguno, o una edición inexistente, con `DOCUMENT_NOT_FOUND`. Ninguno se reintenta, y `details.names` enumera los nombres que funcionan.
 
 ::: app.workflows.nodes.knowledge_search._handler.KnowledgeSearchConfig
 
@@ -1659,7 +1661,8 @@ claves del `args` vinculado ofrecidas al escribir `args["` o, en JavaScript,
 lo que entregaron los pasos anteriores.
 
 `code.python.sandbox` ejecuta Python completo con paquetes y los archivos del run en
-la conexión `sandboxd` de la organización, y requiere `sandbox:execute`. El script
+una conexión Docker (`sandboxd`) u OpenSandbox de la organización. Requiere
+`sandbox:execute`. El script
 encuentra sus archivos de entrada en `inputs`, escribe archivos en `outputs` y fija
 `result`. Es un trabajo duradero: el primer despacho lo inicia en segundo plano, y
 cada uno posterior lo comprueba en la misma sesión, así que un worker reiniciado se
@@ -1668,15 +1671,24 @@ nunca al sandbox, y lo que el script alcanza más allá de sus archivos es la pr
 configuración del runtime del host - elige un runtime sin red para trabajo que no es
 de confianza.
 
+Para OpenSandbox, deja **Runtime** vacío para usar la imagen predeterminada
+de la conexión o escribe un nombre de imagen. La imagen necesita `python3`,
+un shell POSIX y herramientas estándar como `tail`, `nohup`, `find`, `wc`,
+`awk` y `stat`. El usuario del sandbox necesita permiso de escritura en `/workspace`.
+OpenSandbox dispone de hasta 120 segundos para estar listo. Un reintento solo
+puede crear una sesión si el intento anterior registró que no envió ninguna
+solicitud de creación. Si se pudo haber enviado una solicitud de creación,
+los reintentos solo buscan la sesión original.
+
 | Qué pasó | Resultado |
 |---|---|
 | El resultado no es JSON | `PYTHON_OUTPUT_NOT_JSON` |
 | El script lanzó una excepción o superó un límite | `PYTHON_ERROR` |
 | El trabajo superó `timeout_seconds` | `PYTHON_SANDBOX_TIMEOUT`, la sesión purgada |
-| No hay una conexión `sandboxd` utilizable | `SANDBOX_UNAVAILABLE` |
+| No hay una conexión Docker u OpenSandbox utilizable | `SANDBOX_UNAVAILABLE` |
 | Escribió más de 20 archivos o 100 MB, o imprimió más de 10 MB | `PYTHON_OUTPUT_TOO_LARGE`, medido en la sandbox antes de traer nada, y la sesión purgada |
-| El host respondió pero no pudo iniciar el sandbox: un directorio de workspace en el que no puede escribir, una imagen que no se pudo construir | `SANDBOX_START_FAILED` con un diagnóstico seguro; la salida sin procesar queda en los registros del host, se reintenta |
-| No se pudo alcanzar el host | `SANDBOX_UNREACHABLE`, se reintenta |
+| El host Docker respondió pero no pudo iniciar el sandbox: un directorio de workspace en el que no puede escribir, una imagen que no se pudo construir | `SANDBOX_START_FAILED` con un diagnóstico seguro; la salida sin procesar queda en los registros del host, se reintenta |
+| No se pudo alcanzar el host o recuperar la sesión de OpenSandbox | `SANDBOX_UNREACHABLE`, se reintenta |
 
 ::: app.workflows.nodes.code_python_simple._handler.PythonSimpleConfig
 
@@ -1687,12 +1699,15 @@ de confianza.
 ## JavaScript { #javascript }
 
 `code.javascript.sandbox` ejecuta JavaScript en Node como el mismo trabajo
-duradero, en la misma conexión `sandboxd`, y necesita `sandbox:execute`. El
+duradero, en una conexión Docker u OpenSandbox de la organización. Necesita
+`sandbox:execute`. El
 script es el cuerpo de una función asíncrona: lee los valores vinculados como
 `args`, sus archivos de entrada en `inputs`, escribe archivos en `outputs`, puede
 usar `await`, y lo que devuelve con `return` es el `result` del paso - `null`
 cuando no devuelve nada. `require` carga los módulos propios de Node y lo que el
-runtime tenga instalado. Elige un runtime con Node.
+runtime tenga instalado. En OpenSandbox, usa la imagen predeterminada de la
+conexión o elige una imagen con Node.js (`node`). Se necesitan las mismas
+herramientas POSIX y permiso de escritura en `/workspace`.
 
 Sus fallos son los del sandbox de Python, con nombre de JavaScript: un error
 lanzado es `JAVASCRIPT_ERROR`, un resultado que no es un valor JSON - una

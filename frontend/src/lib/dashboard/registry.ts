@@ -79,6 +79,7 @@ export type WidgetId =
   | "knowledge-gaps"
   | "needs-attention"
   | "improvements-waiting"
+  | "github-skills"
   | "tables"
   | "workflows"
   | "approval-outcomes"
@@ -589,6 +590,14 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s12",
     defaultRows: "r2",
     category: "attention",
+  },
+  "github-skills": {
+    id: "github-skills",
+    gate: holds(Perm.skillsView),
+    defaultSpan: "s4",
+    defaultRows: "r3",
+    category: "attention",
+    seeAll: ROUTES.SKILLS,
   },
   // `runs:view`, not `collections:view`: a topic is made of people's questions,
   // which `GET /knowledge-gaps` shows only to a member who reads every run.

@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable
 from unittest.mock import AsyncMock
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.config import settings
@@ -25,14 +25,16 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.permissions import AuthContext
-from app.db.models.conversation import Conversation
+from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import room_repo
 from app.schemas.room import RoomCreate, RoomMembersAdd, RoomMessagePost, RoomUpdate
 from app.services import rate_limit
+from app.services.organization import OrganizationService
 from app.services.room import RoomService
+from tests.integration.room_world import room_world
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -935,3 +937,19 @@ async def test_no_invitation_survives_departure_from_the_organization(
         await _at_once(factory, invite, depart)
     async with factory() as session:
         assert await _members(session, room.id) == {org.id("ada"): "owner"}
+
+
+async def test_deleting_the_organization_takes_its_rooms(db: AsyncSession) -> None:
+    """Room rows hang off each other by restricting keys, so the order they go in matters."""
+    world = await room_world(db)
+    asked = await world.say("ada", "Shall we launch?")
+    await world.say("grace", "Yes", reply_to=asked)
+    room_id = world.room.id
+    await db.commit()
+
+    await OrganizationService(db).purge(world.organization)
+    await db.commit()
+
+    for model in (Conversation, Message):
+        key = Conversation.id if model is Conversation else Message.conversation_id
+        assert await db.scalar(select(func.count()).select_from(model).where(key == room_id)) == 0

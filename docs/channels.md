@@ -16,6 +16,7 @@ checks — the surface changes, the agent does not.
 | **Telegram** | a bot token | a Telegram account, optionally linked |
 | **Mattermost** | a bot token and your server URL | a Mattermost account, optionally linked |
 | **WhatsApp** | a Meta app, a business number and an access token | a WhatsApp account, linked by a code sent from the chat |
+| **Feishu / Lark** | a self-built app with outbound WebSocket or a public HTTPS webhook | a Feishu or Lark account, linked by a link sent from the chat |
 
 The dashboard also opens as a [desktop app](desktop.md): a window around the same
 console, loaded from the same server, with nothing bundled.
@@ -2359,10 +2360,94 @@ entry records the counts. What it does not reach is listed in
     stays parked, and the customer receives no message about it. Decide or cancel it
     from the console.
 
+## Feishu and Lark { #feishu }
+
+A Feishu or Lark bot is one **self-built app** in one **edition**: **Feishu**
+(`cn`, `open.feishu.cn`) or **Lark** (`intl`, `open.larksuite.com`). The two run
+the same API from different hosts and never share an app, so the edition is chosen
+when the bot is registered and cannot be changed afterwards: a bot for the other
+edition is a new bot. Every call goes to the host of the bot's own edition and is
+never retried on the other one. Replies always use the Open API. New bots default to
+an outbound **WebSocket**. Existing webhook bots keep their settings.
+
+1. In the developer console of your edition ([Feishu](https://open.feishu.cn/app) or
+   [Lark](https://open.larksuite.com/app)), create a **custom app** and enable its
+   **bot** capability. Copy the **App ID** and **App Secret** from *Credentials &
+   Basic Info*.
+2. In **Channels → Add channel**, choose `feishu`, the edition and the connection
+   method. Enter App ID, App Secret and the enterprise **tenant key**. A new app,
+   edition or tenant needs a new bot and binding. The [CLI](commands.md) hides secrets.
+3. **WebSocket:** save the bot and allow outbound HTTPS and WSS on port 443. Once
+   connected, select persistent connection separately for events and callbacks in
+   *Events & Callbacks*. No public callback address is needed.
+   **Webhook:** before saving, also enter the **Encrypt Key** and **Verification Token**
+   from *Encryption Strategy*. Use the same public HTTPS URL
+   (`/api/v1/feishu/{bot_id}/events`) for both subscriptions.
+4. Subscribe to **Receive message** (`im.message.receive_v1`) under events and
+   **Card interaction** (`card.action.trigger`) under callbacks.
+5. Grant the scopes below, then **publish** a version of the app. A change takes
+   effect only after it is published.
+
+| Scope | Why |
+|---|---|
+| `im:message.p2p_msg:readonly` | Receive messages sent to the bot in a private chat |
+| `im:message.group_at_msg:readonly` | Receive group messages that mention the bot |
+| `im:message:send_as_bot` | Send and reply to messages, and update the answer card |
+| `im:message:readonly` | Download an image or file somebody sent |
+| `im:resource` | Upload an image or file the agent sends |
+
+The last two permissions are optional for text. Switching to WebSocket removes the
+webhook secrets. Switching back requires both again. Update both subscriptions and
+publish the changes. A switch invalidates pending work and old approval buttons.
+WebSocket authenticates the connection and checks the current bot, app and tenant
+before accepting events. For webhooks only, both encrypted address checks verify the
+token and return only the challenge. For events the service checks the signature over
+the original bytes and a five-minute timestamp window, then decrypts and verifies the
+token, App ID and tenant. Plaintext and unsigned events cannot start work.
+
+**Check the connection.** Bind one published agent. `channel-feishu-check --bot-id UUID`
+checks local configuration without sending or proving connectivity. Verify both
+subscriptions in the developer console. Send `/link` privately and complete the account
+link. Test a private message, an explicit group mention, a reply in the same thread, an
+approval and a file. Repeat separately for each edition.
+
+A live socket confirms the connection, not delivery. If messages do not arrive,
+look for `feishu_socket_event_refused` in the API logs. Check the bot's edition,
+App ID and tenant for a subscription mismatch, or the event format for an invalid
+payload. An account linked to another app does not count for this bot.
+
+**Whose permissions apply?** Linked members run as themselves. A private chat
+requires linking. With the default `open` policy, an unlinked sender can mention
+the bot in a group. The run uses the role of the person who bound the agent to
+the bot and records the sender's chat account separately. To require a linked
+member in groups too, enable `require_link` or select `jwt_linked` in the bot's
+access policy.
+
+Only human senders are accepted. Identity combines organization, edition, app, tenant
+and `open_id`, never a display name. Each private chat and group thread is separate. A
+group message must mention this bot, not just everyone. Replies, attachments and
+continuations target the original thread root. If the root is missing or thread delivery
+fails, nothing is redirected to the main chat.
+
+**Cards and files.** The bot reads text, rich text, images, files, video and voice
+notes. Replies update a card; long answers continue in the same conversation. Images
+above 10 MB go as files; files above 30 MB are omitted and named. The bot cannot read
+history, list members or react.
+
+Messages are deduplicated by native message ID and clicks by event ID. A click needs the
+current card receipt and is processed with the linked member's permissions. A replaced
+card or one without a confirmed receipt cannot decide a prompt. Use the console if
+delivery was uncertain.
+
+**Rotate or stop.** Edit only the changed App Secret, Encrypt Key or Verification Token
+and update the corresponding app setting. Old queued work and old cards lose
+authorization. Ask the sender to retry and check pending approvals in the console. To
+stop, pause the bot and remove both subscriptions.
+
 ## A bot that cannot start stops, rather than retrying
 
 Telegram polling, Slack Socket Mode, the Mattermost event stream, the Discord
-Gateway and the Matrix sync all run under one supervisor that reconnects a dropped session. A missing or rejected
+Gateway, the Feishu / Lark WebSocket and the Matrix sync all run under one supervisor that reconnects a dropped session. A missing or rejected
 configuration value is not a dropped session, and the supervisor treats it
 differently: it records the bot as down with the reason, logs once and stops.
 Nothing it does would change the row — an operator has to add the Slack `xapp-`
@@ -3525,7 +3610,7 @@ the message came from. See
 flowchart TD
     A{a site of your own?} -->|no| L{a link will do?}
     L -->|yes| H[a hosted page]
-    L -->|no| T[Slack, Teams, Telegram, Mattermost, Discord or WhatsApp]
+    L -->|no| T[Slack, Teams, Telegram, Mattermost, Discord, WhatsApp or Feishu]
     A -->|yes| U{your own interface?}
     U -->|yes| WS[the raw WebSocket]
     U -->|no| P{visitors signed in to your product?}
@@ -3538,7 +3623,7 @@ flowchart TD
 - Inside your product, per-user → **widget, `jwt` mode**.
 - Your own interface entirely → **WebSocket**.
 - No site of your own, and a link will do → **a hosted page**.
-- Where the team already talks → **Slack, Teams, Telegram, Mattermost, Discord or WhatsApp**.
+- Where the team already talks → **Slack, Teams, Telegram, Mattermost, Discord, WhatsApp or Feishu / Lark**.
 - Another system entirely → the REST API (`POST /api/v1/agents/{id}/run`).
 
 !!! success "The first four are one object"
@@ -3551,10 +3636,10 @@ flowchart TD
 ## Recap
 
 - **One runner behind every surface.** Web chat, a hosted page, a widget, the API,
-  Slack, Teams, Telegram, Mattermost, Discord and WhatsApp all reach the same code, so governance is
+  Slack, Teams, Telegram, Mattermost, Discord, WhatsApp and Feishu / Lark all reach the same code, so governance is
   not something a caller can route around.
-- A bot answers as **one agent**, and a mention runs as **the sender** — never as
-  the bot.
+- A bot answers as **one agent**. A group mention runs as the linked member or,
+  for an admitted unlinked sender, under the binding creator's role.
 - What a **stranger** may do, they may do at a rate: the public surfaces carry
   per-caller and per-address limits counted in Redis.
 - What is recorded is **what the person wrote**, not the prompt assembled around it.

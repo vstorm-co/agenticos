@@ -107,6 +107,7 @@ describe("the admin user drawer", () => {
     onDelete: vi.fn(),
     onImpersonate: vi.fn(),
     onEmailConfirmation: vi.fn(),
+    onAccessChanged: vi.fn(),
   };
 
   function signedInAs(id: string) {

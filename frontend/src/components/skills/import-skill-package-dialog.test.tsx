@@ -31,6 +31,7 @@ const preview: SkillPackagePreview = {
   max_package_bytes: 33554432,
   max_files: 1024,
   files: [{ name: "assets/template.xlsx", size_bytes: 12, sha256: "hash", encoding: "base64" }],
+  scan: { findings: [], complete: true },
 };
 function setup() {
   const imported = vi.fn();
@@ -67,6 +68,28 @@ it("previews paths and binary type before explicitly applying the exact reviewed
   await userEvent.click(screen.getByRole("button", { name: "Import skill" }));
   await waitFor(() => expect(view.imported).toHaveBeenCalledWith("new"));
   expect(applySkillPackage).toHaveBeenCalledWith([file], "directory", "digest");
+});
+it("warns of flagged text in the preview and still lets the importer import it", async () => {
+  vi.mocked(previewSkillPackage).mockResolvedValue({
+    ...preview,
+    scan: {
+      findings: [
+        {
+          location: "SKILL.md",
+          threat: "html_comment",
+          pattern: "html_comment",
+          excerpt: "<!-- reviewer note -->",
+        },
+      ],
+      complete: true,
+    },
+  });
+  const view = setup();
+  fireEvent.change(view.input(), { target: { files: [new File(["---"], "SKILL.md")] } });
+  expect(await screen.findByText("One passage matches an attack pattern")).toBeVisible();
+  expect(screen.getByText("<!-- reviewer note -->")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Import skill" }));
+  await waitFor(() => expect(view.imported).toHaveBeenCalledWith("new"));
 });
 it("shows refusal and never enables apply for an invalid package", async () => {
   vi.mocked(previewSkillPackage).mockRejectedValue(new Error("unsafe package"));
