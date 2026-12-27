@@ -634,7 +634,8 @@ class OrganizationService:
         trips over a default that went stale (#1797). Choosing, changing or
         clearing the transcription server decides where every recording goes, so
         it is audited `organization.speech_server_changed` with the connection
-        ids before and after. Calls and dictation are
+        ids before and after; the servers it reads are locked before anything is
+        written (`_hold_speech_servers`). Calls and dictation are
         switched on per agent. Text-to-speech defaults are a separate group,
         inherited only by agents that explicitly choose them.
 
@@ -703,6 +704,9 @@ class OrganizationService:
                     "impersonating another account."
                 )
             )
+
+        if data.model_fields_set & _SPEECH_FIELDS:
+            await self._hold_speech_servers(org, data)
 
         if data.require_mfa is not None and data.require_mfa != org.require_mfa:
             require_policy_editor(
@@ -1090,6 +1094,47 @@ class OrganizationService:
             ),
         )
 
+    async def _hold_speech_servers(self, org: Organization, data: OrganizationUpdate) -> None:
+        """Lock the transcription servers this PATCH reads, then the organization's row.
+
+        Before `update` writes or audits anything, in the order a move or a
+        deletion of a server takes the same locks (`ServiceConnectionService`):
+        the server, then the organizations naming it, then their audit chains.
+        Locked after a write or an audit, the server closed a cycle with that
+        edit, which Postgres broke by aborting one of the two.
+
+        The server named and the one stored are both held, sorted, so two PATCHes
+        swapping servers take them in one order. The organization's speech
+        settings are then re-read under its row lock: a move or a deletion
+        committed since the request read them unnamed the server, and the PATCH
+        sees that rather than the session's copy. A server another PATCH named
+        in that gap is not held, and taking it now would invert the order, so
+        the request is refused and retried.
+
+        Raises:
+            ConcurrentChangeError: If the stored server changed to one not held.
+        """
+        stored = org.speech_to_text_service_id
+        named = (
+            data.speech_to_text_service_id
+            if "speech_to_text_service_id" in data.model_fields_set
+            else None
+        )
+        held = sorted({service_id for service_id in (stored, named) if service_id is not None})
+        for service_id in held:
+            await service_connection_repo.get_visible(
+                self.db, service_id, organization_id=org.id, for_update=True
+            )
+        await organization_repo.hold_speech_settings(self.db, org)
+        if org.speech_to_text_service_id is not None and org.speech_to_text_service_id not in held:
+            raise ConcurrentChangeError(
+                message=(
+                    "The organization's transcription server changed while saving. "
+                    "Nothing was saved; try again."
+                ),
+                details={"service_id": org.speech_to_text_service_id},
+            )
+
     async def _apply_speech_settings(
         self, org: Organization, data: OrganizationUpdate, *, may_view_connections: bool
     ) -> Organization:
@@ -1245,11 +1290,14 @@ class OrganizationService:
         The organization's own or the deployment's, of that provider, and switched
         on - the rules a collection's OCR or parser connection is held to.
 
-        Locked until the settings commit: moving a server unnames it
-        (`ServiceConnectionService.update`, which locks it too), so a choice
-        and a move of the same server take turns. Otherwise a move committed
-        between this read and the settings write would leave the organization
-        naming a server at an address nobody holding `org:settings` chose.
+        Already locked by `_hold_speech_servers`, before the PATCH wrote or
+        audited anything, and held until the settings commit: moving a server
+        unnames it (`ServiceConnectionService.update`, which locks it first
+        too), so a choice and a move of the same server take turns. Otherwise a
+        move committed between this read and the settings write would leave the
+        organization naming a server at an address nobody holding `org:settings`
+        chose. Read `FOR UPDATE` again here, which waits for nothing, so the
+        row checked is the one under the lock.
         """
         row = await service_connection_repo.get_visible(
             self.db, service_id, organization_id=organization_id, for_update=True

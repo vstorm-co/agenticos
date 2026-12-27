@@ -2332,10 +2332,11 @@ class TestASelfHostedTranscriptionServer:
         connection: MagicMock | None,
         key_scopes: frozenset[Perm] | None = None,
         audit: AsyncMock | None = None,
+        found: AsyncMock | None = None,
     ) -> tuple[Organization, AsyncMock]:
         db = MagicMock(flush=AsyncMock(), refresh=AsyncMock())
         service = OrganizationService(db)
-        found = AsyncMock(return_value=connection)
+        found = found or AsyncMock(return_value=connection)
         with (
             patch.object(
                 service, "get_for_user", new=AsyncMock(return_value=(org, MagicMock(role="owner")))
@@ -2464,6 +2465,8 @@ class TestASelfHostedTranscriptionServer:
 
     @pytest.mark.anyio
     async def test_moving_to_a_vendor_forgets_the_server(self) -> None:
+        """The server left behind is held, as a move of it would be, but not
+        checked: one switched off since does not stop the organization leaving it."""
         org = _org_row(name="Acme")
         org.speech_to_text_provider = "openai_compatible"
         org.speech_to_text_model = "whisper-1"
@@ -2476,12 +2479,48 @@ class TestASelfHostedTranscriptionServer:
                 speech_to_text_model="whisper-1",
                 speech_to_text_secret_id=_SPEECH_KEY,
             ),
-            connection=self._connection(),
+            connection=self._connection(is_active=False),
         )
 
         assert result.speech_to_text_service_id is None
         assert result.speech_to_text_secret_id == _SPEECH_KEY
-        found.assert_not_awaited()
+        assert found.await_count == 1
+        assert found.await_args.kwargs == {"organization_id": org.id, "for_update": True}
+
+    @pytest.mark.anyio
+    async def test_the_servers_are_locked_before_anything_is_written_or_audited(self) -> None:
+        """A move or a deletion of a server locks it, then the organizations naming
+        it, then their audit chains. The PATCH takes the server first too - the one
+        it names and the one it leaves, in one order - or the two close a cycle."""
+        org = _org_row(name="Acme")
+        org.public_live_data = False
+        org.speech_to_text_provider = "openai_compatible"
+        org.speech_to_text_model = "whisper-1"
+        # Stored above the server named, so its own order is not the sorted one.
+        org.speech_to_text_service_id = uuid.UUID(int=2**128 - 1)
+        servers = sorted([org.speech_to_text_service_id, self._SERVER])
+        steps: list[str] = []
+        named = self._connection()
+        audit = AsyncMock(side_effect=lambda *_, **kwargs: steps.append(kwargs["action"]))
+
+        async def locked(_db: object, service_id: uuid.UUID, **_: object) -> MagicMock:
+            steps.append(f"lock {service_id}")
+            return named
+
+        with patch(
+            "app.services.organization.organization_repo.hold_speech_settings",
+            new=AsyncMock(side_effect=lambda *_: steps.append("hold organization")),
+        ):
+            await self._update(
+                org,
+                self._choose(public_live_data=True),
+                connection=named,
+                audit=audit,
+                found=AsyncMock(side_effect=locked),
+            )
+
+        assert steps[:3] == [f"lock {servers[0]}", f"lock {servers[1]}", "hold organization"]
+        assert "organization.public_live_data_changed" in steps[3:]
 
     @pytest.mark.anyio
     async def test_clearing_the_pair_clears_the_server(self) -> None:

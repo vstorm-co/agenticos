@@ -93,7 +93,9 @@ async def update_organization(
     accepts. A vendor's pair names a key; `openai_compatible` names a `speech`
     service connection in `speech_to_text_service_id` instead, and one that
     carries a key needs `connections:view`. No pair is needed here, because an
-    agent may carry its own. A refusal names the field it is about.
+    agent may carry its own. A refusal names the field it is about. One that a
+    concurrent request beats to naming another server is refused with 409
+    `CONCURRENT_CHANGE`, nothing saved, and may be retried.
     """
     if data.require_mfa is not None:
         org = await service.update(
