@@ -1,5 +1,5 @@
 ---
-source_sha: "7a052c1f9d4b"
+source_sha: "54a4591aee1b"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -924,7 +924,8 @@ ihre Größe - der Server zählt die Samples, also kann die Zahl nur stimmen. Wo
 das Deployment komprimiertes Audio annimmt, wird die Länge einer WebM-, Ogg-
 oder MP4-Aufnahme aus ihrem eigenen Header gelesen - der letzten Seite jedes
 Ogg-Streams, zusammengezählt, wenn Streams aneinandergehängt sind, den
-Zeitstempeln der WebM-Blöcke, den Movie- oder Fragment-Headern von MP4 -, und
+Zeitstempeln der WebM-Blöcke, dem Movie-Header, den Sample-Tabellen oder
+den Fragment-Headern von MP4 -, und
 eine, deren Länge sich nicht lesen lässt, wird als `unsupported_type`
 abgelehnt. Eine Byte-Grenze allein reicht nicht: Opus mit niedriger Bitrate
 bringt Stunden in den Bytes einer fünfminütigen Aufnahme unter.

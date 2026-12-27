@@ -315,7 +315,8 @@ sekundami zapasu, bo pole wiadomości zatrzymuje nagranie przy takcie co sekund�
 Dla PCM długość to policzone próbki, dokładnie. Długość skompresowanego
 nagrania jest odczytywana z jego własnego nagłówka — ostatniej strony każdego
 strumienia Ogg, z sumowaniem strumieni połączonych jeden po drugim, znaczników
-czasu bloków WebM, nagłówków filmu albo fragmentów MP4 — który plik
+czasu bloków WebM, nagłówka filmu, tablic próbek albo
+nagłówków fragmentów MP4 — który plik
 zbudowany ręcznie może zaniżyć. Nagranie, którego długości nie da się odczytać,
 jest tu przyjmowane w granicach limitu bajtów;
 [hostowana strona i widget](channels.md#what-it-costs-and-what-bounds-it) je

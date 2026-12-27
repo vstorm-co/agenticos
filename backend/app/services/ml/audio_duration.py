@@ -12,16 +12,19 @@ length or its timestamps somewhere cheap to reach, so nothing here knows a codec
 and nothing new is installed:
 
 - **WAV** - the PCM format's frame size and rate, against the size of the
-  `data` chunk.
+  `data` chunk. A frame size its channels and sample width do not make is
+  unknown.
 - **Ogg** (Opus or Vorbis) - each logical stream's furthest granule position,
   less Opus's pre-skip, at the rate its first page declares, added up: a chained
-  file plays its streams one after another.
+  file plays its streams one after another. Every page's checksum is verified,
+  as a decoder does before it reads one.
 - **WebM / Matroska** - the larger of the segment's `Duration`, when the muxer
   wrote one, and the latest block timestamp. `MediaRecorder` writes no
   `Duration`, so for a browser recording it is the cluster timecode plus the
   last block's offset, scaled by `TimecodeScale`.
-- **MP4 / M4A** - the larger of the movie header's duration, the fragment
-  duration the movie extends to, and the end of the last fragment. Safari's
+- **MP4 / M4A** - the largest of the movie header's duration, each track's
+  sample durations added up, the fragment duration the movie extends to, and
+  the end of the last fragment. Safari's
   `MediaRecorder` writes a fragmented file whose movie header says 0, so the
   fragments are what carry its length.
 - **MP3** - every frame's samples at its own rate, walked header to header past
@@ -40,13 +43,17 @@ a million empty boxes costs a bounded amount of work, and anything malformed,
 truncated in a header or out of budget answers `None`. What an unknown length
 is worth is the caller's decision.
 
-**The container's word, not the decoder's.** A file built by hand to state
-less than it holds is measured at what it states. The byte cap the caller keeps
-is what bounds that one.
+**The container's word, not the decoder's.** Where a container states its
+length twice, the larger figure is taken, and a figure a decoder would not read
+(an Ogg page whose checksum fails, a WAV frame size its format does not make)
+is an unknown length. But a file built by hand to state less than it holds,
+consistently, is measured at what it states. The byte cap the caller keeps is
+what bounds that one.
 """
 
 import math
 import struct
+import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass
 
@@ -66,6 +73,12 @@ header states, and is unknown."""
 _OGG_HEADER = 27
 _OGG_BEGINS = 0x02
 """The header-type flag on the first page of a logical stream."""
+
+_OGG_CHECKSUM = slice(22, 26)
+"""Where a page header keeps its CRC, which is computed with those bytes zeroed."""
+
+_BIT_REVERSED = bytes(int(f"{byte:08b}"[::-1], 2) for byte in range(256))
+"""Each byte with its bits in the opposite order, for `_ogg_checksum`."""
 
 _OPUS_RATE = 48_000
 """Opus granule positions count 48 kHz samples whatever the input rate was."""
@@ -214,8 +227,11 @@ def _wav(content: bytes, budget: _Budget) -> float | None:
 
     Frames rather than the header's `byte_rate`: for PCM the two agree, and
     where a file makes them disagree the frame size and rate are what a decoder
-    plays it at. A `data` chunk declared longer than the file - a streaming
-    writer's placeholder - counts the bytes actually there.
+    plays it at. The frame size is held to what the channels and the sample
+    width make, which is what a decoder reads the samples by: a frame stated
+    larger would have the data measured at a fraction of what it plays for. A
+    `data` chunk declared longer than the file - a streaming writer's
+    placeholder - counts the bytes actually there.
     """
     position = 12
     bytes_per_second: int | None = None
@@ -227,10 +243,12 @@ def _wav(content: bytes, budget: _Budget) -> float | None:
         if kind == b"fmt ":
             if size < 16:
                 raise _Malformed("fmt chunk too short")
-            tag, _channels, rate, _byte_rate, block_align = struct.unpack_from(
-                "<HHIIH", content, body
+            tag, channels, rate, _byte_rate, block_align, bits = struct.unpack_from(
+                "<HHIIHH", content, body
             )
             if tag not in _PCM_FORMATS or rate == 0 or block_align == 0:
+                return None
+            if block_align != channels * ((bits + 7) // 8):
                 return None
             bytes_per_second = rate * block_align
         elif kind == b"data":
@@ -256,12 +274,18 @@ def _ogg(content: bytes, budget: _Budget) -> float | None:
     Any other codec, or a stream with no granule set (`-1` marks a page on which no
     packet ends), is an unknown length.
 
-    The pages are walked from the start, one budget step each. A page of another
-    version is one no decoder reads and is stepped over; a page cut short at the
-    end still counts its granule. Bytes where a page should start, or a page that
-    runs past the end, end the walk only if no capture pattern follows: a decoder
-    resynchronises to the next one, so audio behind them would be heard and not
-    counted.
+    The pages are walked from the start, one budget step each, and each whole
+    page's checksum is verified before anything on it is read. A decoder drops a
+    page whose checksum fails and resynchronises to the next capture pattern,
+    which may be inside the page it dropped. Stepping over such a page by its
+    lacing would hide the pages within it from the count, and reading it would
+    let a page no decoder plays declare a stream's rate or end, so it is an
+    unknown length instead - as is a page of a version other than 0, which no
+    decoder reads. A page cut short at the end cannot be checked and still counts
+    its granule, which can only lengthen the figure. Bytes where a page should
+    start, or a page that runs past the end, end the walk only if no capture
+    pattern follows: a decoder resynchronises to the next one, so audio behind
+    them would be heard and not counted.
     """
     ended = 0.0
     streams: dict[int, _OggStream] = {}
@@ -272,16 +296,19 @@ def _ogg(content: bytes, budget: _Budget) -> float | None:
         if not content.startswith(b"OggS", position):
             resync = position
             break
+        if content[position + 4] != 0:
+            raise _Malformed("an Ogg page of a version no decoder reads")
         body = position + _OGG_HEADER + content[position + 26]
         page_end = body + sum(content[position + _OGG_HEADER : body])
-        if content[position + 4] == 0:
-            granule, serial = struct.unpack_from("<qI", content, position + 6)
-            stream = streams.get(serial)
-            if stream is None or content[position + 5] & _OGG_BEGINS:
-                if stream is not None:
-                    ended += stream.seconds()
-                stream = streams[serial] = _OggStream.begun(content, body)
-            stream.granule = max(stream.granule, granule)
+        if page_end <= len(content) and not _ogg_page_intact(content, position, page_end):
+            raise _Malformed("an Ogg page whose checksum fails")
+        granule, serial = struct.unpack_from("<qI", content, position + 6)
+        stream = streams.get(serial)
+        if stream is None or content[position + 5] & _OGG_BEGINS:
+            if stream is not None:
+                ended += stream.seconds()
+            stream = streams[serial] = _OggStream.begun(content, body)
+        stream.granule = max(stream.granule, granule)
         if page_end > len(content):
             resync = position + 4
             break
@@ -289,6 +316,28 @@ def _ogg(content: bytes, budget: _Budget) -> float | None:
     if not streams or content.find(b"OggS", resync) >= 0:
         return None
     return ended + sum(stream.seconds() for stream in streams.values())
+
+
+def _ogg_page_intact(content: bytes, start: int, end: int) -> bool:
+    """Whether the page between two offsets carries the CRC its bytes make."""
+    page = content[start:end]
+    (stated,) = struct.unpack_from("<I", page, _OGG_CHECKSUM.start)
+    zeroed = page[: _OGG_CHECKSUM.start] + bytes(4) + page[_OGG_CHECKSUM.stop :]
+    return _ogg_checksum(zeroed) == stated
+
+
+def _ogg_checksum(page: bytes) -> int:
+    """Ogg's CRC-32 of a page: polynomial 0x04C11DB7, most significant bit first,
+    starting from 0 and not inverted at the end.
+
+    Computed by `zlib`, whose CRC-32 is the same polynomial taken least significant
+    bit first, from all ones and inverted: reversing the bits of every byte going in
+    and of the result coming out turns one into the other, once zlib's starting
+    value cancels its first inversion and an `^` its last. In C, a 25 MB recording
+    is checked in tens of milliseconds, where a loop here would take seconds.
+    """
+    reflected = zlib.crc32(page.translate(_BIT_REVERSED), 0xFFFFFFFF) ^ 0xFFFFFFFF
+    return int.from_bytes(reflected.to_bytes(4, "little").translate(_BIT_REVERSED), "big")
 
 
 @dataclass
@@ -410,12 +459,14 @@ def _element_size(content: bytes, position: int) -> tuple[int | None, int]:
 
 
 def _mp4(content: bytes, budget: _Budget) -> float | None:
-    """The longest of what the movie header, `mehd` and the fragments say.
+    """The longest of what the movie header, the tracks, `mehd` and the fragments say.
 
     The movie header's duration is in its own timescale; a fragment's samples
     are in the track's media timescale, from the first track's `mdhd`. A
     fragment starts at its `tfdt` decode time where it has one, else where the
-    previous one ended.
+    previous one ended. A track's own length is its sample table's durations
+    added up: that is what a decoder times the samples by, so a movie header
+    rewritten to say less does not shorten the recording.
     """
     movie_scale = 0
     figures: list[float] = []
@@ -425,10 +476,11 @@ def _mp4(content: bytes, budget: _Budget) -> float | None:
     fragmented = False
     for kind, body, end in _boxes(content, 0, len(content), budget):
         if kind == b"moov":
-            movie_scale, stated, extends, media_scale, default_duration = _movie(
+            movie_scale, stated, extends, media_scale, default_duration, tracks = _movie(
                 content, body, end, budget
             )
             figures += [ticks / movie_scale for ticks in (stated, extends) if ticks and movie_scale]
+            figures += tracks
         elif kind == b"moof":
             fragmented = True
             for child, child_body, child_end in _boxes(content, body, end, budget):
@@ -444,35 +496,88 @@ def _mp4(content: bytes, budget: _Budget) -> float | None:
     return max(figures) if figures else None
 
 
-def _movie(content: bytes, start: int, end: int, budget: _Budget) -> tuple[int, int, int, int, int]:
-    """`(movie timescale, duration, mehd duration, media timescale, trex default)`.
+def _movie(
+    content: bytes, start: int, end: int, budget: _Budget
+) -> tuple[int, int, int, int, int, list[float]]:
+    """`(movie timescale, duration, mehd duration, media timescale, trex default,
+    track lengths)`: the media timescale is that of the first track to state one,
+    and each track's length is in seconds, by its sample table.
 
     A duration of all ones is the format's "unknown", and reads as 0 like an
-    unset one.
+    unset one. A track whose samples have durations but whose media header has
+    no timescale cannot be measured, and neither can the file.
     """
     movie_scale = duration = extends = media_scale = default_duration = 0
+    tracks: list[float] = []
     for kind, body, child_end in _boxes(content, start, end, budget):
         if kind == b"mvhd":
             movie_scale, duration = _timescale_and_duration(content, body)
-        elif kind == b"trak" and not media_scale:
-            media_scale = _media_timescale(content, body, child_end, budget)
+        elif kind == b"trak":
+            timescale, ticks = _track(content, body, child_end, budget)
+            media_scale = media_scale or timescale
+            if ticks and not timescale:
+                raise _Malformed("a track's samples with no timescale to count them in")
+            if ticks:
+                tracks.append(ticks / timescale)
         elif kind == b"mvex":
             for child, child_body, _ in _boxes(content, body, child_end, budget):
                 if child == b"mehd":
                     extends = _versioned(content, child_body, child_body + 4)
                 elif child == b"trex":
                     (default_duration,) = struct.unpack_from(">I", content, child_body + 12)
-    return movie_scale, duration, extends, media_scale, default_duration
+    return movie_scale, duration, extends, media_scale, default_duration, tracks
 
 
-def _media_timescale(content: bytes, start: int, end: int, budget: _Budget) -> int:
-    """A track's `mdia/mdhd` timescale, or 0 where it has none."""
+def _track(content: bytes, start: int, end: int, budget: _Budget) -> tuple[int, int]:
+    """A track's `mdia/mdhd` timescale and its `mdia/minf/stbl` samples' durations
+    added up, in that timescale; each 0 where the track has none."""
+    timescale = ticks = 0
     for kind, body, child_end in _boxes(content, start, end, budget):
         if kind == b"mdia":
-            for child, child_body, _ in _boxes(content, body, child_end, budget):
+            for child, child_body, grandchild_end in _boxes(content, body, child_end, budget):
                 if child == b"mdhd":
-                    return _timescale_and_duration(content, child_body)[0]
+                    timescale = _timescale_and_duration(content, child_body)[0]
+                elif child == b"minf":
+                    ticks = _sample_table_ticks(content, child_body, grandchild_end, budget)
+    return timescale, ticks
+
+
+def _sample_table_ticks(content: bytes, start: int, end: int, budget: _Budget) -> int:
+    """The durations `stts` gives a media information box's samples, added up.
+
+    The time-to-sample table has to time as many samples as `stsz` sizes, which is
+    how many a decoder reads: one that times fewer leaves samples it does not
+    count, and the track is unknown.
+    """
+    for kind, body, child_end in _boxes(content, start, end, budget):
+        if kind == b"stbl":
+            timed = ticks = 0
+            sized: int | None = None
+            for child, child_body, table_end in _boxes(content, body, child_end, budget):
+                if child == b"stts":
+                    timed, ticks = _time_to_sample(content, child_body, table_end, budget)
+                elif child == b"stsz":
+                    (sized,) = struct.unpack_from(">I", content, child_body + 8)
+            if sized is not None and sized != timed:
+                raise _Malformed(
+                    "a sample table timing a different number of samples than it sizes"
+                )
+            return ticks
     return 0
+
+
+def _time_to_sample(content: bytes, start: int, end: int, budget: _Budget) -> tuple[int, int]:
+    """`(samples, ticks)` an `stts` box times: each entry's count, and count times delta."""
+    (entries,) = struct.unpack_from(">I", content, start + 4)
+    if start + 8 + entries * 8 > end:
+        raise _Malformed("a time-to-sample table with more entries than bytes")
+    budget.spend(entries)
+    samples = ticks = 0
+    for index in range(entries):
+        count, delta = struct.unpack_from(">II", content, start + 8 + index * 8)
+        samples += count
+        ticks += count * delta
+    return samples, ticks
 
 
 def _timescale_and_duration(content: bytes, body: int) -> tuple[int, int]:

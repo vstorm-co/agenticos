@@ -53,7 +53,8 @@ def test_an_unknown_container_has_no_length() -> None:
 
 
 @pytest.mark.parametrize(
-    ("rate", "channels", "bits"), [(16_000, 1, 16), (8_000, 1, 8), (48_000, 2, 16)]
+    ("rate", "channels", "bits"),
+    [(16_000, 1, 16), (8_000, 1, 8), (48_000, 2, 16), (48_000, 2, 24), (16_000, 1, 12)],
 )
 def test_a_wav_is_its_data_at_its_frame_rate(rate: int, channels: int, bits: int) -> None:
     assert measure(pcm_wav(1.5, rate=rate, channels=channels, bits=bits)) == pytest.approx(1.5)
@@ -93,6 +94,17 @@ def test_a_wav_whose_length_a_header_does_not_state_is_unknown(recording: bytes)
     assert measure(recording) is None
 
 
+@pytest.mark.parametrize(
+    "fmt",
+    [wav_fmt(block_align=4096), wav_fmt(block_align=1), wav_fmt(channels=2, block_align=2)],
+    ids=["larger", "smaller", "a-channel-short"],
+)
+def test_a_frame_size_the_format_does_not_make_is_unknown(fmt: bytes) -> None:
+    """A decoder reads PCM samples by their channels and width, not by the stated
+    frame size: a minute stated in frames of 4096 bytes would measure 29 ms."""
+    assert measure(wav(fmt, wav_chunk(b"data", b"\x00" * 64_000))) is None
+
+
 # -- Ogg ----------------------------------------------------------------------
 
 
@@ -109,17 +121,103 @@ def test_a_vorbis_stream_counts_at_its_own_rate() -> None:
 
 
 def test_the_last_page_is_found_past_pages_that_do_not_end_a_packet() -> None:
-    """A trailing page with no packet ending on it (`-1`), a page of another
-    version, which no decoder reads, and a page cut short at the end of the file
-    are all stepped over: the length is the last granule a decoder would reach."""
-    recording = (
-        ogg_opus(3.0)
-        + ogg_page(b"\x00" * 10, granule=-1, sequence=3)
-        + ogg_page(b"\x00" * 10, granule=48_000 * 900, version=1)
-        + b"OggS\x00"
-    )
+    """A trailing page with no packet ending on it (`-1`) and a page header cut
+    short at the end of the file are stepped over: the length is the last granule
+    a decoder would reach."""
+    recording = ogg_opus(3.0) + ogg_page(b"\x00" * 10, granule=-1, sequence=3) + b"OggS\x00"
 
     assert measure(recording) == pytest.approx(3.0)
+
+
+FFMPEG_OPUS = bytes.fromhex(
+    "4f6767530002000000000000000000000000000000000228b57201134f707573486561640101380180bb00000000004f"
+    "6767530000000000000000000000000000010000004995be54012e4f707573546167730600000066666d706567010000"
+    "0014000000656e636f6465723d4c617663206c69626f7075734f6767530000c05d00000000000000000000020000007b"
+    "9d6ccd1907060606060606060606060606060606060606060606060606080be63b23ab600808acb30ec60808acb30ec6"
+    "0808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec6"
+    "0808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec6"
+    "0808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec64f676753000080bb00000000"
+    "000000000000030000006fae8a9719060606060606060606060606060606060606060606060606060808acb30ec60808"
+    "acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808"
+    "acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808"
+    "acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec64f67"
+    "675300004019010000000000000000000400000032d32cd6190606060606060606060606060606060606060606060606"
+    "06060808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb3"
+    "0ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb3"
+    "0ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb30ec60808acb3"
+    "0ec60808acb30ec64f6767530004781a0100000000000000000005000000da27a45601060808acb30ec6"
+)
+"""1.5 seconds of silence as ffmpeg writes it, `libopus` at 6 kbit/s in six pages
+of half a second: the checksums are libogg's, not this suite's."""
+
+
+def test_a_recording_ffmpeg_wrote_is_measured() -> None:
+    assert measure(FFMPEG_OPUS) == pytest.approx(1.5)
+
+
+def test_a_page_whose_packet_holds_the_capture_pattern_is_still_read() -> None:
+    """Opus bytes can spell `OggS`. A page whose checksum holds is one a decoder
+    reads whole, without resynchronising inside it, so it is measured."""
+    recording = ogg_opus(3.0) + ogg_page(
+        b"\x00" * 40 + ogg_page(b"\x00" * 10, granule=48_000), granule=48_000 * 8 + 312, sequence=3
+    )
+
+    assert measure(recording) == pytest.approx(8.0)
+
+
+def _opus_headers() -> bytes:
+    return ogg_page(opus_head(), granule=0, flags=OGG_BEGINS) + ogg_page(
+        b"OpusTags", granule=0, sequence=1
+    )
+
+
+def _hidden_minute() -> bytes:
+    return b"".join(
+        ogg_page(b"\x00" * 300, granule=48_000 * second + 312, sequence=2 + second)
+        for second in range(1, 61)
+    )
+
+
+@pytest.mark.parametrize(
+    "recording",
+    [
+        _opus_headers()
+        + ogg_page(_hidden_minute(), granule=48_000 + 312, sequence=2, bad_checksum=True),
+        _opus_headers() + ogg_page(_hidden_minute(), granule=48_000 + 312, sequence=2, version=1),
+        _opus_headers()
+        + ogg_page(
+            vorbis_id(rate=0xFFFFFFFF), granule=0, sequence=2, flags=OGG_BEGINS, bad_checksum=True
+        )
+        + _hidden_minute(),
+        ogg_opus(3.0) + ogg_page(b"\x00" * 10, granule=48_000 * 900, sequence=3, version=1),
+        ogg_opus(3.0)[:-1] + bytes([ogg_opus(3.0)[-1] ^ 1]),
+    ],
+    ids=[
+        "pages-inside-one-whose-checksum-fails",
+        "pages-inside-one-of-another-version",
+        "a-rate-declared-on-a-page-whose-checksum-fails",
+        "a-page-of-another-version",
+        "a-flipped-payload-bit",
+    ],
+)
+def test_a_page_a_decoder_would_drop_is_an_unknown_length(recording: bytes) -> None:
+    """A decoder drops a page whose checksum fails, or of a version it does not
+    read, and resynchronises to the next capture pattern - inside that page, if
+    there is one. Stepped over, the page would hide a minute behind the second it
+    states; read, a page no decoder plays would declare a rate that measures the
+    minute after it at nothing."""
+    assert measure(recording) is None
+
+
+def test_every_page_of_a_long_recording_is_checked_in_time() -> None:
+    """25 MB of the largest pages Ogg allows: the checksums are computed in C, so
+    checking every one costs a fraction of the upload's own transfer."""
+    page = ogg_page(b"\x00" * (255 * 255 - 1), granule=48_000 * 3_600 + 312, sequence=2)
+    recording = _opus_headers() + page * (25_000_000 // len(page))
+
+    started = time.perf_counter()
+    assert measure(recording) == pytest.approx(3_600.0)
+    assert time.perf_counter() - started < 1
 
 
 def test_padding_with_no_page_behind_it_is_stepped_over() -> None:
@@ -300,6 +398,23 @@ def test_an_mp4_is_its_movie_headers_duration(version: int) -> None:
     assert measure(recording) == pytest.approx(7.229)
 
 
+@pytest.mark.parametrize("stated", [1000, 60_000, 0])
+def test_an_mp4_is_at_least_its_tracks_sample_durations(stated: int) -> None:
+    """A decoder times the samples by the sample table, so a movie header
+    rewritten to say a second leaves the minute the samples play for."""
+    samples = trak(44_100, timed=[(2583, 1024), (1, 1008)])
+    recording = ftyp() + box(b"moov", header_box(b"mvhd", 1000, stated) + samples)
+
+    assert measure(recording) == pytest.approx(max(stated / 1000, 60.0))
+
+
+def test_every_track_is_measured_not_only_the_first() -> None:
+    tracks = trak(1000, timed=[(10, 100)]) + trak(48_000, timed=[(1500, 960)])
+    recording = ftyp() + box(b"moov", header_box(b"mvhd", 1000, 1000) + tracks)
+
+    assert measure(recording) == pytest.approx(30.0)
+
+
 def test_a_fragmented_mp4_is_where_its_last_fragment_ends() -> None:
     """Safari's `MediaRecorder` writes 0 in the movie header; the fragments say how
     long it is - each from its decode time, or after the previous one."""
@@ -354,6 +469,33 @@ def test_box_sizes_of_one_and_zero_are_the_large_and_the_open_ended() -> None:
         ftyp()
         + box(b"moov", trak(48_000))
         + moof(full_box(TRACK_RUN, struct.pack(">I", 9), flags=0x100)),
+        ftyp() + box(b"moov", header_box(b"mvhd", 1000, 60_000) + trak(None, timed=[(10, 1024)])),
+        ftyp()
+        + box(
+            b"moov", header_box(b"mvhd", 1000, 1000) + trak(44_100, timed=[(43, 1024)], sized=2584)
+        ),
+        ftyp()
+        + box(
+            b"moov",
+            header_box(b"mvhd", 1000, 1000)
+            + box(
+                b"trak",
+                box(
+                    b"mdia",
+                    header_box(b"mdhd", 44_100, 0)
+                    # One entry claimed and none written: read on, the entry would be
+                    # the sample size box after it, timing as many samples as it sizes.
+                    + box(
+                        b"minf",
+                        box(
+                            b"stbl",
+                            full_box(b"stts", struct.pack(">I", 1))
+                            + full_box(b"stsz", struct.pack(">II", 0, 20)),
+                        ),
+                    ),
+                ),
+            ),
+        ),
     ],
     ids=[
         "no-movie",
@@ -363,6 +505,9 @@ def test_box_sizes_of_one_and_zero_are_the_large_and_the_open_ended() -> None:
         "fragments-without-a-media-timescale",
         "box-smaller-than-its-header",
         "run-longer-than-its-box",
+        "samples-timed-without-a-timescale",
+        "fewer-samples-timed-than-sized",
+        "time-to-sample-table-longer-than-its-box",
     ],
 )
 def test_an_mp4_without_a_readable_length_is_unknown(recording: bytes) -> None:
@@ -461,6 +606,17 @@ def test_a_run_of_more_samples_than_the_step_cap_is_unknown(
         ftyp()
         + box(b"moov", header_box(b"mvhd", 1000, 0) + trak(48_000))
         + moof(tfhd(), tfdt(0), track_run(60, [1024] * 60))
+    )
+
+    assert measure(recording) is None
+
+
+def test_a_time_to_sample_table_of_more_entries_than_the_step_cap_is_unknown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(audio_duration, "MAX_ELEMENTS", 50)
+    recording = ftyp() + box(
+        b"moov", header_box(b"mvhd", 1000, 0) + trak(48_000, timed=[(1, 1024)] * 60)
     )
 
     assert measure(recording) is None

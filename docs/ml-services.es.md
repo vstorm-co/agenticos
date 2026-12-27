@@ -320,8 +320,9 @@ la duración son las muestras contadas, exactamente.
 
 La de una grabación comprimida se lee de su propia cabecera - la última página
 de cada flujo Ogg, sumadas cuando los flujos van encadenados uno tras otro, las
-marcas de tiempo de los bloques WebM, las cabeceras de película o de fragmento
-de MP4 -, que un archivo hecho a mano puede falsear a la baja. Una cuya
+marcas de tiempo de los bloques WebM, la cabecera de película, las tablas de
+muestras o las cabeceras de fragmento de MP4 -, que un archivo hecho a mano
+puede falsear a la baja. Una cuya
 duración no se puede leer se acepta aquí, dentro del límite de bytes;
 [una página alojada o un widget](channels.md#what-it-costs-and-what-bounds-it)
 la rechaza.

@@ -48,9 +48,18 @@ Two things are versioned separately from this file and worth knowing about:
   joined end to end are - is measured at the length of all of them, not of
   the first. Dictation's limit, a channel's longest voice note and a
   self-hosted server's bound on its answer all read that length, so a
-  second's stream in front of a long one no longer passes for a second. An
-  Ogg file with junk between its pages, or a stream that does not start with
-  an Opus or Vorbis header, is now an unknown length.
+  second's stream in front of a long one no longer passes for a second.
+  Every Ogg page's checksum is verified, as a decoder does: a page whose
+  checksum fails, or of a version other than 0, is one a decoder drops
+  while still playing the pages hidden inside it, so it now makes the
+  length unknown rather than letting a minute pass for a second. So do junk
+  between pages and a stream that does not start with an Opus or Vorbis
+  header.
+- A WAV whose frame size is not what its channels and sample width make is
+  an unknown length, rather than a minute measured at 29 milliseconds. An
+  MP4's length is at least each track's sample durations added up, so a
+  movie header rewritten to say a second no longer shortens a minute; a
+  sample table timing fewer samples than it sizes is an unknown length.
 
 ### Upgrading
 
