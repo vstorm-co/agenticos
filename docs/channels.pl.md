@@ -1,5 +1,5 @@
 ---
-source_sha: "63235f43f49d"
+source_sha: "7a052c1f9d4b"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -865,7 +865,8 @@ zapasu na zatrzymanie przez przeglądarkę raz na sekundę. Domyślnie nagranie 
 surowy PCM, a jego długość to jego rozmiar — serwer liczy próbki, więc wynik nie
 może być nieprawdziwy. Gdy deployment przyjmuje skompresowane audio, długość
 nagrania WebM, Ogg albo MP4 jest odczytywana z jego własnego nagłówka — ostatniej
-strony Ogg, znaczników czasu bloków WebM, nagłówków filmu albo fragmentów MP4 —
+strony każdego strumienia Ogg, z sumowaniem strumieni połączonych jeden po
+drugim, znaczników czasu bloków WebM, nagłówków filmu albo fragmentów MP4 —
 a nagranie, którego długości nie da się odczytać, jest odrzucane jako
 `unsupported_type`. Sam limit bajtów by nie wystarczył: Opus przy niskim
 bitrate mieści godziny w bajtach pięciominutowego nagrania.

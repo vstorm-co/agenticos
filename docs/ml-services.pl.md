@@ -1,5 +1,5 @@
 ---
-source_sha: "af5debe4b3f7"
+source_sha: "7f716f78b5f4"
 ---
 
 # Usługi ML { #the-ml-services }
@@ -203,11 +203,14 @@ niego używany jest domyślny serwer organizacji, i to tylko dla tego dostawcy.
 Wskazane tu połączenie, którego organizacja nie widzi albo które usunięto,
 odpowiada 404; połączenie innego rodzaju lub dostawcy albo wyłączone jest
 odrzucane z 400 na `service_id`, a nazwa połączenia pojawia się w tym komunikacie
-tylko dla wywołującego z `connections:view`. `not_configured` dotyczy tego, co
-wychodzi przy wysyłaniu nagrania: nie wybrano domyślnego serwera albo wybrany
-został od tego czasu usunięty, przeniesiony, wyłączony lub stracił klucz — ten
-sam powód co brakujący klucz dostawcy.
-[Sprawdzenie gotowości dyktowania](#dictation-in-chat) zgłasza go jako `no_server`.
+tylko dla wywołującego z `connections:view`.
+
+`not_configured` dotyczy tego, co wychodzi przy wysyłaniu nagrania: nie wybrano
+domyślnego serwera albo wybrany został od tego czasu usunięty, przeniesiony,
+wyłączony lub nie ma już klucza zapisanego dla swojego adresu — ten sam powód co
+brakujący klucz dostawcy — albo połączenie bez klucza, wskazane przez
+wywołującego bez `connections:view`, dostało od tego czasu klucz. [Sprawdzenie
+gotowości dyktowania](#dictation-in-chat) zgłasza go jako `no_server`.
 
 Serwer to to, na co wskazała organizacja, a nie dostawca, więc jego odpowiedź
 jest ograniczona: zamawiana i przyjmowana bez kodowania, czytana w ciągu 60
@@ -310,8 +313,9 @@ Potem **długość jest mierzona**, zanim dostawca zostanie wywołany, a nagrani
 dłuższe niż `dictation_max_seconds` jest odrzucane jako `too_large`, z trzema
 sekundami zapasu, bo pole wiadomości zatrzymuje nagranie przy takcie co sekundę.
 Dla PCM długość to policzone próbki, dokładnie. Długość skompresowanego
-nagrania jest odczytywana z jego własnego nagłówka — ostatniej strony Ogg,
-znaczników czasu bloków WebM, nagłówków filmu albo fragmentów MP4 — który plik
+nagrania jest odczytywana z jego własnego nagłówka — ostatniej strony każdego
+strumienia Ogg, z sumowaniem strumieni połączonych jeden po drugim, znaczników
+czasu bloków WebM, nagłówków filmu albo fragmentów MP4 — który plik
 zbudowany ręcznie może zaniżyć. Nagranie, którego długości nie da się odczytać,
 jest tu przyjmowane w granicach limitu bajtów;
 [hostowana strona i widget](channels.md#what-it-costs-and-what-bounds-it) je

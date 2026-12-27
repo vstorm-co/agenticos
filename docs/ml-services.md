@@ -201,10 +201,14 @@ it to use the organization's default server, which is only used for that
 provider. A connection named here that the organization cannot see, or that was
 deleted, answers 404; one of another kind or provider, or turned off, is refused
 with 400 on `service_id`, and the connection's name is in that message only for
-a caller holding `connections:view`. `not_configured` is for what is found when
-the recording is sent: no default server chosen, or the one chosen since deleted,
-moved, turned off or left without its key - the same reason a missing vendor key
-gives. [Dictation's readiness check](#dictation-in-chat) reports it as `no_server`.
+a caller holding `connections:view`.
+
+`not_configured` is for what is found when the recording is sent: no default
+server chosen, or the one chosen since deleted, moved, turned off or left
+without a key stored for its address - the same reason a missing vendor key
+gives - or a keyless connection, named by a caller without `connections:view`,
+that has since been given a key. [Dictation's readiness
+check](#dictation-in-chat) reports it as `no_server`.
 
 A server is whatever the organization pointed at, not a vendor, so its answer is
 bounded: asked for and held to an unencoded body, read within 60 seconds and
@@ -300,7 +304,8 @@ Then the **length is measured** before the provider is called, and a recording
 longer than `dictation_max_seconds` is refused as `too_large`, with three
 seconds' grace because the composer stops on a once-a-second tick. For PCM the
 length is the samples counted, exactly. A compressed recording's is read from
-its own header - the last Ogg page, the WebM block timestamps, the MP4 movie or
+its own header - the last page of each Ogg stream, added up when streams are
+chained one after another, the WebM block timestamps, the MP4 movie or
 fragment headers - which a file built by hand can understate. One whose length
 cannot be read is accepted here, under the byte cap; a
 [hosted page or a widget](channels.md#what-it-costs-and-what-bounds-it) refuses one.

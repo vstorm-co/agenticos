@@ -844,8 +844,9 @@ seconds' grace for the browser's once-a-second stop. By default a recording is
 raw PCM and its length is its size - the server counts the samples, so the
 figure cannot be anything but true. Where the deployment accepts compressed
 audio, a WebM, Ogg or MP4 recording's length is read from its own header - the
-last Ogg page, the WebM block timestamps, the MP4 movie or fragment headers -
-and one whose length cannot be read is refused as `unsupported_type`. A byte
+last page of each Ogg stream, added up when streams are chained one after
+another, the WebM block timestamps, the MP4 movie or fragment headers - and one
+whose length cannot be read is refused as `unsupported_type`. A byte
 cap alone would not do: Opus at a low bitrate fits hours into the bytes of a
 five-minute recording.
 

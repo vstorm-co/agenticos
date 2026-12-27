@@ -1,5 +1,5 @@
 ---
-source_sha: "af5debe4b3f7"
+source_sha: "7f716f78b5f4"
 ---
 
 # Los servicios de ML { #the-ml-services }
@@ -212,8 +212,10 @@ responde 404; una de otro tipo o proveedor, o apagada, se rechaza con 400 en
 tiene `connections:view`.
 
 `not_configured` es lo que se encuentra al enviar la grabación: ningún servidor
-por defecto elegido, o el elegido borrado, movido, apagado o sin su clave desde
-entonces - el mismo motivo que una clave de proveedor que falta. La [comprobación de disponibilidad del dictado](#dictation-in-chat)
+por defecto elegido, o el elegido borrado, movido, apagado o sin una clave
+guardada para su dirección desde entonces - el mismo motivo que una clave de
+proveedor que falta -, o una conexión sin clave, nombrada por quien no tiene
+`connections:view`, que desde entonces recibió una clave. La [comprobación de disponibilidad del dictado](#dictation-in-chat)
 lo indica como `no_server`.
 
 Un servidor es lo que la organización señaló, no un proveedor, así que su
@@ -314,7 +316,10 @@ de peticiones del despliegue rechaza antes de que la ruta se ejecute recibe un
 Después **se mide la duración** antes de llamar al proveedor, y una grabación
 más larga que `dictation_max_seconds` se rechaza como `too_large`, con tres
 segundos de margen porque el cuadro de mensaje la detiene cada segundo. En PCM
-la duración son las muestras contadas, exactamente. La de una grabación comprimida se lee de su propia cabecera - la última página Ogg, las
+la duración son las muestras contadas, exactamente.
+
+La de una grabación comprimida se lee de su propia cabecera - la última página
+de cada flujo Ogg, sumadas cuando los flujos van encadenados uno tras otro, las
 marcas de tiempo de los bloques WebM, las cabeceras de película o de fragmento
 de MP4 -, que un archivo hecho a mano puede falsear a la baja. Una cuya
 duración no se puede leer se acepta aquí, dentro del límite de bytes;

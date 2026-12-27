@@ -1,5 +1,5 @@
 ---
-source_sha: "63235f43f49d"
+source_sha: "7a052c1f9d4b"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -881,7 +881,8 @@ margen porque el navegador solo detiene la grabación una vez por segundo. Por
 defecto una grabación es PCM en crudo y su duración es su tamaño: el servidor
 cuenta las muestras, así que la cifra no puede ser otra que la real. Donde el
 despliegue acepta audio comprimido, la duración de una grabación WebM, Ogg o MP4
-se lee de su propia cabecera - la última página Ogg, las marcas de tiempo de los
+se lee de su propia cabecera - la última página de cada flujo Ogg, sumadas
+cuando los flujos van encadenados uno tras otro, las marcas de tiempo de los
 bloques WebM, las cabeceras de película o de fragmento de MP4 - y una cuya
 duración no puede leerse se rechaza como `unsupported_type`. Un límite de bytes
 no bastaría: Opus a un bitrate bajo mete horas en los bytes de una grabación de

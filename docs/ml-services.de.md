@@ -1,5 +1,5 @@
 ---
-source_sha: "af5debe4b3f7"
+source_sha: "7f716f78b5f4"
 ---
 
 # Die ML-Dienste { #the-ml-services }
@@ -212,11 +212,14 @@ Anbieter. Eine hier benannte Verbindung, die die Organisation nicht sieht oder d
 gelöscht wurde, antwortet mit 404; eine von anderer Art oder anderem Anbieter oder
 eine ausgeschaltete wird mit 400 auf `service_id` abgelehnt, und der Name der
 Verbindung steht in dieser Meldung nur für einen Aufrufer mit `connections:view`.
-`not_configured` gilt für das, was beim Senden der Aufnahme festgestellt wird: kein
-Standardserver gewählt, oder der gewählte seither gelöscht, verlegt, ausgeschaltet
-oder ohne seinen Schlüssel - derselbe Grund wie bei einem fehlenden
-Anbieterschlüssel. Die [Bereitschaftsprüfung des Diktats](#dictation-in-chat)
-meldet ihn als `no_server`.
+
+`not_configured` gilt für das, was beim Senden der Aufnahme festgestellt wird:
+kein Standardserver gewählt, oder der gewählte seither gelöscht, verlegt,
+ausgeschaltet oder ohne einen für seine Adresse gespeicherten Schlüssel -
+derselbe Grund wie bei einem fehlenden Anbieterschlüssel -, oder eine
+schlüssellose Verbindung, die ein Aufrufer ohne `connections:view` benannt hat
+und die seither einen Schlüssel bekommen hat. Die [Bereitschaftsprüfung des
+Diktats](#dictation-in-chat) meldet ihn als `no_server`.
 
 Ein Server ist, worauf die Organisation gezeigt hat, kein Anbieter, also ist
 seine Antwort begrenzt: unkodiert angefragt und verlangt, innerhalb von 60
@@ -323,7 +326,8 @@ Aufnahme, die länger als `dictation_max_seconds` ist, wird als `too_large`
 abgelehnt, mit drei Sekunden Spielraum, weil das Eingabefeld im Sekundentakt
 stoppt. Bei PCM ist die Länge die gezählten Samples, exakt. Die einer
 komprimierten Aufnahme wird aus ihrem eigenen Header gelesen - der letzten
-Ogg-Seite, den Zeitstempeln der WebM-Blöcke, den Movie- oder Fragment-Headern
+Seite jedes Ogg-Streams, zusammengezählt, wenn Streams aneinandergehängt sind,
+den Zeitstempeln der WebM-Blöcke, den Movie- oder Fragment-Headern
 von MP4 -, den eine von Hand gebaute Datei zu kurz angeben kann. Eine, deren
 Länge sich nicht lesen lässt, wird hier innerhalb der Byte-Grenze angenommen;
 [eine gehostete Seite oder ein Widget](channels.md#what-it-costs-and-what-bounds-it)

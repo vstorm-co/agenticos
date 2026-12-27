@@ -1,5 +1,5 @@
 ---
-source_sha: "63235f43f49d"
+source_sha: "7a052c1f9d4b"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -922,7 +922,8 @@ abgelehnt, mit drei Sekunden Spielraum dafür, dass der Browser nur einmal pro
 Sekunde stoppt. Standardmäßig ist eine Aufnahme rohes PCM, und ihre Länge ist
 ihre Größe - der Server zählt die Samples, also kann die Zahl nur stimmen. Wo
 das Deployment komprimiertes Audio annimmt, wird die Länge einer WebM-, Ogg-
-oder MP4-Aufnahme aus ihrem eigenen Header gelesen - der letzten Ogg-Seite, den
+oder MP4-Aufnahme aus ihrem eigenen Header gelesen - der letzten Seite jedes
+Ogg-Streams, zusammengezählt, wenn Streams aneinandergehängt sind, den
 Zeitstempeln der WebM-Blöcke, den Movie- oder Fragment-Headern von MP4 -, und
 eine, deren Länge sich nicht lesen lässt, wird als `unsupported_type`
 abgelehnt. Eine Byte-Grenze allein reicht nicht: Opus mit niedriger Bitrate

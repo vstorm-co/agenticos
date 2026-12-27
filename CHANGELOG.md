@@ -42,6 +42,16 @@ Two things are versioned separately from this file and worth knowing about:
   yet: set it through the API. See
   [the ML services](docs/ml-services.md#a-self-hosted-server).
 
+### Fixed
+
+- A chained Ogg recording - streams one after another, as two recordings
+  joined end to end are - is measured at the length of all of them, not of
+  the first. Dictation's limit, a channel's longest voice note and a
+  self-hosted server's bound on its answer all read that length, so a
+  second's stream in front of a long one no longer passes for a second. An
+  Ogg file with junk between its pages, or a stream that does not start with
+  an Opus or Vorbis header, is now an unknown length.
+
 ### Upgrading
 
 - Migration `0518_speech_service_connections` adds `speech` to the service
