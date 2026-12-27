@@ -819,7 +819,7 @@ miembro: sus peticiones nombran a ese miembro, con las mismas reglas.
 **Lo que no cubre.** La lectura de imágenes y escaneos al ingerir un documento
 no es un run y no se hace para nadie, así que sus peticiones no llevan
 aserción, diga lo que diga `when_no_member`. Una pasarela que rechaza las
-peticiones sin aserción rechaza también estas: da a **Leído por un modelo** un
+peticiones sin aserción rechaza también estas: da a **Read by a model** un
 perfil que no acredite, o deja que la pasarela admita sin firmar las peticiones
 de ese perfil. El paso de decisión de un workflow nunca llega a un perfil así:
 usa un perfil de decisión, y ningún proveedor que pueda acreditar sirve

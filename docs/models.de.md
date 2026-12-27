@@ -849,7 +849,7 @@ erfasst wird: Ihre Anfragen nennen dieses Mitglied, nach denselben Regeln.
 Dokuments ist kein Run und geschieht für niemanden, daher tragen seine Anfragen
 keine Bestätigung, egal was `when_no_member` sagt. Ein Gateway, das Anfragen
 ohne Bestätigung ablehnt, lehnt auch diese ab: Geben Sie **Von einem Modell
-gelesen** ein Profil, das nicht bestätigt, oder lassen Sie das Gateway die
+gelesen** (Read by a model) ein Profil, das nicht bestätigt, oder lassen Sie das Gateway die
 Anfragen dieses Profils unsigniert zu. Der Entscheidungsschritt eines Workflows
 erreicht ein solches Profil nie: Er nimmt ein Entscheidungsprofil, und kein
 Provider, der bestätigen kann, bedient Entscheidungen.

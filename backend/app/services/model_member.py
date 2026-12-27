@@ -24,8 +24,10 @@ from app.repositories import agent_repo, member_repo, user_repo
 class RunModelMember:
     """The member one run's model requests are for, read on the first that asks.
 
-    `person_id` is the run's person (`app.agents.audience.run_person_for`). A run
-    with none - an agent answering a room, an outsider's input, a visitor nobody
+    `person_id` is the run's person: the runner's
+    (`app.agents.audience.run_person_for`) or, for background work, the member
+    the proactive thinker's run is recorded for. A run with none - an agent
+    answering a room, an outsider's input, a visitor nobody
     can name - asserts nobody, or its agent's owner where the profile asks for
     that. A run an administrator started as somebody, or a request made while one
     impersonates somebody, asserts nobody at all: neither the person, who did not

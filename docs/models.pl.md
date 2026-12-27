@@ -803,7 +803,7 @@ tych samych zasadach.
 dokumentu nie jest runem i nie odbywa się dla nikogo, więc jego żądania nie
 niosą poświadczenia, cokolwiek mówi `when_no_member`. Bramka, która odrzuca
 żądania bez poświadczenia, odrzuca również te: daj sekcji **Czytane przez
-model** profil, który nie poświadcza, albo pozwól bramce przyjmować żądania
+model** (Read by a model) profil, który nie poświadcza, albo pozwól bramce przyjmować żądania
 tego profilu bez podpisu. Krok decyzji workflow nigdy nie trafia na taki
 profil: używa profilu decyzyjnego, a żaden provider, który może poświadczać,
 nie obsługuje decyzji.

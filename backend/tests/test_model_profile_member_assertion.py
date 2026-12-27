@@ -334,7 +334,7 @@ async def test_a_run_signs_with_the_profiles_contract_and_the_opened_key() -> No
     )
 
 
-def test_an_assertion_stored_before_audiences_existed_still_signs_without_one() -> None:
+def test_an_assertion_stored_before_audiences_existed_reads_with_none() -> None:
     """A stored row with no `audience` key reads as none: its tokens are unchanged."""
     stored = {
         "secret_id": str(uuid.uuid4()),
