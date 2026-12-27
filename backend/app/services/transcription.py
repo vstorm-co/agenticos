@@ -469,8 +469,9 @@ class TranscriptionService:
             logger.warning("Transcription server answered no JSON for model %s", model)
             raise ConfigurationError(
                 message=(
-                    "The transcription server did not answer JSON. Set the connection's "
-                    "response_format to json."
+                    "The transcription server did not answer JSON. If it answers text by "
+                    "default, set the connection's response_format to json; otherwise check "
+                    "the connection's address."
                     if response_format is None
                     else "The transcription server did not answer JSON for response_format "
                     f"{response_format}. Check that it supports that format."

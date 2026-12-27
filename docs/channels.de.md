@@ -1,5 +1,5 @@
 ---
-source_sha: "55f69db6d369"
+source_sha: "63235f43f49d"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -880,9 +880,10 @@ in das es diktieren könnte, und bekommt 404.
 
 Ablehnungen tragen denselben `details.reason` wie die
 [Route des Eingabefelds](ml-services.md#dictation-in-chat): 400 `empty`,
-`unsupported_type` oder `too_large`, 503 `not_configured`, `provider_error` oder
-`timeout`. Anders als die Route des Eingabefelds lehnt diese eine komprimierte
-Aufnahme, deren Länge sich nicht lesen lässt, als `unsupported_type` ab
+`unsupported_type` oder `too_large`, 503 `not_configured`, `not_json`,
+`provider_error` oder `timeout`. Anders als die Route des Eingabefelds lehnt
+diese eine komprimierte Aufnahme, deren Länge sich nicht lesen lässt, als
+`unsupported_type` ab
 ([unten](#what-it-costs-and-what-bounds-it)). Alles, was das Embed selbst betrifft - unbekannt, pausiert, nicht auf
 `server`, ein Origin, den es nicht erlaubt -, ist 404. Sobald ein Widget
 zugelassen ist, trägt jede Antwort seinen Origin in

@@ -1,5 +1,5 @@
 ---
-source_sha: "55f69db6d369"
+source_sha: "63235f43f49d"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -828,9 +828,9 @@ socket** nie ma do czego dyktować i dostaje odpowiedź 404.
 
 Odmowy niosą ten sam `details.reason` co
 [route composera](ml-services.md#dictation-in-chat): 400 `empty`,
-`unsupported_type` albo `too_large`, 503 `not_configured`, `provider_error` albo
-`timeout`. Inaczej niż route composera, ten odrzuca skompresowane nagranie,
-którego długości nie da się odczytać, jako `unsupported_type`
+`unsupported_type` albo `too_large`, 503 `not_configured`, `not_json`,
+`provider_error` albo `timeout`. Inaczej niż route composera, ten odrzuca
+skompresowane nagranie, którego długości nie da się odczytać, jako `unsupported_type`
 ([niżej](#what-it-costs-and-what-bounds-it)). Wszystko, co dotyczy samego embeda — nieznany, zapauzowany, nie na
 `server`, origin, na który nie pozwala — to 404. Gdy widget zostanie wpuszczony,
 każda odpowiedź niesie jego origin w `Access-Control-Allow-Origin`, łącznie

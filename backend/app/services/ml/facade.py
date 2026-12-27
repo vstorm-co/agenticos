@@ -354,7 +354,8 @@ class MLService:
         Raises:
             ConfigurationError: `reason="not_configured"` - the agent's switch
                 is off, the agent is archived, no pair resolves, or no usable
-                key is named beside it.
+                key is named beside it; `reason="not_json"` - the self-hosted
+                server it reaches answered no JSON object.
             BadRequestError: `reason` `empty`, `unsupported_type` or `too_large`.
             ExternalServiceError: `reason` `provider_error` or `timeout`.
         """
@@ -453,7 +454,9 @@ class MLService:
 
         Raises:
             ConfigurationError: `reason="not_configured"` - the gate is shut, no
-                pair resolves, or no usable key is named beside it.
+                pair resolves, or no usable key is named beside it;
+                `reason="not_json"` - the self-hosted server it reaches answered
+                no JSON object.
             BadRequestError: `reason` `empty`, `unsupported_type` (a type or a
                 WAV this does not accept, or a compressed length that cannot
                 be read, unless `accept_unmeasured`) or `too_large`, the latter

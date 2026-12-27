@@ -13,6 +13,7 @@ query string.
 import asyncio
 import gzip
 import json
+import traceback
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -972,7 +973,10 @@ class TestASelfHostedServer:
 
         assert raised.value.details["reason"] == "not_json"
         assert raised.value.details["stage"] == "engine"
-        assert "response_format to json" in raised.value.message
+        assert raised.value.message == (
+            "The transcription server did not answer JSON. If it answers text by default, "
+            "set the connection's response_format to json; otherwise check the connection's address."
+        )
         assert "secret minutes" not in raised.value.message
         assert "secret minutes" not in str(raised.value.details)
         assert "answered no JSON" in caplog.text
@@ -980,6 +984,7 @@ class TestASelfHostedServer:
         # A `JSONDecodeError` keeps the whole answer in its `doc`; none is chained.
         refused = raised.value.__cause__
         assert refused is not None and refused.__context__ is None
+        assert "secret minutes" not in "".join(traceback.format_exception(raised.value))
 
     async def test_a_server_that_ignores_its_response_format_is_told_apart(self):
         """Where a format is already asked for, setting it again is not the fix."""

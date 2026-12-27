@@ -805,9 +805,9 @@ to dictate into and is answered 404.
 
 Refusals carry the same `details.reason` as the
 [composer's route](ml-services.md#dictation-in-chat): 400 `empty`,
-`unsupported_type` or `too_large`, 503 `not_configured`, `provider_error` or
-`timeout`. Unlike the composer's route, a compressed recording whose length
-cannot be read is refused here, as `unsupported_type`
+`unsupported_type` or `too_large`, 503 `not_configured`, `not_json`,
+`provider_error` or `timeout`. Unlike the composer's route, a compressed
+recording whose length cannot be read is refused here, as `unsupported_type`
 ([below](#what-it-costs-and-what-bounds-it)).
 Anything about the embed itself - unknown, paused, not on `server`,
 an origin it does not allow - is 404. Once a widget is admitted, every answer

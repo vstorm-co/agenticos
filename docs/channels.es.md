@@ -1,5 +1,5 @@
 ---
-source_sha: "55f69db6d369"
+source_sha: "63235f43f49d"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -840,9 +840,10 @@ una cabecera propia que solo puede enviar el origen de este despliegue. Un
 
 Los rechazos llevan el mismo `details.reason` que la
 [ruta del composer](ml-services.md#dictation-in-chat): 400 `empty`,
-`unsupported_type` o `too_large`, 503 `not_configured`, `provider_error` o
-`timeout`. A diferencia de la ruta del composer, esta rechaza como
-`unsupported_type` una grabación comprimida cuya duración no se puede leer
+`unsupported_type` o `too_large`, 503 `not_configured`, `not_json`,
+`provider_error` o `timeout`. A diferencia de la ruta del composer, esta
+rechaza como `unsupported_type` una grabación comprimida cuya duración no se
+puede leer
 ([más abajo](#what-it-costs-and-what-bounds-it)). Todo lo relativo al propio embed - desconocido, en pausa, no en
 `server`, un origen que no permite - es 404. Una vez admitido un widget, cada
 respuesta lleva su origen en `Access-Control-Allow-Origin`, rechazos incluidos;
