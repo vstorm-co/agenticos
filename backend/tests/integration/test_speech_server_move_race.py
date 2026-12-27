@@ -15,7 +15,7 @@ hand it the new address, so the two are read in one statement
 that one snapshot never pairs a choice with an address the move gave.
 
 The key a recording carries is read twice as well - checked against the
-server's address, then opened. A commit in
+server's address, then opened - and so is a server a caller named. A commit in
 between is what the session's identity map would hide if it kept the first
 read's row; it keeps none, so only the database can show that the row opened
 or sent to is the one its own checks were asked of.
@@ -374,8 +374,11 @@ async def test_a_key_rotated_to_another_address_mid_send_is_not_lent_to_this_one
         *,
         provider: str,
         named: bool = False,
+        keyless: bool = False,
     ) -> ServiceConnection | None:
-        found = await checked(self, organization_id, service_id, provider=provider, named=named)
+        found = await checked(
+            self, organization_id, service_id, provider=provider, named=named, keyless=keyless
+        )
         async with factory() as rotating:
             row = await rotating.get(OrganizationSecret, key.id)
             assert row is not None
@@ -402,6 +405,52 @@ async def test_a_key_rotated_to_another_address_mid_send_is_not_lent_to_this_one
                 secret_id=None,
                 shared_key=True,
                 service_id=server.id,
+            )
+
+    assert raised.value.details["reason"] == "not_configured"
+    assert _sent(client) == []
+
+
+async def test_a_key_given_to_a_named_keyless_server_mid_send_is_not_spent(
+    engine: AsyncEngine,
+) -> None:
+    """A caller whose authority covers no key named the server while it was keyless;
+    a key stored for its address was given to it and committed before the recording
+    was sent. The server read when sending has a key, so nothing goes out."""
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    org, server, key = await _keyed_server(factory, chosen=False)
+
+    async with factory() as transcribing:
+        # What the ML API read when the caller named it.
+        named = await service_connection_repo.get_visible(
+            transcribing, server.id, organization_id=org.id
+        )
+        assert named is not None and not named.requires_key
+        # Dropped when the ML API returns, as here: the session keeps no copy of it.
+        del named
+
+        async with factory() as editing:
+            row = await editing.get(ServiceConnection, server.id)
+            assert row is not None
+            row.requires_key = True
+            row.secret_id = key.id
+            await editing.commit()
+
+        client = MagicMock()
+        with (
+            patch("app.services.transcription.httpx.AsyncClient", return_value=client),
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            await TranscriptionService(transcribing).transcribe(
+                Recording(content=b"OggS", filename="voice.ogg", mime_type="audio/ogg"),
+                organization_id=org.id,
+                provider="openai_compatible",
+                model="whisper-large-v3",
+                secret_id=None,
+                shared_key=True,
+                service_id=server.id,
+                server_named=True,
+                server_keyless=True,
             )
 
     assert raised.value.details["reason"] == "not_configured"

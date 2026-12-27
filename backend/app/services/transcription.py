@@ -233,6 +233,7 @@ class TranscriptionService:
         language: str | None = None,
         service_id: UUID | None = None,
         server_named: bool = False,
+        server_keyless: bool = False,
     ) -> TranscriptionResult:
         """The words in this recording, and its length where the provider states it.
 
@@ -243,7 +244,8 @@ class TranscriptionService:
         `secret_id` is then not read. It is the organization's default server,
         sent to only while the organization still names it, unless
         `server_named` says the caller named it for this call on an authority of
-        its own (`usable_server`). `language` is an ISO-639-1 code to pin the
+        its own, and `server_keyless` that this authority covers no key
+        (`usable_server`). `language` is an ISO-639-1 code to pin the
         recording to; `None` leaves the engine to detect it.
 
         Raises:
@@ -281,7 +283,11 @@ class TranscriptionService:
 
         if entry.via_connection:
             server = await self.usable_server(
-                organization_id, service_id, provider=provider, named=server_named
+                organization_id,
+                service_id,
+                provider=provider,
+                named=server_named,
+                keyless=server_keyless,
             )
             if server is None:
                 logger.warning("No usable %s server is named to transcribe with", provider)
@@ -339,18 +345,21 @@ class TranscriptionService:
         *,
         provider: str,
         named: bool = False,
+        keyless: bool = False,
     ) -> ServiceConnection | None:
         """The `speech` connection a pair on `provider` would be sent to - its key never opened.
 
         Usable means it is named, is the organization's own or the deployment's,
         is still the organization's default server unless the caller `named` it
         for this one call, is a `speech` connection of this provider, is switched
-        on, and - when it was given a key - still holds one that is in the
-        organization's vault, is an API key of the connection's purpose, and is
-        stored for the connection's address. The key is the connection's, lent by
-        whoever registered it, so it is not also required to be
-        organization-visible: that is the rule every other connection's key
-        follows.
+        on, is keyless where the caller's authority to name it covers no key
+        (`keyless`: no `connections:view`, so a key given to it since the caller
+        named it is not theirs to spend), and - when it was given a key - still
+        holds one that is in the organization's vault, is an API key of the
+        connection's purpose, and is stored for the connection's address. The key
+        is the connection's, lent by whoever registered it, so it is not also
+        required to be organization-visible: that is the rule every other
+        connection's key follows.
 
         The default is read with the address it sends to, in one statement
         (`service_connection_repo.get_speech_default`): a recording resolved to the
@@ -377,7 +386,7 @@ class TranscriptionService:
             return None
         if not row.requires_key:
             return row
-        if row.secret_id is None or row.organization_id != organization_id:
+        if keyless or row.secret_id is None or row.organization_id != organization_id:
             return None
         key = await OrganizationSecretService(self.db).usable_transcription_key(
             organization_id, row.secret_id, provider=provider, shared=False, sent_to=row.base_url

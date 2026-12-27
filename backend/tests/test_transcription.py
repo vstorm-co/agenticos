@@ -1206,6 +1206,29 @@ class TestTheOrganizationsDefaultServer:
         assert found is False
         visible.assert_not_awaited()
 
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("requires_key", "usable"), [(False, True), (True, False)], ids=["keyless", "keyed"]
+    )
+    async def test_a_server_named_on_no_authority_over_a_key_is_used_only_keyless(
+        self, monkeypatch, requires_key: bool, usable: bool
+    ):
+        """Named by a caller without `connections:view`: the row read now decides,
+        and one that has been given a key is not that caller's to spend."""
+        monkeypatch.setattr(
+            OrganizationSecretService,
+            "usable_transcription_key",
+            AsyncMock(return_value=MagicMock(endpoints=["http://whisper:8000/v1"])),
+        )
+        row = _server(requires_key=requires_key, secret_id=uuid4() if requires_key else None)
+
+        with patch(_GET_VISIBLE, new=AsyncMock(return_value=row)):
+            found = await TranscriptionService(MagicMock()).usable_server(
+                ORG, SERVER, provider="openai_compatible", named=True, keyless=True
+            )
+
+        assert (found is row) is usable
+
     async def test_a_server_the_caller_named_is_read_as_named_not_as_the_default(self):
         """The ML API's `service_id` is the caller's own choice of a visible connection."""
         client = _streams({"text": "hello"})

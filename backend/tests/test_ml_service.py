@@ -1965,6 +1965,7 @@ async def test_the_organizations_default_server_takes_the_place_of_its_key(
     assert engine.await_args.kwargs["secret_id"] is None
     # Inherited: sent to only while the organization still names it.
     assert engine.await_args.kwargs["server_named"] is False
+    assert engine.await_args.kwargs["server_keyless"] is False
 
 
 async def test_a_caller_names_a_server_of_the_organizations() -> None:
@@ -1977,6 +1978,19 @@ async def test_a_caller_names_a_server_of_the_organizations() -> None:
     assert named.await_args.args[1] == row.id
     assert engine.await_args.kwargs["service_id"] == row.id
     assert engine.await_args.kwargs["server_named"] is True
+    # `connections:view` covers a key, should the server be given one before sending.
+    assert engine.await_args.kwargs["server_keyless"] is False
+
+
+async def test_a_member_names_a_keyless_server_on_an_authority_that_covers_no_key() -> None:
+    row = _speech_row()
+    with patch(_NAMED, new=AsyncMock(return_value=row)):
+        engine = await _transcribe_on(
+            _member(), provider="openai_compatible", model="whisper-1", service_id=row.id
+        )
+
+    assert engine.await_args.kwargs["server_named"] is True
+    assert engine.await_args.kwargs["server_keyless"] is True
 
 
 async def test_the_api_sends_the_recordings_measured_length_along(api_org: AsyncMock) -> None:
@@ -2095,6 +2109,58 @@ async def test_a_keyed_server_needs_connections_view_unless_it_is_the_default(
     assert engine.await_args.kwargs["service_id"] == keyed.id
     # Allowed as the default, so held to still being it when the recording is sent.
     assert engine.await_args.kwargs["server_named"] is False
+    assert engine.await_args.kwargs["server_keyless"] is False
+
+
+@pytest.mark.security
+async def test_a_keyless_server_given_a_key_before_the_recording_is_sent_is_refused() -> None:
+    """A member without `connections:view` names a keyless server that is not the
+    default, and a key is added to it before the recording is sent. What allowed the
+    name covered no key: the server as read when sending has one, so nothing is opened
+    or sent - as it is refused when the key is already there at the first read."""
+    keyless = _speech_row()
+    keyed = SimpleNamespace(
+        **{
+            **vars(keyless),
+            "requires_key": True,
+            "secret_id": uuid.uuid4(),
+            "organization_id": _ORG,
+            "base_url": "http://whisper:8000/v1",
+            "response_format": None,
+        }
+    )
+    stored = SimpleNamespace(endpoints=["http://whisper:8000/v1"])
+    with (
+        patch(_NAMED, new=AsyncMock(return_value=keyless)),
+        patch(
+            "app.services.transcription.service_connection_repo.get_visible",
+            new=AsyncMock(return_value=keyed),
+        ),
+        patch(
+            "app.services.transcription.OrganizationSecretService.usable_transcription_key",
+            new=AsyncMock(return_value=stored),
+        ),
+        patch(
+            "app.services.transcription.OrganizationSecretService.transcription_key",
+            new=AsyncMock(return_value="sk-lent-1234"),
+        ) as opened,
+        patch("app.services.transcription.httpx.AsyncClient") as made,
+        patch(f"{_REPO}.record", new=AsyncMock()),
+        pytest.raises(ConfigurationError) as raised,
+    ):
+        await MLService(_db()).transcribe(
+            _member(),
+            content=ogg_opus(2),
+            filename="voice.ogg",
+            mime_type="audio/ogg",
+            provider="openai_compatible",
+            model="whisper-1",
+            service_id=keyless.id,
+        )
+
+    assert raised.value.details["reason"] == "not_configured"
+    opened.assert_not_awaited()
+    made.assert_not_called()
 
 
 async def test_dictation_sends_the_organizations_server_along() -> None:
