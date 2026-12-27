@@ -35,6 +35,7 @@ from app.agents.capabilities.approval._judge import PreGateJudge
 from app.agents.factory import build_agent
 from app.agents.member_assertion import (
     MEMBER_ASSERTION_HEADER,
+    MEMBER_ASSERTION_PROVIDERS,
     AssertedMember,
     MemberAssertionModel,
     MemberAssertionSigner,
@@ -47,6 +48,8 @@ from app.agents.model_resolver import (
     ProfileFallback,
     ResolvedCredential,
     build_model,
+    get_provider,
+    is_decision_api,
 )
 from app.agents.run_reviewer import RunReviewer
 from app.agents.spec import AgentSpec
@@ -308,6 +311,18 @@ async def test_an_oidc_subject_travels_with_its_issuer_and_needs_one() -> None:
     assert signer.sign(_member(oidc_subject=None)) is None
     # The platform's own id belongs to no identity provider.
     assert "idp" not in _verified(_signer().sign(_member()) or "")
+
+
+def test_a_decision_step_never_reaches_a_profile_that_asserts() -> None:
+    """Why a workflow's decision step passes no member: it cannot build such a model.
+
+    It takes a decision profile alone, which has no fallbacks, and no provider an
+    assertion is allowed on serves decisions.
+    """
+    for provider in MEMBER_ASSERTION_PROVIDERS:
+        apis = get_provider(provider).apis
+        assert apis
+        assert not any(is_decision_api(provider, api) for api in apis)
 
 
 async def test_a_request_outside_any_run_names_none() -> None:

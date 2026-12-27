@@ -1408,8 +1408,9 @@ class ModelRequestSpec:
     # stable for that model's requests, but not across a conversation's runs.
     provider_session: str | None = None
     # Who the requests are made for, for a profile that asserts its members. Set
-    # by the agent factory from the run, like `provider_session`; otherwise
-    # `None`, and the requests of such a profile assert nobody.
+    # from the run, like `provider_session` - by the agent factory, and by the
+    # proactive thinker for its background run; otherwise `None`, and the
+    # requests of such a profile assert nobody.
     member: MemberSource | None = None
 
     def build(self) -> Model:

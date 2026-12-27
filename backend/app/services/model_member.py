@@ -3,7 +3,8 @@
 The runner makes one :class:`RunModelMember` per run and hands it to every model
 the run builds - its agent's, the fallbacks, the reviewers and judges, and every
 delegate's - so each request a profile signs names the run's own member and no
-other run's (see `app.agents.member_assertion`).
+other run's (see `app.agents.member_assertion`). A proactive background run makes
+its own, for the person its run row records (`app.services.proactive._thinker`).
 """
 
 import asyncio
