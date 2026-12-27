@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
+from sqlalchemy.exc import DBAPIError
 
 from app.core.exceptions import ConcurrentChangeError
 from app.db.locks import LockScope, try_hold_name
@@ -26,6 +27,14 @@ SERVICE = "app.services.organization"
 # `queue_external_state_cleanup` is imported inside `purge`, so it is patched
 # where it is defined rather than on the service module.
 SERVICE_TEARDOWN = "app.worker.tasks.teardown_tasks.queue_external_state_cleanup"
+
+
+class _PostgresError(Exception):
+    """The driver error a `DBAPIError` wraps; asyncpg's carries the SQLSTATE."""
+
+    def __init__(self, sqlstate: str) -> None:
+        super().__init__(sqlstate)
+        self.sqlstate = sqlstate
 
 
 def _kb(collection_name: str) -> MagicMock:
@@ -55,6 +64,7 @@ def _purge(*, snapshot: list[str], authoritative: list[str], lock_free: bool = T
         ),
         "rag_document_repo": MagicMock(delete_by_knowledge_base=AsyncMock(return_value=[])),
         "organization_repo": MagicMock(get_by_id_for_update=AsyncMock(), delete=AsyncMock()),
+        "service_connection_repo": MagicMock(hold_owned=AsyncMock(), lock_owned_nowait=AsyncMock()),
         "collection_teardown_repo": MagicMock(reserve=AsyncMock()),
         "hold_name": AsyncMock(),
         "try_hold_name": AsyncMock(return_value=lock_free),
@@ -314,3 +324,31 @@ def no_subscription_memberships(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "app.services.subscription_accounts.member_repo.list_user_ids", AsyncMock(return_value=[])
     )
+
+
+class TestAConnectionAnotherChangeHolds:
+    """Once it holds the organization's row, the purge takes the organization's
+    connections without waiting: a change holding one may be waiting for that row."""
+
+    @staticmethod
+    def _locked(sqlstate: str) -> tuple:
+        org, db, mocks = _purge(snapshot=[], authoritative=[])
+        mocks["service_connection_repo"].lock_owned_nowait = AsyncMock(
+            side_effect=DBAPIError("SELECT", {}, _PostgresError(sqlstate))
+        )
+        return org, db, mocks
+
+    async def test_it_refuses_and_deletes_nothing(self):
+        org, db, mocks = self._locked("55P03")
+
+        with pytest.raises(ConcurrentChangeError) as refused:
+            await _run(org, db, mocks)
+
+        assert refused.value.details == {"org_id": org.id}
+        mocks["organization_repo"].delete.assert_not_awaited()
+
+    async def test_any_other_failure_is_not_taken_for_a_busy_connection(self):
+        org, db, mocks = self._locked("40P01")
+
+        with pytest.raises(DBAPIError):
+            await _run(org, db, mocks)

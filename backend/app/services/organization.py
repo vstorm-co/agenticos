@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import current_impersonator, record_audit
@@ -20,7 +21,7 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
-from app.db.locks import LockScope, hold_name, hold_subject, try_hold_name
+from app.db.locks import LOCK_NOT_AVAILABLE, LockScope, hold_name, hold_subject, try_hold_name
 from app.db.models.agent import AgentKind, AgentStatus
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember, OrgRole
@@ -1366,6 +1367,29 @@ class OrganizationService:
             details=details,
         )
 
+    async def _lock_connections_to_delete(self, org_id: UUID) -> None:
+        """Lock the organization's connections for its cascade, or refuse the deletion.
+
+        In a savepoint, so the failed `NOWAIT` leaves the transaction usable for
+        the refusal.
+
+        Raises:
+            ConcurrentChangeError: Another transaction holds one of them.
+        """
+        try:
+            async with self.db.begin_nested():
+                await service_connection_repo.lock_owned_nowait(self.db, [org_id])
+        except DBAPIError as failed:
+            if getattr(failed.orig, "sqlstate", None) != LOCK_NOT_AVAILABLE:
+                raise
+            raise ConcurrentChangeError(
+                message=(
+                    "The organization's service connections are being changed. "
+                    "Nothing was deleted; try again."
+                ),
+                details={"org_id": org_id},
+            ) from failed
+
     async def purge(self, org: Organization) -> None:
         """Remove an organization and its org-scoped collections, no guards.
 
@@ -1390,7 +1414,17 @@ class OrganizationService:
         and a move or a deletion of a connection, lock the connection and then
         the org row, which the cascade would otherwise reach the other way
         round. A caller already holding the org row took the connections before
-        it too (`UserService._lock_account`). The `FOR UPDATE` still comes
+        it too (`UserService._lock_account`).
+
+        The connections are held `FOR NO KEY UPDATE` first, which orders the
+        purge against those edits without excluding a write that only references
+        a connection (`service_connection_repo.hold_owned` says why). Once the org
+        row is held they are locked `FOR UPDATE NOWAIT`, before the cascade would
+        wait for them while holding the row: a connection created since the first
+        lock, or one a write references through its foreign key before it
+        references the organization, is held by a transaction that may be waiting
+        for this row. Where that lock cannot be taken the deletion refuses and is
+        retried, as for a collection name below. The `FOR UPDATE` still comes
         before the authoritative list-and-delete, so an org-scoped collection inserted
         concurrently (it takes FOR KEY SHARE on this row) cannot slip between the list
         and the DELETE, be nulled by the `SET NULL`, and violate the same CHECK - a
@@ -1439,6 +1473,7 @@ class OrganizationService:
 
         await service_connection_repo.hold_owned(self.db, [org.id])
         await organization_repo.get_by_id_for_update(self.db, org.id)
+        await self._lock_connections_to_delete(org.id)
         from app.repositories import telephony as phone_repo
 
         # The org row lock fences new call intents through their foreign key.

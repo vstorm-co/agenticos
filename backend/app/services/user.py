@@ -1375,10 +1375,12 @@ class UserService:
            personal organizations' own bases, sorted - before the organization,
            because a claim takes the name and then the organization's foreign
            key (#1387);
-        2. the personal organizations' service connections, sorted - before the
-           organizations, because a settings PATCH naming a speech server locks
-           the connection and then the organization, as `OrganizationService.purge`
-           takes them;
+        2. the personal organizations' service connections, sorted and
+           `FOR NO KEY UPDATE` - before the organizations, because a settings
+           PATCH naming a speech server locks the connection and then the
+           organization, as `OrganizationService.purge` takes them, and no
+           stronger, because a PATCH that already wrote the organization's row
+           may still reference one of them;
         3. the personal organizations `FOR UPDATE`, before anything under them is
            deleted: an ingest's spend takes the organization and then one of its
            documents, the order `OrganizationService.purge` locks them in, and

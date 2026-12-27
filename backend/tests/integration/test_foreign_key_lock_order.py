@@ -11,7 +11,13 @@ cycle Postgres broke with `deadlock detected`:
   waited for a transcription's usage row, or a channel turn's attachment, while
   the usage row waited for the server;
 - the same lock waited for a security notice about to reference the
-  organization, while the notice's audit entry held the chain the PATCH audits on.
+  organization, while the notice's audit entry held the chain the PATCH audits on;
+- an organization's or an account's deletion locked the organization's
+  connections `FOR UPDATE` before its row, which a PATCH that wrote the row and
+  then named one of them as its attachment reader waited for;
+- the deletion's cascade could wait, while it held the organization, for a
+  connection a PATCH held or a new collection referenced, each waiting for the
+  organization.
 
 Each sets up its interleaving and runs it against the real database: only
 Postgres can show who waits for whom.
@@ -28,6 +34,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.background import discard_deferred
+from app.core.exceptions import ConcurrentChangeError
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.chat_file import ChatFile
 from app.db.models.knowledge_base import KnowledgeBase
@@ -38,12 +45,14 @@ from app.db.models.service_connection import ServiceConnection
 from app.repositories import organization_repo, service_connection_repo
 from app.schemas.organization import OrganizationUpdate
 from app.services import transcription_usage
+from app.services.ingestion_config import IngestionConfigService
 from app.services.organization import OrganizationService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.transcription_usage import TranscriptionCall
 from app.services.user import UserService
 from app.worker.jobs import RetireDropboxGrant
 from tests.integration.test_deletion_reconciliation import _org, _org_collection, _user
+from tests.integration.test_document_delete_mid_ingest import _until_a_statement_waits_on_a_lock
 
 pytestmark = pytest.mark.anyio
 
@@ -360,3 +369,151 @@ async def test_a_patch_choosing_a_server_and_a_security_notice_both_finish(
         "organization.speech_server_changed",
         "secret.dropbox_revocation_failed",
     ]
+
+
+async def _deleted_once_the_patch_wrote_the_organization(
+    world: _World,
+    monkeypatch: pytest.MonkeyPatch,
+    deletion: Callable[[], Awaitable[None]],
+) -> asyncio.Task[None]:
+    """A PATCH of the console defaults and the attachment reader, with `deletion`
+    started - and waiting on a lock - once the PATCH has written the organization's
+    row and checked the parser, before the write that references the parser."""
+    started: list[asyncio.Task[None]] = []
+    check = IngestionConfigService.document_parser_service
+
+    async def checked_then_deleted(self: IngestionConfigService, *args: Any, **kwargs: Any) -> Any:
+        row = await check(self, *args, **kwargs)
+        if not started:
+            started.append(asyncio.create_task(deletion()))
+            await _until_a_statement_waits_on_a_lock(world.factory)
+        return row
+
+    monkeypatch.setattr(IngestionConfigService, "document_parser_service", checked_then_deleted)
+    patching = asyncio.create_task(
+        world.patch(
+            OrganizationUpdate(
+                console_role_defaults=None,
+                attachment_reader="connection",
+                attachment_reader_connection_id=world.parser_id,
+            )
+        )
+    )
+    try:
+        await asyncio.wait_for(asyncio.shield(patching), timeout=15)
+    finally:
+        await _settled(patching, *started)
+    assert len(started) == 1
+    return started[0]
+
+
+@pytest.mark.parametrize(
+    ("deletion", "personal"), [("delete_account", True), ("delete_organization", False)]
+)
+async def test_a_patch_naming_a_parser_and_the_deletion_of_its_organization_both_finish(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, deletion: str, personal: bool
+) -> None:
+    """The deletion locks the organization's connections, then its row; the PATCH
+    holds the row it wrote and references the parser. Under `FOR UPDATE` the
+    reference waited for the deletion, which waited for the row - and the
+    account's deletion, which retries only a lock it could not take, answered 500."""
+    world = _World(engine)
+    await world.open(personal=personal)
+
+    deleting = await _deleted_once_the_patch_wrote_the_organization(
+        world, monkeypatch, getattr(world, deletion)
+    )
+
+    assert deleting.exception() is None
+    assert await world.organization() is None
+    assert await world.connections() == []
+
+
+async def _deleted_while(
+    world: _World,
+    monkeypatch: pytest.MonkeyPatch,
+    other: Callable[[], Awaitable[None]],
+    *,
+    before: Callable[[], Awaitable[Any]] | None = None,
+) -> tuple[asyncio.Task[None], asyncio.Task[None]]:
+    """The organization's deletion, with `other` started - and waiting on a lock -
+    once the deletion holds the organization's row. `before` runs, to its commit,
+    between the deletion's lock on the connections and its lock on the row."""
+    started: list[asyncio.Task[None]] = []
+    hold = service_connection_repo.hold_owned
+    lock = organization_repo.get_by_id_for_update
+
+    async def held_then_before(db: AsyncSession, organization_ids: list[uuid.UUID]) -> None:
+        await hold(db, organization_ids)
+        if before is not None and not started:
+            await before()
+
+    async def locked_then_other(db: AsyncSession, org_id: uuid.UUID) -> Organization | None:
+        org = await lock(db, org_id)
+        if not started:
+            started.append(asyncio.create_task(other()))
+            await _until_a_statement_waits_on_a_lock(world.factory)
+        return org
+
+    monkeypatch.setattr(service_connection_repo, "hold_owned", held_then_before)
+    monkeypatch.setattr(organization_repo, "get_by_id_for_update", locked_then_other)
+    deleting = asyncio.create_task(world.delete_organization())
+    try:
+        await asyncio.wait({deleting}, timeout=15)
+    finally:
+        await _settled(deleting, *started)
+    assert len(started) == 1
+    return deleting, started[0]
+
+
+async def test_a_server_created_during_the_deletion_and_named_meanwhile_refuses_it(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The server is committed after the deletion locked the connections it
+    found, and a PATCH names it - holding it, waiting for the organization - once
+    the deletion holds the row. The cascade then waited for the PATCH; now the
+    deletion refuses, and the PATCH lands. No server was chosen before, so the
+    new one is the only connection the PATCH holds."""
+    world = _World(engine)
+    await world.open(chosen=False)
+    created: list[uuid.UUID] = []
+
+    async def create() -> None:
+        created.append(await world.add_connection("speech", "openai_compatible"))
+
+    async def name() -> None:
+        await world.patch(
+            OrganizationUpdate(
+                speech_to_text_provider="openai_compatible",
+                speech_to_text_model=_MODEL,
+                speech_to_text_service_id=created[0],
+            )
+        )
+
+    deleting, patching = await _deleted_while(world, monkeypatch, name, before=create)
+
+    assert isinstance(deleting.exception(), ConcurrentChangeError)
+    assert patching.exception() is None
+    organization = await world.organization()
+    assert organization is not None and organization.speech_to_text_service_id == created[0]
+
+
+async def test_a_collection_referencing_a_connection_first_refuses_the_deletion(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A new collection names one of the organization's embedding connections.
+    On this schema its endpoint is checked before its organization, so it holds
+    the connection and waits for the row the deletion holds - which the cascade
+    then waited for in turn. A migrated schema checks the other way round; the
+    deletion does not rely on either."""
+    world = _World(engine)
+    await world.open()
+    endpoint = await world.add_connection("embedding", "openai_compatible")
+
+    deleting, creating = await _deleted_while(
+        world, monkeypatch, lambda: world.add_collection(endpoint)
+    )
+
+    assert isinstance(deleting.exception(), ConcurrentChangeError)
+    assert creating.exception() is None
+    assert await world.collections() == 1
