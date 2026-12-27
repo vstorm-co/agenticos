@@ -17,7 +17,9 @@ cycle Postgres broke with `deadlock detected`:
   then named one of them as its attachment reader waited for;
 - the deletion's cascade could wait, while it held the organization, for a
   connection a PATCH held or a new collection referenced, each waiting for the
-  organization.
+  organization;
+- the deletion audited `organization.deleted` last, holding the organization,
+  while a security notice held the chain and waited for the organization.
 
 Each sets up its interleaving and runs it against the real database: only
 Postgres can show who waits for whom.
@@ -46,6 +48,7 @@ from app.repositories import organization_repo, service_connection_repo
 from app.schemas.organization import OrganizationUpdate
 from app.services import transcription_usage
 from app.services.ingestion_config import IngestionConfigService
+from app.services.notifications import NotificationService
 from app.services.organization import OrganizationService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.transcription_usage import TranscriptionCall
@@ -517,3 +520,46 @@ async def test_a_collection_referencing_a_connection_first_refuses_the_deletion(
     assert isinstance(deleting.exception(), ConcurrentChangeError)
     assert creating.exception() is None
     assert await world.collections() == 1
+
+
+async def test_the_deletion_of_an_organization_and_a_security_notice_both_finish(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The deletion holds the organization and audits last; the notice audits
+    on the chain, then writes rows referencing the organization. Held at that
+    point until the deletion waits for the chain, the notice then waited for the
+    organization, and the deletion was rolled back."""
+    world = _World(engine)
+    await world.open()
+    audited = asyncio.Event()
+    resume = asyncio.Event()
+    notify = NotificationService.security_event
+
+    async def audited_then_held(self: NotificationService, *args: Any, **kwargs: Any) -> None:
+        audited.set()
+        await resume.wait()
+        await notify(self, *args, **kwargs)
+
+    monkeypatch.setattr(NotificationService, "security_event", audited_then_held)
+    started: list[asyncio.Task[None]] = []
+    lock = organization_repo.get_by_id_for_update
+
+    async def locked_then_reported(db: AsyncSession, org_id: uuid.UUID) -> Organization | None:
+        org = await lock(db, org_id)
+        if not started:
+            started.append(asyncio.create_task(world.report_dropbox_grant()))
+            await _until(world.factory, audited.is_set)
+        return org
+
+    monkeypatch.setattr(organization_repo, "get_by_id_for_update", locked_then_reported)
+    deleting = asyncio.create_task(world.delete_organization())
+    try:
+        await _until(world.factory, deleting.done)
+        resume.set()
+        await asyncio.wait({deleting}, timeout=15)
+    finally:
+        resume.set()
+        await _settled(deleting, *started)
+
+    assert deleting.exception() is None
+    assert await world.organization() is None
