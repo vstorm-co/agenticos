@@ -44,7 +44,9 @@ def _assertion(secret_id: uuid.UUID, **overrides: Any) -> MemberAssertion:
     return MemberAssertion(secret_id=secret_id, **overrides)
 
 
-async def _create(ctx, assertion: MemberAssertion, *, provider="openai_compatible", key=None):
+async def _create(
+    ctx, assertion: MemberAssertion, *, provider="openai_compatible", key=None, params=None
+):
     provider_key = _vault_secret(ctx, purpose=provider, endpoints=[GATEWAY])
     secrets = {provider_key.id: provider_key, **({key.id: key} if key is not None else {})}
     with (
@@ -69,6 +71,7 @@ async def _create(ctx, assertion: MemberAssertion, *, provider="openai_compatibl
             model="team-model",
             secret_id=provider_key.id,
             base_url=GATEWAY,
+            params=params,
             member_assertion=assertion,
         )
     return create, access
@@ -179,6 +182,21 @@ async def test_a_key_not_stored_for_the_gateway_is_not_sent_to_it() -> None:
     assert refused.value.details["reason"] == NOT_STORED_FOR_ADDRESS_REASON
 
 
+@pytest.mark.parametrize("spelled", ["x-api-key", "X-API-KEY"])
+async def test_a_header_the_profiles_own_headers_send_is_refused(spelled: str) -> None:
+    """The assertion would replace a proxy's own key there, and the requests lose it."""
+    ctx = _ctx()
+    key = _signing_key(ctx)
+    params = {"extra_headers": {spelled: "sk-proxy-key"}}
+    with pytest.raises(BadRequestError, match="already send") as refused:
+        await _create(ctx, _assertion(key.id, header="X-Api-Key"), key=key, params=params)
+    assert refused.value.details["fields"][0]["field"] == "member_assertion"
+    assert "sk-proxy-key" not in repr(refused.value.details)
+
+    create, _ = await _create(ctx, _assertion(key.id), key=key, params=params)
+    assert create.await_args.kwargs["params"] == params
+
+
 async def _update(ctx, profile, changes: dict[str, Any], key: MagicMock | None):
     provider_key = _vault_secret(
         ctx,
@@ -239,6 +257,34 @@ async def test_a_new_endpoint_is_checked_against_the_stored_signing_key() -> Non
     key.endpoints.append("https://elsewhere.example/v1")
     update, _ = await _update(ctx, profile, {"base_url": "https://elsewhere.example/v1"}, key)
     assert update.await_args.kwargs["update_data"]["base_url"] == "https://elsewhere.example/v1"
+
+
+async def test_an_edit_cannot_give_the_assertion_a_header_the_profile_already_sends() -> None:
+    ctx = _ctx()
+    key = _signing_key(ctx)
+    profile = _profile(ctx, provider="openai_compatible", base_url=GATEWAY, api="chat")
+    profile.params = {"extra_headers": {"x-api-key": "sk-proxy-key"}}
+
+    with pytest.raises(BadRequestError, match="already send"):
+        await _update(
+            ctx,
+            profile,
+            {"member_assertion": {"secret_id": str(key.id), "header": "X-Api-Key"}},
+            key,
+        )
+    profile.member_assertion = _assertion(key.id).model_dump(mode="json")
+    with pytest.raises(BadRequestError, match="already send"):
+        await _update(
+            ctx,
+            profile,
+            {"params": {"extra_headers": {"X-AgenticOS-Member-Assertion": "static"}}},
+            key,
+        )
+
+    update, _ = await _update(ctx, profile, {"params": {"extra_headers": {"x-trace": "kept"}}}, key)
+    assert update.await_args.kwargs["update_data"] == {
+        "params": {"extra_headers": {"x-trace": "kept"}}
+    }
 
 
 async def test_a_rename_does_not_look_the_signing_key_up_again() -> None:

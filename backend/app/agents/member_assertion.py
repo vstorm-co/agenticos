@@ -82,6 +82,15 @@ _REFUSED_HEADERS = frozenset(
 )
 
 
+def same_header(name: str, other: str) -> bool:
+    """Whether two names are one HTTP field, which is named in any case (RFC 9110, section 5.1).
+
+    What a request's assertion replaces among the profile's own `extra_headers`,
+    and so what those may not name: the value would be lost on every request.
+    """
+    return name.lower() == other.lower()
+
+
 def refused_header(name: str) -> str | None:
     """Why `name` cannot carry a member assertion, or `None` when it can."""
     if not _TOKEN.fullmatch(name):
@@ -158,11 +167,12 @@ class MemberAssertionSigner:
 class MemberAssertionModel(WrapperModel):
     """A model whose every request carries a fresh assertion of the member it is for.
 
-    The profile's own `extra_headers` may not supply the assertion: a value of the
-    same name, in any case, is dropped from every request, and one that asserts
-    nobody leaves the header out. Every call that sends settings is overridden,
-    as `_StavRegionModel`'s are; `tests/test_member_assertion.py` fails when
-    `Model` grows another.
+    The profile's own `extra_headers` may not supply the assertion: a profile that
+    names its header there is refused when it is saved, a value of the same name
+    that reaches a request anyway is dropped, in any case, and a request that
+    asserts nobody leaves the header out. Every call that sends settings is
+    overridden, as `_StavRegionModel`'s are; `tests/test_member_assertion.py`
+    fails when `Model` grows another.
     """
 
     def __init__(
@@ -181,7 +191,7 @@ class MemberAssertionModel(WrapperModel):
         headers = {
             name: value
             for name, value in (model_settings or {}).get("extra_headers", {}).items()
-            if name.lower() != header.lower()
+            if not same_header(name, header)
         }
         if token is not None:
             headers[header] = token

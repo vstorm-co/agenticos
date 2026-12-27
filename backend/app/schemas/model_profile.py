@@ -128,7 +128,8 @@ class MemberAssertion(BaseSchema):
         max_length=64,
         description=(
             "The request header that carries the assertion. Not `Authorization`, a cookie, "
-            "a hop-by-hop header or one that frames the request"
+            "a hop-by-hop header, one that frames the request or one the profile's own "
+            "`extra_headers` already send"
         ),
     )
     issuer: str = Field(

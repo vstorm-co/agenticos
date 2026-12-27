@@ -19,6 +19,7 @@ from app.agents.member_assertion import (
     MEMBER_ASSERTION_PROVIDERS,
     MEMBER_ASSERTION_PURPOSE,
     MemberAssertionSigner,
+    same_header,
 )
 from app.agents.model_resolver import (
     PROVIDERS,
@@ -157,6 +158,25 @@ async def member_assertion_signer(
         when_no_member=assertion.when_no_member,
         key=key.signing_key,
     )
+
+
+def _check_header_free(assertion: MemberAssertion, params: Mapping[str, object]) -> None:
+    """Refuse an assertion whose header the profile's own `extra_headers` already send.
+
+    The assertion replaces that value on every request, so a gateway key sent
+    there - a LiteLLM proxy's `x-api-key` - would be lost without a word.
+    """
+    extra_headers = params.get("extra_headers")
+    if not isinstance(extra_headers, Mapping):
+        return
+    for name in extra_headers:
+        if isinstance(name, str) and same_header(name, assertion.header):
+            raise refused_field(
+                "member_assertion",
+                f"This profile's extra_headers already send {name}, which the member "
+                "assertion would replace on every request. Give the assertion a header "
+                "of its own",
+            )
 
 
 def _credential_routing(secret: SecretValue) -> Mapping[str, str | None]:
@@ -444,9 +464,10 @@ class ModelProfileService:
                 that serves one API, a keyless provider with no endpoint, or a
                 keyed provider with no key, or custom prices in a currency
                 without a configured exchange rate. Also on a member assertion
-                for another provider than `openai_compatible`, or signed with a
+                for another provider than `openai_compatible`, signed with a
                 key that is not this organization's member assertion key, the
-                caller's to see and stored for the endpoint.
+                caller's to see and stored for the endpoint, or sent in a header
+                the profile's own `extra_headers` already set.
             AlreadyExistsError: If the label is taken. Agents reference a model
                 by this name, so a duplicate is an agent nobody can point at
                 the model they meant.
@@ -489,6 +510,7 @@ class ModelProfileService:
                 sent_to=spec.sent_to(base_url) if base_url is not None else None,
             )
         if member_assertion is not None:
+            _check_header_free(member_assertion, params or {})
             await self._check_member_assertion(
                 ctx, member_assertion, provider=provider, base_url=base_url
             )
@@ -707,7 +729,8 @@ class ModelProfileService:
 
         A member assertion is checked as on creation when it changes and when
         the endpoint does, for the reason the key is: its key goes where the
-        requests go.
+        requests go. Its header is checked against the profile's `extra_headers`
+        when either changes.
 
         Audited with the names of the fields that changed and never their values -
         a URL can carry more than a host, and a key id says which secret moved.
@@ -831,18 +854,21 @@ class ModelProfileService:
                 provider=profile.provider,
                 sent_to=spec.sent_to(base_url) if base_url is not None else None,
             )
+        assertion = (
+            changes.member_assertion
+            if "member_assertion" in sent
+            else _stored_assertion(profile.member_assertion)
+        )
+        if assertion is not None and update_data.keys() & {"member_assertion", "params"}:
+            _check_header_free(
+                assertion, changes.params if changes.params is not None else profile.params
+            )
         # The signing key goes where the requests go, so a new endpoint is checked
         # against it exactly as a new key is.
-        if update_data.keys() & {"member_assertion", "base_url"}:
-            assertion = (
-                changes.member_assertion
-                if "member_assertion" in sent
-                else _stored_assertion(profile.member_assertion)
+        if assertion is not None and update_data.keys() & {"member_assertion", "base_url"}:
+            await self._check_member_assertion(
+                ctx, assertion, provider=profile.provider, base_url=base_url
             )
-            if assertion is not None:
-                await self._check_member_assertion(
-                    ctx, assertion, provider=profile.provider, base_url=base_url
-                )
         updated = await credential_repo.update_profile(
             self.db, organization_id=ctx.organization_id, profile=profile, update_data=update_data
         )
