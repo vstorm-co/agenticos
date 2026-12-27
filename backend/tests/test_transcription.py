@@ -30,6 +30,7 @@ from app.services import speech_to_text
 from app.services.organization_secret import OrganizationSecretService
 from app.services.transcription import (
     MAX_BYTES,
+    MAX_SERVER_AUDIO_SECONDS,
     RECORDING_EXTENSIONS,
     RECORDING_TYPE_ALIASES,
     Recording,
@@ -667,11 +668,15 @@ def _streams(
 
 
 SERVER_RECORDING = 8_000
-"""Bytes in a recording sent to a server: at most 10.7 s of audio, 320 characters of speech."""
+"""Bytes in a recording sent to a server."""
 
 
 async def _transcribe_on_server(
-    client: MagicMock, *, size: int = SERVER_RECORDING, **overrides: object
+    client: MagicMock,
+    *,
+    size: int = SERVER_RECORDING,
+    seconds: float | None = None,
+    **overrides: object,
 ):
     arguments: dict[str, object] = {
         "organization_id": ORG,
@@ -684,7 +689,10 @@ async def _transcribe_on_server(
     arguments.update(overrides)
     with patch("app.services.transcription.httpx.AsyncClient", return_value=client):
         return await TranscriptionService(MagicMock()).transcribe(
-            _recording(b"\0" * size), **arguments
+            Recording(
+                content=b"\0" * size, filename="voice.ogg", mime_type="audio/ogg", seconds=seconds
+            ),
+            **arguments,
         )
 
 
@@ -903,13 +911,13 @@ class TestASelfHostedServer:
 
     @pytest.mark.security
     @pytest.mark.parametrize("stated", [1e12, float("inf"), 2_147_484.0, 10**400])
-    async def test_a_length_the_recording_cannot_hold_is_held_to_what_it_can(self, stated):
+    async def test_a_length_past_the_measured_one_is_held_to_it(self, stated):
         """The stated length feeds the usage log: an absurd one would overflow its
         column and lose the row, or bill an hour for a second of audio."""
         client = _streams({"text": "hello", "duration": stated})
 
         with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
-            found = await _transcribe_on_server(client, size=1_500)
+            found = await _transcribe_on_server(client, seconds=2.0)
 
         assert found.audio_seconds == 2.0
 
@@ -917,9 +925,43 @@ class TestASelfHostedServer:
         client = _streams({"text": "hello", "duration": 1.5})
 
         with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
-            found = await _transcribe_on_server(client, size=1_500)
+            found = await _transcribe_on_server(client, seconds=2.0)
 
         assert found.audio_seconds == 1.5
+
+    async def test_a_long_quiet_recording_in_few_bytes_keeps_its_length_and_its_words(self):
+        """Opus spends almost nothing on silence: a minute of voice note in 24 kB,
+        under the 750 bytes a second of its lowest bitrate. Its length is the
+        measured one, not one guessed from its size, so neither the usage log's
+        figure nor the transcript is cut short."""
+        said = "w" * 1_200
+        client = _streams({"text": said, "duration": 59.9})
+
+        with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
+            found = await _transcribe_on_server(client, size=24_304, seconds=60.0)
+
+        assert found.audio_seconds == 59.9
+        assert found.text == said
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("measured", [None, 0.0])
+    async def test_a_length_nobody_measured_is_held_to_a_day(self, measured):
+        """With no measured length to hold it to, a server's figure is still not taken
+        blind: never more than a day, inside the usage log's column."""
+        client = _streams({"text": "hello", "duration": 1e12})
+
+        with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
+            found = await _transcribe_on_server(client, size=750, seconds=measured)
+
+        assert found.audio_seconds == MAX_SERVER_AUDIO_SECONDS
+
+    async def test_a_length_nobody_measured_keeps_a_plausible_figure(self):
+        client = _streams({"text": "hello", "duration": 61.5})
+
+        with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
+            found = await _transcribe_on_server(client, size=750)
+
+        assert found.audio_seconds == 61.5
 
     @pytest.mark.security
     async def test_a_transcript_longer_than_the_recording_could_hold_is_cut(self):
@@ -927,7 +969,7 @@ class TestASelfHostedServer:
         client = _streams({"text": "x" * 10_000})
 
         with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
-            found = await _transcribe_on_server(client, size=750)
+            found = await _transcribe_on_server(client, size=750, seconds=1.0)
 
         assert found.text == "x" * 30
 

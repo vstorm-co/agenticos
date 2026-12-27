@@ -1,5 +1,5 @@
 ---
-source_sha: "ddc162e4a44c"
+source_sha: "af5debe4b3f7"
 ---
 
 # Los servicios de ML { #the-ml-services }
@@ -219,11 +219,16 @@ lo indica como `no_server`.
 Un servidor es lo que la organización señaló, no un proveedor, así que su
 respuesta está acotada: se pide y se exige sin codificación, se lee en 60
 segundos y se abandona pasados 4 MB antes de analizarla, y nunca se sigue una
-redirección. La duración de la grabación que declara, que alimenta el registro de
-uso, y su transcripción se limitan a lo que la grabación puede contener - un
-segundo por cada 750 bytes, 30 caracteres por segundo y nunca más de 100.000
-caracteres. Su fila de uso nombra la conexión, donde la de un proveedor nombra la
-clave.
+redirección.
+
+La duración de la grabación que declara el servidor, que alimenta el registro de
+uso, se limita a la medida aquí - leída del contenedor o de las muestras de la
+grabación, o tal como la indica la plataforma del canal - y nunca a más de un
+día; su transcripción, a 30 caracteres por segundo de esa duración y nunca más
+de 100.000 caracteres. El número de bytes no acota ninguna de las dos: Opus
+apenas gasta nada en el silencio, y un minuto en calma ocupa menos bytes de los
+que pide su tasa de bits más baja. Su fila de uso nombra la conexión, donde la
+de un proveedor nombra la clave.
 
 Faltan dos cosas todavía. Un agente o un bot de canal no puede nombrar un
 servidor propio: uno que nombra `openai_compatible` se rechaza con una referencia

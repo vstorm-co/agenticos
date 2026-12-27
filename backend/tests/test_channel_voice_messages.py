@@ -459,6 +459,32 @@ class TestWhenItCannotListen:
 
         assert (transcripts, refusals) == (["five minutes"], [])
 
+    @pytest.mark.parametrize(
+        ("measured", "reported", "sent"),
+        [(58.5, 60.0, 58.5), (None, 60.0, 60.0)],
+        ids=["read-off-the-file", "as-the-platform-reported"],
+    )
+    async def test_the_length_it_was_held_to_goes_with_the_recording(
+        self, measured: float | None, reported: float, sent: float
+    ):
+        """What a self-hosted server's answer is bounded by: the length measured here,
+        never one guessed from how few bytes Opus spent on its silences."""
+        adapter = MagicMock()
+        adapter.download_attachment = AsyncMock(return_value=b"OggS...")
+        transcribe = AsyncMock(return_value=_heard("a quiet minute"))
+
+        with (
+            patch("app.services.channels.router.get_adapter", return_value=adapter),
+            patch("app.services.channels.router.unseal_bot_token", return_value="tok"),
+            patch("app.services.channels.router.measure_audio_seconds", return_value=measured),
+            patch("app.services.channels.router.TranscriptionService.transcribe", transcribe),
+        ):
+            await ChannelMessageRouter()._transcribe(
+                MagicMock(), _bot(), [_voice(seconds=reported)], requested_by=None
+            )
+
+        assert transcribe.await_args.args[0].seconds == sent
+
     async def test_a_voice_note_whose_length_nobody_can_state_is_not_paid_for(self, usage):
         """Codex on #2204: no length from the file or the platform was taken as short,
         which is exactly the file a byte cap does not bound."""

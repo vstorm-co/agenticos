@@ -208,11 +208,15 @@ gives. [Dictation's readiness check](#dictation-in-chat) reports it as `no_serve
 
 A server is whatever the organization pointed at, not a vendor, so its answer is
 bounded: asked for and held to an unencoded body, read within 60 seconds and
-abandoned past 4 MB before it is parsed, never followed through a redirect. The
-recording's length it states, which feeds the usage log, and its transcript are
-held to what the recording could hold - a second per 750 bytes, 30 characters per
-second, and never more than 100,000 characters. Its usage row names the
-connection, where a vendor's names the key.
+abandoned past 4 MB before it is parsed, never followed through a redirect.
+
+The recording's length the server states, which feeds the usage log, is held to
+the length measured here - read off the recording's container or its samples, or
+as the channel's platform reports it - and never to more than a day; its
+transcript to 30 characters a second of that length, and never more than 100,000
+characters. The byte count bounds neither: Opus spends almost nothing on
+silence, so a quiet minute can take fewer bytes than its lowest bitrate would.
+Its usage row names the connection, where a vendor's names the key.
 
 Two things are not there yet. An agent or a channel bot cannot name a server of
 its own: one that names `openai_compatible` is refused with a pointer to the

@@ -310,7 +310,12 @@ class MLService:
                 call, provider=chosen[0], model=chosen[1], secret_id=key, service_id=server
             )
             result = await TranscriptionService(self.db).transcribe(
-                Recording(content=content, filename=filename, mime_type=mime_type),
+                Recording(
+                    content=content,
+                    filename=filename,
+                    mime_type=mime_type,
+                    seconds=audio_duration.measure(content),
+                ),
                 organization_id=ctx.organization_id,
                 provider=chosen[0],
                 model=chosen[1],
@@ -521,7 +526,8 @@ class MLService:
             if len(content) > cap:
                 raise too_long
             if base_type in DICTATION_PCM_TYPES:
-                recording, measured = _pcm_recording(content)
+                recording = _pcm_recording(content)
+                measured = recording.seconds
             else:
                 measured = audio_duration.measure(content)
                 if measured is None and not accept_unmeasured:
@@ -535,6 +541,7 @@ class MLService:
                     content=content,
                     filename=f"recording.{transcription.RECORDING_EXTENSIONS[base_type]}",
                     mime_type=base_type,
+                    seconds=measured,
                 )
             if measured is not None and measured > limit + DICTATION_GRACE_SECONDS:
                 raise too_long
@@ -1058,8 +1065,8 @@ _ACCEPTED_AUDIO: dict[bool, str] = {
 """What a refused type is told, by whether the deployment accepts compressed audio."""
 
 
-def _pcm_recording(content: bytes) -> tuple[Recording, float]:
-    """A dictation WAV as the provider is sent it, and its exact length in seconds.
+def _pcm_recording(content: bytes) -> Recording:
+    """A dictation WAV as the provider is sent it, with its exact length in seconds.
 
     The samples behind a header built by `pcm_wav.wrap`, so the provider is
     sent what was counted and nothing the caller's header said.
@@ -1073,9 +1080,11 @@ def _pcm_recording(content: bytes) -> tuple[Recording, float]:
         raise refused_field("file", _ACCEPTED_AUDIO[False], reason="unsupported_type")
     if not pcm:
         raise BadRequestError(message="The recording is empty.", details={"reason": "empty"})
-    return (
-        Recording(content=pcm_wav.wrap(pcm), filename="recording.wav", mime_type="audio/wav"),
-        len(pcm) / DICTATION_BYTES_PER_SECOND,
+    return Recording(
+        content=pcm_wav.wrap(pcm),
+        filename="recording.wav",
+        mime_type="audio/wav",
+        seconds=len(pcm) / DICTATION_BYTES_PER_SECOND,
     )
 
 

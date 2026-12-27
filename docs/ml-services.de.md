@@ -1,5 +1,5 @@
 ---
-source_sha: "ddc162e4a44c"
+source_sha: "af5debe4b3f7"
 ---
 
 # Die ML-Dienste { #the-ml-services }
@@ -218,14 +218,19 @@ oder ohne seinen Schlüssel - derselbe Grund wie bei einem fehlenden
 Anbieterschlüssel. Die [Bereitschaftsprüfung des Diktats](#dictation-in-chat)
 meldet ihn als `no_server`.
 
-Ein Server ist, worauf die Organisation gezeigt hat, kein Anbieter, also ist seine
-Antwort begrenzt: unkodiert angefragt und verlangt, innerhalb von 60 Sekunden
-gelesen und über 4 MB verworfen, bevor sie geparst wird, nie über eine
-Weiterleitung verfolgt. Die Länge der Aufnahme, die er nennt und die ins
-Nutzungsprotokoll eingeht, und sein Transkript werden auf das begrenzt, was die
-Aufnahme fassen kann - eine Sekunde je 750 Bytes, 30 Zeichen je Sekunde, nie mehr
-als 100.000 Zeichen. Seine Nutzungszeile nennt die Verbindung, wo die eines
-Anbieters den Schlüssel nennt.
+Ein Server ist, worauf die Organisation gezeigt hat, kein Anbieter, also ist
+seine Antwort begrenzt: unkodiert angefragt und verlangt, innerhalb von 60
+Sekunden gelesen und über 4 MB verworfen, bevor sie geparst wird, nie über eine
+Weiterleitung verfolgt.
+
+Die Länge der Aufnahme, die der Server nennt und die ins Nutzungsprotokoll
+eingeht, wird auf die hier gemessene begrenzt - aus dem Container oder den
+Samples der Aufnahme gelesen oder so, wie die Plattform des Kanals sie meldet -
+und nie auf mehr als einen Tag; sein Transkript auf 30 Zeichen je Sekunde dieser
+Länge und nie mehr als 100.000 Zeichen. Die Bytezahl begrenzt keins von beiden:
+Opus verbraucht für Stille fast nichts, also kann eine leise Minute weniger
+Bytes belegen, als seine niedrigste Bitrate bräuchte. Seine Nutzungszeile nennt
+die Verbindung, wo die eines Anbieters den Schlüssel nennt.
 
 Zwei Dinge fehlen noch. Ein Agent oder ein Channel-Bot kann keinen eigenen Server
 benennen: einer, der `openai_compatible` benennt, wird mit Verweis auf die

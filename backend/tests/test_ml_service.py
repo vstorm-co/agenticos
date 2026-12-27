@@ -1268,7 +1268,7 @@ async def test_a_compressed_recording_a_tick_past_the_limit_is_transcribed(
         patch(
             "app.services.ml.facade.TranscriptionService.transcribe",
             new=AsyncMock(return_value=_heard("ok", 99.0)),
-        ),
+        ) as transcribe,
     ):
         text = await MLService(_db()).transcribe_dictation(
             call,
@@ -1283,6 +1283,9 @@ async def test_a_compressed_recording_a_tick_past_the_limit_is_transcribed(
     assert text == "ok"
     # Measured first: ahead of the provider's figure and the browser's.
     assert recorded.await_args.kwargs["audio_ms"] == 10_900
+    # And sent with the recording, which a self-hosted server's figures are held to;
+    # never the browser's, which a caller states.
+    assert transcribe.await_args.args[0].seconds == pytest.approx(10.9)
 
 
 async def test_a_shut_gate_is_not_configured_and_resolves_nothing(recorded: Any) -> None:
@@ -1549,6 +1552,7 @@ async def test_the_provider_is_sent_the_counted_samples_behind_a_header_of_our_o
     sent = transcribe.await_args.args[0]
     assert sent.content == pcm.wrap(samples)
     assert (sent.filename, sent.mime_type) == ("recording.wav", "audio/wav")
+    assert sent.seconds == 2.0
     written = recorded.await_args.kwargs
     assert written["audio_ms"] == 2000
     assert written["input_bytes"] == len(posted)
@@ -1973,6 +1977,29 @@ async def test_a_caller_names_a_server_of_the_organizations() -> None:
     assert named.await_args.args[1] == row.id
     assert engine.await_args.kwargs["service_id"] == row.id
     assert engine.await_args.kwargs["server_named"] is True
+
+
+async def test_the_api_sends_the_recordings_measured_length_along(api_org: AsyncMock) -> None:
+    """A minute of Opus in a few hundred bytes: its length is read off the file, so a
+    server's figure is held to that and not to a guess from the byte count."""
+    api_org.return_value = _server_org()
+    engine = AsyncMock(return_value=_heard("a quiet minute", 59.9))
+    with (
+        patch("app.services.ml.facade.TranscriptionService.transcribe", new=engine),
+        patch(f"{_REPO}.record", new=AsyncMock()),
+    ):
+        await MLService(_db()).transcribe(
+            _ctx(),
+            content=ogg_opus(60),
+            filename="voice.ogg",
+            mime_type="audio/ogg",
+            provider=None,
+            model=None,
+        )
+
+    sent = engine.await_args.args[0]
+    assert len(sent.content) < 750 * 60
+    assert sent.seconds == pytest.approx(60.0)
 
 
 async def test_a_server_provider_takes_no_vendor_key() -> None:

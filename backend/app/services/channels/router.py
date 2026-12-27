@@ -1649,7 +1649,7 @@ class ChannelMessageRouter:
             started = time.monotonic()
             try:
                 result = await service.transcribe(
-                    self._as_sent(recording, content),
+                    self._as_sent(recording, content, seconds=seconds),
                     organization_id=bot.organization_id,
                     provider=resolved.provider,
                     model=resolved.model,
@@ -1713,8 +1713,11 @@ class ChannelMessageRouter:
         return None
 
     @staticmethod
-    def _as_sent(recording: IncomingAttachment, content: bytes) -> Recording:
-        """The recording as the provider is sent it: `voice.<ext>` for its type.
+    def _as_sent(
+        recording: IncomingAttachment, content: bytes, *, seconds: float | None = None
+    ) -> Recording:
+        """The recording as the provider is sent it: `voice.<ext>` for its type, and
+        the length measured for it, which a self-hosted server's answer is held to.
 
         OpenAI and Groq choose the decoder from the file name, and a platform's
         name is whatever somebody called the file - `audio` with no extension
@@ -1728,9 +1731,14 @@ class ChannelMessageRouter:
         extension = RECORDING_EXTENSIONS.get(mime_type)
         if extension is None:
             return Recording(
-                content=content, filename=recording.filename, mime_type=recording.mime_type
+                content=content,
+                filename=recording.filename,
+                mime_type=recording.mime_type,
+                seconds=seconds,
             )
-        return Recording(content=content, filename=f"voice.{extension}", mime_type=mime_type)
+        return Recording(
+            content=content, filename=f"voice.{extension}", mime_type=mime_type, seconds=seconds
+        )
 
     @staticmethod
     def _with_transcripts(text: str, transcripts: list[str]) -> str:

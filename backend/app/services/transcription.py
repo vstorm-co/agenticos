@@ -86,12 +86,15 @@ and held to `identity`, so the bytes counted are the bytes parsed: a
 compressed answer could expand far past this inside one decoded chunk.
 """
 
-MIN_AUDIO_BYTES_PER_SECOND = 750
-"""The fewest bytes a second of accepted audio can take: Opus at 6 kbit/s, its lowest rate.
+MAX_SERVER_AUDIO_SECONDS = 24 * 60 * 60
+"""The longest a self-hosted server may say a recording was, when nothing measured it.
 
-PCM WAV, MP3 and AAC need more, and a container only adds. So a recording of
-`n` bytes holds at most `n / 750` seconds of speech, whatever a self-hosted
-server says - the bound its stated length and its transcript are held to.
+A recording's byte count is no bound on its length: Opus spends almost nothing on
+silence, so a quiet minute of voice note can take fewer bytes than its lowest
+bitrate, 6 kbit/s, would. Its measured length (`Recording.seconds`) is the
+bound; this is the ceiling where nobody measured one, and over a measured one a
+file built by hand overstates. A day is longer than anybody's voice note, and
+well inside the usage log's integer count of milliseconds.
 """
 
 MAX_SPOKEN_CHARS_PER_SECOND = 30
@@ -102,8 +105,9 @@ MAX_SERVER_TEXT_CHARS = 100_000
 
 A transcript is put into a conversation and an agent's prompt, so a server
 must not be able to fill a context window with text nobody said. A recording
-is first held to what its length could hold (`MAX_SPOKEN_CHARS_PER_SECOND`);
-this caps the longest ones at roughly 25,000 tokens - about two hours of
+whose length was measured is first held to what that length could hold
+(`MAX_SPOKEN_CHARS_PER_SECOND`); this caps the longest ones, and every one
+measured by nobody, at roughly 25,000 tokens - about two hours of
 ordinary speech, which is what the 25 MB a transcription accepts holds at 32 kbit/s.
 """
 
@@ -163,6 +167,10 @@ class Recording:
     content: bytes
     filename: str
     mime_type: str
+    seconds: float | None = None
+    """Its length as the caller measured it - read off the container, counted in
+    its samples, or stated by the platform it came from - or `None` where
+    nobody could. Only a self-hosted server's answer is held to it."""
 
 
 @dataclass(frozen=True)
@@ -453,8 +461,9 @@ class TranscriptionService:
 
         `bounded` is for a self-hosted server (`_read_bounded`): its whole answer
         must arrive unencoded within `TIMEOUT_SECONDS` and `MAX_SERVER_ANSWER_BYTES`,
-        and its transcript and stated length are held to what the recording could
-        hold (`MIN_AUDIO_BYTES_PER_SECOND`), the transcript never past
+        and its stated length is held to the recording's measured one
+        (`Recording.seconds`), and never past `MAX_SERVER_AUDIO_SECONDS`; its
+        transcript to what that length could hold, and never past
         `MAX_SERVER_TEXT_CHARS`.
         """
         elevenlabs = api == "elevenlabs"
@@ -515,8 +524,10 @@ class TranscriptionService:
         seconds = audio_seconds_of(answer)
         if bounded:
             # Nobody says more than the recording can hold, and its length feeds the
-            # usage log: a server's own figures are held to what the bytes allow.
-            longest = len(recording.content) / MIN_AUDIO_BYTES_PER_SECOND
+            # usage log: a server's own figures are held to the length measured for it.
+            longest = float(MAX_SERVER_AUDIO_SECONDS)
+            if recording.seconds is not None and recording.seconds > 0:
+                longest = min(recording.seconds, longest)
             text = text[
                 : min(MAX_SERVER_TEXT_CHARS, math.ceil(longest * MAX_SPOKEN_CHARS_PER_SECOND))
             ]

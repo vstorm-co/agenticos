@@ -1,5 +1,5 @@
 ---
-source_sha: "ddc162e4a44c"
+source_sha: "af5debe4b3f7"
 ---
 
 # Usługi ML { #the-ml-services }
@@ -210,12 +210,18 @@ sam powód co brakujący klucz dostawcy.
 [Sprawdzenie gotowości dyktowania](#dictation-in-chat) zgłasza go jako `no_server`.
 
 Serwer to to, na co wskazała organizacja, a nie dostawca, więc jego odpowiedź
-jest ograniczona: zamawiana i przyjmowana bez kodowania, czytana w ciągu 60 sekund
-i porzucana powyżej 4 MB, zanim zostanie sparsowana, nigdy nie podąża za
-przekierowaniem. Podana przez niego długość nagrania, która trafia do dziennika
-użycia, i jego transkrypcja są ograniczone do tego, co nagranie może zmieścić —
-sekunda na 750 bajtów, 30 znaków na sekundę i nigdy więcej niż 100 000 znaków.
-Jego wiersz użycia wskazuje połączenie, tam gdzie wiersz dostawcy wskazuje klucz.
+jest ograniczona: zamawiana i przyjmowana bez kodowania, czytana w ciągu 60
+sekund i porzucana powyżej 4 MB, zanim zostanie sparsowana, nigdy nie podąża za
+przekierowaniem.
+
+Podana przez serwer długość nagrania, która trafia do dziennika użycia, jest
+ograniczona do długości zmierzonej tutaj — odczytanej z kontenera lub próbek
+nagrania albo podanej przez platformę kanału — i nigdy do więcej niż doby; jego
+transkrypcja do 30 znaków na sekundę tej długości i nigdy więcej niż 100 000
+znaków. Liczba bajtów nie ogranicza żadnej z nich: Opus prawie nic nie zużywa na
+ciszę, więc cicha minuta może zająć mniej bajtów, niż wymagałaby jego najniższa
+przepływność. Jego wiersz użycia wskazuje połączenie, tam gdzie wiersz dostawcy
+wskazuje klucz.
 
 Dwóch rzeczy jeszcze nie ma. Agent ani bot kanału nie może wskazać własnego
 serwera: taki, który wskazuje `openai_compatible`, jest odrzucany z odesłaniem do
