@@ -2428,6 +2428,37 @@ class TestASelfHostedTranscriptionServer:
 
     @pytest.mark.anyio
     @pytest.mark.security
+    @pytest.mark.parametrize(
+        "connection",
+        [
+            pytest.param({"kind": "ocr"}, id="another-kind"),
+            pytest.param({"is_active": False}, id="turned-off"),
+        ],
+    )
+    async def test_a_refusal_names_the_server_only_to_who_may_list_connections(
+        self, connection: dict[str, object]
+    ) -> None:
+        """`GET /service-connections` is refused without `connections:view`; so is its name."""
+        row = self._connection(**connection)
+        row.name = "Hidden Whisper"
+
+        with pytest.raises(BadRequestError) as blind:
+            await self._update(
+                _org_row(name="Acme"),
+                self._choose(),
+                connection=row,
+                key_scopes=frozenset({Perm.ORG_SETTINGS}),
+            )
+        with pytest.raises(BadRequestError) as seen:
+            await self._update(_org_row(name="Acme"), self._choose(), connection=row)
+
+        assert "Hidden Whisper" not in str(blind.value.details)
+        assert "Hidden Whisper" not in blind.value.message
+        assert "That connection" in blind.value.details["fields"][0]["message"]
+        assert "'Hidden Whisper'" in seen.value.details["fields"][0]["message"]
+
+    @pytest.mark.anyio
+    @pytest.mark.security
     async def test_a_keyed_server_needs_connections_view(self) -> None:
         """Its key pays for every recording, as a keyed parser's does for every read."""
         settings_only = frozenset({Perm.ORG_SETTINGS})

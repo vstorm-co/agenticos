@@ -1237,7 +1237,11 @@ class OrganizationService:
                         server_field, "Choose the transcription server to send recordings to."
                     )
                 server = await self._speech_server(
-                    org.id, service_id, provider=provider, field=server_field
+                    org.id,
+                    service_id,
+                    provider=provider,
+                    field=server_field,
+                    may_view=may_view_connections,
                 )
                 if (
                     server.requires_key
@@ -1283,12 +1287,20 @@ class OrganizationService:
         )
 
     async def _speech_server(
-        self, organization_id: UUID, service_id: UUID, *, provider: str, field: str
+        self,
+        organization_id: UUID,
+        service_id: UUID,
+        *,
+        provider: str,
+        field: str,
+        may_view: bool,
     ) -> ServiceConnection:
         """The `speech` connection a pair on `provider` may be sent to, refused on `field`.
 
         The organization's own or the deployment's, of that provider, and switched
-        on - the rules a collection's OCR or parser connection is held to.
+        on - the rules a collection's OCR or parser connection is held to. A
+        refusal names the connection only to a caller holding `connections:view`
+        (`may_view`), as the ML API's does: the list of connections is theirs.
 
         Already locked by `_hold_speech_servers`, before the PATCH wrote or
         audited anything, and held until the settings commit: moving a server
@@ -1304,14 +1316,11 @@ class OrganizationService:
         )
         if row is None:
             raise refused_field(field, "That service connection is not one this may name.")
+        named = f"'{row.name}'" if may_view else "That connection"
         if row.kind != ServiceConnectionKind.SPEECH.value or row.provider != provider:
-            raise refused_field(
-                field, f"'{row.name}' is not a transcription server for {provider}."
-            )
+            raise refused_field(field, f"{named} is not a transcription server for {provider}.")
         if not row.is_active:
-            raise refused_field(
-                field, f"'{row.name}' is turned off. Turn it on, or choose another."
-            )
+            raise refused_field(field, f"{named} is turned off. Turn it on, or choose another.")
         return row
 
     async def delete(
