@@ -570,7 +570,6 @@ describe("approvals waiting on the reader", () => {
     render(<InboxPage />);
 
     const section = screen.getByRole("region", { name: "Approval requests" });
-    expect(section.querySelector("ul")).toHaveClass("[&>li]:rounded-lg", "[&>li]:overflow-hidden");
     expect(section).toHaveTextContent("Send the refund?");
     expect(section).toHaveTextContent("Refunds");
     expect(section).toHaveTextContent("Confirm the delivery date");

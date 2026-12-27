@@ -13,6 +13,7 @@ import { Monogram } from "@/components/icons/monogram";
 import {
   callSummary,
   destinationArgs,
+  isMail,
   outgoingText,
   quotedPrice,
   serviceAction,
@@ -33,19 +34,40 @@ function serviceLogo(service: string): string | null {
   return host === undefined ? null : MCP_LOGOS[host]!;
 }
 
+/** The tools of the products AgenticOS connects itself, by the brand they act in. */
+const PRODUCTS = [
+  ["gmail_", "gmail"],
+  ["google_calendar_", "googlecalendar"],
+  ["google_drive_", "gdrive"],
+  ["google_docs_", "googledocs"],
+  ["google_sheets_", "googlesheets"],
+  ["google_slides_", "googleslides"],
+  ["outlook_mail_", "outlook"],
+  ["outlook_calendar_", "outlookcalendar"],
+  ["microsoft_files_", "onedrive"],
+  ["word_", "word"],
+  ["excel_", "excel"],
+  ["teams_", "microsoftteams"],
+  ["slack_", "slack"],
+  ["odoo_", "odoo"],
+] as const;
+
 /**
  * The mark of what is asking: the service's logo for a tool from an MCP server,
  * the kind of thing a built-in tool does for one of ours.
  */
 export function ToolMark({ toolName, className }: { toolName: string; className?: string }) {
   const entry = toolEntry(toolName);
-  const { service } = serviceAction(toolName, entry !== null);
+  // A connected product's own tool is in the catalog, and is still the product's.
+  const product =
+    entry === null ? undefined : PRODUCTS.find(([prefix]) => toolName.startsWith(prefix))?.[1];
+  const service = product ?? serviceAction(toolName, entry !== null).service;
   const tile = cn(
     "bg-muted/35 border-border/70 flex size-8 shrink-0 items-center justify-center rounded-lg border",
     className,
   );
   if (service !== null && service !== "AgenticOS") {
-    const logo = serviceLogo(service);
+    const logo = product ? null : serviceLogo(service);
     return (
       <span className={tile} aria-hidden>
         {logo !== null ? (
@@ -241,7 +263,10 @@ export function ApprovalDetails({
   const controlled = shownFromOutside !== undefined;
   const open = controlled ? shownFromOutside : openHere;
   const fields = spokenArgs(args);
-  const destinations = folded || named || channelMessage ? [] : destinationArgs(fields);
+  const destinations: [string, string][] =
+    folded || named || channelMessage ? [] : destinationArgs(fields);
+  if (destinations.length > 0 && isMail(fields))
+    destinations.push(["subject", String(fields.subject)]);
   const text = folded || named || channelMessage ? null : outgoingText(fields);
   // A one-line message is already the card's summary.
   const outgoing = text !== null && text.trim() !== callSummary(fields) ? text : null;
@@ -255,13 +280,13 @@ export function ApprovalDetails({
         </p>
       )}
       {destinations.length > 0 && (
-        <dl aria-label={t("approvalDestination")} className="space-y-1 text-sm">
+        <dl aria-label={t("approvalDestination")} className="space-y-0.5 text-sm">
           {destinations.map(([name, value]) => (
-            <div key={name} className="grid gap-x-2 @sm:grid-cols-[7rem_minmax(0,1fr)]">
-              <dt className="text-muted-foreground text-xs leading-5 font-medium">
+            <div key={name} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3">
+              <dt className="text-muted-foreground text-[13px] leading-5">
                 {name.split(".").map(label).join(" › ")}
               </dt>
-              <dd className="min-w-0">
+              <dd className={cn("min-w-0", name === "subject" && "font-medium")}>
                 <Literal text={value} />
               </dd>
             </div>
@@ -269,7 +294,12 @@ export function ApprovalDetails({
         </dl>
       )}
       {outgoing !== null && (
-        <div className="bg-muted/40 max-h-[min(28dvh,18rem)] scrollbar-thin overflow-y-auto rounded-xl px-3.5 py-2.5 text-sm leading-relaxed">
+        <div
+          className={cn(
+            "max-h-[min(28dvh,18rem)] scrollbar-thin overflow-y-auto text-[15px] leading-relaxed",
+            destinations.length > 0 && "border-border/70 mt-1 border-t pt-3",
+          )}
+        >
           <Literal text={outgoing} />
         </div>
       )}

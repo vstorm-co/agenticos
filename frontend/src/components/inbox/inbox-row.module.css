@@ -64,14 +64,27 @@
 }
 .approvalRow {
   padding: 1rem;
+  background: var(--color-background);
 }
+/* Under what it decides, the yes leads; beside it, the yes is last and so in
+   the same place down the whole list. */
 .approvalRow [data-approval-actions] {
-  justify-content: flex-start;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
 }
-/* A phone keeps the decision small and under what it decides, not a row of
-   full-height buttons pushed to the right. */
 .approvalRow [data-approval-actions] > button {
   min-block-size: 2.25rem;
+}
+/* A row a finger swipes has to cover what shows under it; elsewhere the list
+   has no frames of its own. */
+@media (hover: hover) {
+  .approvalRow {
+    background: transparent;
+    transition: background-color 150ms ease;
+  }
+  .approvalRow:hover {
+    background: color-mix(in oklab, var(--color-muted) 30%, transparent);
+  }
 }
 @media (min-width: 640px) {
   .row,
@@ -87,8 +100,8 @@
   /* The actions sit level with the title, where the eye starts the row. */
   .approvalRow [data-approval-actions] {
     align-self: start;
-    justify-content: flex-end;
-    max-inline-size: 19rem;
+    flex-flow: row nowrap;
+    margin-block: -0.125rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

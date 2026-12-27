@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDown, MessageSquare, ShieldCheck, TriangleAlert } from "lucide-react";
 import {
   DropdownMenu,
@@ -30,7 +30,7 @@ import { usePermissions } from "@/hooks";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { approvalSummary } from "@/lib/agent-step-captions";
 import { approvalKind, isSmallApproval, type ApprovalKind } from "@/lib/approval-card";
-import { callSummary, spokenArgs } from "@/lib/approval-view";
+import { callSummary, isMail, spokenArgs } from "@/lib/approval-view";
 import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { cn } from "@/lib/utils";
 import type { ActionRequest, ReviewConfig, Decision, PendingApproval } from "@/types";
@@ -78,7 +78,7 @@ interface ToolApprovalDialogProps {
  * general card below.
  *
  * What replaces the box is a question a person can answer at a glance: the service's
- * logo or the tool's mark, "Allow Search in Notion?", the one argument that says
+ * logo or the tool's mark, "Search in Notion?", the one argument that says
  * what it is about, and two plain answers - with every other argument folded
  * behind Details, because a page of `"page_url": ""` leads with nothing. Approve
  * and Reject rather than "Submit 1 call" - the question is not how many calls
@@ -260,15 +260,15 @@ export function ToolApprovalDialog({
 
   return (
     <div className="@container" role="group" aria-label={t("toolApprovalRequired")}>
-      <div className={cn(frame, "gap-3.5 p-4 @lg:p-5")}>
+      <div className={cn(frame, "gap-4 p-4 @lg:p-5")}>
         {heading !== null && (
-          <p className="text-lg leading-6 font-semibold text-balance">{heading}</p>
+          <p className="text-base leading-6 font-semibold text-balance">{heading}</p>
         )}
         <ul
           className={cn(
             "max-h-[min(38dvh,22rem)] min-w-0 scrollbar-thin overflow-y-auto overscroll-contain",
             kind !== null
-              ? "divide-border/70 divide-y rounded-xl border"
+              ? "divide-border/70 divide-y"
               : batch
                 ? "[scrollbar-gutter:stable] space-y-4 pe-2"
                 : "space-y-4",
@@ -308,7 +308,7 @@ export function ToolApprovalDialog({
             {feedback("retryResume")}
           </Button>
         ) : mayDecide ? (
-          <div className="border-border/70 space-y-2 border-t pt-3.5">
+          <div className="space-y-2">
             {partial && (
               <p className="text-muted-foreground text-[13px]">{t("approvalOthersWait")}</p>
             )}
@@ -316,11 +316,11 @@ export function ToolApprovalDialog({
             <div className="flex flex-wrap items-center gap-1.5">
               {approveButtons}
               {askForChange}
-              <span className="ms-auto">{rejectButton}</span>
+              {rejectButton}
             </div>
           </div>
         ) : (
-          <div className="border-border/70 border-t pt-3.5">{cannotDecide}</div>
+          cannotDecide
         )}
       </div>
     </div>
@@ -358,22 +358,36 @@ export function useRequestWords(action: ActionRequest): {
 }
 
 /** What one waiting call is about, under the question `useRequestWords` asks. */
-export function RequestSubject({ action }: { action: ActionRequest }) {
+export function RequestSubject({
+  action,
+  meta,
+  row = false,
+}: {
+  action: ActionRequest;
+  /** Who asks and when, under a small call's own question. */
+  meta?: ReactNode;
+  /** In a list, where every row already carries the agent's face and a card would be a frame in a frame. */
+  row?: boolean;
+}) {
   const words = useTranslations("chat.approvals");
   const kind = approvalKind([action]);
   if (kind === null)
     return isSmallApproval([action]) ? (
-      <SmallRequest action={action} />
+      <SmallRequest action={action} meta={meta} marked={!row} />
     ) : (
       <GeneralRequest action={action} titled={planOf(action) !== null} large />
     );
   return (
-    <div className="space-y-3">
-      <div className="rounded-xl border">
-        <KindRequest kind={kind} action={action} />
-      </div>
-      <p className="flex items-start gap-2 text-[13px] leading-5">
-        <TriangleAlert className="text-warning-ink mt-0.5 size-4 shrink-0" aria-hidden />
+    <div className="space-y-1">
+      {/* A row asks an invitation by address and role, which is all it carries. */}
+      {!(row && kind === "invite") && <KindRequest kind={kind} action={action} />}
+      <p
+        className={cn(
+          "flex items-start gap-2 text-[13px] leading-5",
+          row && "text-muted-foreground",
+        )}
+      >
+        {!row && <TriangleAlert className="text-warning-ink mt-0.5 size-4 shrink-0" aria-hidden />}
         {words(`${kind}.effect`)}
       </p>
     </div>
@@ -387,17 +401,17 @@ function KindRequest({ kind, action }: { kind: ApprovalKind; action: ActionReque
         kind={kind}
         action={action}
         fallback={
-          <div className="@container px-4 py-1">
+          <div className="@container py-1">
             <Fields args={spokenArgs(callArgs(action))} nested />
           </div>
         }
       />
-      <div className="px-4 empty:hidden">
+      <div className="empty:hidden">
         <CallReason action={action} />
       </div>
       {/* An invitation's row already holds both of its arguments. */}
       {kind !== "invite" && (
-        <div className="px-4 pb-1.5">
+        <div className="pb-1.5">
           <ApprovalDetails
             toolName={action.tool_name}
             args={callArgs(action)}
@@ -432,7 +446,7 @@ function GeneralRequest({
   // What the call will do in names rather than the ids below, resolved when
   // it was parked as the person the run acts for; else the one telling argument.
   const summary =
-    draft === null && plan === null
+    draft === null && plan === null && !isMail(args)
       ? (approvalSummary(action.capability_tool_id, action.context, tTools, action.tool_name) ??
         callSummary(args))
       : null;
@@ -440,13 +454,13 @@ function GeneralRequest({
     <div className="flex gap-3">
       {!titled && <ToolMark toolName={action.tool_name} className={large ? "size-9" : "size-7"} />}
       <div className="min-w-0 flex-1 space-y-1">
-        {/* The question, in the words the step above it uses - "Allow Search in
+        {/* The question, in the words the step above it uses - "Search in
             Notion?" - rather than `notion_notion-search`. */}
         {!titled && (
           <p
             className={cn(
               "text-foreground",
-              large ? "pt-1.5 text-lg leading-6 font-semibold" : "pt-1 text-sm font-medium",
+              large ? "pt-1.5 text-base leading-6 font-semibold" : "pt-1 text-sm font-medium",
             )}
           >
             {draft !== null

@@ -115,6 +115,18 @@ describe("stored knowledge content", () => {
     expect(onPreview).toHaveBeenCalledWith(doc);
   });
 
+  it("opens a document from a button in its row, and offers none where there is nothing to open", async () => {
+    const { onPreview } = show({
+      documents: [
+        stored,
+        { ...stored, id: "gone", filename: "gone.pdf", has_file: false, has_parsed_content: false },
+      ],
+    });
+    await userEvent.click(screen.getByRole("button", { name: `Open ${stored.filename}` }));
+    expect(onPreview).toHaveBeenCalledWith(stored);
+    expect(screen.queryByRole("button", { name: "Open gone.pdf" })).toBeNull();
+  });
+
   it("previews a parsed-only snapshot without offering a missing original or indexing", async () => {
     const props = show({ documents: [{ ...stored, has_file: false }] });
     await userEvent.click(screen.getByRole("button", { name: "handbook.pdf" }));

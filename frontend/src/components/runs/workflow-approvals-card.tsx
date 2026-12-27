@@ -2,15 +2,7 @@
 
 import { useDeferredValue, useId, useState } from "react";
 import Link from "next/link";
-import {
-  CheckCircle2,
-  CircleAlert,
-  FileText,
-  GitCompare,
-  Undo2,
-  UserCheck,
-  XCircle,
-} from "lucide-react";
+import { CircleAlert, FileText, GitCompare, Undo2, UserCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { MarkdownContent } from "@/components/chat/markdown-content";
@@ -147,41 +139,47 @@ export function StepApprovalRow({
   // What goes with an approval: the edit, when there is one, whichever button is pressed.
   const edit = approval.editable && draft !== original ? draft : undefined;
 
-  const actions = (
+  // In the row the answers stay quiet and the yes comes last, in line with every
+  // other request; in the dialog they are what the person came to press.
+  const actions = (listed: boolean) => (
     <>
-      {approval.choices.length > 0 ? (
-        approval.choices.map((choice) => (
-          <Button
-            key={choice.id}
-            size="sm"
-            disabled={approveDisabled}
-            onClick={() => onDecide(true, edit, choice.id)}
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            {choice.label}
-          </Button>
-        ))
-      ) : (
-        <Button size="sm" disabled={approveDisabled} onClick={() => onDecide(true, edit)}>
-          <CheckCircle2 className="h-4 w-4" />
-          {t("approve")}
-        </Button>
-      )}
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={deciding || notYours}
-        onClick={() => onDecide(false)}
-      >
-        <XCircle className="h-4 w-4" />
-        {t("reject")}
-      </Button>
       {!notYours && (
         <RejectionFeedback
           requests={[{ id: approval.id }]}
           disabled={deciding}
           onReject={([note]) => onDecide(false, undefined, undefined, note)}
+          compact={listed}
         />
+      )}
+      <Button
+        size="sm"
+        variant={listed ? "ghost" : "outline"}
+        disabled={deciding || notYours}
+        onClick={() => onDecide(false)}
+      >
+        {t("reject")}
+      </Button>
+      {approval.choices.length > 0 ? (
+        approval.choices.map((choice) => (
+          <Button
+            key={choice.id}
+            size="sm"
+            variant={listed ? "secondary" : "default"}
+            disabled={approveDisabled}
+            onClick={() => onDecide(true, edit, choice.id)}
+          >
+            {choice.label}
+          </Button>
+        ))
+      ) : (
+        <Button
+          size="sm"
+          variant={listed ? "secondary" : "default"}
+          disabled={approveDisabled}
+          onClick={() => onDecide(true, edit)}
+        >
+          {t("approve")}
+        </Button>
       )}
     </>
   );
@@ -195,13 +193,16 @@ export function StepApprovalRow({
         className="flex flex-col gap-3 @lg/approval:flex-row @lg/approval:items-start @lg/approval:justify-between"
         data-approval-body
       >
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex items-center gap-2">
-            <UserCheck className="text-muted-foreground h-4 w-4 shrink-0" />
-            <span id={titleId} className="text-sm font-medium break-words">
-              {approval.title}
-            </span>
-          </div>
+        <div className="relative min-w-0 space-y-0.5 ps-12">
+          <span
+            aria-hidden
+            className="bg-muted text-muted-foreground absolute start-0 top-0 grid size-9 place-items-center rounded-full"
+          >
+            <UserCheck className="size-4" />
+          </span>
+          <p id={titleId} className="text-sm leading-5 font-medium break-words">
+            {approval.title}
+          </p>
           {approval.details !== null && (
             <p
               className={cn(
@@ -215,7 +216,7 @@ export function StepApprovalRow({
           <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <Link
               href={ROUTES.WORKFLOW_RUN_DETAIL(approval.workflow_id, approval.workflow_run_id)}
-              className="underline underline-offset-2"
+              className="hover:text-foreground underline-offset-2 hover:underline"
             >
               {approval.workflow_name}
             </Link>
@@ -277,11 +278,11 @@ export function StepApprovalRow({
                     </div>
                   )}
                 </div>
-                <DialogFooter>{actions}</DialogFooter>
+                <DialogFooter>{actions(false)}</DialogFooter>
               </DialogContent>
             </Dialog>
           ) : (
-            actions
+            actions(true)
           )}
         </div>
       </div>

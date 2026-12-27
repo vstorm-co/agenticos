@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Plug, Settings2 } from "lucide-react";
+import { Plus, Settings2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { McpServerCard } from "@/components/mcp/mcp-server-card";
-import { Badge, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 import {
   ConnectedAccountSetup,
   type AccountSetupTarget,
@@ -115,11 +115,7 @@ export function BuiltInIntegrationCards({
               className="size-6 text-neutral-900"
             />
           }
-          badge={
-            <Badge variant="outline" className="shrink-0">
-              {t("builtIn")}
-            </Badge>
-          }
+          badge={<span className="text-muted-foreground shrink-0 text-xs">{t("builtIn")}</span>}
           description={description}
           dataTour={index === 0 ? "personal-integration-accounts" : undefined}
           ring={
@@ -140,19 +136,9 @@ export function BuiltInIntegrationCards({
                 }
               : undefined
           }
-          onOpen={connections.length > 0 ? () => setManaging(provider) : undefined}
+          onOpen={() => setManaging(provider)}
           actions={
             <>
-              {connections.length > 0 && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={mcp("manageConnectionsOn", { name, count: connections.length })}
-                  onClick={() => setManaging(provider)}
-                >
-                  {mcp("onboarding.manage")}
-                </Button>
-              )}
               <Button
                 size="icon-sm"
                 variant="ghost"
@@ -162,10 +148,31 @@ export function BuiltInIntegrationCards({
               >
                 <Settings2 aria-hidden />
               </Button>
-              <Button size="sm" variant="outline" onClick={() => connect(provider)}>
-                <Plug className="mr-1 h-3.5 w-3.5" aria-hidden />
-                {mcp("connectAction")}
-              </Button>
+              {connections.length > 0 ? (
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  title={mcp("connectAction")}
+                  aria-label={mcp("connectAction")}
+                  onClick={() => connect(provider)}
+                >
+                  <Plus aria-hidden />
+                </Button>
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => connect(provider)}>
+                  {mcp("connectAction")}
+                </Button>
+              )}
+              {connections.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-label={mcp("manageConnectionsOn", { name, count: connections.length })}
+                  onClick={() => setManaging(provider)}
+                >
+                  {mcp("onboarding.manage")}
+                </Button>
+              )}
             </>
           }
         />

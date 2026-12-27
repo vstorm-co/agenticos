@@ -129,6 +129,11 @@
   block-size: 3rem;
   border-radius: 999px;
 }
+.step [data-approval-actions] > [data-variant="secondary"] {
+  order: -1;
+  background: var(--color-action);
+  color: var(--color-action-foreground);
+}
 @media (prefers-reduced-motion: reduce) {
   .card {
     animation: none;

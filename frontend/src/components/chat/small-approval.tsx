@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { AccountBadge, ApprovalDetails, ToolMark } from "@/components/runs/approval-request";
@@ -8,6 +9,7 @@ import { approvalSummary } from "@/lib/agent-step-captions";
 import { callSummary } from "@/lib/approval-view";
 import { writtenOut } from "@/lib/hidden-characters";
 import { parseTableCall, titleColumn, type TableCall } from "@/lib/table-tool-calls";
+import { cn } from "@/lib/utils";
 import type { ActionRequest } from "@/types";
 import type { TableRead } from "@/types/tables";
 
@@ -21,18 +23,30 @@ import {
 /** The longest value a question quotes; a longer one is read below it instead. */
 const QUOTED = 60;
 
+const QUESTION = "leading-5 wrap-anywhere";
+
 /** One write a person can take back: the question and where it lands, with the rest folded. */
-export function SmallRequest({ action }: { action: ActionRequest }) {
+export function SmallRequest({
+  action,
+  meta,
+  marked = true,
+}: {
+  action: ActionRequest;
+  /** Who asks and when, where the card is a row of a list. */
+  meta?: ReactNode;
+  /** Whether the tool's mark leads; a row that starts with the agent's face has one already. */
+  marked?: boolean;
+}) {
   const call = parseTableCall(action.tool_name, action.args);
   const table = useCallTable(call);
   const cell = call?.tool === "update" && call.values !== null ? Object.keys(call.values) : [];
   return (
     <div className="flex gap-3">
-      <ToolMark toolName={action.tool_name} className="size-9" />
+      {marked && <ToolMark toolName={action.tool_name} className="size-9" />}
       {call !== null && table !== null && cell.length === 1 ? (
-        <CellQuestion action={action} call={call} table={table} columnId={cell[0]!} />
+        <CellQuestion action={action} call={call} table={table} columnId={cell[0]!} meta={meta} />
       ) : (
-        <PlainQuestion action={action} />
+        <PlainQuestion action={action} meta={meta} />
       )}
     </div>
   );
@@ -69,8 +83,10 @@ function CellQuestion({
   call,
   table,
   columnId,
+  meta,
 }: {
   action: ActionRequest;
+  meta?: ReactNode;
   call: TableCall;
   table: TableRead;
   columnId: string;
@@ -81,17 +97,17 @@ function CellQuestion({
   const record = useCallRecord(call);
   const column = table.columns.find((candidate) => candidate.id === columnId);
   const title = titleColumn(table.columns);
-  if (record === null || column === undefined) return <PlainQuestion action={action} />;
+  if (record === null || column === undefined) return <PlainQuestion action={action} meta={meta} />;
   const name = title === null ? "" : recordText(title, record);
   const from = recordText(column, record);
   const to = text(column, call.values?.[columnId] ?? null);
   // A question quotes what fits in it: a paragraph, or a record without a
   // title, reads better as the labelled lines of the general card.
   if (name === "" || [name, from, to].some((value) => value.length > QUOTED))
-    return <PlainQuestion action={action} />;
+    return <PlainQuestion action={action} meta={meta} />;
   return (
     <div className="min-w-0 flex-1 space-y-0.5">
-      <p className="text-[15px] leading-5 font-semibold wrap-anywhere">
+      <p className={cn(QUESTION, meta ? "text-sm font-medium" : "text-[15px] font-semibold")}>
         {t("cell.ask", {
           column: column.label,
           record: writtenOut(name),
@@ -101,6 +117,7 @@ function CellQuestion({
           to: writtenOut(to),
         })}
       </p>
+      {meta}
       <p className="text-muted-foreground text-[13px]">{t("cell.where", { table: table.name })}</p>
       <CallReason action={action} />
       <ApprovalDetails
@@ -113,7 +130,7 @@ function CellQuestion({
   );
 }
 
-function PlainQuestion({ action }: { action: ActionRequest }) {
+function PlainQuestion({ action, meta }: { action: ActionRequest; meta?: ReactNode }) {
   const t = useTranslations("chat");
   const tTools = useTranslations("chat.tools");
   const phrase = useActionPhrase();
@@ -123,10 +140,10 @@ function PlainQuestion({ action }: { action: ActionRequest }) {
     callSummary(args);
   return (
     <div className="min-w-0 flex-1 space-y-0.5">
-      <p className="text-[15px] leading-5 font-semibold">
+      <p className={cn(QUESTION, meta ? "text-sm font-medium" : "text-[15px] font-semibold")}>
         {t("approvalAsk", { action: phrase(action.tool_name) })}
       </p>
-      <AccountBadge account={action.account} />
+      {meta ?? <AccountBadge account={action.account} />}
       <CallReason action={action} />
       {summary !== null && (
         <p className="text-muted-foreground line-clamp-2 text-[13px] break-words" title={summary}>

@@ -5,12 +5,7 @@ import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import type { ReactNode } from "react";
 
 import { McpServerIcon } from "@/components/mcp/mcp-server-icon";
-import {
-  ResourceCard,
-  ResourceCardHeader,
-  ResourceCardDescription,
-  ResourceCardFooter,
-} from "@/components/ui";
+import { ResourceCard, ResourceCardDescription } from "@/components/ui";
 import { StatusRing, type RingTone } from "@/components/ui/status-ring";
 import { cn } from "@/lib/utils";
 
@@ -29,9 +24,9 @@ interface McpServerCardProps {
   headerAction?: ReactNode;
   /** Where the server stands, as a ring round its logo: the servers page's card. */
   ring?: { tone: RingTone; label: string };
-  /** The foot's left end: the Builder's line on how this agent reaches the server. */
+  /** The foot: the Builder's line on how this agent reaches the server. */
   status?: ReactNode;
-  /** The foot's right end: the page's verbs, where it has any. */
+  /** Top right as well: the page's verbs, where it has any. */
   actions?: ReactNode;
   /** The Builder's card for a server this agent uses. */
   selected?: boolean;
@@ -44,16 +39,12 @@ interface McpServerCardProps {
  * One MCP server, drawn the same on the servers page and in the Builder, and
  * the same whatever state it is in.
  *
- * Every card is a logo, a name, two lines of what it does, and one foot: where
- * it stands on the left, the verbs on the right. The address, the category,
- * the documentation link and the date of the last catalog check used to sit
- * in between, and whether a card had a Connect, a settings button or nothing
- * at all depended on its state, so no two cards in a row looked alike. The
- * address and the documentation are one click away, in the server's own
- * dialog.
+ * A directory tile: the logo and what can be done with the server on one line,
+ * then its name and two lines of what it does. The address, the documentation
+ * and the accounts are one click away, in the server's own dialog.
  *
  * Whether anything answers is the ring round the logo, as on the agents
- * gallery, so the foot is left to what the page does with the server.
+ * gallery; the Builder's line on how an agent reaches the server is the foot.
  */
 export function McpServerCard({
   presentation = "card",
@@ -143,7 +134,7 @@ export function McpServerCard({
       role="group"
       aria-label={name}
       className={cn(
-        "h-full min-h-0 p-4 transition-colors",
+        "h-full min-h-0 p-4",
         selected && "border-foreground/40",
         onOpen && "hover:border-foreground/25 cursor-pointer",
       )}
@@ -156,32 +147,29 @@ export function McpServerCard({
         })
       }
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <ResourceCardHeader>
-          {logo}
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="min-w-0 text-sm leading-5 font-semibold [overflow-wrap:anywhere]">
-                {name}
-              </span>
-              {badge}
-            </div>
-            {/* Beside the logo rather than under it: a row the card no longer spends. */}
-            <ResourceCardDescription className="my-0 mt-0.5 line-clamp-2 flex-none text-xs leading-5">
-              {description}
-            </ResourceCardDescription>
-          </div>
-          {headerAction && <span className="shrink-0">{headerAction}</span>}
-        </ResourceCardHeader>
-        <ResourceCardFooter className="mt-auto min-h-8 min-w-0 pt-2.5">
-          {status && (
-            <span className="text-muted-foreground flex min-w-0 flex-1 items-center gap-1.5 text-xs">
-              {status}
-            </span>
-          )}
-          {actions && <span className="ml-auto flex shrink-0 items-center gap-1">{actions}</span>}
-        </ResourceCardFooter>
+      <div className="flex min-h-10 items-start justify-between gap-3">
+        {logo}
+        {(headerAction || actions) && (
+          <span className="flex min-w-0 flex-wrap items-center justify-end gap-1">
+            {actions}
+            {headerAction}
+          </span>
+        )}
       </div>
+      <div className="mt-3.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="min-w-0 text-[15px] leading-5 font-semibold [overflow-wrap:anywhere]">
+          {name}
+        </span>
+        {badge}
+      </div>
+      <ResourceCardDescription className="my-0 mt-1 line-clamp-2 flex-none text-[13px] leading-5">
+        {description}
+      </ResourceCardDescription>
+      {status && (
+        <div className="text-muted-foreground mt-auto flex min-w-0 items-center gap-1.5 pt-3 text-xs">
+          {status}
+        </div>
+      )}
     </ResourceCard>
   );
 }
@@ -202,7 +190,7 @@ function Ringed({
   );
 }
 
-/** The foot's left end: a dot for whether anything answers, and what that is. */
+/** The foot: a dot for whether anything answers, and what that is. */
 export function CardStatus({
   tone,
   children,

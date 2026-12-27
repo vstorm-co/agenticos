@@ -19,7 +19,7 @@ export function CatalogLoading({
    * `preview` is a card that opens with a band - an agent, a workflow - and
    * `library` one with an icon under it - a skill, a context file.
    */
-  kind: "document" | "resource" | "project" | "preview" | "library";
+  kind: "document" | "preview" | "library";
   rows?: number;
 }) {
   const t = useTranslations("states");
@@ -40,9 +40,7 @@ export function CatalogLoading({
           {(kind === "preview" || kind === "library") && <PreviewBandLoading />}
           <div className={cn("flex flex-1 flex-col", kind === "document" && "p-5")}>
             <ResourceCardHeader>
-              {(kind === "resource" || kind === "project" || kind === "library") && (
-                <Skeleton className="size-10 shrink-0 rounded-xl" />
-              )}
+              {kind === "library" && <Skeleton className="size-10 shrink-0 rounded-xl" />}
               <div className="min-w-0 flex-1 space-y-2">
                 <Skeleton className="h-5 w-3/5" />
                 <Skeleton className="h-3 w-2/5" />

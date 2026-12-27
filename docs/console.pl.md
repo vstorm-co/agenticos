@@ -1,5 +1,5 @@
 ---
-source_sha: "fe83f9916b23"
+source_sha: "624e955ed99f"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -99,11 +99,11 @@ Kartę dostaje też to, co agent uruchomi lub odczyta. Uruchomienie workflow pok
 
 Odpowiedź z bazy wiedzy pokazuje fragment, na którym się opiera, obok jego strony, a **Pokaż w dokumencie** otwiera plik na tej stronie. Ostatnia aplikacja z odpowiedzi działa w czacie albo w panelu bocznym, gdy jest otwarty.
 
-Na szerokim ekranie karty zaczynają się obrazkiem tego, co zawierają: twarzą agenta, pierwszymi wierszami tabeli, rodzajami plików w bazie wiedzy, pierwszymi krokami workflow. Status albo liczba dokumentów jest w rogu; na telefonie te listy to zwykłe wiersze, a status pokazuje obwódka wokół awatara lub ikony.
+Na szerokim ekranie karty zaczynają się obrazkiem tego, co zawierają: twarzą agenta, pierwszymi wierszami tabeli, rodzajami plików w bazie wiedzy, pierwszymi krokami workflow. Projekty i datasety zaczynają się własnym rysunkiem. Status albo liczba dokumentów lub czatów jest w rogu; na telefonie te listy to zwykłe wiersze, a status pokazuje obwódka wokół awatara lub ikony.
 
 Potrzeba uwagi ma mały bursztynowy wskaźnik z powodem dostępnym po najechaniu, fokusie klawiatury lub dotknięciu. Karty workflow skupiają się na nazwie, opisie, dostępie, publikacji i dotychczasowych akcjach; triggery, węzły, tagi i statystyki wykonań pozostają w edytorze, filtrach lub historii. Wprowadzanie tagów używa jednego pola, zachowując obsługę klawiatury i duplikatów.
 
-Katalogi zasobów mają spokojne odstępy, neutralne metadane i spójne akcje. Projekty, bazy wiedzy i datasety zachowują dostęp, rozmiar i istotne powiązania bez dat na kartach. Karty serwerów MCP, aplikacji i datasetów pokazują stan obwódką wokół ikony zamiast plakietki: zieloną, gdy zasób jest w użyciu, bursztynową dla szkicu albo czegoś, co wymaga uwagi, i przerywaną, gdy jest zarchiwizowany lub wyłączony. Wskazanie karty pokazuje stan jednym słowem pod obrazkiem, a czytnik ekranu odczytuje to samo słowo. Karty lekko się unoszą po wskazaniu i wciskają po kliknięciu.
+Katalogi zasobów mają spokojne odstępy, neutralne metadane i spójne akcje. Projekty, bazy wiedzy i datasety zachowują dostęp, rozmiar i istotne powiązania bez dat na kartach. Karty serwerów MCP i aplikacji pokazują stan obwódką wokół ikony zamiast plakietki: zieloną, gdy zasób jest w użyciu, bursztynową dla szkicu albo czegoś, co wymaga uwagi, i przerywaną, gdy jest zarchiwizowany lub wyłączony. Wskazanie karty pokazuje stan jednym słowem pod obrazkiem, a czytnik ekranu odczytuje to samo słowo. Karty lekko się unoszą po wskazaniu i wciskają po kliknięciu.
 
 Tabele otwierają się na własnej stronie głównej zamiast galerii: jedna lista z filtrem według tego, czyje są, szablony, przypięte tabele z podglądem na żywo i lista ostatnich zmian; zobacz [stronę główną Tabel](virtual-tables.md#tables-home).
 

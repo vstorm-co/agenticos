@@ -8,7 +8,9 @@ import { Building2, FlaskConical, Lock, Puzzle, Trash2, Users } from "lucide-rea
 import { useTranslations } from "next-intl";
 
 import { Button, ResourceCard, ResourceCardHeader, ResourceCardDescription } from "@/components/ui";
+import { CasesPreview, PreviewBand, PreviewChip } from "@/components/ui/preview-band";
 import { StatusRing, type RingTone } from "@/components/ui/status-ring";
+import { seedPastel } from "@/lib/avatar-blob";
 import { ROUTES } from "@/lib/constants";
 import { DatasetIcon } from "./dataset-chip";
 import { datasetNextStep, type DatasetNextStep } from "./dataset-journey";
@@ -31,15 +33,15 @@ interface DatasetCardProps {
 /**
  * One dataset in the list - the agents gallery's card, for a dataset: what it is
  * called, how many cases it holds and at which version, who may reach it and when
- * it last changed. How far it is from an eval run is the ring round its icon,
- * as on the agents gallery.
+ * it last changed. How far it is from an eval run is the chip on its band,
+ * as on the agents gallery; a phone's row says it as a ring.
  */
 export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
   const t = useTranslations("datasets");
   const tc = useTranslations("common");
   const VisibilityIcon = VISIBILITY_ICON[dataset.visibility];
   const next = datasetNextStep(dataset);
-  const avatar = (
+  const ring = (
     <StatusRing tone={STEP_RING[next]} label={t(`journey.status.${next}`)} shape="tile">
       <DatasetIcon tone="gray" icon={FlaskConical} className="size-10 rounded-xl" />
     </StatusRing>
@@ -51,7 +53,7 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
         href={ROUTES.DATASET_DETAIL(dataset.id)}
         data-tour="dataset-card-open"
         label={tc("openNamed", { name: dataset.name })}
-        avatar={avatar}
+        avatar={ring}
         access={{ icon: VisibilityIcon, label: t(`visibility.${dataset.visibility}`) }}
         actions={
           dataset.skill_id ? (
@@ -69,17 +71,24 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
   }
 
   return (
-    <ResourceCard className="min-h-52">
+    <ResourceCard className="group min-h-52">
       <Link
         href={ROUTES.DATASET_DETAIL(dataset.id)}
         data-tour="dataset-card-open"
         className="focus-visible:ring-ring absolute inset-0 rounded-xl outline-none focus-visible:ring-2"
         aria-label={tc("openNamed", { name: dataset.name })}
       />
-      <ResourceCardHeader className="pointer-events-none relative">
-        {avatar}
+      <PreviewBand
+        tint={seedPastel(dataset.id)}
+        chip={<PreviewChip tone={STEP_RING[next]}>{t(`journey.status.${next}`)}</PreviewChip>}
+      >
+        <CasesPreview graded={next === "evals"} />
+      </PreviewBand>
+      <ResourceCardHeader className="pointer-events-none">
         <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="text-foreground line-clamp-2 font-semibold break-words">{dataset.name}</p>
+          <p className="text-foreground line-clamp-2 text-[1.0625rem] font-[650] break-words">
+            {dataset.name}
+          </p>
           <span
             role="img"
             aria-label={t(`visibility.${dataset.visibility}`)}
@@ -91,11 +100,13 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
           </span>
         </div>
       </ResourceCardHeader>
-      <ResourceCardDescription className="pointer-events-none my-4 line-clamp-2">
-        {dataset.description}
-      </ResourceCardDescription>
+      {dataset.description && (
+        <ResourceCardDescription className="pointer-events-none my-4 line-clamp-2">
+          {dataset.description}
+        </ResourceCardDescription>
+      )}
       {/* One row for the counts and the card's own controls, not a row each. */}
-      <div className="text-muted-foreground relative mt-auto flex min-w-0 flex-wrap items-center gap-2 text-xs">
+      <div className="text-muted-foreground relative mt-auto flex min-h-6 min-w-0 flex-wrap items-center gap-2 pt-3 text-xs">
         <span className="contents">
           <span className="pointer-events-none">
             {t("caseCount", { count: dataset.case_count })}

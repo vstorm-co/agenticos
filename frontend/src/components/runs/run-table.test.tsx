@@ -221,12 +221,21 @@ describe("a run history row", () => {
   });
 
   it("admits a model it does not know, and a run that never started or finished", () => {
-    // Three absences in one row: the model, the start time, and the duration -
-    // a run with no start has no measurable duration either, and each reads "-"
+    // Four absences in one row: whose run it was, the model, the start time, and
+    // the duration - a run with no start has no measurable duration either, and each reads "-"
     // rather than an invented value.
     render(<RunTable runs={[run({ model_label: null, started_at: null })]} />);
 
-    expect(within(row()).getAllByText("-")).toHaveLength(3);
+    expect(within(row()).getAllByText("-")).toHaveLength(4);
+  });
+
+  it("writes a status out only where it is worth stopping at, and still reads out the rest", () => {
+    const { rerender } = render(<RunTable runs={[run({ status: "completed" })]} />);
+    expect(within(row()).getByText("Completed")).toHaveClass("sr-only");
+    rerender(<RunTable runs={[run({ status: "failed" })]} />);
+    expect(within(row()).getByText("Failed")).not.toHaveClass("sr-only");
+    rerender(<RunTable runs={[run({ status: "awaiting_approval" })]} />);
+    expect(within(row()).getAllByText(/approval/i)).toHaveLength(1);
   });
 
   it("says how long a finished run took", () => {
@@ -387,8 +396,7 @@ describe("who ran it, and which agent", () => {
       />,
     );
 
-    // Twice: its own column, and folded under the status for a phone.
-    expect(within(row()).getAllByText("Support agent")).toHaveLength(2);
+    expect(within(row()).getByText("Support agent")).toBeVisible();
     expect(within(row()).getByText("Kim")).toBeVisible();
   });
 

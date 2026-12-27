@@ -190,6 +190,13 @@ const RECIPIENTS = [
   "chat_id",
 ];
 
+/** Whether a call sends a message with a subject, which reads as a mail: to whom, about what, the text. */
+export function isMail(args: Record<string, unknown>): boolean {
+  return (
+    typeof args.subject === "string" && args.subject.trim() !== "" && outgoingText(args) !== null
+  );
+}
+
 const MESSAGE_TEXT = ["body", "message", "text", "content"];
 
 /**

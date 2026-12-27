@@ -95,13 +95,13 @@ describe("the tool approval dialog", () => {
 
     expect(screen.getByRole("group", { name: "Tool approval required" })).toBeVisible();
     // The catalog's words - the same ones the step above it uses - as a question.
-    expect(screen.getByText("Allow Run Python?")).toBeVisible();
+    expect(screen.getByText("Run Python?")).toBeVisible();
   });
 
   it("reads a call from an MCP server as its service and what it does there", () => {
     mount([action("a-1", { tool_name: "notion_notion-search", args: { query: "changelog" } })]);
 
-    expect(screen.getByText("Allow Search in Notion?")).toBeVisible();
+    expect(screen.getByText("Search in Notion?")).toBeVisible();
     expect(screen.getByText("changelog")).toBeVisible();
   });
 
@@ -160,7 +160,7 @@ describe("the tool approval dialog", () => {
 
   it("asks about a call that takes nothing without a line of arguments", () => {
     mount([action("a-1", { tool_name: "run_python", args: undefined })]);
-    expect(screen.getByText("Allow Run Python?")).toBeVisible();
+    expect(screen.getByText("Run Python?")).toBeVisible();
   });
 
   it("labels the reason as the agent's own words", () => {
@@ -343,7 +343,7 @@ describe("the tool approval dialog", () => {
     mount([action("a-1", { tool_name: "run_python" })]);
 
     expect(screen.getByRole("group", { name: "Tool approval required" })).toBeVisible();
-    expect(screen.getByText("Allow Run Python?")).toBeVisible();
+    expect(screen.getByText("Run Python?")).toBeVisible();
   });
 
   it("accepts nothing at all while the decision is being sent", () => {
@@ -373,7 +373,7 @@ describe("the tool approval dialog", () => {
     expect(screen.getByText("A new agent draft")).toBeVisible();
     expect(screen.getByText("Helpdesk")).toBeVisible();
     // Arguments that are not a draft are asked about as any call is.
-    expect(screen.getByText("Allow Create agent draft in AgenticOS?")).toBeVisible();
+    expect(screen.getByText("Create agent draft in AgenticOS?")).toBeVisible();
   });
 });
 
@@ -409,7 +409,7 @@ it("keeps platform approvals compact while showing the task title", () => {
       args: { task: { title: "Review supplier draft" } },
     }),
   ]);
-  expect(screen.getByText("Allow Create task in AgenticOS?")).toBeVisible();
+  expect(screen.getByText("Create task in AgenticOS?")).toBeVisible();
   expect(screen.getByText("Review supplier draft")).toBeVisible();
   expect(screen.getByRole("button", { name: "Approve" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Reject" })).toBeVisible();

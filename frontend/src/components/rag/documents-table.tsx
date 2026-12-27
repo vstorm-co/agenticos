@@ -77,7 +77,7 @@ function DocumentName({
   return (
     <button
       type="button"
-      className="group/preview touch:min-h-11 touch:min-w-11 min-w-0 rounded-sm text-start"
+      className="group/preview touch:min-h-11 touch:min-w-11 w-full min-w-0 rounded-sm text-start"
       aria-label={doc.filename}
       aria-describedby={metadataId}
       title={doc.filename}
@@ -278,7 +278,7 @@ export function DocumentsTable({
             mimeType={doc.filetype}
             className={cn("size-5 shrink-0", checkable.includes(doc) && "@max-md/table:hidden")}
           />
-          <div className="flex min-w-0 flex-col items-start gap-0.5">
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
             <DocumentName doc={doc} onPreview={onPreview} />
             {doc.edition && (
               <VersionMark
@@ -373,72 +373,85 @@ export function DocumentsTable({
       header: "",
       align: "right",
       className:
-        "w-16 pe-4 @max-md/table:ms-auto @max-md/table:w-auto @max-md/table:ps-0 @max-md/table:pe-1",
+        "w-36 pe-4 @max-md/table:ms-auto @max-md/table:w-auto @max-md/table:ps-0 @max-md/table:pe-1",
       cell: (doc) => {
         const previewable = doc.has_file || doc.has_parsed_content;
         if (!previewable && !mayEdit) return null;
         return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+          <div className="flex items-center justify-end gap-1">
+            {previewable && (
               <Button
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground touch:size-11 size-8"
-                aria-label={tc("resourceActions", { name: doc.filename })}
+                size="sm"
+                variant="outline"
+                className="touch:h-11"
+                aria-label={t("openCollection", { name: doc.filename })}
+                onClick={() => onPreview(doc)}
               >
-                {downloadingId === doc.id ? (
-                  <Loader2 className="animate-spin" aria-hidden />
-                ) : (
-                  <MoreHorizontal aria-hidden />
-                )}
+                {t("openDocument")}
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              data-phone-actions
-              align="end"
-              className="touch:[&_[role=menuitem]]:min-h-11"
-            >
-              {previewable && (
-                <DropdownMenuItem onSelect={() => onPreview(doc)}>
-                  <Eye aria-hidden />
-                  {t("previewFile")}
-                </DropdownMenuItem>
-              )}
-              {doc.has_file && (
-                <DropdownMenuItem
-                  disabled={!!downloadingId}
-                  onSelect={() => void handleDownload(doc)}
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-muted-foreground touch:size-11 size-8"
+                  aria-label={tc("resourceActions", { name: doc.filename })}
                 >
-                  <Download aria-hidden />
-                  {t("downloadFile")}
-                </DropdownMenuItem>
-              )}
-              {mayEdit && onEditVersions && doc.edition && (
-                <DropdownMenuItem onSelect={() => onEditVersions(doc)}>
-                  <Layers aria-hidden />
-                  {tVersions("editVersions")}
-                </DropdownMenuItem>
-              )}
-              {mayEdit && onNotAVersion && doc.edition && (
-                <DropdownMenuItem onSelect={() => onNotAVersion(doc)}>
-                  <Unlink aria-hidden />
-                  {tVersions("notAVersion")}
-                </DropdownMenuItem>
-              )}
-              {mayEdit && onGroup && !doc.edition && (
-                <DropdownMenuItem onSelect={() => onGroup([doc])}>
-                  <Layers aria-hidden />
-                  {tVersions("addToDocument")}
-                </DropdownMenuItem>
-              )}
-              {mayEdit && (
-                <DropdownMenuItem className="text-destructive" onSelect={() => onRemove(doc)}>
-                  <Trash2 aria-hidden />
-                  {t("removeDocument")}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  {downloadingId === doc.id ? (
+                    <Loader2 className="animate-spin" aria-hidden />
+                  ) : (
+                    <MoreHorizontal aria-hidden />
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                data-phone-actions
+                align="end"
+                className="touch:[&_[role=menuitem]]:min-h-11"
+              >
+                {previewable && (
+                  <DropdownMenuItem onSelect={() => onPreview(doc)}>
+                    <Eye aria-hidden />
+                    {t("previewFile")}
+                  </DropdownMenuItem>
+                )}
+                {doc.has_file && (
+                  <DropdownMenuItem
+                    disabled={!!downloadingId}
+                    onSelect={() => void handleDownload(doc)}
+                  >
+                    <Download aria-hidden />
+                    {t("downloadFile")}
+                  </DropdownMenuItem>
+                )}
+                {mayEdit && onEditVersions && doc.edition && (
+                  <DropdownMenuItem onSelect={() => onEditVersions(doc)}>
+                    <Layers aria-hidden />
+                    {tVersions("editVersions")}
+                  </DropdownMenuItem>
+                )}
+                {mayEdit && onNotAVersion && doc.edition && (
+                  <DropdownMenuItem onSelect={() => onNotAVersion(doc)}>
+                    <Unlink aria-hidden />
+                    {tVersions("notAVersion")}
+                  </DropdownMenuItem>
+                )}
+                {mayEdit && onGroup && !doc.edition && (
+                  <DropdownMenuItem onSelect={() => onGroup([doc])}>
+                    <Layers aria-hidden />
+                    {tVersions("addToDocument")}
+                  </DropdownMenuItem>
+                )}
+                {mayEdit && (
+                  <DropdownMenuItem className="text-destructive" onSelect={() => onRemove(doc)}>
+                    <Trash2 aria-hidden />
+                    {t("removeDocument")}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         );
       },
     },

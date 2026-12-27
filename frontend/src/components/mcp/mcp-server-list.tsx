@@ -995,7 +995,7 @@ export function McpServerList({
              * groups one thing is not a group - so it moves onto the card, where it
              * still says what the server is for without claiming to sort anything.
              *
-             * Three columns at a normal window, four on a wide one. Six to a dozen
+             * Two columns at a normal window, three on a wide one. Six to a dozen
              * cards then land in two or three rows with no scrolling, which is the
              * only reason to lay a catalog out as a grid rather than as rows.
              */}
@@ -1003,7 +1003,7 @@ export function McpServerList({
               className={
                 featured
                   ? "divide-y"
-                  : "rise-in grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-3 xl:grid-cols-4"
+                  : "rise-in grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 xl:grid-cols-3"
               }
             >
               {showBuiltIn && (
@@ -1030,8 +1030,15 @@ export function McpServerList({
                   description={rowDescription(row, t)}
                   dataTour={index === 0 ? "mcp-connect" : undefined}
                   ring={rowRing(row, t)}
-                  // A server somebody holds an account on opens its accounts.
-                  onOpen={connectionCount(row) > 0 ? () => manage(row.key) : undefined}
+                  // A server somebody holds an account on opens its accounts, any other its form.
+                  onOpen={
+                    featured
+                      ? undefined
+                      : () =>
+                          connectionCount(row) > 0
+                            ? manage(row.key)
+                            : openDraft(defaultScope(row, canManageOrganization), row, null)
+                  }
                   // Configure and Connect on every card, and Manage where it holds accounts.
                   actions={
                     featured ? (
@@ -1053,21 +1060,6 @@ export function McpServerList({
                       </Button>
                     ) : (
                       <>
-                        {/* The accounts a card holds, from the keyboard as well as by
-                            clicking the card - where its status line used to lead. */}
-                        {connectionCount(row) > 0 && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => manage(row.key)}
-                            aria-label={t("manageConnectionsOn", {
-                              name: row.name,
-                              count: connectionCount(row),
-                            })}
-                          >
-                            {t("onboarding.manage")}
-                          </Button>
-                        )}
                         <Button
                           size="icon-sm"
                           variant="ghost"
@@ -1080,15 +1072,42 @@ export function McpServerList({
                         >
                           <Settings2 aria-hidden />
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => connect(defaultScope(row, canManageOrganization), row)}
-                          disabled={busyId === row.key}
-                        >
-                          <Plug className="mr-1 h-3.5 w-3.5" />
-                          {busyId === row.key ? t("redirecting") : t("connectAction")}
-                        </Button>
+                        {connectionCount(row) > 0 ? (
+                          <Button
+                            size="icon-sm"
+                            variant="ghost"
+                            onClick={() => connect(defaultScope(row, canManageOrganization), row)}
+                            disabled={busyId === row.key}
+                            title={t("connectAction")}
+                            aria-label={busyId === row.key ? t("redirecting") : t("connectAction")}
+                          >
+                            <Plus aria-hidden />
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => connect(defaultScope(row, canManageOrganization), row)}
+                            disabled={busyId === row.key}
+                          >
+                            {busyId === row.key ? t("redirecting") : t("connectAction")}
+                          </Button>
+                        )}
+                        {/* The accounts a card holds, from the keyboard as well as by
+                            clicking the card - where its status line used to lead. */}
+                        {connectionCount(row) > 0 && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => manage(row.key)}
+                            aria-label={t("manageConnectionsOn", {
+                              name: row.name,
+                              count: connectionCount(row),
+                            })}
+                          >
+                            {t("onboarding.manage")}
+                          </Button>
+                        )}
                       </>
                     )
                   }

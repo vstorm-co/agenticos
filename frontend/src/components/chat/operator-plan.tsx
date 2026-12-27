@@ -1,13 +1,13 @@
 "use client";
 
-import { createElement } from "react";
+import { createElement, useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
 import { ApprovalDetails } from "@/components/runs/approval-request";
-import { Badge, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useTable } from "@/hooks/use-tables";
 import { ApiError } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
@@ -58,60 +58,91 @@ function asksBefore(tool: string): "publish" | "send" | "remove" | "again" {
  * summaries are the model's words, the tool and its arguments are what happens.
  */
 export function OperatorPlanProposal({ plan }: { plan: OperatorPlan }) {
-  const t = useTranslations("chat.operatorPlan");
   return (
-    <div className="space-y-3 text-sm">
+    <div className="space-y-2 text-sm">
       <p className="text-muted-foreground">{plan.title}</p>
-      <ol className="divide-border/70 divide-y overflow-hidden rounded-xl border">
-        {plan.steps.map((step) => {
-          const waits = step.tool !== null && step.covered === false;
-          return (
-            <li key={step.number} className="flex items-start gap-3 px-3.5 py-2.5">
-              <span aria-hidden className={cn("mt-0.5 shrink-0", waits && "text-muted-foreground")}>
-                {createElement(toolIcon(PLATFORM_PREFIX + (step.tool ?? step.kind)), {
-                  className: "size-4.5",
-                })}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <p
-                    className={cn(
-                      "min-w-0 flex-[1_1_12rem] font-medium break-words",
-                      waits && "text-muted-foreground",
-                    )}
-                  >
-                    {t("step", {
-                      operation: t(`operation.${step.operation}`),
-                      kind: step.kind,
-                      name: step.name,
-                    })}
-                  </p>
-                  {step.tool !== null && step.covered !== null && (
-                    <Badge variant={step.covered ? "success" : "warning"} className="gap-1">
-                      {step.covered && <Check className="size-3" aria-hidden />}
-                      {step.covered ? t("covered") : t(`asks.${asksBefore(step.tool)}`)}
-                    </Badge>
-                  )}
-                </div>
-                {step.summary !== null && (
-                  <p className="text-muted-foreground mt-0.5 text-[13px] leading-snug">
-                    {step.summary}
-                  </p>
-                )}
-                {step.covered === true && step.tool !== null && step.arguments !== null && (
-                  <ApprovalDetails
-                    toolName={PLATFORM_PREFIX + step.tool}
-                    args={step.arguments}
-                    platformCall
-                  />
-                )}
-              </div>
-            </li>
-          );
-        })}
+      <ol className="space-y-1">
+        {plan.steps.map((step) => (
+          <PlanStep key={step.number} step={step} />
+        ))}
       </ol>
       <WeeklyCost usd={plan.weeklyCostUsd} />
     </div>
+  );
+}
+
+/** One step as a line; the exact call of one that runs under this approval unfolds from it. */
+function PlanStep({ step }: { step: OperatorPlan["steps"][number] }) {
+  const t = useTranslations("chat.operatorPlan");
+  const [open, setOpen] = useState(false);
+  const waits = step.tool !== null && step.covered === false;
+  const call =
+    step.covered === true && step.tool !== null && step.arguments !== null
+      ? { tool: PLATFORM_PREFIX + step.tool, args: step.arguments }
+      : null;
+  const line = (
+    <>
+      <span aria-hidden className="text-muted-foreground mt-0.5 shrink-0">
+        {createElement(toolIcon(PLATFORM_PREFIX + (step.tool ?? step.kind)), {
+          className: "size-4",
+        })}
+      </span>
+      <span className="min-w-0 flex-1 leading-5 wrap-anywhere">
+        <span className={cn("font-medium", waits && "text-muted-foreground")}>
+          {t("step", {
+            operation: t(`operation.${step.operation}`),
+            kind: step.kind,
+            name: step.name,
+          })}
+        </span>
+        {step.summary !== null && (
+          <span className="text-muted-foreground block text-[13px]">{step.summary}</span>
+        )}
+      </span>
+      {step.tool !== null && step.covered !== null && (
+        <span
+          className={cn(
+            "mt-0.5 flex shrink-0 items-center text-xs",
+            waits ? "text-warning-ink" : "text-success",
+          )}
+        >
+          {waits ? (
+            t(`asks.${asksBefore(step.tool)}`)
+          ) : (
+            <span title={t("covered")}>
+              <Check className="size-4" aria-hidden />
+              <span className="sr-only">{t("covered")}</span>
+            </span>
+          )}
+        </span>
+      )}
+    </>
+  );
+  const row = "-mx-2 flex items-start gap-2.5 rounded-lg px-2 py-1 text-left";
+  return (
+    <li>
+      {call ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((shown) => !shown)}
+          data-press-feedback="quiet"
+          className={cn(
+            row,
+            "hover:bg-muted/45 focus-visible:ring-ring w-[calc(100%+1rem)] focus-visible:ring-2 focus-visible:outline-none",
+          )}
+        >
+          {line}
+        </button>
+      ) : (
+        <div className={row}>{line}</div>
+      )}
+      {call && open && (
+        <div className="ms-6.5 pb-2">
+          <ApprovalDetails toolName={call.tool} args={call.args} platformCall open />
+        </div>
+      )}
+    </li>
   );
 }
 

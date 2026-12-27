@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { Fragment, type ComponentType, type CSSProperties, type ReactNode } from "react";
 
 import type { RingTone } from "@/components/ui/status-ring";
@@ -115,6 +116,51 @@ export function StepsPreview({
             <Icon className="size-5" />
           </span>
         </Fragment>
+      ))}
+    </span>
+  );
+}
+
+/** A folder with its papers showing, and the project's own mark on the front. */
+export function FolderPreview({ mark }: { mark: ReactNode }) {
+  return (
+    <span className="absolute top-7 left-1/2 h-26 w-36 -translate-x-1/2">
+      <span className="bg-card/70 absolute top-0 left-0 h-8 w-16 rounded-t-xl" />
+      <span className="bg-card/70 absolute inset-x-0 top-3 bottom-0 rounded-tr-xl" />
+      {["left-4 -rotate-3", "right-4 rotate-3"].map((place) => (
+        <span
+          key={place}
+          className={cn(
+            "bg-card ring-foreground/6 absolute top-1 flex h-14 w-14 flex-col gap-1.5 rounded-lg p-2 ring-1",
+            place,
+          )}
+        >
+          <span className="h-1.5 w-6 rounded-full bg-(--tint)" />
+          <span className="bg-accent h-1 w-full rounded-full" />
+          <span className="bg-accent h-1 w-3/4 rounded-full" />
+        </span>
+      ))}
+      <span className="bg-card ring-foreground/6 text-foreground absolute inset-x-0 top-10 bottom-0 grid place-items-center rounded-t-xl text-2xl font-semibold ring-1">
+        {mark}
+      </span>
+    </span>
+  );
+}
+
+/** Test cases as a list of questions, ticked once they can be graded. */
+export function CasesPreview({ graded }: { graded: boolean }) {
+  return (
+    <span className="absolute inset-x-0 top-11 flex flex-col items-center gap-1.5">
+      {["w-24", "w-32", "w-20"].map((width) => (
+        <span
+          key={width}
+          className="bg-card ring-foreground/6 flex h-7.5 w-52 shrink-0 items-center gap-2.5 rounded-lg px-2.5 ring-1"
+        >
+          <span className="grid size-4 place-items-center rounded-full bg-(--tint) text-[#17181c]">
+            {graded && <Check className="size-2.5" strokeWidth={3} />}
+          </span>
+          <span className={cn("bg-accent h-1.5 rounded-full", width)} />
+        </span>
       ))}
     </span>
   );

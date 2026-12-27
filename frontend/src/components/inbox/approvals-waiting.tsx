@@ -37,7 +37,7 @@ export function ApprovalsWaiting({
 
   return (
     <section aria-labelledby="inbox-approvals" className="border-b last:border-b-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-2 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-1 sm:px-5">
         <h2 id="inbox-approvals" className="text-muted-foreground text-xs font-medium">
           {t("title")}
         </h2>
@@ -51,7 +51,7 @@ export function ApprovalsWaiting({
           </Link>
         )}
       </div>
-      <ul className="space-y-2 pb-2 [&>li]:overflow-hidden [&>li]:rounded-lg">
+      <ul className="divide-border divide-y">
         {shownSteps.map((approval) => (
           <li key={approval.id}>
             <StepApprovalRow

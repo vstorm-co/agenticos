@@ -230,7 +230,7 @@ describe("ProjectCard", () => {
       />,
     );
     expect(screen.getByRole("link")).toHaveAttribute("href", "/projects/p-1");
-    expect(screen.getByText("L")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("L").closest("[aria-hidden]")).not.toBeNull();
     expect(screen.getByText("2 chats")).toBeInTheDocument();
     expect(screen.getByText("Starts with Writer")).toBeInTheDocument();
     expect(screen.queryByText(/Active/)).toBeNull();

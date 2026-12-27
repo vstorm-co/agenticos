@@ -54,7 +54,7 @@ describe("OperatorPlanProposal", () => {
 
   it("shows the exact call a covered step runs unasked", () => {
     render(<OperatorPlanProposal plan={readOperatorPlan({ plan: PLAN }, "2")!} />);
-    const details = screen.getAllByRole("button", { name: "Details" });
+    const details = screen.getAllByRole("button");
     expect(details).toHaveLength(1);
     fireEvent.click(details[0]!);
     expect(screen.getByText("agenticos_create_routine")).toBeInTheDocument();

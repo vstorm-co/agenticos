@@ -95,7 +95,7 @@ export default function DatasetsPage() {
         }
       >
         {isLoading || isLoadingPermissions ? (
-          <CatalogLoading kind="resource" />
+          <CatalogLoading kind="preview" />
         ) : error ? (
           <ErrorState
             description={getErrorMessage(error, tErrors)}

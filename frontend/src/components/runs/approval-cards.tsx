@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CheckCircle2, XCircle } from "lucide-react";
 
 import { AgentFace } from "@/components/dashboard/agent-face";
 import { OperatorPlanProposal } from "@/components/chat/operator-plan";
@@ -13,8 +12,10 @@ import { useActionPhrase } from "@/hooks/use-approval-action";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { surfaceLabel } from "@/components/runs/surface-icon";
 import { Button, SwipeToDecide } from "@/components/ui";
+import { useAuthStore } from "@/stores/auth-store";
 import { visibleHandle } from "@/lib/asked-in-chat";
 import { approvalSummary } from "@/lib/agent-step-captions";
+import { InviteQuestion } from "@/components/chat/approval-subject";
 import { approvalKind, isSmallApproval, requestOf } from "@/lib/approval-card";
 import { callSummary } from "@/lib/approval-view";
 import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
@@ -49,6 +50,7 @@ function useCallLine(approval: ToolApproval, withArguments: boolean): string | n
  */
 function useAskedLine(approval: ToolApproval): string | null {
   const t = useTranslations("pages.runs");
+  const me = useAuthStore((state) => state.user?.email);
   const chat = approval.asked_in_chat;
   if (chat) {
     return t(chat.bot_name ? "askedInChatThrough" : "askedInChat", {
@@ -59,7 +61,10 @@ function useAskedLine(approval: ToolApproval): string | null {
       bot: chat.bot_name ?? "",
     });
   }
-  return approval.triggered_by_email ? t("askedFor", { email: approval.triggered_by_email }) : null;
+  // For the reader themselves it is every row of their own queue, so it says nothing.
+  return approval.triggered_by_email && approval.triggered_by_email !== me
+    ? t("askedFor", { email: approval.triggered_by_email })
+    : null;
 }
 
 /** Who is asking: the delegate when one is, else the run's own agent. */
@@ -132,6 +137,26 @@ export function PendingApproval({
     strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
   });
 
+  const meta = (
+    <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+      {asksInWords && <span>{actor}</span>}
+      <AccountBadge account={approval.account} />
+      {askedLine && <span>{askedLine}</span>}
+      {ago !== null && (
+        <span title={formatDateTime(approval.created_at as string, locale)}>{ago}</span>
+      )}
+      {onOpenRun && (
+        <button
+          type="button"
+          onClick={onOpenRun}
+          className="hover:text-foreground focus-visible:ring-ring rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+        >
+          {t("openTheRun")}
+        </button>
+      )}
+    </p>
+  );
+
   return (
     <li>
       <SwipeToDecide
@@ -145,16 +170,22 @@ export function PendingApproval({
       >
         <AgentFace agentId={approval.agent_id} className="size-9 shrink-0" />
         <div className="grid min-w-0 flex-1 gap-3" data-approval-body>
-          <div className="min-w-0 space-y-3">
+          <div className="min-w-0 space-y-2">
             <div>
               {/* The request itself unfolds the call's arguments, in the inbox
                   and in Activity alike: a Details button beside it was one
                   more control on every card. */}
               {asksInWords ? (
                 words.ask !== null ? (
-                  <p className="text-[15px] leading-5 font-semibold">{words.ask}</p>
+                  <p className="text-sm leading-5 font-medium wrap-anywhere">
+                    {approvalKind([call]) === "invite" ? (
+                      <InviteQuestion args={call.args} />
+                    ) : (
+                      words.ask
+                    )}
+                  </p>
                 ) : (
-                  <RequestSubject action={call} />
+                  <RequestSubject action={call} meta={meta} row />
                 )
               ) : (
                 <button
@@ -166,23 +197,7 @@ export function PendingApproval({
                   {request}
                 </button>
               )}
-              <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                {asksInWords && <span>{actor}</span>}
-                <AccountBadge account={approval.account} />
-                {askedLine && <span>{askedLine}</span>}
-                {ago !== null && (
-                  <span title={formatDateTime(approval.created_at as string, locale)}>{ago}</span>
-                )}
-                {onOpenRun && (
-                  <button
-                    type="button"
-                    onClick={onOpenRun}
-                    className="hover:text-foreground inline-flex items-center gap-1 underline underline-offset-4"
-                  >
-                    {t("openTheRun")}
-                  </button>
-                )}
-              </p>
+              {!(asksInWords && words.ask === null) && meta}
             </div>
             {summary !== null && !asksInWords && (
               <p className="text-foreground/80 line-clamp-2 text-sm wrap-anywhere" title={summary}>
@@ -191,7 +206,7 @@ export function PendingApproval({
             )}
             <ApprovalDelegate name={approval.subagent_name} agentId={approval.subagent_agent_id} />
             {spoken ? (
-              words.ask !== null && <RequestSubject action={call} />
+              words.ask !== null && <RequestSubject action={call} row />
             ) : plan !== null ? (
               <OperatorPlanProposal plan={plan} />
             ) : (
@@ -215,13 +230,27 @@ export function PendingApproval({
             data-approval-actions
             className="touch:[&>button]:min-h-11 touch:[&>button]:min-w-11 flex flex-wrap items-center gap-2"
           >
+            {/* The answer somebody came for is last, so it is in one place down the list. */}
+            <RejectionFeedback
+              requests={[{ id: approval.id }]}
+              disabled={deciding}
+              onReject={([note]) => onDecide(false, note)}
+              compact
+            />
+            <Button size="sm" variant="ghost" disabled={deciding} onClick={() => onDecide(false)}>
+              {asksInWords ? words.reject : t("reject")}
+            </Button>
             {mayApprove ? (
-              <Button size="sm" disabled={deciding} onClick={() => onDecide(true)}>
-                <CheckCircle2 className="h-4 w-4" aria-hidden />
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={deciding}
+                onClick={() => onDecide(true)}
+              >
                 {asksInWords ? words.approve : t("approve")}
               </Button>
             ) : (
-              <p className="text-muted-foreground max-w-48 text-xs">
+              <p className="text-muted-foreground order-first max-w-48 text-xs">
                 {hiddenFromThem
                   ? t("approveNeedsTheRun")
                   : approval.tool_id === "agenticos_change_deployment"
@@ -229,16 +258,6 @@ export function PendingApproval({
                     : t("approveNeedsItsPerson")}
               </p>
             )}
-            <Button size="sm" variant="outline" disabled={deciding} onClick={() => onDecide(false)}>
-              <XCircle className="h-4 w-4" aria-hidden />
-              {asksInWords ? words.reject : t("reject")}
-            </Button>
-            <RejectionFeedback
-              requests={[{ id: approval.id }]}
-              disabled={deciding}
-              onReject={([note]) => onDecide(false, note)}
-              compact
-            />
           </div>
         </div>
       </SwipeToDecide>

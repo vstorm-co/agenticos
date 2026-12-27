@@ -112,15 +112,16 @@ describe("DatasetCard", () => {
     ],
     ["draft", "No cases yet", { case_count: 0 }],
   ] as const)(
-    "rings its icon %s and reads out %s instead of printing it",
+    "says how far it is from an eval run on its band: %s, %s",
     (tone, label, overrides) => {
       const { container } = render(
         <DatasetCard dataset={{ ...DATASET, ...overrides }} onDelete={vi.fn()} />,
       );
-      const ring = container.querySelector(`[data-status-ring="${tone}"]`);
-      expect(ring).not.toBeNull();
-      expect(screen.getByText(label)).toHaveClass("status-ring-word");
-      expect(ring?.contains(screen.getByText(label))).toBe(true);
+      expect(container.querySelector("[data-preview-status]")).toHaveAttribute(
+        "data-preview-status",
+        tone,
+      );
+      expect(screen.getByText(label)).toBeVisible();
     },
   );
 });

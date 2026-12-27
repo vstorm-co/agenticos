@@ -37,7 +37,7 @@ function SubjectRow({
   outcome?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-14 min-w-0 items-center gap-3 px-4 py-2.5">
+    <div className="flex min-w-0 items-center gap-3 py-2">
       {mark}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium wrap-anywhere">{name}</p>
@@ -70,11 +70,24 @@ function useMember(id: string | null) {
   return members.find((member) => member.user_id === id);
 }
 
+/** An invitation as one question, for a list where several stand under each other. */
+export function InviteQuestion({ args }: { args: Record<string, unknown> }) {
+  const t = useTranslations("chat.approvals");
+  const roleLabel = useRoleLabel();
+  return t("invite.askNamed", {
+    email: writtenOut(String(args.email)),
+    role: roleLabel(invitedRole(args)),
+  });
+}
+
+/** The tool's own default: an invitation without a role is a member's. */
+function invitedRole(args: Record<string, unknown>): string {
+  return text(args.role) ?? "member";
+}
+
 function Invited({ args }: { args: Record<string, unknown> }) {
   const roleLabel = useRoleLabel();
   const email = writtenOut(String(args.email));
-  // The tool's own default: an invitation without a role is a member's.
-  const role = text(args.role) ?? "member";
   return (
     <SubjectRow
       mark={<PersonMark id={email} name={email} known={false} />}
@@ -86,7 +99,7 @@ function Invited({ args }: { args: Record<string, unknown> }) {
           {email.slice(email.indexOf("@") + 1)}
         </bdi>
       }
-      outcome={roleLabel(role)}
+      outcome={roleLabel(invitedRole(args))}
     />
   );
 }

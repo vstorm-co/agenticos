@@ -7,11 +7,11 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Database, ThumbsDown } from "lucide-react";
+import { Bot, Database, ThumbsDown } from "lucide-react";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { RunStatusBadge } from "@/components/agents/status-badge";
+import { RunStatusMark, RunStatusWord } from "@/components/agents/status-badge";
 import { PartialBadge } from "@/components/runs/partial-badge";
 import { displayName, type IdentifiedMember } from "@/components/orgs/member-identity";
 import { RunSourceTag } from "@/components/runs/run-source";
@@ -24,7 +24,7 @@ import { ROUTES } from "@/lib/constants";
 import { modelShortName } from "@/lib/model-profiles";
 import { formatDateTime, formatElapsed, formatRunDuration, timeAgo } from "@/lib/utils";
 import { isRagCall, type ActivityRow, type RagCall } from "@/types/rag-activity";
-import type { AgentRun } from "@/types/runs";
+import type { AgentRun, RunStatus } from "@/types/runs";
 
 /** The orders `GET /runs` offers, matching `RunOrder` on the backend. */
 export type RunSortKey = "started_at" | "duration" | "cost" | "tokens";
@@ -36,6 +36,57 @@ export interface RunSort {
   dir: "asc" | "desc";
 }
 
+/**
+ * A row's first cell: whose work it was with how it ended on the corner of its
+ * face, and under the name what it was asked - which is how a run is found again.
+ */
+function WhatRan({
+  status,
+  reason,
+  face,
+  name,
+  about,
+  marks,
+  phone,
+}: {
+  status: RunStatus;
+  reason?: string;
+  face: ReactNode;
+  name: ReactNode;
+  about?: string | null;
+  marks?: ReactNode;
+  /** What the columns a phone has no room for say. */
+  phone: ReactNode;
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-3 py-1 max-sm:items-start">
+      <RunStatusMark status={status} title={reason}>
+        {face}
+      </RunStatusMark>
+      <span className="min-w-0 flex-1">
+        <span className="flex min-w-0 items-center gap-2 max-sm:flex-wrap">
+          <span
+            className="truncate font-medium"
+            title={typeof name === "string" ? name : undefined}
+          >
+            {name}
+          </span>
+          <RunStatusWord status={status} />
+          {marks}
+        </span>
+        {about && (
+          <span className="text-muted-foreground block truncate text-[13px]" title={about}>
+            {about}
+          </span>
+        )}
+        <span className="text-muted-foreground mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-xs sm:hidden">
+          {phone}
+        </span>
+      </span>
+    </span>
+  );
+}
+
 /** What a model call shows in the columns runs are read by, keyed by column. */
 function useCallCells(): Record<string, (call: RagCall) => ReactNode> {
   const t = useTranslations("pages.runs");
@@ -43,26 +94,6 @@ function useCallCells(): Record<string, (call: RagCall) => ReactNode> {
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
   const nothing = <span className="text-muted-foreground text-xs">-</span>;
-  const named = (call: RagCall) => (
-    <span className="flex min-w-0 items-center gap-2 text-xs">
-      <span className="bg-muted text-muted-foreground grid size-5 shrink-0 place-items-center rounded-md">
-        <Database className="size-3" aria-hidden />
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate">
-          {t(`rag.${call.operation}`)}
-          {call.input_count > 1 && (
-            <span className="text-muted-foreground ms-1.5 tabular-nums">×{call.input_count}</span>
-          )}
-        </span>
-        {call.document_name && (
-          <span className="text-muted-foreground block truncate" title={call.document_name}>
-            {call.document_name}
-          </span>
-        )}
-      </span>
-    </span>
-  );
   const started = (call: RagCall) => (
     <time
       className="text-muted-foreground text-xs whitespace-nowrap"
@@ -73,21 +104,35 @@ function useCallCells(): Record<string, (call: RagCall) => ReactNode> {
     </time>
   );
   return {
-    status: (call) => (
-      <div className="space-y-1">
-        <span title={call.error ?? undefined}>
-          <RunStatusBadge status={call.error ? "failed" : "completed"} />
-        </span>
-        <div className="space-y-1 sm:hidden">
-          {named(call)}
-          {started(call)}
-        </div>
-      </div>
-    ),
-    agent: (call) => <div className="max-w-[12rem]">{named(call)}</div>,
+    agent: (call) => {
+      const status = call.error ? "failed" : "completed";
+      return (
+        <WhatRan
+          status={status}
+          reason={call.error ?? undefined}
+          face={
+            <span className="bg-muted text-muted-foreground grid size-8 place-items-center rounded-full">
+              <Database className="size-4" aria-hidden />
+            </span>
+          }
+          name={
+            <>
+              {t(`rag.${call.operation}`)}
+              {call.input_count > 1 && (
+                <span className="text-muted-foreground ms-1.5 tabular-nums">
+                  ×{call.input_count}
+                </span>
+              )}
+            </>
+          }
+          about={call.document_name}
+          phone={started(call)}
+        />
+      );
+    },
     user: () => nothing,
     surface: () => (
-      <span className="text-muted-foreground whitespace-nowrap">{t("rag.title")}</span>
+      <span className="text-muted-foreground text-[13px] whitespace-nowrap">{t("rag.title")}</span>
     ),
     model: (call) => (
       <span className="flex items-center gap-1.5 text-xs">
@@ -101,7 +146,7 @@ function useCallCells(): Record<string, (call: RagCall) => ReactNode> {
       call.input_tokens === null && call.output_tokens === null ? (
         nothing
       ) : (
-        <span className="font-mono text-xs">
+        <span className="text-[13px] tabular-nums">
           {((call.input_tokens ?? 0) + (call.output_tokens ?? 0)).toLocaleString(locale)}
         </span>
       ),
@@ -112,7 +157,7 @@ function useCallCells(): Record<string, (call: RagCall) => ReactNode> {
       ) : (
         <span
           className={cn(
-            "font-mono text-xs wrap-anywhere sm:whitespace-nowrap",
+            "text-[13px] wrap-anywhere tabular-nums sm:whitespace-nowrap",
             call.run_id !== null && "text-muted-foreground",
           )}
           title={call.run_id === null ? undefined : t("rag.inRunCost")}
@@ -121,7 +166,7 @@ function useCallCells(): Record<string, (call: RagCall) => ReactNode> {
         </span>
       ),
     duration: (call) => (
-      <span className="text-muted-foreground font-mono text-xs whitespace-nowrap">
+      <span className="text-muted-foreground text-[13px] whitespace-nowrap tabular-nums">
         {formatElapsed(call.duration_ms, locale)}
       </span>
     ),
@@ -245,140 +290,98 @@ export function RunTable({
       (row) => !isRagCall(row) && (row.asked_in_chat || row.initiated_by_publisher_fallback),
     );
 
-  /** The agent's face and name, or nothing when the reader cannot resolve it. */
-  const agentLabel = (run: AgentRun) => {
-    if (run.system_role === "channel_decision") {
-      return <span className="truncate italic">{t("systemRoleChannelDecision")}</span>;
-    }
+  /** What ran, or nothing when the reader cannot resolve it. */
+  const agentName = (run: AgentRun): string | null => {
     // Work a platform role did is named for the role, not for the starter agent it is
     // recorded under: that agent's instructions never ran (#2575).
-    if (run.system_role === "daily_briefing" || run.system_role === "memory_maintenance") {
-      return (
-        <span className="truncate italic">
-          {t(run.system_role === "daily_briefing" ? "systemRoleBriefing" : "systemRoleMaintenance")}
-        </span>
-      );
-    }
-    const agent = agentsById?.get(run.agent_id);
-    if (agent === undefined) {
-      // A platform agent - the judge, the assistant - is in no agent list.
-      return run.origin ? (
-        <span className="truncate" title={run.origin.agent_name}>
-          {run.origin.agent_name}
-        </span>
-      ) : null;
-    }
-    return (
-      <>
-        <span aria-hidden>
-          <AgentAvatar
-            agentId={run.agent_id}
-            slug={agent.slug}
-            hasAvatar={agent.has_avatar ?? false}
-            colorSlot={agent.avatar_color}
-            size="sm"
-            className="h-5 w-5"
-          />
-        </span>
-        <span className="truncate" title={agent.name}>
-          {agent.name}
-        </span>
-      </>
+    if (run.system_role === "channel_decision") return t("systemRoleChannelDecision");
+    if (run.system_role === "daily_briefing") return t("systemRoleBriefing");
+    if (run.system_role === "memory_maintenance") return t("systemRoleMaintenance");
+    // A platform agent - the judge, the assistant - is in no agent list.
+    return agentsById?.get(run.agent_id)?.name ?? run.origin?.agent_name ?? null;
+  };
+  const agentFace = (run: AgentRun) => {
+    const agent = run.system_role ? undefined : agentsById?.get(run.agent_id);
+    return agent === undefined ? (
+      <span className="bg-muted text-muted-foreground grid size-8 place-items-center rounded-full">
+        <Bot className="size-4" aria-hidden />
+      </span>
+    ) : (
+      <span aria-hidden className="inline-flex">
+        <AgentAvatar
+          agentId={run.agent_id}
+          slug={agent.slug}
+          hasAvatar={agent.has_avatar ?? false}
+          colorSlot={agent.avatar_color}
+          size="sm"
+          className="size-8"
+        />
+      </span>
     );
   };
 
   const columns: Omit<Column<AgentRun>, "sortValue">[] = [
     {
-      key: "status",
-      header: t("status"),
-      className: "sm:ps-5",
+      key: "agent",
+      header: t("agentOrTask"),
+      // Takes what the figures leave, and truncates rather than widening the table.
+      className: "w-full max-w-0 min-w-0 sm:min-w-56 sm:ps-5",
       cell: (run) => {
         const asked = promptPreview(run);
-        const agent = agentLabel(run);
+        const name = agentName(run);
         return (
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <RunStatusBadge status={run.status} />
-              <PartialBadge reason={run.partial_reason} status={run.status} />
-              {/* The reason this list is worth reading top to bottom: an
-                answer somebody said was wrong. A marker, not a count -
-                the row links to the detail where the comment is read. */}
-              {run.down_rated && (
-                <ThumbsDown
-                  role="img"
-                  aria-label={t("ratedDown")}
-                  className="text-destructive h-3.5 w-3.5 shrink-0"
-                />
-              )}
-            </div>
-            {run.parent_run_id !== null && (
-              <Badge
-                variant="outline"
-                className="block w-fit"
-                title={t("delegatedCostIsAlreadyIn")}
-              >
-                {/* The task id when there is one, because it is what makes
-                  this row and a delegation panel in a transcript visibly
-                  the same delegation rather than two things about the same
-                  agent. It is withheld for an orphan, whose parent - and
-                  whose transcript - has been deleted. */}
-                {run.subagent_task_id === null
-                  ? t("delegated")
-                  : t("delegatedTask", { taskId: run.subagent_task_id })}
-              </Badge>
-            )}
-            {(run.asked_in_chat || run.initiated_by_publisher_fallback) && (
-              <span className="block min-w-0 sm:hidden">{personLabel(run)}</span>
-            )}
-            {/* The request is often the only way to distinguish one run from another. */}
-            <div className="space-y-1 sm:hidden">
-              {asked && (
-                <p className="text-foreground line-clamp-2 text-sm wrap-anywhere" title={asked}>
-                  {asked}
-                </p>
-              )}
-              <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-                <SurfaceIcon surface={run.surface} />
-                <span className="truncate">{surfaceLabel(run.surface, t)}</span>
-                <ModalityBadge modality={run.modality} />
-              </span>
-              {(agent || run.started_at !== null) && (
-                <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-                  {agent && <span className="flex min-w-0 items-center gap-1.5">{agent}</span>}
-                  {run.started_at !== null && (
-                    <time dateTime={run.started_at} title={formatDateTime(run.started_at, locale)}>
-                      {timeAgo(run.started_at, tTime, locale)}
-                    </time>
-                  )}
+          <WhatRan
+            status={run.status}
+            face={agentFace(run)}
+            // Without a name to show, what was asked is what tells one run from another.
+            name={name ?? asked ?? "-"}
+            about={name === null ? null : asked}
+            marks={
+              <>
+                <PartialBadge reason={run.partial_reason} status={run.status} />
+                {/* The reason this list is worth reading top to bottom: an
+                    answer somebody said was wrong. A marker, not a count -
+                    the row links to the detail where the comment is read. */}
+                {run.down_rated && (
+                  <ThumbsDown
+                    role="img"
+                    aria-label={t("ratedDown")}
+                    className="text-destructive h-3.5 w-3.5 shrink-0"
+                  />
+                )}
+                {run.parent_run_id !== null && (
+                  <Badge variant="outline" title={t("delegatedCostIsAlreadyIn")}>
+                    {/* The task id when there is one, because it is what makes
+                        this row and a delegation panel in a transcript visibly
+                        the same delegation rather than two things about the same
+                        agent. It is withheld for an orphan, whose parent - and
+                        whose transcript - has been deleted. */}
+                    {run.subagent_task_id === null
+                      ? t("delegated")
+                      : t("delegatedTask", { taskId: run.subagent_task_id })}
+                  </Badge>
+                )}
+              </>
+            }
+            phone={
+              <>
+                {(run.asked_in_chat || run.initiated_by_publisher_fallback) && personLabel(run)}
+                <span className="flex items-center gap-1.5">
+                  <SurfaceIcon surface={run.surface} />
+                  {surfaceLabel(run.surface, t)}
+                  <ModalityBadge modality={run.modality} />
                 </span>
-              )}
-            </div>
-          </div>
+                {run.started_at !== null && (
+                  <time dateTime={run.started_at} title={formatDateTime(run.started_at, locale)}>
+                    {timeAgo(run.started_at, tTime, locale)}
+                  </time>
+                )}
+              </>
+            }
+          />
         );
       },
     },
-    ...(agentsById !== undefined || runs.some(isRagCall)
-      ? ([
-          {
-            key: "agent",
-            hideBelow: "sm",
-            header: t("agentOrTask"),
-            cell: (run) => {
-              const label = agentLabel(run);
-              if (label === null) {
-                return <span className="text-muted-foreground text-xs">-</span>;
-              }
-              return (
-                // One line: a two-word agent name wrapping made its row taller
-                // than every row around it, and the list stopped reading as one.
-                <span className="flex max-w-[12rem] items-center gap-2 text-xs whitespace-nowrap">
-                  {label}
-                </span>
-              );
-            },
-          },
-        ] as Column<AgentRun>[])
-      : []),
     ...(hasPeople
       ? ([
           {
@@ -394,27 +397,17 @@ export function RunTable({
       hideBelow: "sm",
       header: t("surface"),
       // The mark and the name together: the mark is what makes a column of
-      // fifty rows scannable, the name is what a screen reader hears. Under
-      // them, what the run was asked - which is how a run is found again to
-      // become a dataset case.
-      cell: (run) => {
-        const asked = promptPreview(run);
-        return (
-          <span className="text-muted-foreground block">
-            <span className="flex items-center gap-1.5 whitespace-nowrap">
-              <SurfaceIcon surface={run.surface} />
-              {surfaceLabel(run.surface, t)}
-              <ModalityBadge modality={run.modality} />
-            </span>
-            <RunSourceTag run={run} />
-            {asked && (
-              <span className="block max-w-56 truncate text-xs" title={asked}>
-                {asked}
-              </span>
-            )}
+      // fifty rows scannable, the name is what a screen reader hears.
+      cell: (run) => (
+        <span className="text-muted-foreground block text-[13px]">
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <SurfaceIcon surface={run.surface} />
+            {surfaceLabel(run.surface, t)}
+            <ModalityBadge modality={run.modality} />
           </span>
-        );
-      },
+          <RunSourceTag run={run} />
+        </span>
+      ),
     },
     {
       key: "model",
@@ -444,7 +437,7 @@ export function RunTable({
       align: "right",
       sortable,
       cell: (run) => (
-        <span className="font-mono text-xs">
+        <span className="text-[13px] tabular-nums">
           {tokenCount.format(run.input_tokens + run.output_tokens)}
         </span>
       ),
@@ -457,7 +450,7 @@ export function RunTable({
       sortable,
       // A call is one row (#54): its reconnects' runs are summed into it.
       cell: (run) => (
-        <span className="font-mono text-xs wrap-anywhere sm:whitespace-nowrap">
+        <span className="text-[13px] wrap-anywhere tabular-nums sm:whitespace-nowrap">
           {formatMoney(run.voice_chain?.cost_usd ?? run.cost_usd, locale)}
           {run.cost_is_partial && (
             <span className="text-muted-foreground" title={t("modelRunHadNo")}>
@@ -478,7 +471,7 @@ export function RunTable({
       // duration yet, which is a different fact from having been fast.
       cell: (run) =>
         run.voice_chain ? (
-          <span className="text-muted-foreground font-mono text-xs whitespace-nowrap">
+          <span className="text-muted-foreground text-[13px] whitespace-nowrap tabular-nums">
             {clock(run.voice_chain.seconds)}
             {run.voice_chain.connections > 1 && (
               <span className="block font-sans">
@@ -487,7 +480,7 @@ export function RunTable({
             )}
           </span>
         ) : (
-          <span className="text-muted-foreground font-mono text-xs whitespace-nowrap">
+          <span className="text-muted-foreground text-[13px] whitespace-nowrap tabular-nums">
             {formatRunDuration(run.started_at, run.ended_at, locale)}
           </span>
         ),

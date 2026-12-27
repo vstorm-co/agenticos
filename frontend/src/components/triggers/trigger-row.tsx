@@ -131,7 +131,7 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
                 : "ready"
       }
       className={cn(
-        "@container/routine flex w-full min-w-0 flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors",
+        "group @container/routine flex w-full min-w-0 flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors",
         !trigger.is_active
           ? "border-foreground/8 bg-muted/40 hover:border-foreground/20"
           : blocked
@@ -220,7 +220,7 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8"
+                    className="hover-reveal h-8 w-8"
                     data-tour="routine-access"
                     aria-label={t("access.label")}
                     onClick={() => setReviewing("tools")}
@@ -229,6 +229,29 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
                   </Button>
                 </ActionTooltip>
               )}
+              <ActionTooltip label={t("edit")}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="hover-reveal h-8 w-8"
+                  aria-label={t("edit")}
+                  onClick={() => setEditing(true)}
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              </ActionTooltip>
+              <ActionTooltip label={t("delete")}>
+                <Button
+                  variant="destructive-ghost"
+                  size="icon"
+                  className="hover-reveal h-8 w-8"
+                  aria-label={t("delete")}
+                  disabled={remove.isPending}
+                  onClick={() => setConfirmingDelete(true)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </ActionTooltip>
               <ActionTooltip label={t("runNow")} disabled={runDisabled}>
                 <Button
                   variant="ghost"
@@ -240,17 +263,6 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
                   data-tour="routine-run-now"
                 >
                   <Zap className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
-              <ActionTooltip label={t("edit")}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  aria-label={t("edit")}
-                  onClick={() => setEditing(true)}
-                >
-                  <Pencil className="h-4 w-4" />
                 </Button>
               </ActionTooltip>
               {(trigger.is_active || !actsForSomeoneElse) && (
@@ -275,18 +287,6 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
                   </Button>
                 </ActionTooltip>
               )}
-              <ActionTooltip label={t("delete")}>
-                <Button
-                  variant="destructive-ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  aria-label={t("delete")}
-                  disabled={remove.isPending}
-                  onClick={() => setConfirmingDelete(true)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </ActionTooltip>
             </div>
           </TooltipProvider>
         )}

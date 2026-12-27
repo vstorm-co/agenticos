@@ -101,6 +101,17 @@ Two things are versioned separately from this file and worth knowing about:
 - **Activity → Runs** is one table: agent runs and the model calls for search,
   indexing and summaries, newest first or sorted by time, cost or tokens. **Type**
   under Filters narrows it to one kind, and the CSV export offers a file for each.
+- **Activity** no longer spends a column on the status: a mark on the face of what
+  ran shows it, and the word stands beside the name only where something failed,
+  waits or was stopped. The agent and what it was asked lead each row.
+- Requests in **Inbox** are plain rows with the question first and the answers in
+  one place at the right. The approval card in the chat reads as what it sends:
+  a mail shows To, Subject and its text, with the service's own mark.
+- Integration cards put the logo and **Connect** on one line above the name and
+  what the server does. Selecting a card opens its accounts or its settings.
+- Projects and datasets have the cards agents and tables have, and a routine's
+  edit, access and delete buttons appear when you point at its row.
+- A knowledge base's documents have an **Open** button in their row.
 - Skills and context files have the cards agents, tables and knowledge bases have:
   the first lines on a coloured band, then who may use them and which agents do.
 - The console has a softer look in light and dark: rounder controls and cards,
