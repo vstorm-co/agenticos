@@ -1,5 +1,5 @@
 ---
-source_sha: "1f3b10550c33"
+source_sha: "4f081b128f12"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -798,6 +798,14 @@ zniknął, odmawia runu zamiast wysłać go bez podpisu.
 **Praca w tle.** Nocne sugestie, obserwacje i utrzymanie pamięci tworzą każde
 własny run, zapisany dla jednego członka: ich żądania wskazują tego członka, na
 tych samych zasadach.
+
+**Kopiowanie profilu.** Profil skopiowany razem z
+[wyeksportowanym agentem](concepts.md#export-and-import) zachowuje ustawienia
+poświadczenia. Jego klucz podpisu przenosi się jako odwołanie do vaulta, nigdy
+jako wartość, tak samo jak klucz dostawcy. Przy imporcie wybierz klucz
+organizacji docelowej z przeznaczeniem **Model gateway member assertions**,
+zapisany dla tego samego endpointu: kopia jest sprawdzana tak jak nowy profil. Pominięcie tego klucza
+odrzuca kopię zamiast tworzyć taką, która nikogo nie wskazuje.
 
 **Czego to nie obejmuje.** Czytanie obrazów i skanów podczas wczytywania
 dokumentu nie jest runem i nie odbywa się dla nikogo, więc jego żądania nie

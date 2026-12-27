@@ -30,8 +30,10 @@ Two things are versioned separately from this file and worth knowing about:
   profile says so; a run on a person's own model key and the background
   runs of proactivity and memory maintenance carry it too. An optional
   `audience` adds an `aud` claim naming the gateway, and a profile whose own
-  `extra_headers` already send the assertion's header is refused. Off
-  unless set. See
+  `extra_headers` already send the assertion's header is refused. A profile
+  copied with an exported agent keeps its assertion: its signing key travels
+  as a vault reference the importer maps, and skipping that key refuses the
+  copy. Off unless set. See
   [Tell a gateway who each request is for](docs/models.md#member-assertions).
 
 ### Upgrading

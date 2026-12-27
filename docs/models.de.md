@@ -1,5 +1,5 @@
 ---
-source_sha: "1f3b10550c33"
+source_sha: "4f081b128f12"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -844,6 +844,15 @@ dessen Signaturschlüssel fehlt, verweigert den Run, statt ihn unsigniert zu sen
 **Hintergrundarbeit.** Nächtliche Vorschläge, Beobachtungen und die
 Gedächtnispflege legen jeweils einen eigenen Run an, der für ein Mitglied
 erfasst wird: Ihre Anfragen nennen dieses Mitglied, nach denselben Regeln.
+
+**Das Profil kopieren.** Ein Profil, das mit einem
+[exportierten Agenten](concepts.md#export-and-import) kopiert wird, behält seine
+Einstellungen für die Bestätigung. Sein Signaturschlüssel reist als Verweis auf
+den Vault, nie als Wert, genau wie der Schlüssel des Anbieters. Wählen Sie beim
+Import einen Schlüssel der Zielorganisation mit dem Zweck **Model gateway member
+assertions**, der für denselben Endpunkt gespeichert ist: Die Kopie wird geprüft
+wie ein neues Profil. Wird dieser Schlüssel übersprungen, wird die Kopie
+abgelehnt, statt ein Profil anzulegen, das niemanden nennt.
 
 **Nicht abgedeckt.** Das Lesen von Bildern und Scans beim Einlesen eines
 Dokuments ist kein Run und geschieht für niemanden, daher tragen seine Anfragen

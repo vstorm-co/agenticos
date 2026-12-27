@@ -1,5 +1,5 @@
 ---
-source_sha: "1f3b10550c33"
+source_sha: "4f081b128f12"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -815,6 +815,14 @@ de firma ya no existe rechaza el run en lugar de enviarlo sin firmar.
 **Trabajo en segundo plano.** Las sugerencias nocturnas, los seguimientos y el
 mantenimiento de la memoria crean cada uno un run propio, registrado para un
 miembro: sus peticiones nombran a ese miembro, con las mismas reglas.
+
+**Copiar el perfil.** Un perfil copiado con un
+[agente exportado](concepts.md#export-and-import) conserva la configuración de
+su aserción. Su clave de firma viaja como una referencia al vault, nunca como su
+valor, igual que la clave del proveedor. Al importar, elige una clave de la
+organización de destino con el propósito **Model gateway member assertions**,
+guardada para el mismo endpoint: la copia se comprueba como un perfil nuevo. Omitir esa clave rechaza la
+copia en lugar de crear una que no nombra a nadie.
 
 **Lo que no cubre.** La lectura de imágenes y escaneos al ingerir un documento
 no es un run y no se hace para nadie, así que sus peticiones no llevan

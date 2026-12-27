@@ -114,3 +114,34 @@ async def test_invalid_or_unsupported_creations_are_explicit_refusals(
             BundleResourceKind(kind),
             payload,
         )
+
+
+@pytest.mark.parametrize("asserted", [True, False])
+async def test_an_imported_model_is_created_with_the_assertion_its_definition_carries(
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch, asserted: bool
+) -> None:
+    signing_key = uuid4()
+    create = AsyncMock(return_value=SimpleNamespace(id=uuid4()))
+    monkeypatch.setattr(
+        "app.services.portability.facade.ModelProfileService.create_profile", create
+    )
+    payload: dict[str, JsonValue] = {
+        "label": "Gateway",
+        "provider": "openai_compatible",
+        "model": "team-model",
+        "base_url": "https://gateway.example/v1",
+    }
+    if asserted:
+        payload["member_assertion"] = {"secret_id": str(signing_key), "header": "X-Team-Member"}
+    await PortabilityService(mock_db_session)._create(
+        AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        BundleResourceKind.MODEL_PROFILE,
+        payload,
+    )
+    assert create.await_args is not None
+    assertion = create.await_args.kwargs["member_assertion"]
+    if asserted:
+        assert assertion.secret_id == signing_key
+        assert assertion.header == "X-Team-Member"
+    else:
+        assert assertion is None

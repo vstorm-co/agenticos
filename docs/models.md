@@ -778,6 +778,14 @@ the run rather than send it unsigned.
 make a run of their own, recorded for one member: their requests name that
 member, under the same rules.
 
+**Copying the profile.** A profile copied with an
+[exported agent](concepts.md#export-and-import) keeps its assertion settings.
+Its signing key travels as a vault reference, never as its value, just as the
+provider key does. On import, choose a key of the destination organization
+with the purpose **Model gateway member assertions**, stored for the same
+endpoint: the copy is checked as a new profile is. Skipping that key refuses
+the copy rather than create one that names nobody.
+
 **Not covered.** Reading pictures and scans while a document is ingested is
 not a run and is done for nobody, so its requests carry no assertion, whatever
 `when_no_member` says. A gateway that refuses requests without one refuses
