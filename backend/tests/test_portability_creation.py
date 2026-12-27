@@ -9,8 +9,14 @@ from pydantic import JsonValue
 
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext
-from app.schemas.resource_bundle import BundleResourceKind
+from app.schemas.resource_bundle import BundleContentLayer, BundleResource, BundleResourceKind
+from app.services.portability.contracts import (
+    binding_omissions,
+    definition_model,
+    references_for,
+)
 from app.services.portability.facade import PortabilityService
+from app.services.portability.mapping import rebind_definition
 from app.services.skills import SkillUpload
 
 pytestmark = pytest.mark.anyio
@@ -145,3 +151,53 @@ async def test_an_imported_model_is_created_with_the_assertion_its_definition_ca
         assert assertion.header == "X-Team-Member"
     else:
         assert assertion is None
+
+
+def _asserted_model(assertion: dict[str, JsonValue]) -> BundleResource:
+    """A gateway profile's bundle entry, as an export writes it before its references."""
+    return BundleResource(
+        key=f"model_profile/{uuid4()}",
+        kind=BundleResourceKind.MODEL_PROFILE,
+        name="Gateway",
+        included=frozenset({BundleContentLayer.DEFINITION}),
+        definition={
+            "label": "Gateway",
+            "provider": "openai_compatible",
+            "model": "team-model",
+            "base_url": "https://gateway.example/v1",
+            "member_assertion": assertion,
+        },
+    )
+
+
+def test_a_member_assertion_with_an_unknown_setting_is_refused_rather_than_dropped() -> None:
+    """A setting from a newer or forged bundle is refused, never silently ignored."""
+    resource = _asserted_model({"secret_id": str(uuid4()), "signing_key": "x"})
+    with pytest.raises(BadRequestError) as refused:
+        definition_model(resource)
+    assert refused.value.details == {
+        "fields": [
+            {
+                "field": "bundle.member_assertion.signing_key",
+                "message": "Extra inputs are not permitted",
+            }
+        ]
+    }
+
+
+def test_skipping_the_signing_key_leaves_a_definition_the_import_refuses() -> None:
+    """Skipping the key must not disarm the assertion: the copy would name no member."""
+    resource = _asserted_model({"secret_id": str(uuid4()), "header": "X-Team-Member"})
+    references = tuple(ref for ref, _ in references_for(definition_model(resource)))
+    resource = resource.model_copy(update={"references": references})
+    (signing,) = references
+    assert signing.path == ("member_assertion", "secret_id")
+
+    rebound = rebind_definition(resource, {signing.target: None}, omit=binding_omissions(resource))
+
+    assert rebound.definition["member_assertion"] == {"header": "X-Team-Member"}
+    with pytest.raises(BadRequestError) as refused:
+        definition_model(resource.model_copy(update={"definition": rebound.definition}))
+    assert refused.value.details == {
+        "fields": [{"field": "bundle.member_assertion.secret_id", "message": "Field required"}]
+    }

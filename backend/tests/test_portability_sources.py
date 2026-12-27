@@ -650,3 +650,38 @@ async def test_a_member_assertion_is_exported_with_its_key_as_a_vault_reference(
         ("secret_id",): f"secret/{provider_key}",
         ("member_assertion", "secret_id"): f"secret/{signing_key}",
     }
+
+
+async def test_a_profile_without_a_member_assertion_exports_no_assertion_field(
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A bundle from a profile without one reads as it did before assertions travelled."""
+    identity = uuid4()
+    row = SimpleNamespace(
+        id=identity,
+        label="Gateway",
+        provider="openai_compatible",
+        model="team-model",
+        secret_id=None,
+        base_url="https://gateway.example/v1",
+        api="chat",
+        region=None,
+        params={},
+        fallback_profile_ids=[],
+        member_assertion=None,
+    )
+    monkeypatch.setattr(
+        "app.services.portability.sources.ModelProfileService.profile_for_organization",
+        AsyncMock(return_value=row),
+    )
+    result = await BundleSources(mock_db_session).read(
+        AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        BundleResource(
+            key=f"model_profile/{identity}",
+            kind=BundleResourceKind.MODEL_PROFILE,
+            source_id=identity,
+            name="Source",
+        ),
+    )
+    assert result.definition is not None
+    assert "member_assertion" not in result.definition

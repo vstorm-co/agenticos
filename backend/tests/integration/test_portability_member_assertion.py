@@ -13,9 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.member_assertion import MEMBER_ASSERTION_PURPOSE
 from app.agents.spec import AgentSpec
-from app.core.exceptions import BadRequestError
+from app.core.exceptions import AppException, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
-from app.core.secret_kinds import ApiKeySecret, MemberAssertionKeySecret
+from app.core.secret_kinds import (
+    NOT_STORED_FOR_ADDRESS_REASON,
+    ApiKeySecret,
+    MemberAssertionKeySecret,
+)
 from app.repositories import credential_repo
 from app.schemas.model_profile import MemberAssertion
 from app.schemas.resource_bundle import BundleImportChoice, BundleImportCreate, BundleResourceKind
@@ -179,6 +183,61 @@ async def test_a_key_the_destination_holds_for_another_purpose_is_refused(
 
     with pytest.raises(BadRequestError, match="not for model gateway member assertions"):
         await PortabilityService(db).import_bundle(target, request)
+
+
+def _says_nothing_of_the_key(refused: AppException) -> None:
+    assert SIGNING_VALUE not in f"{refused.message} {refused.details}"
+
+
+async def test_the_source_organizations_own_key_is_refused_at_the_destination(
+    db: AsyncSession,
+) -> None:
+    """A bundle names the source's key; mapping it unchanged must not lend it to the copy."""
+    source, target = await _owner(db), await _owner(db)
+    request, _, assertion = await _exported_agent(db, source, {})
+    assert assertion is not None
+    target_provider, _ = await _keys(db, target)
+    _map_keys(
+        request,
+        assertion.secret_id,
+        provider=target_provider,
+        signing=BundleImportChoice(action="reuse", destination_id=assertion.secret_id),
+    )
+
+    with pytest.raises(NotFoundError) as refused:
+        await PortabilityService(db).import_bundle(target, request)
+
+    _says_nothing_of_the_key(refused.value)
+    assert await ModelProfileService(db).list_profiles(target) == []
+
+
+async def test_a_signing_key_stored_for_another_endpoint_is_refused(db: AsyncSession) -> None:
+    """Assertions would be signed with a key whose owner never let it reach this gateway."""
+    source, target = await _owner(db), await _owner(db)
+    request, _, assertion = await _exported_agent(db, source, {})
+    assert assertion is not None
+    target_provider, _ = await _keys(db, target)
+    elsewhere = await OrganizationSecretService(db).create(
+        target,
+        name="Other gateway's assertions",
+        value=MemberAssertionKeySecret(signing_key=SIGNING_VALUE),
+        purpose=MEMBER_ASSERTION_PURPOSE,
+        endpoints=["https://other-gateway.example/v1"],
+    )
+    _map_keys(
+        request,
+        assertion.secret_id,
+        provider=target_provider,
+        signing=BundleImportChoice(action="reuse", destination_id=elsewhere.id),
+    )
+
+    with pytest.raises(BadRequestError) as refused:
+        await PortabilityService(db).import_bundle(target, request)
+
+    assert refused.value.details is not None
+    assert refused.value.details["reason"] == NOT_STORED_FOR_ADDRESS_REASON
+    _says_nothing_of_the_key(refused.value)
+    assert await ModelProfileService(db).list_profiles(target) == []
 
 
 async def test_a_profile_without_an_assertion_is_copied_without_one(db: AsyncSession) -> None:

@@ -804,8 +804,9 @@ tych samych zasadach.
 poświadczenia. Jego klucz podpisu przenosi się jako odwołanie do vaulta, nigdy
 jako wartość, tak samo jak klucz dostawcy. Przy imporcie wybierz klucz
 organizacji docelowej z przeznaczeniem **Model gateway member assertions**,
-zapisany dla tego samego endpointu: kopia jest sprawdzana tak jak nowy profil. Pominięcie tego klucza
-odrzuca kopię zamiast tworzyć taką, która nikogo nie wskazuje.
+zapisany dla tego samego endpointu: kopia jest sprawdzana tak jak nowy
+profil. Pominięcie tego klucza odrzuca kopię zamiast tworzyć taką, która nikogo
+nie wskazuje.
 
 **Czego to nie obejmuje.** Czytanie obrazów i skanów podczas wczytywania
 dokumentu nie jest runem i nie odbywa się dla nikogo, więc jego żądania nie
