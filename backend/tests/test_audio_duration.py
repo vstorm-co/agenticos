@@ -32,8 +32,11 @@ from tests.recordings import (
     pcm_wav,
     segment_info,
     simple_block,
+    stsz,
+    stts,
     tfdt,
     tfhd,
+    tkhd,
     track_run,
     trak,
     vorbis_id,
@@ -409,7 +412,7 @@ def test_an_mp4_is_at_least_its_tracks_sample_durations(stated: int) -> None:
 
 
 def test_every_track_is_measured_not_only_the_first() -> None:
-    tracks = trak(1000, timed=[(10, 100)]) + trak(48_000, timed=[(1500, 960)])
+    tracks = trak(1000, timed=[(10, 100)]) + trak(48_000, track_id=2, timed=[(1500, 960)])
     recording = ftyp() + box(b"moov", header_box(b"mvhd", 1000, 1000) + tracks)
 
     assert measure(recording) == pytest.approx(30.0)
@@ -422,7 +425,10 @@ def test_a_fragmented_mp4_is_where_its_last_fragment_ends() -> None:
         ftyp()
         + box(
             b"moov",
-            header_box(b"mvhd", 1000, 0) + trak(48_000) + trak(1) + mvex(trex_duration=1024),
+            header_box(b"mvhd", 1000, 0)
+            + trak(48_000)
+            + trak(1, track_id=2)
+            + mvex(trex_duration=1024),
         )
         + moof(tfhd(), tfdt(0), track_run(47))
         + moof(tfhd(default_duration=2048, base_offset=True), track_run(10))
@@ -431,6 +437,151 @@ def test_a_fragmented_mp4_is_where_its_last_fragment_ends() -> None:
     )
 
     assert measure(recording) == pytest.approx((96_000 + 3008) / 48_000)
+
+
+_MINUTE = [(2583, 1024), (1, 1008)]
+"""A minute of 44.1 kHz AAC as its time-to-sample table times it."""
+
+
+def _one_second_movie(*tracks: bytes) -> bytes:
+    """A movie header saying one second, the tracks, and user data nothing reads."""
+    movie = header_box(b"mvhd", 1000, 1000) + b"".join(tracks) + box(b"udta")
+    return ftyp() + box(b"moov", movie)
+
+
+def test_a_compact_sample_size_table_counts_like_a_full_one() -> None:
+    track = trak(44_100, sample_table=stts(_MINUTE) + stsz(2584, compact=True))
+
+    assert measure(_one_second_movie(track)) == pytest.approx(60.0)
+
+
+def _media(*children: bytes) -> bytes:
+    return box(b"trak", tkhd(1) + box(b"mdia", header_box(b"mdhd", 44_100, 0) + b"".join(children)))
+
+
+def _table(*children: bytes) -> bytes:
+    return box(b"stbl", box(b"stsd") + b"".join(children))
+
+
+@pytest.mark.parametrize(
+    "track",
+    [
+        trak(44_100, sample_table=stts([(43, 1024)]) + stsz(2584, compact=True)),
+        trak(44_100, sample_table=stts([(43, 1024)])),
+        trak(44_100, sample_table=stts(_MINUTE) + stsz(2584) + stsz(2584, compact=True)),
+        trak(44_100, sample_table=stts([(43, 1024)]) + stts(_MINUTE) + stsz(2584)),
+        _media(
+            box(b"minf", _table(stts([(43, 1024)]), stsz(43)) + _table(stts(_MINUTE), stsz(2584)))
+        ),
+        trak(44_100, timed=_MINUTE, media_extra=box(b"minf")),
+        trak(44_100, timed=_MINUTE, media_extra=header_box(b"mdhd", 0xFFFFFFF0, 0)),
+        box(b"trak", tkhd(1) + tkhd(2) + box(b"mdia", header_box(b"mdhd", 44_100, 0))),
+        box(
+            b"trak",
+            tkhd(1)
+            + box(
+                b"mdia",
+                header_box(b"mdhd", 44_100, 0) + box(b"minf", _table(stts(_MINUTE), stsz(2584))),
+            )
+            + box(b"mdia", box(b"minf", _table(stts([(43, 1024)]), stsz(43)))),
+        ),
+    ],
+    ids=[
+        "compact-size-table-sizing-more-than-is-timed",
+        "no-size-table",
+        "two-size-tables",
+        "two-time-to-sample-tables",
+        "a-decoy-sample-table-first",
+        "an-empty-media-information-box-last",
+        "a-second-media-header",
+        "a-second-track-header",
+        "a-second-media-box",
+    ],
+)
+def test_a_track_whose_boxes_a_decoder_could_read_otherwise_is_unknown(track: bytes) -> None:
+    """A track holds one of each of these. Where it holds two, or the sample size
+    table is missing, which one a decoder reads is its choice, and a decoy left for
+    this to read instead would shorten a minute to a second."""
+    assert measure(_one_second_movie(track)) is None
+
+
+@pytest.mark.parametrize("header_version", [0, 1])
+def test_a_fragment_is_counted_in_its_own_tracks_timescale(header_version: int) -> None:
+    """Divided by the first track's timescale, a minute of audio in the second
+    track's fragments would measure next to nothing."""
+    recording = (
+        ftyp()
+        + box(
+            b"moov",
+            header_box(b"mvhd", 1000, 0)
+            + trak(0xFFFFFFF0)
+            + trak(48_000, track_id=2, header_version=header_version)
+            + mvex(defaults={1: 1, 2: 960}),
+        )
+        + moof(tfhd(track_id=2), tfdt(0), track_run(3000))
+    )
+
+    assert measure(recording) == pytest.approx(60.0)
+
+
+def test_each_track_continues_from_its_own_last_fragment() -> None:
+    """Without a decode time, a fragment follows its own track's previous one,
+    not whichever track's ended last."""
+    recording = (
+        ftyp()
+        + box(
+            b"moov",
+            header_box(b"mvhd", 1000, 0)
+            + trak(48_000)
+            + trak(48_000, track_id=2)
+            + mvex(defaults={1: 1024, 2: 1024}),
+        )
+        + moof(tfhd(), tfdt(0), track_run(100))
+        + moof(tfhd(track_id=2), tfdt(0), track_run(10))
+        + moof(tfhd(track_id=2), track_run(10))
+    )
+
+    assert measure(recording) == pytest.approx(100 * 1024 / 48_000)
+
+
+def _fragmented(
+    *fragments: bytes, tracks: bytes | None = None, defaults: bytes | None = None
+) -> bytes:
+    movie = header_box(b"mvhd", 1000, 0) + (trak(48_000) if tracks is None else tracks)
+    movie += mvex(trex_duration=960) if defaults is None else defaults
+    return ftyp() + box(b"moov", movie) + b"".join(fragments)
+
+
+_TREX = full_box(b"trex", struct.pack(">IIIII", 1, 1, 960, 0, 0))
+
+
+@pytest.mark.parametrize(
+    "recording",
+    [
+        _fragmented(moof(tfhd(track_id=9), tfdt(0), track_run(3000))),
+        _fragmented(moof(tfhd(), track_run(3000)), tracks=trak(48_000) + trak(1)),
+        _fragmented(moof(tfhd(), track_run(3000)), defaults=box(b"mvex", _TREX + _TREX)),
+        _fragmented(moof(tfdt(0), tfhd(), track_run(3000))),
+        _fragmented(moof(tfhd(), tfhd(track_id=1), track_run(3000))),
+        ftyp() + moof(tfhd(), track_run(3000)) + box(b"moov", trak(48_000)),
+        ftyp()
+        + box(b"moov", header_box(b"mvhd", 1000, 60_000))
+        + box(b"moov", header_box(b"mvhd", 1000, 1000)),
+        _fragmented(moof()),
+    ],
+    ids=[
+        "a-fragment-of-a-track-the-movie-lacks",
+        "two-tracks-with-one-id",
+        "two-defaults-for-one-track",
+        "a-fragment-not-starting-with-its-header",
+        "a-fragment-with-two-headers",
+        "a-fragment-before-the-movie",
+        "a-second-movie",
+        "an-empty-fragment",
+    ],
+)
+def test_a_fragment_whose_track_is_not_one_answer_is_unknown(recording: bytes) -> None:
+    assert measure(recording) is None
 
 
 def test_the_fragment_duration_the_movie_extends_to_counts() -> None:
@@ -463,12 +614,18 @@ def test_box_sizes_of_one_and_zero_are_the_large_and_the_open_ended() -> None:
         ftyp() + box(b"mdat", b"\x00" * 8),
         ftyp() + box(b"moov", header_box(b"mvhd", 1000, 0xFFFFFFFF)),
         ftyp() + box(b"moov", header_box(b"mvhd", 0, 2500)),
-        ftyp() + box(b"moov", header_box(b"mvhd", 1000, 0) + box(b"trak")) + moof(track_run(4)),
-        ftyp() + box(b"moov", header_box(b"mvhd", 1000, 0) + trak(None)) + moof(track_run(4)),
+        ftyp()
+        + box(b"moov", header_box(b"mvhd", 1000, 0) + box(b"trak"))
+        + moof(tfhd(), track_run(4)),
+        ftyp()
+        + box(b"moov", header_box(b"mvhd", 1000, 0) + trak(None))
+        + moof(tfhd(), track_run(4)),
         ftyp() + struct.pack(">I", 4) + b"moov",
         ftyp()
         + box(b"moov", trak(48_000))
-        + moof(full_box(TRACK_RUN, struct.pack(">I", 9), flags=0x100)),
+        + moof(tfhd(), full_box(TRACK_RUN, struct.pack(">I", 9), flags=0x100))
+        # Read on past its box, the run's durations would be the media data's bytes.
+        + box(b"mdat", b"\x01" * 64),
         ftyp() + box(b"moov", header_box(b"mvhd", 1000, 60_000) + trak(None, timed=[(10, 1024)])),
         ftyp()
         + box(

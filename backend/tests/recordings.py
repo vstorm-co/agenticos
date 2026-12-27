@@ -181,42 +181,71 @@ def header_box(kind: bytes, timescale: int, duration: int, *, version: int = 0) 
     return full_box(kind, fields + b"\x00" * 8, version=version)
 
 
+def tkhd(track_id: int, *, version: int = 0) -> bytes:
+    """A track header: its times, then the track ID, which is all anything here reads."""
+    times = struct.pack(">QQ" if version == 1 else ">II", 0, 0)
+    return full_box(b"tkhd", times + struct.pack(">II", track_id, 0), version=version)
+
+
+def stts(runs: Sequence[tuple[int, int]]) -> bytes:
+    """A time-to-sample table of `(count, delta)` runs."""
+    entries = b"".join(struct.pack(">II", *run) for run in runs)
+    return full_box(b"stts", struct.pack(">I", len(runs)) + entries)
+
+
+def stsz(count: int, *, compact: bool = False) -> bytes:
+    """A sample size table stating `count` samples: `stsz`, or `stz2` for `compact`."""
+    if compact:
+        return full_box(b"stz2", struct.pack(">II", 16, count))
+    return full_box(b"stsz", struct.pack(">II", 0, count))
+
+
 def trak(
     media_timescale: int | None,
     *,
+    track_id: int = 1,
+    header_version: int = 0,
     timed: Sequence[tuple[int, int]] | None = None,
     sized: int | None = None,
+    sample_table: bytes | None = None,
+    media_extra: bytes = b"",
 ) -> bytes:
     """A track whose media header states `media_timescale`, or has no `mdhd` for `None`.
 
     `timed` is its time-to-sample table, `(count, delta)` runs; `sized` the sample
     count its sample size table states, which defaults to the samples `timed` times.
-    Without either, the track has no sample table.
+    `sample_table` replaces both with the `stbl` children given. Without any, the
+    track has no sample table. `media_extra` is appended inside `mdia`.
     """
     media = box(b"hdlr")
     if media_timescale is not None:
         media += header_box(b"mdhd", media_timescale, 0)
-    if timed is not None or sized is not None:
+    if sample_table is None and (timed is not None or sized is not None):
         runs = timed or []
-        table = full_box(
-            b"stts",
-            struct.pack(">I", len(runs)) + b"".join(struct.pack(">II", *run) for run in runs),
-        )
-        count = sum(run[0] for run in runs) if sized is None else sized
-        table += full_box(b"stsz", struct.pack(">II", 0, count))
-        media += box(b"minf", box(b"stbl", box(b"stsd") + table))
-    return box(b"trak", box(b"tkhd") + box(b"mdia", media))
+        sample_table = stts(runs) + stsz(sum(run[0] for run in runs) if sized is None else sized)
+    if sample_table is not None:
+        media += box(b"minf", box(b"smhd") + box(b"stbl", box(b"stsd") + sample_table))
+    header = tkhd(track_id, version=header_version)
+    # An edit list and a sound media header, as an encoder writes them, which nothing reads.
+    return box(b"trak", header + box(b"edts") + box(b"mdia", media + media_extra))
 
 
-def mvex(*, trex_duration: int = 0, mehd: int | None = None) -> bytes:
+def mvex(
+    *, trex_duration: int = 0, mehd: int | None = None, defaults: dict[int, int] | None = None
+) -> bytes:
+    """Movie extends: `defaults` maps track IDs to their `trex` sample duration,
+    `{1: trex_duration}` unless given."""
     body = b"" if mehd is None else full_box(b"mehd", struct.pack(">I", mehd))
-    body += full_box(b"trex", struct.pack(">IIIII", 1, 1, trex_duration, 0, 0))
+    for track_id, duration in (defaults or {1: trex_duration}).items():
+        body += full_box(b"trex", struct.pack(">IIIII", track_id, 1, duration, 0, 0))
     return box(b"mvex", body)
 
 
-def tfhd(*, default_duration: int | None = None, base_offset: bool = False) -> bytes:
+def tfhd(
+    *, default_duration: int | None = None, base_offset: bool = False, track_id: int = 1
+) -> bytes:
     flags = 0x020000  # default-base-is-moof, which nothing here reads
-    fields = struct.pack(">I", 1)
+    fields = struct.pack(">I", track_id)
     if base_offset:
         flags |= 0x01
         fields += struct.pack(">Q", 0)

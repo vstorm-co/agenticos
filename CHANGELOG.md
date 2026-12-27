@@ -60,8 +60,11 @@ Two things are versioned separately from this file and worth knowing about:
 - A WAV whose frame size is not what its channels and sample width make is
   an unknown length, rather than a minute measured at 29 milliseconds. An
   MP4's length is at least each track's sample durations added up, so a
-  movie header rewritten to say a second no longer shortens a minute; a
-  sample table timing fewer samples than it sizes is an unknown length.
+  movie header rewritten to say a second no longer shortens a minute, and a
+  fragment is counted in its own track's timescale rather than the first
+  track's. A sample table timing other samples than its `stsz` or `stz2`
+  sizes, a second box of a kind a track holds one of, or a fragment of a
+  track the movie does not have is an unknown length.
 
 ### Upgrading
 
