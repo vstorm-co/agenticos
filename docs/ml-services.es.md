@@ -1,5 +1,5 @@
 ---
-source_sha: "5985ee0c4fe3"
+source_sha: "7c69827e6e5f"
 ---
 
 # Los servicios de ML { #the-ml-services }
@@ -162,6 +162,7 @@ su mensaje la URL de la petición, clave incluida.
 | `empty` | 400 | El motor no oyó voz, o la grabación no tiene bytes |
 | `unsupported_type` | 400 | Solo dictado: la grabación no es WAV PCM de 16 bits, mono y 16 kHz - ni, donde el despliegue acepta audio comprimido, WebM, Ogg o MP4 -, o, en una página alojada o un widget, no se puede leer la duración de una grabación comprimida. `details.accepted` enumera los tipos aceptados |
 | `too_large` | 400 | Más de 25 MB, o por encima del límite de dictado de la organización en bytes o en duración medida; `details.limit_seconds` indica el límite |
+| `not_json` | 503 | Un [servidor propio](#a-self-hosted-server) respondió algo que no es un objeto JSON - pon el `response_format` de la conexión en `json` |
 | `provider_error` | 503 | El proveedor rechazó la petición o falló al atenderla |
 | `timeout` | 503 | El proveedor no respondió en 60 segundos |
 
@@ -180,6 +181,10 @@ ninguno, el valor por defecto del servidor.
 
 La dirección sigue la regla de toda dirección de conexión: sin credenciales, sin
 query string, nunca un host link-local ni de metadatos de instancia.
+
+Deja `response_format` sin valor solo para un servidor que por defecto responde en
+JSON: uno cuyo valor por defecto es `text` hace fallar cada grabación como
+`not_json`, así que pídele `json`.
 
 El valor por defecto de voz a texto de la organización nombra la conexión **en
 lugar de una clave**: `speech_to_text_provider` `openai_compatible`,

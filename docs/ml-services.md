@@ -158,6 +158,7 @@ all, in its message.
 | `empty` | 400 | The engine heard no speech, or the recording has no bytes |
 | `unsupported_type` | 400 | Dictation only: the recording is not 16 kHz mono 16-bit PCM WAV - or, where the deployment accepts compressed audio, WebM, Ogg or MP4 - or, on a hosted page or a widget, a compressed recording's length cannot be read. `details.accepted` lists the types accepted |
 | `too_large` | 400 | Over 25 MB, or over the organization's dictation cap in bytes or in measured length; `details.limit_seconds` names the limit |
+| `not_json` | 503 | A [self-hosted server](#a-self-hosted-server) answered something other than a JSON object - set the connection's `response_format` to `json` |
 | `provider_error` | 503 | The provider refused or failed the request |
 | `timeout` | 503 | The provider did not answer within 60 seconds |
 
@@ -174,6 +175,9 @@ for a server that wants one; a deployment-wide connection is keyless - and the
 the recording's length) or none, the server's default. The address follows the
 rule every connection address does: no credentials, no query string, never a
 link-local or instance-metadata host.
+
+Leave `response_format` unset only for a server whose default answer is JSON: one
+whose default is `text` fails every recording as `not_json`, so ask it for `json`.
 
 The organization's speech-to-text default names the connection **in place of a
 key**: `speech_to_text_provider` `openai_compatible`, `speech_to_text_model` the

@@ -1,9 +1,9 @@
 """Turning a voice note into text, and every way that can fail with a reason.
 
 Almost all of this is about refusals. Every failure raises a domain exception
-whose `details.reason` names it - `not_configured`, `too_large`, `empty`,
-`provider_error`, `timeout` - so a channel bot can say it could not listen to
-*this* message and the composer can say why.
+whose `details.reason` names it - `not_configured`, `not_json`, `too_large`,
+`empty`, `provider_error`, `timeout` - so a channel bot can say it could not
+listen to *this* message and the composer can say why.
 
 The other half is what must never reach a caller: a provider client puts the
 failing request URL in its exception message, and a URL carries a key in its
@@ -947,16 +947,55 @@ class TestASelfHostedServer:
 
         assert raised.value.details["reason"] == "timeout"
 
-    async def test_a_server_answer_that_is_not_json_is_a_provider_error(self):
-        client = _streams(chunks=[b"<html>oops</html>"])
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            pytest.param(b"secret minutes of the board", id="plain-text"),
+            pytest.param(b"<html>secret minutes of the board</html>", id="html"),
+            pytest.param(b'"secret minutes of the board"', id="a-json-string"),
+            pytest.param(b'["secret minutes of the board"]', id="a-json-list"),
+            pytest.param(b"\xffsecret minutes of the board", id="not-utf-8"),
+        ],
+    )
+    async def test_a_server_that_answers_no_json_says_to_ask_for_json(self, answer, caplog):
+        """With no `response_format` set, a server whose default is `text` answers the
+        transcript as plain text: the refusal names the setting to change, and
+        neither it nor the log repeats an answer that may be somebody's words."""
+        client = _streams(chunks=[answer])
 
         with (
             patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
-            pytest.raises(ExternalServiceError) as raised,
+            pytest.raises(ConfigurationError) as raised,
         ):
             await _transcribe_on_server(client)
 
-        assert raised.value.details["reason"] == "provider_error"
+        assert raised.value.details["reason"] == "not_json"
+        assert raised.value.details["stage"] == "engine"
+        assert "response_format to json" in raised.value.message
+        assert "secret minutes" not in raised.value.message
+        assert "secret minutes" not in str(raised.value.details)
+        assert "answered no JSON" in caplog.text
+        assert "secret minutes" not in caplog.text
+        # A `JSONDecodeError` keeps the whole answer in its `doc`; none is chained.
+        refused = raised.value.__cause__
+        assert refused is not None and refused.__context__ is None
+
+    async def test_a_server_that_ignores_its_response_format_is_told_apart(self):
+        """Where a format is already asked for, setting it again is not the fix."""
+        client = _streams(chunks=[b"hello"])
+
+        with (
+            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server(response_format="json"))),
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            await _transcribe_on_server(client)
+
+        assert raised.value.details["reason"] == "not_json"
+        assert raised.value.message == (
+            "The transcription server did not answer JSON for response_format json. "
+            "Check that it supports that format."
+        )
 
     async def test_a_server_transcript_is_cut_at_its_cap(self, monkeypatch):
         monkeypatch.setattr("app.services.transcription.MAX_SERVER_TEXT_CHARS", 5)

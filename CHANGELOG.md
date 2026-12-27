@@ -31,8 +31,9 @@ Two things are versioned separately from this file and worth knowing about:
   connection to another address unnames it until the organization chooses it
   again, the server's answer is bounded (unencoded, 4 MB, 60 seconds, no
   redirect, a length and a transcript no longer than the recording could
-  hold), and its usage row names the connection. Dictation readiness reports
-  a missing server as `no_server`. Agents and channel bots cannot name a
+  hold), and its usage row names the connection. A server that answers no
+  JSON is refused as `not_json`, which says to ask for `json`. Dictation
+  readiness reports a missing server as `no_server`. Agents and channel bots cannot name a
   server of their own yet, and the console does not offer one yet: set it
   through the API. See
   [the ML services](docs/ml-services.md#a-self-hosted-server).

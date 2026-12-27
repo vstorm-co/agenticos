@@ -265,7 +265,8 @@ class MLService:
             AuthorizationError: A keyed server named without `connections:view`.
             ConfigurationError: `reason="not_configured"` - no key or server is
                 named and the organization has no default for the provider, or
-                the one named is no longer usable.
+                the one named is no longer usable; `reason="not_json"` - the server
+                named answered no JSON object.
             ExternalServiceError: `reason="provider_error"` or `reason="timeout"`.
                 The client's own text stays in the log, where it cannot carry a key.
         """

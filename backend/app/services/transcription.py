@@ -29,12 +29,12 @@ keyed, carry a key that is in the vault and stored for the connection's address;
 otherwise the pair is `not_configured`, as a missing vendor key is.
 
 **A failure raises, and says why.** Every refusal is a domain exception carrying
-`details.reason` - `not_configured`, `too_large`, `empty`, `provider_error`,
-`timeout` - and never the provider's own text. The channel router turns any of
-them into its per-recording "could not be transcribed" line, so a bot still
-answers without the transcript rather than going silent; the ML facade records
-them in the usage log and hands them to the caller, so the composer can say what
-went wrong.
+`details.reason` - `not_configured`, `not_json`, `too_large`, `empty`,
+`provider_error`, `timeout` - and never the provider's own text. The channel
+router turns any of them into its per-recording "could not be transcribed" line,
+so a bot still answers without the transcript rather than going silent; the ML
+facade records them in the usage log and hands them to the caller, so the
+composer can say what went wrong.
 """
 
 import asyncio
@@ -108,6 +108,10 @@ ordinary speech, which is what the 25 MB a transcription accepts holds at 32 kbi
 
 class _UnreadableServerAnswer(Exception):
     """A self-hosted server's answer passed `MAX_SERVER_ANSWER_BYTES`, or came encoded."""
+
+
+class _NotJsonServerAnswer(Exception):
+    """A self-hosted server's answer, read whole, is not a JSON object."""
 
 
 RECORDING_EXTENSIONS: dict[str, str] = {
@@ -233,7 +237,9 @@ class TranscriptionService:
             ConfigurationError: `reason="not_configured"` - the pair is not offered,
                 no key is named, or the named key is not usable for the provider;
                 for a provider reached through a connection, no usable connection
-                is named (`usable_server`).
+                is named (`usable_server`). `reason="not_json"` - the connection's
+                server answered something other than a JSON object, as one whose
+                default `response_format` is `text` does when none is set.
             BadRequestError: `reason="too_large"` over `MAX_BYTES`, or `reason="empty"`
                 when the engine heard nothing.
             ExternalServiceError: `reason="timeout"` or `reason="provider_error"`. The
@@ -458,6 +464,19 @@ class TranscriptionService:
                 message="The transcription provider did not answer in time.",
                 details={"reason": "timeout", "stage": "engine", **context},
             ) from exc
+        except _NotJsonServerAnswer as exc:
+            # The answer may be a transcript: neither logged nor put in the refusal.
+            logger.warning("Transcription server answered no JSON for model %s", model)
+            raise ConfigurationError(
+                message=(
+                    "The transcription server did not answer JSON. Set the connection's "
+                    "response_format to json."
+                    if response_format is None
+                    else "The transcription server did not answer JSON for response_format "
+                    f"{response_format}. Check that it supports that format."
+                ),
+                details={"reason": "not_json", "stage": "engine", **context},
+            ) from exc
         except Exception as exc:
             logger.warning("Transcription request failed for model %s", model, exc_info=True)
             raise ExternalServiceError(
@@ -492,7 +511,7 @@ class TranscriptionService:
         headers: dict[str, str],
         data: dict[str, str],
         files: dict[str, tuple[str, bytes, str]],
-    ) -> object:
+    ) -> dict[str, object]:
         """A self-hosted server's JSON answer, read under a deadline and a size cap.
 
         httpx's timeout bounds each wait, not the answer: a server that keeps
@@ -506,7 +525,8 @@ class TranscriptionService:
             TimeoutError: The answer did not complete in time.
             httpx.HTTPStatusError: The server answered with an error status.
             _UnreadableServerAnswer: The answer passed the size cap, or came encoded.
-            ValueError: The answer is not JSON.
+            _NotJsonServerAnswer: The answer is not a JSON object - plain text, from a
+                server whose default `response_format` is `text`.
         """
         raw = bytearray()
         async with (
@@ -521,4 +541,12 @@ class TranscriptionService:
                 raw.extend(chunk)
                 if len(raw) > MAX_SERVER_ANSWER_BYTES:
                     raise _UnreadableServerAnswer
-        return json.loads(raw)
+        # Refused outside the `except`, so the refusal does not carry the
+        # `JSONDecodeError` as its context: that holds the whole answer in `doc`.
+        try:
+            payload: object = json.loads(raw)
+        except ValueError:
+            payload = None
+        if not isinstance(payload, dict):
+            raise _NotJsonServerAnswer
+        return payload
