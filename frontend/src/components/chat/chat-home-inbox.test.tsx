@@ -39,6 +39,14 @@ vi.mock("@/hooks/use-pending-approvals", () => ({
     refetch: state.refetchPending,
   }),
 }));
+const setup = vi.hoisted(() => ({
+  steps: [] as { id: string; title: string; icon: () => null; href: string; later: () => void }[],
+}));
+vi.mock("@/components/inbox/setup-steps", () => ({
+  useSetupSteps: () => setup.steps,
+  useSetupLaterLabel: () => "Remind me tomorrow",
+  SetupAction: ({ step }: { step: { href: string } }) => <a href={step.href}>Go</a>,
+}));
 vi.mock("./suggestion-actions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./suggestion-actions")>()),
   useSuggestionSource: () => ({ sourceOf: () => ({ name: "Notion" }) }),
@@ -48,6 +56,7 @@ vi.mock("./suggestion-actions", async (importOriginal) => ({
   ),
 }));
 beforeEach(() => {
+  setup.steps = [];
   state.items = [];
   state.loading = false;
   state.error = null;
@@ -251,4 +260,22 @@ it("offers no arrows for a single item", () => {
   state.items = [suggestion("only")];
   render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
   expect(screen.queryByRole("button", { name: "Next item" })).not.toBeInTheDocument();
+});
+
+it("ends with the one next setup step, leaving the model and the first task to this page", async () => {
+  const later = vi.fn();
+  const step = (id: string) => ({
+    id,
+    title: `Step ${id}`,
+    icon: () => null,
+    href: `/${id}`,
+    later,
+  });
+  setup.steps = [step("task"), step("connect"), step("team")];
+  state.items = [suggestion("a")];
+  render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(entries()).toHaveLength(2);
+  expect(entries()[1]).toHaveTextContent("Step connect");
+  await userEvent.click(within(entries()[1]!).getByRole("button", { name: "Remind me tomorrow" }));
+  expect(later).toHaveBeenCalledOnce();
 });

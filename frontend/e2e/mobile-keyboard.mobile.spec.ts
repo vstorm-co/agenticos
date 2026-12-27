@@ -126,7 +126,6 @@ test("reveals the phone menu from the greeting and remembers Developer", async (
   const developer = drawer.getByRole("button", { name: "Developer", exact: true });
   await expect(developer).toBeVisible();
   await expect(drawer.locator("[data-drawer-chats]")).toBeVisible();
-  await expect(drawer.getByRole("link", { name: "Guided setup" })).toBeVisible();
   await expect(drawer.getByRole("link", { name: "Chat", exact: true })).toHaveCount(0);
   const agents = drawer.getByRole("link", { name: "Agents", exact: true });
   await expect(agents).toHaveCount(0);

@@ -36,7 +36,6 @@ import { useModelProviders } from "@/hooks/use-model-providers";
 import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { usableForAgents } from "@/lib/model-profiles";
 import { FIRST_TASKS } from "@/lib/onboarding/first-run";
-import { ChatSetupList } from "./chat-setup-list";
 import { useConnectsModel } from "./model-setup-card";
 import { useChatModelConnected } from "./waiting-command";
 import { ChatWelcome, WelcomeIcon, type WelcomeSuggestion } from "./chat-welcome";
@@ -288,7 +287,6 @@ function Welcome({
             ? t(greetingKey(hour), { name: firstName })
             : t("greetingAnonymous")
       }
-      note={isStarter && !loading ? <ChatSetupList /> : undefined}
       lead={
         isStarter ? (
           waiting > 0 ? (

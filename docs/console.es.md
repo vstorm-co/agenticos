@@ -1,5 +1,5 @@
 ---
-source_sha: "b808c76ca65c"
+source_sha: "b2a7f579b2f3"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -22,17 +22,17 @@ Los temas predeterminados distinguen el fondo, la barra lateral, las tarjetas y 
 
 Los agregados de uso y gasto del dashboard reutilizan la misma respuesta en memoria para el mismo periodo durante un máximo de 30 minutos. No son contadores en directo: los eventos de ejecución no actualizan estos agregados después de cada ejecución. Una recarga completa del navegador parte de una caché vacía y consulta de nuevo la API. Los diseños guardados solo se solicitan en la vista de organización, donde están disponibles los controles de distribución.
 
-Si la configuración de tu organización actual no está terminada, una fila **Finish setup** al pie de la barra lateral vuelve a ella: a tu propio inicio, o a la etapa de despliegue u organización mientras alguna siga sin terminar, como indica su descripción emergente. Su × pospone tu propio inicio durante el intervalo efectivo de 1, 3 o 7 días (un día de forma predeterminada); las filas de despliegue y organización no tienen × y permanecen hasta que su etapa termina. Tu propia fila también desaparece en cuanto envías un mensaje en un chat de esa organización.
+Lo que la configuración de tu organización aún necesita de ti espera al final de **Inbox**, y el siguiente paso aparece también sobre el cuadro de mensaje de un chat nuevo. Solo se muestra lo que falta y lo que tu rol permite: conectar un modelo, una primera tarea, tu correo o archivos e invitar al equipo.
 
-Si la etapa tiene más de un paso, la tarjeta cuenta los pasos que ya dejaste atrás, por ejemplo **2 de 6**, y llena una barra fina en proporción. Una etapa de un solo paso, o un paso fuera de su orden habitual, no muestra recuento.
+Cada paso tiene un botón que abre la página adecuada, o un chat con la tarea ya escrita. Un paso hecho desaparece solo; el reloj lo pospone durante el intervalo efectivo de recordatorio de 1, 3 o 7 días (un día de forma predeterminada).
+
+Mientras una configuración guiada siga sin terminar - la tuya, la de la organización o la del despliegue -, volver a ella es el único paso; mientras no haya un modelo conectado, lo es conectarlo. Los pasos de configuración no cuentan como pendientes, ni en la página ni en la navegación.
 
 La finalización y el aplazamiento se guardan en el servidor para tu pertenencia a la organización. Una consulta de progreso pendiente o fallida no presenta la configuración como incompleta.
 
-**Ajustes → Perfil** conserva siempre un enlace manual a la configuración, también cuando los recordatorios están desactivados. El recordatorio es una fila sencilla: un icono, su título y una flecha. No se inicia ningún recorrido automáticamente. En el mismo navegador, el enlace recuerda el último paso permitido para esta cuenta y organización sin guardar valores del formulario.
+**Ajustes → Perfil** conserva siempre un enlace manual a la configuración, también cuando los recordatorios están desactivados. No se inicia ningún recorrido automáticamente. En el mismo navegador, el enlace recuerda el último paso permitido para esta cuenta y organización sin guardar valores del formulario.
 
-Las propuestas de configuración y de la aplicación de escritorio comparten el pie de la barra lateral. El servidor devuelve juntas su disponibilidad y su orden; la consola las solicita después de los datos iniciales de la página y no muestra una invitación de sustitución mientras la configuración se carga o no está disponible.
-
-Ambas son la misma fila - un icono, un título y una flecha - y dos propuestas se apilan en una tarjeta, de modo que nada queda oculto tras un carrusel. La barra lateral contraída no muestra ninguna de las dos. Descartar la invitación al escritorio la pausa durante catorce días para esta cuenta, en todos sus dispositivos y organizaciones.
+La aplicación de escritorio se ofrece con un único icono al pie de la barra lateral; la barra contraída no lo muestra. La consola lo solicita después de los datos iniciales de la página. Descartar la invitación la pausa durante catorce días para esta cuenta, en todos sus dispositivos y organizaciones.
 
 La configuración guiada guarda el paso actual y la fecha de actualización en tu pertenencia a la organización. La tabla de miembros indica si no se ha iniciado, está en curso o se ha completado, con un nombre de paso legible. El progreso corresponde a cada pertenencia; completar una organización no completa las demás. Las finalizaciones ya registradas siguen siendo válidas, pero el contenido del perfil nunca implica progreso ni finalización.
 
@@ -46,7 +46,7 @@ Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista
 
 Las páginas se apoyan en una hoja redondeada junto a la barra lateral. **Nuevo chat** es el botón oscuro en la parte superior de la barra, la página abierta tiene una fila blanca y la bandeja de entrada cuenta lo pendiente en una insignia violeta.
 
-Plegada a su barra de iconos, la navegación conserva las páginas de uso diario - Overview, Chat, Rooms, Explore, Inbox, Projects y Agents - y la página en la que estás. Un único menú **More** reúne todas las demás páginas bajo sus encabezados. Abajo quedan la campana y tu avatar; una actualización sigue apareciendo como una flecha verde. La búsqueda, tus proyectos recientes, la configuración guiada y los ajustes de la barra lateral vuelven al abrirla, y Cmd o Ctrl + K abre la búsqueda en ambas vistas.
+Plegada a su barra de iconos, la navegación conserva las páginas de uso diario - Overview, Chat, Rooms, Explore, Inbox, Projects y Agents - y la página en la que estás. Un único menú **More** reúne todas las demás páginas bajo sus encabezados. Abajo quedan la campana y tu avatar; una actualización sigue apareciendo como una flecha verde. La búsqueda, tus proyectos recientes y los ajustes de la barra lateral vuelven al abrirla, y Cmd o Ctrl + K abre la búsqueda en ambas vistas.
 
 La lista de conversaciones de /chat empieza desplegada, con el control para plegarla, el chat nuevo y la búsqueda arriba. Plegarla en su barra se recuerda para tu cuenta en este navegador hasta que vuelvas a desplegarla. Al estrechar la ventana, primero se contrae la lista de conversaciones y después la navegación de la aplicación. Una barra contraída automáticamente se abre como panel superpuesto para conservar espacio para el chat y el workspace. Al ampliar la ventana se restaura la distribución sin cambiar las preferencias guardadas.
 
@@ -431,7 +431,7 @@ instantánea que querías conservar.
 
 **Explore** empieza con una pregunta: qué quieres hacer. Escribe una tarea y verás los agentes cuyo nombre, descripción, etiquetas o primeros mensajes encajan con ella. Elige uno para abrir un chat nuevo con tus palabras ya en el cuadro de mensaje. Si ninguno encaja, la tarea puede ir a AgenticOS. Antes de escribir, recomienda los agentes de tus departamentos y luego los que has fijado o usado, cada uno con su primer mensaje.
 
-Debajo está la lista completa de los agentes con los que puedes conversar y las aplicaciones publicadas que puedes abrir en esta organización, plegada tras **Show all** cuando es larga. Busca por nombre o filtra por departamento, tipo, categoría o etiqueta. **My departments** usa tus grupos actuales. Fija una tarjeta para añadir un acceso directo en la barra lateral. Lo fijado y lo reciente es propio de tu cuenta, organización y navegador. El selector de agentes del chat muestra primero los fijados y recientes, y busca en nombres y descripciones.
+Debajo está la lista completa de los agentes con los que puedes conversar y las aplicaciones publicadas que puedes abrir en esta organización. Busca por nombre o filtra por departamento, tipo, categoría o etiqueta. **My departments** usa tus grupos actuales. Fija una tarjeta para añadir un acceso directo en la barra lateral. Lo fijado y lo reciente es propio de tu cuenta, organización y navegador. El selector de agentes del chat muestra primero los fijados y recientes, y busca en nombres, descripciones y departamentos.
 
 La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo. Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas que creaste y el trabajo que un agent delegó por ti. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
 
@@ -1825,8 +1825,8 @@ el modelo de tus propios chats.
 
 Todo lo demás - quién puede unirse, el inicio de
 sesión en dos pasos, las herramientas, el equipo, tu perfil, el presupuesto y la
-marca - conserva un valor predeterminado que funciona. Una lista **Finish setup** en
-la página de chat nuevo reúne lo primero hasta que esté hecho o la ocultes: un modelo,
+marca - conserva un valor predeterminado que funciona. Inbox reúne lo
+primero hasta que esté hecho: un modelo,
 una primera tarea, tu correo o archivos y el equipo. La lista **Settings to review** del
 panel reúne el resto.
 
@@ -1835,8 +1835,7 @@ la conversación: cada capítulo que la persona puede ajustar, con lo elegido y
 **Change** junto a cada respuesta. Change vuelve a hacer esa única pregunta y
 regresa al resumen. Sin un modelo conectado, el resumen lo dice: como la
 respuesta de IA que cambiar, para quien puede conectar uno, y como espera a un
-administrador para los demás. Los enlaces de la lista **Finish setup** siguen
-abriendo el formulario completo de una etapa.
+administrador para los demás.
 
 **Settings to review** aparece en el dashboard para quien tiene `org:settings` una vez
 terminado el inicio, fuera de una organización personal. Mientras una etapa
@@ -1960,9 +1959,9 @@ En **AI & services → Member setup**, el administrador de la organización pued
 
 Los administradores pueden revisar los ajustes del equipo y del despliegue o ir directamente a AgenticOS, y al Architect donde la organización lo activó. Abrirlos no envía solicitudes de IA; los agentes no disponibles conservan sus indicaciones de configuración.
 
-Studio es el diseño predeterminado de esas etapas - abierto desde un elemento de **Finish setup** o por un administrador de organización -, y los otros diseños siguen disponibles mediante parámetros de vista previa. Studio utiliza una columna de formulario y una navegación compacta sin personajes decorativos repetidos. El aspecto se elige en un carrusel de los colores reales del avatar de la cuenta: explorar no guarda una selección; elegir utiliza el guardado habitual de la cuenta. El movimiento respeta las preferencias de la aplicación y del sistema.
+Studio es el diseño predeterminado de esas etapas - abierto desde Inbox o por un administrador de organización -, y los otros diseños siguen disponibles mediante parámetros de vista previa. Studio utiliza una columna de formulario y una navegación compacta sin personajes decorativos repetidos. El aspecto se elige en un carrusel de los colores reales del avatar de la cuenta: explorar no guarda una selección; elegir utiliza el guardado habitual de la cuenta. El movimiento respeta las preferencias de la aplicación y del sistema.
 
-Studio mantiene el encabezado y las acciones inferiores en su sitio al cambiar de paso. La galería de avatares centra la vista previa al arrastrar o usar las flechas; solo elegirla guarda la selección. El movimiento reducido desactiva el resorte y las transiciones entre pasos. La configuración pendiente se recuerda únicamente en la barra lateral, sin un segundo banner sobre el espacio de trabajo.
+Studio mantiene el encabezado y las acciones inferiores en su sitio al cambiar de paso. La galería de avatares centra la vista previa al arrastrar o usar las flechas; solo elegirla guarda la selección. El movimiento reducido desactiva el resorte y las transiciones entre pasos. La configuración pendiente se recuerda en Inbox y sobre un chat nuevo, sin un banner sobre el espacio de trabajo.
 
 Las cuentas nuevas abren `/onboarding` tras registrarse con contraseña o iniciar sesión por primera vez mediante OAuth o directorio, incluido el registro desde una invitación. Aquí también se pueden revisar y aceptar invitaciones. Unirse requiere una decisión explícita. El idioma se guarda en la cuenta y se entrega a los agentes mediante `{{language}}` y el contexto de la persona. Sirve como alternativa para el idioma de respuesta, no como obligación de usar el idioma de la interfaz en cada mensaje.
 

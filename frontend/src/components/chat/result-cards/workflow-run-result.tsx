@@ -151,6 +151,8 @@ function RunStep({ step, name, last }: { step: WorkflowNodeRunRead; name: string
   const t = useTranslations("pages.workflows.nodeStatus");
   const locale = useLocale();
   const { icon: Icon, className } = STEP[step.status];
+  // The run's stored account of what went wrong, not a refusal caught here.
+  const problem = step.error;
   return (
     <li className="relative flex min-w-0 gap-3 pb-4 last:pb-0">
       {!last && <span className="bg-border absolute top-6 bottom-0 left-3 w-px" aria-hidden />}
@@ -167,9 +169,9 @@ function RunStep({ step, name, last }: { step: WorkflowNodeRunRead; name: string
         >
           {name}
         </span>
-        {step.error && (
+        {problem && (
           <span className="text-destructive-ink mt-0.5 line-clamp-3 block text-[13px]">
-            {step.error.message}
+            {problem.message}
           </span>
         )}
       </span>

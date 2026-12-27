@@ -3819,18 +3819,6 @@
         "where": "Tabelle {table}. Im Verlauf des Eintrags kannst du es rückgängig machen.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} von „{from}“ auf „{to}“ ändern?} other {{record}: {column} leeren, jetzt „{from}“?}}} other {{record}: {column} auf „{to}“ setzen?}}"
       }
-    },
-    "setup": {
-      "title": "Einrichtung abschließen",
-      "hide": "Liste ausblenden",
-      "progress": "{done} von {total} erledigt",
-      "done": "erledigt",
-      "steps": {
-        "model": "KI-Modell verbinden",
-        "task": "Einem Agenten die erste Aufgabe geben",
-        "connect": "E-Mail oder Dateien verbinden",
-        "team": "Team einladen"
-      }
     }
   },
   "approvalFeedback": {
@@ -6167,9 +6155,7 @@
       "recommended": "Für Sie empfohlen",
       "recommendedFor": "Empfohlen für {department}",
       "start": "{name}: {question}",
-      "everything": "Alle Agenten und Apps, {count}",
-      "showAll": "Alle anzeigen",
-      "hideAll": "Ausblenden"
+      "everything": "Alle Agenten und Apps, {count}"
     }
   },
   "nav": {
@@ -19302,6 +19288,22 @@
       "answer": "Antworten",
       "discuss": "Besprechen",
       "dismiss": "Nicht nötig"
+    },
+    "setup": {
+      "label": "Einrichtung",
+      "steps": {
+        "model": "KI-Modell verbinden",
+        "task": "Einem Agenten die erste Aufgabe geben",
+        "connect": "E-Mail oder Dateien verbinden",
+        "team": "Team einladen"
+      },
+      "action": {
+        "resume": "Fortsetzen",
+        "model": "Verbinden",
+        "task": "Starten",
+        "connect": "Verbinden",
+        "team": "Einladen"
+      }
     }
   },
   "datasets": {
@@ -22254,16 +22256,11 @@
       "pickModel": "Wählen Sie unten ein Modell aus dem Katalog."
     },
     "sidebarReminder": {
-      "title": "Einrichtung abschließen",
-      "hint": "Dein Profil, deine Verbindungen und Einstellungen.",
       "snooze": "Morgen erinnern",
-      "saveFailed": "Die Erinnerung konnte nicht ausgeblendet werden. Versuchen Sie es erneut.",
       "manualTitle": "Geführte Einrichtung",
       "manualHint": "Kehren Sie jederzeit zur Einrichtung zurück, auch bei ausgeschalteten Erinnerungen.",
       "manualAction": "Einrichtung öffnen",
-      "snoozeDays": "{days, plural, one {Morgen erinnern} other {In # Tagen erinnern}}",
-      "organizationHint": "Lege gemeinsame Vorgaben für dein Team fest.",
-      "progress": "{done} von {total}"
+      "snoozeDays": "{days, plural, one {Morgen erinnern} other {In # Tagen erinnern}}"
     },
     "administration": {
       "title": "Bereiten Sie die Organisation für Ihr Team vor",

@@ -22,7 +22,7 @@ import { useDesktopLiveTurn } from "./use-desktop-live-turn";
 import { useDesktopRunControl } from "./use-desktop-run-control";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { qk } from "@/lib/query-keys";
-import { refreshPersonalStart } from "@/lib/sidebar-promotions-api";
+import { refreshStartAfterTurn } from "@/lib/onboarding-api";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useWebSocket } from "./use-websocket";
@@ -2597,7 +2597,7 @@ export function useChat(options: UseChatOptions = {}) {
               useWorkingStore.getState().finish(finished, run_id ?? completedMessage?.runId);
             processingRef.current = false;
             setIsProcessing(false);
-            refreshPersonalStart(queryClient);
+            refreshStartAfterTurn(queryClient);
           } else if (run_id && conversation_id === followingRef.current) {
             useWorkingStore.getState().finish(conversation_id, run_id);
           }

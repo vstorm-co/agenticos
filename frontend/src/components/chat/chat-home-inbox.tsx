@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { SetupAction, useSetupLaterLabel, useSetupSteps } from "@/components/inbox/setup-steps";
 import { Button, Skeleton } from "@/components/ui";
 import { SuggestionPriority } from "./suggestion-priority";
 import { useActionPhrase } from "@/hooks/use-approval-action";
@@ -25,7 +26,9 @@ const PREVIEW_LIMIT = 3;
 
 /**
  * What the start of a chat has waiting: approvals first, since a run is stopped
- * on them, then the platform's suggestions, the one that cannot wait first.
+ * on them, then the platform's suggestions, the one that cannot wait first, then
+ * the next setup step. A missing model and a first task are left to the Inbox:
+ * this page already asks for the one and offers the other.
  */
 function useHomeInbox() {
   const suggested = useSuggestions();
@@ -35,13 +38,17 @@ function useHomeInbox() {
   const suggestions = urgentFirst(
     suggested.suggestions.toSorted((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
   ).slice(0, PREVIEW_LIMIT);
+  const setup = useSetupSteps()
+    .filter((step) => step.id !== "model" && step.id !== "task")
+    .slice(0, 1);
   return {
     suggested,
     pending,
     steps,
     tools,
     suggestions,
-    count: steps.length + tools.length + suggestions.length,
+    setup,
+    count: steps.length + tools.length + suggestions.length + setup.length,
   };
 }
 
@@ -74,7 +81,7 @@ export function ChatHomeInbox({
   agentId: string | null;
   onDiscuss: (prompt: string) => void;
 }) {
-  const { suggested, pending, steps, tools, suggestions, count } = useHomeInbox();
+  const { suggested, pending, steps, tools, suggestions, setup, count } = useHomeInbox();
   const t = useTranslations("chat.homeInbox");
   const ts = useTranslations("chat.suggestions");
   const common = useTranslations("common");
@@ -82,6 +89,7 @@ export function ChatHomeInbox({
   const nav = useTranslations("nav");
   const draft = useTranslations("inbox.chatDraft");
   const runs = useTranslations("pages.runs");
+  const later = useSetupLaterLabel();
   const review = useTranslations("dashboard.widgets.approvals");
   const tTime = useTranslations("time");
   const locale = useLocale();
@@ -172,6 +180,28 @@ export function ChatHomeInbox({
             title={ts("notNow")}
             className="text-muted-foreground size-7 rounded-full !px-0 max-sm:hidden"
             onClick={() => void notNow(item)}
+          >
+            <X className="size-4" aria-hidden />
+          </Button>
+        </>
+      ),
+    })),
+    ...setup.map((step) => ({
+      key: `setup-${step.id}`,
+      mark: <step.icon className="size-4" aria-hidden />,
+      from: inbox("setup.label"),
+      title: step.title,
+      actions: (
+        <>
+          <SetupAction step={step} size="sm" className="rounded-full font-semibold" />
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label={later}
+            title={later}
+            className="text-muted-foreground size-7 rounded-full !px-0 max-sm:hidden"
+            onClick={step.later}
           >
             <X className="size-4" aria-hidden />
           </Button>

@@ -4,37 +4,21 @@
  * stay above the scrollable destinations; notifications and account stay below. */
 
 import Link from "next/link";
-import { Compass, SquarePen } from "lucide-react";
+import { SquarePen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, type ReactNode } from "react";
 
-import { SidebarDesktopOffer, SidebarPromotions } from "./sidebar-promotions";
+import { SidebarDesktopOffer } from "./sidebar-promotions";
 import { useSidebarPromotions } from "@/hooks/use-sidebar-promotions";
 import { ConsoleVersion } from "@/components/layout/console-version";
 
 import { NotificationBell } from "@/components/layout/notification-bell";
-import { useOnboardingResume } from "@/components/onboarding/onboarding-resume-link";
 import { SidebarUser } from "@/components/layout/sidebar-user";
 import { OrganizationSwitcher } from "@/components/layout/organization-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { SCROLL_FADE_Y, useScrollFade } from "@/components/ui/scroll-fade";
 import { cn } from "@/lib/utils";
 import { ConsoleNavigationDialog } from "@/components/settings/console-navigation-dialog";
-
-function DrawerSetupLink({ onNavigate }: { onNavigate?: () => void }) {
-  const { href } = useOnboardingResume();
-  const t = useTranslations("start.sidebarReminder");
-  return (
-    <Link
-      href={href}
-      onClick={onNavigate}
-      className="hover:bg-control-hover text-muted-foreground flex min-h-11 items-center gap-2.5 rounded-xl px-2 text-sm font-medium"
-    >
-      <Compass className="size-5" aria-hidden />
-      {t("manualTitle")}
-    </Link>
-  );
-}
 
 export function SidebarShell({
   children,
@@ -47,7 +31,7 @@ export function SidebarShell({
   children: ReactNode;
   collapsed?: boolean;
   onNavigate?: () => void;
-  /** Phone navigation has its own heading and a permanent setup link. */
+  /** Phone navigation has its own heading. */
   drawer?: boolean;
   chatOnly?: boolean;
   modeSwitch?: ReactNode;
@@ -57,8 +41,6 @@ export function SidebarShell({
   // says so instead of half an icon peeking out above it.
   const destinations = useRef<HTMLDivElement>(null);
   useScrollFade(destinations, "y");
-  // Read once here for the setup card and the desktop icon: two readers would
-  // be two requests for one decision.
   const promotions = useSidebarPromotions();
   return (
     <>
@@ -98,11 +80,6 @@ export function SidebarShell({
         {children}
       </div>
 
-      {/* The rail keeps what is looked at all day. Setup, customizing and the
-          desktop app are one-off jobs, and the full column offers them. */}
-      {!drawer && !collapsed && (
-        <SidebarPromotions promotions={promotions} onNavigate={onNavigate} />
-      )}
       <div
         className={cn(
           "flex shrink-0 flex-col gap-1 py-2",
@@ -117,6 +94,8 @@ export function SidebarShell({
         {!chatOnly && (
           <div className={cn("flex items-center gap-0.5", collapsed && "flex-col")}>
             {!drawer && <NotificationBell variant="icon" />}
+            {/* Customizing and the desktop app are one-off jobs, so the rail leaves
+                them to the full column. */}
             {!collapsed && (
               <>
                 <ConsoleNavigationDialog compact sidebar />
@@ -126,12 +105,7 @@ export function SidebarShell({
             <ConsoleVersion collapsed={collapsed} />
           </div>
         )}
-        {drawer && (
-          <div className="flex flex-wrap items-center justify-between gap-x-1">
-            <DrawerSetupLink onNavigate={onNavigate} />
-            {modeSwitch}
-          </div>
-        )}
+        {drawer && modeSwitch}
         <SidebarUser compact={collapsed} onNavigate={onNavigate} />
       </div>
     </>

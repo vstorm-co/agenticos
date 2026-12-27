@@ -236,6 +236,12 @@ test("phone catalog filters leave room for search and keep their accessible stat
     const icon = filters.locator("svg").first();
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
+      // Measured where the page comes to rest, not while it slides in.
+      await page
+        .locator(".page-enter")
+        .evaluate((frame) =>
+          Promise.all(frame.getAnimations().map((motion) => motion.finished.catch(() => null))),
+        );
       await expectTouchTarget(filters);
       const [box, input, target] = await Promise.all([
         filters.boundingBox(),
@@ -247,10 +253,10 @@ test("phone catalog filters leave room for search and keep their accessible stat
       expect(input!.y).toBeCloseTo(box!.y, 0);
       expect(input!.width).toBeGreaterThan(120);
       expect(input!.x + input!.width).toBeLessThanOrEqual(box!.x);
-      expect(input!.y).toBeGreaterThan(844 - 150);
-      expect(input!.y + input!.height).toBeLessThanOrEqual(844);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(target!.x - 8);
-      expect(target!.y + target!.height / 2).toBeCloseTo(input!.y + input!.height / 2, 0);
+      // The search takes the line under the title and its actions; the foot of the
+      // screen is the navigation bar's.
+      expect(input!.y).toBeGreaterThanOrEqual(target!.y + target!.height);
+      expect(input!.y + input!.height).toBeLessThan(844 / 3);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width - 12);
       const mark = await icon.boundingBox();
       expect(mark!.y + mark!.height / 2).toBeCloseTo(box!.y + box!.height / 2, 0);

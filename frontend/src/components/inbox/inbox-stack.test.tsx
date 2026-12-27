@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { UserPlus } from "lucide-react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import type { Suggestion } from "@/lib/suggestions-api";
@@ -26,6 +27,12 @@ vi.mock("@/components/chat/suggestion-actions", async (original) => ({
   useSuggestionSource: () => ({ sourceOf: () => ({ name: "Notion" }) }),
   useSuggestionActions: () => ({ ...actions, dialog: null }),
   SuggestionMark: () => null,
+}));
+
+const later = vi.fn();
+vi.mock("@/components/inbox/setup-steps", () => ({
+  useSetupLaterLabel: () => "Remind me tomorrow",
+  SetupAction: ({ step }: { step: { href: string } }) => <a href={step.href}>Go</a>,
 }));
 
 const invite = (id: string, extra: Partial<ToolApproval> = {}) =>
@@ -59,6 +66,7 @@ const show = (inbox: Partial<StackedInbox>, total: number) =>
         steps: [],
         tools: [],
         suggestions: [],
+        setup: [],
         ...inbox,
       }}
     />,
@@ -104,4 +112,19 @@ it("puts what a run waits on before suggestions, and the urgent of those first",
   expect(screen.getByText("nina@example.com")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Later" }));
   expect(screen.getByRole("heading", { name: "Topic urgent" })).toBeVisible();
+});
+
+it("ends the stack with a setup step, put off until its reminder rather than to the back", async () => {
+  const step = {
+    id: "team",
+    title: "Invite your team",
+    icon: UserPlus,
+    href: "/orgs/o/members",
+    later,
+  } as const;
+  show({ setup: [step] }, 1);
+  expect(screen.getByRole("heading", { name: "Invite your team" })).toBeVisible();
+  expect(screen.getByRole("link")).toHaveAttribute("href", step.href);
+  await userEvent.click(screen.getByRole("button", { name: "Remind me tomorrow" }));
+  expect(later).toHaveBeenCalledOnce();
 });

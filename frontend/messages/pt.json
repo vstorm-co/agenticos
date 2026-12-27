@@ -3830,18 +3830,6 @@
         "where": "Tabela {table}. Pode desfazer no histórico do registo.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: alterar {column} de “{from}” para “{to}”?} other {{record}: limpar {column}, agora “{from}”?}}} other {{record}: definir {column} como “{to}”?}}"
       }
-    },
-    "setup": {
-      "title": "Concluir a configuração",
-      "hide": "Ocultar a lista",
-      "progress": "{done} de {total} concluídos",
-      "done": "concluído",
-      "steps": {
-        "model": "Ligar um modelo de IA",
-        "task": "Dar a primeira tarefa a um agente",
-        "connect": "Ligar o e-mail ou os ficheiros",
-        "team": "Convidar a equipa"
-      }
     }
   },
   "approvalFeedback": {
@@ -6231,9 +6219,7 @@
       "recommended": "Recomendados para si",
       "recommendedFor": "Recomendados para {department}",
       "start": "{name}: {question}",
-      "everything": "Todos os agentes e aplicações, {count}",
-      "showAll": "Mostrar tudo",
-      "hideAll": "Ocultar"
+      "everything": "Todos os agentes e aplicações, {count}"
     }
   },
   "nav": {
@@ -19583,6 +19569,22 @@
       "answer": "Responder",
       "discuss": "Conversar",
       "dismiss": "Não é preciso"
+    },
+    "setup": {
+      "label": "Configuração",
+      "steps": {
+        "model": "Ligar um modelo de IA",
+        "task": "Dar a primeira tarefa a um agente",
+        "connect": "Ligar o e-mail ou os ficheiros",
+        "team": "Convidar a equipa"
+      },
+      "action": {
+        "resume": "Continuar",
+        "model": "Conectar",
+        "task": "Começar",
+        "connect": "Conectar",
+        "team": "Convidar"
+      }
     }
   },
   "datasets": {
@@ -22535,14 +22537,11 @@
       "pickModel": "Escolha um modelo do catálogo abaixo."
     },
     "sidebarReminder": {
-      "title": "Concluir configuração",
       "snooze": "Lembrar amanhã",
-      "saveFailed": "Não foi possível ocultar o lembrete. Tente novamente.",
       "manualTitle": "Configuração guiada",
       "manualHint": "Volte à configuração sempre que precisar, mesmo com os lembretes desativados.",
       "manualAction": "Abrir configuração",
-      "snoozeDays": "{days, plural, one {Lembrar amanhã} other {Lembrar em # dias}}",
-      "progress": "{done} de {total}"
+      "snoozeDays": "{days, plural, one {Lembrar amanhã} other {Lembrar em # dias}}"
     },
     "administration": {
       "title": "Prepare sua organização para sua equipe",

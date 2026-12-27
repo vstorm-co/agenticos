@@ -1,5 +1,5 @@
 ---
-source_sha: "b808c76ca65c"
+source_sha: "b2a7f579b2f3"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -22,15 +22,17 @@ Die Standarddesigns unterscheiden Seitenfläche, Seitenleiste, Karten und schweb
 
 Nutzungs- und Ausgabenaggregate des Dashboards verwenden dieselbe Antwort im Arbeitsspeicher für dasselbe Zeitfenster bis zu 30 Minuten lang. Sie sind keine Live-Zähler: Ausführungsereignisse aktualisieren diese Aggregate nicht nach jeder Ausführung. Ein vollständiges Neuladen des Browsers beginnt mit leerem Cache und fragt die API erneut ab. Gespeicherte Layout-Vorlagen werden nur in der Organisationsansicht geladen, in der die Anordnungssteuerung verfügbar ist.
 
-Ist die Einrichtung Ihrer aktuellen Organisation noch nicht abgeschlossen, führt die Zeile **Einrichtung abschließen** (Finish setup) am Fuß der Seitenleiste zu ihr zurück: zu Ihrem eigenen Start oder zur Deployment- beziehungsweise Organisationsphase, solange eine davon offen ist, wie ihr Tooltip sagt. Ihr × pausiert Ihren eigenen Start für das wirksame Intervall von 1, 3 oder 7 Tagen (standardmäßig einen Tag); die Zeilen für Deployment und Organisation haben kein × und bleiben, bis ihre Phase abgeschlossen ist. Ihre eigene Zeile verschwindet außerdem, sobald Sie in dieser Organisation eine Nachricht in einem Chat gesendet haben.
+Was die Einrichtung Ihrer Organisation noch von Ihnen braucht, wartet am Ende des **Posteingangs**; der nächste Schritt steht außerdem über dem Nachrichtenfeld eines neuen Chats. Es erscheint nur, was fehlt und was Ihre Rolle darf: ein Modell verbinden, eine erste Aufgabe, E-Mail oder Dateien und das Team einladen.
 
-Hat die Stufe mehr als einen Schritt, zählt die Karte die Schritte, die hinter Ihnen liegen, etwa **2 von 6**, und füllt einen schmalen Balken entsprechend. Eine Stufe mit einem Schritt oder ein Schritt außerhalb der üblichen Reihenfolge zeigt keine Zahl.
+Jeder Schritt hat eine Schaltfläche, die die passende Seite öffnet oder einen Chat mit der vorbereiteten Aufgabe. Ein erledigter Schritt verschwindet von selbst; die Uhr verschiebt ihn um das wirksame Erinnerungsintervall von 1, 3 oder 7 Tagen (standardmäßig einen Tag).
+
+Solange eine geführte Einrichtung offen ist - Ihre eigene, die der Organisation oder des Deployments -, ist die Rückkehr zu ihr der einzige Schritt; solange kein Modell verbunden ist, ist es das Verbinden eines Modells. Einrichtungsschritte zählen weder auf der Seite noch in der Navigation als wartend.
 
 Abschluss und Aufschub werden für Ihre Mitgliedschaft auf dem Server gespeichert. Während des Ladens oder bei fehlgeschlagenen Fortschrittsabfragen wird die Einrichtung nicht als unvollständig bezeichnet.
 
-**Einstellungen → Profil** behält immer einen manuellen Einrichtungslink, auch bei ausgeschalteten Erinnerungen. Die Erinnerung ist eine schlichte Zeile: ein Symbol, ihr Titel und ein Pfeil. Kein Rundgang startet automatisch. Im selben Browser merkt sich der Link den letzten zulässigen Schritt für dieses Konto und diese Organisation, ohne Formularwerte zu speichern.
+**Einstellungen → Profil** behält immer einen manuellen Einrichtungslink, auch bei ausgeschalteten Erinnerungen. Kein Rundgang startet automatisch. Im selben Browser merkt sich der Link den letzten zulässigen Schritt für dieses Konto und diese Organisation, ohne Formularwerte zu speichern.
 
-Einrichtungs- und Desktop-App-Angebote teilen sich den Fuß der Seitenleiste. Der Server liefert ihre Berechtigung und Reihenfolge gemeinsam; die Konsole fragt sie nach den ersten Seitendaten ab und zeigt während des Ladens oder bei nicht verfügbarer Einrichtung keine ersatzweise Desktop-Einladung. Beide sind dieselbe Zeile - ein Symbol, ein Titel und ein Pfeil -, und zwei Angebote stehen untereinander in einer Karte, sodass sich nichts hinter einem Karussell versteckt. Die eingeklappte Seitenleiste zeigt keines von beiden. Das Ausblenden der Desktop-Einladung pausiert sie vierzehn Tage lang für dieses Konto, auf allen Geräten und in allen Organisationen.
+Die Desktop-App bietet ein einzelnes Symbol am Fuß der Seitenleiste an; die eingeklappte Seitenleiste lässt es weg. Die Konsole fragt es nach den ersten Seitendaten ab. Das Ausblenden der Einladung pausiert sie vierzehn Tage lang für dieses Konto, auf allen Geräten und in allen Organisationen.
 
 Die geführte Einrichtung speichert den aktuellen Schritt und den Aktualisierungszeitpunkt für Ihre Organisationsmitgliedschaft. Die Mitgliedertabelle zeigt nicht begonnen, in Bearbeitung oder abgeschlossen mit einer lesbaren Schrittbezeichnung. Der Fortschritt gehört zur jeweiligen Mitgliedschaft; ein Abschluss in einer Organisation schließt die anderen nicht ab. Bereits gespeicherte Abschlüsse bleiben gültig, aber Profilinhalte gelten nie als Nachweis für Fortschritt oder Abschluss.
 
@@ -44,7 +46,7 @@ Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste
 
 Seiten liegen auf einem abgerundeten Blatt neben der Seitenleiste. **Neuer Chat** ist die dunkle Schaltfläche oben in der Seitenleiste, die geöffnete Seite hat eine weiße Zeile, und der Posteingang zählt Wartendes in einem violetten Abzeichen.
 
-Zur Symbolleiste eingeklappt, behält die Navigation die täglich genutzten Seiten - Übersicht, Chat, Räume, Entdecken, Posteingang, Projekte und Agents - und die Seite, auf der du gerade bist. Ein einziges Menü **Mehr** enthält alle anderen Seiten unter ihren Überschriften. Unten bleiben die Glocke und dein Avatar; ein Update zeigt sich weiterhin als grüner Pfeil. Suche, letzte Projekte, geführte Einrichtung und Seitenleisten-Einstellungen kehren zurück, wenn du die Seitenleiste öffnest, und Cmd oder Strg + K öffnet die Suche in beiden Ansichten.
+Zur Symbolleiste eingeklappt, behält die Navigation die täglich genutzten Seiten - Übersicht, Chat, Räume, Entdecken, Posteingang, Projekte und Agents - und die Seite, auf der du gerade bist. Ein einziges Menü **Mehr** enthält alle anderen Seiten unter ihren Überschriften. Unten bleiben die Glocke und dein Avatar; ein Update zeigt sich weiterhin als grüner Pfeil. Suche, letzte Projekte und Seitenleisten-Einstellungen kehren zurück, wenn du die Seitenleiste öffnest, und Cmd oder Strg + K öffnet die Suche in beiden Ansichten.
 
 Die Gesprächsliste in /chat startet aufgeklappt, oben mit Einklappsteuerung, neuem Chat und Suche. Das Einklappen auf ihre Leiste wird für Ihr Konto in diesem Browser gespeichert, bis Sie sie wieder aufklappen. Wenn das Fenster schmaler wird, klappt zuerst die Gesprächsliste ein, danach die Anwendungsnavigation. Eine automatisch eingeklappte Seitenleiste öffnet sich als Schublade, damit Chat und Workspace Platz behalten. Ein breiteres Fenster stellt das Layout wieder her, ohne gespeicherte Einstellungen zu ändern.
 
@@ -421,7 +423,7 @@ statt still den Snapshot zu überschreiben, den Sie behalten wollten.
 
 **Entdecken** (Explore) beginnt mit der Frage, was Sie erledigen möchten. Geben Sie eine Aufgabe ein, und Sie sehen die Agenten, deren Name, Beschreibung, Tags oder erste Nachrichten dazu passen. Wählen Sie einen aus, öffnet sich ein neuer Chat mit Ihren Worten im Nachrichtenfeld. Passt keiner, kann die Aufgabe an AgenticOS gehen. Bevor Sie tippen, werden die Agenten Ihrer Abteilungen empfohlen, dann angeheftete und zuletzt verwendete, jeder mit seiner ersten Nachricht.
 
-Darunter steht die ganze Liste der Agenten, mit denen Sie chatten können, und der veröffentlichten Apps, die Sie in dieser Organisation öffnen dürfen. Ist sie lang, liegt sie eingeklappt hinter **Alle anzeigen**. Suchen Sie nach Namen oder filtern Sie nach Abteilung, Typ, Kategorie oder Tag. **Meine Abteilungen** nutzt Ihre aktuellen Gruppenmitgliedschaften. Heften Sie eine Karte an, um eine Verknüpfung in der Seitenleiste zu erhalten. Angeheftete und zuletzt verwendete Einträge gelten für Ihr Konto, Ihre Organisation und Ihren Browser. Die Agentenauswahl im Chat zeigt diese zuerst und durchsucht Namen und Beschreibungen.
+Darunter steht die ganze Liste der Agenten, mit denen Sie chatten können, und der veröffentlichten Apps, die Sie in dieser Organisation öffnen dürfen. Suchen Sie nach Namen oder filtern Sie nach Abteilung, Typ, Kategorie oder Tag. **Meine Abteilungen** nutzt Ihre aktuellen Gruppenmitgliedschaften. Heften Sie eine Karte an, um eine Verknüpfung in der Seitenleiste zu erhalten. Angeheftete und zuletzt verwendete Einträge gelten für Ihr Konto, Ihre Organisation und Ihren Browser. Die Agentenauswahl im Chat zeigt diese zuerst und durchsucht Namen, Beschreibungen und Abteilungen.
 
 Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
 
@@ -1860,9 +1862,8 @@ Abonnement wird nur zum Modell Ihrer eigenen Chats.
 
 Alles andere - wer beitreten darf,
 Zwei-Schritt-Anmeldung, Werkzeuge, das Team, Ihr Profil, Budget und Branding -
-behält eine funktionierende Vorgabe. Eine Liste **Einrichtung abschließen** (Finish
-setup) auf der Seite für neue Chats enthält die ersten Punkte, bis sie erledigt sind
-oder Sie sie ausblenden: ein Modell, eine erste Aufgabe, E-Mail oder Dateien und das
+behält eine funktionierende Vorgabe. Der Posteingang enthält die ersten
+Punkte, bis sie erledigt sind: ein Modell, eine erste Aufgabe, E-Mail oder Dateien und das
 Team. Die Liste **Settings to review** im Dashboard enthält den Rest.
 
 **Erste Schritte** (Get started) nach abgeschlossener Einrichtung öffnet eine Zusammenfassung im
@@ -1870,9 +1871,7 @@ Aussehen des Gesprächs: jedes Kapitel, das die Person einstellen darf, mit dem
 Gewählten und **Change** neben jeder Antwort. Change stellt diese eine Frage
 erneut und kehrt zur Zusammenfassung zurück. Ist kein Modell verbunden, sagt
 die Zusammenfassung das: als zu ändernde KI-Antwort für jemanden, der eines
-verbinden darf, und als Warten auf einen Administrator für alle anderen. Die
-Links der Liste **Einrichtung abschließen** öffnen weiterhin das vollständige Formular
-einer Phase.
+verbinden darf, und als Warten auf einen Administrator für alle anderen.
 
 **Settings to review** erscheint im Dashboard für Personen mit `org:settings`, sobald der
 Start abgeschlossen ist, außerhalb einer persönlichen Organisation. Solange
@@ -2000,9 +1999,9 @@ Unter **AI & services → Einrichtung für Mitglieder** können Organisationsadm
 
 Administratoren können Team- und Bereitstellungseinstellungen prüfen oder direkt zu AgenticOS wechseln, und zum Architect, wo die Organisation ihn eingeschaltet hat. Beim Öffnen wird keine KI-Anfrage gesendet; nicht verfügbare Agenten behalten ihre Einrichtungshinweise.
 
-Studio ist das Standardlayout dieser Phasen - geöffnet über einen Punkt von **Einrichtung abschließen** oder von einem Organisationsadministrator -, und die anderen Layouts bleiben über Vorschauparameter erreichbar. Studio zeigt eine Formularspalte und eine kompakte Navigation ohne wiederholte dekorative Figuren. Das Aussehen lässt sich in einem Karussell der tatsächlichen Avatarfarben des Kontos wählen: Blättern speichert nichts, erst die Auswahl nutzt den bisherigen Kontospeicher. Bewegung respektiert die Einstellungen der App und des Betriebssystems.
+Studio ist das Standardlayout dieser Phasen - geöffnet aus dem Posteingang oder von einem Organisationsadministrator -, und die anderen Layouts bleiben über Vorschauparameter erreichbar. Studio zeigt eine Formularspalte und eine kompakte Navigation ohne wiederholte dekorative Figuren. Das Aussehen lässt sich in einem Karussell der tatsächlichen Avatarfarben des Kontos wählen: Blättern speichert nichts, erst die Auswahl nutzt den bisherigen Kontospeicher. Bewegung respektiert die Einstellungen der App und des Betriebssystems.
 
-Studio behält Überschrift und untere Aktionen beim Schrittwechsel an ihrer Position. Die Avatar-Galerie rastet nach Ziehen oder Blättern mit den Pfeiltasten auf einer mittigen Vorschau ein; erst die Auswahl speichert sie. Reduzierte Bewegung deaktiviert Federbewegung und Schrittübergänge. An unvollständige Einrichtung erinnert nur die Seitenleiste, ohne zweites Banner über dem Arbeitsbereich.
+Studio behält Überschrift und untere Aktionen beim Schrittwechsel an ihrer Position. Die Avatar-Galerie rastet nach Ziehen oder Blättern mit den Pfeiltasten auf einer mittigen Vorschau ein; erst die Auswahl speichert sie. Reduzierte Bewegung deaktiviert Federbewegung und Schrittübergänge. An eine unvollständige Einrichtung erinnern der Posteingang und ein neuer Chat, ohne Banner über dem Arbeitsbereich.
 
 Neue Konten öffnen `/onboarding` nach der Passwortregistrierung oder der ersten OAuth- oder Verzeichnisanmeldung, auch bei Registrierung über eine Einladung. Hier lassen sich auch Einladungen prüfen und annehmen. Der Beitritt bleibt eine ausdrückliche Entscheidung. Die Sprache wird im Konto gespeichert und über `{{language}}` sowie das Personenbriefing an Agenten übergeben. Sie ist ein Rückfall für die Antwortsprache, keine Pflicht, jede Nachricht in der Oberflächensprache zu beantworten.
 

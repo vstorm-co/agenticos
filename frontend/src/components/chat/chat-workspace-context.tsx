@@ -351,7 +351,7 @@ export function VisualWorkspaceSlot() {
       data-visual-workspace-slot
       aria-hidden
       style={{ width: `${workspace.width}%` }}
-      className="hidden h-full min-w-0 shrink-0 @min-[900px]/visual-layout:block"
+      className="hidden h-full min-w-0 shrink-0 @min-[880px]/visual-layout:block"
     />
   );
 }

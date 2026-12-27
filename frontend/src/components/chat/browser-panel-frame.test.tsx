@@ -134,7 +134,7 @@ it("keeps its header clear of a phone's status bar when it covers the screen", (
   const aside = view.container.querySelector("aside")!;
   for (const token of FULLSCREEN_SAFE.split(" ")) expect(aside.className).toContain(token);
   // Docked beside the chat it sits below the console's header instead.
-  expect(aside.className).toContain("@min-[900px]/browser-layout:pt-0");
+  expect(aside.className).toContain("@min-[880px]/browser-layout:pt-0");
   // Inside another surface, that surface clears the status bar.
   const inside = render(<BrowserPanelFrame contained>{null}</BrowserPanelFrame>);
   expect(inside.container.querySelector("aside")!.className).not.toContain("fullscreen-inset-top");

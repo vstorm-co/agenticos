@@ -15,6 +15,7 @@ import {
   useSuggestionActions,
   useSuggestionSource,
 } from "@/components/chat/suggestion-actions";
+import { SetupAction, useSetupLaterLabel, type SetupStep } from "@/components/inbox/setup-steps";
 import { suggestionChatUrl } from "@/components/inbox/suggestion-rows";
 import { Button } from "@/components/ui";
 import { useDecideApproval } from "@/hooks/use-runs";
@@ -35,6 +36,7 @@ export interface StackedInbox {
   steps: WorkflowApprovalRead[];
   tools: ToolApproval[];
   suggestions: Suggestion[];
+  setup: SetupStep[];
 }
 
 /**
@@ -116,6 +118,10 @@ function cardsOf(inbox: StackedInbox): Card[] {
     ...urgentFirst(inbox.suggestions).map((suggestion) => ({
       key: `suggestion-${suggestion.id}`,
       render: (later?: () => void) => <SuggestionCard suggestion={suggestion} later={later} />,
+    })),
+    ...inbox.setup.map((step) => ({
+      key: `setup-${step.id}`,
+      render: () => <SetupCard step={step} />,
     })),
   ];
 }
@@ -346,6 +352,31 @@ function SuggestionCard({
         </button>
       )}
       {dialog}
+    </>
+  );
+}
+
+/** Putting a setup step off is its own "later": it comes back after the reminder interval. */
+function SetupCard({ step }: { step: SetupStep }) {
+  const t = useTranslations("inbox.setup");
+  const later = useSetupLaterLabel();
+  return (
+    <>
+      <Head
+        mark={
+          <span className={styles.mark}>
+            <step.icon aria-hidden />
+          </span>
+        }
+        from={t("label")}
+      />
+      <h2 className={styles.title}>{step.title}</h2>
+      <SetupAction step={step} size="lg" className={styles.primary} />
+      <div className={styles.others}>
+        <Button variant="secondary" size="lg" onClick={step.later}>
+          {later}
+        </Button>
+      </div>
     </>
   );
 }

@@ -1,5 +1,5 @@
 ---
-source_sha: "1bc0ef4f1b19"
+source_sha: "376dda4d0983"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -245,7 +245,7 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
   En la app y en el navegador móvil, **Chat** ofrece la
   búsqueda, el selector de organización, un chat nuevo, la bandeja
   de entrada y las notificaciones. En el chat, el menú muestra tus conversaciones.
-  La configuración guiada y tu cuenta quedan abajo. Elige **Developer** para ver todas las páginas a
+  Tu cuenta queda abajo. Elige **Developer** para ver todas las páginas a
   las que tienes acceso. La app y el navegador recuerdan la selección por
   separado. En Configuración, Administración y las vistas de detalles, desliza hacia la derecha para volver.
   En las páginas principales, este gesto abre el menú. Desliza hacia la izquierda para cerrar.

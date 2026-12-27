@@ -1,5 +1,5 @@
 ---
-source_sha: "1bc0ef4f1b19"
+source_sha: "376dda4d0983"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -249,7 +249,7 @@ Solange die App gesperrt ist, wird nichts angehängt.
   In der App und im mobilen Browser bietet **Chat** die Suche,
   den Organisationswechsel, einen neuen Chat, den Posteingang und
   Benachrichtigungen. Im Chat listet das Menü Ihre Unterhaltungen auf.
-  Unten finden Sie die geführte Einrichtung und Ihr Konto. Unter **Entwickler** sehen Sie alle für Sie verfügbaren Seiten.
+  Unten finden Sie Ihr Konto. Unter **Entwickler** sehen Sie alle für Sie verfügbaren Seiten.
   App und Browser speichern die Auswahl getrennt. In den Einstellungen, in der Verwaltung und in Detailansichten gelangen Sie durch Wischen nach rechts zurück.
   Auf den Hauptseiten öffnet diese Geste das Menü. Wischen Sie
   zum Schließen nach links. Wischen Sie im Posteingang seitlich über eine Karte, um weitere Einträge zu sehen.

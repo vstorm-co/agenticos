@@ -3767,18 +3767,6 @@
         "where": "Table {table}. Vous pouvez l’annuler dans l’historique de l’enregistrement.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record} : changer {column} de « {from} » à « {to} » ?} other {{record} : vider {column}, actuellement « {from} » ?}}} other {{record} : définir {column} sur « {to} » ?}}"
       }
-    },
-    "setup": {
-      "title": "Terminer la configuration",
-      "hide": "Masquer la liste",
-      "progress": "{done} sur {total} terminés",
-      "done": "terminé",
-      "steps": {
-        "model": "Connecter un modèle d'IA",
-        "task": "Confier une première tâche à un agent",
-        "connect": "Connecter votre messagerie ou vos fichiers",
-        "team": "Inviter votre équipe"
-      }
     }
   },
   "common": {
@@ -6049,9 +6037,7 @@
       "recommended": "Recommandés pour vous",
       "recommendedFor": "Recommandés pour {department}",
       "start": "{name}: {question}",
-      "everything": "Tous les agents et applications, {count}",
-      "showAll": "Tout afficher",
-      "hideAll": "Masquer"
+      "everything": "Tous les agents et applications, {count}"
     }
   },
   "nav": {
@@ -18253,6 +18239,22 @@
       "answer": "Répondre",
       "discuss": "Discuter",
       "dismiss": "Pas nécessaire"
+    },
+    "setup": {
+      "label": "Configuration",
+      "steps": {
+        "model": "Connecter un modèle d'IA",
+        "task": "Confier une première tâche à un agent",
+        "connect": "Connecter votre messagerie ou vos fichiers",
+        "team": "Inviter votre équipe"
+      },
+      "action": {
+        "resume": "Continuer",
+        "model": "Connecter",
+        "task": "Commencer",
+        "connect": "Connecter",
+        "team": "Inviter"
+      }
     }
   },
   "datasets": {
@@ -21071,16 +21073,11 @@
   },
   "start": {
     "sidebarReminder": {
-      "title": "Terminer la configuration",
-      "hint": "Votre profil, vos connexions et vos préférences.",
       "snooze": "Me le rappeler demain",
-      "saveFailed": "Impossible de masquer le rappel. Réessayez.",
       "manualTitle": "Configuration guidée",
       "manualHint": "Revenez à la configuration quand vous le souhaitez, même avec les rappels désactivés.",
       "manualAction": "Ouvrir la configuration",
-      "snoozeDays": "{days, plural, one {Me le rappeler demain} other {Me le rappeler dans # jours}}",
-      "organizationHint": "Définissez les paramètres communs de votre équipe.",
-      "progress": "{done} sur {total}"
+      "snoozeDays": "{days, plural, one {Me le rappeler demain} other {Me le rappeler dans # jours}}"
     },
     "administration": {
       "title": "Préparez votre organisation pour votre équipe",

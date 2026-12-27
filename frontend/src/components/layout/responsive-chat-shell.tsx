@@ -35,9 +35,10 @@ export function ResponsiveChatShell({ children }: { children: ReactNode }) {
     observer.observe(element);
     return () => observer.disconnect();
   }, [shell]);
-  // 900px is the workspace's docking threshold; reserve the widest list,
+  // 880px is the workspace's docking threshold, which a 1024px screen still has
+  // beside both sidebars' rails; reserve the widest list,
   // the app column and the main frame's border/inset before giving either up.
-  const content = workspaceOpen ? 900 : 600;
+  const content = workspaceOpen ? 880 : 600;
   const collapseConversations = chat && width !== null && width < content + 320 + 256 + 12;
   const collapseNavigation = chat && width !== null && width < content + 48 + 256 + 12;
   // The chat has its own column of conversations beside the navigation; the

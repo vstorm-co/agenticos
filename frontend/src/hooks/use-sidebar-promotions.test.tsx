@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useAuthStore, useOrgStore } from "@/stores";
 import { toast } from "sonner";
-import { saveOnboarding, type Onboarding } from "@/lib/onboarding-api";
 import { qk } from "@/lib/query-keys";
 import {
   readSidebarPromotions,
@@ -23,7 +22,6 @@ vi.mock("@/lib/sidebar-promotions-api", () => ({
   readSidebarPromotions: vi.fn(),
   dismissDesktopPromotion: vi.fn(),
 }));
-vi.mock("@/lib/onboarding-api", () => ({ saveOnboarding: vi.fn() }));
 const actor = "11111111-1111-4111-8111-111111111111";
 const owner = "22222222-2222-4222-8222-222222222222";
 const organization = "33333333-3333-4333-8333-333333333333";
@@ -354,43 +352,4 @@ it("reports a current dismissal failure without removing the server's card", asy
   act(() => result.current.dismissDesktop());
   await waitFor(() => expect(error).toHaveBeenCalledWith("Save unavailable"));
   expect(result.current.data?.items).toEqual([{ kind: "desktop" }]);
-});
-it("snoozes onboarding in the current organization and publishes the confirmed state", async () => {
-  const saved: Onboarding = {
-    organization_id: organization,
-    organization_name: "Demo",
-    goal: null,
-    dismissed: true,
-    completed: false,
-    snoozed_until: null,
-    setup_agent: null,
-    can_prepare: true,
-    can_configure_model: true,
-    support_email: null,
-    agents: [],
-    latest_conversation_id: null,
-    latest_completed_at: null,
-    has_result: false,
-    has_activity: false,
-  };
-  vi.mocked(saveOnboarding).mockResolvedValue(saved);
-  const { result } = renderHook(() => useSidebarPromotions(), { wrapper: Wrapper });
-  await begin();
-  await waitFor(() => expect(result.current.data).toBeDefined());
-  act(() => result.current.dismissOnboarding());
-  await waitFor(() =>
-    expect(cache.getQueryData(qk.onboarding.state(actor, organization))).toEqual(saved),
-  );
-  expect(saveOnboarding).toHaveBeenCalledExactlyOnceWith({ dismissed: true }, organization);
-  await waitFor(() => expect(result.current.dismissingOnboarding).toBe(false));
-});
-it("refuses organization onboarding dismissal without an organization", async () => {
-  env.organization = null;
-  useOrgStore.setState({ activeOrgId: null });
-  const { result } = renderHook(() => useSidebarPromotions(), { wrapper: Wrapper });
-  await begin();
-  await waitFor(() => expect(result.current.data).toBeDefined());
-  act(() => result.current.dismissOnboarding());
-  await waitFor(() => expect(result.current.onboardingError).toBe(true));
-  expect(saveOnboarding).not.toHaveBeenCalled();
 });

@@ -620,6 +620,7 @@ CALLS: tuple[Call, ...] = (
     # Gated the same way and for the same reason: it is the Builder's picker, and
     # "OpenAI draws through the Responses API" is not a secret.
     Call("GET", "/agents/mcp-servers", Perm.AGENTS_VIEW),
+    Call("GET", "/providers/local-models", Perm.MODELS_MANAGE),
     Call("GET", "/providers/image-models", Perm.AGENTS_VIEW),
     Call("GET", "/providers/speech-to-text-models", Perm.AGENTS_VIEW),
     Call("GET", "/providers/text-to-speech-models", Perm.AGENTS_VIEW),

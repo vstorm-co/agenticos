@@ -3830,18 +3830,6 @@
         "where": "Table {table}. You can undo it in the record’s history.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: change {column} from “{from}” to “{to}”?} other {{record}: clear {column}, now “{from}”?}}} other {{record}: set {column} to “{to}”?}}"
       }
-    },
-    "setup": {
-      "title": "Finish setup",
-      "hide": "Hide the list",
-      "progress": "{done} of {total} done",
-      "done": "done",
-      "steps": {
-        "model": "Connect an AI model",
-        "task": "Give an agent its first task",
-        "connect": "Connect your mail or files",
-        "team": "Invite your team"
-      }
     }
   },
   "approvalFeedback": {
@@ -6347,9 +6335,7 @@
       "recommended": "Recommended for you",
       "recommendedFor": "Recommended for {department}",
       "start": "{name}: {question}",
-      "everything": "All agents and apps, {count}",
-      "showAll": "Show all",
-      "hideAll": "Hide"
+      "everything": "All agents and apps, {count}"
     }
   },
   "nav": {
@@ -19699,6 +19685,22 @@
       "answer": "Answer",
       "discuss": "Discuss",
       "dismiss": "Not needed"
+    },
+    "setup": {
+      "label": "Setup",
+      "steps": {
+        "model": "Connect an AI model",
+        "task": "Give an agent its first task",
+        "connect": "Connect your mail or files",
+        "team": "Invite your team"
+      },
+      "action": {
+        "resume": "Continue",
+        "model": "Connect",
+        "task": "Start",
+        "connect": "Connect",
+        "team": "Invite"
+      }
     }
   },
   "datasets": {
@@ -22651,14 +22653,11 @@
       "pickModel": "Pick a model from the catalog below."
     },
     "sidebarReminder": {
-      "title": "Finish setup",
       "snooze": "Remind me tomorrow",
-      "saveFailed": "Could not hide the reminder. Try again.",
       "manualTitle": "Guided setup",
       "manualHint": "Return to setup whenever you need, even with reminders turned off.",
       "manualAction": "Open setup",
-      "snoozeDays": "{days, plural, one {Remind me tomorrow} other {Remind me in # days}}",
-      "progress": "{done} of {total}"
+      "snoozeDays": "{days, plural, one {Remind me tomorrow} other {Remind me in # days}}"
     },
     "administration": {
       "title": "Prepare your organization for your team",

@@ -3830,18 +3830,6 @@
         "where": "Tabel {table}. Je kunt het terugdraaien in de geschiedenis van het record.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} wijzigen van “{from}” naar “{to}”?} other {{record}: {column} leegmaken, nu “{from}”?}}} other {{record}: {column} instellen op “{to}”?}}"
       }
-    },
-    "setup": {
-      "title": "Instellen afronden",
-      "hide": "Lijst verbergen",
-      "progress": "{done} van {total} klaar",
-      "done": "klaar",
-      "steps": {
-        "model": "AI-model koppelen",
-        "task": "Geef een agent een eerste taak",
-        "connect": "Je mail of bestanden koppelen",
-        "team": "Je team uitnodigen"
-      }
     }
   },
   "approvalFeedback": {
@@ -6231,9 +6219,7 @@
       "recommended": "Aanbevolen voor jou",
       "recommendedFor": "Aanbevolen voor {department}",
       "start": "{name}: {question}",
-      "everything": "Alle agents en apps, {count}",
-      "showAll": "Alles tonen",
-      "hideAll": "Verbergen"
+      "everything": "Alle agents en apps, {count}"
     }
   },
   "nav": {
@@ -19583,6 +19569,22 @@
       "answer": "Beantwoorden",
       "discuss": "Bespreken",
       "dismiss": "Niet nodig"
+    },
+    "setup": {
+      "label": "Installatie",
+      "steps": {
+        "model": "AI-model koppelen",
+        "task": "Geef een agent een eerste taak",
+        "connect": "Je mail of bestanden koppelen",
+        "team": "Je team uitnodigen"
+      },
+      "action": {
+        "resume": "Doorgaan",
+        "model": "Koppelen",
+        "task": "Starten",
+        "connect": "Koppelen",
+        "team": "Uitnodigen"
+      }
     }
   },
   "datasets": {
@@ -22535,14 +22537,11 @@
       "pickModel": "Kies hieronder een model uit de catalogus."
     },
     "sidebarReminder": {
-      "title": "Instellen afronden",
       "snooze": "Herinner me morgen",
-      "saveFailed": "Kon de herinnering niet verbergen. Probeer het opnieuw.",
       "manualTitle": "Begeleide configuratie",
       "manualHint": "Keer terug naar de configuratie wanneer je wilt, ook met herinneringen uit.",
       "manualAction": "Configuratie openen",
-      "snoozeDays": "{days, plural, one {Herinner me morgen} other {Herinner me over # dagen}}",
-      "progress": "{done} van {total}"
+      "snoozeDays": "{days, plural, one {Herinner me morgen} other {Herinner me over # dagen}}"
     },
     "administration": {
       "title": "Je organisatie klaarmaken voor je team",

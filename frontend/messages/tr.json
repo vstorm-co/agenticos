@@ -509,9 +509,7 @@
       "recommended": "Sizin için önerilenler",
       "recommendedFor": "{department} için önerilenler",
       "start": "{name}: {question}",
-      "everything": "Tüm ajanlar ve uygulamalar, {count}",
-      "showAll": "Tümünü göster",
-      "hideAll": "Gizle"
+      "everything": "Tüm ajanlar ve uygulamalar, {count}"
     }
   },
   "nav": {
@@ -14182,18 +14180,6 @@
         "where": "{table} tablosu. Kaydın geçmişinden geri alabilirsin.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: {column} “{from}” yerine “{to}” olsun mu?} other {{record}: {column} temizlensin mi (şimdi “{from}”)?}}} other {{record}: {column} “{to}” olarak ayarlansın mı?}}"
       }
-    },
-    "setup": {
-      "title": "Kurulumu tamamla",
-      "hide": "Listeyi gizle",
-      "progress": "{total} adımdan {done} tamam",
-      "done": "tamam",
-      "steps": {
-        "model": "Bir yapay zekâ modeli bağla",
-        "task": "Bir ajana ilk görevini ver",
-        "connect": "E-postanı veya dosyalarını bağla",
-        "team": "Ekibini davet et"
-      }
     }
   },
   "admin": {
@@ -17634,6 +17620,22 @@
       "answer": "Yanıtla",
       "discuss": "Konuş",
       "dismiss": "Gerek yok"
+    },
+    "setup": {
+      "label": "Kurulum",
+      "steps": {
+        "model": "Bir yapay zekâ modeli bağla",
+        "task": "Bir ajana ilk görevini ver",
+        "connect": "E-postanı veya dosyalarını bağla",
+        "team": "Ekibini davet et"
+      },
+      "action": {
+        "resume": "Devam et",
+        "model": "Bağla",
+        "task": "Başla",
+        "connect": "Bağla",
+        "team": "Davet et"
+      }
     }
   },
   "agentLimit": {
@@ -18057,16 +18059,11 @@
   },
   "start": {
     "sidebarReminder": {
-      "title": "Kurulumu tamamlayın",
-      "hint": "Profiliniz, bağlantılarınız ve tercihleriniz.",
       "snooze": "Yarın hatırlat",
-      "saveFailed": "Hatırlatıcı gizlenemedi. Tekrar deneyin.",
       "manualTitle": "Rehberli kurulum",
       "manualHint": "Hatırlatıcılar kapalıyken bile istediğiniz zaman kuruluma dönebilirsiniz.",
       "manualAction": "Kurulumu aç",
-      "snoozeDays": "{days, plural, one {Yarın hatırlat} other {# gün sonra hatırlat}}",
-      "organizationHint": "Ekibiniz için ortak varsayılanları belirleyin.",
-      "progress": "{done}/{total}"
+      "snoozeDays": "{days, plural, one {Yarın hatırlat} other {# gün sonra hatırlat}}"
     },
     "administration": {
       "title": "Organizasyonu ekibiniz için hazırlayın",

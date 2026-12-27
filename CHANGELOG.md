@@ -75,11 +75,16 @@ Two things are versioned separately from this file and worth knowing about:
 ### Changed
 
 - The collapsed sidebar keeps the everyday pages and the page you are on, and one
-  **More** menu holds the rest. Search, recent projects, guided setup and sidebar
-  settings show when it is open.
+  **More** menu holds the rest. Search, recent projects and sidebar settings show
+  when it is open.
+- What setup still needs is in the **Inbox** and over a new chat: only the steps
+  that are missing and that your role may do, each with one button and a reminder
+  for later. The **Finish setup** list and the row in the sidebar are gone.
+- **Explore** always shows the whole list of agents and apps.
+- The chat's agent picker finds an agent by its department in the search field
+  instead of a filter of its own.
 - The dashboard's list of settings that keep a default is called **Settings to
-  review**, apart from the **Finish setup** list on the new-chat page. It waits
-  while a setup stage is still open, so the two no longer stand side by side.
+  review**. It waits while a setup stage is still open.
 - **Admin → System** names the first two late schedules and counts the others.
 - **Vault**, **Event sources** and **Background work** draw their list on the page,
   without a frame around it, like the other lists.
@@ -104,7 +109,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- The sidebar keeps the current page in view when the setup row appears under it.
+- On phones, the first tap after typing is no longer lost: Save, Cancel or Revoke
+  answered only to a second one while the navigation bar was coming back.
+- On phones, the foot of an organization's **Roles** page scrolls clear of the
+  navigation bar.
+- On a 1024 px wide screen, files, apps and the browser open beside the chat
+  again instead of covering it.
 - Trying another API key in the model setup never replaces the value of a key the
   vault held already.
 - On phones, Integrations keeps its add button in the search row, and the IMAP

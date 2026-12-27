@@ -18,13 +18,15 @@ Operators can plan a refresh with `agenticos cmd refresh-inbox --organization-id
 
 Dashboard usage and spending aggregates reuse the same in-memory answer for the same time window for up to 30 minutes. They are not live counters: run events do not refresh these aggregates after every run. A full browser reload starts with a cold cache and asks the API again. Saved layout presets are requested only in the organization view, where their arrangement controls are available.
 
-If your current organization’s setup is unfinished, a **Finish setup** row at the foot of the sidebar returns to it: to your own start, or to the deployment or organization stage while one of those is unfinished, as its tooltip says. Its × snoozes your own start for the effective interval of 1, 3 or 7 days (one day by default); the deployment and organization rows have no × and stay until their stage is finished. Your own row also goes once you have sent a message in a chat in that organization. Completion and snoozing follow your membership on the server; loading or failed progress checks never label setup incomplete.
+What your organization's setup still needs from you waits at the end of the **Inbox**, and the next step shows over the message box of a new chat. Only what is missing and what your role may do appears: connecting a model, a first task, your mail or files, and inviting the team.
 
-Where the stage has more than one step, the card counts the steps behind you, such as **2 of 6**, and fills a thin bar to match. A stage with one step, or a step outside its usual order, shows no count.
+Each has one button that opens the right page, or a chat with the task written in. A step goes away by itself once it is done; the clock puts it off for the effective reminder interval of 1, 3 or 7 days (one day by default).
 
-**Settings → Profile** always keeps a manual setup link, including when reminders are off. The reminder is a plain row: an icon, its title and an arrow. Returning is your choice: no tour starts automatically. In the same browser, the link remembers the last allowed step for this account and organization without storing form values.
+While a guided setup is unfinished - your own, the organization's or the deployment's - returning to it is the only step; while no model is connected, connecting one is. Setup steps are not counted as waiting, on the page or in the navigation.
 
-Setup and desktop-app offers share the foot of the sidebar. The server returns their eligibility and order together; the console requests this after the page’s initial data and never shows a desktop fallback while setup is loading or unavailable. Both are the same row - an icon, a title and an arrow - and two offers stack in one card, so nothing hides behind a carousel. The collapsed sidebar shows neither. Dismissing the desktop invitation pauses it for fourteen days across this account’s devices and organizations.
+**Settings → Profile** always keeps a manual setup link, including when reminders are off. Returning is your choice: no tour starts automatically. In the same browser, the link remembers the last allowed step for this account and organization without storing form values.
+
+The desktop app is offered as one icon at the foot of the sidebar; the collapsed sidebar leaves it out. The console asks for it after the page’s initial data. Dismissing the invitation pauses it for fourteen days across this account’s devices and organizations.
 
 Guided setup records the current step and its update time on your organization membership. The members table shows whether setup is not started, in progress or completed, with a readable step label. Progress belongs to that membership; completing setup in one organization does not mark the others complete. Existing recorded completion remains valid, but profile contents never imply progress or completion.
 
@@ -38,7 +40,7 @@ Sources remains a separate compact panel, and following a citation scrolls only 
 
 Pages sit on a rounded sheet beside the sidebar. **New chat** is the dark button at the top of the sidebar, the open page has a white row, and Inbox counts what waits for you in a violet badge.
 
-Collapsed to its icon rail, the navigation keeps the pages you use every day - Overview, Chat, Rooms, Explore, Inbox, Projects and Agents - and the page you are on. One **More** menu holds every other page under its heading. The foot keeps the bell and your avatar; an update still shows as a green arrow. Search, your recent projects, guided setup and sidebar settings return when you open the sidebar, and Cmd or Ctrl + K opens search either way.
+Collapsed to its icon rail, the navigation keeps the pages you use every day - Overview, Chat, Rooms, Explore, Inbox, Projects and Agents - and the page you are on. One **More** menu holds every other page under its heading. The foot keeps the bell and your avatar; an update still shows as a green arrow. Search, your recent projects and sidebar settings return when you open the sidebar, and Cmd or Ctrl + K opens search either way.
 
 The /chat conversation list starts open, with its fold control, New chat and search at the top. Folding it to its rail is remembered for your account in this browser until you open it again. As space narrows, the conversation list collapses before application navigation. Opening an automatically collapsed sidebar uses a drawer, keeping room for the chat and workspace. Widening the window restores the layout without changing saved preferences.
 
@@ -390,11 +392,11 @@ snapshot you meant to keep.
 **Explore** opens with a question: what do you want to get done? Type a task and it shows the agents whose name, description, tags or first messages match it. Pick one to open a new chat with your words already in the message box. When none match, the task can go to AgenticOS. Before you type, it recommends the agents of your departments, then the ones you pinned or used, each with its first message.
 
 Under that is the whole list of agents you can chat with and published apps you can
-open in this organization, folded behind **Show all** when it is long. Search by name, or filter by department, type,
+open in this organization. Search by name, or filter by department, type,
 category or tag. **My departments** uses your current group memberships.
 Pin a card to add a sidebar shortcut. Pins and recent choices are specific to
 your account, organization and browser. The agent picker in chat puts pinned
-and recent agents first and searches names and descriptions.
+and recent agents first and searches names, descriptions and departments.
 
 The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
 
@@ -1730,9 +1732,8 @@ If there is no agent yet and a shared chat model exists, AgenticOS is
 published; a personal subscription becomes the model of your own chats only.
 
 Everything else - who may join, two-step sign-in, tools, the team, your profile,
-the budget and branding - keeps a working default. A **Finish setup** list on the
-new-chat page holds the first of them until they are done or you hide it: a model,
-a first task, your mail or files, and the team. The dashboard's **Settings to
+the budget and branding - keeps a working default. The Inbox holds the first of them until they are done: a
+model, a first task, your mail or files, and the team. The dashboard's **Settings to
 review** list holds the rest.
 
 **Get started** after setup is finished opens a summary in the conversation's
@@ -1740,8 +1741,7 @@ look: each chapter the person may set, with what was chosen and **Change**
 beside each answer. Change asks that one question again and returns to the
 summary. With no model connected the summary says so: as the AI answer to
 change, for somebody who may connect one, and as waiting on an administrator
-for anybody else. The **Finish setup** list's links still open a stage's full
-form.
+for anybody else.
 
 **Settings to review** shows on the dashboard to whoever holds `org:settings` once the
 start is finished, outside a personal organization. While a deployment or
@@ -1861,9 +1861,9 @@ Under **AI & services → Member setup**, organization administrators can hide *
 
 Administrators can continue to team and deployment setup or go straight to AgenticOS, and to the Architect where the organization switched it on. Opening either agent sends no AI request; unavailable agents retain their setup guidance.
 
-Studio is the default layout for those stages - opened from a **Finish setup** item or by an organization administrator - and the other layouts remain available through their preview parameters. Studio uses one form column and a compact journey rail, without repeated decorative character panels. Personal appearance uses a swipeable carousel of the account’s real avatar colors: browsing does not save a choice; selecting one uses the existing account save. Motion respects the app and operating-system preferences.
+Studio is the default layout for those stages - opened from the Inbox or by an organization administrator - and the other layouts remain available through their preview parameters. Studio uses one form column and a compact journey rail, without repeated decorative character panels. Personal appearance uses a swipeable carousel of the account’s real avatar colors: browsing does not save a choice; selecting one uses the existing account save. Motion respects the app and operating-system preferences.
 
-Studio keeps its heading and bottom actions in place while the current step moves between them. The avatar gallery snaps to a centered preview when dragged or browsed with the arrow keys; selecting a preview saves it. Reduced motion removes the spring and step movement. Unfinished setup is offered only in the sidebar, without a second banner across the workspace.
+Studio keeps its heading and bottom actions in place while the current step moves between them. The avatar gallery snaps to a centered preview when dragged or browsed with the arrow keys; selecting a preview saves it. Reduced motion removes the spring and step movement. Unfinished setup is offered in the Inbox and over a new chat, without a banner across the workspace.
 
 New accounts open `/onboarding` after password registration or their first OAuth or directory sign-in, including registration from an invitation. Addressed invitations can be reviewed and accepted here. Joining remains an explicit choice. Language is saved on the account and supplied to agents through `{{language}}` and the person briefing. It is a reply-language fallback, not a requirement to use the interface language for every message.
 

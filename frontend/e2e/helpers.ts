@@ -305,6 +305,15 @@ export function pageStatus(page: Page): Locator {
   return page.getByRole("main").locator("div:has(> h1) [data-status-ring]");
 }
 
+/** Close what a first publish offers next, which covers the page while it is open. */
+export async function closePublished(page: Page, name: string): Promise<void> {
+  const next = page.getByRole("dialog", { name: `${name} is published`, exact: true });
+  await expect(next).toBeVisible({ timeout: 30_000 });
+  // Two controls close it: the corner's and the one beside "Open in chat".
+  await next.getByRole("button", { name: "Close", exact: true }).first().click();
+  await expect(next).toBeHidden();
+}
+
 /**
  * Submit a dialog, and do not return until the page has acted on what it wrote.
  *

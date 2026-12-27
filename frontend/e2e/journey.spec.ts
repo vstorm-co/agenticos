@@ -11,6 +11,7 @@ import {
   pageHeading,
   pageStatus,
   submitDialog,
+  closePublished,
 } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
@@ -241,6 +242,7 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // The first publish creates the production environment, and the dialog says
   // so before it happens (#519) - confirming is what actually publishes.
   await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  await closePublished(page, agentName);
 
   // Publishing validates the draft first, so this is also the assertion that the
   // spec the Builder wrote is one the API accepts. The state is the ring round

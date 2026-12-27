@@ -234,8 +234,8 @@ while the app is locked.
 - **Phone menu.** Floating buttons open navigation and chat settings. Tap **Reply** below the latest answer or hold the space beside any message to open its actions. Hold the text itself to select it. In the account menu, opening Language closes Appearance and vice versa.
   In the app and in a phone browser, **Chat** keeps search,
   the organization switcher, New chat, Inbox and notifications in reach.
-  In a chat, the menu lists your conversations. Guided setup and your
-  account stay at the bottom.
+  In a chat, the menu lists your conversations. Your account
+  stays at the bottom.
   Select **Developer** for all the pages available to you. Each browser or app
   remembers its own choice. Swipe right to go back in Settings, Admin and detail views.
   On top-level pages, swipe right to open the menu. Swipe left to close the menu.

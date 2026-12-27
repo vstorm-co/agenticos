@@ -68,8 +68,12 @@ for (const platform of ["ios", "android"] as const) {
     test("leaves room for close next to a sheet title with an icon and help", async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 660 });
       await page.goto("/datasets");
-      await page.getByRole("button", { name: "New dataset", exact: true }).tap();
       const sheet = page.getByRole("dialog");
+      // An empty catalog hands the button from the header to its own card once it loads.
+      await expect(async () => {
+        await page.getByRole("button", { name: "New dataset", exact: true }).tap({ timeout: 1000 });
+        await expect(sheet).toBeVisible({ timeout: 1000 });
+      }).toPass();
       const title = sheet.getByRole("heading", { name: "New dataset" });
       await expect(title).toBeVisible();
       const close = sheet.locator('[data-slot="dialog-close"]');
@@ -254,7 +258,9 @@ for (const platform of ["ios", "android"] as const) {
     test("uses touch targets throughout settings and preserves the viewport", async ({ page }) => {
       test.setTimeout(60_000);
       await page.goto("/settings/profile");
-      await expectTouchTarget(page.getByRole("radio", { name: /^Standard/ }));
+      // Two groups offer a Standard: the console's look, then how much it shows.
+      for (const option of await page.getByRole("radio", { name: /^Standard/ }).all())
+        await expectTouchTarget(option);
       const theme = page
         .locator('[data-tour="settings-appearance"]')
         .getByRole("radio", { name: "Dark", exact: true });
@@ -383,16 +389,19 @@ for (const platform of ["ios", "android"] as const) {
       );
       await page.setViewportSize({ width: 320, height: 844 });
       await page.goto("/inbox");
-      const queue = page.getByRole("region", { name: "Approval requests" });
-      // The request itself unfolds the call's arguments; there is no Details button.
-      const details = queue.getByRole("button", { name: /wants to/ });
+      // A phone asks about one thing at a time, on a card of its own.
+      const queue = page.getByRole("main");
+      const details = queue.getByRole("button", { name: "Details", exact: true });
       await expect(details).toHaveAttribute("aria-expanded", "false");
       await expectTouchTarget(queue.getByRole("button", { name: "Approve", exact: true }));
       await expectTouchTarget(queue.getByRole("button", { name: "Reject", exact: true }));
       await expectContained(page);
       await details.tap();
       await expect(details).toHaveAttribute("aria-expanded", "true");
-      await expect(queue.getByText(lastLine, { exact: true })).toBeVisible();
+      // The whole message is there, in a card that scrolls above its decision.
+      const ending = queue.getByText(lastLine);
+      await ending.scrollIntoViewIfNeeded();
+      await expect(ending).toBeVisible();
     });
 
     test("keeps organization actions and sections reachable", async ({ page }) => {
@@ -492,15 +501,14 @@ for (const platform of ["ios", "android"] as const) {
         const reminders = page
           .locator('section[data-slot="service-card"]')
           .filter({ has: page.getByRole("heading", { name: "Setup reminders", exact: true }) });
+        // The last card scrolls clear of the navigation bar, and no further than that.
+        const bar = page.locator("[data-phone-nav]");
         await expect
           .poll(async () => {
-            const bottom = await reminders.evaluate(
-              (element) => element.getBoundingClientRect().bottom,
-            );
-            return main.evaluate((element, bottom) => {
-              const gap = element.getBoundingClientRect().bottom - bottom;
-              return gap >= 0 && gap <= 64;
-            }, bottom);
+            const [card, nav] = await Promise.all([reminders.boundingBox(), bar.boundingBox()]);
+            if (!card || !nav) return false;
+            const gap = nav.y - (card.y + card.height);
+            return gap >= 0 && gap <= 64;
           })
           .toBe(true);
         await expect(reminders).toBeInViewport();
@@ -570,12 +578,14 @@ for (const platform of ["ios", "android"] as const) {
         );
         await page.getByRole("tab", { name: "Files", exact: true }).tap();
         const add = page.getByRole("button", { name: "Upload files", exact: true });
-        const more = page.getByRole("button", { name: "More", exact: true });
+        // The navigation bar has a More of its own.
+        const main = page.getByRole("main");
+        const more = main.getByRole("button", { name: "More", exact: true });
         await expectTouchTarget(add);
         await expectTouchTarget(more);
         // Read the shared row in one frame: separate protocol calls can straddle
         // the tab panel's entrance animation and compare different translations.
-        const tops = await page
+        const tops = await main
           .getByRole("button", { name: /^(Upload files|More)$/ })
           .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().y));
         expect(tops).toHaveLength(2);

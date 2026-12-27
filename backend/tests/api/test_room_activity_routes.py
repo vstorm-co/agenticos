@@ -67,7 +67,7 @@ def service() -> MagicMock:
         take_notes=AsyncMock(
             return_value=RoomCallRead(id=uuid.uuid4(), started_at=NOW, people=[], notes="x")
         ),
-        direct=AsyncMock(return_value=ROOM_READ),
+        write_direct=AsyncMock(return_value=ROOM_READ),
         mute=AsyncMock(return_value=ROOM_READ),
     )
 
@@ -129,7 +129,7 @@ async def http(service: MagicMock, mock_redis: MagicMock) -> AsyncIterator[Async
             200,
         ),
         ("PUT", f"{AT}/muted", {"muted": True}, "mute", 200),
-        ("POST", "/rooms/direct", {"user_id": str(PERSON)}, "direct", 200),
+        ("POST", "/rooms/direct", {"user_id": str(PERSON)}, "write_direct", 200),
     ],
 )
 async def test_each_route_asks_its_service_as_the_caller(

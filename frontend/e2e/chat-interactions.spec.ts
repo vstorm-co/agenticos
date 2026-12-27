@@ -731,7 +731,7 @@ test("a live App follows the text without reloading or moving a reader", async (
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => {
       document.documentElement.style.setProperty("--fullscreen-inset-top", "59px");
-      document.documentElement.style.setProperty("--safe-bottom", "34px");
+      document.documentElement.style.setProperty("--shell-inset-bottom", "34px");
     });
     await expect(panel.getByRole("tablist")).toHaveAttribute("aria-orientation", "horizontal");
     await expect

@@ -3646,18 +3646,6 @@
     "historyShelved": {
       "filtered": "已擱置 {count, plural, other {# 個}}較早的步驟，讓對話得以繼續。助理仍可在需要時查看。",
       "threshold": "對話較長：已擱置 {count, plural, other {# 個}}較早的步驟。助理仍可在需要時查看。"
-    },
-    "setup": {
-      "title": "完成設定",
-      "hide": "隱藏清單",
-      "progress": "已完成 {done}/{total}",
-      "done": "已完成",
-      "steps": {
-        "model": "連接 AI 模型",
-        "task": "給代理第一個任務",
-        "connect": "連接信箱或檔案",
-        "team": "邀請團隊"
-      }
     }
   },
   "approvalFeedback": {
@@ -5932,9 +5920,7 @@
       "recommended": "為您推薦",
       "recommendedFor": "為 {department} 推薦",
       "start": "{name}: {question}",
-      "everything": "全部代理和應用程式，{count}",
-      "showAll": "顯示全部",
-      "hideAll": "隱藏"
+      "everything": "全部代理和應用程式，{count}"
     }
   },
   "nav": {
@@ -19270,6 +19256,22 @@
       "answer": "回答",
       "discuss": "討論",
       "dismiss": "不需要"
+    },
+    "setup": {
+      "label": "設定",
+      "steps": {
+        "model": "連接 AI 模型",
+        "task": "給代理第一個任務",
+        "connect": "連接信箱或檔案",
+        "team": "邀請團隊"
+      },
+      "action": {
+        "resume": "繼續",
+        "model": "連接",
+        "task": "開始",
+        "connect": "連接",
+        "team": "邀請"
+      }
     }
   },
   "datasets": {
@@ -22222,14 +22224,11 @@
       "pickModel": "請從下方目錄中選擇一個模型。"
     },
     "sidebarReminder": {
-      "title": "完成設定",
       "snooze": "明天再提醒我",
-      "saveFailed": "無法隱藏提醒。請重試。",
       "manualTitle": "引導式設定",
       "manualHint": "即使關閉了提醒，也可以隨時回到設定。",
       "manualAction": "開啟設定",
-      "snoozeDays": "{days, plural, other {# 天後提醒我}}",
-      "progress": "{done} / {total}"
+      "snoozeDays": "{days, plural, other {# 天後提醒我}}"
     },
     "administration": {
       "title": "為你的團隊準備好組織",

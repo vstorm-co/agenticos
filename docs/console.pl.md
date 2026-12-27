@@ -1,5 +1,5 @@
 ---
-source_sha: "b808c76ca65c"
+source_sha: "b2a7f579b2f3"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -22,13 +22,15 @@ Domyślne motywy rozróżniają tło strony, sidebar, karty i panele pływające
 
 Agregaty użycia i wydatków dashboardu korzystają z tej samej odpowiedzi w pamięci dla tego samego okresu przez maksymalnie 30 minut. Nie są licznikami na żywo: zdarzenia wykonań nie odświeżają agregatów po każdym wykonaniu. Pełne przeładowanie przeglądarki zaczyna od pustego cache i ponownie pyta API. Zapisane presety układu są pobierane wyłącznie w widoku organizacji, gdzie dostępne są kontrolki układu.
 
-Jeśli konfiguracja bieżącej organizacji nie jest ukończona, wiersz **Dokończ konfigurację** (Finish setup) u dołu sidebara prowadzi z powrotem do niej: do twojego własnego startu albo do etapu wdrożenia lub organizacji, dopóki któryś z nich jest nieukończony, co mówi jego podpowiedź. Jego × odkłada twój własny start na obowiązujący okres 1, 3 lub 7 dni (domyślnie jeden dzień); wiersze wdrożenia i organizacji nie mają × i zostają do ukończenia swojego etapu. Twój własny wiersz znika też, gdy wyślesz wiadomość w czacie w tej organizacji. Ukończenie i odroczenie są zapisane na serwerze dla twojego członkostwa; ładowanie lub błąd odczytu postępu nie oznacza konfiguracji jako nieukończonej.
+To, czego konfiguracja organizacji jeszcze od ciebie potrzebuje, czeka na końcu **Inboxa**, a następny krok widać też nad polem wiadomości w nowym czacie. Pojawia się tylko to, czego brakuje i na co pozwala twoja rola: podłączenie modelu, pierwsze zadanie, poczta lub pliki oraz zaproszenie zespołu.
 
-Jeśli etap ma więcej niż jeden krok, karta liczy kroki, które masz za sobą, na przykład **2 z 6**, i wypełnia cienki pasek w tej samej proporcji. Etap z jednym krokiem albo krok spoza zwykłej kolejności nie pokazuje licznika.
+Każdy krok ma jeden przycisk, który otwiera właściwą stronę albo czat z wpisanym zadaniem. Zrobiony krok znika sam; zegar odkłada go na obowiązujący okres przypomnień: 1, 3 lub 7 dni (domyślnie jeden dzień).
 
-**Ustawienia → Profil** zawsze zachowują ręczny link do konfiguracji, również po wyłączeniu przypomnień. Przypomnienie to zwykły wiersz: ikona, tytuł i strzałka. Wracasz z własnej inicjatywy: przewodnik nie uruchamia się automatycznie. W tej samej przeglądarce link pamięta ostatni dozwolony krok dla tego konta i organizacji, bez zapisywania wartości formularza.
+Dopóki konfiguracja z przewodnikiem jest nieukończona - twoja, organizacji albo wdrożenia - jedynym krokiem jest powrót do niej; dopóki nie ma modelu, jedynym krokiem jest jego podłączenie. Kroki konfiguracji nie wliczają się do oczekujących spraw ani na stronie, ani w nawigacji.
 
-Propozycje konfiguracji i aplikacji desktopowej dzielą dół sidebara. Serwer zwraca jednocześnie, które z nich przysługują i w jakiej kolejności; konsola pyta o nie po początkowych danych strony i nie pokazuje zaproszenia zastępczego podczas ładowania lub błędu konfiguracji. Obie mają postać tego samego wiersza - ikona, tytuł i strzałka - a dwie propozycje układają się jedna pod drugą w jednej karcie, więc nic nie chowa się w karuzeli. Zwinięty sidebar nie pokazuje żadnej z nich. Odrzucenie zaproszenia do aplikacji desktopowej odkłada je na czternaście dni dla konta, na wszystkich urządzeniach i w każdej organizacji.
+**Ustawienia → Profil** zawsze zachowują ręczny link do konfiguracji, również po wyłączeniu przypomnień. Wracasz z własnej inicjatywy: przewodnik nie uruchamia się automatycznie. W tej samej przeglądarce link pamięta ostatni dozwolony krok dla tego konta i organizacji, bez zapisywania wartości formularza.
+
+Aplikację desktopową proponuje jedna ikona u dołu sidebara; zwinięty sidebar jej nie pokazuje. Konsola pyta o nią po początkowych danych strony. Odrzucenie zaproszenia odkłada je na czternaście dni dla konta, na wszystkich urządzeniach i w każdej organizacji.
 
 Konfiguracja z przewodnikiem zapisuje bieżący krok i czas aktualizacji dla twojego członkostwa w organizacji. Tabela członków pokazuje stan nierozpoczęty, w trakcie lub ukończony wraz z czytelną nazwą kroku. Postęp dotyczy danego członkostwa; ukończenie konfiguracji w jednej organizacji nie oznacza ukończenia w pozostałych. Wcześniej zapisane ukończenie pozostaje ważne, ale zawartość profilu nigdy nie stanowi dowodu postępu ani ukończenia.
 
@@ -42,7 +44,7 @@ Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciąg
 
 Strony leżą na zaokrąglonym arkuszu obok paska bocznego. **Nowa rozmowa** to ciemny przycisk na górze paska, otwarta strona ma biały wiersz, a Inbox liczy czekające sprawy w fioletowej plakietce.
 
-Zwinięta do paska ikon nawigacja zostawia strony używane na co dzień - Przegląd, Czat, Pokoje, Odkrywaj, Inbox, Projekty i Agenci - oraz stronę, na której jesteś. Jedno menu **Więcej** zbiera wszystkie pozostałe strony pod ich nagłówkami. Na dole zostają dzwonek i twój awatar; dostępną aktualizację nadal widać jako zieloną strzałkę. Wyszukiwanie, ostatnie projekty, przewodnik konfiguracji i ustawienia sidebara wracają po jego rozwinięciu, a Cmd lub Ctrl + K otwiera wyszukiwanie w obu widokach.
+Zwinięta do paska ikon nawigacja zostawia strony używane na co dzień - Przegląd, Czat, Pokoje, Odkrywaj, Inbox, Projekty i Agenci - oraz stronę, na której jesteś. Jedno menu **Więcej** zbiera wszystkie pozostałe strony pod ich nagłówkami. Na dole zostają dzwonek i twój awatar; dostępną aktualizację nadal widać jako zieloną strzałkę. Wyszukiwanie, ostatnie projekty i ustawienia sidebara wracają po jego rozwinięciu, a Cmd lub Ctrl + K otwiera wyszukiwanie w obu widokach.
 
 Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czatem i wyszukiwaniem na górze. Zwinięcie jej do paska jest zapamiętywane dla twojego konta w tej przeglądarce, dopóki znowu jej nie rozwiniesz. Gdy okno się zwęża, najpierw zwija się lista rozmów, a potem nawigacja aplikacji. Rozwinięcie automatycznie zwiniętego paska otwiera szufladę, zachowując miejsce na czat i workspace. Poszerzenie okna przywraca układ bez zmiany zapisanych preferencji.
 
@@ -407,7 +409,7 @@ migawkę, którą chciałeś zachować.
 
 **Odkrywaj** (Explore) zaczyna od pytania, co chcesz zrobić. Wpisz zadanie, a zobaczysz agentów, których nazwa, opis, tagi lub pierwsze wiadomości do niego pasują. Wybierz agenta, żeby otworzyć nowy czat z Twoimi słowami już w polu wiadomości. Gdy nikt nie pasuje, zadanie możesz przekazać AgenticOS. Zanim coś wpiszesz, widzisz polecanych agentów Twoich działów, a potem przypiętych i ostatnio używanych, każdego z jego pierwszą wiadomością.
 
-Niżej jest pełna lista agentów, z którymi możesz rozmawiać, i opublikowanych aplikacji, które możesz otworzyć w tej organizacji. Długa lista jest zwinięta pod **Pokaż wszystko**. Szukaj po nazwie albo filtruj po dziale, typie, kategorii lub tagu. **Moje działy** korzystają z Twoich obecnych grup. Przypnij kartę, żeby dodać skrót w panelu bocznym. Przypięcia i ostatnie wybory dotyczą Twojego konta, organizacji i przeglądarki. Wybór agenta w czacie pokazuje najpierw przypiętych i ostatnio używanych agentów oraz przeszukuje nazwy i opisy.
+Niżej jest pełna lista agentów, z którymi możesz rozmawiać, i opublikowanych aplikacji, które możesz otworzyć w tej organizacji. Szukaj po nazwie albo filtruj po dziale, typie, kategorii lub tagu. **Moje działy** korzystają z Twoich obecnych grup. Przypnij kartę, żeby dodać skrót w panelu bocznym. Przypięcia i ostatnie wybory dotyczą Twojego konta, organizacji i przeglądarki. Wybór agenta w czacie pokazuje najpierw przypiętych i ostatnio używanych agentów oraz przeszukuje nazwy, opisy i działy.
 
 Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
@@ -1758,8 +1760,7 @@ Twoich czatów.
 
 Cała reszta - kto może dołączyć, logowanie dwuetapowe, narzędzia,
 zespół, Twój profil, budżet i branding - zachowuje działające ustawienie domyślne.
-Lista **Dokończ konfigurację** (Finish setup) na stronie nowego czatu trzyma
-pierwsze z nich, dopóki ich nie zrobisz albo jej nie ukryjesz: model, pierwsze
+Inbox trzyma pierwsze z nich, dopóki ich nie zrobisz: model, pierwsze
 zadanie, pocztę lub pliki i zespół. Resztę trzyma lista **Ustawienia do
 sprawdzenia** (Settings to review) na dashboardzie.
 
@@ -1768,8 +1769,7 @@ wyglądzie rozmowy: każdy rozdział, który osoba może ustawiać, z tym, co
 wybrano, i przyciskiem **Zmień** (Change) przy każdej odpowiedzi. Zmień zadaje
 to jedno pytanie ponownie i wraca do podsumowania. Bez podłączonego modelu
 podsumowanie mówi o tym: jako odpowiedź AI do zmiany dla kogoś, kto może go
-podłączyć, i jako oczekiwanie na administratora dla pozostałych. Linki z listy
-**Dokończ konfigurację** (Finish setup) nadal otwierają pełny formularz etapu.
+podłączyć, i jako oczekiwanie na administratora dla pozostałych.
 
 **Ustawienia do sprawdzenia** (Settings to review) pojawiają się na dashboardzie dla
 osoby z `org:settings` po ukończeniu startu, poza organizacją osobistą. Dopóki etap
@@ -1889,9 +1889,9 @@ W **AI & services → Konfiguracja dla członków** administrator organizacji mo
 
 Administrator może przejrzeć ustawienia zespołu i wdrożenia albo przejść od razu do AgenticOS, a do Architecta tam, gdzie organizacja go włączyła. Otwarcie agenta nie wysyła zapytania do modelu; niedostępny agent zachowuje wskazówki konfiguracji.
 
-Studio jest domyślnym układem tych etapów - otwieranych z pozycji **Dokończ konfigurację** (Finish setup) lub przez administratora organizacji - a pozostałe układy pozostają dostępne przez parametry podglądu. Studio ma jedną kolumnę formularza i krótką ścieżkę z boku, bez powtarzanych dekoracyjnych postaci. Wygląd profilu można wybrać w przesuwanej karuzeli rzeczywistych kolorów avatara konta: przeglądanie nie zapisuje wyboru, a wybranie korzysta z dotychczasowego zapisu konta. Animacje respektują ustawienia aplikacji i systemu.
+Studio jest domyślnym układem tych etapów - otwieranych z Inboxa lub przez administratora organizacji - a pozostałe układy pozostają dostępne przez parametry podglądu. Studio ma jedną kolumnę formularza i krótką ścieżkę z boku, bez powtarzanych dekoracyjnych postaci. Wygląd profilu można wybrać w przesuwanej karuzeli rzeczywistych kolorów avatara konta: przeglądanie nie zapisuje wyboru, a wybranie korzysta z dotychczasowego zapisu konta. Animacje respektują ustawienia aplikacji i systemu.
 
-Studio zachowuje położenie nagłówka i dolnych przycisków podczas zmiany kroku. Galeria avatarów ustawia podgląd na środku po przeciągnięciu lub użyciu strzałek; dopiero wybranie podglądu go zapisuje. Ograniczenie ruchu wyłącza sprężyste przejścia galerii i ruch kroków. Przypomnienie o niedokończonej konfiguracji pozostaje wyłącznie w pasku bocznym, bez drugiego banera nad obszarem pracy.
+Studio zachowuje położenie nagłówka i dolnych przycisków podczas zmiany kroku. Galeria avatarów ustawia podgląd na środku po przeciągnięciu lub użyciu strzałek; dopiero wybranie podglądu go zapisuje. Ograniczenie ruchu wyłącza sprężyste przejścia galerii i ruch kroków. Niedokończona konfiguracja przypomina o sobie w Inboxie i nad nowym czatem, bez banera nad obszarem pracy.
 
 Nowe konta otwierają `/onboarding` po rejestracji hasłem lub pierwszym logowaniu OAuth albo katalogowym, również przy rejestracji z zaproszenia. Tutaj można też sprawdzić i przyjąć zaproszenia. Dołączenie wymaga świadomego wyboru. Język zapisuje się na koncie i trafia do agentów przez `{{language}}` oraz briefing osoby. To rezerwa przy wyborze języka odpowiedzi, a nie nakaz używania języka interfejsu w każdej wiadomości.
 

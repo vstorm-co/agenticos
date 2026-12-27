@@ -40,11 +40,14 @@ vi.mock("@/hooks/use-mentionables", () => ({ useMentionables: () => ({ items: []
 
 vi.mock("@/hooks/use-suggestions", () => ({
   usePersonalStarterQuery: () => ({ data: [], isPending: false }),
+  useSuggestions: () => ({ suggestions: [] }),
 }));
+vi.mock("@/hooks/use-pending-approvals", () => ({ usePendingApprovals: () => ({ count: 0 }) }));
 // Read for an agent with no model; `chat-empty-state.test.tsx` covers that one.
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ isLoaded: true, can: () => false }),
 }));
+vi.mock("@/hooks/use-start", () => ({ useStart: () => ({ data: undefined }) }));
 vi.mock("@/hooks/use-assistant", () => ({ useAssistant: () => ({ assistant: null }) }));
 
 beforeEach(() => {

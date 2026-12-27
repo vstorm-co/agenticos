@@ -295,9 +295,7 @@
       "recommended": "Polecane dla Ciebie",
       "recommendedFor": "Polecane dla działu {department}",
       "start": "{name}: {question}",
-      "everything": "Wszyscy agenci i aplikacje, {count}",
-      "showAll": "Pokaż wszystko",
-      "hideAll": "Ukryj"
+      "everything": "Wszyscy agenci i aplikacje, {count}"
     }
   },
   "nav": {
@@ -2751,18 +2749,6 @@
       "cell": {
         "where": "Tabela {table}. Cofniesz to w historii rekordu.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: zmienić „{column}” z „{from}” na „{to}”?} other {{record}: wyczyścić „{column}” (teraz „{from}”)?}}} other {{record}: ustawić „{column}” na „{to}”?}}"
-      }
-    },
-    "setup": {
-      "title": "Dokończ konfigurację",
-      "hide": "Ukryj listę",
-      "progress": "Zrobione: {done} z {total}",
-      "done": "zrobione",
-      "steps": {
-        "model": "Podłącz model AI",
-        "task": "Daj agentowi pierwsze zadanie",
-        "connect": "Podłącz pocztę lub pliki",
-        "team": "Zaproś zespół"
       }
     }
   },
@@ -18821,6 +18807,22 @@
       "answer": "Odpowiedz",
       "discuss": "Omów",
       "dismiss": "Niepotrzebne"
+    },
+    "setup": {
+      "label": "Konfiguracja",
+      "steps": {
+        "model": "Podłącz model AI",
+        "task": "Daj agentowi pierwsze zadanie",
+        "connect": "Podłącz pocztę lub pliki",
+        "team": "Zaproś zespół"
+      },
+      "action": {
+        "resume": "Kontynuuj",
+        "model": "Podłącz",
+        "task": "Zacznij",
+        "connect": "Podłącz",
+        "team": "Zaproś"
+      }
     }
   },
   "agentLimit": {
@@ -22418,14 +22420,11 @@
       "pickModel": "Wybierz model z katalogu poniżej."
     },
     "sidebarReminder": {
-      "title": "Dokończ konfigurację",
       "snooze": "Przypomnij mi jutro",
-      "saveFailed": "Nie udało się ukryć przypomnienia. Spróbuj ponownie.",
       "manualTitle": "Konfiguracja z przewodnikiem",
       "manualHint": "Wróć do konfiguracji w dowolnym momencie, także przy wyłączonych przypomnieniach.",
       "manualAction": "Otwórz konfigurację",
-      "snoozeDays": "{days, plural, one {Przypomnij mi jutro} few {Przypomnij mi za # dni} many {Przypomnij mi za # dni} other {Przypomnij mi za # dni}}",
-      "progress": "{done} z {total}"
+      "snoozeDays": "{days, plural, one {Przypomnij mi jutro} few {Przypomnij mi za # dni} many {Przypomnij mi za # dni} other {Przypomnij mi za # dni}}"
     },
     "administration": {
       "title": "Przygotuj organizację dla swojego zespołu",

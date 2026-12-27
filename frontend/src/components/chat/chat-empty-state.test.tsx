@@ -65,7 +65,6 @@ vi.mock("@/components/onboarding/start-companions", () => ({ StartCompanions: ()
 // Kept per organization, read from their own route (Codex on #2324), and read
 // only for the starter agent: `asked` counts who mounted the query.
 const asked = vi.hoisted(() => ({ count: 0 }));
-vi.mock("./chat-setup-list", () => ({ ChatSetupList: () => <p>Setup list</p> }));
 vi.mock("@/hooks/use-pending-approvals", () => ({
   usePendingApprovals: () => ({ count: env.approvals }),
 }));
@@ -253,19 +252,17 @@ describe("ChatEmptyState", () => {
     expect(asked.count).toBe(0);
   });
 
-  it("says how much waits and lists the setup only on the starter agent's page", () => {
+  it("says how much waits only on the starter agent's page", () => {
     env.approvals = 2;
     env.suggestions = [{}];
     env.agents = [{ ...AGENT, slug: "agenticos", starters: [] }];
     const { unmount } = render(<ChatEmptyState onPick={vi.fn()} />);
     expect(screen.getByText("3 things are waiting for you.")).toBeInTheDocument();
-    expect(screen.getByText("Setup list")).toBeInTheDocument();
     unmount();
 
     env.agents = [{ ...AGENT, starters: [] }];
     render(<ChatEmptyState onPick={vi.fn()} />);
     expect(screen.queryByText("3 things are waiting for you.")).toBeNull();
-    expect(screen.queryByText("Setup list")).toBeNull();
     env.approvals = 0;
     env.suggestions = [];
   });

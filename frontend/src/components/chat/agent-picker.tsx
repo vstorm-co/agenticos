@@ -25,8 +25,7 @@ import type { Agent } from "@/types/agents";
 import { Perm } from "@/types/permissions";
 
 import { SearchInput } from "@/components/ui/list-controls";
-import { NativeSelect } from "@/components/ui/native-select";
-import { choices, isRunnable, matchesSearch } from "@/lib/explore";
+import { isRunnable, matchesSearch } from "@/lib/explore";
 import { quickRank, useQuickAccess } from "@/hooks/use-quick-access";
 
 export { isRunnable };
@@ -92,14 +91,9 @@ export function AgentPicker({
   const shortcuts = useQuickAccess();
   const discovery = useTranslations("explore");
   const [query, search] = useState("");
-  const [department, setDepartment] = useState("");
-  const departments = choices(runnable.flatMap((a) => a.my_departments ?? []));
+  // Departments are found by typing one; narrowing by them is Explore's job.
   const visible = runnable
-    .filter(
-      (a) =>
-        matchesSearch(query, a.name, a.description) &&
-        (!department || a.my_departments?.includes(department)),
-    )
+    .filter((a) => matchesSearch(query, a.name, a.description, ...(a.my_departments ?? [])))
     .sort((a, b) => quickRank(`agent:${a.id}`, shortcuts) - quickRank(`agent:${b.id}`, shortcuts));
   const selected =
     agents.find((agent) => agent.id === selectedAgentId && isRunnable(agent)) ?? null;
@@ -170,10 +164,7 @@ export function AgentPicker({
   function changeOpen(next: boolean) {
     if (header) header.onOpenChange(next);
     else setPickerOpen(next);
-    if (!next) {
-      search("");
-      setDepartment("");
-    }
+    if (!next) search("");
   }
 
   const avatar =
@@ -196,10 +187,7 @@ export function AgentPicker({
     );
   const filters = (
     <div
-      className={cn(
-        "space-y-1.5 p-1.5",
-        hidePhoneSearch && !departments.length && !department && "max-md:hidden",
-      )}
+      className={cn("space-y-1.5 p-1.5", hidePhoneSearch && "max-md:hidden")}
       onKeyDown={(event) => {
         if (event.key === "ArrowDown" && event.target instanceof HTMLInputElement) {
           event.preventDefault();
@@ -208,24 +196,11 @@ export function AgentPicker({
       }}
     >
       <SearchInput
-        className={cn("w-full sm:w-full", hidePhoneSearch && "max-md:hidden")}
+        className="w-full sm:w-full"
         placeholder={header && chattable.length ? common("search") : discovery("searchAgents")}
         value={query}
         onChange={search}
       />
-      {(departments.length > 0 || department) && (
-        <NativeSelect
-          className="h-(--field-height) w-full"
-          aria-label={discovery("department")}
-          value={department}
-          onChange={(event) => setDepartment(event.target.value)}
-        >
-          <option value="">{discovery("department")}</option>
-          {departments.map((d) => (
-            <option key={d}>{d}</option>
-          ))}
-        </NativeSelect>
-      )}
       {!visible.length && (searching ? !visibleWorkflows.length : runnable.length > 0) && (
         <p role="status" className="text-muted-foreground px-2 py-1 text-sm">
           {discovery("empty")}

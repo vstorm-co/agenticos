@@ -1,5 +1,5 @@
 ---
-source_sha: "1bc0ef4f1b19"
+source_sha: "376dda4d0983"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -237,7 +237,7 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
   W aplikacji i mobilnej przeglądarce tryb **Czat**
   udostępnia wyszukiwarkę, wybór organizacji, nowy czat, skrzynkę odbiorczą
   i powiadomienia. W czacie menu zawiera też listę rozmów. Na dole znajdziesz
-  konfigurację krok po kroku i swoje konto. Wybierz **Deweloper**, aby zobaczyć wszystkie dostępne
+  swoje konto. Wybierz **Deweloper**, aby zobaczyć wszystkie dostępne
   strony. Aplikacja i przeglądarka zapamiętują wybór osobno. W Ustawieniach, panelu administratora i widokach szczegółów przesuń palcem
   w prawo, aby wrócić. Na stronach głównych ten gest otwiera menu. Przesuń
   w lewo, by zamknąć menu. Przesuń kartę skrzynki odbiorczej w bok, by zobaczyć kolejną.

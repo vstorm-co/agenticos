@@ -3803,18 +3803,6 @@
         "where": "Bảng {table}. Bạn có thể hoàn tác trong lịch sử bản ghi.",
         "ask": "{hadValue, select, yes {{hasValue, select, yes {{record}: đổi {column} từ “{from}” thành “{to}”?} other {{record}: xóa {column}, hiện là “{from}”?}}} other {{record}: đặt {column} thành “{to}”?}}"
       }
-    },
-    "setup": {
-      "title": "Hoàn tất thiết lập",
-      "hide": "Ẩn danh sách",
-      "progress": "Đã xong {done} trên {total}",
-      "done": "đã xong",
-      "steps": {
-        "model": "Kết nối mô hình AI",
-        "task": "Giao việc đầu tiên cho tác nhân",
-        "connect": "Kết nối email hoặc tệp",
-        "team": "Mời nhóm của bạn"
-      }
     }
   },
   "common": {
@@ -6308,9 +6296,7 @@
       "recommended": "Gợi ý cho bạn",
       "recommendedFor": "Gợi ý cho {department}",
       "start": "{name}: {question}",
-      "everything": "Tất cả tác nhân và ứng dụng, {count}",
-      "showAll": "Xem tất cả",
-      "hideAll": "Ẩn"
+      "everything": "Tất cả tác nhân và ứng dụng, {count}"
     }
   },
   "nav": {
@@ -19660,6 +19646,22 @@
       "answer": "Trả lời",
       "discuss": "Trao đổi",
       "dismiss": "Không cần"
+    },
+    "setup": {
+      "label": "Thiết lập",
+      "steps": {
+        "model": "Kết nối mô hình AI",
+        "task": "Giao việc đầu tiên cho tác nhân",
+        "connect": "Kết nối email hoặc tệp",
+        "team": "Mời nhóm của bạn"
+      },
+      "action": {
+        "resume": "Tiếp tục",
+        "model": "Kết nối",
+        "task": "Bắt đầu",
+        "connect": "Kết nối",
+        "team": "Mời"
+      }
     }
   },
   "datasets": {
@@ -22552,14 +22554,11 @@
   },
   "start": {
     "sidebarReminder": {
-      "title": "Hoàn tất thiết lập",
       "snooze": "Nhắc tôi ngày mai",
-      "saveFailed": "Không thể ẩn lời nhắc. Hãy thử lại.",
       "manualTitle": "Thiết lập có hướng dẫn",
       "manualHint": "Quay lại thiết lập bất cứ lúc nào, kể cả khi đã tắt lời nhắc.",
       "manualAction": "Mở thiết lập",
-      "snoozeDays": "{days, plural, other {Nhắc tôi sau # ngày}}",
-      "progress": "{done}/{total}"
+      "snoozeDays": "{days, plural, other {Nhắc tôi sau # ngày}}"
     },
     "administration": {
       "title": "Chuẩn bị tổ chức cho nhóm của bạn",

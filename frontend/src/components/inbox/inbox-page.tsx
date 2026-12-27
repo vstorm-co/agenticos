@@ -56,6 +56,7 @@ import { InboxStack } from "./inbox-stack";
 import { ApprovalsWaiting } from "./approvals-waiting";
 import styles from "./inbox-row.module.css";
 import { QuestionsWaiting } from "./questions-waiting";
+import { SetupRows, useSetupSteps } from "./setup-steps";
 import { SuggestionRows } from "./suggestion-rows";
 import {
   useStackedWorkflowQuestions,
@@ -114,18 +115,19 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
   const refetch = () => Promise.all([suggested.refetch(), pending.refetch()]);
   const showsUrgent = filter === "all" || filter === "urgent";
   const showsApprovals = showsUrgent && !isLoading && !error && approvals > 0;
+  // What setup still needs is nobody waiting, so it closes the list and stays out
+  // of every count, here and in the navigation.
+  const setup = useSetupSteps();
+  const showsSetup =
+    setup.length > 0 && !isLoading && !error && (filter === "all" || filter === "suggestions");
   const waiting = suggestions.length + approvals + questions.count + workflowQuestions.count;
   const showsQuestions = showsUrgent && (questions.items.length > 0 || !!questions.error);
   const showsWorkflowQuestions =
     showsUrgent && (workflowQuestions.items.length > 0 || !!workflowQuestions.error);
   const questionsLoading = questions.isLoading || workflowQuestions.isLoading;
-  const counted =
-    !isLoading &&
-    !questionsLoading &&
-    !error &&
-    !questions.error &&
-    !workflowQuestions.error &&
-    waiting > 0;
+  const loaded =
+    !isLoading && !questionsLoading && !error && !questions.error && !workflowQuestions.error;
+  const counted = loaded && waiting > 0;
   const changeFilter = (value: string) => {
     const next = FILTERS.find((each) => each === value);
     if (next) setFilter(next === "all" ? null : next);
@@ -135,7 +137,7 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
   // A phone goes through what waits one card at a time; the list is one tap away,
   // and is what every narrower view and anything not loaded falls back to.
   const [listed, setListed] = useState(false);
-  const stackable = phone && !preview && filter === "all" && counted;
+  const stackable = phone && !preview && filter === "all" && loaded && waiting + setup.length > 0;
   const stacked = stackable && !listed;
 
   const list = (
@@ -165,10 +167,14 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
           cta={{ label: ts("retry"), onClick: () => void refetch() }}
         />
       ) : open.length === 0 ? (
-        !showsApprovals && !showsQuestions && !showsWorkflowQuestions && <Nothing filter={filter} />
+        !showsApprovals &&
+        !showsQuestions &&
+        !showsWorkflowQuestions &&
+        !showsSetup && <Nothing filter={filter} />
       ) : (
         <SuggestionRows items={open} />
       )}
+      {showsSetup && <SetupRows steps={setup} />}
     </ListCard>
   );
 
@@ -249,13 +255,14 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
           </div>
           {stacked ? (
             <InboxStack
-              total={waiting}
+              total={waiting + setup.length}
               inbox={{
                 questions: questions.items,
                 workflowQuestions: waitingWorkflowQuestions,
                 steps: pending.steps,
                 tools: pending.tools,
                 suggestions: open,
+                setup,
               }}
             />
           ) : (

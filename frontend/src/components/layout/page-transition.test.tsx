@@ -153,8 +153,10 @@ it("bounds paged admin lists without constraining organization detail pages", ()
 });
 
 it("bounds the permission matrix while keeping other organization forms scrollable", () => {
-  expect(rootClasses("/orgs/org-id/roles")).toContain("min-h-0");
-  expect(rootClasses("/pl/orgs/org-id/roles")).toContain("min-h-0");
+  // The phone page grows, so its foot scrolls clear of the navigation bar.
+  expect(rootClasses("/orgs/org-id/roles").split(" ")).not.toContain("min-h-0");
+  expect(rootClasses("/orgs/org-id/roles")).toContain("md:min-h-0");
+  expect(rootClasses("/pl/orgs/org-id/roles")).toContain("md:min-h-0");
   expect(rootClasses("/orgs/org-id/retention")).not.toContain("min-h-0");
   expect(rootClasses("/orgs/org-id/directory")).not.toContain("min-h-0");
 });

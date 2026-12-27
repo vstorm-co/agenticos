@@ -129,6 +129,13 @@ vi.mock("./suggestion-rows", () => ({
     return <div data-testid="rows" />;
   },
 }));
+const setup = vi.hoisted(() => ({ steps: [] as { id: string; title: string }[] }));
+vi.mock("./setup-steps", () => ({
+  useSetupSteps: () => setup.steps,
+  SetupRows: ({ steps }: { steps: { title: string }[] }) => (
+    <p>{steps.map((step) => step.title).join(", ")}</p>
+  ),
+}));
 vi.mock("@/hooks/use-ask-agenticos", () => ({ useAskAgenticOS: () => vi.fn() }));
 vi.mock("./inbox-stack", () => ({
   InboxStack: ({ inbox }: { inbox: { suggestions: Suggestion[] } }) => {
@@ -760,4 +767,24 @@ it("opens personal delivery preferences from Inbox without a second history view
   await userEvent.click(screen.getByRole("button", { name: "Inbox preferences" }));
   expect(screen.getByRole("dialog", { name: "Inbox preferences" })).toBeVisible();
   expect(screen.getByRole("region", { name: "Personal suggestion preferences" })).toBeVisible();
+});
+
+it("closes the list with what setup still needs, uncounted, and out of the other filters", () => {
+  onTestFinished(() => {
+    setup.steps = [];
+    state.filter = null;
+  });
+  Object.assign(state, { open: [], loading: false, error: null, filter: null });
+  Object.assign(pending, { tools: [], steps: [], count: 0, isLoading: false, error: null });
+  setup.steps = [{ id: "team", title: "Invite your team" }];
+  const { unmount } = render(<InboxPage />);
+  expect(screen.getByText("Invite your team")).toBeInTheDocument();
+  expect(screen.queryByText("Nothing waits here")).toBeNull();
+  expect(screen.queryByLabelText("1 waiting")).toBeNull();
+  unmount();
+
+  state.filter = "urgent";
+  render(<InboxPage />);
+  expect(screen.queryByText("Invite your team")).toBeNull();
+  expect(screen.getByText("Nothing waits here")).toBeInTheDocument();
 });

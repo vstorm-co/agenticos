@@ -3646,18 +3646,6 @@
     "historyShelved": {
       "filtered": "已搁置 {count, plural, other {# 个}}较早的步骤，以便对话继续。助手仍可在需要时查看。",
       "threshold": "对话较长：已搁置 {count, plural, other {# 个}}较早的步骤。助手仍可在需要时查看。"
-    },
-    "setup": {
-      "title": "完成设置",
-      "hide": "隐藏列表",
-      "progress": "已完成 {done}/{total}",
-      "done": "已完成",
-      "steps": {
-        "model": "连接 AI 模型",
-        "task": "给智能体第一个任务",
-        "connect": "连接邮箱或文件",
-        "team": "邀请团队"
-      }
     }
   },
   "approvalFeedback": {
@@ -5932,9 +5920,7 @@
       "recommended": "为您推荐",
       "recommendedFor": "为 {department} 推荐",
       "start": "{name}: {question}",
-      "everything": "全部智能体和应用，{count}",
-      "showAll": "显示全部",
-      "hideAll": "隐藏"
+      "everything": "全部智能体和应用，{count}"
     }
   },
   "nav": {
@@ -19270,6 +19256,22 @@
       "answer": "回答",
       "discuss": "讨论",
       "dismiss": "不需要"
+    },
+    "setup": {
+      "label": "设置",
+      "steps": {
+        "model": "连接 AI 模型",
+        "task": "给智能体第一个任务",
+        "connect": "连接邮箱或文件",
+        "team": "邀请团队"
+      },
+      "action": {
+        "resume": "继续",
+        "model": "连接",
+        "task": "开始",
+        "connect": "连接",
+        "team": "邀请"
+      }
     }
   },
   "datasets": {
@@ -22222,14 +22224,11 @@
       "pickModel": "请从下方目录中选择一个模型。"
     },
     "sidebarReminder": {
-      "title": "完成设置",
       "snooze": "明天再提醒我",
-      "saveFailed": "无法隐藏提醒。请重试。",
       "manualTitle": "引导式设置",
       "manualHint": "即使关闭了提醒，也可以随时回到设置。",
       "manualAction": "打开设置",
-      "snoozeDays": "{days, plural, other {# 天后提醒我}}",
-      "progress": "{done} / {total}"
+      "snoozeDays": "{days, plural, other {# 天后提醒我}}"
     },
     "administration": {
       "title": "为你的团队准备好组织",
