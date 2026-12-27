@@ -23,6 +23,7 @@ from sqlalchemy import inspect
 from app.agents.capabilities import _registry as capability_registry
 from app.commands import data_protection as report
 from app.commands.data_protection import (
+    _CONNECTION_RECEIVES,
     CAPABILITIES_STAYING_INSIDE,
     MEDIA_PATH_COLUMNS,
     OUTBOUND_CAPABILITIES,
@@ -48,6 +49,7 @@ from app.core.config import settings
 from app.core.retention import RETENTION_CLASSES
 from app.db.base import Base
 from app.db.models.organization_secret import OrganizationSecret
+from app.db.models.service_connection import ServiceConnectionKind
 
 pytestmark = pytest.mark.anyio
 
@@ -172,7 +174,33 @@ class TestWhatItReports:
         section = await _service_connections(db)
 
         assert [row[0] for row in section.rows] == ["deployment-wide", "City"]
-        assert [row[5] for row in section.rows] == ["yes", "no"]
+        assert [row[6] for row in section.rows] == ["yes", "no"]
+
+    async def test_a_transcription_server_is_reported_as_receiving_voices(self) -> None:
+        """A DPO reads this table to learn where recordings go: a `speech` row has to
+        say it is sent voices, and the note that the organization's default names it."""
+        db = _db(
+            [
+                (
+                    "City",
+                    "speech",
+                    "openai_compatible",
+                    "whisper",
+                    "http://whisper:8000/v1",
+                    True,
+                    False,
+                    None,
+                )
+            ]
+        )
+
+        section = await _service_connections(db)
+
+        assert section.rows[0][section.headers.index("Receives")].startswith("voice recordings")
+        assert "speech connection receives the voice recordings" in section.note
+
+    def test_every_kind_of_connection_says_what_it_receives(self) -> None:
+        assert set(_CONNECTION_RECEIVES) == {kind.value for kind in ServiceConnectionKind}
 
     async def test_a_keyed_connection_says_it_holds_a_vault_key_and_never_which(self) -> None:
         db = _db(
@@ -205,7 +233,7 @@ class TestWhatItReports:
         assert section.headers[-1] == "Vault key"
         assert section.rows[0][-1] == "yes"
         assert section.rows[1][-1] == "missing"
-        assert section.rows[0][2] == "openai_compatible"
+        assert section.rows[0][section.headers.index("API style")] == "openai_compatible"
         assert len(section.rows[0]) == len(section.headers)
 
     async def test_external_connections_cover_mcp_sync_and_channels(self) -> None:
