@@ -452,6 +452,12 @@ describe("useOnScreenKeyboard", () => {
     expect(root.hasAttribute(TYPING)).toBe(false);
 
     // A press that moves on to another field never brings the bar back between them.
+    // A lift with no press before it, as after a drag from outside, settles nothing.
+    focus("<textarea></textarea>");
+    vi.runAllTimers();
+    say("mouseup");
+    expect(vi.getTimerCount()).toBe(0);
+    expect(root.hasAttribute(TYPING)).toBe(true);
     say("mousedown");
     focus("<textarea></textarea>").focus();
     say("mouseup");
