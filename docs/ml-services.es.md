@@ -1,5 +1,5 @@
 ---
-source_sha: "c32a10701f59"
+source_sha: "48e92e93da33"
 ---
 
 # Los servicios de ML { #the-ml-services }
@@ -323,12 +323,13 @@ más larga que `dictation_max_seconds` se rechaza como `too_large`, con tres
 segundos de margen porque el cuadro de mensaje la detiene cada segundo. En PCM
 la duración son las muestras contadas, exactamente.
 
-La de una grabación comprimida se lee de su propia cabecera - la última página
-de cada flujo Ogg, sumadas cuando los flujos van encadenados uno tras otro, las
+La de una grabación comprimida se lee de su propia cabecera - la posición de
+gránulo más avanzada de cada flujo Ogg, con la suma de verificación de cada
+página comprobada, sumadas cuando los flujos van encadenados uno tras otro, las
 marcas de tiempo de los bloques WebM, la cabecera de película, las tablas de
 muestras o las cabeceras de fragmento de MP4 -, que un archivo hecho a mano
-puede falsear a la baja. Una cuya
-duración no se puede leer se acepta aquí, dentro del límite de bytes;
+puede falsear a la baja. Una cuya duración no se puede leer se acepta aquí,
+dentro del límite de bytes;
 [una página alojada o un widget](channels.md#what-it-costs-and-what-bounds-it)
 la rechaza.
 

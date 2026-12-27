@@ -1,5 +1,5 @@
 ---
-source_sha: "54a4591aee1b"
+source_sha: "d61c4bb03138"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -862,15 +862,15 @@ limity startów rozmów głosowych.
 **Długość jest mierzona, zanim provider zostanie wywołany**, a nagranie dłuższe
 niż `dictation_max_seconds` jest odrzucane jako `too_large`, z trzema sekundami
 zapasu na zatrzymanie przez przeglądarkę raz na sekundę. Domyślnie nagranie to
-surowy PCM, a jego długość to jego rozmiar — serwer liczy próbki, więc wynik nie
-może być nieprawdziwy. Gdy deployment przyjmuje skompresowane audio, długość
-nagrania WebM, Ogg albo MP4 jest odczytywana z jego własnego nagłówka — ostatniej
-strony każdego strumienia Ogg, z sumowaniem strumieni połączonych jeden po
-drugim, znaczników czasu bloków WebM, nagłówka filmu, tablic próbek albo
-nagłówków fragmentów MP4 —
-a nagranie, którego długości nie da się odczytać, jest odrzucane jako
-`unsupported_type`. Sam limit bajtów by nie wystarczył: Opus przy niskim
-bitrate mieści godziny w bajtach pięciominutowego nagrania.
+surowy PCM, a jego długość to jego rozmiar — serwer liczy próbki, więc wynik
+nie może być nieprawdziwy. Gdy deployment przyjmuje skompresowane audio,
+długość nagrania WebM, Ogg albo MP4 jest odczytywana z jego własnego nagłówka —
+najdalszej pozycji granuli każdego strumienia Ogg, po sprawdzeniu sumy
+kontrolnej każdej strony, z sumowaniem strumieni połączonych jeden po drugim,
+znaczników czasu bloków WebM, nagłówka filmu, tablic próbek albo nagłówków
+fragmentów MP4 — a nagranie, którego długości nie da się odczytać, jest
+odrzucane jako `unsupported_type`. Sam limit bajtów by nie wystarczył: Opus
+przy niskim bitrate mieści godziny w bajtach pięciominutowego nagrania.
 
 !!! danger "Najgorszy przypadek dla wyciekniętego albo publicznego linku"
 

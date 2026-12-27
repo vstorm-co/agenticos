@@ -1,5 +1,5 @@
 ---
-source_sha: "c32a10701f59"
+source_sha: "48e92e93da33"
 ---
 
 # Usługi ML { #the-ml-services }
@@ -315,14 +315,14 @@ którą limit żądań wdrożenia odrzuca, zanim trasa ruszy, dostaje 413 bez
 
 Potem **długość jest mierzona**, zanim dostawca zostanie wywołany, a nagranie
 dłuższe niż `dictation_max_seconds` jest odrzucane jako `too_large`, z trzema
-sekundami zapasu, bo pole wiadomości zatrzymuje nagranie przy takcie co sekundę.
-Dla PCM długość to policzone próbki, dokładnie. Długość skompresowanego
-nagrania jest odczytywana z jego własnego nagłówka — ostatniej strony każdego
-strumienia Ogg, z sumowaniem strumieni połączonych jeden po drugim, znaczników
-czasu bloków WebM, nagłówka filmu, tablic próbek albo
-nagłówków fragmentów MP4 — który plik
-zbudowany ręcznie może zaniżyć. Nagranie, którego długości nie da się odczytać,
-jest tu przyjmowane w granicach limitu bajtów;
+sekundami zapasu, bo pole wiadomości zatrzymuje nagranie przy takcie co
+sekundę. Dla PCM długość to policzone próbki, dokładnie. Długość
+skompresowanego nagrania jest odczytywana z jego własnego nagłówka — najdalszej
+pozycji granuli każdego strumienia Ogg, po sprawdzeniu sumy kontrolnej każdej
+strony, z sumowaniem strumieni połączonych jeden po drugim, znaczników czasu
+bloków WebM, nagłówka filmu, tablic próbek albo nagłówków fragmentów MP4 —
+który plik zbudowany ręcznie może zaniżyć. Nagranie, którego długości nie da
+się odczytać, jest tu przyjmowane w granicach limitu bajtów;
 [hostowana strona i widget](channels.md#what-it-costs-and-what-bounds-it) je
 odrzucają.
 

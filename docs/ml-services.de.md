@@ -1,5 +1,5 @@
 ---
-source_sha: "c32a10701f59"
+source_sha: "48e92e93da33"
 ---
 
 # Die ML-Dienste { #the-ml-services }
@@ -330,11 +330,11 @@ Dann wird **die Länge gemessen**, bevor der Provider aufgerufen wird, und eine
 Aufnahme, die länger als `dictation_max_seconds` ist, wird als `too_large`
 abgelehnt, mit drei Sekunden Spielraum, weil das Eingabefeld im Sekundentakt
 stoppt. Bei PCM ist die Länge die gezählten Samples, exakt. Die einer
-komprimierten Aufnahme wird aus ihrem eigenen Header gelesen - der letzten
-Seite jedes Ogg-Streams, zusammengezählt, wenn Streams aneinandergehängt sind,
-den Zeitstempeln der WebM-Blöcke, dem Movie-Header, den Sample-Tabellen
-oder den Fragment-Headern von MP4 -, den eine von Hand gebaute Datei zu kurz
-angeben kann. Eine, deren
+komprimierten Aufnahme wird aus ihrem eigenen Header gelesen - der weitesten
+Granule-Position jedes Ogg-Streams, die Prüfsumme jeder Seite geprüft,
+zusammengezählt, wenn Streams aneinandergehängt sind, den Zeitstempeln der
+WebM-Blöcke, dem Movie-Header, den Sample-Tabellen oder den Fragment-Headern
+von MP4 -, den eine von Hand gebaute Datei zu kurz angeben kann. Eine, deren
 Länge sich nicht lesen lässt, wird hier innerhalb der Byte-Grenze angenommen;
 [eine gehostete Seite oder ein Widget](channels.md#what-it-costs-and-what-bounds-it)
 lehnt sie ab.

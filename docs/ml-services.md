@@ -309,12 +309,13 @@ Then the **length is measured** before the provider is called, and a recording
 longer than `dictation_max_seconds` is refused as `too_large`, with three
 seconds' grace because the composer stops on a once-a-second tick. For PCM the
 length is the samples counted, exactly. A compressed recording's is read from
-its own header - the last page of each Ogg stream, added up when streams are
-chained one after another, the WebM block timestamps, the MP4 movie header,
-sample tables or fragment headers - which a file built by hand can understate.
-One whose length
-cannot be read is accepted here, under the byte cap; a
-[hosted page or a widget](channels.md#what-it-costs-and-what-bounds-it) refuses one.
+its own header - the furthest granule position of each Ogg stream, every page's
+checksum verified, added up when streams are chained one after another, the
+WebM block timestamps, the MP4 movie header, sample tables or fragment
+headers - which a file built by hand can understate. One whose length cannot be
+read is accepted here, under the byte cap; a
+[hosted page or a widget](channels.md#what-it-costs-and-what-bounds-it) refuses
+one.
 
 Each person may dictate `RATE_LIMIT_DICTATION_PER_MINUTE` times a minute, 10 by
 default, on a counter of its own, so dictating does not spend an integration's
