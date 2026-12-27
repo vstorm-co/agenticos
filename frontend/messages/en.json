@@ -4094,7 +4094,8 @@
           "workflow": "Workflow",
           "proactive": "Proactive",
           "table": "Table",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "Where runs come from",
         "description": "Where runs come from - web chat, API, channels.",
@@ -4204,7 +4205,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "listening",
         "polling": "polling",

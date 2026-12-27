@@ -922,6 +922,7 @@ include = [
     "app/services/channels/whatsapp_window.py",
     "app/services/channels/zalo.py",
     "app/services/channels/zalo_format.py",
+    "app/api/routes/v1/zalo_webhook.py",
     # What the Discord adapter says and reads, without the I/O (#2079).
     "app/services/channels/discord_protocol.py",
     # Feishu / Lark: the signed webhook, the tenant token, what a message and a card
@@ -2181,6 +2182,7 @@ include = [
     "app/services/channels/whatsapp_window.py",
     "app/services/channels/zalo.py",
     "app/services/channels/zalo_format.py",
+    "app/api/routes/v1/zalo_webhook.py",
     # What the Discord adapter says and reads, without the I/O (#2079).
     "app/services/channels/discord_protocol.py",
     # Feishu / Lark: the signed webhook, the tenant token, what a message and a card

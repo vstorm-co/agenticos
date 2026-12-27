@@ -10513,7 +10513,8 @@
           "workflow": "Workflow",
           "follow_ups": "Takip mesajları",
           "proactive": "Proaktif",
-          "table": "Tablo"
+          "table": "Tablo",
+          "zalo": "Zalo"
         },
         "title": "Runların başlangıç noktaları",
         "description": "Runların nereden geldiği: web sohbeti, API ve kanallar.",
@@ -10608,7 +10609,8 @@
           "email": "Email",
           "imessage": "iMessage",
           "discord": "Discord",
-          "matrix": "Matrix"
+          "matrix": "Matrix",
+          "zalo": "Zalo"
         },
         "webhook": "dinliyor",
         "polling": "düzenli sorguluyor",

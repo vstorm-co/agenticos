@@ -4094,7 +4094,8 @@
           "workflow": "Workflow",
           "proactive": "Proactief",
           "table": "Tabel",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "Waar runs vandaan komen",
         "description": "Waar runs vandaan komen - webchat, API, kanalen.",
@@ -4197,7 +4198,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "luistert",
         "polling": "polling",

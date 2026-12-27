@@ -4009,7 +4009,8 @@
           "web": "Chat web",
           "workflow": "Workflow",
           "proactive": "Proactif",
-          "table": "Table"
+          "table": "Table",
+          "zalo": "Zalo"
         },
         "title": "D’où viennent les runs",
         "description": "D’où viennent les runs : chat web, API, canaux.",
@@ -4097,7 +4098,8 @@
           "email": "E-mail",
           "imessage": "iMessage",
           "discord": "Discord",
-          "matrix": "Matrix"
+          "matrix": "Matrix",
+          "zalo": "Zalo"
         },
         "webhook": "à l’écoute",
         "polling": "interrogation",

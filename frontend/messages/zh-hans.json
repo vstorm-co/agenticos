@@ -3893,7 +3893,8 @@
           "workflow": "工作流",
           "proactive": "主动触达",
           "table": "表",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "run 的来源",
         "description": "run 的来源：网页聊天、API、渠道。",
@@ -4003,7 +4004,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "监听中",
         "polling": "轮询中",

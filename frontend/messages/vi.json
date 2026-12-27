@@ -4055,7 +4055,8 @@
           "workflow": "Quy trình",
           "proactive": "Chủ động",
           "table": "Bảng",
-          "whatsapp": "Áp dụng những gì"
+          "whatsapp": "Áp dụng những gì",
+          "zalo": "Zalo"
         },
         "title": "Các run đến từ đâu",
         "description": "Các run đến từ đâu - trò chuyện web, API, kênh.",
@@ -4158,7 +4159,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "Áp dụng những gì"
+          "whatsapp": "Áp dụng những gì",
+          "zalo": "Zalo"
         },
         "webhook": "đang lắng nghe",
         "polling": "đang polling",

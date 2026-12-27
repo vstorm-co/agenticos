@@ -7099,7 +7099,8 @@
           "follow_ups": "Następne kroki",
           "proactive": "Proaktywność",
           "table": "Tabela",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "empty": {
           "title": "Brak uruchomień w tym okresie",
@@ -7212,7 +7213,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "nasłuchuje",
         "polling": "odpytuje",

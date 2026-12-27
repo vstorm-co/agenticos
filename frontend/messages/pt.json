@@ -4094,7 +4094,8 @@
           "workflow": "Workflow",
           "proactive": "Proativo",
           "table": "Tabela",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "De onde vêm as execuções",
         "description": "De onde vêm as execuções: chat web, API, canais.",
@@ -4197,7 +4198,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Matrix",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "recebendo",
         "polling": "consultando",

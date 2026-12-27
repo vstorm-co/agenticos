@@ -4067,7 +4067,8 @@
           "workflow": "Робочий процес",
           "proactive": "Проактивний",
           "table": "Таблиця",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "title": "Звідки надходять запуски",
         "description": "Джерела запусків: вебчат, API та канали.",
@@ -4177,7 +4178,8 @@
           "imessage": "iMessage",
           "discord": "Discord",
           "matrix": "Матриця",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "zalo": "Zalo"
         },
         "webhook": "watching",
         "polling": "опитування",

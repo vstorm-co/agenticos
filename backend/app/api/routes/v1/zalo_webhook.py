@@ -22,6 +22,8 @@ async def zalo_webhook(bot_id: UUID, request: Request, bot_service: ChannelBotSv
     """
     bot = await bot_service.find_active(bot_id)
     if bot is None:
+        # 200 on purpose, as the Telegram route answers: a 404 would tell a stranger
+        # which bot addresses exist. Do not turn this into an error status.
         return Response(status_code=200)
     adapter = get_adapter("zalo")
     secret = unseal_webhook_secret(bot) if bot.platform == "zalo" else None
