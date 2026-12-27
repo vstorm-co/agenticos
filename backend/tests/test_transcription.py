@@ -15,7 +15,7 @@ import gzip
 import json
 import traceback
 from unittest.mock import AsyncMock, MagicMock, patch
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -26,6 +26,8 @@ from app.core.exceptions import (
     ConfigurationError,
     ExternalServiceError,
 )
+from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
+from app.core.vault import VaultScope
 from app.services import speech_to_text
 from app.services.organization_secret import OrganizationSecretService
 from app.services.transcription import (
@@ -45,6 +47,24 @@ ORG = uuid4()
 
 
 KEY = uuid4()
+
+_OPENS_THE_KEY = OrganizationSecretService.transcription_key
+"""The vault's own reader, for a test that has `vault_key` open a stored row."""
+
+
+def _vault_row(secret_id: UUID, api_key: str, endpoints: list[str]) -> MagicMock:
+    """This organization's API key for a self-hosted server, sealed, stored for `endpoints`."""
+    sealed = seal_secret(ApiKeySecret(api_key=api_key), scope=VaultScope.organization(ORG))
+    return MagicMock(
+        id=secret_id,
+        organization_id=ORG,
+        kind=SecretKind.API_KEY.value,
+        purpose="openai_compatible",
+        visibility="private",
+        sealed_secret=sealed.ciphertext,
+        key_version=sealed.key_version,
+        endpoints=endpoints,
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -749,8 +769,13 @@ class TestASelfHostedServer:
             "Authorization": "Bearer sk-test-key",
         }
         assert vault_key.await_args.args == (ORG, connection_key)
-        assert vault_key.await_args.kwargs == {"provider": "openai_compatible", "shared": False}
+        assert vault_key.await_args.kwargs == {
+            "provider": "openai_compatible",
+            "shared": False,
+            "sent_to": "http://whisper:8000/v1",
+        }
         assert usable.await_args.kwargs["shared"] is False
+        assert usable.await_args.kwargs["sent_to"] == "http://whisper:8000/v1"
 
     @pytest.mark.parametrize(
         "server",
@@ -788,31 +813,40 @@ class TestASelfHostedServer:
 
     @pytest.mark.security
     @pytest.mark.parametrize(
-        "stored",
+        ("stored", "purpose"),
         [
-            pytest.param(None, id="gone-or-wrong-purpose"),
-            pytest.param(MagicMock(endpoints=["http://elsewhere:8000/v1"]), id="other-address"),
+            pytest.param(None, "openai_compatible", id="gone"),
+            pytest.param(["http://whisper:8000/v1"], "openai", id="wrong-purpose"),
+            pytest.param(["http://elsewhere:8000/v1"], "openai_compatible", id="other-address"),
         ],
     )
     async def test_a_key_not_usable_at_the_servers_address_is_never_sent(
-        self, monkeypatch, vault_key, stored
+        self, monkeypatch, stored, purpose
     ):
         """A key stored for another host is not lent to this one, whoever moved it."""
-        monkeypatch.setattr(
-            OrganizationSecretService, "usable_transcription_key", AsyncMock(return_value=stored)
-        )
+        monkeypatch.setattr(OrganizationSecretService, "transcription_key", _OPENS_THE_KEY)
+        connection_key = uuid4()
+        row = None
+        if stored is not None:
+            row = _vault_row(connection_key, "sk-elsewhere-1234", stored)
+            row.purpose = purpose
         client = _streams({"text": "never"})
 
         with (
             patch(
-                _THE_DEFAULT,
-                new=AsyncMock(return_value=_server(requires_key=True, secret_id=uuid4())),
+                "app.services.organization_secret.organization_secret_repo.get",
+                new=AsyncMock(return_value=row),
             ),
+            patch(
+                _THE_DEFAULT,
+                new=AsyncMock(return_value=_server(requires_key=True, secret_id=connection_key)),
+            ),
+            patch("app.services.organization_secret.unseal_secret") as unseal,
             pytest.raises(ConfigurationError),
         ):
             await _transcribe_on_server(client)
 
-        vault_key.assert_not_awaited()
+        unseal.assert_not_called()
         client.stream.assert_not_called()
 
     async def test_a_key_that_stops_opening_is_not_configured(self, monkeypatch, vault_key):
@@ -828,6 +862,35 @@ class TestASelfHostedServer:
             patch(
                 _THE_DEFAULT,
                 new=AsyncMock(return_value=_server(requires_key=True, secret_id=uuid4())),
+            ),
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            await _transcribe_on_server(client)
+
+        assert raised.value.details["reason"] == "not_configured"
+        client.stream.assert_not_called()
+
+    @pytest.mark.security
+    async def test_a_key_rotated_to_another_address_after_the_check_is_never_sent(
+        self, monkeypatch
+    ):
+        """The key is checked against the server's address, then rotated - a new value
+        stored for another host - before it is opened: the row opened is the row
+        checked against the address, so the rotated value is not lent to this one."""
+        monkeypatch.setattr(OrganizationSecretService, "transcription_key", _OPENS_THE_KEY)
+        connection_key = uuid4()
+        checked = _vault_row(connection_key, "sk-checked-1234", ["http://whisper:8000/v1"])
+        rotated = _vault_row(connection_key, "sk-rotated-1234", ["http://elsewhere:8000/v1"])
+        client = _streams({"text": "never"})
+
+        with (
+            patch(
+                "app.services.organization_secret.organization_secret_repo.get",
+                new=AsyncMock(side_effect=[checked, rotated]),
+            ),
+            patch(
+                _THE_DEFAULT,
+                new=AsyncMock(return_value=_server(requires_key=True, secret_id=connection_key)),
             ),
             pytest.raises(ConfigurationError) as raised,
         ):

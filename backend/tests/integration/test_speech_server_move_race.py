@@ -13,6 +13,12 @@ choice, and the connection's address later. A move committed in between would
 hand it the new address, so the two are read in one statement
 (`service_connection_repo.get_speech_default`), and only the database can show
 that one snapshot never pairs a choice with an address the move gave.
+
+The key a recording carries is read twice as well - checked against the
+server's address, then opened. A commit in
+between is what the session's identity map would hide if it kept the first
+read's row; it keeps none, so only the database can show that the row opened
+or sent to is the one its own checks were asked of.
 """
 
 import asyncio
@@ -25,7 +31,10 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.exceptions import ConfigurationError
+from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
+from app.core.vault import VaultScope
 from app.db.models.organization import Organization
+from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.service_connection import ServiceConnection
 from app.db.models.user import User
 from app.repositories import organization_repo, service_connection_repo
@@ -275,3 +284,125 @@ async def test_a_platform_server_one_organization_chose_is_not_anothers_to_use(
 
     assert chosen is not None and chosen.id == server.id
     assert borrowed is None
+
+
+_WHISPER = "http://whisper:8000/v1"
+
+
+async def _keyed_server(
+    factory: async_sessionmaker[AsyncSession], *, chosen: bool
+) -> tuple[Organization, ServiceConnection, OrganizationSecret]:
+    """An organization's own server and a key stored for its address, committed: the
+    server keyed with it and named as the default when `chosen`, keyless otherwise."""
+    async with factory() as setup:
+        user = User(
+            id=uuid.uuid4(),
+            email=f"{uuid.uuid4().hex}@example.com",
+            hashed_password="x",
+            is_active=True,
+        )
+        setup.add(user)
+        await setup.flush()
+        org = Organization(
+            id=uuid.uuid4(),
+            name="Acme",
+            slug=f"acme-{uuid.uuid4().hex[:8]}",
+            created_by_user_id=user.id,
+        )
+        setup.add(org)
+        await setup.flush()
+        sealed = seal_secret(
+            ApiKeySecret(api_key="sk-checked-1234"), scope=VaultScope.organization(org.id)
+        )
+        key = OrganizationSecret(
+            id=uuid.uuid4(),
+            organization_id=org.id,
+            name=f"whisper key {uuid.uuid4().hex[:6]}",
+            purpose="openai_compatible",
+            visibility="private",
+            owner_user_id=user.id,
+            created_by_user_id=user.id,
+            kind=SecretKind.API_KEY.value,
+            sealed_secret=sealed.ciphertext,
+            hint=sealed.hint,
+            endpoints=[_WHISPER],
+        )
+        setup.add(key)
+        await setup.flush()
+        server = ServiceConnection(
+            id=uuid.uuid4(),
+            organization_id=org.id,
+            kind="speech",
+            provider="openai_compatible",
+            name=f"whisper-{uuid.uuid4().hex[:6]}",
+            base_url=_WHISPER,
+            requires_key=chosen,
+            secret_id=key.id if chosen else None,
+        )
+        setup.add(server)
+        await setup.flush()
+        if chosen:
+            org.speech_to_text_provider = "openai_compatible"
+            org.speech_to_text_model = "whisper-large-v3"
+            org.speech_to_text_service_id = server.id
+        await setup.commit()
+    return org, server, key
+
+
+def _sent(client: MagicMock) -> list[str]:
+    """The `Authorization` headers a patched client was asked to send."""
+    return [
+        call.kwargs["headers"].get("Authorization", "")
+        for call in client.__aenter__.return_value.stream.call_args_list
+    ]
+
+
+async def test_a_key_rotated_to_another_address_mid_send_is_not_lent_to_this_one(
+    engine: AsyncEngine,
+) -> None:
+    """The key was checked against the server's address; then a rotation committed a
+    new value stored only for another host (`update_reporting` changes both at once).
+    The value opened next is the rotated one, so it is held to its own addresses."""
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    org, server, key = await _keyed_server(factory, chosen=True)
+    checked = TranscriptionService.usable_server
+
+    async def checked_then_rotated(
+        self: TranscriptionService,
+        organization_id: uuid.UUID,
+        service_id: uuid.UUID | None,
+        *,
+        provider: str,
+        named: bool = False,
+    ) -> ServiceConnection | None:
+        found = await checked(self, organization_id, service_id, provider=provider, named=named)
+        async with factory() as rotating:
+            row = await rotating.get(OrganizationSecret, key.id)
+            assert row is not None
+            sealed = seal_secret(
+                ApiKeySecret(api_key="sk-rotated-1234"), scope=VaultScope.organization(org.id)
+            )
+            row.sealed_secret = sealed.ciphertext
+            row.endpoints = ["http://elsewhere:8000/v1"]
+            await rotating.commit()
+        return found
+
+    client = MagicMock()
+    async with factory() as transcribing:
+        with (
+            patch.object(TranscriptionService, "usable_server", checked_then_rotated),
+            patch("app.services.transcription.httpx.AsyncClient", return_value=client),
+            pytest.raises(ConfigurationError) as raised,
+        ):
+            await TranscriptionService(transcribing).transcribe(
+                Recording(content=b"OggS", filename="voice.ogg", mime_type="audio/ogg"),
+                organization_id=org.id,
+                provider="openai_compatible",
+                model="whisper-large-v3",
+                secret_id=None,
+                shared_key=True,
+                service_id=server.id,
+            )
+
+    assert raised.value.details["reason"] == "not_configured"
+    assert _sent(client) == []

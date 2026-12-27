@@ -51,7 +51,6 @@ import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ConfigurationError, ExternalServiceError
-from app.core.secret_kinds import may_send
 from app.db.models.service_connection import ServiceConnection, ServiceConnectionKind
 from app.repositories import service_connection_repo
 from app.services import speech_to_text
@@ -348,9 +347,10 @@ class TranscriptionService:
         for this one call, is a `speech` connection of this provider, is switched
         on, and - when it was given a key - still holds one that is in the
         organization's vault, is an API key of the connection's purpose, and is
-        stored for the connection's address. The key is the connection's, lent by whoever registered it, so it
-        is not also required to be organization-visible: that is the rule every
-        other connection's key follows.
+        stored for the connection's address. The key is the connection's, lent by
+        whoever registered it, so it is not also required to be
+        organization-visible: that is the rule every other connection's key
+        follows.
 
         The default is read with the address it sends to, in one statement
         (`service_connection_repo.get_speech_default`): a recording resolved to the
@@ -380,16 +380,18 @@ class TranscriptionService:
         if row.secret_id is None or row.organization_id != organization_id:
             return None
         key = await OrganizationSecretService(self.db).usable_transcription_key(
-            organization_id, row.secret_id, provider=provider, shared=False
+            organization_id, row.secret_id, provider=provider, shared=False, sent_to=row.base_url
         )
-        if key is None or not may_send(key.endpoints, row.base_url):
-            return None
-        return row
+        return None if key is None else row
 
     async def _server_key(
         self, server: ServiceConnection, *, provider: str, context: dict[str, str]
     ) -> str | None:
         """The key a usable server is sent, or `None` for a keyless one.
+
+        The key is read again here, so whether it may go to the server's address
+        is asked again, of the value opened: one rotated since `usable_server`
+        to a new value stored for other addresses is not lent to this one.
 
         Raises:
             ConfigurationError: `reason="not_configured"` - the key stopped being
@@ -400,7 +402,11 @@ class TranscriptionService:
         # `usable_server` checked that a keyed row names a key in its owner's vault.
         assert server.secret_id is not None and server.organization_id is not None
         api_key = await OrganizationSecretService(self.db).transcription_key(
-            server.organization_id, server.secret_id, provider=provider, shared=False
+            server.organization_id,
+            server.secret_id,
+            provider=provider,
+            shared=False,
+            sent_to=server.base_url,
         )
         if api_key is None:
             logger.warning("The %s server's key is no longer usable", provider)

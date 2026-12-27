@@ -842,6 +842,35 @@ class TestTheKeyATranscriptionIsPaidWith:
         unseal.assert_not_called()
 
     @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("stored", "opened"),
+        [(["http://whisper:8000/v1"], True), (["http://elsewhere:8000/v1"], False)],
+        ids=["stored-for-it", "stored-for-another"],
+    )
+    async def test_a_key_sent_to_a_chosen_address_opens_only_if_stored_for_it(
+        self, stored: list[str], opened: bool
+    ):
+        """The address is checked on the row that is unsealed, in the same read."""
+        ctx = _ctx()
+        row = self._speech_row(ctx, purpose="openai_compatible")
+        row.endpoints = stored
+
+        with patch(
+            "app.services.organization_secret.organization_secret_repo.get",
+            new=AsyncMock(return_value=row),
+        ) as got:
+            key = await OrganizationSecretService(_db()).transcription_key(
+                ctx.organization_id,
+                row.id,
+                provider="openai_compatible",
+                shared=False,
+                sent_to="http://whisper:8000/v1/audio/transcriptions",
+            )
+
+        assert key == ("sk-named-4242" if opened else None)
+        got.assert_awaited_once()
+
+    @pytest.mark.anyio
     async def test_a_private_key_lent_by_an_agent_is_usable(self):
         """Not shared: its publisher could view it, which publish checked."""
         ctx = _ctx()
