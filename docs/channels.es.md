@@ -1,5 +1,5 @@
 ---
-source_sha: "d61c4bb03138"
+source_sha: "0770c89f48aa"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -882,12 +882,12 @@ defecto una grabación es PCM en crudo y su duración es su tamaño: el servidor
 cuenta las muestras, así que la cifra no puede ser otra que la real. Donde el
 despliegue acepta audio comprimido, la duración de una grabación WebM, Ogg o
 MP4 se lee de su propia cabecera - la posición de gránulo más avanzada de cada
-flujo Ogg, con la suma de verificación de cada página comprobada, sumadas
-cuando los flujos van encadenados uno tras otro, las marcas de tiempo de los
-bloques WebM, la cabecera de película, las tablas de muestras o las cabeceras
-de fragmento de MP4 - y una cuya duración no puede leerse se rechaza como
-`unsupported_type`. Un límite de bytes no bastaría: Opus a un bitrate bajo mete
-horas en los bytes de una grabación de cinco minutos.
+flujo Ogg, con la suma de verificación de cada página completa comprobada,
+sumadas cuando los flujos van encadenados uno tras otro, las marcas de tiempo de
+los bloques WebM, la cabecera de película, las tablas de muestras o las
+cabeceras de fragmento de MP4 - y una cuya duración no puede leerse se rechaza
+como `unsupported_type`. Un límite de bytes no bastaría: Opus a un bitrate bajo
+mete horas en los bytes de una grabación de cinco minutos.
 
 !!! danger "El peor caso para un enlace filtrado o público"
 

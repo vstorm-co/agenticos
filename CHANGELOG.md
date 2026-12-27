@@ -33,18 +33,20 @@ Two things are versioned separately from this file and worth knowing about:
   organization's audit log as `organization.speech_server_unnamed`. A
   recording sent after that commits is refused rather than sent to the new
   address on the old choice. Choosing, changing or clearing the server is
-  audited as `organization.speech_server_changed`, and a settings change racing
-  a move or a deletion of the server waits for it. The server's answer is
-  bounded (unencoded, 4 MB, 60 seconds, no redirect, a length and a transcript
-  no longer than the recording's measured length could hold), and its usage
-  row names the connection. A server that answers no JSON is refused as
-  `not_json`, which says to ask for `json` or to check the connection's
-  address; the console's dictation then tells whoever may manage connections
-  what to check, and a hosted page or a widget says voice input is
-  unavailable, rather than offering to retry. Dictation
-  readiness reports a missing server as `no_server`. Agents and channel bots
-  cannot name a server of their own yet, and the console does not offer one
-  yet: set it through the API. See
+  audited as `organization.speech_server_changed`. A settings change racing a
+  move or a deletion of the server waits for it, and may then be refused with
+  nothing saved: with a 400 when the server it relied on is no longer named,
+  or a 409 `CONCURRENT_CHANGE` when another request named a different one
+  meanwhile. The server's answer is bounded (unencoded, 4 MB, 60 seconds, no
+  redirect, a length and a transcript no longer than the recording's measured
+  length could hold), and its usage row names the connection, or none once it
+  is deleted. A server that answers no JSON is refused as `not_json`, which
+  says to ask for `json` or to check the connection's address; the console's
+  dictation then tells whoever may manage connections what to check, and a
+  hosted page or a widget says voice input is unavailable, rather than
+  offering to retry. Dictation readiness reports a missing server as
+  `no_server`. Agents and channel bots cannot name a server of their own yet,
+  and the console does not offer one yet: set it through the API. See
   [the ML services](docs/ml-services.md#a-self-hosted-server).
 
 ### Fixed
@@ -55,16 +57,15 @@ Two things are versioned separately from this file and worth knowing about:
   connections before the organization, and records `organization.deleted` in
   the audit log after its teardown rather than before it.
 - A chained Ogg recording - streams one after another, as two recordings
-  joined end to end are - is measured at the length of all of them, not of
-  the first. Dictation's limit, a channel's longest voice note and a
-  self-hosted server's bound on its answer all read that length, so a
-  second's stream in front of a long one no longer passes for a second.
-  Every Ogg page's checksum is verified, as a decoder does: a page whose
-  checksum fails, or of a version other than 0, is one a decoder drops
-  while still playing the pages hidden inside it, so it now makes the
-  length unknown rather than letting a minute pass for a second. So do junk
-  between pages and a stream that does not start with an Opus or Vorbis
-  header.
+  joined end to end are - is measured at the length of all of them, not of the
+  first. Dictation's limit, a channel's longest voice note and a self-hosted
+  server's bound on its answer all read that length, so a second's stream in
+  front of a long one no longer passes for a second. Every whole Ogg page's
+  checksum is verified, as a decoder does: a page whose checksum fails, or of
+  a version other than 0, is one a decoder drops while still playing the pages
+  hidden inside it, so it now makes the length unknown rather than letting a
+  minute pass for a second. So do junk between pages and a stream that does
+  not start with an Opus or Vorbis header.
 - A WAV whose frame size is not what its channels and sample width make is
   an unknown length, rather than a minute measured at 29 milliseconds. An
   MP4's length is at least each track's sample durations added up, so a

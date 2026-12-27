@@ -351,7 +351,7 @@ class OrganizationRead(BaseSchema, TimestampSchema):
         description=(
             "The transcription server the pair is sent to, by id, for an "
             "`openai_compatible` pair. Null with such a pair means the server was "
-            "deleted, and dictation waits for another to be chosen."
+            "deleted or moved, and dictation waits for another to be chosen."
         ),
     )
     speech_to_text_language: str | None = None
