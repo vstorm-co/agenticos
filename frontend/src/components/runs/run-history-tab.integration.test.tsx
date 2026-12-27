@@ -214,6 +214,8 @@ describe("everything in one table", () => {
     await userEvent.click(row);
 
     expect(await screen.findByRole("dialog", { name: "RAG & summaries" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("narrows to one kind of model call, or to runs alone", async () => {

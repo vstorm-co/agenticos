@@ -132,3 +132,12 @@ it("waits for the models, but not for ones this person may not read", async () =
   expect(env.save).toHaveBeenCalledWith({ completed: true });
   expect(env.prepare).not.toHaveBeenCalled();
 });
+
+it("publishes nothing where the organization already has an agent", async () => {
+  const { result } = renderHook(() => useFinishSetup(data({ agents: [{ id: "offers" }] })));
+  await act(async () => {
+    expect(await result.current.finish(shared)).toEqual({ closedSignup: true });
+  });
+  expect(env.update).toHaveBeenCalledWith({ modelProfileId: "shared" });
+  expect(env.prepare).not.toHaveBeenCalled();
+});

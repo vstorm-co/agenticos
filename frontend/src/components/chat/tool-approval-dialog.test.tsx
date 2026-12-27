@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ToolApprovalDialog } from "./tool-approval-dialog";
+import { RequestSubject, ToolApprovalDialog } from "./tool-approval-dialog";
 import type { ActionRequest } from "@/types";
 import { Perm } from "@/types/permissions";
 import type { Permission } from "@/types/permissions";
@@ -668,4 +668,18 @@ describe("the delegate named on the card", () => {
       screen.getAllByRole("listitem").find((li) => li.textContent?.includes("Asked by")),
     );
   });
+});
+
+it("shows one waiting call by what it carries, whatever kind of call it is", () => {
+  const { rerender } = render(<RequestSubject action={action("a-1")} />);
+  expect(screen.getByText("customer@example.com")).toBeVisible();
+  rerender(
+    <RequestSubject
+      action={action("a-2", {
+        tool_name: "agenticos_create_task",
+        args: { task: { title: "Review supplier draft" } },
+      })}
+    />,
+  );
+  expect(screen.getByText("Review supplier draft")).toBeVisible();
 });

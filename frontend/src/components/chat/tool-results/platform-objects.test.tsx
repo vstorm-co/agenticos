@@ -58,6 +58,15 @@ describe("platform objects", () => {
     expect(result).toHaveLength(1);
     expect(result[0]?.title).toBe("Updated title");
   });
+  it("shows a knowledge base once, however many documents were added to it", () => {
+    const added = (kb: unknown) => ({
+      ...call("agenticos_add_document", { id }),
+      args: { kb_id: kb },
+    });
+    expect(platformObjects([added(tableId), added(tableId), added("not an id")])).toEqual([
+      { id: tableId, kind: "knowledge", title: null, href: `/rag/${tableId}` },
+    ]);
+  });
   describe("the revisions a turn wrote to a record", () => {
     const write = (tool: string, args: unknown, revision: number): ToolCall => ({
       id: `${tool}-${revision}`,

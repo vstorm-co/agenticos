@@ -321,6 +321,11 @@ describe("the look", () => {
     expect(rehydrate).not.toHaveBeenCalled();
     window.dispatchEvent(new StorageEvent("storage", { key: "theme-storage" }));
     expect(rehydrate).toHaveBeenCalledTimes(1);
+
+    const reading = vi.spyOn(useChatReadingStore.persist, "rehydrate").mockResolvedValue();
+    window.dispatchEvent(new StorageEvent("storage", { key: "chat-reading" }));
+    expect(reading).toHaveBeenCalledTimes(1);
+    expect(rehydrate).toHaveBeenCalledTimes(1);
     unmount();
   });
 });

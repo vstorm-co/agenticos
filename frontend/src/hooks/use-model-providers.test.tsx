@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   useImageProviders,
+  useLocalModels,
   useModelProfiles,
   useModelProviders,
   useProviderModels,
@@ -801,4 +802,23 @@ it("partitions Bedrock metadata and refresh by the selected AWS vault credential
   expect(apiClient.get).toHaveBeenLastCalledWith(
     "/providers/bedrock/models?secret_id=aws-b&refresh=true",
   );
+});
+
+describe("useLocalModels", () => {
+  it("looks where a server usually is, or at the address given", async () => {
+    vi.mocked(apiClient.get).mockReset().mockResolvedValue({ models: [] });
+    const { result, rerender } = renderHook(({ address }) => useLocalModels(address), {
+      wrapper,
+      initialProps: { address: null as string | null },
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.get).toHaveBeenLastCalledWith("/providers/local-models");
+
+    rerender({ address: "http://pc:11434" });
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenLastCalledWith(
+        "/providers/local-models?base_url=http%3A%2F%2Fpc%3A11434",
+      ),
+    );
+  });
 });

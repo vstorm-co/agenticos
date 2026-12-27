@@ -50,3 +50,11 @@ it("scores a task by the words that say what it is about", () => {
   expect(taskScore("Porównaj oferty", "Pisze o pracy i do kandydatów", null)).toBe(0);
   expect(taskScore("i do o", "i do o")).toBe(0);
 });
+
+it("reads a result that arrived as an object, and nothing from one that is no object", () => {
+  const listing = call("agenticos_list_agents", {});
+  const items = [{ id: "a", name: "Offers" }];
+  const found = listedInTurn([{ ...listing, result: { items } as unknown as ToolCall["result"] }]);
+  expect([...found.agents!.names]).toEqual([["a", "Offers"]]);
+  expect(listedInTurn([call("agenticos_list_agents", [1])])).toEqual({});
+});

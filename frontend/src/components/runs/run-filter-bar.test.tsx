@@ -59,6 +59,7 @@ function renderBar(
   agentId: string | null = "agent-1",
   filters = DEFAULT_RUN_FILTERS,
   onChange = vi.fn(),
+  onAgentChange = vi.fn(),
 ) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
@@ -67,7 +68,7 @@ function renderBar(
         period={PERIOD}
         onChange={onChange}
         agentId={agentId}
-        onAgentChange={vi.fn()}
+        onAgentChange={onAgentChange}
       />
     </NextIntlClientProvider>,
   );
@@ -198,4 +199,16 @@ describe("test runs (#2074)", () => {
 
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ test: "only" }));
   });
+});
+
+it("lets go of the agent for a kind of model call, which belongs to none", async () => {
+  const onChange = vi.fn();
+  const onAgentChange = vi.fn();
+  renderBar("agent-1", { ...DEFAULT_RUN_FILTERS, test: "only" }, onChange, onAgentChange);
+
+  await userEvent.click(screen.getByRole("combobox", { name: "Type" }));
+  await userEvent.click(await screen.findByRole("option", { name: "Page recognition" }));
+
+  expect(onAgentChange).toHaveBeenCalledExactlyOnceWith(null);
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({ ...DEFAULT_RUN_FILTERS, type: "vision" });
 });

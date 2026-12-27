@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { RunTable } from "./run-table";
 import { useAuthStore } from "@/stores";
+import type { RagCall } from "@/types/rag-activity";
 import type { AgentRun } from "@/types/runs";
 
 /**
@@ -81,6 +82,31 @@ describe("a run history row", () => {
     view.rerender(<RunTable runs={[run()]} detailColumns={["surface", "model", "tokens"]} />);
     expect(screen.getByRole("columnheader", { name: "Model" })).toBeVisible();
     expect(screen.getByRole("columnheader", { name: "Tokens" })).toBeVisible();
+  });
+
+  it("counts a model call's tokens, and leaves out the count of one that reported none", () => {
+    const call: RagCall = {
+      id: "call-1",
+      document_name: null,
+      document_id: null,
+      knowledge_base_id: null,
+      run_id: null,
+      started_at: "2026-08-04T09:00:05Z",
+      duration_ms: 240,
+      operation: "search_embedding",
+      provider: "openai",
+      model: "text-embedding-3-small",
+      input_count: 1,
+      input_tokens: 1200,
+      output_tokens: null,
+      cost_usd: null,
+      error: null,
+      truncated: false,
+    };
+    const view = render(<RunTable runs={[call]} detailColumns={["tokens"]} />);
+    expect(within(row()).getByText("1,200")).toBeVisible();
+    view.rerender(<RunTable runs={[{ ...call, input_tokens: null }]} detailColumns={["tokens"]} />);
+    expect(within(row()).queryByText("1,200")).toBeNull();
   });
 
   it("names the small channel decision model separately from the full agent", () => {
