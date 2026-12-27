@@ -286,6 +286,50 @@ async def test_a_platform_server_one_organization_chose_is_not_anothers_to_use(
     assert borrowed is None
 
 
+async def test_a_default_naming_another_organizations_server_sends_nowhere(
+    engine: AsyncEngine,
+) -> None:
+    """The settings refuse to name a server the organization cannot see, but the
+    foreign key does not: a choice written past them - an import, a hand edit -
+    still finds no address, since the lookup is scoped as every connection's is."""
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    owner, _ = await _a_server_the_organization_chose(factory)
+    async with factory() as setup:
+        theirs = ServiceConnection(
+            id=uuid.uuid4(),
+            organization_id=owner.id,
+            kind="speech",
+            provider="openai_compatible",
+            name=f"whisper-{uuid.uuid4().hex[:6]}",
+            base_url="http://their-whisper:8000/v1",
+            requires_key=False,
+        )
+        setup.add(theirs)
+        await setup.flush()
+        other = Organization(
+            id=uuid.uuid4(),
+            name="Globex",
+            slug=f"globex-{uuid.uuid4().hex[:8]}",
+            created_by_user_id=owner.created_by_user_id,
+            speech_to_text_provider="openai_compatible",
+            speech_to_text_model="whisper-large-v3",
+            speech_to_text_service_id=theirs.id,
+        )
+        setup.add(other)
+        await setup.commit()
+
+    async with factory() as transcribing:
+        found = await service_connection_repo.get_speech_default(
+            transcribing, theirs.id, organization_id=other.id
+        )
+        borrowed = await TranscriptionService(transcribing).usable_server(
+            other.id, theirs.id, provider="openai_compatible"
+        )
+
+    assert found is None
+    assert borrowed is None
+
+
 _WHISPER = "http://whisper:8000/v1"
 
 
