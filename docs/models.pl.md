@@ -1,5 +1,5 @@
 ---
-source_sha: "b71188aabeee"
+source_sha: "1f3b10550c33"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -736,6 +736,7 @@ członkowie.
     "secret_id": "<the key's vault id>",
     "header": "X-AgenticOS-Member-Assertion",
     "issuer": "agenticos",
+    "audience": null,
     "subject": "user_id",
     "lifetime_seconds": 120,
     "when_no_member": "omit"
@@ -744,7 +745,8 @@ członkowie.
 ```
 
 Każde pole oprócz `secret_id` ma pokazaną wartość domyślną. `null` wyłącza
-poświadczanie. Klucz jest sprawdzany tak jak własny klucz profilu: musi należeć
+poświadczanie. `audience`, jeśli jest ustawione, wskazuje bramkę, dla której są
+tokeny (zob. niżej). Klucz jest sprawdzany tak jak własny klucz profilu: musi należeć
 do tej organizacji, być dla Ciebie widoczny i zapisany dla endpointu.
 Przeniesienie profilu na inny endpoint sprawdza go ponownie. Klucz nigdy nie
 jest zwracany, a profil, którego klucz usunięto albo który nie jest już zapisany
@@ -756,6 +758,7 @@ dla jego endpointu, odmawia swoich runów zamiast wysyłać je bez podpisu.
 | Claim | Wartość |
 |---|---|
 | `iss` | `issuer` profilu |
+| `aud` | Tylko gdy profil ustawia `audience`: ta wartość |
 | `sub` | Przy `subject: user_id` id członka na tej platformie. Przy `subject: oidc_subject` `sub`, który nadał mu `OIDC_ISSUER` wdrożenia |
 | `idp` | Tylko przy `oidc_subject`: `OIDC_ISSUER` bez końcowego ukośnika, wystawca, do którego należy ten `sub` |
 | `email` | Adres członka, jeśli jest zweryfikowany |
@@ -764,9 +767,10 @@ dla jego endpointu, odmawia swoich runów zamiast wysyłać je bez podpisu.
 | `iat`, `exp` | Liczby całkowite; `exp` to `iat` plus `lifetime_seconds`, od 10 do 300 |
 
 Przy `oidc_subject` członek, który nie zalogował się przez tego wystawcę, na
-przykład przez Google, nie jest poświadczany w żadnym żądaniu. Wartość, którą
-własne `extra_headers` profilu nadają temu samemu nagłówkowi, jest usuwana z
-każdego żądania.
+przykład przez Google, nie jest poświadczany w żadnym żądaniu. Profil, którego
+własne `extra_headers` już wysyłają nagłówek poświadczenia, w dowolnej
+wielkości liter, jest odrzucany przy zapisie: poświadczenie zastąpiłoby tę
+wartość, na przykład własny `x-api-key` proxy, w każdym żądaniu.
 
 **W czyim imieniu idzie żądanie.** Osoby runa: członka w czacie, powiązanego
 konta kanału, twórcy harmonogramu, principala runa workflow. Fallbacki agenta,
@@ -791,9 +795,18 @@ uwierzytelniające modelu) niesie poświadczenie jak każdy inny run: klucz pła
 poświadczenie wskazuje jego właściciela, a profil, którego klucz podpisu
 zniknął, odmawia runu zamiast wysłać go bez podpisu.
 
-**Czego to nie obejmuje.** Wywołania modeli poza runem agenta nie niosą
-poświadczenia: czytanie obrazów podczas wczytywania dokumentu i proaktywne
-sugestie.
+**Praca w tle.** Nocne sugestie, obserwacje i utrzymanie pamięci tworzą każde
+własny run, zapisany dla jednego członka: ich żądania wskazują tego członka, na
+tych samych zasadach.
+
+**Czego to nie obejmuje.** Czytanie obrazów i skanów podczas wczytywania
+dokumentu nie jest runem i nie odbywa się dla nikogo, więc jego żądania nie
+niosą poświadczenia, cokolwiek mówi `when_no_member`. Bramka, która odrzuca
+żądania bez poświadczenia, odrzuca również te: daj sekcji **Czytane przez
+model** profil, który nie poświadcza, albo pozwól bramce przyjmować żądania
+tego profilu bez podpisu. Krok decyzji workflow nigdy nie trafia na taki
+profil: używa profilu decyzyjnego, a żaden provider, który może poświadczać,
+nie obsługuje decyzji.
 
 **Sprawdź je w bramce.** Najpierw sprawdź własny klucz bramki, potem
 poświadczenie. Przypnij HS256, wystawcę i claimy, na których polegasz:
@@ -816,6 +829,12 @@ def member_of(headers):
 Poświadczenie żyje najwyżej pięć minut i podróżuje obok własnego klucza bramki;
 nie akceptuj go samego. Klient może ponowić żądanie z tym samym poświadczeniem,
 dlatego nie niesie ono `jti`, którym dałoby się odrzucić powtórzenie.
+
+Daj każdej bramce własny klucz podpisu. Klucz zapisany dla dwóch endpointów
+podpisuje tokeny, które obie bramki akceptują, dopóki nie wygasną. Tam, gdzie
+klucz musi być współdzielony, ustaw `audience` w każdym profilu i niech każda
+bramka przekazuje swoją wartość do `jwt.decode(..., audience=...)`; ustaw oba
+naraz, bo PyJWT odrzuca token, którego `aud` nie kazano mu oczekiwać.
 
 ### Kiedy poświadczeniem nie jest klucz API { #when-the-credential-is-not-an-api-key }
 

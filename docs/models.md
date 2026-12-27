@@ -716,6 +716,7 @@ a vendor's public API is never told who the members are.
     "secret_id": "<the key's vault id>",
     "header": "X-AgenticOS-Member-Assertion",
     "issuer": "agenticos",
+    "audience": null,
     "subject": "user_id",
     "lifetime_seconds": 120,
     "when_no_member": "omit"
@@ -723,7 +724,8 @@ a vendor's public API is never told who the members are.
 }
 ```
 
-Every field but `secret_id` has the default shown. `null` stops asserting. The
+Every field but `secret_id` has the default shown. `null` stops asserting.
+`audience`, when set, names the gateway the tokens are for (see below). The
 key is checked as the profile's own key is: it has to be this organization's,
 visible to you, and stored for the endpoint. Moving the profile to another
 endpoint checks it again. The key is never returned, and a profile whose key was
@@ -736,6 +738,7 @@ sending them unsigned.
 | Claim | Value |
 |---|---|
 | `iss` | The profile's `issuer` |
+| `aud` | Only when the profile sets `audience`: that value |
 | `sub` | With `subject: user_id`, the member's id on this platform. With `subject: oidc_subject`, the `sub` the deployment's `OIDC_ISSUER` gave them |
 | `idp` | Only with `oidc_subject`: `OIDC_ISSUER` without its trailing slash, the issuer that `sub` belongs to |
 | `email` | The member's address, when it is verified |
@@ -744,8 +747,10 @@ sending them unsigned.
 | `iat`, `exp` | Integers; `exp` is `iat` plus `lifetime_seconds`, 10 to 300 |
 
 With `oidc_subject`, a member who did not sign in through that issuer, through
-Google for instance, is asserted by no request. A value the profile's own
-`extra_headers` give the same header is dropped from every request.
+Google for instance, is asserted by no request. A profile whose own
+`extra_headers` already send the assertion's header, in any case, is refused
+when it is saved: the assertion would replace that value, a proxy's own
+`x-api-key` for instance, on every request.
 
 **Whose name a request carries.** The run's person: the member in the chat, a
 linked channel account, a schedule's creator, a workflow run's principal. The
@@ -769,8 +774,17 @@ credentials) carries the assertion as any other run does: the key pays, the
 assertion names its owner, and a profile whose signing key is gone refuses
 the run rather than send it unsigned.
 
-**Not covered.** Model calls made outside an agent run carry no assertion: reading
-images while a document is ingested and proactive suggestions.
+**Background work.** Nightly suggestions, watches and memory maintenance each
+make a run of their own, recorded for one member: their requests name that
+member, under the same rules.
+
+**Not covered.** Reading pictures and scans while a document is ingested is
+not a run and is done for nobody, so its requests carry no assertion, whatever
+`when_no_member` says. A gateway that refuses requests without one refuses
+those too: give **Read by a model** a profile that does not assert, or let the
+gateway accept that profile's requests unsigned. A workflow's decision step
+never reaches such a profile: it takes a decision profile, and no provider
+that can assert serves decisions.
 
 **Verify it at the gateway.** Check the gateway's own key first, then the
 assertion. Pin HS256, the issuer, and the claims you rely on:
@@ -793,6 +807,12 @@ def member_of(headers):
 An assertion lives for up to five minutes and travels beside the gateway's own
 key; do not accept it on its own. The client may retry a request with the same
 assertion, so it carries no `jti` to refuse a repeat with.
+
+Give each gateway a signing key of its own. A key stored for two endpoints signs
+tokens that both gateways accept until they expire. Where a key has to be
+shared, set `audience` on each profile and have each gateway pass its own to
+`jwt.decode(..., audience=...)`; set both at once, since PyJWT refuses a token
+whose `aud` it was not told to expect.
 
 ### When the credential is not an API key
 

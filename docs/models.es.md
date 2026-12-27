@@ -1,5 +1,5 @@
 ---
-source_sha: "b71188aabeee"
+source_sha: "1f3b10550c33"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -753,6 +753,7 @@ dice quiénes son los miembros.
     "secret_id": "<the key's vault id>",
     "header": "X-AgenticOS-Member-Assertion",
     "issuer": "agenticos",
+    "audience": null,
     "subject": "user_id",
     "lifetime_seconds": 120,
     "when_no_member": "omit"
@@ -761,7 +762,8 @@ dice quiénes son los miembros.
 ```
 
 Todos los campos salvo `secret_id` tienen el valor por defecto que se muestra.
-`null` deja de acreditar. La clave se comprueba igual que la clave propia del
+`null` deja de acreditar. `audience`, si se define, nombra la pasarela para la
+que son los tokens (ver más abajo). La clave se comprueba igual que la clave propia del
 perfil: tiene que ser de esta organización, visible para ti y guardada para el
 endpoint. Mover el perfil a otro endpoint la comprueba de nuevo. La clave nunca
 se devuelve, y un perfil cuya clave se borró, o ya no está guardada para su
@@ -773,6 +775,7 @@ endpoint, rechaza sus runs en lugar de enviarlos sin firmar.
 | Claim | Valor |
 |---|---|
 | `iss` | El `issuer` del perfil |
+| `aud` | Solo cuando el perfil define `audience`: ese valor |
 | `sub` | Con `subject: user_id`, el id del miembro en esta plataforma. Con `subject: oidc_subject`, el `sub` que le dio el `OIDC_ISSUER` del despliegue |
 | `idp` | Solo con `oidc_subject`: `OIDC_ISSUER` sin la barra final, el emisor al que pertenece ese `sub` |
 | `email` | La dirección del miembro, cuando está verificada |
@@ -781,9 +784,10 @@ endpoint, rechaza sus runs en lugar de enviarlos sin firmar.
 | `iat`, `exp` | Enteros; `exp` es `iat` más `lifetime_seconds`, de 10 a 300 |
 
 Con `oidc_subject`, un miembro que no inició sesión a través de ese emisor, por
-ejemplo con Google, no queda acreditado en ninguna petición. Un valor que los
-`extra_headers` propios del perfil den a la misma cabecera se elimina de todas
-las peticiones.
+ejemplo con Google, no queda acreditado en ninguna petición. Un perfil cuyos
+`extra_headers` propios ya envían la cabecera de la aserción, en cualquier
+combinación de mayúsculas, se rechaza al guardarlo: la aserción sustituiría ese
+valor, por ejemplo el `x-api-key` propio de un proxy, en todas las peticiones.
 
 **En nombre de quién va una petición.** La persona del run: el miembro del chat,
 una cuenta de canal vinculada, el creador de una programación, el principal de
@@ -808,9 +812,18 @@ persona (credenciales de modelo personales) lleva la aserción como cualquier
 otro run: la clave paga, la aserción nombra a su titular, y un perfil cuya clave
 de firma ya no existe rechaza el run en lugar de enviarlo sin firmar.
 
-**Lo que no cubre.** Las llamadas a modelos fuera de un run de agent no llevan
-aserción: la lectura de imágenes al ingerir un documento y las sugerencias
-proactivas.
+**Trabajo en segundo plano.** Las sugerencias nocturnas, los seguimientos y el
+mantenimiento de la memoria crean cada uno un run propio, registrado para un
+miembro: sus peticiones nombran a ese miembro, con las mismas reglas.
+
+**Lo que no cubre.** La lectura de imágenes y escaneos al ingerir un documento
+no es un run y no se hace para nadie, así que sus peticiones no llevan
+aserción, diga lo que diga `when_no_member`. Una pasarela que rechaza las
+peticiones sin aserción rechaza también estas: da a **Leído por un modelo** un
+perfil que no acredite, o deja que la pasarela admita sin firmar las peticiones
+de ese perfil. El paso de decisión de un workflow nunca llega a un perfil así:
+usa un perfil de decisión, y ningún proveedor que pueda acreditar sirve
+decisiones.
 
 **Compruébala en la pasarela.** Comprueba primero la clave propia de la
 pasarela y luego la aserción. Fija HS256, el emisor y los claims en los que
@@ -834,6 +847,12 @@ def member_of(headers):
 Una aserción vive como mucho cinco minutos y viaja junto a la clave propia de la
 pasarela; no la aceptes sola. El cliente puede reintentar una petición con la
 misma aserción, así que no lleva `jti` con el que rechazar una repetición.
+
+Da a cada pasarela una clave de firma propia. Una clave guardada para dos
+endpoints firma tokens que ambas pasarelas aceptan hasta que caducan. Donde una
+clave tenga que compartirse, define `audience` en cada perfil y haz que cada
+pasarela pase el suyo a `jwt.decode(..., audience=...)`; define ambos a la vez,
+porque PyJWT rechaza un token cuyo `aud` no se le ha indicado esperar.
 
 ### Cuando la credencial no es una clave de API { #when-the-credential-is-not-an-api-key }
 

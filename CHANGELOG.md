@@ -27,7 +27,10 @@ Two things are versioned separately from this file and worth knowing about:
   in a header you choose, signed with a vault key of the new kind
   `member_assertion_key`, naming the run's person by platform id or by OIDC
   subject. A run for nobody sends no assertion, or the agent's owner's if the
-  profile says so; a run on a person's own model key carries it too. Off
+  profile says so; a run on a person's own model key and the background
+  runs of proactivity and memory maintenance carry it too. An optional
+  `audience` adds an `aud` claim naming the gateway, and a profile whose own
+  `extra_headers` already send the assertion's header is refused. Off
   unless set. See
   [Tell a gateway who each request is for](docs/models.md#member-assertions).
 
