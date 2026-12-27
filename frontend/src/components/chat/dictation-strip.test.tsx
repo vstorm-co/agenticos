@@ -84,11 +84,13 @@ function show({
   state = {},
   href = null,
   agentHref = null,
+  manageConnections = false,
   maxSeconds = 300,
 }: {
   state?: Partial<DictationState>;
   href?: string | null;
   agentHref?: string | null;
+  manageConnections?: boolean;
   maxSeconds?: number;
 } = {}) {
   const actions = fakeActions();
@@ -99,6 +101,7 @@ function show({
       maxSeconds={maxSeconds}
       voiceSettingsHref={href}
       agentVoiceHref={agentHref}
+      canManageConnections={manageConnections}
     />,
   );
   return { ...view, actions };
@@ -538,14 +541,17 @@ describe("dictationHint", () => {
     );
   });
 
-  it("tells an org:settings holder what to check on a server that answered no JSON", () => {
+  it("tells a connections:manage holder what to check on a server that answered no JSON", () => {
+    // A Builder: connections:manage without org:settings, so no Voice settings
+    // link - yet the fix is on the connection, which is theirs to change.
     show({
       state: { phase: "failed", reason: "not_json" },
-      href: "/orgs/o1/members#org-voice",
+      href: null,
+      manageConnections: true,
     });
 
     expect(panel()).toHaveTextContent(
-      "Dictation isn't set up correctly. The transcription server didn't answer in JSON. Set its connection's response format to json, or check the connection's address.",
+      "Dictation isn't set up correctly. The transcription server didn't answer in JSON. Make sure its connection asks for json (set through the API), and check the connection's address.",
     );
     // The console does not show the server, so there is nowhere to link to.
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
@@ -553,6 +559,21 @@ describe("dictationHint", () => {
     expect(screen.queryAllByRole("button").map((button) => button.textContent)).toEqual([
       "Dismiss",
     ]);
+  });
+
+  it("asks an org:settings holder without connections:manage to have the server checked", () => {
+    // The Voice settings are theirs, the connection is not: a sentence telling
+    // them to change it would meet a 403.
+    show({
+      state: { phase: "failed", reason: "not_json" },
+      href: "/orgs/o1/members#org-voice",
+      manageConnections: false,
+    });
+
+    expect(panel()).toHaveTextContent(
+      "Dictation isn't set up correctly. The transcription server didn't answer in a format dictation can read. Ask an organization admin to check the transcription server.",
+    );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("links an org:settings holder to the Voice card instead of asking an admin", () => {

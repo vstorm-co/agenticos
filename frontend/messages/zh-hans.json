@@ -2797,7 +2797,7 @@
         "notSetUpTitle": "语音输入尚未设置。",
         "notSetUpBody": "此 agent 的语音转文字 provider 已没有可用的密钥。",
         "notJson": "<strong>语音输入设置有误。</strong>转写服务器的回复不是语音输入能读取的格式。请联系组织管理员检查转写服务器。",
-        "notJsonAdmin": "<strong>语音输入设置有误。</strong>转写服务器没有以 JSON 回复。请将其连接的响应格式设为 json，或检查连接的地址。",
+        "notJsonAdmin": "<strong>语音输入设置有误。</strong>转写服务器没有以 JSON 回复。请确认其连接请求的是 json（通过 API 设置），并检查连接的地址。",
         "speechDenied": "在 iOS 设置中允许此应用使用语音识别，然后重试听写。"
       },
       "pill": "语音输入",

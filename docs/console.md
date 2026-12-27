@@ -1099,10 +1099,11 @@ in the box.
 
 A recording that failed for a reason sending it again can cure - a provider
 error or timeout, the network, the per-minute limit - is kept until you press
-**Retry** or **Discard**. Any other failure keeps nothing, because the same
-recording would fail the same way: no speech heard, a recording too large,
-dictation not set up, or set up wrong, as when a transcription server answers no
-JSON.
+**Retry** or **Discard**. Any other failure keeps nothing. Most would fail the
+same way again: no speech heard, a recording too large, dictation not set up, or
+set up wrong, as when a transcription server answers no JSON. A recording
+refused because you were signed out or may not dictate to that agent is not kept
+either: record again once you are signed in or have access.
 
 The glow around a hosted page's box while you speak follows **Voice glow** under
 **Settings → Profile → Appearance**, beside the theme and **Motion**: **Vivid**,

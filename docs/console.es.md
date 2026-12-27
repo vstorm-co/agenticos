@@ -1,5 +1,5 @@
 ---
-source_sha: "4b4252d92888"
+source_sha: "f4c19fafab3c"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1174,9 +1174,11 @@ de mostrarse, porque las palabras están en el cuadro.
 Una grabación que falló por un motivo que reenviarla puede resolver - un error o
 un tiempo de espera agotado del proveedor, la red, el límite por minuto - se
 guarda hasta que pulses **Retry** o **Discard**. Cualquier otro fallo no guarda
-nada, porque la misma grabación fallaría de la misma forma: no se oyó voz, una
+nada. La mayoría fallaría de la misma forma otra vez: no se oyó voz, una
 grabación demasiado grande, el dictado sin configurar o mal configurado, como
-cuando un servidor de transcripción no responde en JSON.
+cuando un servidor de transcripción no responde en JSON. Una grabación rechazada
+porque se cerró tu sesión o no puedes dictar a ese agente tampoco se guarda:
+vuelve a grabar cuando hayas iniciado sesión o tengas acceso.
 
 El brillo alrededor del cuadro de una página alojada mientras hablas sigue a **Voice glow** en
 **Settings → Profile → Appearance**, junto al tema y a **Motion**: **Vivid**,

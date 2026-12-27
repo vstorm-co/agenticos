@@ -33,11 +33,12 @@ Two things are versioned separately from this file and worth knowing about:
   redirect, a length and a transcript no longer than the recording could
   hold), and its usage row names the connection. A server that answers no
   JSON is refused as `not_json`, which says to ask for `json` or to check the
-  connection's address; the console's dictation then names a setting to fix,
-  and a hosted page or a widget says voice input is unavailable, rather than
-  offering to retry. Dictation readiness reports a missing server as
-  `no_server`. Agents and channel bots cannot name a server of their own yet,
-  and the console does not offer one yet: set it through the API. See
+  connection's address; the console's dictation then tells whoever may
+  manage connections what to check, and a hosted page or a widget says
+  voice input is unavailable, rather than offering to retry. Dictation
+  readiness reports a missing server as `no_server`. Agents and channel bots
+  cannot name a server of their own yet, and the console does not offer one
+  yet: set it through the API. See
   [the ML services](docs/ml-services.md#a-self-hosted-server).
 
 ### Upgrading

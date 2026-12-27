@@ -2991,7 +2991,7 @@
         "notSetUpTitle": "Diktieren ist nicht eingerichtet.",
         "notSetUpBody": "Der Speech-to-Text-Provider dieses Agents hat keinen nutzbaren Schlüssel mehr.",
         "notJson": "<strong>Diktieren ist nicht richtig eingerichtet.</strong> Der Transkriptionsserver hat nicht in einem Format geantwortet, das die Diktierfunktion lesen kann. Bitten Sie einen Organisationsadmin, den Transkriptionsserver zu prüfen.",
-        "notJsonAdmin": "<strong>Diktieren ist nicht richtig eingerichtet.</strong> Der Transkriptionsserver hat nicht mit JSON geantwortet. Setzen Sie das Antwortformat seiner Verbindung auf json, oder prüfen Sie die Adresse der Verbindung.",
+        "notJsonAdmin": "<strong>Diktieren ist nicht richtig eingerichtet.</strong> Der Transkriptionsserver hat nicht mit JSON geantwortet. Stellen Sie sicher, dass seine Verbindung json anfordert (über die API festgelegt), und prüfen Sie die Adresse der Verbindung.",
         "speechDenied": "Erlaube dieser App in den iOS-Einstellungen die Spracherkennung und diktiere erneut."
       },
       "pill": "Diktieren",

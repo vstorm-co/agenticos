@@ -1,5 +1,5 @@
 ---
-source_sha: "4b4252d92888"
+source_sha: "f4c19fafab3c"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1194,13 +1194,15 @@ Aufnahme unter einer Sekunde (nicht gesendet), eine am Limit gestoppte Aufnahme
 und jeder Fehler. Wie viele Wörter eingefügt wurden, wird einem Screenreader
 angesagt statt angezeigt, denn die Wörter stehen im Feld.
 
-Eine Aufnahme, die aus einem Grund scheiterte, den erneutes Senden beheben kann
-- ein Fehler oder eine Zeitüberschreitung des Providers, das Netzwerk, das
+Eine Aufnahme, die aus einem Grund scheiterte, den erneutes Senden beheben
+kann - ein Fehler oder eine Zeitüberschreitung des Providers, das Netzwerk, das
 Minutenlimit -, bleibt, bis Sie **Erneut versuchen** oder **Verwerfen** drücken.
-Jeder andere Fehler behält nichts, weil dieselbe Aufnahme auf dieselbe Weise
-scheitern würde: keine Sprache gehört, eine zu große Aufnahme, Diktieren nicht
+Jeder andere Fehler behält nichts. Die meisten würden auf dieselbe Weise erneut
+scheitern: keine Sprache gehört, eine zu große Aufnahme, Diktieren nicht
 eingerichtet oder falsch eingerichtet, etwa wenn ein Transkriptionsserver kein
-JSON antwortet.
+JSON antwortet. Auch eine Aufnahme, die abgelehnt wurde, weil Sie abgemeldet
+waren oder diesem Agenten nicht diktieren dürfen, wird nicht behalten: Nehmen
+Sie erneut auf, sobald Sie angemeldet sind oder Zugriff haben.
 
 Das Leuchten um das Feld einer Hosted Page, während Sie sprechen, folgt
 **Diktieranimation (Voice glow)** unter **Einstellungen → Profil → Darstellung

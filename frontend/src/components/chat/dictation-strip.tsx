@@ -46,6 +46,12 @@ export interface DictationHintInput {
   /** The selected agent's Voice card, for whoever may edit agents; null otherwise. */
   agentVoiceHref: string | null;
   /**
+   * Whether the caller holds `connections:manage`: a server that answered no
+   * JSON is fixed on its connection, which is that permission's, not
+   * `org:settings`'s.
+   */
+  canManageConnections?: boolean;
+  /**
    * A hosted page's visitor rather than a member: nobody to ask and nowhere to
    * go, so "not set up" says what to do instead and names no admin or setting.
    * `t` is then the visitor's own namespace, whose copy says nothing about
@@ -163,6 +169,7 @@ export function dictationHint(input: DictationHintInput, t: Translate): StripHin
     maxSeconds,
     voiceSettingsHref,
     agentVoiceHref,
+    canManageConnections = false,
     visitor = false,
     insertAnnounced = false,
   } = input;
@@ -323,14 +330,14 @@ export function dictationHint(input: DictationHintInput, t: Translate): StripHin
     case "not_json":
       // The server's answer was no JSON: a setting, so sending it again changes
       // nothing. A visitor can do no more about it than about a server not set
-      // up; whoever may open the Voice settings is told what to check, since the
+      // up; whoever may manage connections is told what to check, since the
       // console does not show the server.
       if (visitor) return notConfigured;
       return {
         key: "notJson",
         tone: "error",
         icon: CircleAlert,
-        message: t.rich(voiceSettingsHref === null ? "hint.notJson" : "hint.notJsonAdmin", {
+        message: t.rich(canManageConnections ? "hint.notJsonAdmin" : "hint.notJson", {
           strong,
         }),
         actions: dismiss,
