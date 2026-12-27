@@ -68,7 +68,7 @@ _REFUSED_HEADERS = frozenset(
         "keep-alive",
         "proxy-authenticate",
         "proxy-connection",
-        "te",
+        "te",  # codespell:ignore te
         "trailer",
         "transfer-encoding",
         "upgrade",
