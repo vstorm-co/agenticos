@@ -44,6 +44,21 @@ async def get_by_id_for_update(db: AsyncSession, org_id: UUID) -> Organization |
     return result.scalar_one_or_none()
 
 
+async def get_by_id_for_no_key_update(db: AsyncSession, org_id: UUID) -> Organization | None:
+    """Fetch an organization row and acquire a SELECT FOR NO KEY UPDATE lock.
+
+    The lock an update of the row takes anyway, for an edit that keeps the row's
+    key: it excludes another edit and the organization's deletion, which locks the
+    row `FOR UPDATE`, but not the `FOR KEY SHARE` a write referencing the row takes
+    through its foreign key. `key_share=True` is SQLAlchemy's spelling of FOR NO KEY
+    UPDATE.
+    """
+    result = await db.execute(
+        select(Organization).where(Organization.id == org_id).with_for_update(key_share=True)
+    )
+    return result.scalar_one_or_none()
+
+
 async def hold_key_share(db: AsyncSession, org_id: UUID) -> None:
     """Take `FOR KEY SHARE` on the organization row.
 
@@ -477,14 +492,23 @@ async def set_speech_settings(
 
 
 async def hold_speech_settings(db: AsyncSession, org: Organization) -> Organization | None:
-    """Lock the organization's row `FOR UPDATE` and re-read its speech settings under it.
+    """Lock the organization's row and re-read its speech settings under it.
 
     Re-read over the session's copy, which may predate a move or a deletion that
     unnamed the server: what the caller compares and writes against is then what
     the row holds, and nothing else changes it until the caller's commit. `None`
     when the organization was deleted since the session read it.
+
+    `FOR NO KEY UPDATE`, not `FOR UPDATE`. It still excludes everything that changes
+    these settings - another PATCH, a move or a deletion of a server unnaming it,
+    both updates of the row - and the organization's deletion. What it no longer
+    waits for is a write that only references the organization. A channel turn
+    stores an attachment, which holds the row `FOR KEY SHARE` until the turn
+    commits, and then writes its voice note's usage row, which waits for the server
+    the PATCH already holds: under `FOR UPDATE` the PATCH waited for the turn, and
+    the turn for the PATCH.
     """
-    if await get_by_id_for_update(db, org.id) is None:
+    if await get_by_id_for_no_key_update(db, org.id) is None:
         return None
     await db.refresh(
         org,

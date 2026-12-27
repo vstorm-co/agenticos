@@ -1,0 +1,362 @@
+"""The locks that order settings edits against deletions leave foreign keys alone.
+
+Inserting or updating a row that references another takes `FOR KEY SHARE` on the
+referenced row, held to the end of the transaction, in an order no caller
+chooses: a table's foreign keys are checked in the order of their triggers'
+names, which differs between this suite's schema and a migrated one. `FOR UPDATE`
+conflicts with that lock; `FOR NO KEY UPDATE` does not. Each test below was a
+cycle Postgres broke with `deadlock detected`:
+
+- a speech PATCH held its server and locked the organization `FOR UPDATE`, which
+  waited for a transcription's usage row, or a channel turn's attachment, while
+  the usage row waited for the server;
+- the same lock waited for a security notice about to reference the
+  organization, while the notice's audit entry held the chain the PATCH audits on.
+
+Each sets up its interleaving and runs it against the real database: only
+Postgres can show who waits for whom.
+"""
+
+import asyncio
+import contextlib
+import uuid
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+import pytest
+from sqlalchemy import func, select, text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+
+from app.core.background import discard_deferred
+from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.chat_file import ChatFile
+from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.ml_service_call import MLServiceCall
+from app.db.models.notification import Notification
+from app.db.models.organization import Organization
+from app.db.models.service_connection import ServiceConnection
+from app.repositories import organization_repo, service_connection_repo
+from app.schemas.organization import OrganizationUpdate
+from app.services import transcription_usage
+from app.services.organization import OrganizationService
+from app.services.organization_secret import OrganizationSecretService
+from app.services.transcription_usage import TranscriptionCall
+from app.services.user import UserService
+from app.worker.jobs import RetireDropboxGrant
+from tests.integration.test_deletion_reconciliation import _org, _org_collection, _user
+
+pytestmark = pytest.mark.anyio
+
+_MODEL = "whisper-large-v3"
+
+
+def _connection(organization_id: uuid.UUID, kind: str, provider: str) -> ServiceConnection:
+    return ServiceConnection(
+        id=uuid.uuid4(),
+        organization_id=organization_id,
+        kind=kind,
+        provider=provider,
+        name=f"{kind}-{uuid.uuid4().hex[:6]}",
+        base_url=f"http://{kind}:8000",
+        requires_key=False,
+    )
+
+
+class _World:
+    """An organization, its owner, a transcription server it may have chosen and
+    a document parser of its own."""
+
+    def __init__(self, engine: AsyncEngine) -> None:
+        self.factory = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def open(self, *, personal: bool = False, chosen: bool = True) -> None:
+        async with self.factory() as s:
+            owner = _user()
+            s.add(owner)
+            await s.flush()
+            org = await _org(s, owner, is_personal=personal)
+            server = _connection(org.id, "speech", "openai_compatible")
+            parser = _connection(org.id, "document_parser", "docling")
+            s.add_all([server, parser])
+            await s.flush()
+            if chosen:
+                org.speech_to_text_provider = "openai_compatible"
+                org.speech_to_text_model = _MODEL
+                org.speech_to_text_service_id = server.id
+            await s.commit()
+        self.owner_id = owner.id
+        self.organization_id = org.id
+        self.server_id = server.id
+        self.parser_id = parser.id
+
+    async def add_connection(self, kind: str, provider: str) -> uuid.UUID:
+        async with self.factory() as s:
+            row = _connection(self.organization_id, kind, provider)
+            s.add(row)
+            await s.commit()
+        return row.id
+
+    async def patch(self, data: OrganizationUpdate) -> None:
+        async with self.factory() as s:
+            await OrganizationService(s).update(self.organization_id, data, self.owner_id)
+            await s.commit()
+
+    async def delete_organization(self) -> None:
+        async with self.factory() as s:
+            await OrganizationService(s).delete(self.organization_id, self.owner_id)
+            await s.commit()
+            discard_deferred(s)
+
+    async def delete_account(self) -> None:
+        async with self.factory() as s:
+            await UserService(s).delete(self.owner_id)
+            await s.commit()
+            discard_deferred(s)
+
+    async def transcribed(self, s: AsyncSession) -> MLServiceCall | None:
+        return await transcription_usage.record(
+            s,
+            TranscriptionCall(
+                organization_id=self.organization_id,
+                surface="channel",
+                provider="openai_compatible",
+                model=_MODEL,
+                service_id=self.server_id,
+            ),
+            input_bytes=1,
+            audio_seconds=2.0,
+            duration_ms=1,
+        )
+
+    async def dictate(self) -> MLServiceCall | None:
+        async with self.factory() as s:
+            row = await self.transcribed(s)
+            await s.commit()
+            return row
+
+    async def report_dropbox_grant(self) -> None:
+        async with self.factory() as s:
+            await OrganizationSecretService(s).report_unretired_dropbox_grant(
+                RetireDropboxGrant(
+                    organization_id=self.organization_id,
+                    sealed="sealed",
+                    key_version=1,
+                    reason="deleted",
+                    name="Dropbox",
+                    secret_id=uuid.uuid4(),
+                )
+            )
+            await s.commit()
+            discard_deferred(s)
+
+    async def add_collection(self, endpoint_id: uuid.UUID) -> None:
+        async with self.factory() as s:
+            base = _org_collection(self.organization_id, f"kb_{uuid.uuid4().hex[:8]}")
+            base.embedding_endpoint_id = endpoint_id
+            s.add(base)
+            await s.commit()
+
+    async def organization(self) -> Organization | None:
+        async with self.factory() as s:
+            return await s.get(Organization, self.organization_id)
+
+    async def connections(self) -> list[uuid.UUID]:
+        async with self.factory() as s:
+            found = await s.scalars(
+                select(ServiceConnection.id).where(
+                    ServiceConnection.organization_id == self.organization_id
+                )
+            )
+            return list(found.all())
+
+    async def usage(self) -> list[uuid.UUID | None]:
+        async with self.factory() as s:
+            found = await s.scalars(
+                select(MLServiceCall.service_connection_id).where(
+                    MLServiceCall.organization_id == self.organization_id
+                )
+            )
+            return list(found.all())
+
+    async def notified(self) -> int:
+        async with self.factory() as s:
+            count = await s.scalar(
+                select(func.count())
+                .select_from(Notification)
+                .where(Notification.recipient_user_id == self.owner_id)
+            )
+            return count or 0
+
+    async def actions(self) -> list[str]:
+        async with self.factory() as s:
+            found = await s.scalars(
+                select(AppAdminAuditLog.action)
+                .where(AppAdminAuditLog.organization_id == self.organization_id)
+                .order_by(AppAdminAuditLog.seq)
+            )
+            return list(found.all())
+
+    async def collections(self) -> int:
+        async with self.factory() as s:
+            count = await s.scalar(
+                select(func.count())
+                .select_from(KnowledgeBase)
+                .where(KnowledgeBase.organization_id == self.organization_id)
+            )
+            return count or 0
+
+
+async def _a_lock_is_awaited(factory: async_sessionmaker) -> bool:
+    async with factory() as s:
+        waiting = await s.scalar(
+            text(
+                "SELECT count(*) FROM pg_stat_activity "
+                "WHERE datname = current_database() AND wait_event_type = 'Lock'"
+            )
+        )
+    return bool(waiting)
+
+
+async def _until(factory: async_sessionmaker, settled: Callable[[], bool]) -> None:
+    """Until `settled()` holds or one of the statements waits on a lock."""
+    for _ in range(250):
+        if settled() or await _a_lock_is_awaited(factory):
+            return
+        await asyncio.sleep(0.02)
+    raise AssertionError("Nothing settled and no statement waited on a lock")
+
+
+async def _settled(*tasks: asyncio.Task[Any]) -> None:
+    """Wait for every task; cancel what is still running if one never ends."""
+    try:
+        await asyncio.wait(set(tasks), timeout=15)
+    finally:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+
+
+async def _patched_while(
+    world: _World,
+    monkeypatch: pytest.MonkeyPatch,
+    data: OrganizationUpdate,
+    *,
+    owner: Any,
+    name: str,
+    other: Callable[[], Awaitable[Any]],
+) -> asyncio.Task[Any]:
+    """The PATCH, with `other` started once the PATCH's call to `owner.name`
+    returned, and left to finish or to wait on a lock before the PATCH goes on."""
+    started: list[asyncio.Task[Any]] = []
+    original = getattr(owner, name)
+
+    async def then_other(*args: Any, **kwargs: Any) -> Any:
+        result = await original(*args, **kwargs)
+        if not started:
+            started.append(asyncio.create_task(other()))
+            await _until(world.factory, started[0].done)
+        return result
+
+    monkeypatch.setattr(owner, name, then_other)
+    patching = asyncio.create_task(world.patch(data))
+    try:
+        await asyncio.wait_for(asyncio.shield(patching), timeout=15)
+    finally:
+        await _settled(patching, *started)
+    assert len(started) == 1
+    return started[0]
+
+
+async def test_a_speech_patch_and_the_usage_row_of_a_transcription_both_finish(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The usage row references the organization, then the server the PATCH
+    holds. Under `FOR UPDATE` the PATCH then waited for the organization the
+    usage row referenced, and the row was lost in its savepoint."""
+    world = _World(engine)
+    await world.open()
+
+    dictating = await _patched_while(
+        world,
+        monkeypatch,
+        OrganizationUpdate(speech_to_text_language="fr"),
+        owner=service_connection_repo,
+        name="get_visible",
+        other=world.dictate,
+    )
+
+    assert dictating.result() is not None
+    assert await world.usage() == [world.server_id]
+    organization = await world.organization()
+    assert organization is not None and organization.speech_to_text_language == "fr"
+
+
+async def test_a_speech_patch_and_a_channel_turn_with_a_file_and_a_voice_note_both_finish(
+    engine: AsyncEngine,
+) -> None:
+    """The turn stores the file, transcribes, and commits only after the usage
+    row (`ChannelMessageRouter._route_inner`), so it references the organization
+    from before the PATCH starts until after the server is held."""
+    world = _World(engine)
+    await world.open()
+
+    async with world.factory() as turn:
+        turn.add(
+            ChatFile(
+                user_id=world.owner_id,
+                organization_id=world.organization_id,
+                filename="minutes.pdf",
+                mime_type="application/pdf",
+                size=1,
+                storage_path="chat/minutes.pdf",
+                file_type="document",
+            )
+        )
+        await turn.flush()
+        patching = asyncio.create_task(
+            world.patch(OrganizationUpdate(speech_to_text_language="fr"))
+        )
+        try:
+            await _until(world.factory, patching.done)
+            row = await world.transcribed(turn)
+            await turn.commit()
+        finally:
+            await _settled(patching)
+
+    assert patching.exception() is None
+    assert row is not None
+    assert await world.usage() == [world.server_id]
+
+
+async def test_a_patch_choosing_a_server_and_a_security_notice_both_finish(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The notice audits on the organization's chain and then writes a row that
+    references the organization the PATCH holds; the PATCH audits the server it
+    chose on the same chain. The notice is mandatory: losing it in its savepoint
+    while its audit entry commits is what #1763 closed."""
+    world = _World(engine)
+    await world.open()
+    chosen = await world.add_connection("speech", "openai_compatible")
+
+    reporting = await _patched_while(
+        world,
+        monkeypatch,
+        OrganizationUpdate(
+            speech_to_text_provider="openai_compatible",
+            speech_to_text_model=_MODEL,
+            speech_to_text_service_id=chosen,
+        ),
+        owner=organization_repo,
+        name="hold_speech_settings",
+        other=world.report_dropbox_grant,
+    )
+
+    assert reporting.exception() is None
+    assert await world.notified() == 1
+    assert sorted(await world.actions()) == [
+        "organization.speech_server_changed",
+        "secret.dropbox_revocation_failed",
+    ]

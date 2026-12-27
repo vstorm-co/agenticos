@@ -2343,7 +2343,7 @@ class TestASelfHostedTranscriptionServer:
             ),
             patch("app.services.organization.service_connection_repo.get_visible", new=found),
             patch(
-                "app.repositories.organization.get_by_id_for_update",
+                "app.repositories.organization.get_by_id_for_no_key_update",
                 new=AsyncMock(return_value=org),
             ),
             patch("app.services.organization.record_audit", new=audit or AsyncMock()),
