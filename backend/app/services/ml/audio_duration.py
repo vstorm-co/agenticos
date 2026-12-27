@@ -106,6 +106,9 @@ _TRACK_RUN = b"trun"  # codespell:ignore trun
 
 _NANOSECONDS = 1_000_000_000
 _DEFAULT_TIMECODE_SCALE = 1_000_000
+# An EBML unsigned integer is at most eight bytes. A wider one is no encoder's, and
+# read whole it would be a number of any size, slow to multiply and past a float.
+_MAX_UINT_BYTES = 8
 """Matroska's default tick: one millisecond, in nanoseconds."""
 
 
@@ -146,7 +149,7 @@ def measure(content: bytes) -> float | None:
         return None
     try:
         seconds = reader(content, _Budget())
-    except _Malformed, struct.error, IndexError:
+    except _Malformed, struct.error, IndexError, OverflowError:
         return None
     if seconds is None or not math.isfinite(seconds) or seconds < 0:
         return None
@@ -296,6 +299,8 @@ def _matroska(content: bytes, budget: _Budget) -> float | None:
         if element == _INFO:
             scale, stated = _segment_info(content, body, min(position, len(content)), budget)
         elif element == _TIMECODE:
+            if size > _MAX_UINT_BYTES:
+                raise _Malformed("a cluster Timecode wider than an EBML integer")
             cluster = int.from_bytes(content[body:position], "big")
         elif element in (_SIMPLE_BLOCK, _BLOCK):
             if cluster is None:
@@ -323,6 +328,8 @@ def _segment_info(
         if size is None or position + size > end:
             raise _Malformed("an Info child past its parent")
         if element == _TIMECODE_SCALE:
+            if size > _MAX_UINT_BYTES:
+                raise _Malformed("a TimecodeScale wider than an EBML integer")
             scale = int.from_bytes(content[position : position + size], "big")
             if scale == 0:
                 raise _Malformed("a zero TimecodeScale")

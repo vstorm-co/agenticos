@@ -192,6 +192,8 @@ def test_a_block_inside_a_block_group_counts_too() -> None:
         webm() + b"\x1a\x45",
         webm() + b"\xec\x00",
         webm() + b"\xec\x40",
+        webm(segment_info(), ebml(0x1F43B675, ebml(0xE7, b"\xff" * 9) + simple_block(10))),
+        webm(ebml(0x1549A966, ebml(0x2AD7B1, b"\xff" * 9)), cluster(0, [10])),
     ],
     ids=[
         "nothing-timed",
@@ -207,6 +209,8 @@ def test_a_block_inside_a_block_group_counts_too() -> None:
         "id-cut",
         "size-of-zero",
         "size-cut",
+        "timecode-wider-than-an-integer",
+        "timecode-scale-wider-than-an-integer",
     ],
 )
 def test_a_webm_without_a_readable_length_is_unknown(recording: bytes) -> None:
@@ -389,3 +393,14 @@ def test_a_run_of_more_samples_than_the_step_cap_is_unknown(
     )
 
     assert measure(recording) is None
+
+
+def test_a_huge_timecode_is_given_up_on_rather_than_multiplied() -> None:
+    """A cluster's Timecode a megabyte wide is refused before it is read as a number."""
+    wide = webm(
+        segment_info(), ebml(0x1F43B675, ebml(0xE7, b"\xff" * 1_000_000) + simple_block(10))
+    )
+
+    started = time.perf_counter()
+    assert measure(wide) is None
+    assert time.perf_counter() - started < 1.0

@@ -314,7 +314,8 @@ class MLService:
                     content=content,
                     filename=filename,
                     mime_type=mime_type,
-                    seconds=audio_duration.measure(content),
+                    # Only a server's answer is held to the length; a vendor's is not.
+                    seconds=audio_duration.measure(content) if server is not None else None,
                 ),
                 organization_id=ctx.organization_id,
                 provider=chosen[0],
