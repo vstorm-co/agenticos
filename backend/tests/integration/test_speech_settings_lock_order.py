@@ -28,7 +28,7 @@ from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.organization import Organization
 from app.db.models.service_connection import ServiceConnection
-from app.repositories import organization_repo
+from app.repositories import organization_repo, service_connection_repo
 from app.schemas.organization import OrganizationUpdate
 from app.schemas.service_connection import ServiceConnectionUpdate
 from app.services import organization as organization_service
@@ -353,3 +353,79 @@ async def test_two_patches_naming_different_servers_take_turns(
     org = await world.organization()
     assert org.speech_to_text_service_id == world.server_id
     assert (await world.actions()).count("organization.speech_server_changed") == 1
+
+
+async def test_two_patches_swapping_two_servers_take_them_in_one_order(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two organizations on two deployment servers each name the other's. Each
+    PATCH holds the server it stores and the one it names: taken in the order
+    each request lists them, the first holds one and waits for the second while
+    the other holds the second and waits for the first."""
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with factory() as s:
+        owner = _user()
+        s.add(owner)
+        await s.flush()
+        servers = sorted(
+            (
+                ServiceConnection(
+                    id=uuid.uuid4(),
+                    organization_id=None,
+                    kind="speech",
+                    provider="openai_compatible",
+                    name=f"whisper-{uuid.uuid4().hex[:6]}",
+                    base_url=f"http://whisper-{n}:8000/v1",
+                    requires_key=False,
+                )
+                for n in range(2)
+            ),
+            key=lambda server: server.id,
+        )
+        s.add_all(servers)
+        await s.flush()
+        orgs = [await _org(s, owner), await _org(s, owner)]
+        for org, server in zip(orgs, servers, strict=True):
+            org.speech_to_text_provider = "openai_compatible"
+            org.speech_to_text_model = _MODEL
+            org.speech_to_text_service_id = server.id
+        await s.commit()
+    low, high = (server.id for server in servers)
+
+    async def naming(org: Organization, server_id: uuid.UUID) -> None:
+        async with factory() as s:
+            await OrganizationService(s).update(
+                org.id, OrganizationUpdate(speech_to_text_service_id=server_id), owner.id
+            )
+            await s.commit()
+
+    second: list[asyncio.Task[None]] = []
+    lock = service_connection_repo.get_visible
+
+    async def locked_then_raced(
+        db: AsyncSession, service_id: uuid.UUID, **kwargs: Any
+    ) -> ServiceConnection | None:
+        row = await lock(db, service_id, **kwargs)
+        if not second:
+            second.append(asyncio.create_task(naming(orgs[1], low)))
+            await _until_a_statement_waits_on_a_lock(factory)
+        return row
+
+    monkeypatch.setattr(service_connection_repo, "get_visible", locked_then_raced)
+    try:
+        await asyncio.wait_for(naming(orgs[0], high), timeout=15)
+        await asyncio.wait_for(second[0], timeout=15)
+    finally:
+        for task in second:
+            if not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+
+    async with factory() as s:
+        named = await s.scalars(
+            select(Organization.speech_to_text_service_id)
+            .where(Organization.id.in_([org.id for org in orgs]))
+            .order_by(Organization.id == orgs[1].id)
+        )
+        assert list(named) == [high, low]
