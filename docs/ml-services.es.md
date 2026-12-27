@@ -1,5 +1,5 @@
 ---
-source_sha: "7c69827e6e5f"
+source_sha: "1ce26f2f224c"
 ---
 
 # Los servicios de ML { #the-ml-services }
@@ -162,7 +162,7 @@ su mensaje la URL de la petición, clave incluida.
 | `empty` | 400 | El motor no oyó voz, o la grabación no tiene bytes |
 | `unsupported_type` | 400 | Solo dictado: la grabación no es WAV PCM de 16 bits, mono y 16 kHz - ni, donde el despliegue acepta audio comprimido, WebM, Ogg o MP4 -, o, en una página alojada o un widget, no se puede leer la duración de una grabación comprimida. `details.accepted` enumera los tipos aceptados |
 | `too_large` | 400 | Más de 25 MB, o por encima del límite de dictado de la organización en bytes o en duración medida; `details.limit_seconds` indica el límite |
-| `not_json` | 503 | Un [servidor propio](#a-self-hosted-server) respondió algo que no es un objeto JSON - pon el `response_format` de la conexión en `json` |
+| `not_json` | 503 | Un [servidor propio](#a-self-hosted-server) respondió algo que no es un objeto JSON - pon el `response_format` de la conexión en `json` o, si nunca responde JSON, revisa su dirección |
 | `provider_error` | 503 | El proveedor rechazó la petición o falló al atenderla |
 | `timeout` | 503 | El proveedor no respondió en 60 segundos |
 

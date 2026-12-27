@@ -158,7 +158,7 @@ all, in its message.
 | `empty` | 400 | The engine heard no speech, or the recording has no bytes |
 | `unsupported_type` | 400 | Dictation only: the recording is not 16 kHz mono 16-bit PCM WAV - or, where the deployment accepts compressed audio, WebM, Ogg or MP4 - or, on a hosted page or a widget, a compressed recording's length cannot be read. `details.accepted` lists the types accepted |
 | `too_large` | 400 | Over 25 MB, or over the organization's dictation cap in bytes or in measured length; `details.limit_seconds` names the limit |
-| `not_json` | 503 | A [self-hosted server](#a-self-hosted-server) answered something other than a JSON object - set the connection's `response_format` to `json` |
+| `not_json` | 503 | A [self-hosted server](#a-self-hosted-server) answered something other than a JSON object - set the connection's `response_format` to `json`, or check its address if it never answers JSON |
 | `provider_error` | 503 | The provider refused or failed the request |
 | `timeout` | 503 | The provider did not answer within 60 seconds |
 

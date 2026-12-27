@@ -1,5 +1,5 @@
 ---
-source_sha: "7c69827e6e5f"
+source_sha: "1ce26f2f224c"
 ---
 
 # Die ML-Dienste { #the-ml-services }
@@ -165,7 +165,7 @@ Anfrage-URL samt Schlüssel in seine Meldung.
 | `empty` | 400 | Die Engine hat keine Sprache gehört, oder die Aufnahme hat keine Bytes |
 | `unsupported_type` | 400 | Nur beim Diktieren: die Aufnahme ist kein WAV mit 16 kHz, Mono und 16-Bit-PCM - oder, wo das Deployment komprimiertes Audio annimmt, kein WebM, Ogg oder MP4 -, oder auf einer gehosteten Seite oder in einem Widget lässt sich die Länge einer komprimierten Aufnahme nicht lesen. `details.accepted` listet die angenommenen Typen |
 | `too_large` | 400 | Über 25 MB oder über der Diktatgrenze der Organisation in Bytes oder in gemessener Länge; `details.limit_seconds` nennt die Grenze |
-| `not_json` | 503 | Ein [selbst gehosteter Server](#a-self-hosted-server) hat etwas anderes als ein JSON-Objekt geantwortet - das `response_format` der Verbindung auf `json` setzen |
+| `not_json` | 503 | Ein [selbst gehosteter Server](#a-self-hosted-server) hat etwas anderes als ein JSON-Objekt geantwortet - das `response_format` der Verbindung auf `json` setzen oder, wenn er nie JSON antwortet, ihre Adresse prüfen |
 | `provider_error` | 503 | Der Anbieter hat die Anfrage abgelehnt oder ist daran gescheitert |
 | `timeout` | 503 | Der Anbieter hat nicht innerhalb von 60 Sekunden geantwortet |
 

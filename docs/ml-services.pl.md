@@ -1,5 +1,5 @@
 ---
-source_sha: "7c69827e6e5f"
+source_sha: "1ce26f2f224c"
 ---
 
 # Usługi ML { #the-ml-services }
@@ -158,7 +158,7 @@ URL żądania razem z kluczem.
 | `empty` | 400 | Silnik nie usłyszał mowy albo nagranie nie ma bajtów |
 | `unsupported_type` | 400 | Tylko dyktowanie: nagranie nie jest WAV z 16-bitowym PCM 16 kHz mono — ani, gdy wdrożenie przyjmuje skompresowany dźwięk, WebM, Ogg czy MP4 — albo, na hostowanej stronie lub w widgecie, nie da się odczytać długości skompresowanego nagrania. `details.accepted` wymienia przyjmowane typy |
 | `too_large` | 400 | Ponad 25 MB albo ponad limit dyktowania organizacji w bajtach lub w zmierzonej długości; `details.limit_seconds` podaje limit |
-| `not_json` | 503 | [Własny serwer](#a-self-hosted-server) odpowiedział czymś innym niż obiekt JSON — ustaw `response_format` połączenia na `json` |
+| `not_json` | 503 | [Własny serwer](#a-self-hosted-server) odpowiedział czymś innym niż obiekt JSON — ustaw `response_format` połączenia na `json` lub, jeśli nigdy nie odpowiada JSON-em, sprawdź jego adres |
 | `provider_error` | 503 | Dostawca odrzucił żądanie albo nie zdołał go obsłużyć |
 | `timeout` | 503 | Dostawca nie odpowiedział w ciągu 60 sekund |
 
