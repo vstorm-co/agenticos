@@ -14,6 +14,7 @@ import pytest
 from app.services.ml import audio_duration
 from app.services.ml.audio_duration import measure
 from tests.recordings import (
+    OGG_BEGINS,
     TRACK_RUN,
     box,
     cluster,
@@ -108,18 +109,73 @@ def test_a_vorbis_stream_counts_at_its_own_rate() -> None:
 
 
 def test_the_last_page_is_found_past_pages_that_do_not_end_a_packet() -> None:
-    """A trailing page from another stream, one with no packet ending on it (`-1`),
-    a capture pattern of another version and one too close to the end to be a
-    page are all stepped over on the way back to the real last page."""
+    """A trailing page with no packet ending on it (`-1`), a page of another
+    version, which no decoder reads, and a page cut short at the end of the file
+    are all stepped over: the length is the last granule a decoder would reach."""
     recording = (
         ogg_opus(3.0)
         + ogg_page(b"\x00" * 10, granule=-1, sequence=3)
-        + ogg_page(b"\x00" * 10, granule=48_000 * 900, serial=99)
         + ogg_page(b"\x00" * 10, granule=48_000 * 900, version=1)
         + b"OggS\x00"
     )
 
     assert measure(recording) == pytest.approx(3.0)
+
+
+def test_padding_with_no_page_behind_it_is_stepped_over() -> None:
+    """Bytes with no capture pattern after them hold no page to resynchronise to."""
+    assert measure(ogg_opus(3.0) + b"\x00" * 64) == pytest.approx(3.0)
+
+
+def test_a_last_page_cut_short_still_counts_its_granule() -> None:
+    """Its header is whole, so what it states is counted rather than guessed at."""
+    recording = ogg_opus(3.0) + ogg_page(b"\x00" * 10, granule=48_000 * 900 + 312, sequence=3)[:-1]
+
+    assert measure(recording) == pytest.approx(900.0)
+
+
+@pytest.mark.parametrize(
+    ("recording", "seconds"),
+    [
+        (ogg_opus(1.0, serial=7) + ogg_opus(10.0, serial=8), 11.0),
+        (ogg_opus(10.0, serial=7) + ogg_opus(1.0, serial=8), 11.0),
+        (
+            ogg_opus(2.0, serial=7)
+            + ogg_page(vorbis_id(rate=44_100), granule=0, serial=8, flags=OGG_BEGINS)
+            + ogg_page(b"\x00" * 10, granule=88_200 * 3, serial=8, sequence=1)
+            + ogg_opus(4.0, serial=9),
+            12.0,
+        ),
+        # A stream begun again under the serial it ended with, as a cut-and-join can.
+        (ogg_opus(600.0, serial=7) + ogg_opus(1.0, serial=7), 601.0),
+    ],
+    ids=["short-then-long", "long-then-short", "opus-vorbis-opus", "same-serial"],
+)
+def test_a_chained_ogg_is_every_stream_one_after_another(recording: bytes, seconds: float) -> None:
+    """A decoder plays a chained file's streams in turn, so each is measured at its
+    own rate and pre-skip and the lengths are added: the first stream alone would let
+    a second's stream in front of ten minutes pass for a second."""
+    assert measure(recording) == pytest.approx(seconds)
+
+
+def test_a_stream_is_its_furthest_granule_not_its_last_one() -> None:
+    """Granules only grow in a stream a muxer wrote; one that goes back is measured
+    at the furthest it reached rather than at where it ended."""
+    recording = ogg_opus(600.0) + ogg_page(b"\x00" * 10, granule=48_000, sequence=3)
+
+    assert measure(recording) == pytest.approx(600.0)
+
+
+def test_an_ogg_of_more_pages_than_the_budget_is_unknown() -> None:
+    """Every page is visited, so a file of empty pages is bounded by `MAX_ELEMENTS`."""
+    recording = ogg_opus(1.0) + b"".join(
+        ogg_page(b"", granule=48_000 * 3_600, sequence=3 + index)
+        for index in range(audio_duration.MAX_ELEMENTS)
+    )
+
+    started = time.perf_counter()
+    assert measure(recording) is None
+    assert time.perf_counter() - started < 2
 
 
 def test_a_stream_shorter_than_its_pre_skip_is_no_length_rather_than_negative() -> None:
@@ -135,8 +191,23 @@ def test_a_stream_shorter_than_its_pre_skip_is_no_length_rather_than_negative() 
         ogg_page(vorbis_id(rate=0), granule=0) + ogg_page(b"\x00", granule=48_000),
         ogg_page(opus_head(), granule=-1) + ogg_page(b"\x00", granule=-1, sequence=1),
         b"OggS\x00\x02",
+        ogg_opus(3.0) + ogg_page(b"\x00" * 10, granule=48_000 * 900, serial=99),
+        ogg_opus(3.0) + b"\x00" * 64 + ogg_opus(600.0, serial=8),
+        ogg_opus(3.0)
+        + ogg_page(b"\x00" * 2_000, granule=48_000 * 3, sequence=3)[:35]
+        + ogg_opus(600.0, serial=8),
+        ogg_opus(3.0) + ogg_page(b"Speex   " + b"\x00" * 72, granule=0, serial=8),
     ],
-    ids=["unknown-codec", "no-rate", "no-granule", "cut"],
+    ids=[
+        "unknown-codec",
+        "no-rate",
+        "no-granule",
+        "cut",
+        "a-stream-with-no-header",
+        "junk-between-pages",
+        "pages-inside-one-that-runs-past-the-end",
+        "a-chained-stream-of-an-unknown-codec",
+    ],
 )
 def test_an_ogg_stream_without_a_readable_end_is_unknown(recording: bytes) -> None:
     assert measure(recording) is None

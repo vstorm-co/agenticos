@@ -1217,14 +1217,22 @@ async def test_a_members_recording_of_unknown_length_is_accepted_under_the_byte_
 
 
 @pytest.mark.parametrize("accept_unmeasured", [True, False], ids=["console", "embed"])
+@pytest.mark.parametrize(
+    "recording",
+    [
+        ogg_opus(10 + DICTATION_GRACE_SECONDS + 1),
+        # Chained: a second's stream first, so its own end is under the limit.
+        ogg_opus(1, serial=7) + ogg_opus(10 + DICTATION_GRACE_SECONDS, serial=8),
+    ],
+    ids=["one-stream", "chained"],
+)
 async def test_a_recording_measured_over_the_limit_is_refused_before_the_provider(
-    recorded: Any, compressed: AsyncMock, accept_unmeasured: bool
+    recorded: Any, compressed: AsyncMock, accept_unmeasured: bool, recording: bytes
 ) -> None:
     """Low-bitrate Opus: far under the byte cap, far over the length. Where
     compressed audio is accepted, the length its header states refuses it on
     every surface, and says what the limit is."""
     compressed.return_value = True
-    recording = ogg_opus(10 + DICTATION_GRACE_SECONDS + 1)
     assert len(recording) < 10 * DICTATION_BYTES_PER_SECOND
     call = TranscriptionCall(organization_id=_ORG, surface="chat", provider=None, model=None)
     with (
@@ -2014,6 +2022,28 @@ async def test_the_api_sends_the_recordings_measured_length_along(api_org: Async
     sent = engine.await_args.args[0]
     assert len(sent.content) < 750 * 60
     assert sent.seconds == pytest.approx(60.0)
+
+
+async def test_the_api_sends_a_chained_recordings_whole_length_along(api_org: AsyncMock) -> None:
+    """Two Ogg streams one after the other play one after the other: a server that
+    says eleven seconds for a second's stream followed by ten is held to eleven,
+    not to the first stream's one."""
+    api_org.return_value = _server_org()
+    engine = AsyncMock(return_value=_heard("one then ten", 11.0))
+    with (
+        patch("app.services.ml.facade.TranscriptionService.transcribe", new=engine),
+        patch(f"{_REPO}.record", new=AsyncMock()),
+    ):
+        await MLService(_db()).transcribe(
+            _ctx(),
+            content=ogg_opus(1, serial=7) + ogg_opus(10, serial=8),
+            filename="voice.ogg",
+            mime_type="audio/ogg",
+            provider=None,
+            model=None,
+        )
+
+    assert engine.await_args.args[0].seconds == pytest.approx(11.0)
 
 
 async def test_a_recording_sent_to_a_vendor_is_not_measured() -> None:

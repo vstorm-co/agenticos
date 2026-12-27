@@ -40,14 +40,24 @@ def pcm_wav(seconds: float, *, rate: int = 16_000, channels: int = 1, bits: int 
 # -- Ogg ----------------------------------------------------------------------
 
 
+OGG_BEGINS = 0x02
+"""The header-type flag on the first page of a logical stream."""
+
+
 def ogg_page(
-    payload: bytes, *, granule: int, serial: int = 7, sequence: int = 0, version: int = 0
+    payload: bytes,
+    *,
+    granule: int,
+    serial: int = 7,
+    sequence: int = 0,
+    version: int = 0,
+    flags: int = 0,
 ) -> bytes:
     """One Ogg page. The CRC is left zero: nothing that measures a length checks it."""
     lacing = [255] * (len(payload) // 255) + [len(payload) % 255]
     header = (
         b"OggS"
-        + bytes([version, 0])
+        + bytes([version, flags])
         + struct.pack("<qIII", granule, serial, sequence, 0)
         + bytes([len(lacing)])
         + bytes(lacing)
@@ -66,7 +76,7 @@ def vorbis_id(*, rate: int = 44_100) -> bytes:
 def ogg_opus(seconds: float, *, pre_skip: int = 312, serial: int = 7) -> bytes:
     """An Opus stream ending `seconds` after its pre-skip, as a browser writes it."""
     return (
-        ogg_page(opus_head(pre_skip=pre_skip), granule=0, serial=serial)
+        ogg_page(opus_head(pre_skip=pre_skip), granule=0, serial=serial, flags=OGG_BEGINS)
         + ogg_page(b"OpusTags", granule=0, serial=serial, sequence=1)
         + ogg_page(
             b"\x00" * 300,

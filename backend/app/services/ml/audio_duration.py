@@ -13,8 +13,9 @@ and nothing new is installed:
 
 - **WAV** - the PCM format's frame size and rate, against the size of the
   `data` chunk.
-- **Ogg** (Opus or Vorbis) - the granule position of the stream's last page,
-  less Opus's pre-skip, at the rate the stream's first page declares.
+- **Ogg** (Opus or Vorbis) - each logical stream's furthest granule position,
+  less Opus's pre-skip, at the rate its first page declares, added up: a chained
+  file plays its streams one after another.
 - **WebM / Matroska** - the larger of the segment's `Duration`, when the muxer
   wrote one, and the latest block timestamp. `MediaRecorder` writes no
   `Duration`, so for a browser recording it is the cluster timecode plus the
@@ -47,6 +48,7 @@ is what bounds that one.
 import math
 import struct
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 MAX_ELEMENTS = 100_000
 """How many chunks, pages, elements, boxes or samples one measurement may visit.
@@ -62,9 +64,8 @@ _PCM_FORMATS = frozenset({0x0001, 0x0003, 0xFFFE})
 header states, and is unknown."""
 
 _OGG_HEADER = 27
-_OGG_MAX_PAGE = _OGG_HEADER + 255 + 255 * 255
-"""The largest an Ogg page can be, so the last page starts within two of these
-of the end of any file that ends on a page."""
+_OGG_BEGINS = 0x02
+"""The header-type flag on the first page of a logical stream."""
 
 _OPUS_RATE = 48_000
 """Opus granule positions count 48 kHz samples whatever the input rate was."""
@@ -242,37 +243,78 @@ def _wav(content: bytes, budget: _Budget) -> float | None:
 
 
 def _ogg(content: bytes, budget: _Budget) -> float | None:
-    """The last page's granule position, at the rate the first page declares.
+    """Every logical stream's furthest granule position, less Opus's pre-skip, at the
+    rate its first page declares - added up.
 
-    The first page carries the codec's identification header: `OpusHead`, whose
-    granules are always 48 kHz and whose pre-skip is priming the decoder drops,
-    or Vorbis's, which states its own rate. The last page is found by searching
-    back from the end for the capture pattern, on the same logical stream and
-    with a granule set - `-1` marks a page on which no packet ends.
+    A decoder plays a chained file's streams one after another - two recordings
+    joined end to end are one - so each stream counts. Overlapping streams would
+    play together, and adding them is then an upper bound. A stream starts on the
+    first page of its serial, or on one flagged as a beginning (a stream begun
+    again under a serial already used): that page carries the codec's
+    identification header, `OpusHead`, whose granules are always 48 kHz and whose
+    pre-skip is priming the decoder drops, or Vorbis's, which states its own rate.
+    Any other codec, or a stream with no granule set (`-1` marks a page on which no
+    packet ends), is an unknown length.
+
+    The pages are walked from the start, one budget step each. A page of another
+    version is one no decoder reads and is stepped over; a page cut short at the
+    end still counts its granule. Bytes where a page should start, or a page that
+    runs past the end, end the walk only if no capture pattern follows: a decoder
+    resynchronises to the next one, so audio behind them would be heard and not
+    counted.
     """
-    payload = _OGG_HEADER + content[26]
-    (serial,) = struct.unpack_from("<I", content, 14)
-    if content.startswith(b"OpusHead", payload):
-        rate = _OPUS_RATE
-        (pre_skip,) = struct.unpack_from("<H", content, payload + 10)
-    elif content.startswith(b"\x01vorbis", payload):
-        (rate,) = struct.unpack_from("<I", content, payload + 12)
-        pre_skip = 0
-    else:
-        return None
-    if rate == 0:
-        return None
-    floor = max(0, len(content) - 2 * _OGG_MAX_PAGE)
-    end = len(content)
-    while (page := content.rfind(b"OggS", floor, end)) >= 0:
+    ended = 0.0
+    streams: dict[int, _OggStream] = {}
+    position = 0
+    resync = len(content)
+    while position + _OGG_HEADER <= len(content):
         budget.spend()
-        end = page
-        if page + _OGG_HEADER > len(content) or content[page + 4] != 0:
-            continue
-        granule, page_serial = struct.unpack_from("<qI", content, page + 6)
-        if page_serial == serial and granule >= 0:
-            return max(0, granule - pre_skip) / rate
-    return None
+        if not content.startswith(b"OggS", position):
+            resync = position
+            break
+        body = position + _OGG_HEADER + content[position + 26]
+        page_end = body + sum(content[position + _OGG_HEADER : body])
+        if content[position + 4] == 0:
+            granule, serial = struct.unpack_from("<qI", content, position + 6)
+            stream = streams.get(serial)
+            if stream is None or content[position + 5] & _OGG_BEGINS:
+                if stream is not None:
+                    ended += stream.seconds()
+                stream = streams[serial] = _OggStream.begun(content, body)
+            stream.granule = max(stream.granule, granule)
+        if page_end > len(content):
+            resync = position + 4
+            break
+        position = page_end
+    if not streams or content.find(b"OggS", resync) >= 0:
+        return None
+    return ended + sum(stream.seconds() for stream in streams.values())
+
+
+@dataclass
+class _OggStream:
+    """One logical stream of an Ogg file, as far as it has been walked."""
+
+    rate: int
+    pre_skip: int
+    granule: int = -1
+
+    @classmethod
+    def begun(cls, content: bytes, payload: int) -> _OggStream:
+        """The stream whose first page's packet starts at `payload`."""
+        if content.startswith(b"OpusHead", payload):
+            (pre_skip,) = struct.unpack_from("<H", content, payload + 10)
+            return cls(_OPUS_RATE, pre_skip)
+        if content.startswith(b"\x01vorbis", payload):
+            (rate,) = struct.unpack_from("<I", content, payload + 12)
+            if rate:
+                return cls(rate, 0)
+        raise _Malformed("not an Opus or Vorbis stream")
+
+    def seconds(self) -> float:
+        if self.granule < 0:
+            raise _Malformed("no granule")
+        return max(0, self.granule - self.pre_skip) / self.rate
 
 
 def _matroska(content: bytes, budget: _Budget) -> float | None:
