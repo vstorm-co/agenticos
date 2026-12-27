@@ -11,21 +11,20 @@ import { LinkedApproval } from "@/components/runs/linked-approval";
 import { ApprovalsTab } from "@/components/runs/approvals-tab";
 import { WorkflowApprovalsCard } from "@/components/runs/workflow-approvals-card";
 import { RunDetailPanel } from "@/components/runs/run-detail-panel";
-import { RagActivityTab } from "@/components/runs/rag-activity-tab";
 import { RunHistoryTab } from "@/components/runs/run-history-tab";
 import { hasPartialMonthSpend } from "@/lib/spend-series";
 import { SpendTab } from "@/components/runs/spend-tab";
 import { ErrorState, LoadingState } from "@/components/states";
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import {
   useApprovals,
   usePermissions,
-  useRuns,
   useSpend,
   useUrlState,
   useWorkflowApprovalHistory,
   useWorkflowApprovals,
 } from "@/hooks";
+import { useActivityFeed } from "@/hooks/use-rag-activity";
 import { useUrlOverlay } from "@/hooks/use-url-state";
 import { periodEnd, periodStart } from "@/lib/dashboard/period";
 import { formatPeriodParam, parsePeriodParam, type Period } from "@/lib/dashboard/period";
@@ -160,8 +159,7 @@ export default function RunsPage() {
       (steps.isLoading && steps.isFetched) ||
       (personalHistory.isLoading && personalHistory.isFetched));
   const canOpenApprovals = canDecide || steps.total > 0 || hasPersonalApprovalContext;
-  const tab = parseRunsTab(tabParam, canOpenApprovals, canView);
-  const showingCalls = tab === "rag";
+  const tab = parseRunsTab(tabParam, canOpenApprovals);
   const resolvingPersonalApprovals =
     personalApprovalsLink && !canOpenApprovals && (steps.isLoading || personalHistory.isLoading);
   // A linked request still owes the reader an explanation if access was withdrawn.
@@ -184,7 +182,7 @@ export default function RunsPage() {
   // One control, drawn first among the open tab's filters: the window narrows
   // every tab, so each carries it where its other filters are.
   const periodControl = <PeriodControl period={period} onChange={changePeriod} variant="menu" />;
-  const { total: runCount } = useRuns(undefined, {
+  const { total: activityCount } = useActivityFeed({
     startedFrom: range.from,
     startedTo: range.to,
     enabled: canView,
@@ -240,7 +238,7 @@ export default function RunsPage() {
             />
           )}
           <Tabs
-            value={showingCalls ? "runs" : tab}
+            value={tab}
             className="flex min-h-0 flex-1 flex-col"
             onValueChange={(next) => {
               // `null` for the default, so switching back to Runs leaves no
@@ -263,7 +261,7 @@ export default function RunsPage() {
               <TabsTrigger value="runs" data-tour="activity-tab-runs">
                 <Activity className="size-4 shrink-0" aria-hidden />
                 {t("runs2")}
-                {runCount > 0 && <TabCount>{runCount.toLocaleString(locale)}</TabCount>}
+                {activityCount > 0 && <TabCount>{activityCount.toLocaleString(locale)}</TabCount>}
               </TabsTrigger>
               {canOpenApprovals && (
                 <TabsTrigger value="approvals" data-tour="activity-tab-approvals">
@@ -317,44 +315,17 @@ export default function RunsPage() {
                   data-tour="activity-runs"
                   className="mt-0 min-h-0 flex-1 flex-col data-[state=active]:flex"
                 >
-                  {canView && (
-                    <div className="mb-3 flex shrink-0 flex-wrap gap-1">
-                      {(["runs", "rag"] as const).map((view) => (
-                        <Button
-                          key={view}
-                          size="sm"
-                          variant={tab === view ? "secondary" : "ghost"}
-                          aria-pressed={tab === view}
-                          onClick={() => {
-                            changeTab(view === "runs" ? null : view);
-                            runView.replace(null);
-                          }}
-                        >
-                          {view === "runs" ? t("rag.agentRuns") : t("rag.title")}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
-                  {showingCalls ? (
-                    <RagActivityTab
-                      key={JSON.stringify(range)}
-                      periodControl={periodControl}
-                      from={range.from}
-                      to={range.to}
-                    />
-                  ) : (
-                    <RunHistoryTab
-                      periodControl={periodControl}
-                      agentId={agentId}
-                      period={period}
-                      filters={filters}
-                      onFiltersChange={changeFilters}
-                      onAgentChange={changeAgent}
-                      onFocusRun={focusRun}
-                      focusedRunId={focusedRunId}
-                      initialDurationSort={sortParam === "duration"}
-                    />
-                  )}
+                  <RunHistoryTab
+                    periodControl={periodControl}
+                    agentId={agentId}
+                    period={period}
+                    filters={filters}
+                    onFiltersChange={changeFilters}
+                    onAgentChange={changeAgent}
+                    onFocusRun={focusRun}
+                    focusedRunId={focusedRunId}
+                    initialDurationSort={sortParam === "duration"}
+                  />
                 </TabsContent>
 
                 <TabsContent value="spend" data-tour="activity-spend" className="mt-0">

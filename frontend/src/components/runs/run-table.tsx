@@ -3,10 +3,11 @@
 import { useMoney } from "@/components/providers/currency-provider";
 import { cn } from "@/lib/utils";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
-import { ThumbsDown } from "lucide-react";
+import { Database, ThumbsDown } from "lucide-react";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -21,7 +22,8 @@ import { Badge, DataTable, EntityAvatar, type Column } from "@/components/ui";
 import { useAuthStore } from "@/stores";
 import { ROUTES } from "@/lib/constants";
 import { modelShortName } from "@/lib/model-profiles";
-import { formatDateTime, formatRunDuration, timeAgo } from "@/lib/utils";
+import { formatDateTime, formatElapsed, formatRunDuration, timeAgo } from "@/lib/utils";
+import { isRagCall, type ActivityRow, type RagCall } from "@/types/rag-activity";
 import type { AgentRun } from "@/types/runs";
 
 /** The orders `GET /runs` offers, matching `RunOrder` on the backend. */
@@ -32,6 +34,100 @@ const DETAIL_COLUMNS: ReadonlySet<string> = new Set(["user", "surface", "model",
 export interface RunSort {
   by: RunSortKey;
   dir: "asc" | "desc";
+}
+
+/** What a model call shows in the columns runs are read by, keyed by column. */
+function useCallCells(): Record<string, (call: RagCall) => ReactNode> {
+  const t = useTranslations("pages.runs");
+  const tTime = useTranslations("time");
+  const locale = useLocale();
+  const { format: formatMoney } = useMoney();
+  const nothing = <span className="text-muted-foreground text-xs">-</span>;
+  const named = (call: RagCall) => (
+    <span className="flex min-w-0 items-center gap-2 text-xs">
+      <span className="bg-muted text-muted-foreground grid size-5 shrink-0 place-items-center rounded-md">
+        <Database className="size-3" aria-hidden />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate">
+          {t(`rag.${call.operation}`)}
+          {call.input_count > 1 && (
+            <span className="text-muted-foreground ms-1.5 tabular-nums">×{call.input_count}</span>
+          )}
+        </span>
+        {call.document_name && (
+          <span className="text-muted-foreground block truncate" title={call.document_name}>
+            {call.document_name}
+          </span>
+        )}
+      </span>
+    </span>
+  );
+  const started = (call: RagCall) => (
+    <time
+      className="text-muted-foreground text-xs whitespace-nowrap"
+      dateTime={call.started_at}
+      title={formatDateTime(call.started_at, locale)}
+    >
+      {timeAgo(call.started_at, tTime, locale)}
+    </time>
+  );
+  return {
+    status: (call) => (
+      <div className="space-y-1">
+        <span title={call.error ?? undefined}>
+          <RunStatusBadge status={call.error ? "failed" : "completed"} />
+        </span>
+        <div className="space-y-1 sm:hidden">
+          {named(call)}
+          {started(call)}
+        </div>
+      </div>
+    ),
+    agent: (call) => <div className="max-w-[12rem]">{named(call)}</div>,
+    user: () => nothing,
+    surface: () => (
+      <span className="text-muted-foreground whitespace-nowrap">{t("rag.title")}</span>
+    ),
+    model: (call) => (
+      <span className="flex items-center gap-1.5 text-xs">
+        <ProviderIcon provider={call.provider} className="h-3.5 w-3.5 shrink-0" />
+        <span className="max-w-[11rem] truncate" title={call.model}>
+          {modelShortName(call.model)}
+        </span>
+      </span>
+    ),
+    tokens: (call) =>
+      call.input_tokens === null && call.output_tokens === null ? (
+        nothing
+      ) : (
+        <span className="font-mono text-xs">
+          {((call.input_tokens ?? 0) + (call.output_tokens ?? 0)).toLocaleString(locale)}
+        </span>
+      ),
+    // A call made for a run is on that run's bill already, so it reads as a part of it.
+    cost: (call) =>
+      call.cost_usd === null ? (
+        nothing
+      ) : (
+        <span
+          className={cn(
+            "font-mono text-xs wrap-anywhere sm:whitespace-nowrap",
+            call.run_id !== null && "text-muted-foreground",
+          )}
+          title={call.run_id === null ? undefined : t("rag.inRunCost")}
+        >
+          {formatMoney(call.cost_usd, locale)}
+        </span>
+      ),
+    duration: (call) => (
+      <span className="text-muted-foreground font-mono text-xs whitespace-nowrap">
+        {formatElapsed(call.duration_ms, locale)}
+      </span>
+    ),
+    started_at: started,
+    conversation: () => null,
+  };
 }
 
 /**
@@ -52,6 +148,9 @@ export interface RunSort {
  * are given, the sort is the server's over the whole narrowed set, never this
  * page of rows: the slowest run of a month is not in whichever twenty-five a
  * feed returned.
+ *
+ * Activity also lists the model calls behind retrieval and summaries here. A call
+ * fills the same columns and says what it was for where a run names its agent.
  */
 export function RunTable({
   runs,
@@ -64,15 +163,15 @@ export function RunTable({
   membersById,
   detailColumns,
 }: {
-  runs: AgentRun[];
+  runs: readonly ActivityRow[];
   /** Omit for all metadata, or choose the detail columns shown beside the essentials. */
   detailColumns?: readonly RunDetailColumn[];
   sort?: RunSort;
   onSort?: (sort: RunSort) => void;
   /** Opens a row's detail. Given, every row becomes clickable; a delegations
    * table and a focused run pass nothing - the detail is already on screen. */
-  onOpen?: (run: AgentRun) => void;
-  /** Which run the detail panel beside this table is showing, when one is. */
+  onOpen?: (row: ActivityRow) => void;
+  /** Which row the detail beside this table is showing, when one is. */
   openRunId?: string | null;
   /** Scroll the rows inside the card, headers pinned - see `DataTable`. */
   fillHeight?: boolean;
@@ -139,9 +238,12 @@ export function RunTable({
       </span>
     );
   };
+  const callCells = useCallCells();
   const hasPeople =
     membersById !== undefined ||
-    runs.some((run) => run.asked_in_chat || run.initiated_by_publisher_fallback);
+    runs.some(
+      (row) => !isRagCall(row) && (row.asked_in_chat || row.initiated_by_publisher_fallback),
+    );
 
   /** The agent's face and name, or nothing when the reader cannot resolve it. */
   const agentLabel = (run: AgentRun) => {
@@ -185,7 +287,7 @@ export function RunTable({
     );
   };
 
-  const columns: Column<AgentRun>[] = [
+  const columns: Omit<Column<AgentRun>, "sortValue">[] = [
     {
       key: "status",
       header: t("status"),
@@ -255,12 +357,12 @@ export function RunTable({
         );
       },
     },
-    ...(agentsById !== undefined
+    ...(agentsById !== undefined || runs.some(isRagCall)
       ? ([
           {
             key: "agent",
             hideBelow: "sm",
-            header: t("agentColumn"),
+            header: t("agentOrTask"),
             cell: (run) => {
               const label = agentLabel(run);
               if (label === null) {
@@ -440,18 +542,23 @@ export function RunTable({
     },
   ];
 
+  const shown = columns
+    .filter(
+      (column) =>
+        detailColumns === undefined ||
+        !DETAIL_COLUMNS.has(column.key) ||
+        detailColumns.some((key) => key === column.key),
+    )
+    .map((column): Column<ActivityRow> => ({
+      ...column,
+      cell: (row) => (isRagCall(row) ? callCells[column.key]?.(row) : column.cell(row)),
+    }));
+
   return (
-    <DataTable<AgentRun>
-      columns={
-        detailColumns === undefined
-          ? columns
-          : columns.filter(
-              (column) =>
-                !DETAIL_COLUMNS.has(column.key) || detailColumns.some((key) => key === column.key),
-            )
-      }
-      rows={runs}
-      getRowKey={(run) => run.id}
+    <DataTable<ActivityRow>
+      columns={shown}
+      rows={[...runs]}
+      getRowKey={(row) => row.id}
       sort={sort}
       // The keys the two sortable columns carry are exactly `RunSortKey`, so the
       // widening to `string` on the way through the primitive is undone here.

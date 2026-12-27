@@ -235,7 +235,7 @@ export default function ContextPage() {
       <div className="flex flex-1 flex-col space-y-4">
         {header}
         <ListCard layout="grid" fill namedByPage title={t("contextFiles")} counted={null}>
-          <CatalogLoading kind="document" />
+          <CatalogLoading kind="library" />
         </ListCard>
       </div>
     );

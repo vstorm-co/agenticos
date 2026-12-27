@@ -1,5 +1,5 @@
 ---
-source_sha: "b2a7f579b2f3"
+source_sha: "fe83f9916b23"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1560,9 +1560,11 @@ El sonido va directamente entre los navegadores. La plataforma no lo graba ni lo
 
 ## Activity { #activity }
 
-Abre **Ejecuciones → RAG y resúmenes** para ver las llamadas a modelos durante la indexación, la búsqueda y las pruebas de embeddings. Filtra por periodo y operación y selecciona una fila para consultar la entrada, la imagen, el texto generado o los vectores. Las llamadas anteriores a la actualización no tienen un registro individual. La lista requiere `runs:view` y comprueba el acceso actual a la base de conocimiento.
+**Ejecuciones** es una sola tabla con todo lo ocurrido: el trabajo de los agents y las llamadas a modelos para indexar, buscar, probar embeddings y resumir conversaciones. Una llamada muestra su operación y su documento donde una ejecución muestra su agent. **Tipo**, en **Filtros**, limita la lista a las ejecuciones de agents o a una clase de llamada; un filtro que describe una ejecución, como el agent o el estado, muestra solo ejecuciones.
 
-También aparecen los resúmenes de conversación con consumo registrado. Del intercambio solo se guarda el número de mensajes. La ejecución ya incluye su coste. La exportación CSV aplica los filtros de periodo y operación a todas las páginas y omite el contenido de las solicitudes y respuestas.
+Selecciona una llamada para consultar la entrada, la imagen, el texto generado o los vectores. Las llamadas anteriores a la actualización no tienen un registro individual. La lista requiere `runs:view` y comprueba el acceso actual a la base de conocimiento.
+
+De los resúmenes de conversación solo se guarda el número de mensajes. El coste de una llamada hecha para una ejecución ya forma parte de esa ejecución y por eso aparece en gris. La **exportación CSV** ofrece un archivo de ejecuciones y otro de llamadas, cada uno del periodo elegido y sin el contenido de las solicitudes y respuestas.
 
 **Activity** muestra a quien tiene `runs:view` cada run de la organización: las
 conversaciones, los agents de la organización respondiendo casos de eval y los

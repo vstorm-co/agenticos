@@ -1067,10 +1067,11 @@
     max-block-size: 3.5rem;
     overflow: clip;
   }
-  /* Empty Inbox and suggestions share one reserved row above the composer. */
+  /* The Inbox and suggestions share one reserved row above the composer. The
+     suggestions have it unless something more than a setup step waits. */
   .chat-layout
     .chat-home-timeline:has([data-chat-home-secondary] [data-chat-welcome-hints])
-    [data-chat-home-inbox][data-empty] {
+    [data-chat-home-inbox]:is([data-empty], [data-setup-only]) {
     display: none;
   }
   .chat-layout .chat-home-timeline [data-chat-home-secondary] [data-chat-welcome-hints] {
@@ -1135,7 +1136,7 @@
   .chat-layout [data-chat-home-secondary]:not(:empty) {
     margin-block-end: max(-3.5rem, calc(0.75rem - var(--keyboard-lift, 0px) / 3));
   }
-  .chat-layout:has([data-chat-home-inbox]:not([data-empty]))
+  .chat-layout:has([data-chat-home-inbox]:not([data-empty], [data-setup-only]))
     [data-chat-home-secondary]
     .chat-welcome-suggestions {
     visibility: hidden;

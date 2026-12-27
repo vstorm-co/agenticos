@@ -1,3 +1,5 @@
+import type { AgentRun } from "@/types/runs";
+
 export const ragOperations = [
   "embedding",
   "search_embedding",
@@ -29,6 +31,17 @@ export interface RagCall {
   cost_usd: string | null;
   error: string | null;
   truncated: boolean;
+}
+
+/** A row of Activity: something an agent did, or a model call that served one. */
+export type ActivityRow = AgentRun | RagCall;
+
+/** `GET /runs/feed` names each row's kind; the table reads the row itself. */
+export type ActivityItem = { kind: "run"; run: AgentRun } | { kind: "call"; call: RagCall };
+
+/** Whether a row is a model call rather than a run - only a call has an operation. */
+export function isRagCall(row: ActivityRow): row is RagCall {
+  return "operation" in row;
 }
 
 export interface RagDetail extends RagCall {

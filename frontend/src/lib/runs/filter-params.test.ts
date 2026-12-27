@@ -21,6 +21,7 @@ import {
  */
 
 const narrowed: RunFilters = {
+  type: "runs",
   status: "failed",
   surface: "mattermost",
   source: "system",
@@ -43,6 +44,13 @@ describe("run filters in the URL", () => {
     const filters = parseRunFilters(new URLSearchParams("surface=every&source=judges"));
 
     expect(filters).toMatchObject({ surface: "all", source: "all" });
+  });
+
+  it("keeps a kind of model call apart from the filters that describe a run", () => {
+    const filters = parseRunFilters(new URLSearchParams("type=vision&status=failed&person=u-1"));
+
+    expect(filters).toEqual({ ...DEFAULT_RUN_FILTERS, type: "vision" });
+    expect(parseRunFilters(new URLSearchParams("type=poems")).type).toBe("all");
   });
 
   it("writes nothing for a filter that is not set", () => {
@@ -100,6 +108,8 @@ describe("a link to a slice", () => {
 
     expect(href).toContain("agent=agent-1");
     expect(href).toContain("sort=duration");
+    // The figure measured runs, so the calls listed beside them stay out.
+    expect(href).toContain("type=runs");
   });
 
   it("is the plain runs page when nothing narrows it", () => {

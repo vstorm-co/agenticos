@@ -1480,9 +1480,11 @@ The sound goes directly between the browsers. The platform does not record or he
 
 ## Activity { #activity }
 
-Open **Runs → RAG & summaries** to see model calls for indexing, search and embedding tests. Filter by period and operation, then select a row to inspect the input, image, generated text or embedding vectors. Calls from before the upgrade have no individual recording. The list requires `runs:view` and rechecks access to the source knowledge base.
+**Runs** is one table of everything that happened: what agents did, and the model calls for indexing, search, embedding tests and conversation summaries. Such a call names its operation and document where a run names its agent. **Type**, under **Filters**, narrows the list to agent runs or to one kind of call; a filter that describes a run, such as an agent or a status, lists runs alone.
 
-The same view lists metered conversation summaries. Only message counts are recorded for the exchange. Summary charges already count towards the run. Export CSV applies the period and operation filters across all pages and omits request and response content.
+Select a call to inspect its input, image, generated text or embedding vectors. Calls from before the upgrade have no individual recording. The list requires `runs:view` and rechecks access to the source knowledge base.
+
+For conversation summaries only message counts are recorded. A call made for a run is already part of that run's cost, so its own cost is shown in gray. **Export CSV** offers one file for runs and one for calls, each over the chosen period, and omits request and response content.
 
 **Activity** lists every run in the organization to a holder of `runs:view`:
 conversations, the organization's agents answering eval cases, and the

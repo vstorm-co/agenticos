@@ -80,7 +80,7 @@ function wrapper({ children }: { children: ReactNode }) {
 const GATEWAY = () => Promise.reject(new ApiError(502, "Bad gateway"));
 
 /** Serve the page, failing exactly one of its three requests. */
-function backend(failing: "/approvals" | "/runs" | "/spend") {
+function backend(failing: "/approvals" | "/runs/feed" | "/spend") {
   vi.mocked(apiClient.get).mockImplementation((path: string) => {
     if (path === failing) return GATEWAY();
     if (path === "/spend") return Promise.resolve(SPEND);
@@ -114,7 +114,7 @@ describe("a tab whose request failed", () => {
   });
 
   it("does not report an empty history for a history it could not read", async () => {
-    backend("/runs");
+    backend("/runs/feed");
 
     render(<RunsPage />, { wrapper });
     await open("Runs");
@@ -142,7 +142,11 @@ describe("a tab whose request failed", () => {
       tab: "Approvals" as const,
       title: "The approvals queue could not be read",
     },
-    { failing: "/runs" as const, tab: "Runs" as const, title: "Run history could not be read" },
+    {
+      failing: "/runs/feed" as const,
+      tab: "Runs" as const,
+      title: "Run history could not be read",
+    },
     { failing: "/spend" as const, tab: "Spend" as const, title: "Spend could not be read" },
   ])("offers a way to ask $failing again, and asking reaches the server", async (tabCase) => {
     backend(tabCase.failing);
@@ -196,7 +200,7 @@ describe("a tab's own figure, when its request failed", () => {
   });
 
   it("leaves the run badge off rather than printing a fabricated 0", async () => {
-    backend("/runs");
+    backend("/runs/feed");
 
     render(<RunsPage />, { wrapper });
 

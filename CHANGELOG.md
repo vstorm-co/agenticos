@@ -98,6 +98,11 @@ Two things are versioned separately from this file and worth knowing about:
 - The **Chat board** is one list sorted by what a chat needs: waiting for you,
   agent at work, to read, then the statuses. Chats without a status and done ones
   are folded. A status is set from the row's menu instead of by dragging.
+- **Activity → Runs** is one table: agent runs and the model calls for search,
+  indexing and summaries, newest first or sorted by time, cost or tokens. **Type**
+  under Filters narrows it to one kind, and the CSV export offers a file for each.
+- Skills and context files have the cards agents, tables and knowledge bases have:
+  the first lines on a coloured band, then who may use them and which agents do.
 - The console has a softer look in light and dark: rounder controls and cards,
   larger titles and fields, a rounded page beside the sidebar and a dark
   **New chat** button. The other palettes and styles remain in **Appearance**;

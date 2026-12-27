@@ -225,7 +225,14 @@ export function ChatHomeInbox({
     "text-muted-foreground hover:text-foreground hover:bg-muted flex size-6 items-center justify-center rounded-full opacity-0 transition-opacity group-hover/inbox:opacity-100 focus-visible:opacity-100 disabled:pointer-events-none disabled:group-hover/inbox:opacity-40 touch:hidden";
 
   return (
-    <section data-chat-home-inbox data-no-edge-swipe aria-label={nav("inbox")} aria-busy={loading}>
+    <section
+      data-chat-home-inbox
+      // On a phone, one row holds this line or the starters: setup alone gives way to them.
+      data-setup-only={!failed && count === setup.length ? "" : undefined}
+      data-no-edge-swipe
+      aria-label={nav("inbox")}
+      aria-busy={loading}
+    >
       {failed && !count ? (
         <div
           className="text-muted-foreground flex h-12 items-center gap-2 px-1 text-xs"

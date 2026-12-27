@@ -98,7 +98,8 @@ describe("the Runs figure and the Spend figure", () => {
       .mocked(apiClient.get)
       .mock.calls.find(
         ([path, opts]) =>
-          path === "/runs" && (opts?.params as Record<string, string> | undefined)?.started_from,
+          path === "/runs/feed" &&
+          (opts?.params as Record<string, string> | undefined)?.started_from,
       )!;
 
     expect((runsOptions?.params as Record<string, string> | undefined)?.started_from).toBe(
@@ -127,7 +128,8 @@ describe("the Runs figure and the Spend figure", () => {
         .mocked(apiClient.get)
         .mock.calls.find(
           ([path, opts]) =>
-            path === "/runs" && (opts?.params as Record<string, string> | undefined)?.started_from,
+            path === "/runs/feed" &&
+            (opts?.params as Record<string, string> | undefined)?.started_from,
         );
       expect(call).toBeDefined();
     });
@@ -155,7 +157,8 @@ describe("the Runs figure and the Spend figure", () => {
         .mocked(apiClient.get)
         .mock.calls.find(
           ([path, opts]) =>
-            path === "/runs" && (opts?.params as Record<string, string> | undefined)?.started_from,
+            path === "/runs/feed" &&
+            (opts?.params as Record<string, string> | undefined)?.started_from,
         );
       expect(call).toBeDefined();
       const [, options] = call!;
@@ -176,7 +179,8 @@ describe("the Runs figure and the Spend figure", () => {
         .mocked(apiClient.get)
         .mock.calls.filter(
           ([path, opts]) =>
-            path === "/runs" && (opts?.params as Record<string, string> | undefined)?.started_from,
+            path === "/runs/feed" &&
+            (opts?.params as Record<string, string> | undefined)?.started_from,
         );
       const [, options] = calls.at(-1)!;
       const from = new Date(

@@ -17,6 +17,7 @@
 import { formatPeriodParam, type Period } from "@/lib/dashboard/period";
 import { ROUTES } from "@/lib/constants";
 import { setUrlParam } from "@/lib/utils";
+import { ragOperations, type RagOperation } from "@/types/rag-activity";
 import type { RunSource, RunStatus } from "@/types/runs";
 
 /**
@@ -26,6 +27,8 @@ import type { RunSource, RunStatus } from "@/types/runs";
 export const PROBLEM_STATUSES: readonly RunStatus[] = ["failed", "budget_exceeded", "loop_stopped"];
 
 export interface RunFilters {
+  /** Everything, what agents did, or one kind of model call for retrieval and summaries. */
+  type: "all" | "runs" | RagOperation;
   status: RunStatus | "all" | "problems" | "partial" | "whole";
   surface: string;
   /** Conversations, an agent answering evals, or a platform agent at work. */
@@ -42,6 +45,7 @@ export interface RunFilters {
 }
 
 export const DEFAULT_RUN_FILTERS: RunFilters = {
+  type: "all",
   status: "all",
   surface: "all",
   source: "all",
@@ -62,6 +66,7 @@ export function activeFilterCount(filters: RunFilters): number {
 
 /** The URL name of each filter. `person` reads better in a pasted link than `userId`. */
 const PARAM: Record<keyof RunFilters, string> = {
+  type: "type",
   status: "status",
   surface: "surface",
   source: "source",
@@ -78,8 +83,13 @@ const MODALITIES = new Set(["text", "voice"]);
 const TESTS = new Set(["only", "hide"]);
 const SOURCES = new Set(["conversation", "evaluation", "system"]);
 
+/** The kind of model call a type names, or nothing where runs are listed too. */
+export function typeOperation(type: RunFilters["type"]): RagOperation | undefined {
+  return ragOperations.find((operation) => operation === type);
+}
+
 /** Activity's three tabs, in the order the strip draws them. */
-export const RUNS_TABS = ["runs", "approvals", "rag", "spend"] as const;
+export const RUNS_TABS = ["runs", "approvals", "spend"] as const;
 
 export type RunsTab = (typeof RUNS_TABS)[number];
 
@@ -93,9 +103,8 @@ export type RunsTab = (typeof RUNS_TABS)[number];
  * the reason {@link parseRunFilters} does: a pasted link naming a tab this build
  * renamed should still open the page.
  */
-export function parseRunsTab(param: string | null, canDecide: boolean, canView = true): RunsTab {
+export function parseRunsTab(param: string | null, canDecide: boolean): RunsTab {
   const tab = RUNS_TABS.find((name) => name === param?.trim()) ?? "runs";
-  if (tab === "rag" && !canView) return "runs";
   return tab === "approvals" && !canDecide ? "runs" : tab;
 }
 
@@ -116,7 +125,12 @@ export function parseRunFilters(params: URLSearchParams): RunFilters {
   const source = read("source");
   // A pasted link may still carry `every`, which named every surface: no filter.
   const surface = read("surface");
+  const type = read("type");
+  // A call has no status, surface or person, so its kind stands alone.
+  const operation = typeOperation(type as RunFilters["type"]);
+  if (operation) return { ...DEFAULT_RUN_FILTERS, type: operation };
   return {
+    type: type === "runs" ? "runs" : "all",
     status: read("status") as RunFilters["status"],
     surface: surface === "every" ? "all" : surface,
     source: SOURCES.has(source) ? (source as RunSource) : "all",
@@ -176,7 +190,11 @@ export function runsHref(options: {
   const params = new URLSearchParams(runFilterParams(options.filters ?? {}));
   if (options.tab && options.tab !== "runs") params.set("tab", options.tab);
   if (options.agentId) params.set("agent", options.agentId);
-  if (options.sort) params.set("sort", options.sort);
+  if (options.sort) {
+    params.set("sort", options.sort);
+    // The figure measured runs, so the calls beside them would not be behind it.
+    params.set("type", "runs");
+  }
   if (options.period) params.set("period", formatPeriodParam(options.period));
   const query = params.toString();
   return query ? `${ROUTES.RUNS}?${query}` : ROUTES.RUNS;

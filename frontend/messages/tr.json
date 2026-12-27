@@ -6307,6 +6307,7 @@
       "activity": "Etkinlik",
       "activity2": "Etkinlik",
       "agentColumn": "Agent",
+      "agentOrTask": "Ajan veya görev",
       "agentFilter": "Agenta göre filtrele",
       "agentsAreRunningWithout": "Kararınızı gerektiren istekler burada görünür.",
       "answered": "Yanıtladılar",
@@ -6466,6 +6467,8 @@
       "started": "Başlangıç",
       "status": "Durum",
       "statusFilter": "Duruma göre filtrele",
+      "typeFilter": "Tür",
+      "anyType": "Her şey",
       "surface": "Erişim noktası",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
@@ -6616,8 +6619,6 @@
       "outcomeVerdict": "{verdict, select, good {iyi} bad {kötü} other {nötr}}",
       "rag": {
         "title": "RAG ve özetler",
-        "operation": "İşlem",
-        "all": "Tüm işlemler",
         "embedding": "Belge vektörleri",
         "search_embedding": "Arama vektörleri",
         "image_description": "Görsel açıklaması",
@@ -6627,13 +6628,11 @@
         "query_filters": "Sorgu filtreleri",
         "topic_embedding": "Konu vektörleri",
         "success": "Tamamlandı",
-        "empty": "Bu dönemde çağrı yok",
-        "hint": "Dizinleme, arama, gömme testleri ve özetler burada görünür.",
         "loadError": "Model çağrıları yüklenemedi",
         "truncated": "Verilerin bir kısmı 16 MiB kayıt sınırını aştı.",
         "agentRuns": "Ajan çalıştırmaları",
         "context_summary": "Konuşma özeti",
-        "accounting": "Özet maliyeti çalıştırmaya dahildir. Çizgi, kullanım veya fiyatın bilinmediğini gösterir."
+        "inRunCost": "Çalıştırmanın maliyetine zaten dahil"
       },
       "argument": {
         "to": "Kime",

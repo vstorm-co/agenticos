@@ -9244,6 +9244,7 @@
       "activity": "Aktivität",
       "activity2": "Aktivität",
       "agentColumn": "Agent",
+      "agentOrTask": "Agent oder Aufgabe",
       "agentFilter": "Nach Agent filtern",
       "agentsAreRunningWithout": "Anfragen, die deine Entscheidung benötigen, erscheinen hier.",
       "answered": "Antwort erhalten",
@@ -9404,6 +9405,8 @@
       "started": "Gestartet",
       "status": "Status",
       "statusFilter": "Nach Status filtern",
+      "typeFilter": "Typ",
+      "anyType": "Alles",
       "surface": "Oberfläche",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
@@ -9604,8 +9607,6 @@
       "surfaceWhatsapp": "WhatsApp",
       "rag": {
         "title": "RAG und Zusammenfassungen",
-        "operation": "Vorgang",
-        "all": "Alle Vorgänge",
         "embedding": "Dokument-Embeddings",
         "search_embedding": "Such-Embeddings",
         "image_description": "Bildbeschreibung",
@@ -9615,13 +9616,11 @@
         "query_filters": "Suchfilter",
         "topic_embedding": "Themen-Embeddings",
         "success": "Abgeschlossen",
-        "empty": "Keine Aufrufe in diesem Zeitraum",
-        "hint": "Hier erscheinen Indexierung, Suche, Embedding-Tests und Zusammenfassungen.",
         "loadError": "Modellaufrufe konnten nicht geladen werden",
         "truncated": "Ein Teil der Daten überschritt das Aufzeichnungslimit von 16 MiB.",
         "agentRuns": "Agentenläufe",
         "context_summary": "Gesprächszusammenfassung",
-        "accounting": "Die Laufkosten enthalten die Zusammenfassungen. Ein Strich steht für fehlende Verbrauchs- oder Preisangaben."
+        "inRunCost": "Bereits in den Kosten des Laufs enthalten"
       },
       "argument": {
         "to": "An",

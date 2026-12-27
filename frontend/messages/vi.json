@@ -10028,6 +10028,7 @@
       "activity": "Hoạt động",
       "activity2": "Hoạt động",
       "agentColumn": "Agent",
+      "agentOrTask": "Agent hoặc tác vụ",
       "agentFilter": "Lọc theo agent",
       "agentsAreRunningWithout": "Các yêu cầu cần bạn quyết định sẽ xuất hiện ở đây.",
       "answered": "Họ đã trả lời",
@@ -10186,6 +10187,8 @@
       "started": "Bắt đầu lúc",
       "status": "Trạng thái",
       "statusFilter": "Lọc theo trạng thái",
+      "typeFilter": "Loại",
+      "anyType": "Tất cả",
       "surface": "Bề mặt",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
@@ -10390,8 +10393,6 @@
       "surfaceWhatsapp": "Áp dụng những gì",
       "rag": {
         "title": "RAG và tóm tắt",
-        "operation": "Thao tác",
-        "all": "Tất cả thao tác",
         "embedding": "Vectơ tài liệu",
         "search_embedding": "Vectơ tìm kiếm",
         "image_description": "Mô tả hình ảnh",
@@ -10401,13 +10402,11 @@
         "query_filters": "Bộ lọc truy vấn",
         "topic_embedding": "Vectơ chủ đề",
         "success": "Đã hoàn thành",
-        "empty": "Không có lệnh gọi trong khoảng này",
-        "hint": "Tại đây có các lần lập chỉ mục, tìm kiếm, kiểm thử embedding và tóm tắt.",
         "loadError": "Không tải được lệnh gọi mô hình",
         "truncated": "Một phần dữ liệu vượt quá giới hạn ghi 16 MiB.",
         "agentRuns": "Lượt chạy tác nhân",
         "context_summary": "Tóm tắt cuộc trò chuyện",
-        "accounting": "Chi phí tóm tắt đã nằm trong tổng chi phí lượt chạy. Dấu gạch ngang cho biết mức dùng hoặc giá chưa rõ."
+        "inRunCost": "Đã tính trong chi phí của lần chạy"
       },
       "argument": {
         "to": "Đến",

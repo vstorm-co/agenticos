@@ -912,8 +912,8 @@ for (const platform of ["ios", "android"] as const) {
         parent_run_id: null,
         subagent_task_id: null,
       };
-      await page.route(/\/api\/runs(?:\?|$)/, (route) =>
-        route.fulfill({ json: { items: [run], total: 1 } }),
+      await page.route(/\/api\/runs\/feed(?:\?|$)/, (route) =>
+        route.fulfill({ json: { items: [{ kind: "run", run }], total: 1 } }),
       );
       const spend: CostSummary = {
         period_days: 30,

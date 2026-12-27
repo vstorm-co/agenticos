@@ -4754,6 +4754,7 @@
       "activity": "Aktywność",
       "activity2": "Aktywność",
       "agentColumn": "Agent",
+      "agentOrTask": "Agent lub zadanie",
       "agentFilter": "Filtruj według agenta",
       "agentsAreRunningWithout": "Tutaj pojawią się prośby wymagające Twojej decyzji.",
       "answered": "Odpowiedzieli",
@@ -4914,6 +4915,8 @@
       "started": "Rozpoczęto",
       "status": "Status",
       "statusFilter": "Filtruj według statusu",
+      "typeFilter": "Typ",
+      "anyType": "Wszystko",
       "surface": "Powierzchnia",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
@@ -5113,8 +5116,6 @@
       "surfaceWhatsapp": "WhatsApp",
       "rag": {
         "title": "RAG i podsumowania",
-        "operation": "Operacja",
-        "all": "Wszystkie operacje",
         "embedding": "Embeddingi dokumentu",
         "search_embedding": "Embeddingi wyszukiwania",
         "image_description": "Opis obrazu",
@@ -5124,13 +5125,11 @@
         "query_filters": "Filtry zapytania",
         "topic_embedding": "Embeddingi tematów",
         "success": "Zakończono",
-        "empty": "Brak wywołań w tym okresie",
-        "hint": "Tutaj zobaczysz indeksowanie, wyszukiwanie, testy embeddingów i podsumowania rozmów.",
         "loadError": "Nie udało się wczytać wywołań modeli",
         "truncated": "Część danych przekroczyła limit zapisu wynoszący 16 MiB.",
         "agentRuns": "Uruchomienia agentów",
         "context_summary": "Podsumowanie rozmowy",
-        "accounting": "Koszt podsumowania jest już wliczony w koszt uruchomienia. Kreska oznacza brak danych o zużyciu lub cenie."
+        "inRunCost": "Wliczone już w koszt uruchomienia"
       },
       "argument": {
         "to": "Do",

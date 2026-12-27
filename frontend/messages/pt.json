@@ -9953,6 +9953,7 @@
       "activity": "Atividade",
       "activity2": "Atividade",
       "agentColumn": "Agente",
+      "agentOrTask": "Agente ou tarefa",
       "agentFilter": "Filtrar por agente",
       "agentsAreRunningWithout": "Solicitações que exigem sua decisão aparecerão aqui.",
       "answered": "Responderam",
@@ -10113,6 +10114,8 @@
       "started": "Iniciada",
       "status": "Status",
       "statusFilter": "Filtrar por status",
+      "typeFilter": "Tipo",
+      "anyType": "Tudo",
       "surface": "Superfície",
       "surfaceApi": "API",
       "surfaceEmbed": "Incorporado",
@@ -10313,8 +10316,6 @@
       "undeliveredWindowTemplateFailed": "Resposta não entregue. A janela de 24 horas do WhatsApp encerrou e não foi possível enviar a mensagem com o modelo de resposta tardia.",
       "rag": {
         "title": "RAG e resumos",
-        "operation": "Operação",
-        "all": "Todas as operações",
         "embedding": "Embeddings de documentos",
         "search_embedding": "Embeddings de pesquisa",
         "image_description": "Descrição da imagem",
@@ -10324,13 +10325,11 @@
         "query_filters": "Filtros da consulta",
         "topic_embedding": "Embeddings de tópicos",
         "success": "Concluído",
-        "empty": "Nenhuma chamada no período",
-        "hint": "Aqui aparecem indexação, buscas, testes de embeddings e resumos.",
         "loadError": "Falha ao carregar chamadas",
         "truncated": "Parte dos dados excedeu o limite de registro de 16 MiB.",
         "agentRuns": "Execuções de agentes",
         "context_summary": "Resumo da conversa",
-        "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
+        "inRunCost": "Já incluído no custo da execução"
       },
       "argument": {
         "to": "Para",

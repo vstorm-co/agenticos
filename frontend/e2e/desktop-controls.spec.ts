@@ -148,7 +148,7 @@ test.describe("desktop pointer controls", () => {
         ["/rag", "/api/kb"],
         ["/documents", "/api/sandbox-workspaces/files"],
         ["/routines", "/api/triggers"],
-        ["/runs", "/api/runs"],
+        ["/runs", "/api/runs/feed"],
       ] as const) {
         const data = page.waitForResponse(
           (response) =>
@@ -177,7 +177,7 @@ test.describe("desktop pointer controls", () => {
           "/runs",
         ),
     );
-    await page.goto("/runs");
+    await page.goto("/runs?type=runs");
     const response = await listing;
     expect(response.ok()).toBe(true);
     const first = listingItems(await response.json())[0];

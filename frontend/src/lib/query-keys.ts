@@ -503,8 +503,11 @@ export const qk = {
     consents: (org: string | null, user: string | undefined) =>
       ["runs", "consents", org, user] as const,
     all: () => ["runs"] as const,
-    rag: (org: string | null, user: string | undefined, params: Readonly<Record<string, string>>) =>
-      ["runs", "rag", org, user, "list", params] as const,
+    feed: (
+      org: string | null,
+      user: string | undefined,
+      params: Readonly<Record<string, string>>,
+    ) => ["runs", "feed", org, user, params] as const,
     ragDetail: (org: string | null, user: string | undefined, id: string) =>
       ["runs", "rag", org, user, "detail", id] as const,
     canStop: (orgId: string | null, accountId: string | null, runId: string) =>

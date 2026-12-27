@@ -9953,6 +9953,7 @@
       "activity": "Activiteit",
       "activity2": "Activiteit",
       "agentColumn": "Agent",
+      "agentOrTask": "Agent of taak",
       "agentFilter": "Filteren op agent",
       "agentsAreRunningWithout": "Verzoeken die jouw beslissing nodig hebben, verschijnen hier.",
       "answered": "Beantwoord",
@@ -10113,6 +10114,8 @@
       "started": "Gestart",
       "status": "Status",
       "statusFilter": "Filteren op status",
+      "typeFilter": "Type",
+      "anyType": "Alles",
       "surface": "Kanaal",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
@@ -10313,8 +10316,6 @@
       "undeliveredWindowTemplateFailed": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en het bericht met het sjabloon voor late antwoorden kon niet worden verstuurd.",
       "rag": {
         "title": "RAG en samenvattingen",
-        "operation": "Bewerking",
-        "all": "Alle bewerkingen",
         "embedding": "Documentembeddings",
         "search_embedding": "Zoekembeddings",
         "image_description": "Afbeeldingsbeschrijving",
@@ -10324,13 +10325,11 @@
         "query_filters": "Zoekfilters",
         "topic_embedding": "Onderwerpembeddings",
         "success": "Voltooid",
-        "empty": "Geen aanroepen in deze periode",
-        "hint": "Hier staan indexering, zoekopdrachten, embeddingtests en samenvattingen.",
         "loadError": "Modelaanroepen laden mislukt",
         "truncated": "Een deel van de gegevens overschreed de opnamelimiet van 16 MiB.",
         "agentRuns": "Agentuitvoeringen",
         "context_summary": "Gesprekssamenvatting",
-        "accounting": "Samenvattingen zijn al in de kosten van de uitvoering opgenomen. Een streepje betekent dat gebruik of prijs onbekend is."
+        "inRunCost": "Al inbegrepen in de kosten van de run"
       },
       "argument": {
         "to": "Aan",

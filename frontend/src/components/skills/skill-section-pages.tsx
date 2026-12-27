@@ -44,7 +44,7 @@ export function SkillSectionPages({
     limit: PAGE_SIZE,
   });
 
-  if (isLoading) return <CatalogLoading kind="document" />;
+  if (isLoading) return <CatalogLoading kind="library" />;
   if (error) {
     return (
       <ErrorState

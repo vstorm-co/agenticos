@@ -339,7 +339,7 @@ export default function SkillsPage() {
       >
         <div className="space-y-4">
           {isBusy ? (
-            <CatalogLoading kind="document" />
+            <CatalogLoading kind="library" />
           ) : error ? (
             // Not the empty state: "no skills yet" and "the request failed" are
             // different facts, and only one of them offers a create button.

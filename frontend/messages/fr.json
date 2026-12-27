@@ -9620,6 +9620,7 @@
       "activity": "Activité",
       "activity2": "Activité",
       "agentColumn": "Agent",
+      "agentOrTask": "Agent ou tâche",
       "agentFilter": "Filtrer par agent",
       "agentsAreRunningWithout": "Les demandes qui attendent votre décision apparaîtront ici.",
       "answered": "Ils ont répondu",
@@ -9780,6 +9781,8 @@
       "started": "Démarré",
       "status": "Statut",
       "statusFilter": "Filtrer par statut",
+      "typeFilter": "Type",
+      "anyType": "Tout",
       "surface": "Surface",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
@@ -9974,8 +9977,6 @@
       "spendOverTimeHint": "Ce qu’a coûté chaque jour de la période, en jours UTC.",
       "rag": {
         "title": "RAG et résumés",
-        "operation": "Opération",
-        "all": "Toutes les opérations",
         "embedding": "Embeddings du document",
         "search_embedding": "Embeddings de recherche",
         "image_description": "Description d’image",
@@ -9985,13 +9986,11 @@
         "query_filters": "Filtres de requête",
         "topic_embedding": "Embeddings des thèmes",
         "success": "Terminé",
-        "empty": "Aucun appel sur cette période",
-        "hint": "Indexation, recherches, tests d’embeddings et résumés apparaissent ici.",
         "loadError": "Impossible de charger les appels",
         "truncated": "Une partie des données a dépassé la limite d’enregistrement de 16 Mio.",
         "agentRuns": "Exécutions des agents",
         "context_summary": "Résumé de conversation",
-        "accounting": "Le coût du résumé est inclus dans celui de l’exécution. Un tiret indique un prix ou une consommation inconnus."
+        "inRunCost": "Déjà inclus dans le coût de l'exécution"
       },
       "argument": {
         "to": "À",

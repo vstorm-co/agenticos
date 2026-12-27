@@ -17,7 +17,8 @@ import {
 import { useAgents, useAllAgentVersions, useMembers, usePermissions, useUsageStats } from "@/hooks";
 import { useAgentCard } from "@/hooks/use-agent-card";
 import type { Period } from "@/lib/dashboard/period";
-import { DEFAULT_RUN_FILTERS, type RunFilters } from "@/lib/runs/filter-params";
+import { DEFAULT_RUN_FILTERS, typeOperation, type RunFilters } from "@/lib/runs/filter-params";
+import { ragOperations } from "@/types/rag-activity";
 import { useOrgStore } from "@/stores";
 import { Perm } from "@/types/permissions";
 import type { RunStatus } from "@/types/runs";
@@ -90,10 +91,31 @@ export function RunFilterBar({
   const tAgents = useTranslations("agents");
   const { can } = usePermissions();
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
-  const set = (patch: Partial<RunFilters>) => onChange({ ...filters, ...patch });
+  // Every other filter describes a run, so choosing one leaves a kind of model call.
+  const set = (patch: Partial<RunFilters>) =>
+    onChange({ ...filters, type: typeOperation(filters.type) ? "all" : filters.type, ...patch });
+  const setType = (type: RunFilters["type"]) => {
+    if (!typeOperation(type)) return onChange({ ...filters, type });
+    if (agentId !== null) onAgentChange(null);
+    onChange({ ...DEFAULT_RUN_FILTERS, type });
+  };
 
   return (
     <>
+      <Select value={filters.type} onValueChange={(value) => setType(value as RunFilters["type"])}>
+        <SelectTrigger size="sm" className="w-auto" aria-label={t("typeFilter")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{t("anyType")}</SelectItem>
+          <SelectItem value="runs">{t("rag.agentRuns")}</SelectItem>
+          {ragOperations.map((operation) => (
+            <SelectItem key={operation} value={operation}>
+              {t(`rag.${operation}`)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <Select
         value={filters.status}
         onValueChange={(value) => set({ status: value as RunFilters["status"] })}

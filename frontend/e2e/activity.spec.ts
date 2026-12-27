@@ -20,7 +20,7 @@ test.use({ storageState: AUTH_STATE });
  */
 
 /** The three requests this page fans out to, and what each one feeds. */
-const QUERIES = ["/api/runs", "/api/approvals", "/api/spend"];
+const QUERIES = ["/api/runs/feed", "/api/approvals", "/api/spend"];
 
 test.describe("Activity", () => {
   test("loads spend, runs and approvals, rather than defaulting to zero", async ({ page }) => {

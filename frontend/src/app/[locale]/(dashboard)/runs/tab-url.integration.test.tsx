@@ -188,18 +188,20 @@ describe("the open tab in the URL", () => {
     );
   });
 
-  it("opens existing RAG links inside Runs and returns to agent runs", async () => {
+  it("opens an old link to the separate RAG list on the one table of everything", async () => {
     serve(["runs:view"]);
     arriveAt("tab=rag");
     render(<RunsPage />, { wrapper });
-    expect(await screen.findByRole("button", { name: "RAG & summaries" })).toHaveAttribute(
-      "aria-pressed",
+    expect(await screen.findByRole("tab", { name: /^Runs/ })).toHaveAttribute(
+      "aria-selected",
       "true",
     );
-    expect(tab(/^Runs/)).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("combobox", { name: "Operation" })).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Agent runs" }));
-    expect(url().searchParams.get("tab")).toBeNull();
+    await waitFor(() =>
+      expect(vi.mocked(apiClient.get).mock.calls.some(([path]) => path === "/runs/feed")).toBe(
+        true,
+      ),
+    );
+    expect(screen.queryByRole("button", { name: "Agent runs" })).toBeNull();
   });
 
   it("opens the run history for a link naming a tab the reader may not open", async () => {

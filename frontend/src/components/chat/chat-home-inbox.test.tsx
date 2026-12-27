@@ -279,3 +279,15 @@ it("ends with the one next setup step, leaving the model and the first task to t
   await userEvent.click(within(entries()[1]!).getByRole("button", { name: "Remind me tomorrow" }));
   expect(later).toHaveBeenCalledOnce();
 });
+
+it("marks a line that holds a setup step alone, which a phone gives up for the starters", () => {
+  setup.steps = [
+    { id: "connect", title: "Step connect", icon: () => null, href: "/", later: vi.fn() },
+  ];
+  const line = () => document.querySelector("[data-chat-home-inbox]");
+  const { rerender } = render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(line()).toHaveAttribute("data-setup-only");
+  state.items = [suggestion("a")];
+  rerender(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  expect(line()).not.toHaveAttribute("data-setup-only");
+});

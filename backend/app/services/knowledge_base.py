@@ -15,8 +15,9 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm, Scope
 from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, SecretKind, may_send
 from app.db.locks import LockScope, hold_name
+from app.db.models.agent_run import AgentRun, RunOrder
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
-from app.db.models.rag_model_call import RagOperation
+from app.db.models.rag_model_call import RagModelCall, RagOperation
 from app.db.models.resource_grant import Visibility
 from app.db.models.service_connection import ServiceConnectionKind
 from app.db.vector_tables import MAX_COLLECTION_NAME_LENGTH
@@ -276,6 +277,39 @@ class KnowledgeBaseService:
             include_personal=PrincipalService.key_allows(ctx, Perm.COLLECTIONS_VIEW),
         )
 
+    async def activity_page(
+        self,
+        ctx: AuthContext,
+        *,
+        since: datetime | None,
+        until: datetime | None,
+        operation: RagOperation | None,
+        order_by: RunOrder,
+        descending: bool,
+        skip: int,
+        limit: int,
+    ) -> tuple[list[AgentRun | RagModelCall], int]:
+        """Agent runs and model calls in one order, calls under `list_model_calls`' scope."""
+        return await rag_call_repo.feed_page(
+            self.db,
+            organization_id=ctx.organization_id,
+            bases=[kb.id for kb in await self.list_accessible(ctx)],
+            own_run_user_id=self._own_runs_only(ctx),
+            since=since,
+            until=until,
+            operation=operation,
+            order_by=order_by,
+            descending=descending,
+            skip=skip,
+            limit=limit,
+        )
+
+    @staticmethod
+    def _own_runs_only(ctx: AuthContext) -> UUID | None:
+        """Whose conversation summaries the caller may read, null for everybody's."""
+        every = PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) >= Scope.ALL
+        return None if every else ctx.subject_id
+
     async def list_model_calls(
         self,
         ctx: AuthContext,
@@ -291,9 +325,7 @@ class KnowledgeBaseService:
             self.db,
             organization_id=ctx.organization_id,
             bases=[kb.id for kb in await self.list_accessible(ctx)],
-            own_run_user_id=None
-            if PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) >= Scope.ALL
-            else ctx.subject_id,
+            own_run_user_id=self._own_runs_only(ctx),
             since=since,
             until=until,
             operation=operation,
@@ -350,9 +382,7 @@ class KnowledgeBaseService:
             organization_id=ctx.organization_id,
             call_id=call_id,
             bases=[kb.id for kb in await self.list_accessible(ctx)],
-            own_run_user_id=None
-            if PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) >= Scope.ALL
-            else ctx.subject_id,
+            own_run_user_id=self._own_runs_only(ctx),
         )
         if row is None:
             raise NotFoundError(message="RAG call not found", details={"call_id": str(call_id)})

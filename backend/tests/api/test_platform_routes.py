@@ -403,7 +403,7 @@ CALLS: tuple[Call, ...] = (
     # named in the query - a role gate refused the Viewer whose one run grant is
     # exactly what lets them create the trigger there.
     Call("GET", "/runs", Perm.RUNS_VIEW),
-    Call("GET", "/runs/rag", Perm.RUNS_VIEW),
+    Call("GET", "/runs/feed", Perm.RUNS_VIEW),
     Call(
         "GET",
         "/runs/rag/export",

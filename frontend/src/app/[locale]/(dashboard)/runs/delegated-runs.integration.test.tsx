@@ -202,6 +202,12 @@ function backend(
         }),
       );
     }
+    if (path === "/runs/feed") {
+      return Promise.resolve({
+        items: [{ kind: "run", run: run() }],
+        total: options.total ?? 1,
+      });
+    }
     if (path === "/runs") {
       const params = (init as { params?: Record<string, string> } | undefined)?.params;
       if (params?.parent_run_id === "run-parent") {
@@ -244,7 +250,9 @@ describe("the run count and the spend beside it", () => {
     await openRunsTab();
 
     await waitFor(() =>
-      expect(vi.mocked(apiClient.get).mock.calls.some(([path]) => path === "/runs")).toBe(true),
+      expect(vi.mocked(apiClient.get).mock.calls.some(([path]) => path === "/runs/feed")).toBe(
+        true,
+      ),
     );
     expect(apiClient.get).not.toHaveBeenCalledWith("/runs", {
       params: expect.objectContaining({ parent_run_id: expect.anything() }),

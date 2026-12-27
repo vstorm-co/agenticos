@@ -23,7 +23,7 @@ vi.mock("@/hooks/use-agent-card", () => ({
   useAgentCard: () => ({ data: { can_view_configuration: true } }),
 }));
 
-const useRunsMock = vi.fn();
+const listing = vi.fn();
 // The tab gates its filters on runs:view and the filter bar gates its agent
 // and version selects on agents:view; these tests exercise the sort and
 // filter controls, so the holder is given everything - except the no-access
@@ -32,8 +32,16 @@ const holdsEverything = vi.hoisted(() => ({ value: true }));
 vi.mock("@/hooks/use-agents", () => ({
   useJudges: () => ({ agents: [{ id: "judge-1", slug: "eval-judge", name: "Eval judge" }] }),
 }));
+// The table everything lands in unnarrowed; a filter that describes a run asks `useRuns`.
+vi.mock("@/hooks/use-rag-activity", () => ({
+  useActivityFeed: (options: { enabled: boolean }) => {
+    const answer = options.enabled ? listing(undefined, options) : { runs: [], total: 0 };
+    return { ...answer, rows: answer.runs };
+  },
+}));
 vi.mock("@/hooks", () => ({
-  useRuns: (agentId?: string, options?: unknown) => useRunsMock(agentId, options),
+  useRuns: (agentId?: string, options?: { enabled: boolean }) =>
+    options?.enabled ? listing(agentId, options) : { runs: [], total: 0 },
   usePermissions: () => ({ can: () => holdsEverything.value }),
   // The model facet reads the window's own labels, so a spec about the other
   // filters supplies a window with two of them and no more.
@@ -138,7 +146,7 @@ function renderTab(props: Partial<Parameters<typeof RunHistoryTab>[0]> = {}) {
 
 /** The options the most recent `useRuns` call asked with. */
 function lastOptions() {
-  return useRunsMock.mock.calls.at(-1)?.[1];
+  return listing.mock.calls.at(-1)?.[1];
 }
 
 const tookHeader = () => screen.getByText("Took").closest("button")!;
@@ -146,8 +154,8 @@ const startedHeader = () => screen.getByText("Started").closest("button")!;
 
 beforeEach(() => {
   holdsEverything.value = true;
-  useRunsMock.mockReset();
-  useRunsMock.mockReturnValue({
+  listing.mockReset();
+  listing.mockReturnValue({
     runs: [aRun()],
     total: 1,
     isLoading: false,
@@ -286,7 +294,7 @@ describe("run history controls", () => {
   });
 
   it("names the judge on its grading runs, which other agent lists leave out", () => {
-    useRunsMock.mockReturnValue({
+    listing.mockReturnValue({
       runs: [{ ...aRun(), agent_id: "judge-1", surface: "eval" }],
       total: 1,
       isLoading: false,
@@ -369,7 +377,7 @@ describe("run history controls", () => {
   });
 
   it("pages through the whole narrowed set, and says where the reader is", async () => {
-    useRunsMock.mockReturnValue({
+    listing.mockReturnValue({
       runs: [aRun()],
       total: 120,
       isLoading: false,
@@ -389,7 +397,7 @@ describe("run history controls", () => {
   it("snaps back to the first page when a filter redefines the set", async () => {
     // Page three of the failed runs is not page three of everything: a filter
     // change that kept the offset would show an arbitrary slice.
-    useRunsMock.mockReturnValue({
+    listing.mockReturnValue({
       runs: [aRun()],
       total: 120,
       isLoading: false,
@@ -435,7 +443,7 @@ describe("run history controls", () => {
   });
 
   it("says the filters emptied the list, not that nothing has ever run", async () => {
-    useRunsMock.mockReturnValue({
+    listing.mockReturnValue({
       runs: [],
       total: 0,
       isLoading: false,
@@ -494,7 +502,7 @@ describe("run history controls", () => {
     holdsEverything.value = false;
     renderTab();
 
-    expect(lastOptions()).toMatchObject({ enabled: false });
+    expect(listing).not.toHaveBeenCalled();
     expect(screen.getByText("No access to run activity")).toBeInTheDocument();
     expect(screen.queryByText("No runs in this window")).toBeNull();
     expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();

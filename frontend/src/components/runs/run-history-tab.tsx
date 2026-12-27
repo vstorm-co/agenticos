@@ -9,6 +9,7 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { ExportMenu } from "@/components/runs/export-menu";
+import { RagCallSheet } from "@/components/runs/rag-call-sheet";
 import { RunFilterBar } from "@/components/runs/run-filter-bar";
 import { ListFilters } from "@/components/ui/list-filters";
 import { activeFilterCount } from "@/lib/runs/filter-params";
@@ -32,9 +33,16 @@ import {
 import { ROUTES } from "@/lib/constants";
 import { useAgents, useMembers, usePermissions, useRuns } from "@/hooks";
 import { useJudges } from "@/hooks/use-agents";
+import { useActivityFeed } from "@/hooks/use-rag-activity";
+import { isRagCall } from "@/types/rag-activity";
 import { useOrgStore } from "@/stores";
 import { formatPeriodParam, periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
-import { isNarrowed, runStatusQuery, type RunFilters } from "@/lib/runs/filter-params";
+import {
+  isNarrowed,
+  runStatusQuery,
+  typeOperation,
+  type RunFilters,
+} from "@/lib/runs/filter-params";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 
@@ -54,6 +62,10 @@ const PAGE_SIZE = 50;
  * offered only to a caller who may read runs at all - a control that would 403
  * is not rendered - and a filtered-empty list says it was the filter, not that
  * nothing has ever run.
+ *
+ * Unnarrowed, the table is everything that happened: runs beside the model calls
+ * for retrieval and summaries. An agent, or any filter that describes a run, lists
+ * runs alone.
  *
  * `period` is the page's window - the one control every tab shares - and
  * `initialDurationSort` is how the dashboard's p95 figure hands over: it links
@@ -126,7 +138,11 @@ export function RunHistoryTab({
   // The version narrowing belongs to one agent's history: carried across a
   // change of agent it would silently empty the next agent's list.
   const changeAgent = (next: string | null) => {
-    onFiltersChange({ ...filters, versionId: "all" });
+    onFiltersChange({
+      ...filters,
+      type: typeOperation(filters.type) ? "all" : filters.type,
+      versionId: "all",
+    });
     onAgentChange(next);
   };
   // The same reset for an `?agent=` that changes without `changeAgent` - a
@@ -163,11 +179,23 @@ export function RunHistoryTab({
   }
   const page = paging.key === narrowingKey ? paging.page : 0;
 
-  const { runs, total, isLoading, error, refetch } = useRuns(agentId ?? undefined, {
-    startedFrom: periodStart(period),
-    startedTo: periodEnd(period),
+  const operation = agentId === null ? typeOperation(filters.type) : undefined;
+  const showsCalls = agentId === null && (operation !== undefined || !isNarrowed(filters));
+  const window = { startedFrom: periodStart(period), startedTo: periodEnd(period) };
+  const order = {
     orderBy: sort.by,
     descending: sort.dir === "desc",
+    skip: page * PAGE_SIZE,
+  };
+  const feed = useActivityFeed({
+    ...window,
+    ...order,
+    operation,
+    enabled: canView && showsCalls,
+  });
+  const history = useRuns(agentId ?? undefined, {
+    ...window,
+    ...order,
     rated: filters.rated === "all" ? undefined : filters.rated,
     ...runStatusQuery(filters.status),
     surface: filters.surface === "all" ? undefined : filters.surface,
@@ -177,11 +205,13 @@ export function RunHistoryTab({
     userId: filters.userId === "all" ? undefined : filters.userId,
     agentVersionId: filters.versionId === "all" ? undefined : filters.versionId,
     isTest: filters.test === "all" ? undefined : filters.test === "only",
-    skip: page * PAGE_SIZE,
     // Not asked without the permission: `GET /runs` refuses that caller, so the
     // request would be a predictable 403 drawn as a failure card below.
-    enabled: canView,
+    enabled: canView && !showsCalls,
   });
+  const rows = showsCalls ? feed.rows : history.runs;
+  const { total, isLoading, error, refetch } = showsCalls ? feed : history;
+  const [openCallId, setOpenCallId] = useState<string | null>(null);
   const narrowed = isNarrowed(filters);
 
   // Exactly what the table was asked with, in the export route's own names -
@@ -203,6 +233,20 @@ export function RunHistoryTab({
   if (filters.userId !== "all") exportParams.user_id = filters.userId;
   if (filters.versionId !== "all") exportParams.agent_version_id = filters.versionId;
   if (filters.test !== "all") exportParams.test = String(filters.test === "only");
+
+  // Two files for a table of both, because a run and a call have different columns.
+  const runsFile = {
+    label: t("rag.agentRuns"),
+    endpoint: "/runs/export",
+    kind: "runs",
+    params: Object.keys(exportParams).length > 0 ? exportParams : undefined,
+  };
+  const callsFile = {
+    label: t("rag.title"),
+    endpoint: "/runs/rag/export",
+    kind: "model_calls",
+    params: operation && { operation },
+  };
 
   return (
     // A column that fills the height its caller gives it: the filters and the
@@ -277,9 +321,8 @@ export function RunHistoryTab({
               {canView && (
                 <ExportMenu
                   permission={Perm.runsView}
-                  endpoint="/runs/export"
-                  kind="runs"
-                  params={Object.keys(exportParams).length > 0 ? exportParams : undefined}
+                  {...(operation ? callsFile : runsFile)}
+                  choices={showsCalls && !operation ? [runsFile, callsFile] : undefined}
                   rangeParams={{ from: "started_from", to: "started_to" }}
                   range={{ from: periodStart(period), to: periodEnd(period) }}
                 />
@@ -322,7 +365,7 @@ export function RunHistoryTab({
                   cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
                   className="m-5"
                 />
-              ) : runs.length === 0 ? (
+              ) : rows.length === 0 ? (
                 filters.rated === "down" ? (
                   <ListCardEmpty
                     icon={ThumbsDown}
@@ -353,14 +396,18 @@ export function RunHistoryTab({
                   <RunTable
                     detailColumns={detailColumns}
                     fillHeight
-                    runs={runs}
+                    runs={rows}
                     sort={sort}
                     onSort={changeSort}
                     // The open row closes rather than reopening itself: a row
                     // that is already the panel's subject is the one somebody
                     // clicks to put the panel away.
-                    onOpen={(run) => onFocusRun(run.id === focusedRunId ? null : run.id)}
-                    openRunId={focusedRunId}
+                    onOpen={(row) =>
+                      isRagCall(row)
+                        ? setOpenCallId(row.id)
+                        : onFocusRun(row.id === focusedRunId ? null : row.id)
+                    }
+                    openRunId={openCallId ?? focusedRunId}
                     agentsById={canAgents ? agentsById : undefined}
                     membersById={membersById}
                   />
@@ -379,6 +426,7 @@ export function RunHistoryTab({
           }
         </CardContent>
       </Card>
+      {openCallId && <RagCallSheet id={openCallId} close={() => setOpenCallId(null)} />}
     </div>
   );
 }

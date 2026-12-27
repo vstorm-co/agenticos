@@ -10068,6 +10068,7 @@
       "activity": "Activity",
       "activity2": "Activity",
       "agentColumn": "Agent",
+      "agentOrTask": "Agent or task",
       "agentFilter": "Filter by agent",
       "agentsAreRunningWithout": "Requests that need your decision will appear here.",
       "answered": "They answered",
@@ -10228,6 +10229,8 @@
       "started": "Started",
       "status": "Status",
       "statusFilter": "Filter by status",
+      "typeFilter": "Type",
+      "anyType": "Everything",
       "surface": "Surface",
       "surfaceApi": "API",
       "surfaceEmbed": "Embed",
@@ -10429,8 +10432,6 @@
       "surfaceFeishu": "Feishu / Lark",
       "rag": {
         "title": "RAG & summaries",
-        "operation": "Operation",
-        "all": "All operations",
         "embedding": "Document embeddings",
         "search_embedding": "Search embeddings",
         "image_description": "Image description",
@@ -10440,13 +10441,11 @@
         "query_filters": "Query filters",
         "topic_embedding": "Topic embeddings",
         "success": "Completed",
-        "empty": "No calls in this period",
-        "hint": "Indexing, searches, embedding tests and conversation summaries appear here.",
         "loadError": "Could not load model calls",
         "truncated": "Part of this exchange exceeded the recording limit of 16 MiB.",
         "agentRuns": "Agent runs",
         "context_summary": "Conversation summary",
-        "accounting": "Summary costs are included in run totals. A dash means usage or price is unknown."
+        "inRunCost": "Already included in the run's cost"
       },
       "argument": {
         "to": "To",
