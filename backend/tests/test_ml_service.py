@@ -26,7 +26,7 @@ from app.core.exceptions import (
 )
 from app.core.permissions import AuthContext, OrgRoleName
 from app.repositories.ml_service_call import CallFilters
-from app.services.ml import parsing
+from app.services.ml import audio_duration, parsing
 from app.services.ml import pcm_wav as pcm
 from app.services.ml.facade import (
     DICTATION_BYTES_PER_SECOND,
@@ -2000,6 +2000,31 @@ async def test_the_api_sends_the_recordings_measured_length_along(api_org: Async
     sent = engine.await_args.args[0]
     assert len(sent.content) < 750 * 60
     assert sent.seconds == pytest.approx(60.0)
+
+
+async def test_a_recording_sent_to_a_vendor_is_not_measured() -> None:
+    """Only a server's answer is held to the length: a vendor's upload is not parsed
+    for one, so the engine is handed none even for a file whose length can be read."""
+    engine = AsyncMock(return_value=_heard("a quiet minute", 59.9))
+    with (
+        patch("app.services.ml.facade.TranscriptionService.transcribe", new=engine),
+        patch(f"{_REPO}.record", new=AsyncMock()),
+        patch(
+            "app.services.ml.facade.audio_duration.measure", wraps=audio_duration.measure
+        ) as measure,
+    ):
+        await MLService(_db()).transcribe(
+            _ctx(),
+            content=ogg_opus(60),
+            filename="voice.ogg",
+            mime_type="audio/ogg",
+            provider=None,
+            model=None,
+        )
+
+    assert engine.await_args.kwargs["provider"] == "openai"
+    assert engine.await_args.args[0].seconds is None
+    measure.assert_not_called()
 
 
 async def test_a_server_provider_takes_no_vendor_key() -> None:

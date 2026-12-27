@@ -249,3 +249,29 @@ async def test_a_move_in_flight_neither_stalls_a_recording_nor_lends_it_its_addr
         again = await service.usable_server(org.id, server.id, provider="openai_compatible")
         assert again is before
         assert again.base_url == "http://elsewhere:8000/v1"
+
+
+async def test_a_platform_server_one_organization_chose_is_not_anothers_to_use(
+    engine: AsyncEngine,
+) -> None:
+    """A platform server is visible to every organization, but only the ones whose
+    default names it send to it: another organization's choice lends it nothing."""
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    chooser, server = await _a_server_the_organization_chose(factory)
+    async with factory() as setup:
+        other = Organization(
+            id=uuid.uuid4(),
+            name="Globex",
+            slug=f"globex-{uuid.uuid4().hex[:8]}",
+            created_by_user_id=chooser.created_by_user_id,
+        )
+        setup.add(other)
+        await setup.commit()
+
+    async with factory() as transcribing:
+        service = TranscriptionService(transcribing)
+        chosen = await service.usable_server(chooser.id, server.id, provider="openai_compatible")
+        borrowed = await service.usable_server(other.id, server.id, provider="openai_compatible")
+
+    assert chosen is not None and chosen.id == server.id
+    assert borrowed is None

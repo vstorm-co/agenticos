@@ -921,6 +921,17 @@ class TestASelfHostedServer:
 
         assert found.audio_seconds == 2.0
 
+    @pytest.mark.security
+    async def test_a_measured_length_past_a_day_is_still_held_to_a_day(self):
+        """An eight-byte WebM timecode measures some 9e15 seconds: held only to that,
+        a server's figure would overflow the usage log's column and lose the row."""
+        client = _streams({"text": "hello", "duration": 1e12})
+
+        with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
+            found = await _transcribe_on_server(client, seconds=1e12)
+
+        assert found.audio_seconds == MAX_SERVER_AUDIO_SECONDS
+
     async def test_a_plausible_length_is_kept(self):
         client = _streams({"text": "hello", "duration": 1.5})
 
@@ -944,16 +955,19 @@ class TestASelfHostedServer:
         assert found.text == said
 
     @pytest.mark.security
-    @pytest.mark.parametrize("measured", [None, 0.0])
+    @pytest.mark.parametrize("measured", [None, 0.0, -1.0, float("nan")])
     async def test_a_length_nobody_measured_is_held_to_a_day(self, measured):
         """With no measured length to hold it to, a server's figure is still not taken
-        blind: never more than a day, inside the usage log's column."""
+        blind: never more than a day, inside the usage log's column. A measured length
+        that is not a positive number is no measurement: held to it, a negative one
+        would cut the transcript to nothing and a NaN would fail to round."""
         client = _streams({"text": "hello", "duration": 1e12})
 
         with patch(_THE_DEFAULT, new=AsyncMock(return_value=_server())):
             found = await _transcribe_on_server(client, size=750, seconds=measured)
 
         assert found.audio_seconds == MAX_SERVER_AUDIO_SECONDS
+        assert found.text == "hello"
 
     async def test_a_length_nobody_measured_keeps_a_plausible_figure(self):
         client = _streams({"text": "hello", "duration": 61.5})

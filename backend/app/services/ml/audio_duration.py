@@ -106,10 +106,11 @@ _TRACK_RUN = b"trun"  # codespell:ignore trun
 
 _NANOSECONDS = 1_000_000_000
 _DEFAULT_TIMECODE_SCALE = 1_000_000
-# An EBML unsigned integer is at most eight bytes. A wider one is no encoder's, and
-# read whole it would be a number of any size, slow to multiply and past a float.
-_MAX_UINT_BYTES = 8
 """Matroska's default tick: one millisecond, in nanoseconds."""
+
+_MAX_UINT_BYTES = 8
+"""An EBML unsigned integer is at most eight bytes. A wider one is no encoder's, and
+read whole it would be a number of any size, slow to multiply and past a float."""
 
 
 class _Malformed(ValueError):
