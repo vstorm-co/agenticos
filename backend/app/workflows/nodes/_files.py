@@ -45,7 +45,9 @@ def csv_rows(text: str) -> tuple[dict[str, str], ...]:
 
 def _csv_rows(text: str) -> tuple[dict[str, str], ...]:
     """Header-keyed rows, refused when a row has more or fewer fields than the header."""
-    reader = csv.reader(io.StringIO(text))
+    # strict: a quote left open to the end of the file is refused instead of
+    # swallowing every later row into one cell.
+    reader = csv.reader(io.StringIO(text), strict=True)
     try:
         header = next(reader)
     except StopIteration:

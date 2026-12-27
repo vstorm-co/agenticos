@@ -67,6 +67,12 @@ def test_csv_reader_refuses_excess_cells_before_materializing_the_next_row(
         _files.csv_rows("a,b\n1,2\n3,4\n")
 
 
+def test_csv_reader_refuses_a_quote_left_open_to_the_end() -> None:
+    with pytest.raises(_files.ParseError):
+        _files.csv_rows('name\n"Ada\nBob\n')
+    assert _files.csv_rows('name\n"Ada\nBob"\nCy\n') == ({"name": "Ada\nBob"}, {"name": "Cy"})
+
+
 def test_csv_to_json_refuses_output_expansion_before_a_file_is_stored() -> None:
     from app.workflows.nodes.convert_csv_to_json._handler import _convert
 
@@ -189,7 +195,7 @@ def test_a_csv_field_larger_than_pythons_default_parser_ceiling_is_supported():
 
 
 def test_csv_parser_errors_are_typed_refusals(monkeypatch):
-    def broken(_text):
+    def broken(*_args, **_kwargs):
         raise _files.csv.Error("parser refused")
 
     monkeypatch.setattr(_files.csv, "reader", broken)
