@@ -47,6 +47,18 @@ describe("pageMetadata", () => {
     expect(meta.openGraph?.alternateLocale).not.toContain("zh_TW");
     expect(meta.openGraph?.alternateLocale).toContain("zh_CN");
   });
+  it("keeps Italian canonical URLs and Open Graph language together", () => {
+    const meta = pageMetadata({
+      title: "Termini",
+      description: "…",
+      path: "/legal/terms",
+      locale: "it",
+    });
+    expect(meta.openGraph?.locale).toBe("it_IT");
+    expect(meta.alternates?.canonical).toBe(`${siteOrigin()}/it/legal/terms`);
+    expect(meta.openGraph?.alternateLocale).not.toContain("it_IT");
+    expect(meta.openGraph?.alternateLocale).toContain("en_US");
+  });
   it("uses the Turkish Open Graph locale for Turkish pages", () => {
     const meta = pageMetadata({
       title: "Koşullar",
@@ -81,6 +93,7 @@ describe("pageMetadata", () => {
       vi: `${siteOrigin()}/vi/legal/terms`,
       "zh-hans": `${siteOrigin()}/zh-hans/legal/terms`,
       "zh-hant": `${siteOrigin()}/zh-hant/legal/terms`,
+      it: `${siteOrigin()}/it/legal/terms`,
     });
   });
 
@@ -100,6 +113,7 @@ describe("pageMetadata", () => {
       vi: `${siteOrigin()}/vi`,
       "zh-hans": `${siteOrigin()}/zh-hans`,
       "zh-hant": `${siteOrigin()}/zh-hant`,
+      it: `${siteOrigin()}/it`,
     });
   });
 
@@ -173,6 +187,7 @@ describe("pageMetadata", () => {
       OG_LOCALE.vi,
       OG_LOCALE["zh-hans"],
       OG_LOCALE["zh-hant"],
+      OG_LOCALE.it,
     ]);
   });
 

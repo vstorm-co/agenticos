@@ -2650,7 +2650,7 @@ and its comment form, `/help` and the other commands, the link invitation, the
 reply to an empty answer, and what the message says while the agent works
 ("Searching the web…", "Preparing the answer…", Slack's "is thinking…",
 Discord's "On it.") - follows the language the linked member chose for the
-console. French is translated; a phrase not yet translated stays in English. A
+console. French and Italian are translated; a phrase not yet translated stays in English. A
 sender nobody has linked gets English, except on Discord, where the rating form
 follows the presser's Discord client language. Telegram's command menu and the
 Teams app package are set once per bot and stay in English.

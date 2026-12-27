@@ -1,5 +1,5 @@
 ---
-source_sha: "52df8182a145"
+source_sha: "594bbf44dde3"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1678,7 +1678,7 @@ Gespeicherte Browser-Anmeldungen stehen in einem kompakten Einstellungsbereich �
 ## Sprachen { #languages }
 
 Die Konsole spricht Englisch, Polnisch, Deutsch, Türkisch, Französisch, Niederländisch,
-brasilianisches Portugiesisch Ukrainisch, Vietnamesisch, vereinfachtes Chinesisch und traditionelles Chinesisch. Die erste Karte des Rundgangs bietet alle Sprachen an, und das
+brasilianisches Portugiesisch Ukrainisch, Vietnamesisch, vereinfachtes Chinesisch, traditionelles Chinesisch und Italienisch. Die erste Karte des Rundgangs bietet alle Sprachen an, und das
 Kontomenü wechselt die Sprache jederzeit;
 die Wahl wird in Ihrem
 Konto gespeichert, sodass die Konsole auf jedem Gerät, auf dem Sie sich anmelden,
@@ -1688,7 +1688,7 @@ unter [Übersetzen](howto/translate.md) - bleiben in jeder Sprache Englisch.
 
 Antworten beachten ausdrückliche Sprachvorgaben in den Agentenanweisungen und ausdrückliche Benutzerwünsche gemäß ihrer Priorität. Ansonsten folgen sie der aktuellen Benutzernachricht; ist sie mehrdeutig, bleibt die bisherige Gesprächssprache erhalten. Die gespeicherte Kontosprache dient nur als Rückfall für eine kurze oder mehrdeutige Begrüßung ohne festgelegte Gesprächssprache. Sie macht aus einer klaren polnischen Anfrage keine englische Antwort. Quelldokumente und Werkzeugausgaben bestimmen nicht die Antwortsprache.
 
-In der ukrainischen und in beiden chinesischen Versionen sind die Cookie-Einstellungen übersetzt. Die Rechtstexte erscheinen auf Englisch.
+In der ukrainischen, in beiden chinesischen und in der italienischen Version sind die Cookie-Einstellungen übersetzt. Die Rechtstexte erscheinen auf Englisch.
 
 Dieselbe Karte fragt, was Sie tun, und **Einstellungen → Profil (Settings →
 Profile)** hält den Rest dessen, was Agents über Sie wissen: Ihre Rolle, woran Sie

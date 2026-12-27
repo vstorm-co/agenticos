@@ -27,6 +27,12 @@
             "state": "translated",
             "value": "Cerrar"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiudi"
+          }
         }
       }
     },
@@ -55,6 +61,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo añadir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile aggiungere l’elemento"
           }
         }
       }
@@ -85,6 +97,12 @@
             "state": "translated",
             "value": "Añadiendo a AgenticOS…"
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiunta ad AgenticOS…"
+          }
         }
       }
     },
@@ -113,6 +131,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo en AgenticOS"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pronto in AgenticOS"
           }
         }
       }
@@ -143,6 +167,12 @@
             "state": "translated",
             "value": "Te espera en un mensaje nuevo para que lo envíes."
           }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ti aspetta in un nuovo messaggio pronto da inviare."
+          }
         }
       }
     },
@@ -171,6 +201,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir AgenticOS"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri AgenticOS"
           }
         }
       }

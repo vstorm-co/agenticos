@@ -476,7 +476,12 @@ fn oauth_verifier(app: AppHandle, code: String) -> Result<String, String> {
 
 fn connection_setup_path(language: Option<&str>) -> String {
     language
-        .filter(|language| ["en", "pl", "de", "tr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant"].contains(language))
+        .filter(|language| {
+            [
+                "en", "pl", "de", "tr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant", "it",
+            ]
+            .contains(language)
+        })
         .map(|language| format!("{language}/{CONNECTION_SETUP}"))
         .unwrap_or_else(|| CONNECTION_SETUP.to_string())
 }
@@ -494,7 +499,7 @@ fn connection_target(typed: &str) -> Result<(Url, Option<String>), String> {
         ["invitations", token] => Some(*token),
         [locale, "invitations", token]
             if [
-                "en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant",
+                "en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant", "it",
             ]
             .contains(locale) =>
         {
@@ -547,6 +552,8 @@ mod onboarding_language_tests {
         assert_eq!(destination.as_deref(), Some("zh-hans/invitations/abc_DEF-123"));
         let (_, destination) = connection_target("https://team.example/zh-hant/invitations/abc_DEF-123").unwrap();
         assert_eq!(destination.as_deref(), Some("zh-hant/invitations/abc_DEF-123"));
+        let (_, destination) = connection_target("https://team.example/it/invitations/abc_DEF-123").unwrap();
+        assert_eq!(destination.as_deref(), Some("it/invitations/abc_DEF-123"));
         assert_eq!(connection_target("team.example").unwrap().1, None);
         assert!(connection_target("https://team.example/invitations/pending?flow=secret").is_err());
         assert!(connection_target("https://team.example/invitations/%2F%2Fevil.example").is_err());
@@ -573,6 +580,7 @@ mod onboarding_language_tests {
             connection_setup_path(Some("zh-hant")),
             format!("zh-hant/{CONNECTION_SETUP}")
         );
+        assert_eq!(connection_setup_path(Some("it")), format!("it/{CONNECTION_SETUP}"));
         assert_eq!(connection_setup_path(None), CONNECTION_SETUP);
         assert_eq!(connection_setup_path(Some("https://example.com")), CONNECTION_SETUP);
         assert_eq!(connection_setup_path(Some("../other")), CONNECTION_SETUP);
@@ -581,7 +589,11 @@ mod onboarding_language_tests {
 
 #[tauri::command]
 fn set_onboarding_language(app: AppHandle, language: String) -> Result<(), String> {
-    if !["en", "pl", "de", "tr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant"].contains(&language.as_str()) {
+    if ![
+        "en", "pl", "de", "tr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant", "it",
+    ]
+    .contains(&language.as_str())
+    {
         return Err("Unsupported language".into());
     }
     settings::update(&app, |settings| settings.onboarding_language = Some(language))?;

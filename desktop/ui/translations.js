@@ -9,6 +9,7 @@ export const TRANSLATIONS = {
     vi: "Áp dụng lại bản cập nhật workspace",
     "zh-hans": "重新应用 workspace 更新",
     "zh-hant": "重新應用 workspace 更新",
+    it: "Riapplica aggiornamento del workspace",
   },
   "The desktop app and local workspaces update separately. Updating saves a backup, then restarts the workspace.":
     {
@@ -23,6 +24,7 @@ export const TRANSLATIONS = {
         "桌面应用和本地 workspace 分别更新。更新会先保存备份，然后重启 workspace。",
       "zh-hant":
         "桌面應用程式和本地 workspace 分別更新。更新會先儲存備份，然後重啟 workspace。",
+      it: "L'app desktop e i workspace locali si aggiornano separatamente. L'aggiornamento salva un backup e poi riavvia il workspace.",
     },
   "Desktop app": {
     pl: "Aplikacja desktopowa",
@@ -34,6 +36,7 @@ export const TRANSLATIONS = {
     vi: "Ứng dụng máy tính",
     "zh-hans": "桌面应用",
     "zh-hant": "桌面應用程式",
+    it: "App desktop",
   },
   "Update target": {
     pl: "Wersja docelowa",
@@ -45,6 +48,7 @@ export const TRANSLATIONS = {
     vi: "Phiên bản đích",
     "zh-hans": "更新目标",
     "zh-hant": "更新目標",
+    it: "Versione di destinazione",
   },
   "Workspace version unavailable; target": {
     pl: "Wersja workspace’u niedostępna; wersja docelowa",
@@ -56,6 +60,7 @@ export const TRANSLATIONS = {
     vi: "Không rõ phiên bản workspace; phiên bản đích",
     "zh-hans": "无法获取 workspace 版本；目标版本",
     "zh-hant": "無法獲取 workspace 版本；目標版本",
+    it: "Versione del workspace non disponibile; destinazione",
   },
   "Update local workspace": {
     pl: "Zaktualizuj lokalny workspace",
@@ -67,6 +72,7 @@ export const TRANSLATIONS = {
     vi: "Cập nhật workspace cục bộ",
     "zh-hans": "更新本地 workspace",
     "zh-hant": "更新本地 workspace",
+    it: "Aggiorna workspace locale",
   },
   "Waiting for update confirmation…": {
     pl: "Czekam na potwierdzenie aktualizacji…",
@@ -78,6 +84,7 @@ export const TRANSLATIONS = {
     vi: "Đang chờ xác nhận cập nhật…",
     "zh-hans": "正在等待更新确认…",
     "zh-hant": "正在等待更新確認…",
+    it: "In attesa di conferma dell'aggiornamento…",
   },
   "Workspace updated. Connect to continue.": {
     pl: "Workspace zaktualizowany. Połącz się, aby kontynuować.",
@@ -89,6 +96,7 @@ export const TRANSLATIONS = {
     vi: "Đã cập nhật workspace. Hãy kết nối để tiếp tục.",
     "zh-hans": "workspace 已更新。请连接以继续。",
     "zh-hant": "workspace 已更新。請連線以繼續。",
+    it: "Workspace aggiornato. Connettiti per continuare.",
   },
   "Workspace update cancelled.": {
     pl: "Anulowano aktualizację workspace’u.",
@@ -100,6 +108,7 @@ export const TRANSLATIONS = {
     vi: "Đã huỷ cập nhật workspace.",
     "zh-hans": "已取消 workspace 更新。",
     "zh-hant": "已取消 workspace 更新。",
+    it: "Aggiornamento del workspace annullato.",
   },
   "Workspace update failed. Resolve the error and retry.": {
     pl: "Aktualizacja workspace’u nie powiodła się. Usuń przyczynę błędu i spróbuj ponownie.",
@@ -111,6 +120,7 @@ export const TRANSLATIONS = {
     vi: "Cập nhật workspace thất bại. Hãy xử lý lỗi rồi thử lại.",
     "zh-hans": "workspace 更新失败。请排除错误后重试。",
     "zh-hant": "workspace 更新失敗。請排除錯誤後重試。",
+    it: "Aggiornamento del workspace non riuscito. Risolvi l'errore e riprova.",
   },
   "Downloading workspace images…": {
     pl: "Pobieram obrazy workspace’u…",
@@ -122,6 +132,7 @@ export const TRANSLATIONS = {
     vi: "Đang tải image của workspace…",
     "zh-hans": "正在下载 workspace 镜像…",
     "zh-hant": "正在下載 workspace 映象…",
+    it: "Download delle immagini del workspace…",
   },
   "Backing up the database, files and keys…": {
     pl: "Tworzę kopię zapasową bazy danych, plików i kluczy…",
@@ -133,6 +144,7 @@ export const TRANSLATIONS = {
     vi: "Đang sao lưu cơ sở dữ liệu, tệp và khoá…",
     "zh-hans": "正在备份数据库、文件和密钥…",
     "zh-hant": "正在備份資料庫、檔案和金鑰…",
+    it: "Backup del database, dei file e delle chiavi…",
   },
   "Restarting the workspace and checking health…": {
     pl: "Uruchamiam workspace ponownie i sprawdzam stan usług…",
@@ -144,6 +156,7 @@ export const TRANSLATIONS = {
     vi: "Đang khởi động lại workspace và kiểm tra tình trạng…",
     "zh-hans": "正在重启 workspace 并检查运行状况…",
     "zh-hant": "正在重啟 workspace 並檢查執行狀況…",
+    it: "Riavvio del workspace e verifica dello stato…",
   },
 
   "Welcome to AgenticOS": {
@@ -156,6 +169,7 @@ export const TRANSLATIONS = {
     vi: "Chào mừng đến với AgenticOS",
     "zh-hans": "欢迎使用 AgenticOS",
     "zh-hant": "歡迎使用 AgenticOS",
+    it: "Ti diamo il benvenuto in AgenticOS",
   },
   "Your agents, a click away: on your desktop, in the menu bar, on a shortcut.":
     {
@@ -168,6 +182,7 @@ export const TRANSLATIONS = {
       vi: "Các agent của bạn chỉ cách một cú nhấp: trên màn hình, trên thanh menu, qua phím tắt.",
       "zh-hans": "你的 agent 触手可及：在桌面上、在菜单栏里，或通过快捷键。",
       "zh-hant": "你的 agent 觸手可及：在桌面上、在選單欄裡，或透過快速鍵。",
+      it: "I tuoi agent a portata di clic: sul desktop, nella barra dei menu o con una scorciatoia.",
     },
   "Get started": {
     pl: "Zacznij",
@@ -179,6 +194,7 @@ export const TRANSLATIONS = {
     vi: "Bắt đầu",
     "zh-hans": "开始使用",
     "zh-hant": "開始使用",
+    it: "Inizia",
   },
   "Make this computer ready": {
     pl: "Przygotuj ten komputer",
@@ -190,6 +206,7 @@ export const TRANSLATIONS = {
     vi: "Chuẩn bị máy tính này",
     "zh-hans": "让这台电脑准备就绪",
     "zh-hant": "讓這臺電腦準備就緒",
+    it: "Prepara questo computer",
   },
   "Optional permissions for desktop features. You can skip them and enable them later in System Settings.":
     {
@@ -204,6 +221,7 @@ export const TRANSLATIONS = {
         "桌面功能所需的可选权限。你可以先跳过，之后在“系统设置”中启用。",
       "zh-hant":
         "桌面功能所需的可選權限。你可以先跳過，之後在“系統設定”中啟用。",
+      it: "Permessi facoltativi per le funzioni desktop. Puoi saltarli e attivarli più tardi nelle Impostazioni di Sistema.",
     },
   "Screen recording": {
     pl: "Nagrywanie ekranu",
@@ -215,6 +233,7 @@ export const TRANSLATIONS = {
     vi: "Ghi màn hình",
     "zh-hans": "屏幕录制",
     "zh-hant": "螢幕錄製",
+    it: "Registrazione schermo",
   },
   "Attach a selected screenshot to a chat. Nothing is captured during setup.": {
     pl: "Dołącz wybrany zrzut ekranu do rozmowy. Podczas konfiguracji nic nie jest przechwytywane.",
@@ -226,6 +245,7 @@ export const TRANSLATIONS = {
     vi: "Đính kèm ảnh chụp vùng màn hình đã chọn vào hội thoại. Không có gì được chụp trong lúc thiết lập.",
     "zh-hans": "将所选截图附加到聊天中。设置期间不会截取任何内容。",
     "zh-hant": "將所選截圖附加到聊天中。設定期間不會擷取任何內容。",
+    it: "Allega uno screenshot selezionato a una chat. Durante la configurazione non viene acquisito nulla.",
   },
   "Checking…": {
     pl: "Sprawdzam…",
@@ -237,6 +257,7 @@ export const TRANSLATIONS = {
     vi: "Đang kiểm tra…",
     "zh-hans": "正在检查…",
     "zh-hant": "正在檢查…",
+    it: "Verifica in corso…",
   },
   "Open settings": {
     pl: "Otwórz ustawienia",
@@ -248,6 +269,7 @@ export const TRANSLATIONS = {
     vi: "Mở cài đặt",
     "zh-hans": "打开设置",
     "zh-hant": "開啟設定",
+    it: "Apri impostazioni",
   },
   Accessibility: {
     pt: "Acessibilidade",
@@ -259,6 +281,7 @@ export const TRANSLATIONS = {
     vi: "Trợ năng",
     "zh-hans": "辅助功能",
     "zh-hant": "輔助功能",
+    it: "Accessibilità",
   },
   "Use selected text in Quick Ask and let an approved agent control the mouse and keyboard.":
     {
@@ -273,6 +296,7 @@ export const TRANSLATIONS = {
         "在“快速提问”中使用所选文字，并允许已获批准的 agent 控制鼠标和键盘。",
       "zh-hant":
         "在“快速提問”中使用所選文字，並允許已獲核准的 agent 控制滑鼠和鍵盤。",
+      it: "Usa il testo selezionato in Quick Ask e consenti a un agent approvato di controllare mouse e tastiera.",
     },
   Microphone: {
     pt: "Microfone",
@@ -284,6 +308,7 @@ export const TRANSLATIONS = {
     vi: "Micro",
     "zh-hans": "麦克风",
     "zh-hant": "麥克風",
+    it: "Microfono",
   },
   "Dictate a message and talk to an agent in a voice call. Nothing is recorded during setup.":
     {
@@ -298,6 +323,7 @@ export const TRANSLATIONS = {
         "语音输入消息，并通过语音通话与 agent 交谈。设置期间不会录制任何内容。",
       "zh-hant":
         "語音輸入訊息，並透過語音通話與 agent 交談。設定期間不會錄製任何內容。",
+      it: "Detta un messaggio e parla con un agent in chiamata vocale. Durante la configurazione non viene registrato nulla.",
     },
   "macOS may require an app restart after enabling screen recording. Agents still ask before using your screen. Folder access is requested when you use it.":
     {
@@ -312,6 +338,7 @@ export const TRANSLATIONS = {
         "启用屏幕录制后，macOS 可能要求重启应用。agent 在使用你的屏幕前仍会先询问。访问文件夹时才会请求权限。",
       "zh-hant":
         "啟用螢幕錄製後，macOS 可能要求重啟應用。agent 在使用你的螢幕前仍會先詢問。存取資料夾時才會請求權限。",
+      it: "Dopo aver attivato la registrazione dello schermo, macOS potrebbe richiedere il riavvio dell'app. Gli agent chiedono comunque conferma prima di usare lo schermo. L'accesso alle cartelle viene richiesto al momento dell'uso.",
     },
   Back: {
     pt: "Voltar",
@@ -323,6 +350,7 @@ export const TRANSLATIONS = {
     vi: "Quay lại",
     "zh-hans": "返回",
     "zh-hant": "返回",
+    it: "Indietro",
   },
   Continue: {
     pt: "Continuar",
@@ -334,6 +362,7 @@ export const TRANSLATIONS = {
     vi: "Tiếp tục",
     "zh-hans": "继续",
     "zh-hant": "繼續",
+    it: "Continua",
   },
   "Where should AgenticOS live?": {
     pl: "Gdzie chcesz używać AgenticOS?",
@@ -345,6 +374,7 @@ export const TRANSLATIONS = {
     vi: "AgenticOS nên chạy ở đâu?",
     "zh-hans": "AgenticOS 应该运行在哪里？",
     "zh-hant": "AgenticOS 應該執行在哪裡？",
+    it: "Dove vuoi eseguire AgenticOS?",
   },
   "You can change this later from the menu.": {
     pl: "Możesz to później zmienić w menu.",
@@ -356,6 +386,7 @@ export const TRANSLATIONS = {
     vi: "Bạn có thể đổi lại sau trong menu.",
     "zh-hans": "你之后可以在菜单中更改。",
     "zh-hant": "你之後可以在選單中更改。",
+    it: "Potrai cambiare questa scelta più tardi dal menu.",
   },
   "On this computer": {
     pl: "Na tym komputerze",
@@ -367,6 +398,7 @@ export const TRANSLATIONS = {
     vi: "Trên máy tính này",
     "zh-hans": "在这台电脑上",
     "zh-hant": "在這臺電腦上",
+    it: "Su questo computer",
   },
   "Runs on this computer, with your own files and settings.": {
     pl: "Działa na tym komputerze, z Twoimi plikami i ustawieniami.",
@@ -378,6 +410,7 @@ export const TRANSLATIONS = {
     vi: "Chạy trên máy tính này, với tệp và cài đặt của riêng bạn.",
     "zh-hans": "在这台电脑上运行，使用你自己的文件和设置。",
     "zh-hant": "在這臺電腦上執行，使用你自己的檔案和設定。",
+    it: "Gira su questo computer, con i tuoi file e le tue impostazioni.",
   },
   "About 4 GB of disk space and 5–15 minutes to set up.": {
     pl: "Około 4 GB miejsca na dysku i 5–15 minut konfiguracji.",
@@ -389,6 +422,7 @@ export const TRANSLATIONS = {
     vi: "Khoảng 4 GB dung lượng ổ đĩa và 5–15 phút để thiết lập.",
     "zh-hans": "约需 4 GB 磁盘空间，设置耗时 5–15 分钟。",
     "zh-hant": "約需 4 GB 磁碟空間，設定耗時 5–15 分鐘。",
+    it: "Circa 4 GB di spazio su disco e 5–15 minuti per la configurazione.",
   },
   "On my organization's server": {
     pl: "Na serwerze mojej firmy",
@@ -400,6 +434,7 @@ export const TRANSLATIONS = {
     vi: "Trên máy chủ của tổ chức tôi",
     "zh-hans": "在我所在组织的服务器上",
     "zh-hant": "在我所在組織的伺服器上",
+    it: "Sul server della mia organizzazione",
   },
   "Connect to the AgenticOS your company runs and sign in with your work account.":
     {
@@ -412,6 +447,7 @@ export const TRANSLATIONS = {
       vi: "Kết nối tới AgenticOS do công ty bạn vận hành và đăng nhập bằng tài khoản công việc.",
       "zh-hans": "连接到你的公司运行的 AgenticOS，并使用工作账户登录。",
       "zh-hant": "連線到你的公司執行的 AgenticOS，並使用工作帳戶登入。",
+      it: "Connettiti all'istanza AgenticOS gestita dalla tua azienda e accedi con il tuo account di lavoro.",
     },
   "Your organization's server": {
     pl: "Serwer Twojej firmy",
@@ -423,6 +459,7 @@ export const TRANSLATIONS = {
     vi: "Máy chủ của tổ chức bạn",
     "zh-hans": "你所在组织的服务器",
     "zh-hant": "你所在組織的伺服器",
+    it: "Server della tua organizzazione",
   },
   "The address you open AgenticOS at in a browser.": {
     pl: "Adres, pod którym otwierasz AgenticOS w przeglądarce. Jeśli go nie znasz, poproś osobę zapraszającą.",
@@ -434,6 +471,7 @@ export const TRANSLATIONS = {
     vi: "Địa chỉ bạn dùng để mở AgenticOS trong trình duyệt.",
     "zh-hans": "你在浏览器中打开 AgenticOS 所用的地址。",
     "zh-hant": "你在瀏覽器中開啟 AgenticOS 所用的地址。",
+    it: "L'indirizzo a cui apri AgenticOS nel browser.",
   },
   "Server address or invitation link": {
     pl: "Adres serwera lub link zaproszenia",
@@ -445,6 +483,7 @@ export const TRANSLATIONS = {
     vi: "Địa chỉ máy chủ hoặc link mời",
     "zh-hans": "服务器地址或邀请链接",
     "zh-hant": "伺服器地址或邀請連結",
+    it: "Indirizzo del server o link di invito",
   },
   "Server address": {
     pl: "Adres serwera",
@@ -456,6 +495,7 @@ export const TRANSLATIONS = {
     vi: "Địa chỉ máy chủ",
     "zh-hans": "服务器地址",
     "zh-hant": "伺服器地址",
+    it: "Indirizzo del server",
   },
   Connect: {
     pt: "Conectar",
@@ -467,6 +507,7 @@ export const TRANSLATIONS = {
     vi: "Kết nối",
     "zh-hans": "连接",
     "zh-hant": "連線",
+    it: "Connetti",
   },
   "Connecting…": {
     pl: "Łączę…",
@@ -478,6 +519,7 @@ export const TRANSLATIONS = {
     vi: "Đang kết nối…",
     "zh-hans": "正在连接…",
     "zh-hant": "正在連線…",
+    it: "Connessione in corso…",
   },
   "AgenticOS on this computer": {
     pl: "AgenticOS na tym komputerze",
@@ -489,6 +531,7 @@ export const TRANSLATIONS = {
     vi: "AgenticOS trên máy tính này",
     "zh-hans": "这台电脑上的 AgenticOS",
     "zh-hant": "這臺電腦上的 AgenticOS",
+    it: "AgenticOS su questo computer",
   },
   "A local workspace, managed from your menu bar.": {
     pl: "Lokalna przestrzeń zarządzana z paska menu.",
@@ -500,6 +543,7 @@ export const TRANSLATIONS = {
     vi: "Một workspace cục bộ, quản lý từ thanh menu.",
     "zh-hans": "本地 workspace，通过菜单栏管理。",
     "zh-hant": "本地 workspace，透過選單欄管理。",
+    it: "Un workspace locale, gestito dalla barra dei menu.",
   },
   "Checking this computer": {
     pl: "Sprawdzam ten komputer",
@@ -511,6 +555,7 @@ export const TRANSLATIONS = {
     vi: "Đang kiểm tra máy tính này",
     "zh-hans": "正在检查这台电脑",
     "zh-hant": "正在檢查這臺電腦",
+    it: "Verifica del computer in corso",
   },
   "Checking your local workspace…": {
     pl: "Sprawdzam lokalną przestrzeń…",
@@ -522,6 +567,7 @@ export const TRANSLATIONS = {
     vi: "Đang kiểm tra workspace cục bộ…",
     "zh-hans": "正在检查你的本地 workspace…",
     "zh-hant": "正在檢查你的本地 workspace…",
+    it: "Verifica del workspace locale…",
   },
   "Set up this computer": {
     pl: "Przygotuj komputer",
@@ -533,6 +579,7 @@ export const TRANSLATIONS = {
     vi: "Thiết lập máy tính này",
     "zh-hans": "设置这台电脑",
     "zh-hant": "設定這臺電腦",
+    it: "Configura questo computer",
   },
   "Start workspace": {
     pl: "Uruchom przestrzeń",
@@ -544,6 +591,7 @@ export const TRANSLATIONS = {
     vi: "Khởi động workspace",
     "zh-hans": "启动 workspace",
     "zh-hant": "啟動 workspace",
+    it: "Avvia workspace",
   },
   "Check again": {
     pl: "Sprawdź ponownie",
@@ -555,6 +603,7 @@ export const TRANSLATIONS = {
     vi: "Kiểm tra lại",
     "zh-hans": "重新检查",
     "zh-hant": "重新檢查",
+    it: "Controlla di nuovo",
   },
   "New instance": {
     pl: "Nowa przestrzeń",
@@ -566,6 +615,7 @@ export const TRANSLATIONS = {
     vi: "Phiên bản mới",
     "zh-hans": "新实例",
     "zh-hant": "新例項",
+    it: "Nuova istanza",
   },
   "Connect and continue": {
     pl: "Połącz i kontynuuj",
@@ -577,6 +627,7 @@ export const TRANSLATIONS = {
     vi: "Kết nối và tiếp tục",
     "zh-hans": "连接并继续",
     "zh-hant": "連線並繼續",
+    it: "Connetti e continua",
   },
   Workspace: {
     pt: "Workspace",
@@ -588,6 +639,7 @@ export const TRANSLATIONS = {
     vi: "Workspace",
     "zh-hans": "Workspace",
     "zh-hant": "Workspace",
+    it: "Workspace",
   },
   "Workspace name": {
     pl: "Nazwa przestrzeni",
@@ -599,6 +651,7 @@ export const TRANSLATIONS = {
     vi: "Tên workspace",
     "zh-hans": "Workspace 名称",
     "zh-hant": "Workspace 名稱",
+    it: "Nome del workspace",
   },
   Organization: {
     pt: "Organização",
@@ -610,6 +663,7 @@ export const TRANSLATIONS = {
     vi: "Tổ chức",
     "zh-hans": "组织",
     "zh-hant": "組織",
+    it: "Organizzazione",
   },
   "Owner account": {
     pl: "Konto właściciela",
@@ -621,6 +675,7 @@ export const TRANSLATIONS = {
     vi: "Tài khoản chủ sở hữu",
     "zh-hans": "所有者账户",
     "zh-hant": "擁有者帳戶",
+    it: "Account proprietario",
   },
   "Your email": {
     pl: "Twój email",
@@ -632,6 +687,7 @@ export const TRANSLATIONS = {
     vi: "Email của bạn",
     "zh-hans": "你的邮箱",
     "zh-hant": "你的信箱",
+    it: "La tua email",
   },
   Password: {
     pt: "Senha",
@@ -643,6 +699,7 @@ export const TRANSLATIONS = {
     vi: "Mật khẩu",
     "zh-hans": "密码",
     "zh-hant": "密碼",
+    it: "Password",
   },
   "AI provider": {
     pl: "Dostawca AI",
@@ -654,6 +711,7 @@ export const TRANSLATIONS = {
     vi: "Provider AI",
     "zh-hans": "AI provider",
     "zh-hant": "AI provider",
+    it: "Provider AI",
   },
   Provider: {
     pt: "Provedor",
@@ -665,6 +723,7 @@ export const TRANSLATIONS = {
     vi: "Provider",
     "zh-hans": "Provider",
     "zh-hant": "Provider",
+    it: "Provider",
   },
   "API key": {
     pl: "Klucz API",
@@ -676,6 +735,7 @@ export const TRANSLATIONS = {
     vi: "API key",
     "zh-hans": "API 密钥",
     "zh-hant": "API 金鑰",
+    it: "Chiave API",
   },
   optional: {
     pt: "opcional",
@@ -687,6 +747,7 @@ export const TRANSLATIONS = {
     vi: "tuỳ chọn",
     "zh-hans": "可选",
     "zh-hant": "可選",
+    it: "facoltativa",
   },
   "A key is needed for agent responses. You can add it later in AI providers.":
     {
@@ -699,6 +760,7 @@ export const TRANSLATIONS = {
       vi: "Cần có key để agent trả lời. Bạn có thể thêm sau trong mục Provider AI.",
       "zh-hans": "agent 回复需要密钥。你也可以稍后在“AI provider”中添加。",
       "zh-hant": "agent 回覆需要金鑰。你也可以稍後在“AI provider”中新增。",
+      it: "Serve una chiave perché gli agent possano rispondere. Puoi aggiungerla più tardi in Provider AI.",
     },
   "Separate data and login. Keys are stored in this instance’s vault.": {
     pl: "Oddzielne dane i logowanie. Klucze są przechowywane w sejfie tej przestrzeni.",
@@ -710,6 +772,7 @@ export const TRANSLATIONS = {
     vi: "Dữ liệu và đăng nhập riêng biệt. Key được lưu trong vault của phiên bản này.",
     "zh-hans": "数据与登录相互独立。密钥保存在此实例的 vault 中。",
     "zh-hant": "資料與登入相互獨立。金鑰儲存在此例項的 vault 中。",
+    it: "Dati e accesso separati. Le chiavi sono custodite nel vault di questa istanza.",
   },
   Cancel: {
     pt: "Cancelar",
@@ -721,6 +784,7 @@ export const TRANSLATIONS = {
     vi: "Huỷ",
     "zh-hans": "取消",
     "zh-hant": "取消",
+    it: "Annulla",
   },
   "Create instance": {
     pl: "Utwórz przestrzeń",
@@ -732,6 +796,7 @@ export const TRANSLATIONS = {
     vi: "Tạo phiên bản",
     "zh-hans": "创建实例",
     "zh-hant": "建立例項",
+    it: "Crea istanza",
   },
   "Setting up AgenticOS": {
     pl: "Przygotowuję AgenticOS",
@@ -743,6 +808,7 @@ export const TRANSLATIONS = {
     vi: "Đang thiết lập AgenticOS",
     "zh-hans": "正在设置 AgenticOS",
     "zh-hant": "正在設定 AgenticOS",
+    it: "Configurazione di AgenticOS",
   },
   "Setup usually takes 5–15 minutes, most of it downloading about 1 GB. You can leave this window open.":
     {
@@ -757,6 +823,7 @@ export const TRANSLATIONS = {
         "设置通常需要 5–15 分钟，大部分时间用于下载约 1 GB 的内容。你可以保持此窗口打开。",
       "zh-hant":
         "設定通常需要 5–15 分鐘，大部分時間用於下載約 1 GB 的內容。你可以保持此視窗開啟。",
+      it: "La configurazione richiede di solito 5–15 minuti, per lo più per scaricare circa 1 GB. Puoi lasciare aperta questa finestra.",
     },
   Preparing: {
     pt: "Preparando",
@@ -768,6 +835,7 @@ export const TRANSLATIONS = {
     vi: "Đang chuẩn bị",
     "zh-hans": "正在准备",
     "zh-hant": "正在準備",
+    it: "Preparazione",
   },
   "Downloading AgenticOS": {
     pl: "Pobieram AgenticOS",
@@ -779,6 +847,7 @@ export const TRANSLATIONS = {
     vi: "Đang tải AgenticOS",
     "zh-hans": "正在下载 AgenticOS",
     "zh-hant": "正在下載 AgenticOS",
+    it: "Download di AgenticOS",
   },
   Starting: {
     pt: "Iniciando",
@@ -790,6 +859,7 @@ export const TRANSLATIONS = {
     vi: "Đang khởi động",
     "zh-hans": "正在启动",
     "zh-hant": "正在啟動",
+    it: "Avvio",
   },
   "Creating your organization": {
     pl: "Tworzę Twoją przestrzeń",
@@ -801,6 +871,7 @@ export const TRANSLATIONS = {
     vi: "Đang tạo tổ chức của bạn",
     "zh-hans": "正在创建你的组织",
     "zh-hant": "正在建立你的組織",
+    it: "Creazione dell'organizzazione",
   },
   Retry: {
     pt: "Tentar novamente",
@@ -812,6 +883,7 @@ export const TRANSLATIONS = {
     vi: "Thử lại",
     "zh-hans": "重试",
     "zh-hant": "重試",
+    it: "Riprova",
   },
   "Preparing AgenticOS…": {
     pl: "Przygotowuję AgenticOS…",
@@ -823,6 +895,7 @@ export const TRANSLATIONS = {
     vi: "Đang chuẩn bị AgenticOS…",
     "zh-hans": "正在准备 AgenticOS…",
     "zh-hant": "正在準備 AgenticOS…",
+    it: "Preparazione di AgenticOS…",
   },
   Allowed: {
     pt: "Permitido",
@@ -834,6 +907,7 @@ export const TRANSLATIONS = {
     vi: "Đã cho phép",
     "zh-hans": "已允许",
     "zh-hant": "已允許",
+    it: "Consentito",
   },
   "Not enabled": {
     pl: "Niewłączone",
@@ -845,6 +919,7 @@ export const TRANSLATIONS = {
     vi: "Chưa bật",
     "zh-hans": "未启用",
     "zh-hant": "未啟用",
+    it: "Non attivato",
   },
   Allow: {
     pt: "Permitir",
@@ -856,6 +931,7 @@ export const TRANSLATIONS = {
     vi: "Cho phép",
     "zh-hans": "允许",
     "zh-hant": "允許",
+    it: "Consenti",
   },
   "Advanced workspace settings": {
     pl: "Zaawansowane ustawienia przestrzeni",
@@ -867,6 +943,7 @@ export const TRANSLATIONS = {
     vi: "Cài đặt workspace nâng cao",
     "zh-hans": "workspace 高级设置",
     "zh-hant": "workspace 高階設定",
+    it: "Impostazioni avanzate del workspace",
   },
   "Local workspace does not mean local AI. Material sent to a remote model leaves this computer.":
     {
@@ -881,6 +958,7 @@ export const TRANSLATIONS = {
         "本地 workspace 不等于本地 AI。发送给远程模型的内容会离开这台电脑。",
       "zh-hant":
         "本地 workspace 不等於本地 AI。傳送給遠端模型的內容會離開這臺電腦。",
+      it: "Un workspace locale non significa AI locale. Il materiale inviato a un modello remoto esce da questo computer.",
     },
   "Restore your workspace": {
     pl: "Przywróć dostęp do przestrzeni",
@@ -892,6 +970,7 @@ export const TRANSLATIONS = {
     vi: "Khôi phục workspace của bạn",
     "zh-hans": "恢复你的 workspace",
     "zh-hant": "恢復你的 workspace",
+    it: "Ripristina il tuo workspace",
   },
   "Retry the connection before creating another workspace. A failed connection does not delete your data.":
     {
@@ -906,6 +985,7 @@ export const TRANSLATIONS = {
         "请先重试连接，再创建新的 workspace。连接失败不会删除你的数据。",
       "zh-hant":
         "請先重試連線，再建立新的 workspace。連線失敗不會刪除你的資料。",
+      it: "Riprova la connessione prima di creare un altro workspace. Una connessione non riuscita non elimina i tuoi dati.",
     },
   "At least 8 characters": {
     pl: "Co najmniej 8 znaków",
@@ -917,6 +997,7 @@ export const TRANSLATIONS = {
     vi: "Ít nhất 8 ký tự",
     "zh-hans": "至少 8 个字符",
     "zh-hant": "至少 8 個字元",
+    it: "Almeno 8 caratteri",
   },
   "Add now or later": {
     pl: "Dodaj teraz lub później",
@@ -928,6 +1009,7 @@ export const TRANSLATIONS = {
     vi: "Thêm ngay hoặc để sau",
     "zh-hans": "现在或稍后添加",
     "zh-hant": "現在或稍後新增",
+    it: "Aggiungi ora o più tardi",
   },
   "Work or Personal": {
     pl: "Praca lub prywatne",
@@ -939,6 +1021,7 @@ export const TRANSLATIONS = {
     vi: "Công việc hoặc Cá nhân",
     "zh-hans": "工作或个人",
     "zh-hant": "工作或個人",
+    it: "Lavoro o Personale",
   },
   Language: {
     pt: "Idioma",
@@ -950,6 +1033,7 @@ export const TRANSLATIONS = {
     vi: "Ngôn ngữ",
     "zh-hans": "语言",
     "zh-hant": "語言",
+    it: "Lingua",
   },
   Details: {
     pt: "Detalhes",
@@ -961,6 +1045,7 @@ export const TRANSLATIONS = {
     vi: "Chi tiết",
     "zh-hans": "详情",
     "zh-hant": "詳細資料",
+    it: "Dettagli",
   },
   "Prepare this computer": {
     pl: "Przygotuj ten komputer",
@@ -972,6 +1057,7 @@ export const TRANSLATIONS = {
     vi: "Chuẩn bị máy tính này",
     "zh-hans": "准备这台电脑",
     "zh-hant": "準備這臺電腦",
+    it: "Prepara questo computer",
   },
   "AgenticOS will first install the runtime it needs on this computer: about 600 MB to download and 2.5 GB of disk space. Approve any system prompts that appear.":
     {
@@ -986,6 +1072,7 @@ export const TRANSLATIONS = {
         "AgenticOS 会先在这台电脑上安装所需的运行环境：需下载约 600 MB，占用 2.5 GB 磁盘空间。请批准出现的所有系统提示。",
       "zh-hant":
         "AgenticOS 會先在這臺電腦上安裝所需的執行環境：需下載約 600 MB，佔用 2.5 GB 磁碟空間。請核准出現的所有系統提示。",
+      it: "AgenticOS installerà prima il runtime necessario su questo computer: circa 600 MB da scaricare e 2,5 GB di spazio su disco. Approva le eventuali richieste di sistema.",
     },
   "Start your local workspace": {
     pl: "Uruchom lokalną przestrzeń",
@@ -997,6 +1084,7 @@ export const TRANSLATIONS = {
     vi: "Khởi động workspace cục bộ",
     "zh-hans": "启动你的本地 workspace",
     "zh-hant": "啟動你的本地 workspace",
+    it: "Avvia il tuo workspace locale",
   },
   "AgenticOS will start everything it needs for you.": {
     pl: "AgenticOS uruchomi potrzebne usługi.",
@@ -1008,6 +1096,7 @@ export const TRANSLATIONS = {
     vi: "AgenticOS sẽ tự khởi động mọi thứ cần thiết cho bạn.",
     "zh-hans": "AgenticOS 会为你启动所需的一切。",
     "zh-hant": "AgenticOS 會為你啟動所需的一切。",
+    it: "AgenticOS avvierà tutto il necessario per te.",
   },
   "Your local workspace is ready": {
     pl: "Lokalna przestrzeń jest gotowa",
@@ -1019,6 +1108,7 @@ export const TRANSLATIONS = {
     vi: "Workspace cục bộ của bạn đã sẵn sàng",
     "zh-hans": "你的本地 workspace 已就绪",
     "zh-hant": "你的本地 workspace 已就緒",
+    it: "Il tuo workspace locale è pronto",
   },
   "AgenticOS is running on this computer. Connect to sign in and finish setting up desktop features.":
     {
@@ -1033,6 +1123,7 @@ export const TRANSLATIONS = {
         "AgenticOS 正在这台电脑上运行。请连接以登录并完成桌面功能的设置。",
       "zh-hant":
         "AgenticOS 正在這臺電腦上執行。請連線以登入並完成桌面功能的設定。",
+      it: "AgenticOS è in esecuzione su questo computer. Connettiti per accedere e completare la configurazione delle funzioni desktop.",
     },
   "Ready to create your workspace": {
     pl: "Możesz utworzyć swoją przestrzeń",
@@ -1044,6 +1135,7 @@ export const TRANSLATIONS = {
     vi: "Sẵn sàng tạo workspace",
     "zh-hans": "可以创建你的 workspace 了",
     "zh-hant": "可以建立你的 workspace 了",
+    it: "Pronto per creare il tuo workspace",
   },
   "Create an instance for your organization and choose its owner account.": {
     pl: "Utwórz przestrzeń i jej konto właściciela.",
@@ -1055,6 +1147,7 @@ export const TRANSLATIONS = {
     vi: "Tạo một phiên bản cho tổ chức của bạn và chọn tài khoản chủ sở hữu.",
     "zh-hans": "为你的组织创建一个实例，并选择它的所有者账户。",
     "zh-hant": "為你的組織建立一個例項，並選擇它的擁有者帳戶。",
+    it: "Crea un'istanza per la tua organizzazione e scegli l'account proprietario.",
   },
   "Finish setting up your instance": {
     pl: "Dokończ konfigurację przestrzeni",
@@ -1066,6 +1159,7 @@ export const TRANSLATIONS = {
     vi: "Hoàn tất thiết lập phiên bản",
     "zh-hans": "完成实例设置",
     "zh-hant": "完成例項設定",
+    it: "Completa la configurazione dell'istanza",
   },
   "Create a local instance": {
     pl: "Utwórz lokalną przestrzeń",
@@ -1077,6 +1171,7 @@ export const TRANSLATIONS = {
     vi: "Tạo phiên bản cục bộ",
     "zh-hans": "创建本地实例",
     "zh-hant": "建立本地例項",
+    it: "Crea un'istanza locale",
   },
   "Your own workspace, running on this computer.": {
     pl: "Twoja własna przestrzeń na tym komputerze.",
@@ -1088,6 +1183,7 @@ export const TRANSLATIONS = {
     vi: "Workspace riêng của bạn, chạy trên máy tính này.",
     "zh-hans": "你自己的 workspace，运行在这台电脑上。",
     "zh-hant": "你自己的 workspace，執行在這臺電腦上。",
+    it: "Il tuo workspace personale, in esecuzione su questo computer.",
   },
   "Setup unfinished": {
     pl: "Konfiguracja niedokończona",
@@ -1099,6 +1195,7 @@ export const TRANSLATIONS = {
     vi: "Chưa thiết lập xong",
     "zh-hans": "设置未完成",
     "zh-hant": "設定未完成",
+    it: "Configurazione incompleta",
   },
   Running: {
     pt: "Em execução",
@@ -1110,6 +1207,7 @@ export const TRANSLATIONS = {
     vi: "Đang chạy",
     "zh-hans": "运行中",
     "zh-hant": "執行中",
+    it: "In esecuzione",
   },
   Stopped: {
     pt: "Parado",
@@ -1121,6 +1219,7 @@ export const TRANSLATIONS = {
     vi: "Đã dừng",
     "zh-hans": "已停止",
     "zh-hant": "已停止",
+    it: "Fermo",
   },
   "Finish setup": {
     pl: "Dokończ konfigurację",
@@ -1132,6 +1231,7 @@ export const TRANSLATIONS = {
     vi: "Hoàn tất thiết lập",
     "zh-hans": "完成设置",
     "zh-hant": "完成設定",
+    it: "Completa configurazione",
   },
   "Start and connect": {
     pl: "Uruchom i połącz",
@@ -1143,6 +1243,7 @@ export const TRANSLATIONS = {
     vi: "Khởi động và kết nối",
     "zh-hans": "启动并连接",
     "zh-hant": "啟動並連線",
+    it: "Avvia e connetti",
   },
   "Continue setup": {
     pl: "Kontynuuj konfigurację",
@@ -1154,6 +1255,7 @@ export const TRANSLATIONS = {
     vi: "Tiếp tục thiết lập",
     "zh-hans": "继续设置",
     "zh-hant": "繼續設定",
+    it: "Continua configurazione",
   },
   "Retry connection": {
     pl: "Ponów połączenie",
@@ -1165,6 +1267,7 @@ export const TRANSLATIONS = {
     vi: "Thử kết nối lại",
     "zh-hans": "重试连接",
     "zh-hant": "重試連線",
+    it: "Riprova connessione",
   },
   "Could not check this computer": {
     pl: "Nie udało się sprawdzić tego komputera",
@@ -1176,6 +1279,7 @@ export const TRANSLATIONS = {
     vi: "Không kiểm tra được máy tính này",
     "zh-hans": "无法检查这台电脑",
     "zh-hant": "無法檢查這臺電腦",
+    it: "Impossibile verificare questo computer",
   },
   "Preparing this computer": {
     pl: "Przygotowuję ten komputer",
@@ -1187,6 +1291,7 @@ export const TRANSLATIONS = {
     vi: "Đang chuẩn bị máy tính này",
     "zh-hans": "正在准备这台电脑",
     "zh-hant": "正在準備這臺電腦",
+    it: "Preparazione del computer",
   },
   "Starting your workspace": {
     pl: "Uruchamiam przestrzeń roboczą",
@@ -1198,6 +1303,7 @@ export const TRANSLATIONS = {
     vi: "Đang khởi động workspace",
     "zh-hans": "正在启动你的 workspace",
     "zh-hant": "正在啟動你的 workspace",
+    it: "Avvio del workspace",
   },
   "Approve any system installation or first-run prompts. AgenticOS will continue automatically.":
     {
@@ -1210,6 +1316,7 @@ export const TRANSLATIONS = {
       vi: "Chấp thuận các yêu cầu cài đặt hoặc chạy lần đầu của hệ thống. AgenticOS sẽ tự tiếp tục.",
       "zh-hans": "请批准所有系统安装或首次运行提示。AgenticOS 会自动继续。",
       "zh-hant": "請核准所有系統安裝或首次執行提示。AgenticOS 會自動繼續。",
+      it: "Approva le eventuali richieste di sistema per l'installazione o il primo avvio. AgenticOS proseguirà automaticamente.",
     },
   "Complete the runtime installation, then choose Check again to continue.": {
     pl: "Dokończ instalację środowiska, a następnie wybierz Sprawdź ponownie, aby kontynuować.",
@@ -1221,6 +1328,7 @@ export const TRANSLATIONS = {
     vi: "Hoàn tất cài đặt môi trường thực thi rồi chọn Kiểm tra lại để tiếp tục.",
     "zh-hans": "请完成运行环境的安装，然后选择“重新检查”继续。",
     "zh-hant": "請完成執行環境的安裝，然後選擇“重新檢查”繼續。",
+    it: "Completa l'installazione del runtime, poi scegli Controlla di nuovo per continuare.",
   },
   "Setup needs your attention": {
     pl: "Konfiguracja wymaga Twojej uwagi",
@@ -1232,6 +1340,7 @@ export const TRANSLATIONS = {
     vi: "Thiết lập cần bạn xử lý",
     "zh-hans": "设置需要你处理",
     "zh-hant": "設定需要你處理",
+    it: "La configurazione richiede la tua attenzione",
   },
   "Starting AgenticOS": {
     pl: "Uruchamiam AgenticOS",
@@ -1243,6 +1352,7 @@ export const TRANSLATIONS = {
     vi: "Đang khởi động AgenticOS",
     "zh-hans": "正在启动 AgenticOS",
     "zh-hant": "正在啟動 AgenticOS",
+    it: "Avvio di AgenticOS",
   },
   "Opening your saved workspace. This may take a few minutes.": {
     pl: "Otwieram zapisaną przestrzeń roboczą. Może to potrwać kilka minut.",
@@ -1254,6 +1364,7 @@ export const TRANSLATIONS = {
     vi: "Đang mở workspace đã lưu. Có thể mất vài phút.",
     "zh-hans": "正在打开你已保存的 workspace。这可能需要几分钟。",
     "zh-hant": "正在開啟你已儲存的 workspace。這可能需要幾分鐘。",
+    it: "Apertura del workspace salvato. Potrebbe richiedere qualche minuto.",
   },
   "Your workspace could not start": {
     pl: "Nie udało się uruchomić przestrzeni roboczej",
@@ -1265,5 +1376,6 @@ export const TRANSLATIONS = {
     vi: "Không khởi động được workspace",
     "zh-hans": "你的 workspace 无法启动",
     "zh-hant": "你的 workspace 無法啟動",
+    it: "Impossibile avviare il tuo workspace",
   },
 };

@@ -40,14 +40,17 @@ PHRASES: dict[str, dict[str, str]] = {
     "bot.unavailable": {
         "en": "This bot is not available.",
         "fr": "Ce bot n'est pas disponible.",
+        "it": "Questo bot non è disponibile.",
     },
     "ask.channel_unreadable": {
         "en": "Could not read this channel. Try again.",
         "fr": "Impossible de lire ce salon. Réessayez.",
+        "it": "Impossibile leggere questo canale. Riprova.",  # codespell:ignore impossibile
     },
     "ask.not_posted": {
         "en": "Could not post your question. Try again.",
         "fr": "Impossible de publier votre question. Réessayez.",
+        "it": "Impossibile pubblicare la tua domanda. Riprova.",  # codespell:ignore impossibile
     },
     "command.start": {
         "en": "Welcome! I'm {bot}. How can I help you today?\n\nUse /help to see available commands.",
@@ -55,82 +58,102 @@ PHRASES: dict[str, dict[str, str]] = {
             "Bienvenue ! Je suis {bot}. Comment puis-je vous aider ?\n\n"
             "Envoyez /help pour voir les commandes disponibles."
         ),
+        "it": "Ciao! Sono {bot}. Come posso aiutarti oggi?\n\nUsa /help per vedere i comandi disponibili.",
     },
     "command.help": {
         "en": "Available commands:",
         "fr": "Commandes disponibles :",
+        "it": "Comandi disponibili:",
     },
     "command.start.about": {
         "en": "Say hello",
         "fr": "Dire bonjour",
+        "it": "Saluta",
     },
     "command.agents.about": {
         "en": "Who answers here, and what it does",
         "fr": "Qui répond ici, et ce qu'il fait",
+        "it": "Chi risponde qui e cosa fa",
     },
     "command.new.about": {
         "en": "Start a new conversation",
         "fr": "Commencer une nouvelle conversation",
+        "it": "Inizia una nuova conversazione",
     },
     "command.status.about": {
         "en": "Show the state of your latest task in this thread",
         "fr": "Afficher l'état de votre dernière tâche dans ce fil",
+        "it": "Mostra lo stato della tua ultima attività in questo thread",
     },
     "command.stop.about": {
         "en": "Stop your active task before its next model request",
         "fr": "Arrêter votre tâche en cours avant sa prochaine requête au modèle",
+        "it": "Ferma la tua attività attiva prima della prossima richiesta al modello",
     },
     "command.link.about": {
         "en": "Connect your chat account to your account",
         "fr": "Relier votre compte de messagerie à votre compte",
+        "it": "Collega il tuo account di chat al tuo account",
     },
     "command.unlink.about": {
         "en": "Disconnect your account",
         "fr": "Délier votre compte",
+        "it": "Scollega il tuo account",
     },
     "command.help.about": {
         "en": "Show the commands",
         "fr": "Afficher les commandes",
+        "it": "Mostra i comandi",
     },
     "command.status.latest": {
         "en": "Your latest task in this thread: {status}.",
         "fr": "Votre dernière tâche dans ce fil : {status}.",
+        "it": "La tua ultima attività in questo thread: {status}.",
     },
     "run.status.running": {
         "en": "running",
         "fr": "en cours",
+        "it": "in corso",
     },
     "run.status.completed": {
         "en": "completed",
         "fr": "terminée",
+        "it": "completata",
     },
     "run.status.failed": {
         "en": "failed",
         "fr": "en échec",
+        "it": "non riuscita",
     },
     "run.status.cancelled": {
         "en": "cancelled",
         "fr": "annulée",
+        "it": "annullata",
     },
     "run.status.awaiting_approval": {
         "en": "waiting for approval",
         "fr": "en attente d'approbation",
+        "it": "in attesa di approvazione",
     },
     "run.status.awaiting_answer": {
         "en": "waiting for an answer",
         "fr": "en attente d'une réponse",
+        "it": "in attesa di una risposta",
     },
     "run.status.budget_exceeded": {
         "en": "stopped (budget exceeded)",
         "fr": "arrêtée (budget dépassé)",
+        "it": "interrotta (budget superato)",
     },
     "run.status.guardrail_blocked": {
         "en": "blocked by a guardrail",
         "fr": "bloquée par un garde-fou",
+        "it": "bloccata da un guardrail",
     },
     "run.status.loop_stopped": {
         "en": "stopped (it was looping)",
         "fr": "arrêtée (elle tournait en boucle)",
+        "it": "interrotta (in loop)",
     },
     "command.stop.requested": {
         "en": (
@@ -141,18 +164,22 @@ PHRASES: dict[str, dict[str, str]] = {
             "Arrêt demandé. Je m'arrêterai avant la prochaine requête au modèle ; "
             "une action déjà en cours peut encore se terminer."
         ),
+        "it": "Interruzione richiesta. Mi fermerò prima della prossima richiesta al modello; un'azione già in corso potrebbe comunque terminare.",
     },
     "command.stop.not_running": {
         "en": "That task is {status}; it is not actively running.",
         "fr": "Cette tâche est {status} ; elle n'est pas en cours d'exécution.",
+        "it": "Questa attività è {status}; non è attualmente in corso.",
     },
     "command.no_task": {
         "en": "You have no task in this thread.",
         "fr": "Vous n'avez aucune tâche dans ce fil.",
+        "it": "Non hai alcuna attività in questo thread.",
     },
     "command.agents.none": {
         "en": "No agent answers on this bot yet - ask an administrator to add one.",
         "fr": "Aucun agent ne répond encore sur ce bot - demandez à un administrateur d'en ajouter un.",
+        "it": "Nessun agent risponde ancora su questo bot - chiedi a un amministratore di aggiungerne uno.",
     },
     "command.agents.described": {
         "en": "I am {agent}: {description}\nAsk me anything, or send /new to start over.",
@@ -160,22 +187,27 @@ PHRASES: dict[str, dict[str, str]] = {
             "Je suis {agent} : {description}\n"
             "Posez-moi votre question, ou envoyez /new pour recommencer."
         ),
+        "it": "Sono {agent}: {description}\nChiedimi quello che vuoi, oppure invia /new per ricominciare.",
     },
     "command.agents.named": {
         "en": "I am {agent}.\nAsk me anything, or send /new to start over.",
         "fr": "Je suis {agent}.\nPosez-moi votre question, ou envoyez /new pour recommencer.",
+        "it": "Sono {agent}.\nChiedimi quello che vuoi, oppure invia /new per ricominciare.",
     },
     "command.new": {
         "en": "New conversation started! How can I help you?",
         "fr": "Nouvelle conversation ! Comment puis-je vous aider ?",
+        "it": "Nuova conversazione avviata! Come posso aiutarti?",
     },
     "command.failed": {
         "en": "A system error occurred. Please try again later.",
         "fr": "Une erreur système s'est produite. Réessayez plus tard.",
+        "it": "Si è verificato un errore di sistema. Riprova più tardi.",
     },
     "command.unlinked": {
         "en": "Your account has been unlinked.",
         "fr": "Votre compte a été délié.",
+        "it": "Il tuo account è stato scollegato.",
     },
     "link.invitation": {
         "en": "Connect your account to start: {url}\n\nThe link is yours alone and expires shortly.",
@@ -183,6 +215,7 @@ PHRASES: dict[str, dict[str, str]] = {
             "Reliez votre compte pour commencer : {url}\n\n"
             "Ce lien n'est valable que pour vous et expire bientôt."  # codespell:ignore lien
         ),
+        "it": "Collega il tuo account per iniziare: {url}\n\nIl link è personale e scade tra poco.",
     },
     "link.instruction": {
         "en": (
@@ -196,22 +229,27 @@ PHRASES: dict[str, dict[str, str]] = {
             "à AgenticOS, puis revenez ici et reposez votre question. Ne publiez pas ce lien "  # codespell:ignore lien
             "dans un canal."
         ),
+        "it": "Per collegare il tuo account, apri un messaggio diretto con questo bot e invia `link` (senza barra). Apri il link di connessione privato dopo aver effettuato l'accesso ad AgenticOS, poi torna qui e rifai la domanda. Non pubblicare il link di connessione in un canale.",
     },
     "answer.needs_approval": {
         "en": "That needs approval before it can run - decide it here: {url}",
         "fr": "Cette action doit être approuvée avant de s'exécuter - décidez ici : {url}",
+        "it": "Serve un'approvazione prima di procedere - decidi qui: {url}",
     },
     "answer.needs_approval_of_run": {
         "en": "That needs approval before it can run: {url}",
         "fr": "Cette action doit être approuvée avant de s'exécuter : {url}",
+        "it": "Serve un'approvazione prima di procedere: {url}",
     },
     "answer.question": {
         "en": "I have a question for you before I go on.",
         "fr": "J'ai une question à vous poser avant de continuer.",
+        "it": "Ho una domanda per te prima di continuare.",  # codespell:ignore te
     },
     "answer.budget": {
         "en": "This assistant has reached its usage limit.",
         "fr": "Cet assistant a atteint sa limite d'utilisation.",  # codespell:ignore limite
+        "it": "Questo assistente ha raggiunto il proprio limite di utilizzo.",  # codespell:ignore limite
     },
     "answer.loop": {
         "en": (
@@ -222,74 +260,92 @@ PHRASES: dict[str, dict[str, str]] = {
             "Je répétais les mêmes étapes sans avancer, alors je me suis arrêté. "
             "Essayez de formuler la demande autrement."
         ),
+        "it": "Continuavo a ripetere gli stessi passaggi senza fare progressi, quindi mi sono fermato. Prova a formulare la richiesta in un altro modo.",
     },
     "answer.empty": {
         "en": "Sorry, I could not produce an answer to that. Please try again.",
         "fr": "Désolé, je n'ai pas pu produire de réponse. Réessayez.",
+        "it": "Non sono riuscito a produrre una risposta. Riprova.",
     },
     "feedback.question": {
         "en": "Was this answer helpful? A linked AgenticOS account is required to rate.",
         "fr": "Cette réponse vous a-t-elle aidé ? Un compte AgenticOS relié est nécessaire pour noter.",
+        "it": "Questa risposta è stata utile? Per valutarla serve un account AgenticOS collegato.",
     },
     "feedback.helpful": {
         "en": "Helpful",
         "fr": "Utile",
+        "it": "Utile",
     },
     "feedback.not_helpful": {
         "en": "Not helpful",
         "fr": "Pas utile",
+        "it": "Non utile",
     },
     "feedback.helpful.label": {
         "en": "This answer was helpful",
         "fr": "Cette réponse était utile",
+        "it": "Questa risposta è stata utile",
     },
     "feedback.not_helpful.label": {
         "en": "This answer was not helpful",
         "fr": "Cette réponse n'était pas utile",
+        "it": "Questa risposta non è stata utile",
     },
     "feedback.thanks": {
         "en": "Thanks for rating this answer.",
         "fr": "Merci d'avoir noté cette réponse.",
+        "it": "Grazie per aver valutato questa risposta.",
     },
     "feedback.what_was_wrong": {
         "en": "What was wrong?",
         "fr": "Quel était le problème ?",
+        "it": "Cosa non andava?",
     },
     "feedback.tell_builders": {
         "en": "Tell the agent's builders",
         "fr": "Dites-le à l'équipe qui construit l'agent",
+        "it": "Segnala ai builder",
     },
     "feedback.comment_required": {
         "en": "Say what was wrong, or leave the card as it is.",
         "fr": "Dites ce qui n'allait pas, ou laissez la carte telle quelle.",
+        "it": "Scrivi cosa non andava, oppure lascia la scheda così com'è.",
     },
     "feedback.send": {
         "en": "Send",
         "fr": "Envoyer",
+        "it": "Invia",
     },
     "feedback.skip": {
         "en": "Skip",
         "fr": "Passer",
+        "it": "Salta",
     },
     "feedback.comment_kept": {
         "en": "Thanks - that goes to the agent's builders.",
         "fr": "Merci - c'est transmis à l'équipe qui construit l'agent.",
+        "it": "Grazie - il messaggio va a chi sviluppa l'agent.",
     },
     "feedback.comment_not_saved": {
         "en": "Your comment was not saved. A current thumbs-down is required.",
         "fr": "Votre commentaire n'a pas été enregistré. Il faut un pouce vers le bas actif.",
+        "it": "Il tuo commento non è stato salvato. Serve un voto negativo attivo.",
     },
     "feedback.rating_saved": {
         "en": "Your rating was saved.",
         "fr": "Votre note a été enregistrée.",
+        "it": "La tua valutazione è stata salvata.",
     },
     "feedback.rating_not_saved": {
         "en": "Your rating was not saved. This answer is no longer available to rate.",
         "fr": "Votre note n'a pas été enregistrée. Cette réponse ne peut plus être notée.",
+        "it": "La tua valutazione non è stata salvata. Questa risposta non è più valutabile.",
     },
     "feedback.no_comment": {
         "en": "There was no comment to keep.",
         "fr": "Il n'y avait aucun commentaire à enregistrer.",
+        "it": "Non c'era alcun commento da salvare.",
     },
     "feedback.comment_not_kept_discord": {
         "en": (
@@ -300,6 +356,7 @@ PHRASES: dict[str, dict[str, str]] = {
             "Ce commentaire n'a pas pu être enregistré. Si votre compte Discord n'est pas "
             "encore relié, lancez /link et réessayez."
         ),
+        "it": "Impossibile salvare il commento. Se il tuo account Discord non è ancora collegato, esegui /link e riprova.",  # codespell:ignore impossibile
     },
     # What the message being written says while the agent works and there is
     # nothing to read yet (`live_reply`). A tool's line is `status.tool.<tool id>`,
@@ -308,14 +365,17 @@ PHRASES: dict[str, dict[str, str]] = {
     "status.thinking": {
         "en": "is thinking…",
         "fr": "réfléchit…",
+        "it": "sta pensando…",
     },
     "status.on_it": {
         "en": "On it.",
         "fr": "Je m'en charge.",
+        "it": "Ci penso io.",
     },
     "status.working": {
         "en": "Working on it…",
         "fr": "Je m'en occupe…",
+        "it": "Ci sto lavorando…",
     },
     "status.summarising": {
         "en": "Summarising earlier messages… The conversation is approaching the model's context limit.",
@@ -327,6 +387,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "tr": "Önceki mesajlar özetleniyor… Sohbet, modelin bağlam sınırına yaklaşıyor.",  # codespell:ignore modelin
         "uk": "Підсумовую попередні повідомлення… Розмова наближається до межі контексту моделі.",
         "vi": "Đang tóm tắt các tin nhắn trước… Cuộc trò chuyện sắp đạt giới hạn ngữ cảnh của mô hình.",
+        "it": "Sto riassumendo i messaggi precedenti… La conversazione si sta avvicinando al limite di contesto del modello.",  # codespell:ignore limite
     },
     "status.summarised": {
         "en": "Earlier messages summarised",
@@ -338,6 +399,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "tr": "Önceki mesajlar özetlendi",
         "uk": "Попередні повідомлення підсумовано",
         "vi": "Đã tóm tắt các tin nhắn trước",
+        "it": "Messaggi precedenti riassunti",
     },
     "status.summary_failed": {
         "en": "Couldn't summarise earlier messages",
@@ -349,114 +411,142 @@ PHRASES: dict[str, dict[str, str]] = {
         "tr": "Önceki mesajlar özetlenemedi",
         "uk": "Підсумок попередніх повідомлень створити не вдалося",
         "vi": "Không thể tóm tắt các tin nhắn trước",
+        "it": "Impossibile riassumere i messaggi precedenti",  # codespell:ignore impossibile
     },
     "status.preparing_answer": {
         "en": "Preparing the answer…",
         "fr": "Je prépare la réponse…",
+        "it": "Sto preparando la risposta…",
     },
     "status.elapsed": {
         "en": "{minutes}m {seconds}s · {steps} steps finished",
         "fr": "{minutes} min {seconds} s · {steps} étapes terminées",
+        "it": "{minutes} min {seconds} s · {steps} passaggi completati",
     },
     "status.live_view": {
         "en": "Watch or take over",
         "fr": "Suivre ou prendre la main",
+        "it": "Segui o prendi il controllo",
     },
     "status.needs_you": {
         "en": "Needs you: {detail}",
         "fr": "Action requise : {detail}",
+        "it": "Serve il tuo intervento: {detail}",
     },
     "status.browser_held": {
         "en": "{who} has the browser",
         "fr": "{who} a la main sur le navigateur",
+        "it": "{who} ha il controllo del browser",
     },
     "status.someone": {
         "en": "Someone",
         "fr": "Quelqu'un",
+        "it": "Qualcuno",
     },
     "status.tool.search_knowledge": {
         "en": "Looking through the knowledge base…",
         "fr": "Je consulte la base de connaissances…",
+        "it": "Consulto la base di conoscenza…",
     },
     "status.tool.web_search": {
         "en": "Searching the web…",
         "fr": "Je cherche sur le web…",
+        "it": "Cerco sul web…",
     },
     "status.tool.create_chart": {
         "en": "Drawing a chart…",
         "fr": "Je trace un graphique…",
+        "it": "Disegno un grafico…",
     },
     "status.tool.run_python": {
         "en": "Running some code…",
         "fr": "J'exécute du code…",
+        "it": "Eseguo del codice…",
     },
     "status.tool.run_shell": {
         "en": "Running a command…",
         "fr": "J'exécute une commande…",
+        "it": "Eseguo un comando…",  # codespell:ignore comando
     },
     "status.tool.search_documents": {
         "en": "Looking through the documents…",
         "fr": "Je consulte les documents…",
+        "it": "Cerco nei documenti…",
     },
     "status.tool.read_document": {
         "en": "Reading a document…",
         "fr": "Je lis un document…",
+        "it": "Leggo un documento…",
     },
     "status.tool.web_fetch": {
         "en": "Reading a web page…",
         "fr": "Je lis une page web…",
+        "it": "Leggo una pagina web…",
     },
     "status.tool.browse_web": {
         "en": "Browsing the web…",
         "fr": "Je navigue sur le web…",
+        "it": "Navigo sul web…",
     },
     "status.tool.generate_image": {
         "en": "Drawing an image…",
         "fr": "Je crée une image…",
+        "it": "Creo un'immagine…",
     },
     "status.tool.generate_speech": {
         "en": "Recording the audio…",
         "fr": "J'enregistre l'audio…",
+        "it": "Registro l'audio…",
     },
     "status.tool.generate_video": {
         "en": "Making the video…",
         "fr": "Je réalise la vidéo…",
+        "it": "Creo il video…",
     },
     "status.tool.publish_artifact": {
         "en": "Building a page…",
         "fr": "Je construis une page…",
+        "it": "Costruisco una pagina…",
     },
     "status.tool.search_conversations": {
         "en": "Looking through earlier conversations…",
         "fr": "Je consulte les conversations précédentes…",
+        "it": "Cerco nelle conversazioni precedenti…",
     },
     "status.tool.read_context": {
         "en": "Reading the background notes…",
         "fr": "Je lis les notes de contexte…",
+        "it": "Leggo le note di contesto…",
     },
     "status.tool.execute": {
         "en": "Running a command…",
         "fr": "J'exécute une commande…",
+        "it": "Eseguo un comando…",  # codespell:ignore comando
     },
     "status.tool.read_file": {
         "en": "Reading a file…",
         "fr": "Je lis un fichier…",
+        "it": "Leggo un file…",
     },
     "status.tool.write_file": {
         "en": "Writing a file…",
         "fr": "J'écris un fichier…",
+        "it": "Scrivo un file…",
     },
     "status.tool.edit_file": {
         "en": "Editing a file…",
         "fr": "Je modifie un fichier…",
+        "it": "Modifico un file…",
     },
     "status.tool.task": {
         "en": "Asking a specialist…",
         "fr": "Je consulte un spécialiste…",
+        "it": "Chiedo a uno specialista…",
     },
     "status.tool.ask_user_question": {
         "en": "Preparing a question…",
         "fr": "Je prépare une question…",
+        "it": "Preparo una domanda…",
     },
 }
 

@@ -70,5 +70,14 @@
     "widget.subtitle": "輸入、語音輸入，或呼叫你的 agent。",
     "widget.name": "AgenticOS 快捷方式",
     "widget.description": "你的 agent，一鍵直達。"
+  },
+  "it": {
+    "widget.ask": "Quick Ask",
+    "widget.chat": "Chat",
+    "widget.inbox": "In arrivo",
+    "widget.activity": "Attività",
+    "widget.subtitle": "Scrivi, detta o chiama il tuo agent.",
+    "widget.name": "Scorciatoie AgenticOS",
+    "widget.description": "I tuoi agent, a un clic."
   }
 }

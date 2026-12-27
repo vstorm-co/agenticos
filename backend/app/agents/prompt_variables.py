@@ -52,6 +52,7 @@ LANGUAGE_NAMES = {
     "vi": "Vietnamese",
     "zh-hans": "Simplified Chinese",
     "zh-hant": "Traditional Chinese",
+    "it": "Italian",
 }
 """The account's console locales, rendered as language names for instructions."""
 
