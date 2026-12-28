@@ -161,20 +161,71 @@ async def hold_owned(db: AsyncSession, organization_ids: list[UUID]) -> None:
     PATCH holding two of them takes them in.
 
     Not `FOR UPDATE`, which the cascade takes itself once it holds the
-    organization. This lock is only the order, and every lock it is ordered against
-    is an edit's - a PATCH's, a move's, a deletion's - which `FOR NO KEY UPDATE`
-    excludes as well. `FOR UPDATE` also excluded the `FOR KEY SHARE` of a write
-    merely referencing a connection, taken in an order nobody chooses: a PATCH that
-    updates the organization's row and then names one of these connections as its
-    attachment reader held the row and waited here, while the deletion held the
-    connection and waited for the row. The same with a channel turn that stored an
-    attachment and then wrote the usage row of a voice note.
+    organization. This lock is only the order. `FOR UPDATE` also excluded the
+    `FOR KEY SHARE` of a write merely referencing a connection, taken in an order
+    nobody chooses: a PATCH that updates the organization's row and then names one
+    of these connections as its attachment reader held the row and waited here,
+    while the deletion held the connection and waited for the row. The same with a
+    channel turn that stored an attachment and then wrote the usage row of a voice
+    note.
+
+    What it is ordered against is a write to one of these rows, which
+    `FOR NO KEY UPDATE` excludes as well: an edit's - a PATCH's, a move's, a
+    deletion's - and a cascade's from another table. Deleting an account nulls
+    `created_by_user_id` on each connection the person created, in any
+    organization; it waited for one held here while holding the person's
+    memberships, which the organization's cascade then waited for, so the
+    account's deletion takes those locks before any organization or user row
+    (`hold_owned_or_created`). Deleting a vault key nulls `secret_id` once it
+    holds the key's own row, in no order taken here.
     """
     await db.execute(
         select(ServiceConnection.id)
         .where(ServiceConnection.organization_id.in_(organization_ids))
         .order_by(ServiceConnection.id)
         .with_for_update(key_share=True)
+    )
+
+
+async def hold_owned_or_created(
+    db: AsyncSession, organization_ids: list[UUID], *, user_id: UUID
+) -> None:
+    """`hold_owned`, and every connection this user created, in one sorted lock.
+
+    What deleting an account reaches: its personal organizations' connections
+    through their cascade, and through `created_by_user_id`'s `SET NULL` each
+    connection the person created, in any organization. Taken before every
+    organization and user row the deletion locks, the order an organization's
+    deletion holds its own connections in, and sorted together, so a PATCH holding
+    two of them never meets the two sets taken one after the other.
+    """
+    await db.execute(
+        select(ServiceConnection.id)
+        .where(
+            or_(
+                ServiceConnection.organization_id.in_(organization_ids),
+                ServiceConnection.created_by_user_id == user_id,
+            )
+        )
+        .order_by(ServiceConnection.id)
+        .with_for_update(key_share=True)
+    )
+
+
+async def lock_created_nowait(db: AsyncSession, *, user_id: UUID) -> None:
+    """Lock `FOR NO KEY UPDATE NOWAIT`, sorted by id, every connection this user created.
+
+    What an account's deletion takes once it holds the user's row, past which no
+    connection naming the user as its creator can be inserted: one created since
+    `hold_owned_or_created` may be held by somebody this deletion never ordered
+    itself against. Raises `DBAPIError` with SQLSTATE `55P03` where another transaction
+    holds a lock on one of them.
+    """
+    await db.execute(
+        select(ServiceConnection.id)
+        .where(ServiceConnection.created_by_user_id == user_id)
+        .order_by(ServiceConnection.id)
+        .with_for_update(key_share=True, nowait=True)
     )
 
 

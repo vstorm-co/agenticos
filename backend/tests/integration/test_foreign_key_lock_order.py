@@ -19,7 +19,10 @@ cycle Postgres broke with `deadlock detected`:
   connection a PATCH held or a new collection referenced, each waiting for the
   organization;
 - the deletion audited `organization.deleted` last, holding the organization,
-  while a security notice held the chain and waited for the organization.
+  while a security notice held the chain and waited for the organization;
+- a member's account deletion nulled the creator of a connection the
+  organization's deletion held, while holding the memberships the
+  organization's cascade then waited for.
 
 Each sets up its interleaving and runs it against the real database: only
 Postgres can show who waits for whom.
@@ -44,6 +47,7 @@ from app.db.models.ml_service_call import MLServiceCall
 from app.db.models.notification import Notification
 from app.db.models.organization import Organization
 from app.db.models.service_connection import ServiceConnection
+from app.db.models.user import User
 from app.repositories import organization_repo, service_connection_repo
 from app.schemas.organization import OrganizationUpdate
 from app.services import transcription_usage
@@ -54,7 +58,7 @@ from app.services.organization_secret import OrganizationSecretService
 from app.services.transcription_usage import TranscriptionCall
 from app.services.user import UserService
 from app.worker.jobs import RetireDropboxGrant
-from tests.integration.test_deletion_reconciliation import _org, _org_collection, _user
+from tests.integration.test_deletion_reconciliation import _member, _org, _org_collection, _user
 from tests.integration.test_document_delete_mid_ingest import _until_a_statement_waits_on_a_lock
 
 pytestmark = pytest.mark.anyio
@@ -108,6 +112,25 @@ class _World:
             await s.commit()
         return row.id
 
+    async def add_member(self) -> uuid.UUID:
+        """A member with an organization of their own."""
+        async with self.factory() as s:
+            member = _user()
+            s.add(member)
+            await s.flush()
+            await _org(s, member, is_personal=True)
+            await _member(s, self.organization_id, member.id, "member")
+            await s.commit()
+        return member.id
+
+    async def add_connection_created_by(self, user_id: uuid.UUID) -> uuid.UUID:
+        async with self.factory() as s:
+            row = _connection(self.organization_id, "document_parser", "docling")
+            row.created_by_user_id = user_id
+            s.add(row)
+            await s.commit()
+        return row.id
+
     async def patch(self, data: OrganizationUpdate) -> None:
         async with self.factory() as s:
             await OrganizationService(s).update(self.organization_id, data, self.owner_id)
@@ -119,11 +142,15 @@ class _World:
             await s.commit()
             discard_deferred(s)
 
-    async def delete_account(self) -> None:
+    async def delete_account(self, user_id: uuid.UUID | None = None) -> None:
         async with self.factory() as s:
-            await UserService(s).delete(self.owner_id)
+            await UserService(s).delete(user_id or self.owner_id)
             await s.commit()
             discard_deferred(s)
+
+    async def user(self, user_id: uuid.UUID) -> User | None:
+        async with self.factory() as s:
+            return await s.get(User, user_id)
 
     async def transcribed(self, s: AsyncSession) -> MLServiceCall | None:
         return await transcription_usage.record(
@@ -520,6 +547,80 @@ async def test_a_collection_referencing_a_connection_first_refuses_the_deletion(
     assert isinstance(deleting.exception(), ConcurrentChangeError)
     assert creating.exception() is None
     assert await world.collections() == 1
+
+
+async def test_a_members_account_deletion_and_the_deletion_of_the_organization_both_finish(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The member created one of the organization's connections, which their
+    account's deletion updates through `created_by_user_id`'s `SET NULL`. The
+    organization's deletion held that connection from before its row; the
+    account's `DELETE` waited for it holding the member's rows, and the cascade
+    then waited for the member's membership - a deadlock, and a 500 for whichever
+    of the two Postgres aborted."""
+    world = _World(engine)
+    await world.open()
+    member_id = await world.add_member()
+    await world.add_connection_created_by(member_id)
+
+    deleting, leaving = await _deleted_while(
+        world, monkeypatch, lambda: world.delete_account(member_id)
+    )
+
+    assert deleting.exception() is None
+    assert leaving.exception() is None
+    assert await world.organization() is None
+    assert await world.user(member_id) is None
+
+
+async def test_a_connection_created_while_the_account_deletion_locks_refuses_nothing(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The member creates a connection after their account's deletion locked the
+    ones they had created, and the organization's deletion then holds it. The
+    account's deletion finds it under the user row and starts its lock phase over,
+    waiting for it there, rather than in its `DELETE` while holding the member's
+    rows the organization's cascade goes on to delete."""
+    world = _World(engine)
+    await world.open()
+    member_id = await world.add_member()
+    held = asyncio.Event()
+    resume = asyncio.Event()
+    started: list[asyncio.Task[None]] = []
+    hold = service_connection_repo.hold_owned_or_created
+    lock = OrganizationService._lock_connections_to_delete
+
+    async def locked_then_paused(self: OrganizationService, org_id: uuid.UUID) -> None:
+        await lock(self, org_id)
+        if org_id == world.organization_id:
+            held.set()
+            await resume.wait()
+
+    async def held_then_created(
+        db: AsyncSession, organization_ids: list[uuid.UUID], *, user_id: uuid.UUID
+    ) -> None:
+        await hold(db, organization_ids, user_id=user_id)
+        if not started:
+            await world.add_connection_created_by(member_id)
+            started.append(asyncio.create_task(world.delete_organization()))
+            await asyncio.wait_for(held.wait(), timeout=15)
+
+    monkeypatch.setattr(OrganizationService, "_lock_connections_to_delete", locked_then_paused)
+    monkeypatch.setattr(service_connection_repo, "hold_owned_or_created", held_then_created)
+    leaving = asyncio.create_task(world.delete_account(member_id))
+    try:
+        await _until(world.factory, leaving.done)
+        resume.set()
+        await asyncio.wait({leaving}, timeout=15)
+    finally:
+        resume.set()
+        await _settled(leaving, *started)
+
+    assert len(started) == 1
+    assert started[0].exception() is None
+    assert leaving.exception() is None
+    assert await world.organization() is None
+    assert await world.user(member_id) is None
 
 
 async def test_the_deletion_of_an_organization_and_a_security_notice_both_finish(

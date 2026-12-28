@@ -57,9 +57,14 @@ Two things are versioned separately from this file and worth knowing about:
   broke by failing one of the two: the deletion locks the organization's
   connections before the organization, without holding off a write that only
   refers to one, and records `organization.deleted` in the audit log after its
-  teardown rather than before it. Where another change holds one of those
-  connections when the deletion comes to remove it, the deletion is refused
-  with a 409 `CONCURRENT_CHANGE` and nothing is deleted; try again.
+  teardown rather than before it. Nor with the deletion of the account of a
+  member who created one of those connections, which unsets its creator: the
+  account's deletion locks every connection the person created before the
+  organizations and accounts it locks, and waits there for the organization's
+  deletion to finish.
+  Where another change holds one of those connections when the deletion comes
+  to remove it, the deletion is refused with a 409 `CONCURRENT_CHANGE` and
+  nothing is deleted; try again.
 - A chained Ogg recording - streams one after another, as two recordings
   joined end to end are - is measured at the length of all of them, not of the
   first. Dictation's limit, a channel's longest voice note and a self-hosted

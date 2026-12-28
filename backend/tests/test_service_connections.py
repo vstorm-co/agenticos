@@ -777,6 +777,28 @@ class TestTheRepositoryScopesEveryLookup:
         )
         assert "FOR UPDATE" in _sql(session)
 
+    async def test_an_account_deletion_locks_what_it_owns_and_created_in_one_sorted_lock(
+        self,
+    ) -> None:
+        """Deleting the account nulls `created_by_user_id` on each connection the
+        person created, in any organization: those rows are locked with the
+        personal organizations' own, in one order, before anything else."""
+        session = _RecordingSession()
+        await service_connection_repo.hold_owned_or_created(session, [_ORG], user_id=uuid.uuid4())
+
+        sql = _sql(session)
+        assert "service_connections.organization_id IN" in sql
+        assert " OR service_connections.created_by_user_id = " in sql
+        assert sql.endswith("ORDER BY service_connections.id FOR NO KEY UPDATE")
+
+    async def test_the_connections_created_since_are_locked_without_waiting(self) -> None:
+        session = _RecordingSession()
+        await service_connection_repo.lock_created_nowait(session, user_id=uuid.uuid4())
+
+        sql = _sql(session)
+        assert "WHERE service_connections.created_by_user_id = " in sql
+        assert sql.endswith("ORDER BY service_connections.id FOR NO KEY UPDATE NOWAIT")
+
     async def test_the_listing_orders_by_kind_then_the_organizations_own_first(self):
         session = _RecordingSession(MagicMock(scalars=MagicMock(return_value=MagicMock(all=list))))
         await service_connection_repo.list_visible(session, organization_id=_ORG)
