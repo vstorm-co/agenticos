@@ -112,7 +112,7 @@ class TestTheFiltersReachTheService:
         agent_id, parent_run_id = uuid4(), uuid4()
         service = _service()
         service.background_left_out = AsyncMock(
-            return_value=RunsLeftOut(run_count=31, cost_usd=Decimal("0.42"))
+            return_value=RunsLeftOut(run_count=31, cost_usd=Decimal("0.42"), partial_run_count=2)
         )
         async with _client(service) as client:
             response = await client.get(
@@ -123,7 +123,7 @@ class TestTheFiltersReachTheService:
         assert response.json() == {
             "items": [],
             "total": 0,
-            "background_left_out": {"run_count": 31, "cost_usd": "0.42"},
+            "background_left_out": {"run_count": 31, "cost_usd": "0.42", "partial_run_count": 2},
         }
         listed = service.list_runs.await_args.kwargs
         assert listed["filters"].include_background is False

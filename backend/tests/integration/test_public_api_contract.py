@@ -140,7 +140,11 @@ async def test_what_a_run_list_left_out_answers_its_published_schema(
         headers={"Authorization": f"Bearer {key}"},
     )
 
-    assert answer.json()["background_left_out"] == {"run_count": 0, "cost_usd": "0"}
+    assert answer.json()["background_left_out"] == {
+        "run_count": 0,
+        "cost_usd": "0",
+        "partial_run_count": 0,
+    }
     _assert_matches(document, f"{settings.API_V1_STR}/runs", "200", answer.json())
 
 

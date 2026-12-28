@@ -344,6 +344,11 @@ class RunsLeftOutRead(BaseSchema):
 
     run_count: int
     cost_usd: Decimal
+    partial_run_count: int = Field(
+        description=(
+            "How many of those runs could not be fully priced. Above zero, `cost_usd` is a floor"
+        )
+    )
 
 
 class AgentRunList(BaseSchema):

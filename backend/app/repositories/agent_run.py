@@ -962,10 +962,15 @@ async def list_runs(
 
 @dataclass(frozen=True)
 class RunsLeftOut:
-    """How many runs a list does not show, and what they cost."""
+    """How many runs a list does not show, and what they cost.
+
+    `partial_run_count` says how many of them could not be fully priced. Above zero, the
+    cost is a floor.
+    """
 
     run_count: int
     cost_usd: Decimal
+    partial_run_count: int
 
 
 async def background_left_out(
@@ -990,12 +995,14 @@ async def background_left_out(
         filters=replace(filters, include_background=True),
     )
     result = await db.execute(
-        select(func.count(AgentRun.id), func.coalesce(func.sum(AgentRun.cost_usd), 0)).where(
-            *rows, background_work()
-        )
+        select(
+            func.count(AgentRun.id),
+            func.coalesce(func.sum(AgentRun.cost_usd), 0),
+            func.count(AgentRun.id).filter(AgentRun.cost_is_partial),
+        ).where(*rows, background_work())
     )
-    run_count, cost_usd = result.one()
-    return RunsLeftOut(run_count=run_count, cost_usd=Decimal(cost_usd))
+    run_count, cost_usd, unpriced = result.one()
+    return RunsLeftOut(run_count=run_count, cost_usd=Decimal(cost_usd), partial_run_count=unpriced)
 
 
 async def down_rated_run_ids(

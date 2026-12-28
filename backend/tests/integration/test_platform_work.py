@@ -578,7 +578,9 @@ async def test_a_list_and_what_it_leaves_out_add_up_however_it_is_narrowed(
         )
         missing = everything.keys() - kept.keys()
         assert left_out == RunsLeftOut(
-            run_count=len(missing), cost_usd=sum((everything[run] for run in missing), Decimal(0))
+            run_count=len(missing),
+            cost_usd=sum((everything[run] for run in missing), Decimal(0)),
+            partial_run_count=0,
         ), name
         left_out_of[name] = left_out.run_count
 
@@ -620,10 +622,26 @@ async def test_what_a_list_leaves_out_is_never_another_persons_or_organizations(
     foreigners = await runner.background_left_out(ctx, agent_id=foreign.id, filters=quiet)
     delegated = await runner.background_left_out(ctx, parent_run_id=look.id, filters=quiet)
 
-    nothing = RunsLeftOut(run_count=0, cost_usd=Decimal(0))
-    assert everybody == RunsLeftOut(run_count=2, cost_usd=Decimal("0.30"))
-    assert mine == RunsLeftOut(run_count=1, cost_usd=Decimal("0.10"))
+    nothing = RunsLeftOut(0, Decimal(0), partial_run_count=0)
+    assert everybody == RunsLeftOut(2, Decimal("0.30"), partial_run_count=0)
+    assert mine == RunsLeftOut(1, Decimal("0.10"), partial_run_count=0)
     assert (foreigners, delegated) == (nothing, nothing)
+
+
+async def test_the_cost_left_out_says_when_it_is_only_a_floor(db: AsyncSession) -> None:
+    """A model with no price costs nothing on paper, and the bare sum would call it free."""
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    await _run(db, agent, owner, cost_is_partial=True, **LOOK)
+    await _run(db, agent, owner, "0.10", **FOLLOW_UPS)
+    await _run(db, agent, owner, cost_is_partial=True)
+
+    left_out = await agent_run_repo.background_left_out(
+        db, organization_id=org.id, filters=RunFilters(include_background=False)
+    )
+
+    assert left_out == RunsLeftOut(2, Decimal("0.10"), partial_run_count=1)
 
 
 async def test_conversations_hold_everything_but_evals_and_platform_work(
@@ -646,7 +664,7 @@ async def test_conversations_hold_everything_but_evals_and_platform_work(
         if whose != PLATFORM and marks["surface"] is not RunSurface.EVAL
     }
     assert await _listed(db, org, quiet) == listed
-    assert left_out == RunsLeftOut(run_count=0, cost_usd=Decimal(0))
+    assert left_out == RunsLeftOut(0, Decimal(0), partial_run_count=0)
 
 
 async def test_the_next_run_of_a_conversation_is_the_next_answer(db: AsyncSession) -> None:
@@ -790,7 +808,7 @@ async def test_platform_work_waiting_for_a_person_is_never_left_out(
     shown = await AgentPresenceService(db).for_person(ctx)
 
     assert list(listed) == [waiting.id]
-    assert left_out == RunsLeftOut(run_count=1, cost_usd=Decimal("0.10"))
+    assert left_out == RunsLeftOut(1, Decimal("0.10"), partial_run_count=0)
     assert exported.row_count == 1 and str(waiting.id) in exported.content
     assert [(item.agent_id, item.state) for item in shown.items] == [(agent.id, "waiting")]
 
