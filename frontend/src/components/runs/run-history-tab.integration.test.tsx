@@ -67,15 +67,20 @@ beforeEach(() => {
  */
 function ControlledTab({ agentId = null }: { agentId?: string | null }) {
   const [filters, setFilters] = useState(DEFAULT_RUN_FILTERS);
+  const [focused, focus] = useState<string | null>(null);
   return (
-    <RunHistoryTab
-      agentId={agentId}
-      period={PERIOD}
-      filters={filters}
-      onFiltersChange={setFilters}
-      onAgentChange={vi.fn()}
-      onFocusRun={vi.fn()}
-    />
+    <>
+      <RunHistoryTab
+        agentId={agentId}
+        period={PERIOD}
+        filters={filters}
+        onFiltersChange={setFilters}
+        onAgentChange={vi.fn()}
+        onFocusRun={focus}
+        focusedRunId={focused}
+      />
+      {focused && <p>{`focused:${focused}`}</p>}
+    </>
   );
 }
 
@@ -213,9 +218,10 @@ describe("everything in one table", () => {
     expect(within(row).getByTitle("Already included in the run's cost")).toBeInTheDocument();
     await userEvent.click(row);
 
-    expect(await screen.findByRole("dialog", { name: "RAG & summaries" })).toBeVisible();
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await screen.findByText(`focused:call:${CALL.id}`)).toBeVisible();
+    expect(row).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(row);
+    expect(screen.queryByText(`focused:call:${CALL.id}`)).toBeNull();
   });
 
   it("narrows to one kind of model call, or to runs alone", async () => {

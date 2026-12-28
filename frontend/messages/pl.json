@@ -279,24 +279,11 @@
     "app": "Aplikacja",
     "pin": "Przypnij {name}",
     "unpin": "Odepnij {name}",
-    "appFallback": "Opublikowana aplikacja",
     "chat": "Rozpocznij czat",
     "open": "Otwórz",
     "direct": "Dostęp osobisty",
     "searchAgents": "Szukaj agentów",
-    "finder": {
-      "title": "Co chcesz zrobić?",
-      "titleNamed": "Co chcesz zrobić, {name}?",
-      "placeholder": "Na przykład: porównaj dwie oferty",
-      "find": "Znajdź agenta",
-      "matches": "Zrobią to dla Ciebie",
-      "noMatch": "Żaden agent jeszcze tego nie robi",
-      "askAgenticOS": "Zapytaj AgenticOS",
-      "recommended": "Polecane dla Ciebie",
-      "recommendedFor": "Polecane dla działu {department}",
-      "start": "{name}: {question}",
-      "everything": "Wszyscy agenci i aplikacje, {count}"
-    }
+    "askAgenticOS": "Zapytaj AgenticOS"
   },
   "nav": {
     "rooms": "Pokoje",
@@ -11633,7 +11620,6 @@
       "odoo": "Odoo"
     },
     "panelTitle": "Rutyny",
-    "panelDescription": "Kiedy ten agent uruchamia się sam - według harmonogramu lub gdy nadejdzie zdarzenie.",
     "empty": "Ten agent działa tylko wtedy, gdy ktoś do niego napisze.",
     "paused": "Wstrzymany",
     "created": "Wyzwalacz utworzony",
@@ -18694,10 +18680,7 @@
     "signInAgain": "Zaloguj się ponownie",
     "count": "{count, plural, one {# obserwacja} few {# obserwacje} many {# obserwacji} other {# obserwacji}}",
     "findings": "Co znalazły",
-    "offTitle": "Obserwacje są wyłączone",
-    "noConnectionsTitle": "Połącz konto, żeby je obserwować",
     "connect": "Otwórz serwery MCP",
-    "emptyTitle": "Nie masz jeszcze obserwacji",
     "emptyDescription": "Wybierz jedno ze swoich kont i powiedz, czego szukać. To, co obserwacja znajdzie, trafia do twojego inboksu; pilne rzeczy dostajesz od razu.",
     "rowLooked": "{cadence} · sprawdzono {when}",
     "rowFirst": "{cadence} · pierwsze sprawdzenie w ciągu minuty",
@@ -18725,7 +18708,6 @@
     "versionFollowing": "Śledzi opublikowaną wersję",
     "environmentSelected": "Wybrane środowisko",
     "nextCheck": "Następne sprawdzenie: {at}",
-    "watchAndInform": "Monitoruj i informuj",
     "reviewSources": "Ponownie zatwierdź dołączone źródła",
     "reviewSourcesHint": "Ponownie zatwierdź połączone konto wraz z aktualną wiedzą i kontekstem agenta. Wymagane po ponownym połączeniu konta. Pozostaw wyłączone, aby zachować dotychczasową zgodę na źródła.",
     "reportMode": "Kiedy raportować",
@@ -33133,8 +33115,7 @@
     "issuesTitle": "Wymaga uwagi",
     "unnamedRoutine": "Rutyna bez nazwy",
     "recentTitle": "Ostatnie uruchomienia w tle",
-    "recentEmpty": "Nic jeszcze nie uruchomiło się samo",
-    "recentEmptyHint": "Tu pojawiają się uruchomienia z rutyn i obserwacji tego agenta.",
+    "recentEmpty": "Nic jeszcze nie uruchomiło się samo.",
     "routineRun": "Uruchomienie rutyny",
     "watchRun": "Sprawdzenie obserwacji",
     "issue": {

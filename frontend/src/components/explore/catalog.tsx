@@ -8,17 +8,18 @@ import { glideOrJump } from "@/lib/motion";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Check, Pin, PinOff, UsersRound } from "lucide-react";
+import { ArrowUpRight, Pin, PinOff, UsersRound } from "lucide-react";
 import { AppIcon } from "@/components/icons/product-icons";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { SearchInput } from "@/components/ui";
+import { Button, SearchInput } from "@/components/ui";
 import { TAB_TRIGGER } from "@/components/ui/control-styles";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { TaskFinder } from "./task-finder";
+import { useAskAgenticOS } from "@/hooks/use-ask-agenticos";
 import { useExplore } from "@/hooks/use-explore";
 import { quickRank, useQuickAccess } from "@/hooks/use-quick-access";
 import { choices, matchesSearch, type CatalogItem } from "@/lib/explore";
+import { taskScore } from "@/lib/listed-results";
 import { crossfade } from "@/lib/page-swap";
 import { cn } from "@/lib/utils";
 
@@ -45,18 +46,34 @@ function ResourceIcon({ item, small = false }: { item: CatalogItem; small?: bool
   );
 }
 
+/** What the department filter holds for things shared with everyone, not one department. */
+const ORGANIZATION = "@organization";
+
+/** Every text a card is found by. */
+const textsOf = (item: CatalogItem) => [
+  item.name,
+  item.description,
+  ...item.departments,
+  ...(item.agent?.tags ?? []),
+  ...(item.agent?.categories ?? []),
+  ...(item.agent?.starters ?? []),
+];
+
 function Filter({
   label,
   values,
+  first,
   value,
   onChange,
 }: {
   label: string;
   values: string[];
+  /** A choice above the plain values, whose stored value is not its name. */
+  first?: { value: string; label: string };
   value: string;
   onChange: (value: string) => void;
 }) {
-  if (!values.length && !value) return null;
+  if (!values.length && !first && !value) return null;
   return (
     <NativeSelect
       className="h-(--field-height) w-auto max-w-full md:max-w-52"
@@ -65,6 +82,7 @@ function Filter({
       onChange={(event) => onChange(event.target.value)}
     >
       <option value="">{label}</option>
+      {first && <option value={first.value}>{first.label}</option>}
       {values.map((v) => (
         <option key={v}>{v}</option>
       ))}
@@ -123,12 +141,27 @@ export function ExploreCatalog() {
   const categories = choices(items.flatMap((item) => item.agent?.categories ?? []));
   const tags = choices(items.flatMap((item) => item.agent?.tags ?? []));
   const phone = usePhoneLayout();
-  const activeFilters = [department, category, tag].filter(Boolean).length;
-  const moreFilters = (
+  const ask = useAskAgenticOS();
+  const filters = (
     <>
+      <NativeSelect
+        className="h-(--field-height) w-auto"
+        aria-label={t("types")}
+        value={type}
+        onChange={(event) => setType(event.target.value)}
+      >
+        <option value="">{t("types")}</option>
+        <option value="agent">{t("agents")}</option>
+        <option value="app">{t("apps")}</option>
+      </NativeSelect>
       <Filter
         label={t("department")}
         values={departments}
+        first={
+          items.some((item) => item.organization)
+            ? { value: ORGANIZATION, label: t("organization") }
+            : undefined
+        }
         value={department}
         onChange={setDepartment}
       />
@@ -151,49 +184,43 @@ export function ExploreCatalog() {
       )}
     </>
   );
-  const visible = items
-    .filter((item) => {
-      if (type && (item.agent ? "agent" : "app") !== type) return false;
-      if (department && !item.departments.includes(department)) return false;
-      if (category && !item.agent?.categories?.includes(category)) return false;
-      if (tag && !item.agent?.tags?.includes(tag)) return false;
-      if (section === "pinned" && !shortcuts.pinned.includes(item.key)) return false;
-      if (section === "recent" && !shortcuts.recent.includes(item.key)) return false;
-      if (section === "mine" && !item.departments.length) return false;
-      if (section === "organization" && !item.organization) return false;
-      return matchesSearch(
-        query,
-        item.name,
-        item.description,
-        ...item.departments,
-        ...(item.agent?.tags ?? []),
-        ...(item.agent?.categories ?? []),
-      );
-    })
-    .sort((a, b) =>
-      section === "recent"
-        ? shortcuts.recent.indexOf(a.key) - shortcuts.recent.indexOf(b.key)
-        : quickRank(a.key, shortcuts) - quickRank(b.key, shortcuts) || a.name.localeCompare(b.name),
-    );
+  const inView = items.filter((item) => {
+    if (type && (item.agent ? "agent" : "app") !== type) return false;
+    if (
+      department === ORGANIZATION
+        ? !item.organization
+        : department && !item.departments.includes(department)
+    )
+      return false;
+    if (category && !item.agent?.categories?.includes(category)) return false;
+    if (tag && !item.agent?.tags?.includes(tag)) return false;
+    if (section === "pinned" && !shortcuts.pinned.includes(item.key)) return false;
+    if (section === "recent" && !shortcuts.recent.includes(item.key)) return false;
+    return section !== "mine" || item.departments.length > 0;
+  });
+  const named = inView.filter((item) => matchesSearch(query, ...textsOf(item)));
+  // Nothing holds those words in a row: read them as a task, and look for who does it.
+  const score = (item: CatalogItem) => (named.length ? 0 : taskScore(query, ...textsOf(item)));
+  const visible = (named.length ? named : inView.filter((item) => score(item) > 0)).sort((a, b) =>
+    section === "recent"
+      ? shortcuts.recent.indexOf(a.key) - shortcuts.recent.indexOf(b.key)
+      : score(b) - score(a) ||
+        quickRank(a.key, shortcuts) - quickRank(b.key, shortcuts) ||
+        Number(b.departments.length > 0) - Number(a.departments.length > 0) ||
+        a.name.localeCompare(b.name),
+  );
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-6 max-md:gap-3 max-md:pb-20 max-md:has-[.phone-deck-pager]:pb-36">
       <PageHeader title={t("title")} description={t("description")} />
-      {!loading && <TaskFinder items={items} shortcuts={shortcuts} />}
-      {/* Divides the list from what the finder recommends; without agents there is no finder. */}
-      {items.some((item) => item.agent) && (
-        <h2 className="text-base font-semibold">
-          {t("finder.everything", { count: items.length })}
-        </h2>
-      )}
-      <div data-tour="explore" className="space-y-4">
+      <div data-tour="explore" className="flex flex-wrap items-center gap-2 max-md:gap-3">
         <div
           ref={strip}
           data-tab-indicator="line"
           role="group"
           aria-label={t("title")}
-          className="flex gap-1 overflow-x-auto"
+          className="flex gap-1 overflow-x-auto max-md:basis-full"
         >
-          {(["all", "pinned", "recent", "mine", "organization"] as const).map((key) => (
+          {(["all", "pinned", "recent", "mine"] as const).map((key) => (
             <button
               type="button"
               key={key}
@@ -208,48 +235,22 @@ export function ExploreCatalog() {
             </button>
           ))}
         </div>
-        <div data-phone-search className="flex flex-wrap items-center gap-2">
+        {/* One pill of its own on a phone; on a wide screen, the rest of this line. */}
+        <div data-phone-search className="flex items-center gap-2 md:contents">
           <SearchInput
-            className="min-w-0 flex-1 md:w-72 md:flex-none max-md:[&_input]:h-11"
+            className="min-w-0 flex-1 md:ms-auto md:w-72 md:flex-none max-md:[&_input]:h-11"
             placeholder={phone ? common("search") : t("search")}
             label={t("search")}
             value={query}
             onChange={search}
           />
-          {phone ? (
-            <ListFilters compact active={activeFilters + Number(Boolean(type))}>
-              <fieldset className="grid gap-2">
-                <legend className="sr-only">{t("types")}</legend>
-                {(["", "agent", "app"] as const).map((value) => (
-                  <button
-                    type="button"
-                    key={value}
-                    aria-pressed={type === value}
-                    onClick={() => setType(value)}
-                    className="aria-pressed:bg-control flex min-h-11 items-center gap-2 rounded-xl px-3 text-start text-sm"
-                  >
-                    {t(value === "agent" ? "agents" : value === "app" ? "apps" : "types")}
-                    {type === value && <Check className="ms-auto size-4" aria-hidden />}
-                  </button>
-                ))}
-              </fieldset>
-              {moreFilters}
-            </ListFilters>
-          ) : (
-            <>
-              <NativeSelect
-                className="h-(--field-height) w-auto"
-                aria-label={t("types")}
-                value={type}
-                onChange={(event) => setType(event.target.value)}
-              >
-                <option value="">{t("types")}</option>
-                <option value="agent">{t("agents")}</option>
-                <option value="app">{t("apps")}</option>
-              </NativeSelect>
-              {moreFilters}
-            </>
-          )}
+          <ListFilters
+            compact
+            below
+            active={[type, department, category, tag].filter(Boolean).length}
+          >
+            {filters}
+          </ListFilters>
         </div>
       </div>
       {error && (
@@ -263,67 +264,80 @@ export function ExploreCatalog() {
       {loading ? (
         <p role="status">{common("loading")}</p>
       ) : !error && !visible.length ? (
-        <p role="status" className="text-muted-foreground py-12 text-center text-sm">
-          {t(section === "pinned" ? "noPins" : "empty")}
-        </p>
+        <div className="flex flex-col items-center gap-3 py-12">
+          <p role="status" className="text-muted-foreground text-center text-sm">
+            {t(section === "pinned" && !shortcuts.pinned.length ? "noPins" : "empty")}
+          </p>
+          {query.trim() && (
+            <Button variant="secondary" onClick={() => ask(query.trim())}>
+              {t("askAgenticOS")}
+            </Button>
+          )}
+        </div>
       ) : null}
-      <CatalogDeck
-        key={JSON.stringify([section, query, type, department, category, tag])}
-        count={visible.length}
-      >
-        {visible.map((item) => {
-          const pinned = shortcuts.pinned.includes(item.key);
-          const teams = item.departments.length ? item.departments : item.groups;
-          return (
-            <article
-              key={item.key}
-              className="bg-card border-border flex min-w-0 flex-col gap-3 rounded-2xl border p-4"
-            >
-              <div className="flex items-center gap-3">
-                <ResourceIcon item={item} />
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate font-semibold" title={item.name}>
-                    {item.name}
-                  </h2>
-                  <p className="text-muted-foreground text-xs">{t(item.agent ? "agent" : "app")}</p>
+      {/* Whole or not at all: a phone stays on the card it opened with, and the
+          first list to answer is not the first card. */}
+      {!loading && (
+        <CatalogDeck
+          key={JSON.stringify([section, query, type, department, category, tag])}
+          count={visible.length}
+        >
+          {visible.map((item) => {
+            const pinned = shortcuts.pinned.includes(item.key);
+            const teams = item.departments.length ? item.departments : item.groups;
+            return (
+              <article
+                key={item.key}
+                className="bg-card border-border flex min-w-0 flex-col gap-3 rounded-2xl border p-4"
+              >
+                <div className="flex items-center gap-3">
+                  <ResourceIcon item={item} />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate font-semibold" title={item.name}>
+                      {item.name}
+                    </h2>
+                    <p className="text-muted-foreground text-xs">
+                      {t(item.agent ? "agent" : "app")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={pinned}
+                    title={t(pinned ? "unpin" : "pin", { name: item.name })}
+                    aria-label={t(pinned ? "unpin" : "pin", { name: item.name })}
+                    onClick={() => shortcuts.pin(item.key)}
+                    className="hover:bg-foreground/5 flex size-8 shrink-0 items-center justify-center rounded-lg max-md:size-11"
+                  >
+                    <Pin
+                      aria-hidden
+                      className={cn("size-4", pinned ? "fill-current" : "text-muted-foreground")}
+                    />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  aria-pressed={pinned}
-                  title={t(pinned ? "unpin" : "pin", { name: item.name })}
-                  aria-label={t(pinned ? "unpin" : "pin", { name: item.name })}
-                  onClick={() => shortcuts.pin(item.key)}
-                  className="hover:bg-foreground/5 flex size-8 shrink-0 items-center justify-center rounded-lg max-md:size-11"
-                >
-                  <Pin
-                    aria-hidden
-                    className={cn("size-4", pinned ? "fill-current" : "text-muted-foreground")}
-                  />
-                </button>
-              </div>
-              <p className="text-muted-foreground line-clamp-2 text-sm">
-                {item.description || t(item.agent ? "agent" : "appFallback")}
-              </p>
-              <div className="border-border mt-auto flex items-center justify-between gap-3 border-t pt-3">
-                <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
-                  <UsersRound className="size-3.5 shrink-0" aria-hidden />
-                  <span className="truncate" title={teams.join(", ")}>
-                    {teams.join(", ") || t(item.organization ? "organization" : "direct")}
+                {item.description && (
+                  <p className="text-muted-foreground line-clamp-2 text-sm">{item.description}</p>
+                )}
+                <div className="border-border mt-auto flex items-center justify-between gap-3 border-t pt-3">
+                  <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
+                    <UsersRound className="size-3.5 shrink-0" aria-hidden />
+                    <span className="truncate" title={teams.join(", ")}>
+                      {teams.join(", ") || t(item.organization ? "organization" : "direct")}
+                    </span>
                   </span>
-                </span>
-                <Link
-                  className="max-md:bg-primary max-md:text-primary-foreground inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline max-md:min-h-11 max-md:rounded-xl max-md:px-4"
-                  href={item.href}
-                  onClick={() => shortcuts.visit(item.key)}
-                >
-                  {t(item.agent ? "chat" : "open")}
-                  <ArrowUpRight className="size-4" aria-hidden />
-                </Link>
-              </div>
-            </article>
-          );
-        })}
-      </CatalogDeck>
+                  <Link
+                    className="max-md:bg-primary max-md:text-primary-foreground inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline max-md:min-h-11 max-md:rounded-xl max-md:px-4"
+                    href={item.href}
+                    onClick={() => shortcuts.visit(item.key)}
+                  >
+                    {t(item.agent ? "chat" : "open")}
+                    <ArrowUpRight className="size-4" aria-hidden />
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </CatalogDeck>
+      )}
     </div>
   );
 }

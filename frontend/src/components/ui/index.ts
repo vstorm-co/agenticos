@@ -14,7 +14,13 @@ export { Figure, FigureCard, DeltaChip, type FigureProps } from "./figure";
 export { AnimatedCounter, type AnimatedCounterProps } from "./animated-counter";
 export { AnimatedAmount, AnimatedTally } from "./animated-number";
 export { BellGlyph, RingingBell, type BellGlyphProps } from "./bell-glyph";
-export { ListCard, ListCardControlsRow, ListCardEmpty, ListCardFootRow } from "./list-card";
+export {
+  ListCard,
+  ListCardControlsRow,
+  ListCardEmpty,
+  ListCardFootRow,
+  ListCardNote,
+} from "./list-card";
 export { Badge, badgeVariants } from "./badge";
 export { DocPeek } from "./doc-peek";
 export { BlankPeek, TextPeek } from "./text-peek";

@@ -6204,24 +6204,11 @@
     "app": "Aplicativo",
     "pin": "Fixar {name}",
     "unpin": "Desafixar {name}",
-    "appFallback": "Aplicativo publicado",
     "chat": "Iniciar conversa",
     "open": "Abrir",
     "direct": "Acesso pessoal",
     "searchAgents": "Buscar agentes",
-    "finder": {
-      "title": "O que quer fazer?",
-      "titleNamed": "O que quer fazer, {name}?",
-      "placeholder": "Por exemplo: comparar duas propostas",
-      "find": "Encontrar um agente",
-      "matches": "Podem tratar disto",
-      "noMatch": "Ainda nenhum agente faz isto",
-      "askAgenticOS": "Perguntar ao AgenticOS",
-      "recommended": "Recomendados para si",
-      "recommendedFor": "Recomendados para {department}",
-      "start": "{name}: {question}",
-      "everything": "Todos os agentes e aplicações, {count}"
-    }
+    "askAgenticOS": "Perguntar ao AgenticOS"
   },
   "nav": {
     "rooms": "Salas",
@@ -12970,7 +12957,6 @@
       "odoo": "Odoo"
     },
     "panelTitle": "Rotinas",
-    "panelDescription": "Quando este agente executa por conta própria - em uma agenda ou quando um evento chega.",
     "empty": "Este agente só executa quando alguém envia uma mensagem para ele.",
     "paused": "Pausado",
     "created": "Gatilho criado",
@@ -19456,10 +19442,7 @@
     "signInAgain": "Entre novamente nele",
     "count": "{count, plural, =1 {1 monitoramento} other {# monitoramentos}}",
     "findings": "O que encontraram",
-    "offTitle": "Os monitoramentos estão desativados",
-    "noConnectionsTitle": "Conecte uma conta para monitorar",
     "connect": "Abrir servidores MCP",
-    "emptyTitle": "Nenhum monitoramento ainda",
     "emptyDescription": "Escolha uma das suas contas e diga o que procurar. O que um monitoramento encontrar chega à sua caixa de entrada; as coisas urgentes chegam até você imediatamente.",
     "rowLooked": "{cadence} · verificado {when}",
     "rowFirst": "{cadence} · primeira verificação em até um minuto",
@@ -19487,7 +19470,6 @@
     "versionFollowing": "Segue a versão publicada",
     "environmentSelected": "Ambiente selecionado",
     "nextCheck": "Próxima verificação: {at}",
-    "watchAndInform": "Monitorar e informar",
     "reviewSources": "Aprovar as fontes anexadas novamente",
     "reviewSourcesHint": "Aprove novamente a conta conectada, incluindo a base de conhecimento e o contexto atuais deste agente. Obrigatório após reconectar a conta. Desmarque para manter a aprovação de fonte existente.",
     "reportMode": "Quando informar",
@@ -33250,8 +33232,7 @@
     "issuesTitle": "Precisa de atenção",
     "unnamedRoutine": "Rotina sem nome",
     "recentTitle": "Execuções recentes em segundo plano",
-    "recentEmpty": "Nada foi executado sozinho ainda",
-    "recentEmptyHint": "As execuções das rotinas e dos monitoramentos deste agente aparecem aqui.",
+    "recentEmpty": "Nada foi executado sozinho ainda.",
     "routineRun": "Execução de rotina",
     "watchRun": "Verificação de monitoramento",
     "issue": {

@@ -44,6 +44,19 @@ export function isRagCall(row: ActivityRow): row is RagCall {
   return "operation" in row;
 }
 
+/** Marks a model call where Activity's `?run=` otherwise names a run. */
+const CALL_PREFIX = "call:";
+
+/** What `?run=` holds to open a row's panel. */
+export function activityRowKey(row: ActivityRow): string {
+  return isRagCall(row) ? CALL_PREFIX + row.id : row.id;
+}
+
+/** The model call `?run=` names, or null when it names a run. */
+export function openCallId(key: string): string | null {
+  return key.startsWith(CALL_PREFIX) ? key.slice(CALL_PREFIX.length) : null;
+}
+
 export interface RagDetail extends RagCall {
   request: unknown;
   response: unknown;

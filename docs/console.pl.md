@@ -1,5 +1,5 @@
 ---
-source_sha: "d97febe88afd"
+source_sha: "975fdb857c97"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -407,9 +407,9 @@ migawkę, którą chciałeś zachować.
 
 ## Twoi agenci w pasku bocznym { #agents-sidebar }
 
-**Odkrywaj** (Explore) zaczyna od pytania, co chcesz zrobić. Wpisz zadanie, a zobaczysz agentów, których nazwa, opis, tagi lub pierwsze wiadomości do niego pasują. Wybierz agenta, żeby otworzyć nowy czat z Twoimi słowami już w polu wiadomości. Gdy nikt nie pasuje, zadanie możesz przekazać AgenticOS. Zanim coś wpiszesz, widzisz polecanych agentów Twoich działów, a potem przypiętych i ostatnio używanych, każdego z jego pierwszą wiadomością.
+**Odkrywaj** (Explore) to pełna lista agentów, z którymi możesz rozmawiać, i opublikowanych aplikacji, które możesz otworzyć w tej organizacji: najpierw przypięte i ostatnio używane, potem agenci Twoich działów. Szukaj po nazwie albo opisz zadanie: gdy żadna karta nie zawiera tych słów obok siebie, lista pokazuje agentów, których nazwa, opis, tagi lub pierwsze wiadomości najlepiej do niego pasują. Gdy nic nie pasuje, zadanie możesz przekazać AgenticOS. **Filtry** zawężają listę po typie, dziale, kategorii lub tagu albo do tego, co udostępniono całej organizacji.
 
-Niżej jest pełna lista agentów, z którymi możesz rozmawiać, i opublikowanych aplikacji, które możesz otworzyć w tej organizacji. Szukaj po nazwie albo filtruj po dziale, typie, kategorii lub tagu. **Moje działy** korzystają z Twoich obecnych grup. Przypnij kartę, żeby dodać skrót w panelu bocznym. Przypięcia i ostatnie wybory dotyczą Twojego konta, organizacji i przeglądarki. Wybór agenta w czacie pokazuje najpierw przypiętych i ostatnio używanych agentów oraz przeszukuje nazwy, opisy i działy.
+**Moje działy** korzystają z Twoich obecnych grup. Przypnij kartę, żeby dodać skrót w panelu bocznym. Przypięcia i ostatnie wybory dotyczą Twojego konta, organizacji i przeglądarki. Wybór agenta w czacie pokazuje najpierw przypiętych i ostatnio używanych agentów oraz przeszukuje nazwy, opisy i działy.
 
 Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
@@ -1508,7 +1508,7 @@ Dźwięk idzie bezpośrednio między przeglądarkami. Platforma go nie nagrywa a
 
 **Uruchomienia** to jedna tabela ze wszystkim, co się wydarzyło: z pracą agentów oraz wywołaniami modeli przy indeksowaniu, wyszukiwaniu, testach embeddingów i podsumowaniach rozmów. W miejscu nazwy agenta takie wywołanie podaje operację i dokument. **Typ** w **Filtrach** zawęża listę do uruchomień agentów albo do jednego rodzaju wywołań; filtr opisujący uruchomienie, na przykład agent lub status, pokazuje same uruchomienia.
 
-Wybierz wywołanie, aby sprawdzić dane wejściowe, obraz, wygenerowany tekst lub wektory. Wywołania sprzed aktualizacji nie mają osobnych wpisów. Lista wymaga `runs:view` i sprawdza aktualny dostęp do źródłowej bazy wiedzy.
+Wybierz wywołanie, aby otworzyć je w tym samym panelu co run, z własnym linkiem, i sprawdzić dane wejściowe, obraz, wygenerowany tekst lub wektory. Wywołania sprzed aktualizacji nie mają osobnych wpisów. Lista wymaga `runs:view` i sprawdza aktualny dostęp do źródłowej bazy wiedzy.
 
 Z podsumowań rozmów zapisujemy tylko liczbę wiadomości. Koszt wywołania wykonanego dla uruchomienia jest już wliczony w to uruchomienie, dlatego jest wyszarzony. **Eksport CSV** daje osobny plik dla uruchomień i osobny dla wywołań, każdy dla wybranego okresu i bez treści żądań i odpowiedzi.
 

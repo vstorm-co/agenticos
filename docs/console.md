@@ -389,11 +389,9 @@ snapshot you meant to keep.
 
 ## Your agents in the sidebar { #agents-sidebar }
 
-**Explore** opens with a question: what do you want to get done? Type a task and it shows the agents whose name, description, tags or first messages match it. Pick one to open a new chat with your words already in the message box. When none match, the task can go to AgenticOS. Before you type, it recommends the agents of your departments, then the ones you pinned or used, each with its first message.
+**Explore** is the whole list of agents you can chat with and published apps you can open in this organization, what you pinned or used first, then your departments' agents. Search by name, or describe a task: when no card holds those words in a row, the list shows the agents whose name, description, tags or first messages match it best. When nothing matches, the task can go to AgenticOS. **Filters** narrows by type, department, category or tag, or to what is shared with the whole organization.
 
-Under that is the whole list of agents you can chat with and published apps you can
-open in this organization. Search by name, or filter by department, type,
-category or tag. **My departments** uses your current group memberships.
+**My departments** uses your current group memberships.
 Pin a card to add a sidebar shortcut. Pins and recent choices are specific to
 your account, organization and browser. The agent picker in chat puts pinned
 and recent agents first and searches names, descriptions and departments.
@@ -1482,7 +1480,7 @@ The sound goes directly between the browsers. The platform does not record or he
 
 **Runs** is one table of everything that happened: what agents did, and the model calls for indexing, search, embedding tests and conversation summaries. Such a call names its operation and document where a run names its agent. **Type**, under **Filters**, narrows the list to agent runs or to one kind of call; a filter that describes a run, such as an agent or a status, lists runs alone.
 
-Select a call to inspect its input, image, generated text or embedding vectors. Calls from before the upgrade have no individual recording. The list requires `runs:view` and rechecks access to the source knowledge base.
+Select a call to open it in the same panel as a run, with a link of its own: inspect its input, image, generated text or embedding vectors. Calls from before the upgrade have no individual recording. The list requires `runs:view` and rechecks access to the source knowledge base.
 
 For conversation summaries only message counts are recorded. A call made for a run is already part of that run's cost, so its own cost is shown in gray. **Export CSV** offers one file for runs and one for calls, each over the chosen period, and omits request and response content.
 

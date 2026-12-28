@@ -1,5 +1,5 @@
 ---
-source_sha: "d97febe88afd"
+source_sha: "975fdb857c97"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -429,9 +429,9 @@ instantánea que querías conservar.
 
 ## Tus agents en la barra lateral { #agents-sidebar }
 
-**Explore** empieza con una pregunta: qué quieres hacer. Escribe una tarea y verás los agentes cuyo nombre, descripción, etiquetas o primeros mensajes encajan con ella. Elige uno para abrir un chat nuevo con tus palabras ya en el cuadro de mensaje. Si ninguno encaja, la tarea puede ir a AgenticOS. Antes de escribir, recomienda los agentes de tus departamentos y luego los que has fijado o usado, cada uno con su primer mensaje.
+**Explore** es la lista completa de los agentes con los que puedes conversar y las aplicaciones publicadas que puedes abrir en esta organización: primero lo fijado y lo reciente, después los agentes de tus departamentos. Busca por nombre o describe una tarea: si ninguna tarjeta contiene esas palabras seguidas, la lista muestra los agentes cuyo nombre, descripción, etiquetas o primeros mensajes encajan mejor. Si nada encaja, la tarea puede ir a AgenticOS. **Filters** acota por tipo, departamento, categoría o etiqueta, o a lo compartido con toda la organización.
 
-Debajo está la lista completa de los agentes con los que puedes conversar y las aplicaciones publicadas que puedes abrir en esta organización. Busca por nombre o filtra por departamento, tipo, categoría o etiqueta. **My departments** usa tus grupos actuales. Fija una tarjeta para añadir un acceso directo en la barra lateral. Lo fijado y lo reciente es propio de tu cuenta, organización y navegador. El selector de agentes del chat muestra primero los fijados y recientes, y busca en nombres, descripciones y departamentos.
+**My departments** usa tus grupos actuales. Fija una tarjeta para añadir un acceso directo en la barra lateral. Lo fijado y lo reciente es propio de tu cuenta, organización y navegador. El selector de agentes del chat muestra primero los fijados y recientes, y busca en nombres, descripciones y departamentos.
 
 La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo. Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas que creaste y el trabajo que un agent delegó por ti. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
 
@@ -1562,7 +1562,7 @@ El sonido va directamente entre los navegadores. La plataforma no lo graba ni lo
 
 **Ejecuciones** es una sola tabla con todo lo ocurrido: el trabajo de los agents y las llamadas a modelos para indexar, buscar, probar embeddings y resumir conversaciones. Una llamada muestra su operación y su documento donde una ejecución muestra su agent. **Tipo**, en **Filtros**, limita la lista a las ejecuciones de agents o a una clase de llamada; un filtro que describe una ejecución, como el agent o el estado, muestra solo ejecuciones.
 
-Selecciona una llamada para consultar la entrada, la imagen, el texto generado o los vectores. Las llamadas anteriores a la actualización no tienen un registro individual. La lista requiere `runs:view` y comprueba el acceso actual a la base de conocimiento.
+Selecciona una llamada para abrirla en el mismo panel que un run, con su propio enlace, y consultar la entrada, la imagen, el texto generado o los vectores. Las llamadas anteriores a la actualización no tienen un registro individual. La lista requiere `runs:view` y comprueba el acceso actual a la base de conocimiento.
 
 De los resúmenes de conversación solo se guarda el número de mensajes. El coste de una llamada hecha para una ejecución ya forma parte de esa ejecución y por eso aparece en gris. La **exportación CSV** ofrece un archivo de ejecuciones y otro de llamadas, cada uno del periodo elegido y sin el contenido de las solicitudes y respuestas.
 

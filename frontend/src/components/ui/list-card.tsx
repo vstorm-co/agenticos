@@ -316,6 +316,20 @@ function contentPadding(own: string | undefined): string {
 }
 
 /**
+ * One quiet line where the rows would be, for a card that is one of several on a
+ * page: a full `ListCardEmpty` in each stacked three illustrations on one screen.
+ * What starts the list is the header's `action`, where it stays once rows arrive.
+ * Without children it is the line still loading, so the card does not change height.
+ */
+export function ListCardNote({ children }: { children?: ReactNode }) {
+  return (
+    <div className="text-muted-foreground px-4 py-5 text-sm sm:px-6">
+      {children ?? <Skeleton className="h-5 w-1/3" />}
+    </div>
+  );
+}
+
+/**
  * The filter strip at the top of a `ListCard`'s flush (`p-0`) content -
  * selects, facet pills, canned views, whatever narrows the table below it.
  *

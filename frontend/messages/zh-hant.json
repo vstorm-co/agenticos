@@ -5905,24 +5905,11 @@
     "app": "應用",
     "pin": "固定 {name}",
     "unpin": "取消固定 {name}",
-    "appFallback": "已發布的應用",
     "chat": "開始聊天",
     "open": "開啟",
     "direct": "個人存取",
     "searchAgents": "搜尋 agent",
-    "finder": {
-      "title": "您想做什麼？",
-      "titleNamed": "{name}，您想做什麼？",
-      "placeholder": "例如：比較兩份報價",
-      "find": "尋找代理",
-      "matches": "可以完成此任務",
-      "noMatch": "目前沒有代理可以完成此任務",
-      "askAgenticOS": "詢問 AgenticOS",
-      "recommended": "為您推薦",
-      "recommendedFor": "為 {department} 推薦",
-      "start": "{name}: {question}",
-      "everything": "全部代理和應用程式，{count}"
-    }
+    "askAgenticOS": "詢問 AgenticOS"
   },
   "nav": {
     "rooms": "房間",
@@ -12659,7 +12646,6 @@
       "odoo": "Odoo"
     },
     "panelTitle": "例行任務",
-    "panelDescription": "此 agent 自行執行的時機：按計畫，或在事件到來時。",
     "empty": "此 agent 只在有人給它發訊息時執行。",
     "paused": "已暫停",
     "created": "觸發器已建立",
@@ -19143,10 +19129,7 @@
     "signInAgain": "重新登入",
     "count": "{count, plural, =1 {1 項監視} other {# 項監視}}",
     "findings": "監視的發現",
-    "offTitle": "監視已關閉",
-    "noConnectionsTitle": "連線帳戶後即可監視",
     "connect": "開啟 MCP 伺服器",
-    "emptyTitle": "還沒有監視",
     "emptyDescription": "選擇一個帳戶，並說明要檢視什麼。監視的發現會進入你的收件匣，緊急事項會立即通知你。",
     "rowLooked": "{cadence} · 上次檢視：{when}",
     "rowFirst": "{cadence} · 一分鐘內首次檢視",
@@ -19174,7 +19157,6 @@
     "versionFollowing": "跟隨已發布版本",
     "environmentSelected": "所選環境",
     "nextCheck": "下次檢查：{at}",
-    "watchAndInform": "監控並通知",
     "reviewSources": "重新核准已附加的來源",
     "reviewSourcesHint": "重新核准已連線的帳戶，包括該 agent 目前的知識和上下文。重新連線帳戶後必須執行。關閉則保留現有的來源核准。",
     "reportMode": "報告時機",
@@ -32937,8 +32919,7 @@
     "issuesTitle": "需要關注",
     "unnamedRoutine": "未命名的例行任務",
     "recentTitle": "最近的背景 run",
-    "recentEmpty": "尚無自動執行的內容",
-    "recentEmptyHint": "此 agent 的例行任務和監視產生的 run 會顯示在這裡。",
+    "recentEmpty": "尚無自動執行的內容。",
     "routineRun": "例行任務 run",
     "watchRun": "監視檢查",
     "issue": {

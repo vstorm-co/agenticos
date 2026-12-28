@@ -493,24 +493,11 @@
     "app": "Uygulama",
     "pin": "{name} sabitle",
     "unpin": "{name} sabitlemesini kaldır",
-    "appFallback": "Yayınlanan uygulama",
     "chat": "Sohbet başlat",
     "open": "Aç",
     "direct": "Kişisel erişim",
     "searchAgents": "Ajan ara",
-    "finder": {
-      "title": "Ne yapmak istiyorsunuz?",
-      "titleNamed": "Ne yapmak istiyorsunuz, {name}?",
-      "placeholder": "Örneğin: iki teklifi karşılaştır",
-      "find": "Ajan bul",
-      "matches": "Bunu yapabilenler",
-      "noMatch": "Henüz bunu yapan bir ajan yok",
-      "askAgenticOS": "AgenticOS'a sor",
-      "recommended": "Sizin için önerilenler",
-      "recommendedFor": "{department} için önerilenler",
-      "start": "{name}: {question}",
-      "everything": "Tüm ajanlar ve uygulamalar, {count}"
-    }
+    "askAgenticOS": "AgenticOS'a sor"
   },
   "nav": {
     "rooms": "Odalar",
@@ -15023,7 +15010,6 @@
       "odoo": "Odoo"
     },
     "panelTitle": "Routines",
-    "panelDescription": "Bu agent’ın kendi kendine çalıştığı zamanlar: schedule’a göre veya bir event geldiğinde.",
     "empty": "Bu agent yalnızca biri mesaj gönderdiğinde çalışır.",
     "paused": "Duraklatıldı",
     "created": "Trigger oluşturuldu",
@@ -17533,18 +17519,14 @@
     "signInAgain": "Yeniden oturum aç",
     "count": "{count, plural, =1 {1 watch} other {# watch}}",
     "findings": "Buldukları",
-    "offTitle": "Watch’lar kapalı",
-    "noConnectionsTitle": "İzlemek için bir hesap bağlayın",
     "connect": "MCP servers’ı aç",
-    "emptyTitle": "Henüz watch yok",
     "emptyDescription": "Hesaplarınızdan birini seçip ne aranacağını belirtin. Watch’ın buldukları gelen kutunuza düşer; önemli olanlar hemen size ulaşır.",
     "rowLooked": "{cadence} · son kontrol {when}",
     "rowFirst": "{cadence} · ilk kontrol bir dakika içinde",
     "waiting": "{count, plural, =1 {Gelen kutunuzda 1 öğe} other {Gelen kutunuzda # öğe}}",
     "accountNamed": "{server} ({account})",
     "createdWhere": "Routines altında bulunur; buldukları gelen kutunuza düşer.",
-    "seeIt": "Görüntüle",
-    "watchAndInform": "İzle ve bildir"
+    "seeIt": "Görüntüle"
   },
   "inbox": {
     "title": "Gelen kutusu",
@@ -30167,8 +30149,7 @@
     "issuesTitle": "İlgilenilmesi gerekiyor",
     "unnamedRoutine": "Adsız rutin",
     "recentTitle": "Son arka plan çalıştırmaları",
-    "recentEmpty": "Henüz kendi başına hiçbir şey çalışmadı",
-    "recentEmptyHint": "Bu ajanın rutinlerinden ve izlemelerinden gelen çalıştırmalar burada görünür.",
+    "recentEmpty": "Henüz kendi başına hiçbir şey çalışmadı.",
     "routineRun": "Rutin çalıştırması",
     "watchRun": "İzleme kontrolü",
     "issue": {

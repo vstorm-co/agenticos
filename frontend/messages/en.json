@@ -6320,24 +6320,11 @@
     "app": "App",
     "pin": "Pin {name}",
     "unpin": "Unpin {name}",
-    "appFallback": "Published app",
     "chat": "Start chat",
     "open": "Open",
     "direct": "Personal access",
     "searchAgents": "Search agents",
-    "finder": {
-      "title": "What do you want to get done?",
-      "titleNamed": "What do you want to get done, {name}?",
-      "placeholder": "For example: compare two offers",
-      "find": "Find an agent",
-      "matches": "Can do this",
-      "noMatch": "No agent says it does this yet",
-      "askAgenticOS": "Ask AgenticOS",
-      "recommended": "Recommended for you",
-      "recommendedFor": "Recommended for {department}",
-      "start": "{name}: {question}",
-      "everything": "All agents and apps, {count}"
-    }
+    "askAgenticOS": "Ask AgenticOS"
   },
   "nav": {
     "rooms": "Rooms",
@@ -13087,7 +13074,6 @@
       "odoo": "Odoo"
     },
     "panelTitle": "Routines",
-    "panelDescription": "When this agent runs itself - on a schedule, or when an event arrives.",
     "empty": "This agent runs only when someone messages it.",
     "paused": "Paused",
     "created": "Trigger created",
@@ -19572,10 +19558,7 @@
     "signInAgain": "Sign in to it again",
     "count": "{count, plural, =1 {1 watch} other {# watches}}",
     "findings": "What they found",
-    "offTitle": "Watches are off",
-    "noConnectionsTitle": "Connect an account to watch",
     "connect": "Open MCP servers",
-    "emptyTitle": "No watches yet",
     "emptyDescription": "Pick one of your accounts and say what to look for. What a watch finds lands in your inbox; the urgent things reach you at once.",
     "rowLooked": "{cadence} · looked {when}",
     "rowFirst": "{cadence} · first look within a minute",
@@ -19603,7 +19586,6 @@
     "versionFollowing": "Follows published version",
     "environmentSelected": "Selected environment",
     "nextCheck": "Next check: {at}",
-    "watchAndInform": "Monitor and inform",
     "reviewSources": "Approve attached sources again",
     "reviewSourcesHint": "Approve the connected account again, including this agent’s current knowledge and context. Required after reconnecting the account. Leave off to retain the existing source approval.",
     "reportMode": "When to report",
@@ -33366,8 +33348,7 @@
     "issuesTitle": "Needs attention",
     "unnamedRoutine": "Unnamed routine",
     "recentTitle": "Recent background runs",
-    "recentEmpty": "Nothing has run on its own yet",
-    "recentEmptyHint": "Runs from this agent's routines and watches show here.",
+    "recentEmpty": "Nothing has run on its own yet.",
     "routineRun": "Routine run",
     "watchRun": "Watch check",
     "issue": {

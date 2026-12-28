@@ -6140,24 +6140,11 @@
     "app": "App",
     "pin": "{name} anheften",
     "unpin": "{name} lösen",
-    "appFallback": "Veröffentlichte App",
     "chat": "Chat starten",
     "open": "Öffnen",
     "direct": "Persönlicher Zugriff",
     "searchAgents": "Agenten suchen",
-    "finder": {
-      "title": "Was möchten Sie erledigen?",
-      "titleNamed": "Was möchten Sie erledigen, {name}?",
-      "placeholder": "Zum Beispiel: zwei Angebote vergleichen",
-      "find": "Agenten finden",
-      "matches": "Können das übernehmen",
-      "noMatch": "Noch kein Agent macht das",
-      "askAgenticOS": "AgenticOS fragen",
-      "recommended": "Für Sie empfohlen",
-      "recommendedFor": "Empfohlen für {department}",
-      "start": "{name}: {question}",
-      "everything": "Alle Agenten und Apps, {count}"
-    }
+    "askAgenticOS": "AgenticOS fragen"
   },
   "nav": {
     "rooms": "Räume",
@@ -12888,7 +12875,6 @@
       "odoo": "Odoo"
     },
     "panelTitle": "Routinen",
-    "panelDescription": "Wann dieser Agent sich selbst ausführt – nach Zeitplan oder wenn ein Ereignis eintrifft.",
     "empty": "Dieser Agent läuft nur, wenn ihm jemand schreibt.",
     "paused": "Pausiert",
     "created": "Trigger erstellt",
@@ -19175,10 +19161,7 @@
     "signInAgain": "Erneut anmelden",
     "count": "{count, plural, one {# Beobachtung} other {# Beobachtungen}}",
     "findings": "Was sie gefunden haben",
-    "offTitle": "Beobachtungen sind aus",
-    "noConnectionsTitle": "Verbinden Sie ein Konto, um es zu beobachten",
     "connect": "MCP-Server öffnen",
-    "emptyTitle": "Noch keine Beobachtungen",
     "emptyDescription": "Wählen Sie eines Ihrer Konten und sagen Sie, wonach gesucht werden soll. Was eine Beobachtung findet, landet in Ihrem Posteingang; Dringendes erreicht Sie sofort.",
     "rowLooked": "{cadence} · geprüft {when}",
     "rowFirst": "{cadence} · erste Prüfung innerhalb einer Minute",
@@ -19206,7 +19189,6 @@
     "versionFollowing": "Folgt der veröffentlichten Version",
     "environmentSelected": "Ausgewählte Umgebung",
     "nextCheck": "Nächste Prüfung: {at}",
-    "watchAndInform": "Überwachen und informieren",
     "reviewSources": "Angehängte Quellen erneut freigeben",
     "reviewSourcesHint": "Das verbundene Konto mit aktuellem Wissen und Kontext des Agenten erneut freigeben. Nach erneutem Verbinden des Kontos erforderlich. Deaktiviert lassen, um die bestehende Quellenfreigabe zu behalten.",
     "reportMode": "Wann berichten",
@@ -32701,8 +32683,7 @@
     "issuesTitle": "Braucht Aufmerksamkeit",
     "unnamedRoutine": "Unbenannte Routine",
     "recentTitle": "Letzte Hintergrundläufe",
-    "recentEmpty": "Noch nichts ist von selbst gelaufen",
-    "recentEmptyHint": "Läufe aus den Routinen und Beobachtungen dieses Agenten erscheinen hier.",
+    "recentEmpty": "Noch nichts ist von selbst gelaufen.",
     "routineRun": "Routinelauf",
     "watchRun": "Beobachtungsprüfung",
     "issue": {

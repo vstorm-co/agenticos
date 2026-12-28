@@ -1,5 +1,5 @@
 ---
-source_sha: "d97febe88afd"
+source_sha: "975fdb857c97"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -421,9 +421,9 @@ statt still den Snapshot zu überschreiben, den Sie behalten wollten.
 
 ## Ihre Agents in der Seitenleiste { #agents-sidebar }
 
-**Entdecken** (Explore) beginnt mit der Frage, was Sie erledigen möchten. Geben Sie eine Aufgabe ein, und Sie sehen die Agenten, deren Name, Beschreibung, Tags oder erste Nachrichten dazu passen. Wählen Sie einen aus, öffnet sich ein neuer Chat mit Ihren Worten im Nachrichtenfeld. Passt keiner, kann die Aufgabe an AgenticOS gehen. Bevor Sie tippen, werden die Agenten Ihrer Abteilungen empfohlen, dann angeheftete und zuletzt verwendete, jeder mit seiner ersten Nachricht.
+**Entdecken** (Explore) ist die ganze Liste der Agenten, mit denen Sie chatten können, und der veröffentlichten Apps, die Sie in dieser Organisation öffnen dürfen: zuerst Angeheftetes und zuletzt Verwendetes, dann die Agenten Ihrer Abteilungen. Suchen Sie nach Namen oder beschreiben Sie eine Aufgabe: Enthält keine Karte diese Wörter nebeneinander, zeigt die Liste die Agenten, deren Name, Beschreibung, Tags oder erste Nachrichten am besten dazu passen. Passt nichts, kann die Aufgabe an AgenticOS gehen. **Filter** grenzen nach Typ, Abteilung, Kategorie oder Tag ein oder auf das, was mit der ganzen Organisation geteilt ist.
 
-Darunter steht die ganze Liste der Agenten, mit denen Sie chatten können, und der veröffentlichten Apps, die Sie in dieser Organisation öffnen dürfen. Suchen Sie nach Namen oder filtern Sie nach Abteilung, Typ, Kategorie oder Tag. **Meine Abteilungen** nutzt Ihre aktuellen Gruppenmitgliedschaften. Heften Sie eine Karte an, um eine Verknüpfung in der Seitenleiste zu erhalten. Angeheftete und zuletzt verwendete Einträge gelten für Ihr Konto, Ihre Organisation und Ihren Browser. Die Agentenauswahl im Chat zeigt diese zuerst und durchsucht Namen, Beschreibungen und Abteilungen.
+**Meine Abteilungen** nutzt Ihre aktuellen Gruppenmitgliedschaften. Heften Sie eine Karte an, um eine Verknüpfung in der Seitenleiste zu erhalten. Angeheftete und zuletzt verwendete Einträge gelten für Ihr Konto, Ihre Organisation und Ihren Browser. Die Agentenauswahl im Chat zeigt diese zuerst und durchsucht Namen, Beschreibungen und Abteilungen.
 
 Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
 
@@ -1596,7 +1596,7 @@ Der Ton läuft direkt zwischen den Browsern. Die Plattform nimmt ihn nicht auf u
 
 **Läufe** ist eine einzige Tabelle mit allem, was passiert ist: der Arbeit der Agents und den Modellaufrufen für Indexierung, Suche, Embedding-Tests und Gesprächszusammenfassungen. Ein solcher Aufruf nennt Vorgang und Dokument dort, wo ein Lauf seinen Agent nennt. **Typ** unter **Filter** beschränkt die Liste auf Agentenläufe oder eine Art von Aufruf; ein Filter, der einen Lauf beschreibt, etwa Agent oder Status, zeigt nur Läufe.
 
-Wählen Sie einen Aufruf aus, um Eingaben, Bilder, erzeugten Text oder Embedding-Vektoren zu prüfen. Für Aufrufe vor dem Update gibt es keine Einzelaufzeichnung. Die Liste erfordert `runs:view` und prüft den aktuellen Zugriff auf die Wissensdatenbank.
+Wählen Sie einen Aufruf aus, um ihn im selben Bereich wie einen Run mit eigenem Link zu öffnen und Eingaben, Bilder, erzeugten Text oder Embedding-Vektoren zu prüfen. Für Aufrufe vor dem Update gibt es keine Einzelaufzeichnung. Die Liste erfordert `runs:view` und prüft den aktuellen Zugriff auf die Wissensdatenbank.
 
 Bei Gesprächszusammenfassungen wird nur die Anzahl der Nachrichten erfasst. Die Kosten eines Aufrufs für einen Lauf sind in diesem Lauf bereits enthalten und deshalb grau. Der **CSV-Export** bietet eine Datei für Läufe und eine für Aufrufe, jeweils für den gewählten Zeitraum und ohne die Inhalte der Anfragen und Antworten.
 

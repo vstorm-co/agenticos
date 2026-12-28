@@ -16,6 +16,7 @@ import {
   Button,
   ListCard,
   ListCardEmpty,
+  ListCardNote,
   Switch,
   ActionTooltip,
   TooltipProvider,
@@ -84,10 +85,15 @@ export function WatchesCard({
 
   return (
     <ListCard
-      fill
-      namedByPage={!watchId}
+      fill={!!watchId}
       title={t(watchId ? "watchCard" : "title")}
-      counted={isLoading || error || watchId ? null : t("count", { count: watches.length })}
+      counted={
+        watchId || error || (!isLoading && watches.length === 0)
+          ? undefined
+          : isLoading
+            ? null
+            : t("count", { count: watches.length })
+      }
       contentClassName="p-0"
       headerTour="routines-watches"
       controls={
@@ -98,6 +104,20 @@ export function WatchesCard({
               {t("findings")}
             </Link>
           </Button>
+        )
+      }
+      action={
+        watchId || isLoading || error || !allowed ? undefined : watchableAccounts.length === 0 ? (
+          <Button variant="outline" size="sm" onClick={() => router.push(ROUTES.MCP_SERVERS)}>
+            {t("connect")}
+          </Button>
+        ) : (
+          onNew && (
+            <Button variant="outline" size="sm" onClick={onNew}>
+              <Radar className="h-4 w-4" aria-hidden />
+              {t("add")}
+            </Button>
+          )
         )
       }
     >
@@ -139,22 +159,14 @@ export function WatchesCard({
         </ul>
       ) : watchId ? (
         <ListCardEmpty icon={Radar} title={t("watchUnavailable")} />
-      ) : !allowed ? (
-        <ListCardEmpty icon={Radar} title={t("offTitle")} description={t("orgOff")} />
-      ) : watchableAccounts.length === 0 ? (
-        <ListCardEmpty
-          icon={Radar}
-          title={t("noConnectionsTitle")}
-          description={t("noConnections")}
-          cta={{ label: t("connect"), onClick: () => router.push(ROUTES.MCP_SERVERS) }}
-        />
       ) : (
-        <ListCardEmpty
-          icon={Radar}
-          title={t("emptyTitle")}
-          description={t("emptyDescription")}
-          cta={onNew ? { label: t("add"), onClick: onNew } : undefined}
-        />
+        <ListCardNote>
+          {!allowed
+            ? t("orgOff")
+            : watchableAccounts.length === 0
+              ? t("noConnections")
+              : t("emptyDescription")}
+        </ListCardNote>
       )}
       {editing && (
         <WatchDialog open onOpenChange={(open) => !open && setEditing(null)} watch={editing} />

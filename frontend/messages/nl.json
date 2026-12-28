@@ -6204,24 +6204,11 @@
     "app": "App",
     "pin": "{name} vastmaken",
     "unpin": "{name} losmaken",
-    "appFallback": "Gepubliceerde app",
     "chat": "Chat starten",
     "open": "Openen",
     "direct": "Persoonlijke toegang",
     "searchAgents": "Agents zoeken",
-    "finder": {
-      "title": "Wat wil je doen?",
-      "titleNamed": "Wat wil je doen, {name}?",
-      "placeholder": "Bijvoorbeeld: vergelijk twee offertes",
-      "find": "Agent zoeken",
-      "matches": "Kunnen dit doen",
-      "noMatch": "Nog geen agent doet dit",
-      "askAgenticOS": "Vraag AgenticOS",
-      "recommended": "Aanbevolen voor jou",
-      "recommendedFor": "Aanbevolen voor {department}",
-      "start": "{name}: {question}",
-      "everything": "Alle agents en apps, {count}"
-    }
+    "askAgenticOS": "Vraag AgenticOS"
   },
   "nav": {
     "rooms": "Ruimtes",
@@ -12970,7 +12957,6 @@
       "odoo": "Odoo"
     },
     "panelTitle": "Routines",
-    "panelDescription": "Wanneer deze agent vanzelf draait - volgens een planning, of wanneer er een gebeurtenis binnenkomt.",
     "empty": "Deze agent draait alleen wanneer iemand hem een bericht stuurt.",
     "paused": "Gepauzeerd",
     "created": "Trigger aangemaakt",
@@ -19456,10 +19442,7 @@
     "signInAgain": "Log er opnieuw op in",
     "count": "{count, plural, =1 {1 bewaking} other {# bewakingen}}",
     "findings": "Wat ze vonden",
-    "offTitle": "Bewakingen staan uit",
-    "noConnectionsTitle": "Koppel een account om te bewaken",
     "connect": "MCP-servers openen",
-    "emptyTitle": "Nog geen bewakingen",
     "emptyDescription": "Kies een van je accounts en zeg waarnaar moet worden gekeken. Wat een bewaking vindt, komt in je inbox terecht; dringende dingen bereiken je meteen.",
     "rowLooked": "{cadence} · gekeken {when}",
     "rowFirst": "{cadence} · eerste blik binnen een minuut",
@@ -19487,7 +19470,6 @@
     "versionFollowing": "Volgt de gepubliceerde versie",
     "environmentSelected": "Gekozen omgeving",
     "nextCheck": "Volgende controle: {at}",
-    "watchAndInform": "Bewaken en melden",
     "reviewSources": "Gekoppelde bronnen opnieuw goedkeuren",
     "reviewSourcesHint": "Keur het gekoppelde account opnieuw goed, inclusief de huidige kennis en context van deze agent. Vereist na het opnieuw koppelen van het account. Laat uit om de bestaande goedkeuring van de bronnen te behouden.",
     "reportMode": "Wanneer melden",
@@ -33250,8 +33232,7 @@
     "issuesTitle": "Heeft aandacht nodig",
     "unnamedRoutine": "Naamloze routine",
     "recentTitle": "Recente achtergrondruns",
-    "recentEmpty": "Er is nog niets vanzelf gedraaid",
-    "recentEmptyHint": "Runs van de routines en watches van deze agent verschijnen hier.",
+    "recentEmpty": "Er is nog niets vanzelf gedraaid.",
     "routineRun": "Routinerun",
     "watchRun": "Watchcontrole",
     "issue": {

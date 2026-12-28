@@ -6022,24 +6022,11 @@
     "app": "Application",
     "pin": "Épingler {name}",
     "unpin": "Détacher {name}",
-    "appFallback": "Application publiée",
     "chat": "Discuter",
     "open": "Ouvrir",
     "direct": "Accès personnel",
     "searchAgents": "Rechercher des agents",
-    "finder": {
-      "title": "Que voulez-vous faire ?",
-      "titleNamed": "Que voulez-vous faire, {name} ?",
-      "placeholder": "Par exemple : comparer deux offres",
-      "find": "Trouver un agent",
-      "matches": "Peuvent s'en charger",
-      "noMatch": "Aucun agent ne s'en charge pour l'instant",
-      "askAgenticOS": "Demander à AgenticOS",
-      "recommended": "Recommandés pour vous",
-      "recommendedFor": "Recommandés pour {department}",
-      "start": "{name}: {question}",
-      "everything": "Tous les agents et applications, {count}"
-    }
+    "askAgenticOS": "Demander à AgenticOS"
   },
   "nav": {
     "rooms": "Salons",
@@ -12488,7 +12475,6 @@
       "outlook_calendar": "Avant une réunion Outlook"
     },
     "panelTitle": "Routines",
-    "panelDescription": "Quand cet agent s’exécute de lui-même - selon une planification, ou à l’arrivée d’un événement.",
     "empty": "Cet agent ne s’exécute que lorsque quelqu’un lui écrit.",
     "paused": "En pause",
     "created": "Déclencheur créé",
@@ -18126,10 +18112,7 @@
     "signInAgain": "S’y reconnecter",
     "count": "{count, plural, =1 {1 veille} other {# veilles}}",
     "findings": "Ce qu’elles ont trouvé",
-    "offTitle": "Les veilles sont désactivées",
-    "noConnectionsTitle": "Connectez un compte à surveiller",
     "connect": "Ouvrir les serveurs MCP",
-    "emptyTitle": "Aucune veille pour le moment",
     "emptyDescription": "Choisissez l’un de vos comptes et dites ce qu’il faut chercher. Ce qu’une veille trouve arrive dans votre boîte de réception ; l’urgent vous parvient tout de suite.",
     "rowLooked": "{cadence} · examinée {when}",
     "rowFirst": "{cadence} · premier examen d’ici une minute",
@@ -18157,7 +18140,6 @@
     "versionFollowing": "Suit la version publiée",
     "environmentSelected": "Environnement sélectionné",
     "nextCheck": "Prochaine vérification : {at}",
-    "watchAndInform": "Surveiller et informer",
     "reviewSources": "Approuver à nouveau les sources jointes",
     "reviewSourcesHint": "Approuvez à nouveau le compte connecté, y compris les connaissances et le contexte actuels de cet agent. Obligatoire après la reconnexion du compte. Laissez désactivé pour conserver l’approbation existante des sources.",
     "reportMode": "Quand signaler",
@@ -31424,8 +31406,7 @@
     "issuesTitle": "À traiter",
     "unnamedRoutine": "Routine sans nom",
     "recentTitle": "Exécutions récentes en arrière-plan",
-    "recentEmpty": "Rien ne s'est encore exécuté seul",
-    "recentEmptyHint": "Les exécutions des routines et des veilles de cet agent apparaissent ici.",
+    "recentEmpty": "Rien ne s'est encore exécuté seul.",
     "routineRun": "Exécution de routine",
     "watchRun": "Vérification de veille",
     "issue": {

@@ -40,6 +40,7 @@ import { ROUTES } from "@/lib/constants";
 import { cn, formatDateTime, formatRunDuration, timeAgo } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import type { AgentRun, EvalCaseLink, RunOutcome, RunSkillUse } from "@/types/runs";
+import { RunFact, RunFacts } from "./run-facts";
 import { RunTable } from "./run-table";
 
 /** What `undelivered_reason` says; a reason this build does not know reads `undeliveredOther`. */
@@ -335,30 +336,26 @@ export function FocusedRun({
             onto two lines and set the strip's height. */}
         {/* A run that never reached the model has no tokens to report, and
             "0 → 0" beside its error only reads as a second failure. */}
-        <dl
-          className={cn(
-            "bg-muted/50 divide-foreground/[0.06] grid divide-x rounded-xl",
-            usedTokens ? "grid-cols-3" : "grid-cols-2",
-            settling && "opacity-60",
-          )}
-        >
+        <RunFacts columns={usedTokens ? 3 : 2} className={cn(settling && "opacity-60")}>
           {usedTokens && (
-            <Fact label={t("tokens")}>
+            <RunFact label={t("tokens")}>
               {run.input_tokens.toLocaleString(locale)}
               <span className="text-muted-foreground"> → </span>
               {run.output_tokens.toLocaleString(locale)}
-            </Fact>
+            </RunFact>
           )}
-          <Fact label={t("cost")}>
+          <RunFact label={t("cost")}>
             {formatMoney(run.cost_usd, locale)}
             {run.cost_is_partial && (
               <span className="text-muted-foreground" title={t("modelRunHadNo")}>
                 {" +"}
               </span>
             )}
-          </Fact>
-          <Fact label={t("took")}>{formatRunDuration(run.started_at, run.ended_at, locale)}</Fact>
-        </dl>
+          </RunFact>
+          <RunFact label={t("took")}>
+            {formatRunDuration(run.started_at, run.ended_at, locale)}
+          </RunFact>
+        </RunFacts>
 
         {run.outcomes && run.outcomes.length > 0 && <RunOutcomes outcomes={run.outcomes} />}
 
@@ -518,15 +515,6 @@ function AgentIdentity({ agentId }: { agentId: string }) {
       </span>
       {agent.name}
     </Link>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0 space-y-0.5 px-3 py-3">
-      <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className="text-foreground truncate text-sm font-medium tabular-nums">{children}</dd>
-    </div>
   );
 }
 

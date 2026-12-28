@@ -28,8 +28,11 @@ vi.mock("@/components/triggers/new-event-trigger-dialog", () => ({
 const watchState = vi.hoisted(() => ({ allowed: false }));
 vi.mock("@/components/watches/watches-card", () => ({
   useCanWatch: () => watchState.allowed,
-  WatchesCard: ({ agentId }: { agentId: string }) => (
-    <div data-testid="agent-watches">{agentId}</div>
+  WatchesCard: ({ agentId, onNew }: { agentId: string; onNew?: () => void }) => (
+    <div data-testid="agent-watches">
+      {agentId}
+      {onNew && <button onClick={onNew}>Monitor and inform</button>}
+    </div>
   ),
 }));
 vi.mock("@/components/watches/watch-dialog", () => ({

@@ -6281,24 +6281,11 @@
     "app": "Ứng dụng",
     "pin": "Ghim {name}",
     "unpin": "Bỏ ghim {name}",
-    "appFallback": "Ứng dụng đã xuất bản",
     "chat": "Bắt đầu trò chuyện",
     "open": "Mở",
     "direct": "Quyền truy cập cá nhân",
     "searchAgents": "Tìm tác nhân",
-    "finder": {
-      "title": "Bạn muốn làm gì?",
-      "titleNamed": "{name}, bạn muốn làm gì?",
-      "placeholder": "Ví dụ: so sánh hai báo giá",
-      "find": "Tìm tác nhân",
-      "matches": "Có thể làm việc này",
-      "noMatch": "Chưa có tác nhân nào làm việc này",
-      "askAgenticOS": "Hỏi AgenticOS",
-      "recommended": "Gợi ý cho bạn",
-      "recommendedFor": "Gợi ý cho {department}",
-      "start": "{name}: {question}",
-      "everything": "Tất cả tác nhân và ứng dụng, {count}"
-    }
+    "askAgenticOS": "Hỏi AgenticOS"
   },
   "nav": {
     "rooms": "Phòng",
@@ -13048,7 +13035,6 @@
       "odoo": "Odoo"
     },
     "panelTitle": "Tác vụ định kỳ",
-    "panelDescription": "Khi agent này tự chạy - theo lịch, hoặc khi có sự kiện đến.",
     "empty": "Agent này chỉ chạy khi có người nhắn cho nó.",
     "paused": "Đã tạm dừng",
     "created": "Đã tạo trình kích hoạt",
@@ -19533,10 +19519,7 @@
     "signInAgain": "Đăng nhập lại",
     "count": "{count, plural, =1 {1 mục theo dõi} other {# mục theo dõi}}",
     "findings": "Những gì chúng tìm được",
-    "offTitle": "Các mục theo dõi đang tắt",
-    "noConnectionsTitle": "Kết nối một tài khoản để theo dõi",
     "connect": "Mở các máy chủ MCP",
-    "emptyTitle": "Chưa có mục theo dõi nào",
     "emptyDescription": "Chọn một tài khoản của bạn và nói cần tìm gì. Những gì một mục theo dõi tìm được sẽ vào hộp thư của bạn; những việc khẩn cấp đến với bạn ngay.",
     "rowLooked": "{cadence} · đã xem {when}",
     "rowFirst": "{cadence} · lần xem đầu trong vòng một phút",
@@ -19564,7 +19547,6 @@
     "versionFollowing": "Theo phiên bản đã xuất bản",
     "environmentSelected": "Môi trường đã chọn",
     "nextCheck": "Lần kiểm tra tiếp theo: {at}",
-    "watchAndInform": "Theo dõi và thông báo",
     "reviewSources": "Phê duyệt lại các nguồn đính kèm",
     "reviewSourcesHint": "Phê duyệt lại tài khoản đã kết nối, bao gồm kiến thức và ngữ cảnh hiện tại của agent này. Bắt buộc sau khi kết nối lại tài khoản. Để tắt để giữ phê duyệt nguồn hiện có.",
     "reportMode": "Khi nào báo cáo",
@@ -33366,8 +33348,7 @@
     "issuesTitle": "Cần chú ý",
     "unnamedRoutine": "Quy trình chưa đặt tên",
     "recentTitle": "Lượt chạy nền gần đây",
-    "recentEmpty": "Chưa có gì tự chạy",
-    "recentEmptyHint": "Các lượt chạy từ quy trình và mục theo dõi của tác tử này hiển thị ở đây.",
+    "recentEmpty": "Chưa có gì tự chạy.",
     "routineRun": "Lượt chạy quy trình",
     "watchRun": "Lượt kiểm tra theo dõi",
     "issue": {

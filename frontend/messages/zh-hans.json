@@ -5905,24 +5905,11 @@
     "app": "应用",
     "pin": "固定 {name}",
     "unpin": "取消固定 {name}",
-    "appFallback": "已发布的应用",
     "chat": "开始聊天",
     "open": "打开",
     "direct": "个人访问",
     "searchAgents": "搜索 agent",
-    "finder": {
-      "title": "您想做什么？",
-      "titleNamed": "{name}，您想做什么？",
-      "placeholder": "例如：对比两份报价",
-      "find": "查找智能体",
-      "matches": "可以完成此任务",
-      "noMatch": "目前没有智能体可以完成此任务",
-      "askAgenticOS": "询问 AgenticOS",
-      "recommended": "为您推荐",
-      "recommendedFor": "为 {department} 推荐",
-      "start": "{name}: {question}",
-      "everything": "全部智能体和应用，{count}"
-    }
+    "askAgenticOS": "询问 AgenticOS"
   },
   "nav": {
     "rooms": "房间",
@@ -12659,7 +12646,6 @@
       "odoo": "Odoo"
     },
     "panelTitle": "例行任务",
-    "panelDescription": "此 agent 自行运行的时机：按计划，或在事件到来时。",
     "empty": "此 agent 只在有人给它发消息时运行。",
     "paused": "已暂停",
     "created": "触发器已创建",
@@ -19143,10 +19129,7 @@
     "signInAgain": "重新登录",
     "count": "{count, plural, =1 {1 项监视} other {# 项监视}}",
     "findings": "监视的发现",
-    "offTitle": "监视已关闭",
-    "noConnectionsTitle": "连接账户后即可监视",
     "connect": "打开 MCP 服务器",
-    "emptyTitle": "还没有监视",
     "emptyDescription": "选择一个账户，并说明要查看什么。监视的发现会进入你的收件箱，紧急事项会立即通知你。",
     "rowLooked": "{cadence} · 上次查看：{when}",
     "rowFirst": "{cadence} · 一分钟内首次查看",
@@ -19174,7 +19157,6 @@
     "versionFollowing": "跟随已发布版本",
     "environmentSelected": "所选环境",
     "nextCheck": "下次检查：{at}",
-    "watchAndInform": "监控并通知",
     "reviewSources": "重新批准已附加的来源",
     "reviewSourcesHint": "重新批准已连接的账户，包括该 agent 当前的知识和上下文。重新连接账户后必须执行。关闭则保留现有的来源批准。",
     "reportMode": "报告时机",
@@ -32937,8 +32919,7 @@
     "issuesTitle": "需要关注",
     "unnamedRoutine": "未命名的例行任务",
     "recentTitle": "最近的后台 run",
-    "recentEmpty": "尚无自动运行的内容",
-    "recentEmptyHint": "此 agent 的例行任务和监视产生的 run 会显示在这里。",
+    "recentEmpty": "尚无自动运行的内容。",
     "routineRun": "例行任务 run",
     "watchRun": "监视检查",
     "issue": {

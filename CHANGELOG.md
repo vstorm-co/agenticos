@@ -56,8 +56,8 @@ Two things are versioned separately from this file and worth knowing about:
   while it is written. Ctrl+Enter (⌘+Enter on a Mac) always sends.
 - An approval shows the text of a message about to be sent, without opening its
   details.
-- **Explore** asks what you want to get done and shows the agents whose words
-  match. Picking one starts a chat with your task already written.
+- **Explore**'s search also takes a task in your own words and shows the agents that
+  match it best. What nobody does can go to AgenticOS.
 - After you publish an agent, a dialog offers to share it, run it every Monday or
   check its answers.
 - When an agent answers about several agents or routines, the chat lists them with
@@ -74,13 +74,18 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- An agent's **Background** tab lays out its routines, watches and latest runs as
+  three matching cards, with the buttons that start one in the card's header.
 - The collapsed sidebar keeps the everyday pages and the page you are on, and one
   **More** menu holds the rest. Search, recent projects and sidebar settings show
   when it is open.
 - What setup still needs is in the **Inbox** and over a new chat: only the steps
   that are missing and that your role may do, each with one button and a reminder
   for later. The **Finish setup** list and the row in the sidebar are gone.
-- **Explore** always shows the whole list of agents and apps.
+- **Explore** is one list of agents and apps under one line of tabs, search and
+  filters.
+- A retrieval or summary call in **Activity** opens in the same panel as an agent's
+  run, beside the list, with the same figures and tabs and a link of its own.
 - The chat's agent picker finds an agent by its department in the search field
   instead of a filter of its own.
 - The dashboard's list of settings that keep a default is called **Settings to

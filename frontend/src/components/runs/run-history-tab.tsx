@@ -9,7 +9,6 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { ExportMenu } from "@/components/runs/export-menu";
-import { RagCallSheet } from "@/components/runs/rag-call-sheet";
 import { RunFilterBar } from "@/components/runs/run-filter-bar";
 import { ListFilters } from "@/components/ui/list-filters";
 import { activeFilterCount } from "@/lib/runs/filter-params";
@@ -34,7 +33,7 @@ import { ROUTES } from "@/lib/constants";
 import { useAgents, useMembers, usePermissions, useRuns } from "@/hooks";
 import { useJudges } from "@/hooks/use-agents";
 import { useActivityFeed } from "@/hooks/use-rag-activity";
-import { isRagCall } from "@/types/rag-activity";
+import { activityRowKey, openCallId } from "@/types/rag-activity";
 import { useOrgStore } from "@/stores";
 import { formatPeriodParam, periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import {
@@ -211,7 +210,6 @@ export function RunHistoryTab({
   });
   const rows = showsCalls ? feed.rows : history.runs;
   const { total, isLoading, error, refetch } = showsCalls ? feed : history;
-  const [openCallId, setOpenCallId] = useState<string | null>(null);
   const narrowed = isNarrowed(filters);
 
   // Exactly what the table was asked with, in the export route's own names -
@@ -402,12 +400,11 @@ export function RunHistoryTab({
                     // The open row closes rather than reopening itself: a row
                     // that is already the panel's subject is the one somebody
                     // clicks to put the panel away.
-                    onOpen={(row) =>
-                      isRagCall(row)
-                        ? setOpenCallId(row.id)
-                        : onFocusRun(row.id === focusedRunId ? null : row.id)
-                    }
-                    openRunId={openCallId ?? focusedRunId}
+                    onOpen={(row) => {
+                      const key = activityRowKey(row);
+                      onFocusRun(key === focusedRunId ? null : key);
+                    }}
+                    openRunId={focusedRunId && (openCallId(focusedRunId) ?? focusedRunId)}
                     agentsById={canAgents ? agentsById : undefined}
                     membersById={membersById}
                   />
@@ -426,7 +423,6 @@ export function RunHistoryTab({
           }
         </CardContent>
       </Card>
-      {openCallId && <RagCallSheet id={openCallId} close={() => setOpenCallId(null)} />}
     </div>
   );
 }

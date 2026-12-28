@@ -19,8 +19,8 @@ vi.mock("@/hooks/use-permissions", () => ({
 }));
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: (url: string) => get(url) } }));
 vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents, refetch: retryAgents }) }));
-// What the finder recommends is its own test's; its cards would be counted twice here.
-vi.mock("./task-finder", () => ({ TaskFinder: () => null }));
+const ask = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-ask-agenticos", () => ({ useAskAgenticOS: () => ask }));
 vi.mock("@/components/onboarding/page-help", () => ({ PageHelp: () => null }));
 
 const agent: Agent = {
@@ -103,6 +103,8 @@ it("uses the full authorized catalog, isolates pins and drops revoked entries", 
   expect(screen.queryByText("Archived")).toBeNull();
   expect(screen.queryByText("Restricted")).toBeNull();
   expect(screen.getAllByRole("article")).toHaveLength(3);
+  expect(screen.getByLabelText("All departments")).not.toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Filters" }));
   await user.selectOptions(screen.getByLabelText("All departments"), "Engineering");
   expect(screen.getAllByRole("article")).toHaveLength(1);
   await user.click(screen.getByRole("button", { name: "Clear filters" }));
@@ -154,9 +156,11 @@ it("orders recent visits, unpins from the sidebar and combines filters", async (
   const click = async (name: string) => user.click(screen.getByRole("button", { name }));
   await click("My departments");
   expect(screen.getAllByRole("article")).toHaveLength(2);
-  await click("Organization-wide");
-  expect(screen.getAllByRole("article")).toHaveLength(1);
   await click("All available");
+  await click("Filters");
+  await user.selectOptions(screen.getByLabelText("All departments"), "Organization-wide");
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  await click("Clear filters");
   await user.selectOptions(screen.getByLabelText("All types"), "app");
   await user.selectOptions(screen.getByLabelText("All categories"), "Operations");
   expect(screen.getByText("No matches")).toBeVisible();
@@ -252,10 +256,8 @@ it("tracks phone swipes and resets the deck when searching", async () => {
     expect(screen.queryByLabelText("All departments")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     expect(screen.getByLabelText("All departments")).toBeVisible();
-    const apps = screen.getByRole("button", { name: "Apps" });
-    await userEvent.click(apps);
-    expect(apps).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "All types" }));
+    await userEvent.selectOptions(screen.getByLabelText("All types"), "app");
+    await userEvent.selectOptions(screen.getByLabelText("All types"), "");
     await userEvent.keyboard("{Escape}");
     await userEvent.type(screen.getByLabelText("Search agents and apps"), "sales");
     expect(screen.getAllByRole("article")).toHaveLength(1);
@@ -263,4 +265,29 @@ it("tracks phone swipes and resets the deck when searching", async () => {
   } finally {
     viewport.phone = false;
   }
+});
+
+it("finds who does a task in the person's own words, and hands on what nobody does", async () => {
+  can.mockReturnValue(true);
+  permissionError.mockReturnValue(null);
+  get.mockResolvedValue({ items: [app], total: 1 });
+  useAuthStore.setState({
+    user: { id: "asker", email: "asker@example.com", is_active: true, created_at: "" },
+  });
+  useOrgStore.setState({ activeOrgId: "team" });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ExploreCatalog />
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Weekly reports");
+  const search = screen.getByLabelText("Search agents and apps");
+  await userEvent.type(search, "meetings with a customer");
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  expect(screen.getByRole("heading", { name: "Sales coach" })).toBeVisible();
+  await userEvent.clear(search);
+  await userEvent.type(search, "translate contracts");
+  expect(screen.getByText("No matches")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Ask AgenticOS" }));
+  expect(ask).toHaveBeenCalledExactlyOnceWith("translate contracts");
 });

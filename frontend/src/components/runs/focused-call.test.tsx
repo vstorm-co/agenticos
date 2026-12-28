@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, it, vi } from "vitest";
 import messages from "../../../messages/en.json";
 import { apiClient } from "@/lib/api-client";
 import type { RagCall } from "@/types/rag-activity";
-import { RagCallSheet } from "./rag-call-sheet";
+import { FocusedCall } from "./focused-call";
 
 vi.mock("@/stores", () => ({
   useAuthStore: (select: (state: { user: { id: string } }) => unknown) =>
@@ -34,13 +34,14 @@ const call: RagCall = {
   truncated: false,
 };
 const close = vi.fn();
+const focusRun = vi.fn();
 
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
-        <RagCallSheet id="one" close={close} />
+        <FocusedCall callId="one" onFocusRun={focusRun} onClose={close} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -59,13 +60,18 @@ it("shows the picture that was sent and the answer, and closes", async () => {
   });
   show();
   expect(await screen.findByText("A red bicycle.")).toBeVisible();
-  expect(screen.getByText(/Describe the illustration/)).toBeVisible();
+  expect(screen.getByText("Completed")).toBeVisible();
+  expect(screen.getByText("Describe the illustration")).toBeVisible();
   expect(screen.getByRole("img", { name: "Model request" })).toHaveAttribute(
     "src",
     "data:image/png;base64,cG5n",
   );
   expect(get).toHaveBeenLastCalledWith("/runs/rag/one");
-  await user.keyboard("{Escape}");
+  await user.click(screen.getByRole("tab", { name: "What went in" }));
+  const input = within(screen.getByRole("tabpanel"));
+  expect(input.getByText("Describe the illustration")).toBeVisible();
+  expect(input.getByRole("img", { name: "Model request" })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Close the run detail" }));
   expect(close).toHaveBeenCalled();
 });
 
@@ -77,7 +83,8 @@ it("keeps vectors folded and distinguishes a truncated recording from a failure"
     response: [[0.01234], [0.12345]],
   });
   show();
-  expect(await screen.findByText(/First chunk/)).toBeVisible();
+  expect(await screen.findByText("Document embeddings")).toBeVisible();
+  expect(screen.getByText("First chunk")).toBeVisible();
   expect(screen.getByText(/16 MiB/)).toBeVisible();
   expect(screen.queryByText("0.01234")).not.toBeInTheDocument();
 });
@@ -120,7 +127,36 @@ it("shows a failed search without inventing a source document, usage or response
   });
   show();
   expect(await screen.findByText("ProviderTimeout")).toBeVisible();
+  expect(screen.getByText("Failed")).toBeVisible();
+  expect(screen.queryByText("Tokens")).not.toBeInTheDocument();
   expect(screen.getByText("shipping time")).toBeVisible();
   expect(screen.queryByText("Synthetic.pdf")).not.toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "Model response" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Model response")).not.toBeInTheDocument();
+});
+
+it("leads back to the run it served, and offers no input that was not recorded", async () => {
+  vi.spyOn(apiClient, "get").mockResolvedValueOnce({
+    ...call,
+    run_id: "run-7",
+    cost_usd: "0.0004",
+    output_tokens: null,
+    request: null,
+    response: { answer: "Forty two" },
+  });
+  show();
+  await userEvent.click(await screen.findByRole("button", { name: "Open the run it came from" }));
+  expect(focusRun).toHaveBeenCalledExactlyOnceWith("run-7");
+  expect(screen.getByText("$0.0004")).toBeVisible();
+  expect(screen.queryByRole("tab", { name: "What went in" })).not.toBeInTheDocument();
+});
+
+it("folds a document sent in many pieces", async () => {
+  vi.spyOn(apiClient, "get").mockResolvedValueOnce({
+    ...call,
+    request: { input: Array.from({ length: 6 }, (_, index) => `Piece ${index}`) },
+    response: null,
+  });
+  show();
+  expect(await screen.findByText("Piece 0", { selector: "p" }).catch(() => null)).toBeNull();
+  expect(screen.getByText(/input/)).toBeVisible();
 });

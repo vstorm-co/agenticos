@@ -29,6 +29,24 @@ vi.mock("@/components/runs/focused-run", () => ({
   ),
 }));
 
+vi.mock("@/components/runs/focused-call", () => ({
+  FocusedCall: ({ callId, onClose }: { callId: string; onClose: () => void }) => (
+    <button onClick={onClose}>call {callId}</button>
+  ),
+}));
+
+it("opens a model call in the same panel as a run", async () => {
+  const onFocusRun = vi.fn();
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <RunDetailPanel runId="call:c-1" onFocusRun={onFocusRun} />
+    </NextIntlClientProvider>,
+  );
+  expect(screen.queryByTestId("focused")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "call c-1" }));
+  expect(onFocusRun).toHaveBeenCalledExactlyOnceWith(null);
+});
+
 function openPanel(onFocusRun = vi.fn()) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
