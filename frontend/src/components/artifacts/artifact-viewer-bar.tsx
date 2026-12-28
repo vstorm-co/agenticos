@@ -10,7 +10,10 @@ import Link from "next/link";
 import {
   Archive,
   ArrowLeft,
+  Bell,
+  BellOff,
   Building2,
+  CircleHelp,
   Globe,
   Lock,
   MessageSquare,
@@ -40,11 +43,10 @@ import {
   IconTooltip,
   InlineRename,
 } from "@/components/ui";
-import { AppMode } from "./app-mode";
 import { UseTemplateButton } from "./use-template-button";
 import { ArtifactActionsMenu } from "@/components/artifacts/artifact-actions-menu";
 import { LiveBadge, type LiveHealth } from "@/components/artifacts/live-badge";
-import { RestartTourButton } from "@/components/onboarding/restart-tour-button";
+import { usePageTips } from "@/components/onboarding/restart-tour-button";
 import { ROUTES } from "@/lib/constants";
 import type { ArtifactActionView, ArtifactDetail } from "@/types/artifact";
 
@@ -93,6 +95,8 @@ interface ArtifactViewerBarProps {
   onComments?: () => void;
   onArchive?: () => void;
   onDelete?: () => void;
+  /** Turns the caller's notifications about this page on or off. */
+  onFollow?: () => void;
   /** Stops the audience reading the page's data; offered while it does. */
   onWithdrawConsent?: () => void;
   /** Opens the dialog that hands the page to another member; offered to who may. */
@@ -107,7 +111,8 @@ interface ArtifactViewerBarProps {
 
 /**
  * The one strip of console above an artifact: the way back, what it is and who
- * reaches it, and the controls. Archive and Delete sit behind a menu, not beside
+ * reaches it, and what people come to do - edit, comment, share. The rest waits in
+ * a menu. Archive and Delete sit behind a menu, not beside
  * Share: each takes the page away from everyone who reads it. An archived page
  * has nothing to share - it serves nobody - so only the menu is left, without
  * Archive.
@@ -122,6 +127,7 @@ export function ArtifactViewerBar({
   onComments,
   onArchive,
   onDelete,
+  onFollow,
   onWithdrawConsent,
   onChangeOwner,
   waitingRequests = 0,
@@ -133,6 +139,7 @@ export function ArtifactViewerBar({
   const t = useTranslations("artifacts");
   const tc = useTranslations("common");
   const phone = usePhoneLayout();
+  const showTips = usePageTips();
   const [controlsOpen, setControlsOpen] = useState(false);
   const controlsId = useId();
   const controlsButton = useRef<HTMLButtonElement>(null);
@@ -157,6 +164,7 @@ export function ArtifactViewerBar({
     titleField.current.focus();
   };
   const work = useTranslations("appWorkspace");
+  const tips = useTranslations("onboarding");
   const toolbar = (
     <>
       {children}
@@ -168,10 +176,17 @@ export function ArtifactViewerBar({
     run?.();
   };
   const commands = artifact &&
-    (artifact.can_edit ||
+    (onFollow ||
+      artifact.can_edit ||
       artifact.may_change_owner ||
       (artifact.discussion && artifact.current_version)) && (
       <>
+        {onFollow && (
+          <AppCommand onSelect={command(onFollow)}>
+            {artifact.following ? <BellOff aria-hidden /> : <Bell aria-hidden />}
+            {t(artifact.following ? "unfollow" : "follow")}
+          </AppCommand>
+        )}
         {artifact.discussion && artifact.current_version && !artifact.archived_at && (
           <UseTemplateButton artifactId={artifact.id} />
         )}
@@ -188,6 +203,11 @@ export function ArtifactViewerBar({
         {artifact.may_change_owner && (
           <AppCommand onSelect={command(onChangeOwner)}>
             <UserRoundCog aria-hidden /> {t("changeOwner.menu")}
+          </AppCommand>
+        )}
+        {!phone && showTips && (
+          <AppCommand onSelect={showTips}>
+            <CircleHelp aria-hidden /> {tips("pageHelp")}
           </AppCommand>
         )}
         {artifact.can_edit && artifact.archived_at === null && (
@@ -288,19 +308,22 @@ export function ArtifactViewerBar({
           </>
         )}
       </div>
-      {!phone && <RestartTourButton />}
       {live !== undefined && (
         <span className="max-md:bg-background/95 shrink-0 max-md:rounded-full max-md:border max-md:px-3 max-md:py-2 max-md:shadow-sm">
           <LiveBadge health={live} />
         </span>
       )}
       {!renaming && artifact && onEdit && (
-        <AppMode
-          preview
-          change={(preview) => {
-            if (!preview) onEdit();
-          }}
-        />
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={phone ? work("edit") : undefined}
+          className="shrink-0 max-md:size-11 max-md:rounded-full max-md:border max-md:p-0"
+          onClick={onEdit}
+        >
+          <Pencil aria-hidden />
+          {!phone && tc("edit")}
+        </Button>
       )}
       {artifact !== null && (
         <IconButton

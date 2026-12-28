@@ -196,8 +196,8 @@ Public app viewers show a floating badge with the AgenticOS logo and a GitHub li
 
 The chat preview, the full viewer and public links follow the reader's
 **light** or **dark** theme. With **System** selected, they follow the device.
-In the full viewer or on a public link, use the theme button to override
-that preference for the open app. Switching keeps your place in the document
+On a public link, use the theme button to override that preference for the
+open app. Switching keeps your place in the document
 and leaves the console theme and saved versions unchanged.
 
 Markdown reports and the bundled HTML templates support both modes. Custom

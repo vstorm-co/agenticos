@@ -15,6 +15,7 @@ import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { ArtifactViewer } from "./artifact-viewer";
 import { ApiError } from "@/lib/api-error";
 import { useOrgStore } from "@/stores";
+import { useOnboardingStore } from "@/stores/onboarding-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useAuthStore } from "@/stores/auth-store";
 import type { User } from "@/types";
@@ -449,7 +450,7 @@ describe("ArtifactViewer", () => {
   it("opens the draft directly from the published page", async () => {
     useArtifactMock.mockReturnValue(state(detail({ can_edit: true, discussion: "edit" })));
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(await screen.findByRole("textbox", { name: "Working draft" })).toBeVisible();
   });
   it("opens the page itself, with the console reduced to one strip", () => {
@@ -491,7 +492,7 @@ describe("ArtifactViewer", () => {
       await userEvent.click(screen.getByRole("button", { name: "App controls" }));
       const sheet = screen.getByRole("dialog", { name: "App controls" });
       expect(sheet).toHaveAttribute("data-mobile-presentation", "sheet");
-      expect(within(sheet).getByText("Use dark app theme")).toBeInTheDocument();
+      expect(within(sheet).getByText("Follow")).toBeInTheDocument();
       expect(within(sheet).queryByRole("button", { name: "Show tips for this page" })).toBeNull();
       await userEvent.keyboard("{Escape}");
       expect(screen.queryByRole("dialog", { name: "App controls" })).toBeNull();
@@ -506,7 +507,7 @@ describe("ArtifactViewer", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    screen.getByRole("button", { name: "Use dark app theme" }).focus();
+    screen.getByRole("button", { name: "More actions" }).focus();
     await userEvent.keyboard("{Escape}");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveFocus();
@@ -531,7 +532,7 @@ describe("ArtifactViewer", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("follows the console until the reader overrides the app theme, without reloading", async () => {
+  it("follows the console's theme without reloading, and offers no switch of its own", () => {
     useArtifactMock.mockReturnValue(state(detail()));
     const initialTheme = useThemeStore.getState().theme;
     useThemeStore.setState({ theme: "dark" });
@@ -541,35 +542,40 @@ describe("ArtifactViewer", () => {
       expect(frame).toHaveStyle({ colorScheme: "dark" });
       act(() => useThemeStore.setState({ theme: "light" }));
       expect(frame).toHaveStyle({ colorScheme: "light" });
-      await userEvent.click(screen.getByRole("button", { name: "Use dark app theme" }));
-      expect(frame).toHaveStyle({ colorScheme: "dark" });
-      expect(useThemeStore.getState().theme).toBe("light");
-      act(() => useThemeStore.setState({ theme: "dark" }));
-      act(() => useThemeStore.setState({ theme: "light" }));
-      expect(frame).toHaveStyle({ colorScheme: "dark" });
-      await userEvent.click(screen.getByRole("button", { name: "Use light app theme" }));
-      expect(frame).toHaveStyle({ colorScheme: "light" });
       expect(screen.getByTitle("Weekly report")).toBe(frame);
       expect(frame).toHaveAttribute("src", "https://api/c/t");
+      expect(screen.queryByRole("button", { name: /app theme/ })).toBeNull();
     } finally {
       act(() => useThemeStore.setState({ theme: initialTheme }));
     }
   });
 
-  it("follows a page, and says so on the button once it does", async () => {
+  it("follows a page from the menu, and offers to stop once it does", async () => {
     const follow = mutation();
     useArtifactMock.mockReturnValue(state(detail(), { follow }));
     const { rerender } = render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
 
-    const button = screen.getByRole("button", { name: "Follow" });
-    expect(button).toHaveAttribute("aria-pressed", "false");
-    await userEvent.click(button);
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Follow" }));
     expect(follow.mutate).toHaveBeenCalledWith(true);
 
     useArtifactMock.mockReturnValue(state(detail({ following: true }), { follow }));
     rerender(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
-    await userEvent.click(screen.getByRole("button", { name: "Unfollow" }));
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Unfollow" }));
     expect(follow.mutate).toHaveBeenLastCalledWith(false);
+  });
+
+  it("replays the page's tips from the menu", async () => {
+    useArtifactMock.mockReturnValue(state(detail()));
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    try {
+      await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+      await userEvent.click(screen.getByRole("menuitem", { name: "Show tips for this page" }));
+      expect(useOnboardingStore.getState()).toMatchObject({ isOpen: true, mode: "page" });
+    } finally {
+      act(() => useOnboardingStore.setState({ isOpen: false, mode: "tour" }));
+    }
   });
 
   it("says in a word how far it reaches", () => {
@@ -589,7 +595,7 @@ describe("ArtifactViewer", () => {
     useArtifactMock.mockReturnValue(state(detail()));
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
 
-    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     const dialog = await openShare();
     expect(within(dialog).getByLabelText("Link to this app")).toHaveValue(
       `${window.location.origin}/apps/a1`,
@@ -802,11 +808,13 @@ describe("ArtifactViewer", () => {
     expect(screen.queryByRole("menuitem", { name: "Rename" })).toBeNull();
   });
 
-  it("offers a reader no Archive, and nothing else that changes the page", () => {
+  it("offers a reader no Archive, and nothing else that changes the page", async () => {
     useArtifactMock.mockReturnValue(state(detail({ can_edit: false })));
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
-    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: "Archive" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getByRole("menuitem", { name: "Follow" })).toBeVisible();
+    for (const name of ["Rename", "Archive", "Delete"])
+      expect(screen.queryByRole("menuitem", { name })).toBeNull();
   });
 
   it("shows an editor an archived page as when it was archived, with Restore", async () => {

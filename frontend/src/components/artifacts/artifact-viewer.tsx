@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useQuickAccess } from "@/hooks/use-quick-access";
 import { useEffect, useEffectEvent, useState } from "react";
-import { Bell, BellOff, FileClock, FileX, GitPullRequest, History, Info } from "lucide-react";
+import { FileClock, FileX, GitPullRequest, History, Info } from "lucide-react";
 import { usePathname, useRouter } from "@/lib/locale-navigation";
 import { useTranslations } from "next-intl";
 
@@ -27,17 +27,14 @@ import {
   LiveRefreshButton,
   ViewerNotice,
 } from "@/components/artifacts/live-data-controls";
-import {
-  ArtifactThemeToggle,
-  useArtifactTheme,
-} from "@/components/artifacts/artifact-theme-toggle";
+import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { OtherOrganizations } from "@/components/artifacts/other-organizations";
 import { ArtifactShareDialog } from "@/components/artifacts/artifact-share-dialog";
 import { ArtifactViewerBar } from "@/components/artifacts/artifact-viewer-bar";
 import { VersionPicker } from "@/components/artifacts/version-picker";
 import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 import { EmptyState, ErrorState } from "@/components/states";
-import { Button, IconButton } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useOpenAppTask, useRefreshAppTask } from "@/hooks/use-app-tasks";
 import { useArtifactRequestActions, useArtifactRequests } from "@/hooks/use-artifact-requests";
 import { useArtifact } from "@/hooks/use-artifacts";
@@ -97,7 +94,7 @@ export function ArtifactViewer({
   const [activeThread, setActiveThread] = useState(commentLink);
   const [compose, setCompose] = useState(0);
   const [quote, setQuote] = useState("");
-  const [theme, setTheme] = useArtifactTheme();
+  const theme = useResolvedTheme();
   const [versionId, setVersionId] = useState(initialVersionId);
   const [sharing, setSharing] = useState(false);
   const [openingRequests, setOpeningRequests] = useState(openRequests);
@@ -362,6 +359,7 @@ export function ArtifactViewer({
         }
         onShare={() => setSharing(true)}
         onArchive={() => setArchiving(true)}
+        onFollow={() => follow.mutate(!artifact.following)}
         onDelete={() => setConfirming(true)}
         onWithdrawConsent={() => setWithdrawing(true)}
         onChangeOwner={() => setChangingOwner(true)}
@@ -369,7 +367,6 @@ export function ArtifactViewer({
         onRequests={() => setSharing(true)}
         onRename={(title) => rename.mutateAsync(title)}
       >
-        <ArtifactThemeToggle showLabel theme={theme} onChange={setTheme} />
         {live && bridge !== null && (
           <LiveRefreshButton key={artifact.id} artifactId={artifact.id} bridge={bridge} />
         )}
@@ -385,15 +382,6 @@ export function ArtifactViewer({
           }}
           live={artifact.live}
         />
-        <IconButton
-          aria-label={t(artifact.following ? "unfollow" : "follow")}
-          aria-pressed={artifact.following}
-          disabled={follow.isPending}
-          onClick={() => follow.mutate(!artifact.following)}
-        >
-          {artifact.following ? <BellOff aria-hidden /> : <Bell aria-hidden />}
-          <span className="md:hidden">{t(artifact.following ? "unfollow" : "follow")}</span>
-        </IconButton>
         {!artifact.live && restore}
       </ArtifactViewerBar>
       {artifact.consent !== null && (

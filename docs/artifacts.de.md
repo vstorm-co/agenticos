@@ -1,5 +1,5 @@
 ---
-source_sha: "d2574e208566"
+source_sha: "e56490205f42"
 ---
 
 # Apps { #artifacts }
@@ -234,8 +234,7 @@ HTML-Markup bearbeiten Sie im Quelltexteditor.
 
 Die Chatvorschau, die Vollansicht und öffentliche Links übernehmen das **helle**
 oder **dunkle** Design des Lesers. Bei **System** folgen sie der Geräteeinstellung.
-In der Vollansicht und auf einer öffentlichen Seite können Sie das Design über
-die Schaltfläche nur für die geöffnete App ändern. Die Leseposition, das
+Auf einer öffentlichen Seite können Sie das Design über die Schaltfläche nur für die geöffnete App ändern. Die Leseposition, das
 Konsolendesign und die gespeicherten Versionen bleiben erhalten.
 
 Markdown-Berichte und die mitgelieferten HTML-Vorlagen unterstützen beide Modi.

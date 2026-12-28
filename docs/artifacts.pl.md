@@ -1,5 +1,5 @@
 ---
-source_sha: "d2574e208566"
+source_sha: "e56490205f42"
 ---
 
 # Aplikacje { #artifacts }
@@ -217,8 +217,8 @@ Publiczne podglądy aplikacji domyślnie pokazują pływające oznaczenie z logo
 
 Podgląd w czacie, pełny widok i strony otwarte z publicznego linku korzystają
 z **jasnego** lub **ciemnego** motywu czytelnika. Przy ustawieniu **Systemowy**
-podążają za motywem urządzenia. W pełnym widoku i na stronie publicznej możesz
-przyciskiem zmienić motyw tylko dla otwartej aplikacji. Zachowasz miejsce
+podążają za motywem urządzenia. Na stronie publicznej możesz przyciskiem
+zmienić motyw tylko dla otwartej aplikacji. Zachowasz miejsce
 w dokumencie, motyw konsoli i zapisane wersje.
 
 Raporty Markdown i wbudowane szablony HTML obsługują oba motywy. Własny HTML

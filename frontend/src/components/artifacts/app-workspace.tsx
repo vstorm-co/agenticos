@@ -260,84 +260,43 @@ export function AppWorkspace({
               }}
             />
           )}
-          {phone ? (
-            <>
+          <IconButton
+            className="aria-pressed:bg-accent rounded-full max-md:size-11"
+            disabled={!draft}
+            aria-label={t("comments")}
+            aria-pressed={review}
+            onClick={() => setReview(!review)}
+          >
+            <MessageSquare />
+          </IconButton>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <IconButton
-                className="aria-pressed:bg-accent size-11 rounded-full"
+                className="rounded-full max-md:size-11"
+                aria-label={controls("viewerControls")}
                 disabled={!draft}
-                aria-label={t("comments")}
-                aria-pressed={review}
-                onClick={() => setReview(!review)}
               >
-                <MessageSquare />
+                <Ellipsis />
               </IconButton>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <IconButton
-                    className="size-11 rounded-full"
-                    aria-label={controls("viewerControls")}
-                    disabled={!draft}
-                  >
-                    <Ellipsis />
-                  </IconButton>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent data-phone-actions align="end">
-                  <DropdownMenuItem onSelect={sourceMode}>
-                    {showSource ? <Eye /> : <Code2 />}
-                    {t(showSource ? "visual" : "source")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setPanel("history")}>
-                    <History /> {t("history")}
-                  </DropdownMenuItem>
-                  {(markdown || slides) && (
-                    <DropdownMenuItem disabled={previewing} onSelect={() => setPanel("link")}>
-                      <Database /> {t("link")}
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem onSelect={() => setPanel("share")}>
-                    <Share2 /> {t("share")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
-          ) : (
-            <div className="[&_button[aria-pressed=true]]:bg-accent flex items-center gap-1 [&_button]:rounded-full">
-              <IconButton
-                disabled={!draft}
-                aria-label={t("history")}
-                onClick={() => setPanel("history")}
-              >
-                <History />
-              </IconButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent data-phone-actions={phone || undefined} align="end">
+              <DropdownMenuItem onSelect={() => setPanel("share")}>
+                <Share2 /> {t("share")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setPanel("history")}>
+                <History /> {t("history")}
+              </DropdownMenuItem>
               {(markdown || slides) && (
-                <IconButton
-                  aria-label={t("link")}
-                  disabled={previewing}
-                  onClick={() => setPanel("link")}
-                >
-                  <Database />
-                </IconButton>
+                <DropdownMenuItem disabled={previewing} onSelect={() => setPanel("link")}>
+                  <Database /> {t("link")}
+                </DropdownMenuItem>
               )}
-              <IconButton
-                disabled={!draft}
-                aria-label={t("comments")}
-                aria-pressed={review}
-                onClick={() => setReview(!review)}
-              >
-                <MessageSquare />
-              </IconButton>
-              <IconButton aria-label={t("share")} onClick={() => setPanel("share")}>
-                <Share2 />
-              </IconButton>
-              <IconButton
-                aria-label={t(showSource ? "visual" : "source")}
-                aria-pressed={raw}
-                onClick={sourceMode}
-              >
+              <DropdownMenuItem onSelect={sourceMode}>
                 {showSource ? <Eye /> : <Code2 />}
-              </IconButton>
-            </div>
-          )}
+                {t(showSource ? "visual" : "source")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button
             className="rounded-full px-4 max-md:h-10 max-md:px-3"
             size="sm"

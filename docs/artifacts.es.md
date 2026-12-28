@@ -1,5 +1,5 @@
 ---
-source_sha: "d2574e208566"
+source_sha: "e56490205f42"
 ---
 
 # Aplicaciones { #artifacts }
@@ -224,7 +224,7 @@ Los visores públicos de aplicaciones muestran por defecto una insignia flotante
 
 La vista previa del chat, la vista completa y los enlaces públicos siguen el
 tema **claro** u **oscuro** del lector. Con **Sistema**, siguen el tema del
-dispositivo. En la vista completa o en un enlace público, usa el botón de tema
+dispositivo. En un enlace público, usa el botón de tema
 para cambiarlo solo en la app abierta. Se conservan la posición de lectura,
 el tema de la consola y las versiones guardadas.
 

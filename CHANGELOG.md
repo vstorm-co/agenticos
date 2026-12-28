@@ -108,6 +108,10 @@ Two things are versioned separately from this file and worth knowing about:
   **Overview** opens with what waits for your decision, and **Spend** with what the
   period cost, each drawn larger than the figures beside it. The bars that float
   over a phone's page let it show through.
+- An open app shows **Edit**, **Comments** and **Share**. Following it and the page's
+  tips moved to the **⋯** menu, as did history, linked data and the source view in
+  the editor. The app follows the console's theme; its own light and dark switch is
+  left only on public links.
 - Requests in **Inbox** are plain rows with the question first and the answers in
   one place at the right: each answer has its own column down the list, in Inbox
   and **Activity** alike. The approval card in the chat reads as what it sends:
