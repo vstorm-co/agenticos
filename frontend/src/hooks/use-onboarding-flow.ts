@@ -203,6 +203,10 @@ function useOrgSnapshot(): {
           hasPublishedAgent: agents.agents.some((agent) => agent.status === "published"),
           hasRunnableAgent: anyRunnable.canCreate,
           hasRoomForAgent: !isAtAgentLimit(agentCeiling.ceiling),
+          roomsEnabled:
+            (orgs.data ?? []).find(
+              (org) => org.id === useOrgStore.getState().activeOrgId,
+            )?.rooms_enabled !== false,
         }
       : null,
   };

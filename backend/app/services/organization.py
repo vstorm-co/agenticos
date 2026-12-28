@@ -898,9 +898,19 @@ class OrganizationService:
                 target_id=str(org.id),
                 details={"from": before, "to": org.public_live_data},
             )
-        if data.rooms_enabled is not None:
+        if data.rooms_enabled is not None and data.rooms_enabled != org.rooms_enabled:
+            before = org.rooms_enabled
             org = await organization_repo.set_rooms_enabled(
                 self.db, org, enabled=data.rooms_enabled
+            )
+            await record_audit(
+                self.db,
+                actor_user_id=requester_id,
+                organization_id=org.id,
+                action="organization.rooms_changed",
+                target_type="organization",
+                target_id=str(org.id),
+                details={"from": before, "to": org.rooms_enabled},
             )
         if data.public_agenticos_attribution is not None:
             org = await organization_repo.set_public_agenticos_attribution(
