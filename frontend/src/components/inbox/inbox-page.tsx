@@ -1,12 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import {
   CheckCheck,
   CircleAlert,
-  Layers,
-  List,
   Radar,
   SlidersHorizontal,
   Sparkles,
@@ -53,7 +50,7 @@ import { crossfade } from "@/lib/page-swap";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
 import { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questions";
-import { InboxStack } from "./inbox-stack";
+import { InboxCards } from "./inbox-cards";
 import { ApprovalsWaiting } from "./approvals-waiting";
 import styles from "./inbox-row.module.css";
 import { QuestionsWaiting } from "./questions-waiting";
@@ -135,11 +132,18 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
   };
 
   const waitingWorkflowQuestions = useStackedWorkflowQuestions(workflowQuestions.items);
-  // A phone goes through what waits one card at a time; the list is one tap away,
-  // and is what every narrower view and anything not loaded falls back to.
-  const [listed, setListed] = useState(false);
-  const stackable = phone && !preview && filter === "all" && loaded && waiting + setup.length > 0;
-  const stacked = stackable && !listed;
+  // A phone reads what waits as cards, with buttons for a thumb. Anything not
+  // loaded, empty or already decided falls back to the list.
+  const cards = {
+    questions: showsUrgent ? questions.items : [],
+    workflowQuestions: showsUrgent ? waitingWorkflowQuestions : [],
+    steps: showsUrgent ? pending.steps : [],
+    tools: showsUrgent ? pending.tools : [],
+    suggestions: open,
+    setup: showsSetup ? setup : [],
+  };
+  const carded =
+    phone && !preview && loaded && Object.values(cards).some((items) => items.length > 0);
 
   const list = (
     <ListCard fill={!preview} namedByPage title={t("title")} contentClassName="p-0">
@@ -241,35 +245,8 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
                 })}
               </SelectContent>
             </Select>
-            {stackable && (
-              <Button
-                variant="outline"
-                size="icon"
-                className="size-11 shrink-0"
-                aria-label={t(listed ? "stack.showOne" : "stack.showList")}
-                title={t(listed ? "stack.showOne" : "stack.showList")}
-                onClick={() => setListed(!listed)}
-                data-view-switch="toggle"
-              >
-                {listed ? <Layers aria-hidden /> : <List aria-hidden />}
-              </Button>
-            )}
           </div>
-          {stacked ? (
-            <InboxStack
-              total={waiting + setup.length}
-              inbox={{
-                questions: questions.items,
-                workflowQuestions: waitingWorkflowQuestions,
-                steps: pending.steps,
-                tools: pending.tools,
-                suggestions: open,
-                setup,
-              }}
-            />
-          ) : (
-            list
-          )}
+          {carded ? <InboxCards inbox={cards} /> : list}
         </div>
       ) : (
         <Tabs value={filter} className="flex min-h-0 flex-1 flex-col" onValueChange={changeFilter}>

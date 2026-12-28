@@ -63,8 +63,7 @@ Two things are versioned separately from this file and worth knowing about:
 - When an agent answers about several agents or routines, the chat lists them with
   their state, schedule and last run. An agent can be asked from there, and a
   routine switched off or given a larger budget.
-- Inbox on phones shows one thing to decide at a time, with the answers under your
-  thumb. **Show as a list** brings the rows back.
+- Inbox on phones is a list of cards, each with its answers under your thumb.
 - Cards on wide screens show what they hold: an agent's face and status, a
   table's first rows, the kinds of file and number of documents in a knowledge
   base, and a workflow's first steps. Phones keep the plain rows.
@@ -86,6 +85,9 @@ Two things are versioned separately from this file and worth knowing about:
   filters.
 - A retrieval or summary call in **Activity** opens in the same panel as an agent's
   run, beside the list, with the same figures and tabs and a link of its own.
+- On phones, the menu opens and pages change faster. The menu lists your agents and
+  chats on **Rooms** too, and the line over a new chat swipes only its text while
+  the button stays in place.
 - The chat's agent picker finds an agent by its department in the search field
   instead of a filter of its own.
 - The dashboard's list of settings that keep a default is called **Settings to

@@ -119,7 +119,7 @@ it("sends an approval to where its arguments are shown before deciding", () => {
   state.pending = 1;
   state.tools = [tool];
   const { unmount } = render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
-  expect(within(entries()[0]!).getByRole("link", { name: "Review" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute(
     "href",
     "/runs?tab=approvals&run=run%201",
   );
@@ -153,15 +153,30 @@ it("decides a suggestion in place and asks about it in the chat from its title",
   render(<ChatHomeInbox agentId={null} onDiscuss={discuss} />);
   const [entry] = entries();
   expect(within(entry!).getByText(/^Notion · /)).toBeVisible();
-  await userEvent.click(within(entry!).getByRole("button", { name: "Done" }));
+  await userEvent.click(screen.getByRole("button", { name: "Done" }));
   expect(state.take).toHaveBeenCalledExactlyOnceWith(state.items[0]);
-  await userEvent.click(within(entry!).getByRole("button", { name: "Not now" }));
+  await userEvent.click(screen.getByRole("button", { name: "Not now" }));
   expect(state.notNow).toHaveBeenCalledExactlyOnceWith(state.items[0]);
   expect(discuss).not.toHaveBeenCalled();
   await userEvent.click(within(entry!).getByRole("button", { name: /Topic latest/ }));
   expect(discuss).toHaveBeenCalledExactlyOnceWith(
     "Help me handle this finding and identify the next steps: Topic latest\n\nA summary",
   );
+});
+
+it("leaves only the shown item's buttons in reach", () => {
+  state.items = [suggestion("a"), suggestion("b")];
+  render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
+  const piles = () =>
+    screen
+      .getAllByRole("button", { name: "Done", hidden: true })
+      .map((button) => button.parentElement?.hasAttribute("inert"));
+  expect(piles()).toEqual([false, true]);
+  const track = screen.getByRole("list");
+  Object.defineProperty(track, "clientWidth", { value: 200 });
+  track.scrollLeft = 200;
+  fireEvent.scroll(track);
+  expect(piles()).toEqual([true, false]);
 });
 
 it("prefills the generated actionable request when the title is chosen", async () => {
@@ -276,7 +291,7 @@ it("ends with the one next setup step, leaving the model and the first task to t
   render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
   expect(entries()).toHaveLength(2);
   expect(entries()[1]).toHaveTextContent("Step connect");
-  await userEvent.click(within(entries()[1]!).getByRole("button", { name: "Remind me tomorrow" }));
+  await userEvent.click(screen.getByRole("button", { name: "Remind me tomorrow" }));
   expect(later).toHaveBeenCalledOnce();
 });
 

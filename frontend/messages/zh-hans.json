@@ -19227,17 +19227,11 @@
       "title": "审批请求",
       "open": "打开审批"
     },
-    "stack": {
-      "showOne": "逐条显示",
-      "showList": "以列表显示",
-      "position": "第 {index} 条，共 {total} 条",
-      "of": "{index}/{total}",
-      "later": "稍后",
+    "card": {
       "agentWaits": "智能体正在等待您的回复",
       "workflowWaits": "工作流正在等待您的回复",
       "answer": "回答",
-      "discuss": "讨论",
-      "dismiss": "不需要"
+      "discuss": "讨论"
     },
     "setup": {
       "label": "设置",

@@ -19227,17 +19227,11 @@
       "title": "核准請求",
       "open": "開啟核准"
     },
-    "stack": {
-      "showOne": "逐筆顯示",
-      "showList": "以清單顯示",
-      "position": "第 {index} 筆，共 {total} 筆",
-      "of": "{index}/{total}",
-      "later": "稍後",
+    "card": {
       "agentWaits": "代理正在等待您的回覆",
       "workflowWaits": "工作流程正在等待您的回覆",
       "answer": "回答",
-      "discuss": "討論",
-      "dismiss": "不需要"
+      "discuss": "討論"
     },
     "setup": {
       "label": "設定",

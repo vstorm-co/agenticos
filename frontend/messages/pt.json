@@ -19540,17 +19540,11 @@
       "title": "Solicitações de aprovação",
       "open": "Abrir aprovações"
     },
-    "stack": {
-      "showOne": "Mostrar um de cada vez",
-      "showList": "Mostrar em lista",
-      "position": "Item {index} de {total}",
-      "of": "{index} de {total}",
-      "later": "Mais tarde",
+    "card": {
       "agentWaits": "O agente aguarda a sua resposta",
       "workflowWaits": "O workflow aguarda a sua resposta",
       "answer": "Responder",
-      "discuss": "Conversar",
-      "dismiss": "Não é preciso"
+      "discuss": "Conversar"
     },
     "setup": {
       "label": "Configuração",

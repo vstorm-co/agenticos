@@ -19540,17 +19540,11 @@
       "title": "Goedkeuringsverzoeken",
       "open": "Goedkeuringen openen"
     },
-    "stack": {
-      "showOne": "Eén voor één tonen",
-      "showList": "Als lijst tonen",
-      "position": "Item {index} van {total}",
-      "of": "{index} van {total}",
-      "later": "Later",
+    "card": {
       "agentWaits": "De agent wacht op je antwoord",
       "workflowWaits": "De workflow wacht op je antwoord",
       "answer": "Beantwoorden",
-      "discuss": "Bespreken",
-      "dismiss": "Niet nodig"
+      "discuss": "Bespreken"
     },
     "setup": {
       "label": "Installatie",

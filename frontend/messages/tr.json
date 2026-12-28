@@ -17591,17 +17591,11 @@
       "title": "Onay bekleyenler",
       "open": "Onayları aç"
     },
-    "stack": {
-      "showOne": "Tek tek göster",
-      "showList": "Liste olarak göster",
-      "position": "{total} öğeden {index}.",
-      "of": "{index}/{total}",
-      "later": "Sonra",
+    "card": {
       "agentWaits": "Ajan yanıtınızı bekliyor",
       "workflowWaits": "İş akışı yanıtınızı bekliyor",
       "answer": "Yanıtla",
-      "discuss": "Konuş",
-      "dismiss": "Gerek yok"
+      "discuss": "Konuş"
     },
     "setup": {
       "label": "Kurulum",

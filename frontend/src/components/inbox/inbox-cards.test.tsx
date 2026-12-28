@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import type { Suggestion } from "@/lib/suggestions-api";
 import type { ToolApproval } from "@/types/runs";
-import { InboxStack, type StackedInbox } from "./inbox-stack";
+import { InboxCards, type InboxQueues } from "./inbox-cards";
 
 const decide = vi.hoisted(() => vi.fn());
 const actions = vi.hoisted(() => ({ take: vi.fn(), notNow: vi.fn() }));
@@ -56,10 +56,9 @@ const suggestion = (id: string, urgent = false) =>
     payload: {},
     created_at: "2026-11-19T09:00:00Z",
   }) as Suggestion;
-const show = (inbox: Partial<StackedInbox>, total: number) =>
+const show = (inbox: Partial<InboxQueues>) =>
   render(
-    <InboxStack
-      total={total}
+    <InboxCards
       inbox={{
         questions: [],
         workflowQuestions: [],
@@ -74,47 +73,48 @@ const show = (inbox: Partial<StackedInbox>, total: number) =>
 
 beforeEach(() => vi.clearAllMocks());
 
-it("asks about one thing at a time in the approval card's words, and records the answer", async () => {
-  show({ tools: [invite("nina"), invite("piotr")] }, 2);
+it("asks about everything that waits in the approval card's words, and records the answer", async () => {
+  show({ tools: [invite("nina"), invite("piotr")] });
   expect(
-    screen.getByRole("heading", { name: "Invite this person to the organization?" }),
-  ).toBeVisible();
+    screen.getAllByRole("heading", { name: "Invite this person to the organization?" }),
+  ).toHaveLength(2);
   expect(screen.getByText("nina@example.com")).toBeVisible();
-  expect(screen.queryByText("piotr@example.com")).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Invite" }));
-  expect(decide).toHaveBeenCalledExactlyOnceWith({ id: "nina", approved: true });
+  expect(screen.getByText("piotr@example.com")).toBeVisible();
+  await userEvent.click(screen.getAllByRole("button", { name: "Invite" })[1]!);
+  expect(decide).toHaveBeenCalledExactlyOnceWith({ id: "piotr", approved: true });
 });
 
-it("decides nothing on Later: the card goes to the back and comes round again", async () => {
-  show({ tools: [invite("nina"), invite("piotr")] }, 2);
-  await userEvent.click(screen.getByRole("button", { name: "Later" }));
-  expect(screen.getByText("piotr@example.com")).toBeVisible();
-  expect(screen.getByRole("progressbar", { name: "Item 2 of 2" })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Later" }));
-  expect(screen.getByText("nina@example.com")).toBeVisible();
-  expect(decide).not.toHaveBeenCalled();
+it("records a refusal", async () => {
+  show({ tools: [invite("nina")] });
+  await userEvent.click(screen.getByRole("button", { name: "Don’t invite" }));
+  expect(decide).toHaveBeenCalledExactlyOnceWith({ id: "nina", approved: false });
 });
 
 it.each([
   { may_approve: false },
   { always_asks: true, content_hidden: true },
 ] satisfies Partial<ToolApproval>[])("offers no approval to who may not give it: %o", (extra) => {
-  show({ tools: [invite("nina", extra)] }, 1);
+  show({ tools: [invite("nina", extra)] });
   expect(screen.queryByRole("button", { name: "Invite" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Later" })).toBeNull();
 });
 
-it("puts what a run waits on before suggestions, and the urgent of those first", async () => {
-  show(
-    { tools: [invite("nina")], suggestions: [suggestion("calm"), suggestion("urgent", true)] },
-    3,
-  );
-  expect(screen.getByText("nina@example.com")).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Later" }));
-  expect(screen.getByRole("heading", { name: "Topic urgent" })).toBeVisible();
+it("puts what a run waits on before suggestions, and the urgent of those first", () => {
+  show({ tools: [invite("nina")], suggestions: [suggestion("calm"), suggestion("urgent", true)] });
+  expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+    "Invite this person to the organization?",
+    "Topic urgent",
+    "Topic calm",
+  ]);
 });
 
-it("ends the stack with a setup step, put off until its reminder rather than to the back", async () => {
+it("takes a suggestion or puts it off from its own card", async () => {
+  const item = suggestion("one");
+  show({ suggestions: [item] });
+  await userEvent.click(screen.getByRole("button", { name: "Not now" }));
+  expect(actions.notNow).toHaveBeenCalledExactlyOnceWith(item);
+});
+
+it("ends with a setup step, put off until its reminder", async () => {
   const step = {
     id: "team",
     title: "Invite your team",
@@ -122,7 +122,7 @@ it("ends the stack with a setup step, put off until its reminder rather than to 
     href: "/orgs/o/members",
     later,
   } as const;
-  show({ setup: [step] }, 1);
+  show({ setup: [step] });
   expect(screen.getByRole("heading", { name: "Invite your team" })).toBeVisible();
   expect(screen.getByRole("link")).toHaveAttribute("href", step.href);
   await userEvent.click(screen.getByRole("button", { name: "Remind me tomorrow" }));

@@ -19656,17 +19656,11 @@
       "title": "Approval requests",
       "open": "Open approvals"
     },
-    "stack": {
-      "showOne": "Show one at a time",
-      "showList": "Show as a list",
-      "position": "Item {index} of {total}",
-      "of": "{index} of {total}",
-      "later": "Later",
+    "card": {
       "agentWaits": "The agent is waiting for your answer",
       "workflowWaits": "The workflow is waiting for your answer",
       "answer": "Answer",
-      "discuss": "Discuss",
-      "dismiss": "Not needed"
+      "discuss": "Discuss"
     },
     "setup": {
       "label": "Setup",

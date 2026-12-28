@@ -1,5 +1,6 @@
 "use client";
 
+import { useDeferredValue, type ReactNode } from "react";
 import { useConsoleRouter } from "@/hooks/use-console-router";
 import dynamic from "next/dynamic";
 import { ROUTES } from "@/lib/constants";
@@ -32,6 +33,11 @@ function DrawerChats({ close }: { close: () => void }) {
   return <DrawerList drawerVisit={visit} />;
 }
 
+/** The panel starts moving at the tap; what it holds is drawn while it does. */
+function AfterPanel({ children }: { children: ReactNode }) {
+  return useDeferredValue(true, false) ? children : null;
+}
+
 export function Sidebar() {
   const { appName } = useBranding();
   const t = useTranslations("nav");
@@ -39,7 +45,9 @@ export function Sidebar() {
   const phone = usePhoneLayout();
   const chatOnly = drawerMode === "chat";
   const path = stripLocale(usePathname());
-  const showChats = chatOnly && path !== ROUTES.ROOM;
+  // A wide window's rooms keep their own list beside the page; a phone's drawer is
+  // the same wherever it is opened.
+  const showChats = chatOnly && (phone || path !== ROUTES.ROOM);
   const ModeIcon = chatOnly ? CodeXml : MessageCircle;
   const destination = chatOnly ? "developer" : "chat";
   const mountList = useResponsiveChatShell()?.mountDrawerList;
@@ -71,39 +79,41 @@ export function Sidebar() {
           <NotificationBell variant="icon" />
           <SheetClose onClick={close} />
         </SheetHeader>
-        <SidebarShell
-          onNavigate={close}
-          drawer
-          chatOnly={chatOnly}
-          modeSwitch={
-            <button
-              type="button"
-              data-drawer-mode={destination}
-              onClick={() => setDrawerMode(destination)}
-              className="text-muted-foreground hover:text-foreground group flex min-h-11 shrink-0 items-center rounded-full text-xs font-medium"
-            >
-              <span className="bg-control group-hover:bg-control-hover flex items-center gap-2 rounded-full px-3 py-2">
-                <ModeIcon className="size-4" aria-hidden />
-                {t(destination)}
-              </span>
-            </button>
-          }
-        >
-          <SidebarNav
+        <AfterPanel>
+          <SidebarShell
             onNavigate={close}
+            drawer
             chatOnly={chatOnly}
-            embeddedChats={showChats && (!!mountList || phone)}
-          />
-          {showChats && (mountList || (isOpen && phone)) && (
-            <div
-              ref={mountList}
-              data-drawer-chats
-              className="border-border/60 flex min-h-40 flex-1 flex-col border-t pt-2"
-            >
-              {!mountList && <DrawerChats close={close} />}
-            </div>
-          )}
-        </SidebarShell>
+            modeSwitch={
+              <button
+                type="button"
+                data-drawer-mode={destination}
+                onClick={() => setDrawerMode(destination)}
+                className="text-muted-foreground hover:text-foreground group flex min-h-11 shrink-0 items-center rounded-full text-xs font-medium"
+              >
+                <span className="bg-control group-hover:bg-control-hover flex items-center gap-2 rounded-full px-3 py-2">
+                  <ModeIcon className="size-4" aria-hidden />
+                  {t(destination)}
+                </span>
+              </button>
+            }
+          >
+            <SidebarNav
+              onNavigate={close}
+              chatOnly={chatOnly}
+              embeddedChats={showChats && (!!mountList || phone)}
+            />
+            {showChats && (mountList || phone) && (
+              <div
+                ref={mountList}
+                data-drawer-chats
+                className="border-border/60 flex min-h-40 flex-1 flex-col border-t pt-2"
+              >
+                {!mountList && <DrawerChats close={close} />}
+              </div>
+            )}
+          </SidebarShell>
+        </AfterPanel>
       </SheetContent>
     </Sheet>
   );

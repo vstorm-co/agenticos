@@ -19617,17 +19617,11 @@
       "title": "Yêu cầu phê duyệt",
       "open": "Mở các phê duyệt"
     },
-    "stack": {
-      "showOne": "Xem từng mục",
-      "showList": "Xem dạng danh sách",
-      "position": "Mục {index} trên {total}",
-      "of": "{index}/{total}",
-      "later": "Để sau",
+    "card": {
       "agentWaits": "Tác nhân đang chờ bạn trả lời",
       "workflowWaits": "Quy trình đang chờ bạn trả lời",
       "answer": "Trả lời",
-      "discuss": "Trao đổi",
-      "dismiss": "Không cần"
+      "discuss": "Trao đổi"
     },
     "setup": {
       "label": "Thiết lập",

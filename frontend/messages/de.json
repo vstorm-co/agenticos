@@ -19259,17 +19259,11 @@
       "title": "Zur Genehmigung",
       "open": "Freigaben öffnen"
     },
-    "stack": {
-      "showOne": "Einzeln anzeigen",
-      "showList": "Als Liste anzeigen",
-      "position": "Eintrag {index} von {total}",
-      "of": "{index} von {total}",
-      "later": "Später",
+    "card": {
       "agentWaits": "Der Agent wartet auf Ihre Antwort",
       "workflowWaits": "Der Workflow wartet auf Ihre Antwort",
       "answer": "Antworten",
-      "discuss": "Besprechen",
-      "dismiss": "Nicht nötig"
+      "discuss": "Besprechen"
     },
     "setup": {
       "label": "Einrichtung",

@@ -22,7 +22,7 @@ const state = vi.hoisted(() => ({
   history: [] as Suggestion[],
   restore: vi.fn(),
   shown: [] as Suggestion[],
-  stacked: [] as Suggestion[],
+  carded: [] as Suggestion[],
   filter: null as string | null,
   push: vi.fn(),
 }));
@@ -137,10 +137,10 @@ vi.mock("./setup-steps", () => ({
   ),
 }));
 vi.mock("@/hooks/use-ask-agenticos", () => ({ useAskAgenticOS: () => vi.fn() }));
-vi.mock("./inbox-stack", () => ({
-  InboxStack: ({ inbox }: { inbox: { suggestions: Suggestion[] } }) => {
-    state.stacked = inbox.suggestions;
-    return <div data-testid="stack" />;
+vi.mock("./inbox-cards", () => ({
+  InboxCards: ({ inbox }: { inbox: { suggestions: Suggestion[] } }) => {
+    state.carded = inbox.suggestions;
+    return <div data-testid="cards" />;
   },
 }));
 vi.mock("@/hooks", () => ({ useMcpCatalog: () => ({ servers: [] }) }));
@@ -382,20 +382,20 @@ describe("InboxPage", () => {
     state.open = [urgent, normal];
     render(<InboxPage />);
 
-    // Everything that waits goes one card at a time; the list is a press away.
-    expect(state.stacked).toEqual([urgent, normal]);
-    await userEvent.click(screen.getByRole("button", { name: "Show as a list" }));
-    expect(state.shown).toEqual([urgent, normal]);
-    await userEvent.click(screen.getByRole("button", { name: "Show one at a time" }));
+    // Everything that waits is a card of its own.
+    expect(state.carded).toEqual([urgent, normal]);
 
     const filter = screen.getByRole("combobox", { name: "Show" });
     expect(screen.queryByText("2 waiting")).not.toBeInTheDocument();
     await userEvent.click(filter);
     await userEvent.click(screen.getByRole("option", { name: "Urgent" }));
     expect(filter).toHaveTextContent("Urgent");
-    // One kind of thing is a list of its own.
-    expect(state.shown).toEqual([urgent]);
-    expect(screen.queryByTestId("stack")).not.toBeInTheDocument();
+    expect(state.carded).toEqual([urgent]);
+
+    // What is decided needs no answer, so it stays a list.
+    await userEvent.click(filter);
+    await userEvent.click(screen.getByRole("option", { name: "Done" }));
+    expect(screen.queryByTestId("cards")).not.toBeInTheDocument();
   });
 
   it("narrows what waits to the urgent, the watches' or the suggestions", async () => {

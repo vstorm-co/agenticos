@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { MessageCircleQuestionMark, Workflow } from "lucide-react";
@@ -27,9 +27,9 @@ import type { Suggestion } from "@/lib/suggestions-api";
 import { timeAgo } from "@/lib/utils";
 import type { WorkflowApprovalRead } from "@/lib/workflows/types";
 import type { ToolApproval } from "@/types/runs";
-import styles from "./inbox-stack.module.css";
+import styles from "./inbox-cards.module.css";
 
-export interface StackedInbox {
+export interface InboxQueues {
   questions: WaitingChatQuestion[];
   /** Where each question a workflow asks is answered. */
   workflowQuestions: { id: string; title: string; source: string; href: string }[];
@@ -40,90 +40,46 @@ export interface StackedInbox {
 }
 
 /**
- * The Inbox on a phone: one thing at a time, decided with a thumb.
+ * The Inbox on a phone: a card for each thing that waits, answered with a thumb.
  *
- * What a run is stopped on leads, then what cannot wait, then the rest. "Later"
- * only moves a card to the back of the stack; nothing is answered until a button
- * that says so is pressed.
+ * What a run is stopped on leads, then what cannot wait, then the rest.
  */
-export function InboxStack({ inbox, total }: { inbox: StackedInbox; total: number }) {
-  const t = useTranslations("inbox.stack");
-  const [later, setLater] = useState<string[]>([]);
-  const cards = cardsOf(inbox);
-  const order = [
-    ...cards.filter((card) => !later.includes(card.key)),
-    ...later.flatMap((key) => cards.filter((card) => card.key === key)),
-  ];
-  const [top] = order;
-  if (!top) return null;
-  // Counted over what is loaded, so going round the stack comes back to 1.
-  const position = later.filter((key) => cards.some((card) => card.key === key)).length + 1;
-  const shown = Math.min(position, cards.length);
-  const putOff =
-    cards.length > 1
-      ? () =>
-          setLater((keys) =>
-            position >= cards.length ? [] : [...keys.filter((key) => key !== top.key), top.key],
-          )
-      : undefined;
+export function InboxCards({ inbox }: { inbox: InboxQueues }) {
+  const t = useTranslations("inbox");
   return (
-    <div className={styles.root}>
-      <div className={styles.progress}>
-        <span
-          role="progressbar"
-          aria-label={t("position", { index: shown, total })}
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={shown}
-          className={styles.bar}
-        >
-          <span style={{ inlineSize: `${(100 * shown) / total}%` }} />
-        </span>
-        <span aria-hidden className="text-muted-foreground text-sm tabular-nums">
-          {t("of", { index: shown, total })}
-        </span>
-      </div>
-      <div className={styles.stack} data-behind={Math.min(order.length - 1, 2)}>
-        <div key={top.key} className={styles.card}>
-          {top.render(putOff)}
-        </div>
-      </div>
-    </div>
+    <ul aria-label={t("title")} className={styles.cards}>
+      {inbox.questions.map((question) => (
+        <li key={`question-${question.run_id}`}>
+          <QuestionCard question={question} />
+        </li>
+      ))}
+      {inbox.workflowQuestions.map((question) => (
+        <li key={`workflow-question-${question.id}`}>
+          <WorkflowQuestionCard question={question} />
+        </li>
+      ))}
+      {inbox.steps.map((step) => (
+        <li key={`step-${step.id}`}>
+          <StepCard step={step} />
+        </li>
+      ))}
+      {inbox.tools.map((approval) => (
+        <li key={`tool-${approval.id}`}>
+          <ToolCard approval={approval} />
+        </li>
+      ))}
+      {urgentFirst(inbox.suggestions).map((suggestion) => (
+        <li key={`suggestion-${suggestion.id}`}>
+          <SuggestionCard suggestion={suggestion} />
+        </li>
+      ))}
+      {inbox.setup.map((step) => (
+        <li key={`setup-${step.id}`}>
+          <SetupCard step={step} />
+        </li>
+      ))}
+    </ul>
   );
-}
-
-interface Card {
-  key: string;
-  render: (later: (() => void) | undefined) => ReactNode;
-}
-
-function cardsOf(inbox: StackedInbox): Card[] {
-  return [
-    ...inbox.questions.map((question) => ({
-      key: `question-${question.run_id}`,
-      render: (later?: () => void) => <QuestionCard question={question} later={later} />,
-    })),
-    ...inbox.workflowQuestions.map((question) => ({
-      key: `workflow-question-${question.id}`,
-      render: (later?: () => void) => <WorkflowQuestionCard question={question} later={later} />,
-    })),
-    ...inbox.steps.map((step) => ({
-      key: `step-${step.id}`,
-      render: (later?: () => void) => <StepCard step={step} later={later} />,
-    })),
-    ...inbox.tools.map((approval) => ({
-      key: `tool-${approval.id}`,
-      render: (later?: () => void) => <ToolCard approval={approval} later={later} />,
-    })),
-    ...urgentFirst(inbox.suggestions).map((suggestion) => ({
-      key: `suggestion-${suggestion.id}`,
-      render: (later?: () => void) => <SuggestionCard suggestion={suggestion} later={later} />,
-    })),
-    ...inbox.setup.map((step) => ({
-      key: `setup-${step.id}`,
-      render: () => <SetupCard step={step} />,
-    })),
-  ];
 }
 
 function Head({ mark, from, badge }: { mark: ReactNode; from: string; badge?: ReactNode }) {
@@ -136,24 +92,8 @@ function Head({ mark, from, badge }: { mark: ReactNode; from: string; badge?: Re
   );
 }
 
-function Later({ onClick }: { onClick: (() => void) | undefined }) {
-  const t = useTranslations("inbox.stack");
-  if (!onClick) return null;
-  return (
-    <Button variant="secondary" size="lg" onClick={onClick}>
-      {t("later")}
-    </Button>
-  );
-}
-
-function QuestionCard({
-  question,
-  later,
-}: {
-  question: WaitingChatQuestion;
-  later: (() => void) | undefined;
-}) {
-  const t = useTranslations("inbox.stack");
+function QuestionCard({ question }: { question: WaitingChatQuestion }) {
+  const t = useTranslations("inbox.card");
   const words = useTranslations("inbox.questions");
   return (
     <>
@@ -177,21 +117,16 @@ function QuestionCard({
           {t("answer")}
         </Link>
       </Button>
-      <div className={styles.others}>
-        <Later onClick={later} />
-      </div>
     </>
   );
 }
 
 function WorkflowQuestionCard({
   question,
-  later,
 }: {
-  question: StackedInbox["workflowQuestions"][number];
-  later: (() => void) | undefined;
+  question: InboxQueues["workflowQuestions"][number];
 }) {
-  const t = useTranslations("inbox.stack");
+  const t = useTranslations("inbox.card");
   return (
     <>
       <Head
@@ -209,46 +144,26 @@ function WorkflowQuestionCard({
           {t("answer")}
         </Link>
       </Button>
-      <div className={styles.others}>
-        <Later onClick={later} />
-      </div>
     </>
   );
 }
 
 /** A workflow's step keeps its own controls: it may offer choices, or text to edit first. */
-function StepCard({
-  step,
-  later,
-}: {
-  step: WorkflowApprovalRead;
-  later: (() => void) | undefined;
-}) {
+function StepCard({ step }: { step: WorkflowApprovalRead }) {
   const decide = useDecideWorkflowApproval();
   return (
-    <>
-      <StepApprovalRow
-        className={styles.step}
-        approval={step}
-        deciding={decide.isPending}
-        onDecide={(approved, final, choice, note) =>
-          decide.mutate({ id: step.id, approved, final, choice, note })
-        }
-      />
-      <div className={styles.others}>
-        <Later onClick={later} />
-      </div>
-    </>
+    <StepApprovalRow
+      className={styles.step}
+      approval={step}
+      deciding={decide.isPending}
+      onDecide={(approved, final, choice, note) =>
+        decide.mutate({ id: step.id, approved, final, choice, note })
+      }
+    />
   );
 }
 
-function ToolCard({
-  approval,
-  later,
-}: {
-  approval: ToolApproval;
-  later: (() => void) | undefined;
-}) {
+function ToolCard({ approval }: { approval: ToolApproval }) {
   const runs = useTranslations("pages.runs");
   const tTime = useTranslations("time");
   const locale = useLocale();
@@ -271,25 +186,18 @@ function ToolCard({
       {approval.content_hidden && (
         <p className="text-muted-foreground text-sm">{runs("contentHidden")}</p>
       )}
-      <div className={styles.subject}>
-        <RequestSubject action={request} />
-      </div>
+      <RequestSubject action={request} />
       {!mayApprove && (
         <p className="text-muted-foreground text-sm">
           {runs(hidden ? "approveNeedsTheRun" : "approveNeedsItsPerson")}
         </p>
       )}
-      {mayApprove && (
-        <Button
-          size="lg"
-          className={styles.primary}
-          disabled={decide.isPending}
-          onClick={() => answer(true)}
-        >
-          {words.approve}
-        </Button>
-      )}
-      <div className={styles.others}>
+      <div className={styles.answers}>
+        {mayApprove && (
+          <Button size="lg" disabled={decide.isPending} onClick={() => answer(true)}>
+            {words.approve}
+          </Button>
+        )}
         <Button
           variant="secondary"
           size="lg"
@@ -298,19 +206,12 @@ function ToolCard({
         >
           {words.reject}
         </Button>
-        <Later onClick={later} />
       </div>
     </>
   );
 }
 
-function SuggestionCard({
-  suggestion,
-  later,
-}: {
-  suggestion: Suggestion;
-  later: (() => void) | undefined;
-}) {
+function SuggestionCard({ suggestion }: { suggestion: Suggestion }) {
   const t = useTranslations("inbox");
   const words = useTranslations("chat.suggestions");
   const tTime = useTranslations("time");
@@ -330,27 +231,14 @@ function SuggestionCard({
       <Button size="lg" className={styles.primary} onClick={() => void take(suggestion)}>
         {words(`take.${suggestion.kind}`)}
       </Button>
-      <div className={styles.others}>
+      <div className={styles.answers}>
         <Button asChild variant="secondary" size="lg">
-          <Link href={suggestionChatUrl(suggestion.id)}>{t("stack.discuss")}</Link>
+          <Link href={suggestionChatUrl(suggestion.id)}>{t("card.discuss")}</Link>
         </Button>
-        {later ? (
-          <Later onClick={later} />
-        ) : (
-          <Button variant="secondary" size="lg" onClick={() => void notNow(suggestion)}>
-            {words("notNow")}
-          </Button>
-        )}
+        <Button variant="secondary" size="lg" onClick={() => void notNow(suggestion)}>
+          {words("notNow")}
+        </Button>
       </div>
-      {later && (
-        <button
-          type="button"
-          className="text-muted-foreground mx-auto min-h-11 px-4 text-sm"
-          onClick={() => void notNow(suggestion)}
-        >
-          {t("stack.dismiss")}
-        </button>
-      )}
       {dialog}
     </>
   );
@@ -371,8 +259,8 @@ function SetupCard({ step }: { step: SetupStep }) {
         from={t("label")}
       />
       <h2 className={styles.title}>{step.title}</h2>
-      <SetupAction step={step} size="lg" className={styles.primary} />
-      <div className={styles.others}>
+      <div className={styles.answers}>
+        <SetupAction step={step} size="lg" />
         <Button variant="secondary" size="lg" onClick={step.later}>
           {later}
         </Button>

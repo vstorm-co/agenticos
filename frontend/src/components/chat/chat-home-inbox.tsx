@@ -101,7 +101,9 @@ export function ChatHomeInbox({
   const failed = suggested.error || pending.error;
   const loading = suggested.isLoading || pending.isLoading;
 
-  if (!count && !failed)
+  // Drawn once both queues are in: approvals arriving late would go in front of the
+  // item on screen, and the track stays with that item instead of the first.
+  if ((loading || !count) && !failed)
     return (
       <>
         {loading ? <ChatHomeInboxSkeleton /> : <ChatHomeInboxReserve />}
@@ -249,6 +251,22 @@ export function ChatHomeInbox({
         </div>
       ) : (
         <div className="group/inbox flex items-center gap-1">
+          {/* Only the words are swiped. The mark and the buttons keep their places
+              and change over, each pile as wide as its widest so nothing shifts. */}
+          <div
+            aria-hidden
+            className="chat-home-inbox-pile bg-background ms-1 size-8 shrink-0 rounded-lg"
+          >
+            {entries.map((entry, index) => (
+              <span
+                key={entry.key}
+                inert={index !== shown}
+                className="flex items-center justify-center"
+              >
+                {entry.mark}
+              </span>
+            ))}
+          </div>
           <ul
             ref={trackRef}
             className="chat-home-inbox-track min-w-0 flex-1"
@@ -267,21 +285,24 @@ export function ChatHomeInbox({
               <li
                 key={entry.key}
                 aria-label={t("position", { index: index + 1, total: entries.length })}
-                className="flex h-12 min-w-0 items-center gap-3 px-1"
+                className="flex h-12 min-w-0 flex-col justify-center px-3 text-sm"
               >
-                <span className="bg-background flex size-8 shrink-0 items-center justify-center rounded-lg">
-                  {entry.mark}
-                </span>
-                <div className="min-w-0 flex-1 text-sm">
-                  <div className="truncate font-medium">{entry.title}</div>
-                  <p className="text-muted-foreground truncate text-xs">{entry.from}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2 [&_a,&_button]:h-8 [&_a,&_button]:px-3 [&_a,&_button]:text-xs">
-                  {entry.actions}
-                </div>
+                <div className="truncate font-medium">{entry.title}</div>
+                <p className="text-muted-foreground truncate text-xs">{entry.from}</p>
               </li>
             ))}
           </ul>
+          <div className="chat-home-inbox-pile shrink-0">
+            {entries.map((entry, index) => (
+              <div
+                key={entry.key}
+                inert={index !== shown}
+                className="flex items-center justify-end gap-2 [&_a,&_button]:h-8 [&_a,&_button]:px-3 [&_a,&_button]:text-xs"
+              >
+                {entry.actions}
+              </div>
+            ))}
+          </div>
           {/* What is shown was loaded earlier: say so where it is, and retry. */}
           {failed && (
             <button

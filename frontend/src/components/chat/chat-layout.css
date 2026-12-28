@@ -1029,6 +1029,23 @@
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   scrollbar-width: none;
+  /* The words come and go at the edges instead of being cut there. */
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 0.75rem calc(100% - 0.75rem),
+    transparent
+  );
+}
+.chat-home-inbox-pile {
+  display: grid;
+}
+.chat-home-inbox-pile > * {
+  grid-area: 1 / 1;
+  transition: opacity 140ms ease;
+}
+.chat-home-inbox-pile > [inert] {
+  opacity: 0;
 }
 .chat-home-inbox-track::-webkit-scrollbar {
   display: none;

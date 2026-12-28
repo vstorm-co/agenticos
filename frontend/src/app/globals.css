@@ -3495,30 +3495,25 @@ body .tour-spotlight {
   --keyboard-lift: max(0px, calc(var(--keyboard-rest-height, 0px) - var(--app-height, 100dvh)));
 }
 
-/* Reveal the stationary menu from its leading edge. The page and the
-   exposed width follow the same displacement, including on slow reversals.
-   The sheet is portalled outside the translated page. */
+/* The menu and the page move side by side, by the same distance, including on slow
+   reversals. Both only translate: a phone moves that without painting, where a clip
+   or a changing radius was drawn again for every frame. The sheet is portalled
+   outside the translated page. */
 @keyframes hide-navigation {
-  from {
-    clip-path: inset(0);
-  }
   to {
-    clip-path: inset(0 100% 0 0);
+    translate: -100% 0;
   }
 }
 @keyframes reveal-navigation {
   from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
+    translate: -100% 0;
   }
 }
 @media (max-width: 767px) {
   :root {
     --phone-drawer-width: min(86vw, 384px);
     /* Match SETTLE_MS so the gesture releases when both surfaces arrive. */
-    --drawer-motion: 260ms cubic-bezier(0.23, 0.72, 0.18, 1);
+    --drawer-motion: 220ms cubic-bezier(0.32, 0.72, 0, 1);
   }
   /* A translated page must not widen the visual viewport, even while
      settling back after a cancelled gesture in the full-screen viewer. */
@@ -3536,11 +3531,7 @@ body .tour-spotlight {
     padding-block-start: var(--shell-inset-top, 0px);
     block-size: var(--app-height, 100dvh);
     background-color: var(--color-background);
-    transform-origin: left center;
-    transition:
-      scale var(--drawer-motion),
-      translate var(--drawer-motion),
-      border-radius var(--drawer-motion);
+    transition: translate var(--drawer-motion);
   }
   [data-phone-back-surface] {
     transition:
@@ -3553,6 +3544,10 @@ body .tour-spotlight {
     overflow: hidden;
     isolation: isolate;
     box-shadow: -8px 0 22px rgb(0 0 0 / 16%);
+  }
+  :root:has([data-edge-drawer-panel]) [data-drawer-page],
+  :root[data-edge-drawer] [data-drawer-page] {
+    border-radius: 34px;
   }
   :root[data-edge-back] :is([data-drawer-page], [data-phone-back-surface]) {
     translate: var(--edge-back-offset, 0px) 0;
@@ -3584,10 +3579,10 @@ body .tour-spotlight {
       0 0 0 var(--phone-pop-start) round min(2rem, var(--phone-pop-start)) 0 0
         min(2rem, var(--phone-pop-start))
     );
-    animation: phone-back-out 285ms cubic-bezier(0.22, 0.72, 0.22, 1) both;
+    animation: phone-back-out 240ms cubic-bezier(0.22, 0.72, 0.22, 1) both;
   }
   :root[data-phone-pop]::view-transition-new(root) {
-    animation: phone-back-in 285ms cubic-bezier(0.22, 0.72, 0.22, 1) both;
+    animation: phone-back-in 240ms cubic-bezier(0.22, 0.72, 0.22, 1) both;
   }
   @keyframes phone-back-out {
     to {
@@ -3619,8 +3614,6 @@ body .tour-spotlight {
   :root:has([data-edge-drawer-panel][data-state="open"]) [data-drawer-page],
   :root[data-edge-drawer] [data-drawer-page] {
     translate: calc(var(--phone-drawer-width) + var(--edge-drawer-offset, 0px)) 0;
-    scale: calc(1 - 0.04 * var(--edge-drawer-progress, 1));
-    border-radius: min(34px, calc(110px * var(--edge-drawer-progress, 1)));
   }
   :root[data-edge-drawer="drag"] [data-drawer-page],
   :root[data-motion="reduce"] [data-drawer-page] {
@@ -3628,10 +3621,10 @@ body .tour-spotlight {
   }
   :root[data-edge-drawer] [data-edge-drawer-panel][data-state] {
     animation: none;
-    clip-path: inset(0 calc(-1 * var(--edge-drawer-offset, 0px)) 0 0);
+    translate: var(--edge-drawer-offset, 0px) 0;
   }
   :root[data-edge-drawer="settle"]:not([data-motion="reduce"]) [data-edge-drawer-panel] {
-    transition: clip-path var(--drawer-motion);
+    transition: translate var(--drawer-motion);
   }
   :root [data-edge-drawer-panel][data-edge-settled][data-state="open"],
   :root[data-motion="reduce"] [data-edge-drawer-panel][data-state] {
@@ -3768,6 +3761,28 @@ body .tour-spotlight {
 }
 :root[data-page-swap="slide"]::view-transition-new(page) {
   animation: page-slide-in 300ms var(--ease-out) 60ms both;
+}
+/* A bar the next page does not have leaves with the page before it. Its blur is drawn
+   by the group, so it stayed over the composer for as long as the page moved. */
+:root:not(:has([data-phone-nav]))::view-transition-group(phone-nav) {
+  display: none;
+}
+/* Under a thumb the next page answers the tap; it does not perform. */
+@media (max-width: 767px) {
+  :root[data-page-swap="fade"]::view-transition-old(page),
+  :root[data-page-swap="fade"]::view-transition-new(page) {
+    animation-duration: 120ms;
+  }
+  :root[data-page-swap="slide"] {
+    --swap-far: 16px;
+  }
+  :root[data-page-swap="slide"]::view-transition-old(page) {
+    animation-duration: 80ms;
+  }
+  :root[data-page-swap="slide"]::view-transition-new(page) {
+    animation-duration: 180ms;
+    animation-delay: 0s;
+  }
 }
 @keyframes page-swap-out {
   to {
@@ -4628,7 +4643,9 @@ button[data-press-feedback="surface"]:active {
     position: absolute;
     z-index: 30;
     inset-inline: max(0.875rem, env(safe-area-inset-left)) max(0.875rem, env(safe-area-inset-right));
-    bottom: var(--phone-nav-bottom);
+    /* At the foot of the screen, not of what the keyboard leaves of it: a closing
+       keyboard uncovers the bar instead of carrying it down over the composer. */
+    bottom: calc(var(--phone-nav-bottom) - var(--keyboard-lift, 0px));
     height: 4.125rem;
     padding-inline: 0.375rem;
     display: grid;

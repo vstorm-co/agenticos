@@ -18778,17 +18778,11 @@
       "title": "Do zatwierdzenia",
       "open": "Otwórz zatwierdzenia"
     },
-    "stack": {
-      "showOne": "Pokaż po jednej sprawie",
-      "showList": "Pokaż jako listę",
-      "position": "Sprawa {index} z {total}",
-      "of": "{index} z {total}",
-      "later": "Później",
+    "card": {
       "agentWaits": "Agent czeka na Twoją odpowiedź",
       "workflowWaits": "Workflow czeka na Twoją odpowiedź",
       "answer": "Odpowiedz",
-      "discuss": "Omów",
-      "dismiss": "Niepotrzebne"
+      "discuss": "Omów"
     },
     "setup": {
       "label": "Konfiguracja",

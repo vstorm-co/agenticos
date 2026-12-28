@@ -1,5 +1,6 @@
 import { flushSync } from "react-dom";
 
+import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { stripLocale } from "@/lib/active-route";
 import { navigationDestination } from "@/lib/navigation-progress";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
@@ -16,10 +17,14 @@ import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 
 /** The browser paints nothing while a transition waits, so a slow page is not waited for. */
 const MAX_HOLD_MS = 180;
+/** A thumb expects an answer sooner than a pointer does. */
+const PHONE_HOLD_MS = 100;
 const SWAP = "data-page-swap";
 const SURFACE = "data-swap-surface";
 
 type Swap = "slide" | "fade";
+
+const maxHold = () => (window.matchMedia?.(PHONE_QUERY).matches ? PHONE_HOLD_MS : MAX_HOLD_MS);
 
 let running: ViewTransition | null = null;
 let arrived: (() => void) | null = null;
@@ -90,7 +95,7 @@ async function shown(surface: Element, change: () => void): Promise<void> {
     attributeFilter: ["aria-selected", "aria-pressed", "aria-checked", "aria-current", "hidden"],
   });
   flushSync(change);
-  if (watch.takeRecords().length === 0) await Promise.race([mutated, pause(MAX_HOLD_MS)]);
+  if (watch.takeRecords().length === 0) await Promise.race([mutated, pause(maxHold())]);
   watch.disconnect();
 }
 
@@ -121,7 +126,7 @@ export function turnChat<T>(change: () => T | Promise<T>): Promise<T> {
     const sliding = document.documentElement.getAttribute(SWAP) === "slide";
     if (!pane || !surface || sliding || !canSwap(surface)) return run();
     start("fade", surface, async () => {
-      const until = performance.now() + MAX_HOLD_MS;
+      const until = performance.now() + maxHold();
       await shown(surface, run);
       while (surface.querySelector('[aria-busy="true"]') && performance.now() < until)
         await pause(8);
@@ -212,7 +217,7 @@ export function swapOnClick(event: MouseEvent): void {
   start(tab ? "fade" : "slide", surface, async () => {
     const landed = new Promise<boolean>((resolve) => {
       arrived = () => resolve(true);
-      setTimeout(() => resolve(false), MAX_HOLD_MS);
+      setTimeout(() => resolve(false), maxHold());
     });
     replay();
     const here = await landed;

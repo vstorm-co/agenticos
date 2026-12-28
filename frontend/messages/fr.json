@@ -18210,17 +18210,11 @@
       "title": "Demandes d’approbation",
       "open": "Ouvrir les approbations"
     },
-    "stack": {
-      "showOne": "Afficher un par un",
-      "showList": "Afficher la liste",
-      "position": "Élément {index} sur {total}",
-      "of": "{index} sur {total}",
-      "later": "Plus tard",
+    "card": {
       "agentWaits": "L'agent attend votre réponse",
       "workflowWaits": "Le workflow attend votre réponse",
       "answer": "Répondre",
-      "discuss": "Discuter",
-      "dismiss": "Pas nécessaire"
+      "discuss": "Discuter"
     },
     "setup": {
       "label": "Configuration",
