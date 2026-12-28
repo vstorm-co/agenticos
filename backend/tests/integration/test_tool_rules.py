@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from app.agents.tool_rules import RuleInForce, ToolSource, decide, server_address
+from app.agents.tool_rules import RuleInForce, ToolSource, applying, decision_of, server_address
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.db.models.agent import Agent
@@ -445,7 +445,7 @@ class TestTheServerARuleIsAbout:
     @staticmethod
     def _decides(rules: list[RuleInForce], url: str) -> str | None:
         source = ToolSource("mcp", addresses=frozenset({server_address(url)}))
-        return decide(rules, source, "send", {}, parameters=None)
+        return decision_of(applying(rules, source, "send", {}, parameters=None))
 
     async def test_a_rule_stays_on_the_server_after_its_connection_is_deleted(self, db):
         ctx = await _org(db)

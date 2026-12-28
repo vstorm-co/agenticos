@@ -138,3 +138,59 @@ async def end_consents(db: AsyncSession, rule: OrganizationToolRule) -> int:
         .returning(ToolRuleConsent.id)
     )
     return len(ended.all())
+
+
+async def lock_for_org(db: AsyncSession, organization_id: UUID) -> None:
+    """Hold the organization's rules as they are until the transaction ends.
+
+    For a consent being written against them: a change to a rule ends its consents, and
+    one that lands in between would leave a consent to a rule nobody was shown.
+    """
+    await db.execute(
+        select(OrganizationToolRule)
+        .where(OrganizationToolRule.organization_id == organization_id)
+        .order_by(OrganizationToolRule.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
+async def routine_consents(db: AsyncSession, routine_id: UUID) -> list[ToolRuleConsent]:
+    """Every consent recorded for a routine, whether or not it holds now."""
+    result = await db.scalars(
+        select(ToolRuleConsent)
+        .where(ToolRuleConsent.routine_id == routine_id)
+        .order_by(ToolRuleConsent.created_at, ToolRuleConsent.id)
+    )
+    return list(result)
+
+
+async def create_routine_consent(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    rule_id: UUID,
+    routine_id: UUID,
+    intent_hash: str,
+    tool: str,
+    connection_id: UUID | None,
+    consented_by_user_id: UUID | None,
+) -> ToolRuleConsent:
+    consent = ToolRuleConsent(
+        organization_id=organization_id,
+        rule_id=rule_id,
+        routine_id=routine_id,
+        intent_hash=intent_hash,
+        tool=tool,
+        connection_id=connection_id,
+        consented_by_user_id=consented_by_user_id,
+    )
+    db.add(consent)
+    await db.flush()
+    await db.refresh(consent)
+    return consent
+
+
+async def delete_consent(db: AsyncSession, consent: ToolRuleConsent) -> None:
+    await db.delete(consent)
+    await db.flush()

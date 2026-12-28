@@ -67,6 +67,8 @@ async def rules_in_force(db: AsyncSession, organization_id: UUID) -> list[RuleIn
             frozenset(
                 address for address in (row.server_address, url and server_address(url)) if address
             ),
+            rule_id=row.id,
+            every_time=row.every_time,
         )
         for row, url in await organization_tool_rule_repo.list_for_org(db, organization_id)
     ]

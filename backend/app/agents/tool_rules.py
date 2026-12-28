@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from hashlib import sha256
 from posixpath import normpath
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NamedTuple
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -211,12 +211,25 @@ class ToolSource:
     catalog_key: str | None = None
 
 
+class RuleTarget(NamedTuple):
+    """One tool as rules know it: where it comes from, and its stable name there."""
+
+    source: ToolSource
+    tool: str
+
+
 @dataclass(frozen=True)
 class RuleInForce:
-    """A rule, and the addresses of the server its connection leads to."""
+    """A rule, and the addresses of the server its connection leads to.
+
+    `rule_id` is what a standing consent names; a rule without one has none.
+    """
 
     rule: ToolRule
     addresses: frozenset[str] = field(default_factory=frozenset)
+    rule_id: UUID | None = None
+    every_time: bool = False
+    """The rule accepts no standing consent."""
 
     def reaches(self, source: ToolSource) -> bool:
         """Whether the rule is about this source, whichever of its tools it names."""
@@ -249,15 +262,15 @@ def server_address(url: str) -> str:
     return sha256(f"{host}{port}{parts.path.rstrip('/')}".encode()).hexdigest()
 
 
-def decide(
+def applying(
     rules: Iterable[RuleInForce],
     source: ToolSource,
     tool: str,
     args: Mapping[str, object] | None,
     *,
     parameters: JsonSchema | None,
-) -> ToolRuleDecision | None:
-    """What the rules say about one call; `None` when none of them applies.
+) -> list[RuleInForce]:
+    """The rules that apply to one call.
 
     Args:
         rules: The rules in force.
@@ -267,14 +280,19 @@ def decide(
             read as such.
         parameters: The JSON Schema of the tool's arguments, when it is known.
     """
-    applying = {
-        covering.rule.decision
+    return [
+        covering
         for covering in rules
         if covering.covers(source, tool) and _applies(covering.rule, args, parameters)
-    }
-    if "deny" in applying:
+    ]
+
+
+def decision_of(rules: Iterable[RuleInForce]) -> ToolRuleDecision | None:
+    """What rules that apply to a call say together; `None` when there are none."""
+    decisions = {applied.rule.decision for applied in rules}
+    if "deny" in decisions:
         return "deny"
-    return "ask" if applying else None
+    return "ask" if decisions else None
 
 
 def argument_problems(

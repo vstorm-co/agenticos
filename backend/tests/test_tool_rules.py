@@ -15,9 +15,10 @@ from app.agents.tool_rules import (
     RuleInForce,
     ToolRule,
     ToolSource,
+    applying,
     argument_problems,
     arguments_unchecked,
-    decide,
+    decision_of,
     server_address,
 )
 from app.schemas.tool_rules import OrganizationToolRuleSpec
@@ -65,6 +66,17 @@ def _rule(
             "when": list(when),
         }
     )
+
+
+def decide(
+    rules: list[RuleInForce],
+    source: ToolSource,
+    tool: str,
+    args: Mapping[str, Any] | None,
+    *,
+    parameters: Mapping[str, Any] | None,
+) -> str | None:
+    return decision_of(applying(rules, source, tool, args, parameters=parameters))
 
 
 def _acts(
