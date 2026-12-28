@@ -5348,7 +5348,7 @@
       "prefContentReported": "Bildirilen mesajlar",
       "prefContentReportedTrigger": "Bir üye bir mesajı uygunsuz olarak bildirir. Üyeleri yöneten kişilere gönderilir.",
       "prefTableCellsReview": "İncelenecek hücreler",
-      "prefTableCellsReviewTrigger": "Bir tablo sütununu dolduran ajan bazı hücrelerden emin değildi. Sütun başına günde en fazla bir kez, doldurmayı değişikliği veya Başlat'ı ile başlatan üyeye gönderilir.",
+      "prefTableCellsReviewTrigger": "Bir tablo sütununu dolduran ajan bazı hücrelerden emin değildi veya onları dolduramadı. Sütun başına günde en fazla bir kez, doldurmayı değişikliği veya Başlat'ı ile başlatan üyeye gönderilir.",
       "prefMemoryDeadlineChange": "Bellekteki tarih değişiklikleri",
       "prefMemoryDeadlineChangeTrigger": "Erişebildiğiniz ortak bir taahhüdün tarihi değişti, iptal edildi veya incelenmeli."
     },

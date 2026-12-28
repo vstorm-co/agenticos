@@ -10314,7 +10314,7 @@
       "prefContentReported": "Gemelde berichten",
       "prefContentReportedTrigger": "Een lid meldt een bericht als aanstootgevend. Verstuurd naar mensen die leden beheren.",
       "prefTableCellsReview": "Te controleren cellen",
-      "prefTableCellsReviewTrigger": "Een agent die een tabelkolom vult, twijfelde over sommige cellen. Hooguit één keer per dag per kolom verzonden, aan het lid wiens wijziging of „Starten” het vullen begon.",
+      "prefTableCellsReviewTrigger": "Een agent die een tabelkolom vult, twijfelde over sommige cellen of kon ze niet vullen. Hooguit één keer per dag per kolom verzonden, aan het lid wiens wijziging of „Starten” het vullen begon.",
       "prefMemoryDeadlineChange": "Deadlinewijzigingen in geheugen",
       "prefMemoryDeadlineChangeTrigger": "De deadline van een gedeelde toezegging die je kunt lezen, wijzigt, vervalt of moet worden beoordeeld."
     },

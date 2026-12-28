@@ -10391,7 +10391,7 @@
       "prefContentReported": "Tin nhắn bị báo cáo",
       "prefContentReportedTrigger": "Một thành viên báo cáo tin nhắn là không phù hợp. Gửi tới những người quản lý thành viên.",
       "prefTableCellsReview": "Ô cần xem lại",
-      "prefTableCellsReviewTrigger": "Một tác tử đang điền cột bảng không chắc về một số ô. Gửi tối đa một lần mỗi ngày cho mỗi cột, tới thành viên có thay đổi hoặc lần Bắt đầu đã khởi động việc điền.",
+      "prefTableCellsReviewTrigger": "Một tác tử đang điền cột bảng không chắc về một số ô hoặc không thể điền chúng. Gửi tối đa một lần mỗi ngày cho mỗi cột, tới thành viên có thay đổi hoặc lần Bắt đầu đã khởi động việc điền.",
       "prefMemoryDeadlineChange": "Thay đổi hạn chót trong bộ nhớ",
       "prefMemoryDeadlineChangeTrigger": "Một cam kết được chia sẻ mà bạn có quyền xem đã đổi hạn chót, bị huỷ hoặc cần xem xét."
     },

@@ -10430,7 +10430,7 @@
       "prefContentReported": "Reported messages",
       "prefContentReportedTrigger": "A member reports a message as objectionable. Sent to people who manage members.",
       "prefTableCellsReview": "Cells to review",
-      "prefTableCellsReviewTrigger": "An agent filling a table column was unsure of some cells. Sent at most once a day per column, to the member whose change or Start began the fill.",
+      "prefTableCellsReviewTrigger": "An agent filling a table column was unsure of some cells or could not fill them. Sent at most once a day per column, to the member whose change or Start began the fill.",
       "prefMemoryDeadlineChange": "Memory deadline changes",
       "prefMemoryDeadlineChangeTrigger": "A shared commitment you can read changes deadline, is cancelled or needs review."
     },
