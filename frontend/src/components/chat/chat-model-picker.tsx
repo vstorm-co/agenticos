@@ -44,6 +44,7 @@ import {
   useSecretPurposes,
   useSecrets,
 } from "@/hooks";
+import { KEYED_LISTINGS, profileListingEndpoint } from "@/hooks/use-model-providers";
 import { hasKey, modelName, runsAgents, usableForAgents } from "@/lib/model-profiles";
 import type { PublishedModel } from "@/types/agents";
 import { Perm } from "@/types/permissions";
@@ -162,10 +163,9 @@ export function ChatModelPicker({
   const providerKeys = secrets.filter((secret) => secret.purpose === providerId);
   const explicitKey = providerKeys.find((secret) => secret.id === pickedKey);
   const inheritedProfile = currentProfile?.provider === providerId ? currentProfile : undefined;
-  const effectiveKey =
-    explicitKey ??
-    providerKeys.find((key) => key.id === inheritedProfile?.secret_id) ??
-    providerKeys[0];
+  const selectedKey =
+    explicitKey ?? providerKeys.find((key) => key.id === inheritedProfile?.secret_id);
+  const effectiveKey = selectedKey ?? providerKeys[0];
   const matchesKey = (profile: ModelProfile, key = effectiveKey) =>
     !key || profile.secret_id === key.id;
   const [pickedEndpoint, setPickedEndpoint] = useState<{
@@ -197,6 +197,13 @@ export function ChatModelPicker({
   const region = regions.length > 0 ? (inheritedProfile?.region ?? regions[0]) : null;
   const matchesRegion = (profile: Pick<ModelProfile, "region">) =>
     region === null || (profile.region ?? regions[0]) === region;
+  // The published model names the provider before its profile reveals the endpoint.
+  // Wait for the profile and its key, even if another key is already visible.
+  const keyedGateway = KEYED_LISTINGS.includes(providerId);
+  const awaitingProfile =
+    keyedGateway &&
+    ((value !== null && !currentProfile) ||
+      (current?.provider === providerId && (!inheritedProfile || !selectedKey)));
   const {
     models: suggestions,
     refused,
@@ -207,8 +214,8 @@ export function ChatModelPicker({
     error: catalogError,
     canRefresh,
   } = useProviderModels(
-    subscription ? "" : providerId,
-    providerId === "openrouter" ? (endpoint ?? undefined) : undefined,
+    subscription || awaitingProfile ? "" : providerId,
+    profileListingEndpoint(providerId, endpoint),
     effectiveKey?.id,
     false,
     region,
@@ -359,7 +366,7 @@ export function ChatModelPicker({
         provider={provider}
         onCreated={() => {
           setFailure(null);
-          void refetchModels();
+          if (canRefresh) void refetchModels();
         }}
       />
     );

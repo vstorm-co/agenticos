@@ -75,6 +75,33 @@ describe("useModelPickerPrefetch", () => {
     await waitFor(() => expect(paths()).toContain("/providers/openrouter/models?secret_id=key-2"));
   });
 
+  it("prefetches a custom Xindu profile only at the endpoint its key belongs to", async () => {
+    state.granted = ["agents:view", "secrets:view", "models:manage"];
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path === "/providers/model-profiles")
+        return {
+          items: [
+            {
+              id: "p-key-2",
+              provider: "xindu",
+              model: "gpt-6.3-astra",
+              secret_id: "key-2",
+              base_url: "https://regional.example/v1",
+            },
+          ],
+          total: 1,
+        };
+      if (path === "/providers/catalog") return { items: [{ id: "xindu", name: "Xindu" }] };
+      return { items: [], total: 0 };
+    });
+    renderHook(() => useModelPickerPrefetch(), { wrapper });
+    await waitFor(() =>
+      expect(paths().filter((path) => path.includes("/models"))).toEqual([
+        "/providers/xindu/models?base_url=https%3A%2F%2Fregional.example%2Fv1&secret_id=key-2",
+      ]),
+    );
+  });
+
   it("reads no keys or listing for someone who cannot see the vault", async () => {
     state.granted = ["agents:view"];
     renderHook(() => useModelPickerPrefetch(), { wrapper });

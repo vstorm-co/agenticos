@@ -1011,7 +1011,17 @@ async def test_a_defect_while_listing_embedding_models_is_not_read_as_unconfirme
 @pytest.mark.security
 @pytest.mark.parametrize(
     "provider",
-    ["stav", "otari", "zai", "straitly", "bf16", "cheaper_inference", "worldrouter", "hopscotch"],
+    [
+        "stav",
+        "otari",
+        "zai",
+        "straitly",
+        "bf16",
+        "cheaper_inference",
+        "worldrouter",
+        "hopscotch",
+        "xindu",
+    ],
 )
 async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) -> None:
     received: list[str] = []
@@ -1277,6 +1287,28 @@ async def test_worldrouter_listing_preserves_ids_without_inventing_metadata() ->
     assert len(received) == 1
     assert str(received[0].url) == "https://inference-api.worldrouter.ai/v1/models"
     assert received[0].headers["Authorization"] == "Bearer test-key"
+
+
+@pytest.mark.anyio
+async def test_xindu_lists_only_with_a_key_and_keeps_the_returned_ids() -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(200, json={"data": [{"id": "gpt-6.3-astra"}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            assert await models_for("xindu") == ([], "unlisted")
+            assert await models_for("xindu", api_key="") == ([], "unlisted")
+            assert await models_for("xindu", api_key="   ") == ([], "unlisted")
+            models, source = await models_for("xindu", api_key="selected-key")
+    assert source == "live"
+    assert models == [model_catalog.CatalogModel(id="gpt-6.3-astra", name="gpt-6.3-astra")]
+    assert len(received) == 1
+    assert received[0].method == "GET"
+    assert str(received[0].url) == "https://xindu.xyz/v1/models"
+    assert received[0].headers["Authorization"] == "Bearer selected-key"
 
 
 @pytest.mark.anyio

@@ -266,7 +266,7 @@ describe("a Stav.ai model keeps the conversation's region (#3526)", () => {
     fallback_profile_ids: [],
   };
 
-  function serveStav() {
+  function serveStav(baseUrl?: string, secretId = "s-stav") {
     vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
       if (path === "/me/permissions")
         return {
@@ -278,7 +278,8 @@ describe("a Stav.ai model keeps the conversation's region (#3526)", () => {
             scope: "all",
           })),
         };
-      if (path === "/providers/model-profiles") return { items: [STAV_PROFILE], total: 1 };
+      if (path === "/providers/model-profiles")
+        return { items: [{ ...STAV_PROFILE, base_url: baseUrl, secret_id: secretId }], total: 1 };
       if (path === "/providers/catalog")
         return {
           items: [
@@ -333,6 +334,44 @@ describe("a Stav.ai model keeps the conversation's region (#3526)", () => {
       throw new Error(`unexpected GET ${path}`);
     });
   }
+
+  it.each([
+    ["https://regional.example/v1", "s-stav"],
+    ["https://regional.example/v1", "missing"],
+    [undefined, "missing"],
+  ] as const)(
+    "keeps the listing on the profile's endpoint and key (%s, %s)",
+    async (baseUrl, secretId) => {
+      serveStav(baseUrl, secretId);
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={client}>
+          <ChatModelPicker
+            value={null}
+            agentModel={{ ...STAV_PROFILE, profile_id: STAV_PROFILE.id }}
+            onChange={vi.fn()}
+          />
+        </QueryClientProvider>,
+      );
+      await userEvent.click(await screen.findByRole("button", { name: "Change model" }));
+      await screen.findByLabelText("Model");
+      const listings = () =>
+        vi
+          .mocked(apiClient.get)
+          .mock.calls.filter(([url]) => url.startsWith("/providers/stav/models"));
+      if (secretId === "missing") {
+        expect(listings()).toEqual([]);
+      } else {
+        await waitFor(() =>
+          expect(listings()).toEqual([
+            [
+              "/providers/stav/models?region=eea&base_url=https%3A%2F%2Fregional.example%2Fv1&secret_id=s-stav",
+            ],
+          ]),
+        );
+      }
+    },
+  );
 
   it("lists and creates in the current profile's region", async () => {
     serveStav();

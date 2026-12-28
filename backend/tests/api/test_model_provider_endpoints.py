@@ -45,7 +45,7 @@ async def test_custom_listing_uses_the_endpoint_without_opening_a_vault_key():
     assert response.items[0].id == "vendor/chat"
 
 
-@pytest.mark.parametrize("provider", ["stav", "otari", "zai"])
+@pytest.mark.parametrize("provider", ["stav", "otari", "zai", "xindu"])
 async def test_a_custom_authenticated_listing_sends_the_selected_key(provider: str):
     secrets = MagicMock(spec=OrganizationSecretService)
     secrets.listing_key = AsyncMock(return_value="sk_stav_test")
@@ -135,7 +135,7 @@ async def test_custom_listing_refuses_unsupported_provider_or_unsafe_url(
         )
 
 
-@pytest.mark.parametrize("provider", ["stav", "otari", "zai"])
+@pytest.mark.parametrize("provider", ["stav", "otari", "zai", "xindu"])
 async def test_custom_listing_cannot_use_an_implicit_organization_key(provider: str) -> None:
     secrets = MagicMock(spec=OrganizationSecretService)
     with (
@@ -153,6 +153,24 @@ async def test_custom_listing_cannot_use_an_implicit_organization_key(provider: 
             base_url="https://attacker.example/v1",
             accounts=MagicMock(spec=SubscriptionAccountService),
         )
+    secrets.listing_key.assert_not_called()
+    listing.assert_not_called()
+
+
+async def test_xindu_listing_waits_for_a_selected_key_even_on_refresh() -> None:
+    secrets = MagicMock(spec=OrganizationSecretService)
+    with patch(
+        "app.api.routes.v1.model_providers.models_for", new=AsyncMock(return_value=([], "unlisted"))
+    ) as listing:
+        response = await list_provider_models(
+            "xindu",
+            secrets,
+            context(),
+            accounts=MagicMock(spec=SubscriptionAccountService),
+            refresh=True,
+        )
+    assert response.items == []
+    assert response.source == "unlisted"
     secrets.listing_key.assert_not_called()
     listing.assert_not_called()
 

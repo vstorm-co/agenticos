@@ -197,6 +197,7 @@ class ProviderSpec:
     # Its servers number tool calls per response, so Pydantic AI stores each id
     # qualified by its response and sends the server its own id back.
     response_scoped_tool_call_ids: bool = False
+    key_help_url: str | None = None
 
     @property
     def prefix(self) -> str:
@@ -440,6 +441,7 @@ def _api_key(
     native_api: ModelApi | None = None,
     api_prefix: str = "",
     response_scoped_tool_call_ids: bool = False,
+    key_help_url: str | None = None,
 ) -> ProviderSpec:
     """A provider whose whole credential is one token."""
     return ProviderSpec(
@@ -453,6 +455,7 @@ def _api_key(
         native_api=native_api,
         api_prefix=api_prefix,
         response_scoped_tool_call_ids=response_scoped_tool_call_ids,
+        key_help_url=key_help_url,
     )
 
 
@@ -475,6 +478,7 @@ COMPATIBLE_ENDPOINTS: dict[str, str] = {
     "worldrouter": "https://inference-api.worldrouter.ai/v1",
     "cheaper_inference": "https://api.cheaperinference.com/v1",
     "hopscotch": "https://api.hopscotchlabs.ai/v1",
+    "xindu": "https://xindu.xyz/v1",
     "chutes": "https://llm.chutes.ai/v1",
     "synthetic": "https://api.synthetic.new/openai/v1",
     # Required in the profile. Loopback is never reachable from the server, so the
@@ -497,6 +501,7 @@ PROFILE_PRICED_GATEWAYS = frozenset(
         "cheaper_inference",
         "worldrouter",
         "hopscotch",
+        "xindu",
     }
 )
 """Gateways that need profile rates because their bill can differ from the model maker's."""
@@ -585,6 +590,14 @@ PROVIDERS: dict[str, ProviderSpec] = {
             model_prefix="openai-chat",
         ),
         _api_key("hopscotch", "Hopscotch", base_url_param="base_url", model_prefix="openai-chat"),
+        _api_key(
+            "xindu",
+            "Xindu",
+            base_url_param="base_url",
+            model_prefix="openai-chat",
+            native_api="responses",
+            key_help_url="https://xindu.xyz",
+        ),
         _api_key("chutes", "Chutes", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("synthetic", "Synthetic", base_url_param="base_url", model_prefix="openai-chat"),
         # A CLIProxyAPI gateway the operator or person runs: it holds account

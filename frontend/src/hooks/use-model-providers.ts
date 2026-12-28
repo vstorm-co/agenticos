@@ -15,6 +15,7 @@ import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client";
 import { invalidateSpeechSettings } from "@/lib/dictation-api";
 import {
+  LISTED_AT_ENDPOINT,
   LISTED_ONLY_AT_ENDPOINT,
   LISTED_WITH_KEY,
   modelInUse,
@@ -395,8 +396,16 @@ export const KEYED_LISTINGS = [
   "worldrouter",
   "cheaper_inference",
   "hopscotch",
+  "xindu",
   ...KEYED_PLAN_ENDPOINTS,
 ];
+
+/** The picker and its background prefetch must send a profile's key to the same endpoint. */
+export function profileListingEndpoint(provider: string, endpoint?: string | null) {
+  return LISTED_AT_ENDPOINT.includes(provider) || KEYED_LISTINGS.includes(provider)
+    ? (endpoint ?? undefined)
+    : undefined;
+}
 
 /**
  * The models one provider offers, for the field where a model id is typed.
@@ -424,7 +433,7 @@ export function useProviderModels(
   const nextRefresh = useRef(false);
   const canRefresh =
     providerId !== "" &&
-    !(providerId === "openai_chatgpt" && !secretId) &&
+    !(["openai_chatgpt", "xindu"].includes(providerId) && !secretId) &&
     !(LISTED_ONLY_AT_ENDPOINT.includes(providerId) && !baseUrl) &&
     !([...LISTED_WITH_KEY, ...KEYED_LISTINGS].includes(providerId) && baseUrl && !secretId);
   const { data, isFetching, refetch, error } = useQuery({

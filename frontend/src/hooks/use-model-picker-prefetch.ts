@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   modelProfilesQuery,
+  profileListingEndpoint,
   providerCatalogQuery,
   providerModelsQuery,
 } from "@/hooks/use-model-providers";
@@ -55,7 +56,7 @@ export function useModelPickerPrefetch(): void {
     void queryClient.prefetchQuery(
       providerModelsQuery(
         profile.provider,
-        profile.provider === "openrouter" ? (profile.base_url ?? undefined) : undefined,
+        profileListingEndpoint(profile.provider, profile.base_url),
         profile.secret_id,
         false,
         regions.length > 0 ? (profile.region ?? regions[0]) : null,

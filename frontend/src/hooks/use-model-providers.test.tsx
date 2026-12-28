@@ -676,10 +676,26 @@ it.each([
   "worldrouter",
   "cheaper_inference",
   "hopscotch",
+  "xindu",
 ])("does not list a custom %s endpoint before a key is selected", (provider) => {
   vi.mocked(apiClient.get).mockClear();
   renderHook(() => useProviderModels(provider, "https://gateway.example/api/v1"), { wrapper });
   expect(apiClient.get).not.toHaveBeenCalled();
+});
+
+it("waits for the selected Xindu key even at the default endpoint", async () => {
+  vi.mocked(apiClient.get).mockClear();
+  const model = { id: "gpt-6.3-astra", name: "gpt-6.3-astra" };
+  vi.mocked(apiClient.get).mockResolvedValue({ items: [model], total: 1, source: "live" });
+  const { result, rerender } = renderHook(
+    (key: string | undefined) => useProviderModels("xindu", undefined, key),
+    { wrapper, initialProps: undefined },
+  );
+  expect(result.current.canRefresh).toBe(false);
+  expect(apiClient.get).not.toHaveBeenCalled();
+  rerender("key-a");
+  await waitFor(() => expect(result.current.models).toEqual([model]));
+  expect(apiClient.get).toHaveBeenCalledWith("/providers/xindu/models?secret_id=key-a");
 });
 
 it("does not send an Otari key anywhere before its destination is chosen", () => {
