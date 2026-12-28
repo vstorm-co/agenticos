@@ -1,8 +1,8 @@
-<!-- source_sha: 10605f59fecf -->
+<!-- source_sha: 05c8f5741f87 -->
 
 # Bezpieczeństwo
 
-[English](SECURITY.md) · **Polski** · [Deutsch](SECURITY.de.md) · [Español](SECURITY.es.md) · [Română](SECURITY.ro.md)
+[English](SECURITY.md) · **Polski** · [Deutsch](SECURITY.de.md) · [Español](SECURITY.es.md)
 
 > [!IMPORTANT]
 > Tekst angielski jest tym rozstrzygającym. Tłumaczenie jest udogodnieniem i tam,

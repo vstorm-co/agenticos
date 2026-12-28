@@ -2,11 +2,11 @@
 source_sha: "d2293366e316"
 ---
 
-<!-- source_sha: 9a4b1a72dd54 -->
+<!-- source_sha: d2293366e316 -->
 
 # Verhaltenskodex
 
-[English](CODE_OF_CONDUCT.md) · [Polski](CODE_OF_CONDUCT.pl.md) · **Deutsch** · [Español](CODE_OF_CONDUCT.es.md) · [Română](CODE_OF_CONDUCT.ro.md)
+[English](CODE_OF_CONDUCT.md) · [Polski](CODE_OF_CONDUCT.pl.md) · **Deutsch** · [Español](CODE_OF_CONDUCT.es.md)
 
 ## Die kurze Fassung
 

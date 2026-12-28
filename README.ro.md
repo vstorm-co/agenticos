@@ -480,7 +480,7 @@ Securitatea este construită în straturi. Credențialele stau într-un vault cr
 - **Profil HIPAA:** [`deploy/profiles/hipaa/`](deploy/profiles/hipaa/) și `agenticos cmd doctor --profile hipaa` verifică o instanță activă față de măsurile tehnice din §164.312. Este o verificare de configurare, nu o certificare. [Ce nu pretinde că oferă](https://vstorm-co.github.io/agenticos/security/#the-hipaa-profile-and-what-it-does-not-claim)
 - **Rămâne în grija echipei IT:** criptarea discului în repaus, firewall-ul pentru trafic de ieșire, MFA prin furnizorul tău de identitate (nu există MFA, SAML sau SCIM native) și backupuri care includ cheia vault-ului.
 
-[Securitate și fluxuri de date](https://vstorm-co.github.io/agenticos/security/) · [Protecția datelor](https://vstorm-co.github.io/agenticos/data-protection/) · [Secrete](https://vstorm-co.github.io/agenticos/secrets/) · [SECURITY.md](SECURITY.ro.md)
+[Securitate și fluxuri de date](https://vstorm-co.github.io/agenticos/security/) · [Protecția datelor](https://vstorm-co.github.io/agenticos/data-protection/) · [Secrete](https://vstorm-co.github.io/agenticos/secrets/) · [SECURITY.md](SECURITY.md)
 
 </details>
 
@@ -622,7 +622,7 @@ Docker Compose pe o singură mașină gazdă. Un server cu 4 vCPU și 8 GB RAM �
 
 - **Întrebări și idei:** [GitHub Discussions](https://github.com/vstorm-co/agenticos/discussions).
 - **Buguri și propuneri:** [issues](https://github.com/vstorm-co/agenticos/issues); activitatea planificată este grupată în [milestones](https://github.com/vstorm-co/agenticos/milestones).
-- **Contribuții:** citește [ghidul de contribuție](CONTRIBUTING.ro.md) și [codul de conduită](CODE_OF_CONDUCT.ro.md). Raportează vulnerabilitățile în privat, așa cum descrie [SECURITY.md](SECURITY.ro.md).
+- **Contribuții:** citește [ghidul de contribuție](CONTRIBUTING.md) și [codul de conduită](CODE_OF_CONDUCT.md). Raportează vulnerabilitățile în privat, așa cum descrie [SECURITY.md](SECURITY.md).
 - **Versiuni:** citește [notele de lansare](https://vstorm-co.github.io/agenticos/release-notes/) sau alege **Watch → Custom → Releases** pe GitHub pentru notificări.
 
 ## 📄 Licență

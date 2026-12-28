@@ -1,8 +1,8 @@
-<!-- source_sha: 10605f59fecf -->
+<!-- source_sha: 05c8f5741f87 -->
 
 # Sicherheit
 
-[English](SECURITY.md) · [Polski](SECURITY.pl.md) · **Deutsch** · [Español](SECURITY.es.md) · [Română](SECURITY.ro.md)
+[English](SECURITY.md) · [Polski](SECURITY.pl.md) · **Deutsch** · [Español](SECURITY.es.md)
 
 > [!IMPORTANT]
 > Der englische Text ist der maßgebliche. Eine Übersetzung ist eine
