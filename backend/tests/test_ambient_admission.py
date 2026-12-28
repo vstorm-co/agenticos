@@ -216,6 +216,18 @@ async def test_a_call_that_waits_too_long_for_room_is_skipped(
     assert await first is True
 
 
+async def test_a_call_that_may_not_wait_is_refused_at_once() -> None:
+    guard = _guard(_run_cap(Decimal("0.20")), _entry())
+    holding = _Calls(guard)
+    (first,) = await holding.start(1)
+
+    assert await _Calls(guard, wait_seconds=0).call() is False
+
+    assert guard.run_state.in_flight == 1
+    holding.release.set()
+    assert await first is True
+
+
 async def test_another_runs_reservation_never_holds_a_call_back() -> None:
     """Each run has its own reservations - another organization's run never shares them."""
     ours = _Calls(_guard(_run_cap(Decimal("0.20")), _entry()))

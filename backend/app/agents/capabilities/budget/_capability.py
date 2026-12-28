@@ -29,7 +29,7 @@ total as a floor.
 import asyncio
 import logging
 from collections.abc import AsyncGenerator, Awaitable, Callable, Generator, Mapping
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager, contextmanager, suppress
 from contextvars import ContextVar
 from copy import copy
 from dataclasses import dataclass, field, replace
@@ -1278,8 +1278,8 @@ class BudgetGuard(AbstractCapability[Any]):
         """Admit one ambient call against the caps, holding its estimated cost until it settles.
 
         Yields `False` without admitting when a cap is reached, or when no room
-        opens within `wait_seconds`; the caller then skips the call the way it
-        would at an exhausted budget. Yields `True` once admitted, and settles
+        opens within `wait_seconds` - at once for a `wait_seconds` of zero; the
+        caller then skips the call the way it would at an exhausted budget. Yields `True` once admitted, and settles
         the admission on leaving the block - on an exception, a timeout or a
         cancellation as on success.
 
@@ -1343,15 +1343,16 @@ class BudgetGuard(AbstractCapability[Any]):
                     return held
                 settled = state.settled
             remaining = deadline - asyncio.get_running_loop().time()
-            try:
-                async with asyncio.timeout(max(remaining, 0)):
-                    await settled.wait()
-            except TimeoutError:
-                logger.warning(
-                    "An ambient call waited %.0f s for room under a budget cap and was skipped",
-                    wait_seconds,
-                )
-                return None
+            if remaining > 0:
+                with suppress(TimeoutError):
+                    async with asyncio.timeout(remaining):
+                        await settled.wait()
+                    continue
+            logger.warning(
+                "An ambient call found no room under a budget cap within %.0f s and was skipped",
+                wait_seconds,
+            )
+            return None
 
     def _settle_ambient(self, held: Decimal) -> None:
         # Synchronous, so a cancellation cannot interrupt it between the two halves.
