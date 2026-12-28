@@ -83,6 +83,12 @@ class TestPresets:
         # Keys never manage keys.
         assert "api_keys:create" not in catalog.scopes
 
+    def test_no_preset_lets_a_key_change_the_tool_rules(self) -> None:
+        catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx(OrgRoleName.OWNER))
+
+        assert "tool_rules:manage" in catalog.scopes
+        assert all("tool_rules:manage" not in preset.scopes for preset in catalog.presets)
+
     def test_a_preset_left_with_nothing_is_not_offered(self) -> None:
         catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx(OrgRoleName.OPERATOR))
 

@@ -153,6 +153,8 @@ class Perm(StrEnum):
     ORG_SETTINGS = "org:settings"
     ORG_DELETE = "org:delete"
     BUDGETS_MANAGE = "budgets:manage"
+    # Rules that hold every agent of the organization, whoever built it.
+    TOOL_RULES_MANAGE = "tool_rules:manage"
     RUNS_VIEW = "runs:view"
     AUDIT_READ = "audit:read"
     # Calling the standalone ML services - parsing a document, recognising a

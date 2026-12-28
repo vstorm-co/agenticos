@@ -221,12 +221,13 @@ class ApiKeyService:
             presets.append(ApiKeyPreset(id="read_only", scopes=read_only))
         if set(held) >= _KNOWLEDGE_INGEST:
             presets.append(ApiKeyPreset(id="knowledge_ingest", scopes=sorted(_KNOWLEDGE_INGEST)))
-        # Standing personal consent is a separate, informed opt-in, including
-        # when the person chooses the broad organization-access preset.
+        # Chosen by name or not at all, also by somebody who takes the broad
+        # organization-access preset: consenting as a person is a separate, informed
+        # opt-in, and an agent working with a broad key must not lift its own rules.
         ordinary = [
             perm.value
             for perm in held
-            if perm not in {Perm.PERSONAL_CONSENT, Perm.MCP_PERSONAL_USE}
+            if perm not in {Perm.PERSONAL_CONSENT, Perm.MCP_PERSONAL_USE, Perm.TOOL_RULES_MANAGE}
         ]
         if ordinary:
             presets.append(ApiKeyPreset(id="full_access", scopes=ordinary))
