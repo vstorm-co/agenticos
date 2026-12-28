@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Balance the four backend test jobs in CI. The slowest took up to 39 minutes
+  because one or two pytest workers ran every migration test while the others
+  sat idle; tests are now handed out one at a time, and the recorded test
+  durations are refreshed. (#4394)
+
 ## [1.134.0] - 2026-12-25
 
 ### Added
