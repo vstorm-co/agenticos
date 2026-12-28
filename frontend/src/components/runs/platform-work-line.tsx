@@ -53,7 +53,7 @@ export function PlatformWorkLine({
     if (!leftOut) return t.rich("platformWorkLeftOut", { toggle });
     return t.rich("platformWorkLeftOutCount", {
       count: leftOut.run_count,
-      amount: money.format(leftOut.cost_usd, locale),
+      amount: money.runCost(leftOut.cost_usd, leftOut.partial_run_count > 0, locale),
       toggle,
     });
   };

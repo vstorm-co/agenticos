@@ -205,6 +205,8 @@ export interface RunsLeftOut {
   run_count: number;
   /** Serialised Decimal, as on a run. */
   cost_usd: string;
+  /** How many of them could not be fully priced: with any, the cost is a floor. */
+  partial_run_count: number;
 }
 
 /**

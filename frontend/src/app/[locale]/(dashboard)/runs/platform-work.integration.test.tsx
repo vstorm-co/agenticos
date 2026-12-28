@@ -93,6 +93,7 @@ function listed(rows: AgentRun[], asked: Record<string, string>) {
         ? {
             run_count: leftOut.length,
             cost_usd: leftOut.reduce((sum, row) => sum + Number(row.cost_usd), 0).toFixed(6),
+            partial_run_count: leftOut.filter((row) => row.cost_is_partial).length,
           }
         : null,
   };
@@ -187,6 +188,13 @@ describe("platform work on Activity", () => {
     expect(line()).toBe(said);
     // The number on the tab counts the rows under it, whatever narrowed them.
     expect(badge()).toBe(`Runs${names.length}`);
+  });
+
+  it("marks the cost left out as a floor when a model behind it had no price", async () => {
+    serve([CHAT, LOOK, { ...FOLLOW_UP, cost_is_partial: true }]);
+    await open();
+
+    await waitFor(() => expect(line()).toBe("Platform work is left out: 2 runs, $0.42+. Show it"));
   });
 
   it("is shown and left out again in place, in the address, and without losing the focus", async () => {

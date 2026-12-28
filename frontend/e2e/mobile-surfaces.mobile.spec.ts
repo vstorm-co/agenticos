@@ -904,7 +904,7 @@ for (const platform of ["ios", "android"] as const) {
       const runs: AgentRunList = {
         items: [run],
         total: 1,
-        background_left_out: { run_count: 1284, cost_usd: "0.42" },
+        background_left_out: { run_count: 1284, cost_usd: "0.42", partial_run_count: 0 },
       };
       await page.route(/\/api\/runs(?:\?|$)/, (route) => route.fulfill({ json: runs }));
       const spend: CostSummary = {
