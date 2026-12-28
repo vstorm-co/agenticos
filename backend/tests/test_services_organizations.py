@@ -2381,8 +2381,9 @@ class TestASelfHostedTranscriptionServer:
         assert result.speech_to_text_service_id == self._SERVER
         assert result.speech_to_text_secret_id is None
         assert found.await_args.args[1] == self._SERVER
-        # Locked, so a move of the same server waits for this choice to commit.
-        assert found.await_args.kwargs == {"organization_id": org.id, "for_update": True}
+        # Locked, so a move of the same server waits for this choice to commit,
+        # and not against a transcription's usage row naming it.
+        assert found.await_args.kwargs == {"organization_id": org.id, "for_no_key_update": True}
 
     @pytest.mark.anyio
     async def test_a_server_pair_without_a_server_is_refused(self) -> None:
@@ -2520,7 +2521,7 @@ class TestASelfHostedTranscriptionServer:
         assert result.speech_to_text_service_id is None
         assert result.speech_to_text_secret_id == _SPEECH_KEY
         assert found.await_count == 1
-        assert found.await_args.kwargs == {"organization_id": org.id, "for_update": True}
+        assert found.await_args.kwargs == {"organization_id": org.id, "for_no_key_update": True}
 
     @pytest.mark.anyio
     async def test_the_servers_are_locked_before_anything_is_written_or_audited(self) -> None:

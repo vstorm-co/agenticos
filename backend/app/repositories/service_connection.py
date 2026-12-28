@@ -26,19 +26,30 @@ def _visible_to(organization_id: UUID | None):
 
 
 async def get_visible(
-    db: AsyncSession, service_id: UUID, *, organization_id: UUID | None, for_update: bool = False
+    db: AsyncSession,
+    service_id: UUID,
+    *,
+    organization_id: UUID | None,
+    for_update: bool = False,
+    for_no_key_update: bool = False,
 ) -> ServiceConnection | None:
     """One service, if this organization may name it.
 
     The scope is not decoration: without it a service id from another tenant
     resolves, and what it resolves to is a host somebody else's documents would
     be sent to.
+
+    `for_no_key_update` locks the row as an edit keeping its key would: it
+    excludes an edit, a move and a deletion, but not the `FOR KEY SHARE` a write
+    referencing the row takes through its foreign key.
     """
     statement = select(ServiceConnection).where(
         ServiceConnection.id == service_id, _visible_to(organization_id)
     )
-    if for_update:
-        statement = statement.with_for_update().execution_options(populate_existing=True)
+    if for_update or for_no_key_update:
+        statement = statement.with_for_update(key_share=for_no_key_update).execution_options(
+            populate_existing=True
+        )
     result = await db.execute(statement)
     return result.scalar_one_or_none()
 

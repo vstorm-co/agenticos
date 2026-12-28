@@ -777,6 +777,15 @@ class TestTheRepositoryScopesEveryLookup:
         )
         assert "FOR UPDATE" in _sql(session)
 
+    async def test_a_settings_patch_locks_the_row_without_holding_off_its_references(
+        self,
+    ) -> None:
+        session = _RecordingSession(_scalar(None))
+        await service_connection_repo.get_visible(
+            session, uuid.uuid4(), organization_id=_ORG, for_no_key_update=True
+        )
+        assert "FOR NO KEY UPDATE" in _sql(session)
+
     async def test_an_account_deletion_locks_what_it_owns_and_created_in_one_sorted_lock(
         self,
     ) -> None:

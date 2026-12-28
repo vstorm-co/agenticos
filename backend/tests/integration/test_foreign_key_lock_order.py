@@ -24,6 +24,10 @@ cycle Postgres broke with `deadlock detected`:
   organization's deletion held, while holding the memberships the
   organization's cascade then waited for.
 
+One more was a wait rather than a cycle: a PATCH held its transcription server
+`FOR UPDATE`, waiting for every uncommitted usage row naming it, another
+organization's among them when the server is the deployment's.
+
 Each sets up its interleaving and runs it against the real database: only
 Postgres can show who waits for whom.
 """
@@ -66,7 +70,7 @@ pytestmark = pytest.mark.anyio
 _MODEL = "whisper-large-v3"
 
 
-def _connection(organization_id: uuid.UUID, kind: str, provider: str) -> ServiceConnection:
+def _connection(organization_id: uuid.UUID | None, kind: str, provider: str) -> ServiceConnection:
     return ServiceConnection(
         id=uuid.uuid4(),
         organization_id=organization_id,
@@ -111,6 +115,21 @@ class _World:
             s.add(row)
             await s.commit()
         return row.id
+
+    async def choose_deployment_server(self, server_id: uuid.UUID | None = None) -> uuid.UUID:
+        """Name the deployment's server, adding one unless given, in place of the organization's."""
+        async with self.factory() as s:
+            if server_id is None:
+                server = _connection(None, "speech", "openai_compatible")
+                s.add(server)
+                await s.flush()
+                server_id = server.id
+            org = await s.get(Organization, self.organization_id)
+            assert org is not None
+            org.speech_to_text_service_id = server_id
+            await s.commit()
+        self.server_id = server_id
+        return server_id
 
     async def add_member(self) -> uuid.UUID:
         """A member with an organization of their own."""
@@ -367,6 +386,48 @@ async def test_a_speech_patch_and_a_channel_turn_with_a_file_and_a_voice_note_bo
     assert patching.exception() is None
     assert row is not None
     assert await world.usage() == [world.server_id]
+
+
+@pytest.mark.parametrize(
+    "naming", [False, True], ids=["keeping-the-server", "naming-the-server-again"]
+)
+async def test_a_transcription_in_one_organization_does_not_hold_up_anothers_patch(
+    engine: AsyncEngine, naming: bool
+) -> None:
+    """Both organizations chose the deployment's server. A transcription's usage
+    row holds it `FOR KEY SHARE` until the transcription commits - a channel
+    turn's, after its last voice note. A PATCH locked the server `FOR UPDATE`, so
+    one organization's settings waited for another organization's turn."""
+    dictating, patching = _World(engine), _World(engine)
+    await dictating.open()
+    await patching.open()
+    server = await dictating.choose_deployment_server()
+    await patching.choose_deployment_server(server)
+    data = (
+        OrganizationUpdate(
+            speech_to_text_provider="openai_compatible",
+            speech_to_text_model=_MODEL,
+            speech_to_text_service_id=server,
+        )
+        if naming
+        else OrganizationUpdate(speech_to_text_language="fr")
+    )
+
+    async with dictating.factory() as turn:
+        assert await dictating.transcribed(turn) is not None
+        patched = asyncio.create_task(patching.patch(data))
+        try:
+            await _until(patching.factory, patched.done)
+            finished_first = patched.done()
+        finally:
+            await turn.commit()
+            await _settled(patched)
+
+    assert finished_first
+    assert patched.exception() is None
+    organization = await patching.organization()
+    assert organization is not None and organization.speech_to_text_service_id == server
+    assert await dictating.usage() == [server]
 
 
 async def test_a_patch_choosing_a_server_and_a_security_notice_both_finish(

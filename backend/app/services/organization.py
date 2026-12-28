@@ -1112,6 +1112,15 @@ class OrganizationService:
         in that gap is not held, and taking it now would invert the order, so
         the request is refused and retried.
 
+        The servers are held `FOR NO KEY UPDATE`, which excludes a move, a
+        deletion, another PATCH and the organization's purge as `FOR UPDATE` did,
+        but not the `FOR KEY SHARE` of a transcription's usage row naming the
+        server. That lock lasts until the transcription commits - a channel
+        turn's, after its last voice note - and a deployment's server is shared:
+        under `FOR UPDATE` one organization's PATCH waited for another
+        organization's turns, and for good under a stream of them overlapping,
+        which Postgres lets past a `FOR UPDATE` already waiting.
+
         Raises:
             ConcurrentChangeError: If the stored server changed to one not held.
             NotFoundError: If the organization was deleted while this waited.
@@ -1125,7 +1134,7 @@ class OrganizationService:
         held = sorted({service_id for service_id in (stored, named) if service_id is not None})
         for service_id in held:
             await service_connection_repo.get_visible(
-                self.db, service_id, organization_id=org.id, for_update=True
+                self.db, service_id, organization_id=org.id, for_no_key_update=True
             )
         if await organization_repo.hold_speech_settings(self.db, org) is None:
             raise NotFoundError(message="Organization not found", details={"org_id": str(org.id)})
@@ -1311,11 +1320,12 @@ class OrganizationService:
         too), so a choice and a move of the same server take turns. Otherwise a
         move committed between this read and the settings write would leave the
         organization naming a server at an address nobody holding `org:settings`
-        chose. Read `FOR UPDATE` again here, which waits for nothing, so the
-        row checked is the one under the lock.
+        chose. Read under the same `FOR NO KEY UPDATE` again here, which waits for
+        nothing, so the row checked is the one under the lock; `FOR UPDATE` would
+        wait for the usage rows that lock lets through.
         """
         row = await service_connection_repo.get_visible(
-            self.db, service_id, organization_id=organization_id, for_update=True
+            self.db, service_id, organization_id=organization_id, for_no_key_update=True
         )
         if row is None:
             raise refused_field(field, "That service connection is not one this may name.")
