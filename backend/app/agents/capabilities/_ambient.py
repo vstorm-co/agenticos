@@ -110,7 +110,7 @@ async def run_ambient_agent[OutputT](
             cannot run an auxiliary agent. The caller falls back the same way.
     """
     settings = run_model_settings(ctx) if model is None else model_settings
-    async with ambient_call_admission(wait_seconds=_wait_seconds(settings)) as admitted:
+    async with ambient_call_admission(wait_seconds=ambient_wait_seconds(settings)) as admitted:
         if not admitted:
             raise AmbientCallSkipped("The run has reached a budget cap")
         chosen = auxiliary_model(ctx, model, beneath=MeteredModel)
@@ -129,6 +129,7 @@ async def run_ambient_agent[OutputT](
     return result.output
 
 
-def _wait_seconds(settings: ModelSettings | None) -> float:
+def ambient_wait_seconds(settings: ModelSettings | None) -> float:
+    """How long an ambient call on `settings` may wait for room under a cap: its request timeout."""
     timeout = (settings or {}).get("timeout")
     return float(timeout) if isinstance(timeout, int | float) else AMBIENT_WAIT_SECONDS

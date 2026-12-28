@@ -1296,7 +1296,9 @@ class BudgetGuard(AbstractCapability[Any]):
         single request this run has booked. With neither, nothing is known about
         the call's cost, and it is admitted only when nothing else is in flight.
         Concurrent ambient calls therefore pass a cap by at most one request
-        while none costs more than its estimate.
+        while none costs more than its estimate. The estimate is per request: an
+        admitted call that retries its output makes further requests, checked
+        only against what has been spent (:func:`assert_ambient_budget`).
         """
         if not self.limits:
             yield True
