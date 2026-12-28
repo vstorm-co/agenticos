@@ -41,7 +41,8 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
   // The org headcount rides the composed usage answer for the same window, so a
   // top-N list can say how many people it leaves unnamed without a second request.
   const { usage } = useUsageStats({ from, to }, { scope: "org", enabled: maySee });
-  const others = Math.max((usage?.active_users?.active ?? 0) - byUser.length, 0);
+  const active = byUser.filter((person) => person.runs > 0).length;
+  const others = Math.max((usage?.active_users?.active ?? 0) - active, 0);
 
   if (!maySee) return null;
   if (isLoading) return <LoadingState variant="pending" className="m-5" />;

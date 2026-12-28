@@ -121,10 +121,12 @@ export interface PersonUsageRow {
   user_id: string;
   email: string;
   full_name: string | null;
+  /** What they ran themselves; `cost_usd` also holds what ran in their name. */
   runs: number;
   /** Serialised Decimal - never parse into a float for arithmetic. */
   cost_usd: string;
-  last_run_at: string;
+  /** Null for somebody who cost money in the window without using an agent. */
+  last_run_at: string | null;
 }
 
 export interface UsageStats {
