@@ -662,6 +662,11 @@ async def test_processing_retry_requires_a_stalled_milestone_that_has_not_change
     monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=document))
     monkeypatch.setattr(rag_document_repo, "update_status", update)
     monkeypatch.setattr(rag_document_repo, "is_parsing", AsyncMock(return_value=False))
+    # The unit session has no bind; retry looks up ingest jobs before deciding
+    # whether a processing row is still queued or stalled.
+    monkeypatch.setattr(
+        "app.services.rag_document._ingest_job_statuses", AsyncMock(return_value={})
+    )
     storage = SimpleNamespace(load=AsyncMock(return_value=b"original"))
     monkeypatch.setattr("app.services.rag_document.get_file_storage", lambda: storage)
     service = RAGDocumentService(session)
