@@ -174,6 +174,49 @@ async def test_a_call_run_under_a_plan_names_the_plan_and_its_person(mock_db_ses
     assert row.plan_approval_id == plan
 
 
+async def test_a_consent_whose_giver_is_gone_names_nobody(mock_db_session) -> None:
+    """The call ran under it all the same, so the row is not left waiting for a click."""
+    from app.repositories import agent_run as agent_run_repo
+
+    row = await agent_run_repo.create_approval(
+        mock_db_session,
+        approval_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        run_id=uuid.uuid4(),
+        agent_id=uuid.uuid4(),
+        tool_id="send_email",
+        tool_args={},
+        standing=True,
+        required_by_org=True,
+    )
+
+    assert (row.status, row.decided_via) == ("approved", ApprovalDecidedVia.STANDING.value)
+    assert row.decided_by_user_id is None and row.decided_at is not None
+    assert row.required_by_org
+
+
+async def test_a_call_a_rule_refused_is_rejected_by_nobody(mock_db_session) -> None:
+    from app.repositories import agent_run as agent_run_repo
+
+    call = {
+        "approval_id": uuid.uuid4(),
+        "organization_id": uuid.uuid4(),
+        "run_id": uuid.uuid4(),
+        "agent_id": uuid.uuid4(),
+        "tool_id": "send_email",
+        "tool_args": {},
+    }
+
+    row = await agent_run_repo.create_approval(mock_db_session, **call, refused_by_rule=True)
+
+    assert (row.status, row.decided_via) == ("rejected", ApprovalDecidedVia.RULE.value)
+    assert row.decided_by_user_id is None and row.decided_at is not None
+    with pytest.raises(ValueError, match="rule"):
+        await agent_run_repo.create_approval(
+            mock_db_session, **call, refused_by_rule=True, standing=True
+        )
+
+
 async def test_a_plan_without_its_person_is_refused(mock_db_session) -> None:
     from app.repositories import agent_run as agent_run_repo
 

@@ -1212,6 +1212,7 @@ class ParkedCall(BaseSchema):
             "call but not approve it"
         ),
     )
+    required_by_org: bool = Field(default=False, description="As `ApprovalRead.required_by_org`.")
     platform_call: bool = Field(default=False, description="As `ApprovalRead.platform_call`.")
     may_decide: bool = Field(
         default=False,

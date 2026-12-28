@@ -2882,9 +2882,12 @@ async def create_approval(
     tool_call_id: str | None = None,
     reviewed_by: str | None = None,
     judged_by: str | None = None,
+    standing: bool = False,
+    required_by_org: bool = False,
+    refused_by_rule: bool = False,
 ) -> ToolApproval:
     """Write one approval row: pending, already approved by standing consent or a reviewer,
-    or refused by a judge.
+    or refused by a judge or a rule of the organization.
 
     `standing_consent_by` is the account that waived this conversation's
     approvals, and the row it writes is `approved` with `decided_via` saying it
@@ -2895,9 +2898,12 @@ async def create_approval(
     is `approved`, decided via `reviewer`, with no person as decider.
     `judged_by` is the tool-call judge that refused the call before it was asked
     about: the row is `rejected`, decided via `judge`, with no person as decider.
+    `refused_by_rule` is the same for a tool rule of the organization, decided via `rule`.
+    `standing` is a consent given in advance whose giver's account is gone since, so
+    there is nobody left for `standing_consent_by` to name.
     """
-    standing = standing_consent_by is not None
-    if plan_approval_id is not None and not standing:
+    standing = standing or standing_consent_by is not None
+    if plan_approval_id is not None and standing_consent_by is None:
         raise ValueError("A plan-approved call names the person who approved the plan")
     if reviewed_by is not None and standing:
         raise ValueError("A reviewer-approved call is not also a person's consent")
@@ -2905,7 +2911,9 @@ async def create_approval(
         raise ValueError("A call the judge refused is not also a person's consent")
     if judged_by is not None and reviewed_by is not None:
         raise ValueError("A call the judge refused is not also a reviewer's approval")
-    judged = judged_by is not None
+    refused = judged_by is not None or refused_by_rule
+    if refused_by_rule and (standing or reviewed_by is not None or judged_by is not None):
+        raise ValueError("A call a rule refused is nobody's decision")
     decided = standing or reviewed_by is not None
     approval = ToolApproval(
         id=approval_id,
@@ -2920,6 +2928,7 @@ async def create_approval(
         subagent_name=subagent_name,
         subagent_agent_id=subagent_agent_id,
         always_asks=always_asks,
+        required_by_org=required_by_org,
         platform_call=platform_call,
         mcp_app_tool_call_id=mcp_app_tool_call_id,
         mcp_app_requester_id=mcp_app_requester_id,
@@ -2927,13 +2936,13 @@ async def create_approval(
             ApprovalStatus.APPROVED.value
             if decided
             else ApprovalStatus.REJECTED.value
-            if judged
+            if refused
             else ApprovalStatus.PENDING.value
         ),
         decided_by_user_id=standing_consent_by,
         decided_by_reviewer=reviewed_by,
         decided_by_judge=judged_by,
-        decided_at=datetime.now(UTC) if decided or judged else None,
+        decided_at=datetime.now(UTC) if decided or refused else None,
         decided_via=(
             ApprovalDecidedVia.PLAN.value
             if plan_approval_id is not None
@@ -2942,7 +2951,9 @@ async def create_approval(
             else ApprovalDecidedVia.REVIEWER.value
             if reviewed_by is not None
             else ApprovalDecidedVia.JUDGE.value
-            if judged
+            if judged_by is not None
+            else ApprovalDecidedVia.RULE.value
+            if refused_by_rule
             else ApprovalDecidedVia.CLICK.value
         ),
         plan_approval_id=plan_approval_id,
@@ -3103,6 +3114,8 @@ class ApprovalRow:
     """Set by the service when this reader may not see what the call quotes."""
     always_asks: bool = False
     """Only a person's answer to this call could let it run, so nobody may approve it unread."""
+    required_by_org: bool = False
+    """A tool rule of the organization asks about this call, so the answer is not remembered."""
     platform_call: bool = False
     """One of the platform's own tools, as its binding marked it when the call parked."""
     may_approve: bool = False
@@ -3299,6 +3312,7 @@ async def list_approvals(
             note=approval.note,
             created_at=approval.created_at,
             always_asks=approval.always_asks,
+            required_by_org=approval.required_by_org,
             platform_call=approval.platform_call,
             acts_for_user_id=run_user_id,
             mcp_app_tool_call_id=approval.mcp_app_tool_call_id,

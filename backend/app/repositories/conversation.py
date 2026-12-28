@@ -42,6 +42,7 @@ from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.agent_run import (
     AgentRun,
+    ApprovalDecidedVia,
     ApprovalStatus,
     PartialReason,
     RunStatus,
@@ -2547,7 +2548,9 @@ async def call_decisions(
     """The approved decision behind each of these runs' gated calls, by run and call id.
 
     One query for a page of messages. A call that was never gated has none, and a
-    call decided more than once - parked again after a resume - takes its latest.
+    call decided more than once - parked again after a resume - takes its latest. One
+    a rule of the organization refused after somebody had approved it did not run, so
+    it has none either.
     """
     rows = await db.execute(
         select(
@@ -2563,14 +2566,21 @@ async def call_decisions(
             ToolApproval.tool_call_id.in_(list(tool_call_ids)),
             # A delegate numbers its own calls; its rows are not the transcript's.
             ToolApproval.subagent_name.is_(None),
-            ToolApproval.status == ApprovalStatus.APPROVED.value,
+            or_(
+                ToolApproval.status == ApprovalStatus.APPROVED.value,
+                ToolApproval.decided_via == ApprovalDecidedVia.RULE.value,
+            ),
         )
         .order_by(ToolApproval.created_at)
     )
-    return {
-        (run_id, call_id): CallDecision(approval_id, decided_via, plan_id)
-        for run_id, call_id, approval_id, decided_via, plan_id in rows.tuples()
-    }
+    decisions: dict[tuple[UUID, str | None], CallDecision] = {}
+    refused: set[tuple[UUID, str | None]] = set()
+    for run_id, call_id, approval_id, decided_via, plan_id in rows.tuples():
+        if decided_via == ApprovalDecidedVia.RULE.value:
+            refused.add((run_id, call_id))
+        else:
+            decisions[run_id, call_id] = CallDecision(approval_id, decided_via, plan_id)
+    return {call: decision for call, decision in decisions.items() if call not in refused}
 
 
 async def run_outcomes(db: AsyncSession, run_ids: Collection[UUID]) -> dict[UUID, RunOutcome]:

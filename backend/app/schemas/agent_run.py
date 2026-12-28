@@ -542,7 +542,9 @@ class ApprovalRead(BaseSchema):
             "`decided_by_reviewer`, with no person deciding. All are `approved`, "
             "and the record is only a record if it says which. `judge` is the "
             "agent's tool-call judge, a second model named by `decided_by_judge`, "
-            "refusing the call before anybody was asked; it is always `rejected`"
+            "refusing the call before anybody was asked; it is always `rejected`. "
+            "`rule` is a tool rule of the organization refusing the call: also always "
+            "`rejected`, with nobody named"
         ),
     )
     decided_by_judge: str | None = Field(
@@ -581,6 +583,13 @@ class ApprovalRead(BaseSchema):
             "Whether only a person's answer to this call could let it run - `share_memory`, "
             "or a correction of a shared fact. With `content_hidden`, the caller may "
             "reject the call but not approve it"
+        ),
+    )
+    required_by_org: bool = Field(
+        default=False,
+        description=(
+            "Whether a tool rule of the organization asks about this call. Its answer is "
+            "for this call alone and cannot be remembered"
         ),
     )
     platform_call: bool = Field(
