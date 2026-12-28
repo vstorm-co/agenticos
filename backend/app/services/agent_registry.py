@@ -1044,10 +1044,14 @@ def bound_skill_ids(spec: AgentSpec) -> set[UUID]:
     return set(spec.skill_ids).union(*(specialist.skill_ids for specialist in inline))
 
 
+def inline_specialists(spec: AgentSpec) -> list[SpecialistSpec]:
+    config = _subagents_config(spec)
+    return [] if config is None else config.inline
+
+
 def bound_capability_ids(spec: AgentSpec) -> list[str]:
     """Every capability a spec binds, its inline specialists' included, once each."""
-    config = _subagents_config(spec)
-    inline = [] if config is None else config.inline
+    inline = inline_specialists(spec)
     bound = [spec.capabilities, *(specialist.capabilities for specialist in inline)]
     return list(dict.fromkeys(binding.id for bindings in bound for binding in bindings))
 
