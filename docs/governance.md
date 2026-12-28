@@ -1009,7 +1009,7 @@ work included:
 | `GET /runs`                                        | Runs somebody started. `parent_run_id IS NULL`                                                                                                                  |
 | `GET /runs?agent_id=<id>&include_delegations=true` | One agent's own history. What the Builder's Recent runs panel and Activity's `?agent=` ask, because a delegate's rows are the only record of what it itself did |
 | `GET /runs?parent_run_id=<id>`                     | What that run delegated — the query `agent_runs_parent_run_id_idx` exists for. Takes precedence over `include_delegations`                                      |
-| `GET /runs?include_background=false`               | The same list without [the platform's background work](#what-the-dashboards-aggregates-show). A run waiting for a person's decision is always listed. Left out of the request, the list includes all of it |
+| `GET /runs?include_background=false`               | The same list without [the platform's background work](#what-the-dashboards-aggregates-show). A run waiting for a person's decision is always listed. `background_left_out` gives the number of runs left out and their cost. Without the parameter the list includes them, and the field is null |
 | `GET /runs/<id>`                                   | One run, delegated or not. Where a link from a transcript lands                                                                                                 |
 | `GET /runs/<id>/transcript`                        | That run's turns, in order - what a run detail view renders as steps. Authorized, not owned (below)                                                             |
 
@@ -1229,8 +1229,9 @@ being deleted and a widget's visitor is anonymous to begin with.
 
 | Parameter                    |                                                                                                                                                                                                                                                                                                               |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`                     | Repeats. `?status=failed&status=budget_exceeded` is the show-me-the-problems query, and the two are separate statuses precisely so that asking for one is not asking for the other                                                                                                                            |
+| `status`                     | Comma-separated. `?status=failed,budget_exceeded` is the show-me-the-problems query, and the two are separate statuses precisely so that asking for one is not asking for the other                                                                                                                            |
 | `surface`                    | Where the run came from                                                                                                                                                                                                                                                                                       |
+| `source` | `evaluation`: the organization's agents answering evals. `system`: the platform's own agents, such as the judge. `conversation`: the rest, including routines, workflows and tables, but without [the platform's background work](#what-the-dashboards-aggregates-show), even where it waits for a person's decision |
 | `user_id`                    | Who the run ran **as**, which is not always who asked — a widget's runs carry the widget owner's identity, because the visitor is anonymous                                                                                                                                                                   |
 | `model_label`                | The model **as the run recorded it**, matched exactly. Not resolved through the model catalog: the column is what answered, and a profile it came from may since have been renamed or deleted. The dashboard's model card counts these same strings, so "the runs behind this bar" is one set on both screens |
 | `started_from`, `started_to` | Inclusive both ends, because a range picker hands over whole days                                                                                                                                                                                                                                             |
@@ -1385,8 +1386,8 @@ window, and two dollar columns on two time bases in one downloaded file get summ
 across by a reader who cannot see the difference. A downloaded file carries one
 time base, the window it was asked for.
 
-An export is a bulk read, not a button, and it answers six questions the list
-routes do not have to:
+An export is a bulk read, not a button, and it answers questions the list routes
+do not have to:
 
 - **Tenancy.** Each export carries the gate of the tab it comes from, and every
   read is scoped to the caller's organization - a neighbour's rows never reach it,
@@ -1419,6 +1420,10 @@ routes do not have to:
   is in the file, not only here: every row carries a `parent_run_id` column, blank
   for a run somebody started and set for a delegation, so a reader who opts into
   `include_delegations` can see which rows would double-count if summed whole.
+- **Platform work.** With `include_background=false` the file leaves out
+  [the platform's background work](#what-the-dashboards-aggregates-show), so its
+  costs add up to less than the bill. Its name says so:
+  `runs_without_platform_work_export_<time>.csv`.
 - **PII.** Each export ships exactly the identity its tab already shows. The runs
   table shows a `user_id` and no name, so the runs export ships the id alone - a
   CSV of who-ran-what with names resolved is the per-person table decision 3 of the

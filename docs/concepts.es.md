@@ -1,5 +1,5 @@
 ---
-source_sha: "57e1e8a06c52"
+source_sha: "775d4da8d4f9"
 ---
 
 # Conceptos { #concepts }
@@ -444,6 +444,10 @@ ya podía armar el hilo iterando las transcripciones de sus runs. La lectura de
 detalle lleva además `prev_run_id` / `next_run_id`, los runs a uno y otro lado
 _en la misma conversación_, así que recorrer un hilo son dos flechas en vez de
 viajes de vuelta a la lista.
+
+Las flechas se saltan el [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show),
+como el run que sugirió preguntas de seguimiento, salvo que espere la decisión de una
+persona.
 
 !!! warning "El enlace es una columna, no una ventana de tiempo — y es deliberado"
 

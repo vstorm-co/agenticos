@@ -175,9 +175,10 @@ class AgentRunRead(BaseSchema):
         default=None,
         description=(
             "The run before this one in its own conversation, by start time - "
-            "how a run detail walks to its neighbours. Sent on the single-run "
-            "read only, like `logfire_url`; null at the history's edge, and on "
-            "a run that never started or ran with no conversation"
+            "how a run detail walks to its neighbours. Steps over what the platform "
+            "does on its own, unless that waits for a person's decision. Sent on "
+            "the single-run read only, like `logfire_url`; null at the history's "
+            "edge, and on a run that never started or ran with no conversation"
         ),
     )
     next_run_id: UUID | None = Field(

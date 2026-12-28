@@ -1,5 +1,5 @@
 ---
-source_sha: "7806edbb3e2e"
+source_sha: "22ad9d1d681b"
 ---
 
 # Governance { #governance }
@@ -1094,7 +1094,7 @@ agent_, trabajo delegado incluido:
 | `GET /runs` | Los runs que alguien inició. `parent_run_id IS NULL` |
 | `GET /runs?agent_id=<id>&include_delegations=true` | El historial propio de un agent. Lo que piden el panel Recent runs del Builder y el `?agent=` de Activity, porque las filas de un delegado son el único registro de lo que hizo él mismo |
 | `GET /runs?parent_run_id=<id>` | Lo que delegó ese run — la consulta para la que existe `agent_runs_parent_run_id_idx`. Tiene prioridad sobre `include_delegations` |
-| `GET /runs?include_background=false` | La misma lista sin el [trabajo en segundo plano de la plataforma](#what-the-dashboards-aggregates-show). Un run que espera la decisión de una persona siempre aparece en ella. Sin el parámetro, la lista incluye todo ese trabajo |
+| `GET /runs?include_background=false` | La misma lista sin el [trabajo en segundo plano de la plataforma](#what-the-dashboards-aggregates-show). Un run que espera la decisión de una persona siempre aparece en ella. `background_left_out` indica cuántos runs quedaron fuera y cuánto costaron. Sin el parámetro, la lista los incluye y el campo es null |
 | `GET /runs/<id>` | Un run, delegado o no. Donde aterriza un enlace desde una transcripción |
 | `GET /runs/<id>/transcript` | Los turnos de ese run, en orden — lo que una vista de detalle de run dibuja como pasos. Autorizado, no en propiedad (abajo) |
 
@@ -1321,8 +1321,9 @@ anónimo de entrada.
 
 | Parámetro |  |
 | --- | --- |
-| `status` | Se repite. `?status=failed&status=budget_exceeded` es la consulta de enséñame-los-problemas, y los dos son estados separados precisamente para que pedir uno no sea pedir el otro |
+| `status` | Separados por comas. `?status=failed,budget_exceeded` es la consulta de enséñame-los-problemas, y los dos son estados separados precisamente para que pedir uno no sea pedir el otro |
 | `surface` | De dónde vino el run |
+| `source` | `evaluation`: los agents de la organización que responden evals. `system`: los agents propios de la plataforma, como el juez. `conversation`: todo lo demás, también rutinas, workflows y tablas, pero sin el [trabajo en segundo plano de la plataforma](#what-the-dashboards-aggregates-show), ni siquiera el que espera la decisión de una persona |
 | `user_id` | Como quién corrió el run, que no siempre es quien preguntó — los runs de un widget llevan la identidad de su propietario, porque la visita es anónima |
 | `model_label` | El modelo **tal como lo registró el run**, con coincidencia exacta. No resuelto por el catálogo de modelos: la columna es lo que respondió, y el perfil del que salió puede haberse renombrado o borrado desde entonces. La tarjeta de modelos del dashboard cuenta esas mismas cadenas, así que "los runs detrás de esta barra" son un mismo conjunto en las dos pantallas |
 | `started_from`, `started_to` | Inclusive por ambos extremos, porque un selector de rango entrega días enteros |
@@ -1482,7 +1483,7 @@ exportación, y dos columnas de dólares sobre dos bases de tiempo en un mismo a
 descargado acaban sumadas por quien no ve la diferencia. Un archivo descargado lleva
 una base de tiempo, la ventana que se pidió.
 
-Una exportación es una lectura masiva, no un botón, y responde a seis preguntas que
+Una exportación es una lectura masiva, no un botón, y responde a preguntas que
 las rutas de listado no tienen por qué responder:
 
 - **Tenencia.** Cada exportación lleva la puerta de la pestaña de la que viene, y
@@ -1514,6 +1515,10 @@ las rutas de listado no tienen por qué responder:
   `parent_run_id`, vacía para un run que alguien inició y puesta para una delegación,
   de modo que quien opte por `include_delegations` vea qué filas contarían doble si se
   sumaran enteras.
+- **Trabajo de la plataforma.** Con `include_background=false` el archivo deja fuera el
+  [trabajo en segundo plano de la plataforma](#what-the-dashboards-aggregates-show), así
+  que sus costes suman menos que la factura. Lo dice su nombre:
+  `runs_without_platform_work_export_<time>.csv`.
 - **Datos personales.** Cada exportación entrega exactamente la identidad que ya
   muestra su pestaña. La tabla de runs muestra un `user_id` y ningún nombre, así que
   la exportación de runs entrega solo el id — un CSV de quién-ejecutó-qué con los
