@@ -79,7 +79,57 @@ export type PartRun =
 type WorkPartGroup =
   { kind: "work"; runs: [PartRun, ...PartRun[]] } | { kind: "visible"; run: PartRun };
 
-/** Keep questions/cards visible; browser narration can join the work it introduces. */
+/**
+ * Match only a complete trailing sequence of text parts. Matching an earlier
+ * occurrence would lose repeated answers, especially across tool rounds.
+ * Saved messages may contain all the narration when a run parked or stopped.
+ */
+export function settleText(
+  parts: MessagePart[],
+  output: string,
+  status: "completed" | "partial",
+  messageId: string,
+): MessagePart[] {
+  const last = parts.findLastIndex((part) => part.type === "text");
+  if (status === "partial") {
+    return parts.map((part, i) =>
+      part.type !== "text"
+        ? part
+        : { ...part, phase: i === parts.length - 1 ? "partial" : "progress" },
+    );
+  }
+  if (!output.trim()) return parts;
+  let boundary = parts.length;
+  let remaining = output;
+  while (boundary > 0 && remaining) {
+    const part = parts[boundary - 1]!;
+    if (part.type !== "text" || !part.content || !remaining.endsWith(part.content)) break;
+    remaining = remaining.slice(0, -part.content.length);
+    boundary--;
+  }
+  if (remaining) {
+    // A structured answer may only arrive on final_result. A parked
+    // segment with the same run ID can instead contain just its own prose.
+    if (
+      last >= 0 &&
+      (last === parts.length - 1 ||
+        parts
+          .filter((p) => p.type === "text")
+          .map((p) => p.content)
+          .join("") === output)
+    )
+      return parts;
+    if (parts.some((p) => p.type === "ask_user" || (p.toolCall && isQuestionCall(p.toolCall))))
+      return parts;
+    boundary = parts.length;
+    parts = [...parts, { id: messageId + "-output", type: "text", content: output }];
+  }
+  return parts.map((part, i) =>
+    part.type !== "text" ? part : { ...part, phase: i >= boundary ? "final" : "progress" },
+  );
+}
+
+/** Only fold narration linked to visible tool work, never across a question or card. */
 export function groupWorkParts(
   runs: PartRun[],
   { foldProgress = false }: { foldProgress?: boolean } = {},
@@ -90,11 +140,20 @@ export function groupWorkParts(
     for (let index = runs.length - 1; index >= 0; index -= 1) {
       const run = runs[index]!;
       if (run.kind === "other" && run.part.type === "text") {
-        if (workAhead) progress.add(run);
+        if (run.part.phase === "final" || run.part.phase === "partial") {
+          workAhead = false;
+        } else if (workAhead) progress.add(run);
       } else {
         workAhead =
-          (run.kind === "tools" && !isQuestionRun(run)) ||
-          (run.kind === "other" && run.part.type === "thinking");
+          run.kind === "other" && run.part.type === "thinking"
+            ? workAhead
+            : run.kind === "tools" &&
+              !isQuestionRun(run) &&
+              !run.parts.some(
+                (p) =>
+                  p.toolCall?.status === "awaiting_approval" ||
+                  p.toolCall?.status === "awaiting_answer",
+              );
       }
     }
   }

@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent_trigger import AgentTrigger
 from app.schemas.routine_sources import RoutineSourceAccount, RoutineSourceItem, RoutineSourcePolicy
 from app.schemas.routine_tool_keys import RoutineCapabilityToolSetting
@@ -417,6 +417,43 @@ async def _current(
     service = RoutineSourceService(AsyncMock())
     with patch.object(service, "_review", AsyncMock(return_value=_snapshot(review, **snapshot))):
         return await service.current(ctx, trigger, expected_id=expected)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("source", "config"),
+    [
+        ("outlook", {"mailbox": "ops@example.org"}),
+        ("microsoft_files", {"site_url": "https://acme.sharepoint.com/sites/Operations"}),
+    ],
+)
+async def test_portal_admission_rechecks_the_creators_scope(
+    source: str, config: dict[str, str]
+) -> None:
+    trigger = _trigger(trigger_type="event", event_source=source, event_config=config)
+    policy = _admitted(_policy(), trigger)
+    ctx = AuthContext(
+        user_id=trigger.created_by_user_id,
+        organization_id=trigger.organization_id,
+        role=CUSTOM_ROLE,
+        role_perms=((Perm.AGENTS_RUN, Scope.ALL), (Perm.MCP_MANAGE, Scope.OWN)),
+    )
+    service = RoutineSourceService(AsyncMock())
+    with patch.object(service, "_review", AsyncMock(return_value=_snapshot(policy))) as review:
+        with pytest.raises(RoutineSourcesRequired):
+            await service.require_current(ctx, trigger, expected_id=policy.id)
+        review.assert_not_awaited()
+        builder = AuthContext(
+            user_id=ctx.user_id, organization_id=ctx.organization_id, role=OrgRoleName.BUILDER
+        )
+        assert (
+            await service.current(builder, trigger, expected_id=policy.id)
+        ).policy.id == policy.id
+
+        trigger.event_config = {}
+        default = _admitted(_policy(), trigger)
+        review.return_value = _snapshot(default)
+        assert (await service.current(ctx, trigger, expected_id=default.id)).policy.id == default.id
 
 
 @pytest.mark.parametrize("stale", ["id", "consented_by", "scope", "intent"])

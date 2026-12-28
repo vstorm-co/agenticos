@@ -15,6 +15,8 @@ export interface MarkdownContentProps {
    * paired with the output it produced. An answer's own code blocks never pass it.
    */
   bareCode?: boolean;
+  /** Only the agent's text in the main conversation offers local previews. */
+  conversationAnswer?: boolean;
   /**
    * Draw an image as a link rather than loading it.
    *
@@ -69,28 +71,12 @@ const MarkdownContentImpl = dynamic(() => loadRenderer().then((m) => m.MarkdownC
   loading: MarkdownFallback,
 });
 
-export const MarkdownContent = memo(function MarkdownContent({
-  content,
-  onCiteClick,
-  bareCode,
-  inertImages,
-  inertLinks,
-  documentMedia,
-  streaming,
-  highlightVariables,
-}: MarkdownContentProps) {
+export const MarkdownContent = memo(function MarkdownContent(props: MarkdownContentProps) {
   return (
-    <PendingMarkdown.Provider value={{ content, showLinkDestinations: Boolean(inertLinks) }}>
-      <MarkdownContentImpl
-        content={content}
-        onCiteClick={onCiteClick}
-        bareCode={bareCode}
-        inertImages={inertImages}
-        inertLinks={inertLinks}
-        documentMedia={documentMedia}
-        streaming={streaming}
-        highlightVariables={highlightVariables}
-      />
+    <PendingMarkdown.Provider
+      value={{ content: props.content, showLinkDestinations: Boolean(props.inertLinks) }}
+    >
+      <MarkdownContentImpl {...props} />
     </PendingMarkdown.Provider>
   );
 });

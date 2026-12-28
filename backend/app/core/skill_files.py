@@ -14,6 +14,8 @@ _METADATA = TypeAdapter(dict[str, JsonValue])
 
 ResourceEncoding = Literal["utf8", "base64"]
 type SkillMarkdown = Annotated[str, StringConstraints(strip_whitespace=False)]
+type ExactPath = Annotated[str, StringConstraints(strip_whitespace=False)]
+"""A file or folder as it is called: ` notes.md` is another file than `notes.md`."""
 MAX_SKILL_FILE_BYTES = 100 * 1024 * 1024
 MAX_SKILL_PACKAGE_BYTES = 100 * 1024 * 1024
 MAX_SKILL_PACKAGE_FILES = 1024

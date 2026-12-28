@@ -19,8 +19,11 @@ async def change_events(
     """Stream the active organization's changes that this caller may see.
 
     Authenticated like `/ws/agent`: the token in the `access_token.<token>`
-    subprotocol, the organization in `?organization_id=`. The server only sends;
-    each frame is one `ChangeEvent` as JSON. `conversation_events=true` opts
+    subprotocol, the organization in `?organization_id=`. Up to eight sockets
+    per person or API key share the feed. Beyond that the server closes with 1008.
+    A person's tabs share eight table presence updates per ten seconds. Departures
+    always clear the tab. Each server frame is one `ChangeEvent` as JSON.
+    `conversation_events=true` opts
     a console session into private conversation updates. Legacy subscribers
     retain their existing event vocabulary.
     """

@@ -40,6 +40,17 @@ beforeEach(() => {
 });
 
 describe("the moderation hooks", () => {
+  it("offers a manual retry after a stalled consent read even with automatic retries enabled", async () => {
+    client.setDefaultOptions({ queries: { retry: 2, retryDelay: 1 } });
+    vi.mocked(api.readAiProcessing).mockRejectedValueOnce(
+      new DOMException("Timed out", "TimeoutError"),
+    );
+    const { result } = renderHook(() => useAiProcessing(true), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(api.readAiProcessing).toHaveBeenCalledTimes(1);
+    expect(result.current.data).toBeUndefined();
+  });
+
   it("refreshes the block list only when a report blocked its author", async () => {
     const invalidate = vi.spyOn(client, "invalidateQueries");
     vi.mocked(api.reportMessage).mockResolvedValueOnce({ id: "r-1", blocked_author: false });

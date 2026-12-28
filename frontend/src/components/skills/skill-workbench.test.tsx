@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import * as layout from "@/hooks/use-phone-layout";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 
 import { SkillWorkbench } from "./skill-workbench";
@@ -510,4 +511,48 @@ it("discards all skill metadata and instructions before leaving", async () => {
   expect(description()).toHaveValue(SKILL.description);
   expect(await content()).toHaveValue(SKILL.content);
   expect(onSave).not.toHaveBeenCalled();
+});
+it("offers deletion in the phone menu only while the editor may delete", async ({
+  onTestFinished,
+}) => {
+  const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
+  onTestFinished(() => phone.mockRestore());
+  const onDelete = vi.fn();
+  const { update } = renderWorkbench({ skill: { ...SKILL, resources: undefined }, onDelete });
+  const user = userEvent.setup();
+  const menu = () => screen.getByRole("button", { name: "More actions for refund-policy" });
+  await user.click(menu());
+  expect(screen.queryByRole("menuitem", { name: "Open full view" })).toBeNull();
+  await user.click(screen.getByRole("menuitem", { name: "Delete refund-policy" }));
+  expect(onDelete).toHaveBeenCalledOnce();
+
+  update({ isSaving: true });
+  await user.click(menu());
+  expect(screen.getByRole("menuitem", { name: "Delete refund-policy" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+  await user.keyboard("{Escape}");
+  update({ canEdit: false, isSaving: false });
+  expect(screen.queryByRole("button", { name: "More actions for refund-policy" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Share" })).toBeVisible();
+});
+
+it("keeps the editor footer compact on a phone without losing share or full view", async () => {
+  const media = window.matchMedia("(max-width: 767px)");
+  const match = vi
+    .spyOn(window, "matchMedia")
+    .mockImplementation((query) => ({ ...media, media: query, matches: query === media.media }));
+  try {
+    const open = vi.fn();
+    renderWorkbench({ onOpenFull: open, canEdit: false });
+    expect(screen.queryByRole("button", { name: "Open full view" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Actions for/i }));
+    expect(screen.getByRole("menuitem", { name: "Share" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: /Delete/ })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Open full view" }));
+    expect(open).toHaveBeenCalledOnce();
+  } finally {
+    match.mockRestore();
+  }
 });

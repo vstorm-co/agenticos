@@ -55,6 +55,17 @@
     "icon": "logbrew"
   },
   {
+    "key": "frappe",
+    "name": "Frappe Framework",
+    "description": "Find DocTypes, read and update documents, and call permitted methods on a Frappe site, including ERPNext.",
+    "category": "data",
+    "auth": "token",
+    "url": "",
+    "docs_url": "https://docs.frappe.io/framework/guides-integration/mcp",
+    "token_hint": "Enable MCP in System Settings → AI Agents. Enter your site URL ending in /api/v2/mcp and paste a Frappe OAuth 2 access token with the mcp scope. An API key and secret use a different authentication scheme.",
+    "icon": "frappe"
+  },
+  {
     "key": "postgres",
     "name": "PostgreSQL",
     "description": "Query your own database over a Postgres MCP server you run. Not hosted by anybody.",
@@ -1496,6 +1507,17 @@
     "icon": "surveymonkey"
   },
   {
+    "key": "questionpunk",
+    "name": "QuestionPunk",
+    "description": "Create surveys and AI interviews, read responses and reports.",
+    "category": "productivity",
+    "auth": "oauth",
+    "url": "https://app.questionpunk.com/api/v1",
+    "docs_url": "https://www.questionpunk.com/features/mcp-server",
+    "token_hint": "",
+    "icon": "questionpunk"
+  },
+  {
     "key": "deepl",
     "name": "DeepL",
     "description": "Translate text and documents.",
@@ -1516,6 +1538,17 @@
     "docs_url": "https://elevenlabs.io/docs/eleven-agents/operate/hosted-mcp",
     "token_hint": "",
     "icon": "elevenlabs"
+  },
+  {
+    "key": "magic-hour",
+    "name": "Magic Hour",
+    "description": "Create and edit videos, images and voiceovers, including image to video, lip sync, face swap and video translation.",
+    "category": "media",
+    "auth": "token",
+    "url": "https://mcp.magichour.ai/?profile=core",
+    "docs_url": "https://docs.magichour.ai/integration/model-context-protocol",
+    "token_hint": "A Magic Hour API key from magichour.ai/developer. Each creation uses credits from the account that owns the key.",
+    "icon": "magic-hour"
   },
   {
     "key": "xero",
@@ -1668,6 +1701,17 @@
     "auth": "none",
     "url": "https://mcp.deepwiki.com/mcp",
     "docs_url": "https://docs.devin.ai/work-with-devin/deepwiki-mcp",
+    "token_hint": "",
+    "icon": ""
+  },
+  {
+    "key": "healthvietnam",
+    "name": "Health Vietnam",
+    "description": "Search medical guides in eight languages, calculator and quiz methods, and Vietnam's healthcare directory and jobs. For educational use only. Do not send patient names, medical records or other identifying information.",
+    "category": "knowledge",
+    "auth": "none",
+    "url": "https://healthvietnam.com/mcp",
+    "docs_url": "https://github.com/healthvietnam/healthvietnam.com",
     "token_hint": "",
     "icon": ""
   },
@@ -1965,6 +2009,28 @@
     "auth": "oauth",
     "url": "https://mcp.lusha.com",
     "docs_url": "https://docs.lusha.com/user-guide/mcp/lusha-model-context-protocol-mcp-server",
+    "token_hint": "",
+    "icon": ""
+  },
+  {
+    "key": "battle-training",
+    "name": "battle.training",
+    "description": "Read arena rules and match standings. Register bots and submit strategies with a battle.training account.",
+    "category": "development",
+    "auth": "none",
+    "url": "https://api.battle.training/mcp",
+    "docs_url": "https://battle.training",
+    "token_hint": "",
+    "icon": ""
+  },
+  {
+    "key": "mint",
+    "name": "Mint",
+    "description": "Generate, revise and retrieve textured 3D models as GLB files. Generation uses paid Mint Credits.",
+    "category": "design",
+    "auth": "oauth",
+    "url": "https://mcp.mint.gg/mcp",
+    "docs_url": "https://docs.mint.gg/integrations/mcp",
     "token_hint": "",
     "icon": ""
   },

@@ -72,11 +72,13 @@ TooltipContent.displayName = TooltipPrimitive.Content.displayName;
 function IconTooltip({
   label,
   suppressed = false,
+  contentClassName,
   children,
 }: {
   label?: string | null;
   /** Keeps the wrapper but never opens - for a control that is disabled for now. */
   suppressed?: boolean;
+  contentClassName?: string;
   children: React.ReactElement;
 }) {
   const labelled = React.useContext(LabelledAbove);
@@ -115,7 +117,7 @@ function IconTooltip({
       >
         {children}
       </TooltipPrimitive.Trigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent className={contentClassName}>{label}</TooltipContent>
     </TooltipPrimitive.Root>
   );
   return shared ? tooltip : <TooltipProvider>{tooltip}</TooltipProvider>;

@@ -13,6 +13,7 @@ from sqlalchemy import update as sql_update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import Scope
 from app.db.models.case_score import CaseScore
 from app.db.models.dataset import Dataset, DatasetCase
 from app.repositories._visibility import visible_to_caller
@@ -220,7 +221,7 @@ async def list_pending(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     skip: int = 0,
     limit: int = 50,
@@ -229,10 +230,9 @@ async def list_pending(
 
     Oldest first, so the queue is worked in the order it filled, each with its
     dataset's name. Visibility is the dataset listing's own predicate;
-    `see_all` is a role reaching every dataset, `shared_ids` those shared with
-    the member.
+    Limit results to datasets in scope or explicitly shared with the caller.
     """
-    where = _pending(organization_id, user_id=user_id, see_all=see_all, shared_ids=shared_ids)
+    where = _pending(organization_id, user_id=user_id, view_scope=view_scope, shared_ids=shared_ids)
     joined = (
         select(CaseScore, Dataset.name)
         .join(Dataset, Dataset.id == CaseScore.dataset_id)
@@ -250,11 +250,11 @@ async def pending_counts(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
 ) -> list[tuple[Dataset, bool | None, int]]:
     """How many scores wait in each dataset one member may see, by what the scorers concluded."""
-    where = _pending(organization_id, user_id=user_id, see_all=see_all, shared_ids=shared_ids)
+    where = _pending(organization_id, user_id=user_id, view_scope=view_scope, shared_ids=shared_ids)
     result = await db.execute(
         select(Dataset, CaseScore.passed, func.count())
         .join(Dataset, Dataset.id == CaseScore.dataset_id)
@@ -270,7 +270,7 @@ async def decided_for_judge(
     organization_id: UUID,
     judge_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
 ) -> list[tuple[list[dict[str, Any]], bool]]:
     """The results and the person's decision of every decided score one judge graded.
@@ -283,16 +283,16 @@ async def decided_for_judge(
         CaseScore.judge["agent_id"].astext == str(judge_id),
         CaseScore.human_passed.is_not(None),
     ]
-    if not see_all:
-        where.append(
-            visible_to_caller(
-                Dataset.owner_user_id,
-                Dataset.visibility,
-                Dataset.id,
-                user_id=user_id,
-                shared_ids=shared_ids,
-            )
+    where.append(
+        visible_to_caller(
+            Dataset.owner_user_id,
+            Dataset.visibility,
+            Dataset.id,
+            user_id=user_id,
+            scope=view_scope,
+            shared_ids=shared_ids,
         )
+    )
     rows = await db.execute(
         select(CaseScore.results, CaseScore.human_passed)
         .join(Dataset, Dataset.id == CaseScore.dataset_id)
@@ -302,22 +302,22 @@ async def decided_for_judge(
 
 
 def _pending(
-    organization_id: UUID, *, user_id: UUID, see_all: bool, shared_ids: list[UUID]
+    organization_id: UUID, *, user_id: UUID, view_scope: Scope, shared_ids: list[UUID]
 ) -> list[ColumnElement[bool]]:
     where = [
         CaseScore.organization_id == organization_id,
         CaseScore.review_state == "pending",
     ]
-    if not see_all:
-        where.append(
-            visible_to_caller(
-                Dataset.owner_user_id,
-                Dataset.visibility,
-                Dataset.id,
-                user_id=user_id,
-                shared_ids=shared_ids,
-            )
+    where.append(
+        visible_to_caller(
+            Dataset.owner_user_id,
+            Dataset.visibility,
+            Dataset.id,
+            user_id=user_id,
+            scope=view_scope,
+            shared_ids=shared_ids,
         )
+    )
     return where
 
 

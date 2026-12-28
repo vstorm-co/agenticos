@@ -1,5 +1,5 @@
 ---
-source_sha: "af09216fed41"
+source_sha: "880bf94b795e"
 title: "Asistente de autoría"
 description: "El asistente de autoría lee lo que la gente valoró negativamente y cómo acabaron los runs, y sugiere cambios a las instrucciones, las herramientas, la configuración, los skills y los archivos de contexto de un agent. Una persona decide cada uno."
 ---
@@ -31,6 +31,12 @@ En Agent Builder, **Build** contiene la configuración y **Test** abre el panel 
 **Improve** abre una sesión de mejora. El modelo y las posibles orientaciones del dataset pertenecen a **Settings** del dataset elegido; las orientaciones se añaden bajo las reglas de la plataforma para el ayudante y nunca las sustituyen; los ayudantes tienen valores definidos en código y no tienen página editable en el catálogo. El diálogo para mejorar un archivo de contexto elige un modelo directamente. Se conservan controles de budget y registros en Activity.
 
 ## Qué lee { #what-it-reads }
+
+El asistente puede usar varias [salas](console.md#rooms) en una misma solicitud. Para leer un informe guardado o decidir sobre una sugerencia, debes seguir siendo miembro de todas las salas que usó, incluso las que no cita. Esto también se aplica a las habilidades y los archivos de contexto. Al salir de una sala, pierdes el acceso a esos resultados.
+
+Si una búsqueda usa ejemplos de entrenamiento de una sala, la misma regla se aplica a las variantes que genera, sus explicaciones y los cambios que selecciones. Las personas ajenas a la sala pueden seguir viendo las puntuaciones y el progreso.
+
+Al probar un cambio sugerido, sus instrucciones siguen siendo privadas aunque las preguntas sean públicas. Para abrir la evaluación, debes ser miembro de todas las salas de las que procede el cambio. Para ver la respuesta y su valoración, también necesitas acceso a las salas de las que procede la pregunta.
 
 Lo que lee el asistente se reúne para él, de los runs del
 agent de los últimos 30 días:
@@ -677,7 +683,7 @@ skill](skills.md#searching-variants-of-a-skill).
 
 El asistente puede proponer **Worth creating a skill** cuando un procedimiento reutilizable aparece en al menos tres respuestas distintas de las evidencias. Cada cita debe figurar en la respuesta misma; los comentarios no demuestran por sí solos un procedimiento repetido. La tarjeta muestra nombre, descripción, contenido completo, motivo y citas verificadas. Una evaluación vincula un skill temporal solo al candidato: no crea ningún registro ni versión publicada.
 
-**Accept** crea el skill privado y lo vincula al borrador del agente en la misma transacción. Requiere `skills:edit` y acceso de edición al agente. Sin permiso de creación se puede leer y comprobar la propuesta, pero Accept queda deshabilitado y explica el motivo. **Dismiss** no crea nada. **Undo** elimina el vínculo y conserva el skill independiente; una nueva aceptación lo reutiliza solo si conserva su nombre y contenido. Los skills contienen instrucciones y no conceden herramientas. El acceso adicional necesita propuestas independientes verificadas por la política; las herramientas de escritura requieren aprobación.
+**Accept** crea el skill privado y lo vincula al borrador del agente en la misma transacción. Requiere `skills:create` y acceso de edición al agente. Sin permiso de creación se puede leer y comprobar la propuesta, pero Accept queda deshabilitado y explica el motivo. **Dismiss** no crea nada. **Undo** elimina el vínculo y conserva el skill independiente; una nueva aceptación lo reutiliza solo si conserva su nombre y contenido. Los skills contienen instrucciones y no conceden herramientas. El acceso adicional necesita propuestas independientes verificadas por la política; las herramientas de escritura requieren aprobación.
 
 Un procedimiento que procede de menos de tres respuestas distintas no se propone como sugerencia. Espera en **To review**, en el grupo New skills, con su texto completo. **Dismiss** lo pasa a **Decided** y Deshacer lo devuelve. **Create skill** abre una vista previa: el nombre, la descripción y el contenido se pueden editar, y un aviso indica en cuántas respuestas se basa. **Create skill** en la vista previa crea el skill en la biblioteca y lo vincula al borrador del agente, nunca a una versión publicada. Requiere los mismos permisos que Accept y no llama a ningún modelo. Un segundo clic devuelve el skill ya creado.
 

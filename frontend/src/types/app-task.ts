@@ -79,6 +79,8 @@ export interface AppTaskSummary {
   id: string;
   artifact_id: string;
   app_title: string;
+  automatic?: boolean;
+  pending_group?: string | null;
   project_id: string | null;
   folder: string | null;
   title: string;

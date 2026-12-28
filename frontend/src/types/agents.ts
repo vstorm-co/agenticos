@@ -53,9 +53,14 @@ export interface LocalCodingAgent {
   access: "edit" | "read_only";
 }
 
+/** Who sees a tool's calls in chat: everyone, its name and arguments only, or nobody else. */
+export type ToolUIVisibility = "public" | "redacted" | "private";
+
 export interface ToolOverride {
   name?: string;
   description?: string;
+  /** Absent shows the calls to everyone; the agent's configurers always see them. */
+  ui_visibility?: ToolUIVisibility;
 }
 
 export interface CapabilityBindingSpec {
@@ -110,6 +115,34 @@ export interface RunReviewerSpec {
   every: number;
   /** How many tokens of the most recent run each review reads. */
   window: number;
+}
+
+/** Mirrors `ApprovalReviewerSpec`: a second model that may approve listed gated calls. */
+export interface ApprovalReviewerSpec {
+  /** What the calls it approves are attributed to. `^[a-z0-9][a-z0-9_-]{0,39}$`. */
+  name: string;
+  /** Null in a draft; publish requires one. */
+  model_profile_id: string | null;
+  /** The yes/no risk question; a "no" approves the call. Empty in a draft. */
+  question: string;
+  /** The tool names, as the agent calls them, whose calls it may approve. */
+  tools: string[];
+  /** Whether it also reads the recent conversation, not only the call. */
+  include_conversation: boolean;
+}
+
+/** Mirrors `ToolCallJudgeSpec`: a second model that may refuse tool calls before the gate. */
+export interface ToolCallJudgeSpec {
+  /** What the calls it refuses are attributed to. `^[a-z0-9][a-z0-9_-]{0,39}$`. */
+  name: string;
+  /** Null in a draft; publish requires one. */
+  model_profile_id: string | null;
+  /** The yes/no question; a "yes" refuses the call. Empty in a draft. */
+  question: string;
+  /** The tool names it judges; null judges every call except tools that only read. */
+  tools: string[] | null;
+  /** Whether it also reads the recent conversation, not only the call. */
+  include_conversation: boolean;
 }
 
 /** Mirrors `CodeModeSpec`: many tool calls from one sandboxed script (#2107). */
@@ -371,6 +404,8 @@ export interface OrgMcpServerRef {
   approval: McpApproval;
   /** Each tool's own approval, over `approval` - see {@link McpToolApproval}. */
   tool_approval?: McpToolApproval;
+  /** What people see of each tool's calls - see {@link McpToolVisibility}. */
+  tool_ui_visibility?: McpToolVisibility;
 }
 
 /** How much of an MCP server's tools wait for a person's approval (#2060). */
@@ -384,6 +419,14 @@ export type McpApproval = "writes" | "all" | "none";
  * the same way for its draft to compare equal to the stored one.
  */
 export type McpToolApproval = Record<string, "required" | "never">;
+
+/**
+ * What the people using the agent see of each tool's calls, keyed by the name
+ * the server gives the tool. A tool not named is public; the API leaves the map
+ * out while no tool is hidden and sorts it by name. Only an organization binding
+ * holds it: a personal account acts as the person asking.
+ */
+export type McpToolVisibility = Record<string, Exclude<ToolUIVisibility, "public">>;
 
 /**
  * A service each person reaches through their own account.
@@ -520,6 +563,10 @@ export interface AgentSpec {
   loop_guard?: LoopGuardSpec;
   /** Second models that review the run while it goes; defaulted to none server side. */
   reviewers?: RunReviewerSpec[];
+  /** Absent or null: every gated call waits for a person. */
+  approval_reviewer?: ApprovalReviewerSpec | null;
+  /** Absent or null: no call is judged before the approval gate. */
+  tool_call_judge?: ToolCallJudgeSpec | null;
   /** Whether tools are called from one sandboxed script; defaulted off server side. */
   code_mode?: CodeModeSpec;
   /** What a gated call does in a run nobody follows; absent waits, as before #3959. */
@@ -566,6 +613,7 @@ export interface Agent {
   visibility: Visibility;
   /** The groups it is shared with, by name (#2072). Only the listing carries it. */
   shared_groups?: string[];
+  my_departments?: string[];
   owner_user_id: string | null;
   current_version_id: string | null;
   /**
@@ -597,6 +645,11 @@ export interface Agent {
    * backend re-checks on every create, so it is not a security boundary.
    */
   can_view_configuration?: boolean;
+  /**
+   * Whether the published version hides some tool calls from the people using it.
+   * Asking about every tool then needs `can_view_configuration`.
+   */
+  hides_tool_calls?: boolean;
   can_run: boolean;
   /**
    * Whether the current caller may edit this agent - resolved per caller like

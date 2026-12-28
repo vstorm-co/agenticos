@@ -5,7 +5,20 @@ import type { DragEvent, PointerEvent, RefObject } from "react";
 
 import { haptic } from "@/lib/mobile/haptics";
 
-type DragPreview = { width: number; height: number; offsetX: number; offsetY: number };
+type DragPreview = {
+  width: number;
+  height: number;
+  offsetX: number;
+  offsetY: number;
+  lifted?: boolean;
+};
+
+/** The grip is on the left. Keep a lifted touch preview inside both edges. */
+function previewX(x: number, width?: number): number {
+  if (width === undefined) return x;
+  const inset = width / 2 + 10;
+  return Math.max(inset, Math.min(window.innerWidth - inset, x));
+}
 
 /** How close to a board's edge a held card scrolls it, and its fastest step per frame. */
 const EDGE = 72;
@@ -24,6 +37,9 @@ interface Follow {
   at: { x: number; y: number };
   board: HTMLElement | null;
   frame: number | null;
+  liftedWidth?: number;
+  lastFrame?: number;
+  refreshLane: (x: number, y: number) => void;
 }
 
 /**
@@ -31,17 +47,32 @@ interface Follow {
  * scrolled a step while the card is held near its edge - again next frame
  * until it moves away.
  */
-function followFrame(current: Follow, preview: RefObject<HTMLDivElement | null>) {
+function followFrame(current: Follow, preview: RefObject<HTMLDivElement | null>, now: number) {
   current.frame = null;
   const element = preview.current;
   if (element) {
-    element.style.setProperty("--drag-x", `${current.at.x - current.start.x}px`);
+    element.style.setProperty(
+      "--drag-x",
+      `${previewX(current.at.x, current.liftedWidth) - current.start.x}px`,
+    );
     element.style.setProperty("--drag-y", `${current.at.y - current.start.y}px`);
   }
   const step = current.board ? edgeStep(current.board.getBoundingClientRect(), current.at.x) : 0;
   if (step !== 0 && current.board) {
-    current.board.scrollLeft += step;
-    current.frame = requestAnimationFrame(() => followFrame(current, preview));
+    // Limit phone movement by elapsed time, including on 120 Hz displays.
+    const ms = current.lastFrame === undefined ? 16 : Math.min(32, now - current.lastFrame);
+    current.lastFrame = now;
+    const before = current.board.scrollLeft;
+    current.board.scrollLeft += current.liftedWidth
+      ? Math.max(-1, Math.min(1, step / MAX_STEP)) * ms * 0.48
+      : step;
+    if (current.board.scrollLeft !== before) {
+      // The next lane can move under a stationary finger without a pointermove.
+      current.refreshLane(current.at.x, current.at.y);
+      current.frame = requestAnimationFrame((time) => followFrame(current, preview, time));
+    }
+  } else {
+    current.lastFrame = undefined;
   }
 }
 
@@ -97,17 +128,24 @@ export function useKanbanDrag<T>(onDrop: (item: T, targetOptionId: string | null
   // The lane under the pointer, looking through what is drawn over it: a
   // month calendar's bars sit in an overlay above the days, not inside them,
   // so the topmost element alone would drop a record released on a bar.
-  const hitLane = (event: PointerEvent) => {
-    const top = document
-      .elementFromPoint?.(event.clientX, event.clientY)
-      ?.closest<HTMLElement>("[data-kanban-lane]");
+  const hitLane = (x: number, y: number) => {
+    const top = document.elementFromPoint?.(x, y)?.closest<HTMLElement>("[data-kanban-lane]");
     if (top) return top;
-    for (const element of document.elementsFromPoint?.(event.clientX, event.clientY) ?? []) {
+    for (const element of document.elementsFromPoint?.(x, y) ?? []) {
       const lane = element.closest<HTMLElement>("[data-kanban-lane]");
       if (lane) return lane;
     }
     return null;
   };
+
+  function refreshLane(x: number, y: number) {
+    const lane = hitLane(x, y);
+    const over = lane?.dataset.kanbanAccepts === "true" ? (lane.dataset.kanbanLane ?? null) : null;
+    if (over === lastLane.current) return;
+    if (over !== null && lastLane.current !== null) haptic("selection");
+    lastLane.current = over;
+    setOverLane(over);
+  }
 
   function cardProps(item: T) {
     return {
@@ -119,8 +157,19 @@ export function useKanbanDrag<T>(onDrop: (item: T, targetOptionId: string | null
           (event.target instanceof Element && event.target.closest("[data-kanban-actions]"))
         )
           return;
+        // Keep both axes available for scrolling lanes. Only the handle opts
+        // out of native panning before WebKit decides to cancel the pointer.
+        const byHandle =
+          event.pointerType === "touch" &&
+          event.currentTarget.hasAttribute("data-touch-drag-handle");
+        if (
+          byHandle &&
+          !(event.target instanceof Element && event.target.closest("[data-kanban-handle]"))
+        )
+          return;
         suppressClick.current = false;
         const bounds = event.currentTarget.getBoundingClientRect();
+        const width = byHandle ? Math.min(bounds.width, window.innerWidth - 20, 248) : bounds.width;
         pointer.current = {
           id: event.pointerId,
           item,
@@ -128,10 +177,11 @@ export function useKanbanDrag<T>(onDrop: (item: T, targetOptionId: string | null
           y: event.clientY,
           active: false,
           preview: {
-            width: bounds.width,
+            width,
             height: bounds.height,
-            offsetX: event.clientX - bounds.left,
-            offsetY: event.clientY - bounds.top,
+            offsetX: byHandle ? width / 2 : event.clientX - bounds.left,
+            offsetY: byHandle ? 92 : event.clientY - bounds.top,
+            lifted: byHandle || undefined,
           },
         };
       },
@@ -145,9 +195,13 @@ export function useKanbanDrag<T>(onDrop: (item: T, targetOptionId: string | null
           event.currentTarget.setPointerCapture?.(event.pointerId);
           setPreview(current.preview);
           setDraggingItem(current.item);
-          setPosition(at);
+          const liftedWidth = current.preview.lifted ? current.preview.width : undefined;
+          const start = { x: previewX(at.x, liftedWidth), y: at.y };
+          setPosition(start);
           follow.current = {
-            start: at,
+            start,
+            liftedWidth,
+            refreshLane,
             at,
             board: event.currentTarget.closest<HTMLElement>("[data-kanban-board]"),
             frame: null,
@@ -156,14 +210,7 @@ export function useKanbanDrag<T>(onDrop: (item: T, targetOptionId: string | null
         current.active = true;
         suppressClick.current = true;
         event.preventDefault();
-        const lane = hitLane(event);
-        const over =
-          lane?.dataset.kanbanAccepts === "true" ? (lane.dataset.kanbanLane ?? null) : null;
-        if (over !== lastLane.current) {
-          if (over !== null && lastLane.current !== null) haptic("selection");
-          lastLane.current = over;
-          setOverLane(over);
-        }
+        refreshLane(event.clientX, event.clientY);
         const following = follow.current;
         if (following) {
           following.at = at;
@@ -173,15 +220,18 @@ export function useKanbanDrag<T>(onDrop: (item: T, targetOptionId: string | null
             const step = following.board
               ? edgeStep(following.board.getBoundingClientRect(), at.x)
               : 0;
-            if (step !== 0 && following.board) following.board.scrollLeft += step;
-            following.frame = requestAnimationFrame(() => followFrame(following, previewRef));
+            if (step !== 0 && following.board && !following.liftedWidth)
+              following.board.scrollLeft += step;
+            following.frame = requestAnimationFrame((time) =>
+              followFrame(following, previewRef, time),
+            );
           }
         }
       },
       onPointerUp: (event: PointerEvent<HTMLDivElement>) => {
         const current = pointer.current;
         if (current?.id !== event.pointerId) return;
-        const lane = hitLane(event);
+        const lane = hitLane(event.clientX, event.clientY);
         if (current.active && lane?.dataset.kanbanAccepts === "true") {
           haptic("success");
           onDrop(

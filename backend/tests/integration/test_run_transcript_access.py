@@ -16,18 +16,26 @@ on and which tenant a read is bounded to, so a mocked session cannot make them:
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import pytest
+from sqlalchemy import delete
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
+from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization
+from app.db.models.run_manifest import RunManifest
 from app.db.models.user import User
+from app.schemas.run_outcome import RunOutcomeCreate
 from app.services.agent_runner import AgentRunnerService
 from app.services.conversation import ConversationService
+from app.services.run_outcome import RunOutcomeService
 
 pytestmark = pytest.mark.anyio
 
@@ -326,8 +334,9 @@ async def test_a_listing_previews_what_each_run_was_asked(db) -> None:
     silent = await _run(db, organization, agent, conversation=None)
     graded = await _run(db, organization, agent, conversation=None)
 
+    ctx = _operator(organization, owner.id)
     previews = await AgentRunnerService(db).previews(
-        [asked.id, silent.id, graded.id], questions={graded.id: "Can I return it?"}
+        ctx, [asked.id, silent.id, graded.id], questions={graded.id: "Can I return it?"}
     )
 
     assert previews == {
@@ -335,7 +344,7 @@ async def test_a_listing_previews_what_each_run_was_asked(db) -> None:
         graded.id: "Can I return it?",
     }
     assert len(previews[asked.id]) == 80
-    assert await AgentRunnerService(db).previews([], questions={}) == {}
+    assert await AgentRunnerService(db).previews(ctx, [], questions={}) == {}
 
 
 @pytest.mark.security
@@ -372,3 +381,251 @@ async def test_run_asker_is_the_channel_account_not_publisher_and_is_tenant_scop
     await db.flush()
     assert await AgentRunnerService(db).run_chat_askers(context, [run.id]) == {}
     assert await AgentRunnerService(db).run_chat_askers(context, []) == {}
+
+
+async def _private_room(db, organization: Organization, member: User) -> Conversation:
+    """A private room `member` is in, and nobody else."""
+    room = Conversation(
+        id=uuid.uuid4(),
+        organization_id=organization.id,
+        kind="room",
+        title="Payroll",
+        visibility="private",
+    )
+    db.add(room)
+    await db.flush()
+    db.add(
+        ConversationMember(
+            organization_id=organization.id,
+            conversation_id=room.id,
+            user_id=member.id,
+            role="owner",
+        )
+    )
+    await db.flush()
+    return room
+
+
+async def _said(db, room: Conversation, person: User, content: str) -> Message:
+    """What a person wrote in a room to the others, with no run behind it."""
+    message = Message(
+        id=uuid.uuid4(),
+        conversation_id=room.id,
+        role="user",
+        content=content,
+        author_user_id=person.id,
+        created_at=_START,
+    )
+    db.add(message)
+    await db.flush()
+    return message
+
+
+async def _attached(db, person: User, message: Message) -> ChatFile:
+    chat_file = ChatFile(
+        id=uuid.uuid4(),
+        user_id=person.id,
+        message_id=message.id,
+        filename="salaries.xlsx",
+        mime_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        size=64,
+        storage_path=f"uploads/{uuid.uuid4().hex}.xlsx",
+        file_type="spreadsheet",
+    )
+    db.add(chat_file)
+    await db.flush()
+    return chat_file
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("whole", [False, True])
+@pytest.mark.parametrize("for_model", [False, True])
+async def test_room_transcripts_require_current_membership_even_for_run_turns(
+    db, whole: bool, for_model: bool
+) -> None:
+    organization, member = await _org(db)
+    outsider = await _user(db)
+    agent = await _agent(db, organization)
+    room = await _private_room(db, organization, member)
+    run = await _run(db, organization, agent, conversation=room)
+    run.was_in_room = True
+    await _said(db, room, member, "The sheet")
+    await _turn(
+        db, room, run, role="user", content="Summarise salaries", at=_START + timedelta(seconds=1)
+    )
+    await _turn(
+        db, room, run, role="assistant", content="Summarised.", at=_START + timedelta(seconds=2)
+    )
+    service = AgentRunnerService(db)
+    for reader in (
+        _operator(organization, outsider.id),
+        AuthContext(
+            user_id=outsider.id, organization_id=organization.id, role=OrgRoleName.BUILDER.value
+        ),
+    ):
+        _, outside, total = await service.get_run_transcript(
+            reader, run.id, whole_conversation=whole, for_model=for_model
+        )
+        assert (outside, total) == ([], 0)
+    _, inside, total = await service.get_run_transcript(
+        _operator(organization, member.id), run.id, whole_conversation=whole, for_model=for_model
+    )
+    expected = ["Summarise salaries", "Summarised."]
+    assert [turn.content for turn in inside] == (["The sheet", *expected] if whole else expected)
+    assert total == len(inside)
+
+
+@pytest.mark.security
+async def test_room_previews_and_content_disappear_when_the_reader_leaves(db) -> None:
+    organization, member = await _org(db)
+    other = await _user(db)
+    agent = await _agent(db, organization)
+    room = await _private_room(db, organization, member)
+    conversation = await _conversation(db, organization, other)
+    run = await _run(db, organization, agent, conversation=room)
+    ordinary = await _run(db, organization, agent, conversation=conversation)
+    question = await _turn(db, room, run, role="user", content="Payroll", at=_START)
+    file = await _attached(db, other, question)
+    await _turn(db, conversation, ordinary, role="user", content="Schedule", at=_START)
+    service = AgentRunnerService(db)
+    reader = _operator(organization, member.id)
+    ids = [ordinary.id, run.id]
+    public = {ordinary.id: "Schedule"}
+    assert await service.previews(reader, ids, questions={}) == {**public, run.id: "Payroll"}
+    assert await service.previews(_operator(organization, other.id), ids, questions={}) == public
+    no_person = AuthContext(
+        user_id=None, organization_id=organization.id, role=OrgRoleName.OWNER.value
+    )
+    assert await service.previews(no_person, ids, questions={}) == public
+    # Keep a stale membership in the identity map, as a session can do
+    # after another request has removed the reader.
+    cached = await db.get(ConversationMember, (room.id, member.id))
+    await db.execute(
+        delete(ConversationMember)
+        .where(ConversationMember.conversation_id == room.id)
+        .execution_options(synchronize_session=False)
+    )
+    assert cached is not None and cached.user_id == reader.user_id
+    assert await service.previews(reader, ids, questions={}) == public
+    _, turns, total = await service.get_run_transcript(reader, run.id)
+    assert (turns, total) == ([], 0)
+    with pytest.raises(NotFoundError):
+        await service.get_run_attachment(reader, run.id, file.id)
+
+
+@pytest.mark.security
+async def test_a_file_shared_in_a_private_room_is_not_reached_through_a_run_in_it(db) -> None:
+    organization, member = await _org(db)
+    outsider = await _user(db)
+    agent = await _agent(db, organization)
+    room = await _private_room(db, organization, member)
+    run = await _run(db, organization, agent, conversation=room)
+    shared = await _attached(db, member, await _said(db, room, member, "The sheet"))
+    answer = await _turn(db, room, run, role="assistant", content="Chart.", at=_START)
+    produced = await _attached(db, member, answer)
+    service = AgentRunnerService(db)
+    outside = _operator(organization, outsider.id)
+
+    with pytest.raises(NotFoundError):
+        await service.get_run_attachment(outside, run.id, shared.id)
+    with pytest.raises(NotFoundError):
+        await service.get_run_attachment(outside, run.id, produced.id)
+    assert (
+        await service.get_run_attachment(_operator(organization, member.id), run.id, produced.id)
+    ).id == produced.id
+    inside = await service.get_run_attachment(_operator(organization, member.id), run.id, shared.id)
+    assert inside.id == shared.id
+
+
+@pytest.mark.security
+async def test_a_run_in_a_private_room_shows_what_its_model_read_only_to_its_members(db) -> None:
+    """The recorded model input holds the room's history, so an administrator
+    outside the room reads only the operational details."""
+    organization, member = await _org(db)
+    outsider = await _user(db)
+    agent = await _agent(db, organization)
+    room = await _private_room(db, organization, member)
+    run = await _run(db, organization, agent, conversation=room)
+    db.add(
+        RunManifest(
+            run_id=run.id,
+            organization_id=organization.id,
+            payload={
+                "instructions": "Be brief.",
+                "messages": [{"content": "Salaries are in the sheet"}],
+                "code_runs": [{"code": "lookup('salaries')", "calls": [{"args": "salary"}]}],
+                "reviews": [{"steer": "Use the salary sheet"}],
+                "future_field": "salaries",
+                "requests": [{"index": 0, "duration_ms": 42, "future_field": "salaries"}],
+            },
+        )
+    )
+    await db.flush()
+    service = AgentRunnerService(db)
+
+    def admin(user: User) -> AuthContext:
+        return AuthContext(
+            user_id=user.id, organization_id=organization.id, role=OrgRoleName.ADMIN.value
+        )
+
+    outside = await service.get_run_manifest(admin(outsider), run.id)
+    inside = await service.get_run_manifest(admin(member), run.id)
+
+    assert set(outside.payload) == {"configuration_redacted", "requests"}
+    assert outside.payload["configuration_redacted"] is True
+    assert outside.payload["requests"][0]["duration_ms"] == 42
+    assert "salar" not in str(outside.payload).lower()
+    assert inside.payload["code_runs"][0]["code"] == "lookup('salaries')"
+    assert inside.payload["reviews"][0]["steer"] == "Use the salary sheet"
+    assert inside.payload["messages"] == [{"content": "Salaries are in the sheet"}]
+
+    # Retention removes the conversation and the FK, while the run survives.
+    run.was_in_room = True
+    await db.flush()
+    await db.delete(room)
+    await db.flush()
+    await db.refresh(run)
+    assert run.conversation_id is None
+    retained = await service.get_run_manifest(admin(outsider), run.id)
+    assert retained.payload == outside.payload
+
+
+@pytest.mark.security
+async def test_run_outcomes_stay_with_the_room_and_cannot_be_replaced_from_outside(
+    db: AsyncSession,
+) -> None:
+    organization, member = await _org(db)
+    outsider = await _user(db)
+    room = await _private_room(db, organization, member)
+    agent = await _agent(db, organization)
+    run = await _run(db, organization, agent, conversation=room)
+    run.was_in_room = True
+    await db.flush()
+    service = RunOutcomeService(db)
+    reader = _operator(organization, member.id)
+    data = RunOutcomeCreate(label="refund", verdict="bad", note="Private case", value=Decimal("12"))
+    await service.report(reader, run.id, data)
+
+    async def withheld(actor: AuthContext) -> None:
+        assert await service.list_for_run(actor, run.id) == []
+        with pytest.raises(NotFoundError):
+            await service.report(actor, run.id, RunOutcomeCreate(label="refund", verdict="good"))
+
+    await withheld(_operator(organization, outsider.id))
+    await withheld(
+        AuthContext(
+            user_id=outsider.id, organization_id=organization.id, role=OrgRoleName.BUILDER.value
+        )
+    )
+    [original] = await service.list_for_run(reader, run.id)
+    assert original.note == data.note and original.value == data.value
+    assert original.reported_by_user_id == member.id and original.verdict == "bad"
+    await db.execute(
+        delete(ConversationMember).where(ConversationMember.conversation_id == room.id)
+    )
+    await withheld(reader)
+    await db.delete(room)
+    await db.flush()
+    await db.refresh(run)
+    assert run.conversation_id is None and run.was_in_room
+    await withheld(reader)

@@ -93,6 +93,7 @@ function transcript(scrollTop: number) {
 
   const scroller = document.createElement("div");
   scroller.style.overflowY = "auto";
+  scroller.setAttribute("data-chat-scroller", "");
   Object.defineProperty(scroller, "scrollTop", { get: () => scrolled });
   scroller.getBoundingClientRect = () => rect(lineTop);
   const scrollTo = vi.fn((options: ScrollToOptions) => {
@@ -106,9 +107,9 @@ function transcript(scrollTop: number) {
     scroller.append(anchor);
   });
 
-  // The rail's positioned parent: the chat column, whose top is the scroller's.
+  // A room header occupies the first 48 pixels of the chat column.
   const column = document.createElement("div");
-  column.getBoundingClientRect = () => rect(lineTop);
+  column.getBoundingClientRect = () => rect(lineTop - 48);
   document.body.append(scroller, column);
   render(
     <NextIntlClientProvider locale="en" messages={messages}>

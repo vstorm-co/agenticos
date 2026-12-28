@@ -1,5 +1,5 @@
 ---
-source_sha: "933098590bc0"
+source_sha: "d663caf7b0c5"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -69,7 +69,7 @@ Einzelwerte gespeichert. Nicht existierende Uhrzeiten bei Zeitumstellungen werde
 Ein Zeitplan kann fällig werden, während der Run, den er beim letzten Mal
 ausgelöst hat, noch läuft - ein nächtlicher Sync, der länger dauert als eine
 Nacht, oder einer, der an einer Freigabe hängt, über die niemand entschieden
-hat. **If the previous run is still going** im Formular des Zeitplans,
+hat. **Wenn der vorige Lauf noch läuft** (If the previous run is still going) im Formular des Zeitplans,
 `overlap` in der API, entscheidet, was geschieht:
 
 | Option               | `overlap`         | Was es tut                                                                                                                       |
@@ -88,7 +88,7 @@ Alles Weitere unten gilt dem Event-Fall.
 Jeder Lauf wird im Ausführungsprotokoll des Triggers festgehalten. `answer_to` sagt, wohin die Antwort
 zusätzlich an die Person geht, die ihn angelegt hat (#2575): `primary`, der Standard, ist ihre eigene
 Unterhaltung mit dem Agenten, sodass alles, was er ihr sagt, an einem Ort steht; `conversation` ist einer
-ihrer anderen Chats (`delivery_conversation_id`), für eine in diesem Chat angelegte Routine; `run_log`
+ihrer anderen Chats (`delivery_conversation_id`), für eine in diesem Chat angelegte Routine, oder ein [Raum](console.md#room-work), in dem sie ist; `run_log`
 postet sonst nirgends.
 
 Öffnet eine Routine, die in einem privaten Chat in einer Chat-App angelegt wurde, für jeden
@@ -118,7 +118,7 @@ Modell aufzurufen.
 
 ## Wo sie im Produkt liegen, und wie man sie nennt { #where-they-live-in-the-product-and-what-to-call-them }
 
-**Routines** ist der Oberbegriff - die Navigation, die Seite, das eigene Panel des
+**Routinen** (Routines) ist der Oberbegriff - die Navigation, die Seite, das eigene Panel des
 Agents, die Chat-Seitenleiste und die Dashboard-Karte verwenden alle dieses eine
 Wort, eine Person trifft also überall auf dasselbe Substantiv, wo immer sie
 ankommt. Die beiden Familien darunter bleiben unterschieden, weil sie sich
@@ -131,13 +131,13 @@ Vier Oberflächen, eine Liste:
 
 | Wo                                                  | Wofür es da ist                                                                                                                                    |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Routines** (`/routines`)                          | Jede Routine der Organisation, und die beiden Wege, eine zu beginnen                                                                               |
-| Der Tab **Availability** eines Agents               | Nur die dieses Agents, neben der Stelle, an der seine Exposure konfiguriert wird                                                                   |
+| **Routinen** (`/routines`)                          | Jede Routine der Organisation, und die beiden Wege, eine zu beginnen                                                                               |
+| Der Tab **Verfügbarkeit** (Availability) eines Agents               | Nur die dieses Agents, neben der Stelle, an der seine Exposure konfiguriert wird                                                                   |
 | Der Abschnitt Routines in der **Chat**-Seitenleiste | Was der Agent, mit dem Sie sprechen, von sich aus tut                                                                                              |
-| Die Dashboard-Karte **Routines**                    | Die nächsten zuerst, mit dem Ausgang der letzten Auslösung - eine Routine, die stündlich fehlschlägt, ist sonst nirgends auf dieser Seite sichtbar |
+| Die Dashboard-Karte **Routinen**                    | Die nächsten zuerst, mit dem Ausgang der letzten Auslösung - eine Routine, die stündlich fehlschlägt, ist sonst nirgends auf dieser Seite sichtbar |
 
 Die Dashboard-Karte lässt sich über `Customize` hinzufügen und liegt in der
-Standardanordnung unter **Needs attention**. Sie liest dieselbe organisationsweite
+Standardanordnung unter **Braucht Aufmerksamkeit** (Needs attention). Sie liest dieselbe organisationsweite
 Liste, wer also die Agents sehen darf, sieht ihre Routinen; Ausgang und Kosten in
 jeder Zeile brauchen `runs:view` und fehlen ohne es schlicht.
 
@@ -454,6 +454,8 @@ diesen, legen Sie jenen an.
 
 ## Gmail (~1 Minute, und nirgends ein Secret) { #gmail-1-minute-and-no-secret-anywhere }
 
+Stelle das **Zeichenlimit für den Nachrichtentext** (`event_config.body_limit`) auf 1 bis 20.000 ein. Der Standardprompt enthält 2.000 Zeichen der auslösenden Nachricht. Mehr Text verbraucht mehr Budget. Für Inline-Felder gelten eigene Grenzen. Da die Nachricht von Dritten stammt, können Ereignisse auch bei Ausführung als Ersteller keine persönlichen Integrationskonten verwenden.
+
 Gmail wird abgefragt, die Einrichtung ist also ein Zustimmungsbildschirm und sonst
 nichts.
 
@@ -470,7 +472,7 @@ nichts.
 Es gibt keine URL zum Einfügen und kein Secret zum Speichern, weil nichts an uns
 postet. Was Sie darüber wissen sollten, wie es liest:
 
-- **Jede Minute oder so oft, wie Sie es festlegen.** Der Heartbeat fragt Gmail, was seit dem letzten Blick angekommen ist, die schlimmstenfalls auftretende Latenz ist also das Intervall - eine Minute, solange Sie es nicht ändern. **Check for new mail every** (1, 5, 15, 30 oder 60 Minuten) ist eine Einstellung des Postfachs, auf seiner Portalkarte und in einem Gmail-Trigger-Schritt, und gilt für jeden Trigger auf diesem Postfach; sie zu ändern braucht `mcp:manage`. Das Abfragen ist Absicht: die Alternative - `users.watch` in ein Google-Cloud-Pub/Sub-Topic -
+- **Jede Minute oder so oft, wie Sie es festlegen.** Der Heartbeat fragt Gmail, was seit dem letzten Blick angekommen ist, die schlimmstenfalls auftretende Latenz ist also das Intervall - eine Minute, solange Sie es nicht ändern. **Auf neue Mails prüfen** (Check for new mail every, 1, 5, 15, 30 oder 60 Minuten) ist eine Einstellung des Postfachs, auf seiner Portalkarte und in einem Gmail-Trigger-Schritt, und gilt für jeden Trigger auf diesem Postfach; sie zu ändern braucht `mcp:manage`. Das Abfragen ist Absicht: die Alternative - `users.watch` in ein Google-Cloud-Pub/Sub-Topic -
   ist echtzeitfähig und kostet ein Topic und ein Abonnement als _Deployment_-
   Voraussetzungen, dazu eine Registrierung, die alle sieben Tage abläuft und etwas
   braucht, das sie erneuert.
@@ -541,7 +543,7 @@ Gmail, die Einrichtung ist also wieder ein Zustimmungsbildschirm.
 
 Was anders ist als bei Gmail:
 
-- **Dasselbe Prüfintervall.** **Check for new mail every** gilt für ein
+- **Dasselbe Prüfintervall.** **Auf neue Mails prüfen** gilt für ein
   Outlook-Postfach wie für Gmail: eine Einstellung für das verbundene Postfach,
   geteilt von jedem Trigger darauf.
 - **Er liest Ordner, nicht ein Postfach.** Microsoft Graph meldet neue Mail
@@ -1119,7 +1121,7 @@ hindurch:
 - Eine Erfolgsantwort (`202`, bei Linear `200`) bedeutet **angenommen**, nicht fertig. Lesen Sie den Run in **Aktivität** (Activity).
 - **Gmail wird abgefragt**, es hat also überhaupt keine URL und kein Secret —
   verbinden Sie das Postfach, und das ist die Einrichtung.
-- Greifen Sie auf einem Laptop nach **Run now**, bevor Sie nach einem Tunnel
+- Greifen Sie auf einem Laptop nach **Jetzt ausführen** (Run now), bevor Sie nach einem Tunnel
   greifen.
 
 

@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -28,10 +29,8 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from pydantic_ai.models.test import TestModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.tools import RunContext, ToolDefinition
-from pydantic_ai.usage import RunUsage
 from pydantic_ai_harness.compaction import SlidingWindowCompaction
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -148,7 +147,11 @@ async def test_local_discovery_and_tool_evidence_survive_two_stored_turns(
     tools = [Tool[AgentDeps](lookup_record, defer_loading=True)]
     first = await local_agent(FunctionModel(discover), tools).run("Find the tool", deps=AgentDeps())
     history = await thread.save(
-        await compacted(first.all_messages()) if compact else first.all_messages()
+        await compacted(
+            local_agent(FunctionModel(discover), tools), first.all_messages(), AgentDeps()
+        )
+        if compact
+        else first.all_messages()
     )
     assert calls == []
 
@@ -333,6 +336,54 @@ async def test_remembered_discovery_does_not_bypass_current_access_or_approval(
     )
 
 
+@pytest.mark.security
+@pytest.mark.parametrize("change", ["removed", "unavailable"])
+async def test_repeated_calls_to_a_withdrawn_tool_are_refused_without_ending_the_run(
+    thread: StoredThread, change: str
+) -> None:
+    calls: list[str] = []
+
+    def lookup_record() -> str:
+        """Look up the record."""
+        calls.append("read")
+        return "record"
+
+    available = True
+
+    async def prepare(
+        _ctx: RunContext[AgentDeps], definition: ToolDefinition
+    ) -> ToolDefinition | None:
+        return definition if available else None
+
+    tools = [Tool[AgentDeps](lookup_record, defer_loading=True, prepare=prepare)]
+    first = await local_agent(FunctionModel(discover), tools).run("Find it", deps=AgentDeps())
+    history = await thread.save(first.all_messages())
+    available = change != "unavailable"
+    requests = 0
+
+    def insist(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        nonlocal requests
+        requests += 1
+        return ModelResponse(
+            parts=[ToolCallPart("lookup_record", {})] if requests <= 3 else [TextPart("Stopped")]
+        )
+
+    result = await local_agent(FunctionModel(insist), [] if change == "removed" else tools).run(
+        "Use it", deps=AgentDeps(), message_history=history
+    )
+
+    refusals = [
+        part
+        for message in result.new_messages()
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+    ]
+    assert result.output == "Stopped"
+    assert calls == []
+    assert len(refusals) == 3
+    assert all("tool_unavailable" in str(part.content) for part in refusals)
+
+
 @pytest.mark.parametrize("use_system_prompt", [False, True])
 async def test_discovery_uses_the_current_schema_and_instructions(
     thread: StoredThread, use_system_prompt: bool
@@ -443,7 +494,7 @@ async def test_anthropic_native_discovery_is_preserved_on_the_next_request(
 
         first = await agent().run("Find it")
         history = await thread.save(
-            await compacted(first.all_messages()) if compact else first.all_messages()
+            await compacted(agent(), first.all_messages()) if compact else first.all_messages()
         )
         assert compact or any(
             isinstance(part, NativeToolSearchReturnPart)
@@ -480,16 +531,30 @@ async def test_snapshot_frontier_is_the_saved_answer_not_a_newer_message(
     assert thread.conversation.summary_ordinal == 7
 
 
-async def compacted(messages: list[ModelMessage]) -> list[ModelMessage]:
-    tail = [
-        *messages,
-        ModelRequest(parts=[UserPromptPart("Keep working")]),
-        ModelResponse(parts=[TextPart("Ready")]),
-    ]
-    ctx = RunContext(deps=None, model=TestModel(), usage=RunUsage())
-    return await SlidingWindowCompaction(
-        max_messages=2, keep_messages=2, preserve_first_user_message=False
-    ).compact(tail, ctx)
+async def compacted(
+    agent: Agent[Any, str], messages: list[ModelMessage], deps: object = None
+) -> list[ModelMessage]:
+    """`messages` after one more turn that began by compacting them, as a run does.
+
+    Through a run rather than the strategy alone: core carries the discovered tools
+    across a compaction when it commits one, not the strategy.
+    """
+
+    def ready(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        return ModelResponse(parts=[TextPart("Ready")])
+
+    with agent.override(model=FunctionModel(ready)):
+        result = await agent.run(
+            "Keep working",
+            deps=deps,
+            message_history=messages,
+            compact=True,
+            capabilities=[
+                SlidingWindowCompaction(keep_messages=2, preserve_first_user_message=False)
+            ],
+        )
+    assert result.compactions
+    return result.all_messages()
 
 
 @pytest.mark.security

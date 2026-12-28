@@ -72,10 +72,11 @@ from app.schemas.currency import CurrencyContext
 from app.schemas.model_profile import ModelProfileUpdate, NativeRuntimeAvailability
 from app.schemas.token_pricing import TokenPricing
 from app.services.access import AGENT, SECRET, accessible_ids, resolve_access
+from app.services.authz import PrincipalService
 from app.services.currency import CurrencyService
 from app.services.model_catalog import CUSTOM_LISTINGS, CatalogModel, models_for
 from app.services.model_outputs import model_outputs, not_chat_refusal
-from app.services.openai_codex import VaultCodexCredentials
+from app.services.openai_codex import VaultCodexCredentials, organization_codex_sign_in
 from app.services.organization_secret import OrganizationSecretService
 from app.services.subscription_accounts import bind_to_person
 
@@ -381,7 +382,7 @@ class ModelProfileService:
                 by this name, so a duplicate is an agent nobody can point at
                 the model they meant.
         """
-        if custom_pricing is not None and not ctx.has(Perm.BUDGETS_MANAGE):
+        if custom_pricing is not None and not PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE):
             raise AuthorizationError(
                 message="Changing model prices requires budgets:manage",
                 details={"permission": Perm.BUDGETS_MANAGE.value},
@@ -599,7 +600,7 @@ class ModelProfileService:
                 prices is moved to a different key, endpoint or raw request settings,
                 without budgets:manage.
         """
-        can_manage_budgets = ctx.has(Perm.BUDGETS_MANAGE)
+        can_manage_budgets = PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE)
         if "custom_pricing" in changes.model_fields_set and not can_manage_budgets:
             raise AuthorizationError(
                 message="Changing model prices requires budgets:manage",
@@ -913,7 +914,11 @@ class ModelProfileService:
                 else None
             ),
             credential_source=(
-                VaultCodexCredentials(organization_id=organization_id, secret_id=secret.id)
+                VaultCodexCredentials(
+                    organization_id=organization_id,
+                    secret_id=secret.id,
+                    organization_shared=organization_codex_sign_in(secret, organization_id),
+                )
                 if isinstance(value, OpenAICodexSecret)
                 else None
             ),
@@ -936,7 +941,7 @@ class ModelProfileService:
     ) -> ModelRequestSpec:
         """Resolve the model a run should use, credentials included.
 
-        A ChatGPT sign-in is one person's subscription, so a run reaches it only
+        A personal ChatGPT sign-in is one person's subscription, so a run reaches it only
         for somebody who may see it in the vault - a model shared with the whole
         organization does not lend everybody that person's plan. A fallback on
         one is left out of the chain rather than failing the run.
@@ -984,13 +989,11 @@ class ModelProfileService:
     ) -> ModelRequestSpec:
         """The same resolution, for work that has an organization but no caller.
 
-        Not on somebody's ChatGPT sign-in: work with no person behind it -
-        ingestion describing a document's images, long after the upload - is
-        nobody's run, and a subscription is spent only in its owner's. A
-        fallback on one is left out of the chain.
+        An ownerless Codex secret shared with this organization works here.
+        A personal sign-in cannot be spent and is omitted from fallbacks.
 
         Raises:
-            BadRequestError: If the model itself runs on a ChatGPT sign-in.
+            BadRequestError: If the model itself needs a personal sign-in.
         """
         spec = await self._resolve_in(organization_id, profile_id=profile_id)
         if not await _may_spend(spec.credential, None):
@@ -1144,7 +1147,7 @@ def _personal_gateway(credential: ResolvedCredential) -> bool:
 async def _may_spend(credential: ResolvedCredential, user_id: UUID | None) -> bool:
     """Whether this person's run may use the credential - only a sign-in is anyone's own.
 
-    A caller with no person behind it reaches nobody's sign-in.
+    An organization-wide Codex model can also run without a signed-in person.
     """
     if _personal_gateway(credential):
         return user_id is not None
@@ -1157,7 +1160,7 @@ async def _may_spend(credential: ResolvedCredential, user_id: UUID | None) -> bo
     source = credential.credential_source
     if not isinstance(source, VaultCodexCredentials):
         return True
-    return user_id is not None and await source.visible_to(user_id)
+    return source.organization_shared or (user_id is not None and await source.visible_to(user_id))
 
 
 def sign_in_person(ctx: AuthContext) -> UUID | None:

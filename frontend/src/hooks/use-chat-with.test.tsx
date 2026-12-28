@@ -246,3 +246,15 @@ it("does not consume an unchanged request again when another query field changes
   expect(useConversationStore.getState().currentConversationId).toBe("keep-open");
   expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-1");
 });
+
+it("returns to the same pinned agent after another selection in a mounted chat", () => {
+  params.value = new URLSearchParams("with=help");
+  const { rerender } = renderHook(() => useChatWith(), { wrapper: Wrapper });
+  expect(useAgentSelectionStore.getState().selectedAgentId).toBe("help");
+  params.value = new URLSearchParams();
+  rerender();
+  act(() => useAgentSelectionStore.getState().select("other"));
+  params.value = new URLSearchParams("with=help");
+  rerender();
+  expect(useAgentSelectionStore.getState().selectedAgentId).toBe("help");
+});

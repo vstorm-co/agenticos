@@ -207,6 +207,7 @@ const BY_CATEGORY: Record<string, NodeIcon> = {
 const PLATFORM_MARKS: Record<string, NodeIcon> = {
   slack: brandMark("slack"),
   mattermost: brandMark("mattermost"),
+  whatsapp: brandMark("whatsapp"),
   telegram: brandMark("telegram"),
   teams: brandMark("microsoftteams"),
   // An app's group in the picker, which holds its trigger and its MCP actions.
@@ -273,6 +274,7 @@ export const PICKER_SECTIONS = [
       "slack",
       "mattermost",
       "telegram",
+      "whatsapp",
       "mcp",
       "http",
       "email",

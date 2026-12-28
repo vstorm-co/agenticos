@@ -73,6 +73,7 @@ from pydantic_ai.messages import (
     ToolCallPart,
     ToolCallPartDelta,
     ToolReturnPart,
+    UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from pydantic_ai.tools import DeferredToolRequests
@@ -97,7 +98,7 @@ from app.agents.deps import AgentDeps
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.pass_turn import MAX_HANDOVERS, Participant, PassTurn
 from app.agents.spec import AgentSpec
-from app.agents.steering import SteeringInbox
+from app.agents.steering import Steering, SteeringInbox
 from app.agents.subagent_events import (
     SubagentFinished,
     SubagentStarted,
@@ -110,6 +111,7 @@ from app.agents.subagent_runtime import (
     ResolvedSubagent,
     SubagentRuntime,
 )
+from app.agents.tool_identity import ASK_ALL_NEEDS_CONFIGURATION, ask_all_refused
 from app.agents.visual_reports import VisualReport, VisualReports
 from app.core.config import settings
 from app.core.exceptions import (
@@ -120,25 +122,29 @@ from app.core.exceptions import (
     SystemAgentRestrictedError,
 )
 from app.core.permissions import AuthContext, OrgRoleName
+from app.core.tool_identity import GENERIC_TOOL, ToolIdentity
 from app.db.models.agent import AgentKind
 from app.db.models.agent_run import RunStatus
 from app.repositories import conversation as conversation_repo
-from app.schemas.conversation import MessagePart
+from app.schemas.conversation import MessageFileRead, MessagePart, MessageReplyRef
 from app.schemas.mention import Mentionable
 from app.services import agent_session as agent_session_module
+from app.services import live_turn
 from app.services.agent import PersistedPrompt
 from app.services.agent_chat import ChatTurn, OpenedRun
 from app.services.agent_runner import (
     ParkedApproval,
     PersonalServiceGap,
     PreparedRun,
+    UnavailableSkillNotice,
     _classify_output,
 )
-from app.services.agent_session import AgentSession, _wire_text
+from app.services.agent_session import AgentSession, _undecidable, _wire_text
 from app.services.chat_timeline import TurnTimeline
 from app.services.conversation_mentions import MentionDelivery
 from app.services.mentions import ResolvedMentions
 from app.services.message_history import build_message_history
+from app.services.room import RoomService
 from app.services.run_stream import RunFrames
 from app.services.usage_report import UsageReport
 
@@ -183,6 +189,18 @@ def one_agent_per_chat(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
         "app.services.agent_session.ChatParticipantService", MagicMock(return_value=service)
     )
     return service
+
+
+@pytest.fixture(autouse=True)
+def not_in_a_room(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """These tests are about a person's own chat; a turn asked in a room is tested apart.
+
+    `TestTellingARoomFromAChat` is the one class that reads the real lookup.
+    """
+    in_room = AsyncMock(return_value=False)
+    if request.cls is not TestTellingARoomFromAChat:
+        monkeypatch.setattr(AgentSession, "_turn_in_room", in_room)
+    return in_room
 
 
 def _session() -> AgentSession:
@@ -337,8 +355,12 @@ def _chat(
     with (
         patch("app.services.conversation_turns.claim", new=admitted),
         patch(
-            "app.services.agent_session.member_repo.get",
-            new=AsyncMock(return_value=SimpleNamespace(role="member")),
+            "app.services.authz.principals.user_repo.get_by_id",
+            new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+        ),
+        patch(
+            "app.services.authz.principals.member_repo.get_active",
+            new=AsyncMock(return_value=SimpleNamespace(role="member", role_perms=None)),
         ),
         patch("app.services.agent_session.persist_user_turn", new=prompt),
         patch("app.services.agent_session.persist_assistant_turn", new=answer),
@@ -374,6 +396,7 @@ def _stored(
         role=role,
         content=content,
         context_used_tokens=context_used_tokens,
+        role_perms=None,
     )
 
 
@@ -409,7 +432,11 @@ def _membership(role: str | None) -> Iterator[AsyncMock]:
     member = AsyncMock(return_value=None if role is None else SimpleNamespace(role=role))
     with (
         patch("app.services.agent_session.get_db_context", db_context),
-        patch("app.services.agent_session.member_repo.get", member),
+        patch(
+            "app.services.authz.principals.user_repo.get_by_id",
+            new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+        ),
+        patch("app.services.authz.principals.member_repo.get_active", member),
     ):
         yield member
 
@@ -672,6 +699,37 @@ class TestReauthorizingEachFrame:
 
         attach.assert_not_called()
 
+    async def test_a_room_members_words_reach_the_agent_as_theirs(self):
+        """What another member added is shown to them delivered, in their own words."""
+        session = _session()
+
+        async def answering(**kwargs: Any) -> Any:
+            turn = session._live_turn
+            assert turn is not None and turn.hear is not None
+            turn.hear("Ada\nUse euros")
+            for steer in kwargs["steering"].take():
+                await kwargs["steering"].on_applied(steer.text)
+            assert kwargs["room_poll"] is not None
+            await kwargs["room_poll"]._start("Which?", ["A", "B"])
+            return _finished_turn()
+
+        attach = AsyncMock()
+        begun = live_turn.Turn(_CONVERSATION, "a" * 32)
+        with (
+            _chat(AsyncMock(side_effect=answering), message_id=str(uuid4())),
+            patch.object(AgentSession, "_turn_in_room", AsyncMock(return_value=True)),
+            patch.object(session, "_enter_room", AsyncMock()),
+            patch("app.services.agent_session.live_turn.begin", AsyncMock(return_value=begun)),
+            patch("app.services.agent_session.RoomActivityService") as activity,
+        ):
+            activity.return_value.attach_poll = attach
+            await session.process_message(
+                _message(mentions=[{"kind": "participant", "id": str(uuid4())}])
+            )
+        said = "Ada (also in this room): Use euros"
+        assert ("steer_applied", {"text": said, "said": "Use euros"}) in _sent_events(session)
+        attach.assert_awaited_once()
+
     async def test_a_revoked_session_does_not_steer(self):
         """A correction acts on the session, so it is refused on a dead credential (#2087)."""
         session = self._socket_session()
@@ -918,6 +976,20 @@ class TestATurnThatFinished:
 
         assert chat.answer.await_args.kwargs["run_id"] == turn.run_id
         assert chat.runner.run.await_args.kwargs["prompt_message_id"] == prompt_message_id
+
+    async def test_the_turn_hands_the_runner_where_unreachable_services_and_skills_are_said(
+        self,
+    ):
+        """The frames are sent by these sinks; a turn that did not pass them would
+        brief the model and leave the person with nothing on screen."""
+        session = _session()
+
+        with _chat(AsyncMock(return_value=_finished_turn())) as chat:
+            await session.process_message(_message())
+
+        handed = chat.runner.run.await_args.kwargs
+        assert handed["on_personal_gaps"] == session._personal_gaps_event
+        assert handed["on_unavailable_skills"] == session._unavailable_skills_event
 
     async def test_a_turn_in_an_existing_conversation_does_not_announce_one(self):
         """The client creates a thread in its sidebar on this frame, so a second
@@ -1525,6 +1597,20 @@ class TestATurnThatDidNotFinish:
 
         assert _frame_types(session) == ["user_prompt", "error"]
         assert _sent_events(session)[-1] == ("error", {"message": "That agent is not published"})
+
+    @pytest.mark.security
+    async def test_a_refused_approval_mode_names_its_code(self):
+        """The console reads the code to fall back to the agent's approvals."""
+        session = _session()
+        refused = ask_all_refused(uuid4())
+
+        with _chat(AsyncMock(side_effect=refused)):
+            await session.process_message(_message())
+
+        assert _sent_events(session)[-1] == (
+            "error",
+            {"message": refused.message, "code": ASK_ALL_NEEDS_CONFIGURATION},
+        )
 
     async def test_a_budget_stop_says_why_the_answer_stopped(self):
         """A run cut off by a cap looks identical to a broken agent unless
@@ -2639,6 +2725,41 @@ class TestStreamingAModelResponse:
         assert _sent_events(session) == []
         assert thinking is None
 
+    async def test_live_app_keeps_the_first_chunk_of_its_arguments(self):
+        session = _session()
+        part = ToolCallPart("publish_artifact", '{"content":"<h1>', tool_call_id="page")
+        await self._stream(session, PartStartEvent(index=0, part=part))
+        [(kind, data)] = _sent_events(session)
+        assert kind == "part_start"
+        assert data["args_delta"] == part.args
+
+    @pytest.mark.parametrize(
+        "identity",
+        [
+            GENERIC_TOOL,
+            ToolIdentity(tool_id="read_file", presentation_kind="platform"),
+            ToolIdentity(tool_id="publish_artifact", ui_visibility="redacted"),
+            ToolIdentity(tool_id="publish_artifact", ui_visibility="private"),
+        ],
+    )
+    @pytest.mark.security
+    async def test_the_first_chunk_is_reserved_for_visible_app_calls(
+        self, identity: ToolIdentity
+    ) -> None:
+        part = ToolCallPart("publish_artifact", {"content": "private"}, tool_call_id="page")
+
+        async def events() -> AsyncIterator[PartStartEvent]:
+            yield PartStartEvent(index=0, part=part)
+
+        emit = AsyncMock()
+        frames = RunFrames(emit=emit)
+        with patch.object(frames, "identity", return_value=identity):
+            await frames.request(events(), set())
+        [sent] = emit.await_args_list
+        kind, data = sent.args
+        assert kind == "part_start"
+        assert "args_delta" not in data
+
     async def test_tool_arguments_are_forwarded_as_they_arrive(self):
         session = _session()
 
@@ -2662,7 +2783,7 @@ class TestStreamingAModelResponse:
 
         await _frames(session).request(_events(), {"call_0"})
 
-        assert part.tool_call_id == "call_0~2"
+        assert part.tool_call_id == "call_0_r2"
         assert _sent_events(session) == [
             (
                 "part_start",
@@ -2670,10 +2791,76 @@ class TestStreamingAModelResponse:
                     "index": 0,
                     "part_type": "ToolCallPart",
                     "tool_name": "draw",
-                    "tool_call_id": "call_0~2",
+                    "tool_call_id": "call_0_r2",
                 },
             )
         ]
+
+    async def test_after_a_compaction_the_console_and_the_run_agree_on_a_renamed_id(self):
+        """The stream renames a reused id before the console hears of it, and the
+        capability renames the finished response. A compaction removes the earlier
+        call from the history both read, so both must still count its id as used,
+        or the console shows one id and the transcript another."""
+        from pydantic_ai_harness.compaction import SlidingWindowCompaction
+
+        from app.agents.capabilities.compaction import CompactionTrigger, MeteredCompaction
+        from app.agents.tool_call_ids import UniqueToolCallIds
+        from app.services.transcript import run_messages
+
+        def respond(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+            raise AssertionError("streamed")
+
+        answered = 0
+
+        async def stream(
+            _messages: list[ModelMessage], _info: AgentInfo
+        ) -> AsyncIterator[str | DeltaToolCalls]:
+            nonlocal answered
+            answered += 1
+            if answered > 3:
+                yield "done"
+            else:
+                yield {
+                    0: DeltaToolCall(
+                        name="count_open", json_args='{"team": "sales"}', tool_call_id="call_0"
+                    )
+                }
+
+        agent = PydanticAgent(
+            FunctionModel(respond, stream_function=stream),
+            deps_type=AgentDeps,
+            tools=[count_open],
+            capabilities=[
+                UniqueToolCallIds(),
+                MeteredCompaction(
+                    trigger=CompactionTrigger(fraction=0.001, context_window=1_000),
+                    wrapped=SlidingWindowCompaction(
+                        keep_messages=2, preserve_first_user_message=False
+                    ),
+                ),
+            ],
+        )
+        session = _session()
+
+        async with agent.iter("how many?", deps=AgentDeps()) as agent_run:
+            await _frames(session).drive(agent_run)
+        result = agent_run.result
+        assert result is not None
+        assert result.compactions
+
+        shown = [
+            payload["tool_call_id"]
+            for name, payload in _sent_events(session)
+            if name == "part_start" and payload.get("part_type") == "ToolCallPart"
+        ]
+        kept = [
+            part.tool_call_id
+            for message in run_messages(result)
+            if isinstance(message, ModelResponse)
+            for part in message.parts
+            if isinstance(part, ToolCallPart)
+        ]
+        assert shown == kept == ["call_0", "call_0_r2", "call_0_r3"]
 
     async def test_the_frame_that_says_the_answer_has_started(self):
         session = _session()
@@ -3252,7 +3439,7 @@ class TestForwardingCompactionFrames:
         session = _session()
 
         await session._compaction_event(
-            CompactionEvent(kind="compaction_started", messages_before=62)
+            CompactionEvent(kind="compaction_started", messages_before=62, reason="threshold")
         )
 
         assert _sent_events(session) == [
@@ -3261,9 +3448,11 @@ class TestForwardingCompactionFrames:
                 {
                     "kind": "compaction_started",
                     "messages_before": 62,
+                    "reason": "threshold",
                     "messages_after": None,
                     "overhead_tokens": None,
                     "window_tokens": None,
+                    "calls_shelved": None,
                 },
             )
         ]
@@ -3605,7 +3794,11 @@ class _Turn:
                 new=AsyncMock(return_value=self.prepared.run),
             ),
             patch("app.services.agent_session.get_db_context") as db_context,
-            patch("app.services.agent_chat.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+            ),
             patch("app.services.agent_chat.AgentRunnerService") as runner_cls,
             # The thread this turn continues, which since #771 is read from the
             # transcript rather than from the socket, and since #49 through the
@@ -3620,7 +3813,7 @@ class _Turn:
                 return_value=MagicMock(commit=AsyncMock())
             )
             db_context.return_value.__aexit__ = AsyncMock(return_value=False)
-            members.get = AsyncMock(return_value=MagicMock())
+            members.get_active = AsyncMock(return_value=MagicMock())
             runner_cls.return_value.registry.get = AsyncMock(
                 return_value=MagicMock(kind=AgentKind.AGENT.value)
             )
@@ -4068,6 +4261,30 @@ class TestTellingTheClientWhatThePersonCannotReach:
         ]
 
 
+class TestTellingTheClientWhichSkillsDidNotLoad:
+    async def test_the_frame_carries_each_skill_and_why_naming_only_what_may_be_named(self):
+        session = _session()
+
+        await session._unavailable_skills_event(
+            [
+                UnavailableSkillNotice(name="refunds", reason="fork_deleted"),
+                UnavailableSkillNotice(name=None, reason="deleted"),
+            ]
+        )
+
+        assert _sent_events(session) == [
+            (
+                "skills_unavailable",
+                {
+                    "skills": [
+                        {"name": "refunds", "reason": "fork_deleted"},
+                        {"name": None, "reason": "deleted"},
+                    ]
+                },
+            )
+        ]
+
+
 class TestForwardingBrowserFrames:
     """What the client hears while the agent is driving a browser.
 
@@ -4170,6 +4387,49 @@ class TestAddingToARunningTurn:
         parts = chat.answer.await_args.kwargs["parts"]
         assert MessagePart(type="steer", text="use the EU numbers") in parts
         assert session._steering is None
+
+    async def test_a_correction_a_real_run_enqueues_is_shown_once_where_it_landed(self):
+        session = _session()
+        running = asyncio.Event()
+        release = asyncio.Event()
+        seen: list[list[ModelMessage]] = []
+
+        def model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(messages)
+            return ModelResponse(parts=[TextPart(content="Using the EU numbers.")])
+
+        async def runs_until_released(**kwargs: Any) -> ChatTurn:
+            running.set()
+            await release.wait()
+            agent = PydanticAgent(FunctionModel(model), capabilities=[Steering()])
+            result = await agent.run(
+                "draft the report", deps=AgentDeps(steering=kwargs["steering"])
+            )
+            assert (
+                sum(
+                    str(part.content).count("use the EU numbers")
+                    for message in result.new_messages()
+                    for part in message.parts
+                    if isinstance(part, UserPromptPart)
+                )
+                == 1
+            )
+            return _finished_turn()
+
+        with _chat(AsyncMock(side_effect=runs_until_released)) as chat:
+            await session.handle_frame(_message("draft the report"))
+            turn = session._turn_task
+            assert turn is not None
+            await _wait(running)
+            await session.handle_frame({"type": "steer", "text": "use the EU numbers"})
+            release.set()
+            await turn
+
+        frames = [event for event in _sent_events(session) if event[0].startswith("steer")]
+        assert frames == [("steer_applied", {"text": "use the EU numbers"})]
+        parts = chat.answer.await_args.kwargs["parts"]
+        assert parts.count(MessagePart(type="steer", text="use the EU numbers")) == 1
+        assert len(seen) == 1
 
     async def test_one_that_arrived_after_the_last_request_is_handed_back(self):
         session = _session()
@@ -4425,6 +4685,7 @@ class TestConsolePage:
         [
             "/",
             "/dashboard",
+            "/explore",
             "/tables/5b1f8a2e/",
             "/agents/7a3eae41-1c2d-4e5f-8a9b-0c1d2e3f4a5b/settings",
             "/settings/api-keys/reference",
@@ -5243,6 +5504,8 @@ class TestStarterSetupReply:
             ("pt", "Olá"),
             ("uk", "Вітаю!"),
             ("vi", "Chào bạn"),
+            ("zh-hans", "你好"),
+            ("zh-hant", "你好"),
             ("es", "Hi"),
         ],
     )
@@ -5483,3 +5746,504 @@ async def test_explicit_model_bypasses_setup_only_for_trusted_starter(
     else:
         run.assert_not_awaited()
         assert "model_setup_required" in _frame_types(session)
+
+
+class TestAskingAnAgentInARoom:
+    """A member names an agent with `@` in a room, and that agent answers (#3902)."""
+
+    async def test_the_agent_named_answers_whatever_the_picker_holds(
+        self, not_in_a_room: AsyncMock
+    ) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        finance = uuid4()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "what does Q4 look like?",
+            conversation_id=_CONVERSATION,
+            file_ids=[str(uuid4())],
+            mentions=[{"kind": "participant", "id": str(finance)}],
+        )
+
+        with (
+            _chat(run) as chat,
+            patch(
+                "app.services.agent_session.load_turn_attachments", AsyncMock(return_value=[])
+            ) as loaded,
+        ):
+            await session.process_message(frame)
+
+        loaded.assert_awaited_once()
+        run.assert_awaited_once()
+        assert run.await_args.kwargs["agent_id"] == finance
+        chat.prompt.assert_awaited_once()
+        assert chat.prompt.await_args.args[2] == frame["file_ids"]
+        assert not_in_a_room.await_args.args == (frame,)
+
+    async def test_live_room_prompt_uses_saved_files_and_public_mention_fields(
+        self, not_in_a_room: AsyncMock
+    ) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        agent_id = str(uuid4())
+        file = MessageFileRead(
+            id=uuid4(), filename="notes.txt", mime_type="text/plain", file_type="text"
+        )
+        person = Mentionable(
+            kind="member", id=str(uuid4()), name="Mia", detail="private@example.org"
+        )
+        publish = AsyncMock()
+        with (
+            _chat(AsyncMock(return_value=_finished_turn())) as chat,
+            patch(
+                "app.services.agent_session.live_turn.begin", AsyncMock(return_value=MagicMock())
+            ),
+            patch("app.services.agent_session.live_turn.publish", publish),
+            patch("app.services.agent_session.live_turn.end", AsyncMock()),
+            patch("app.services.agent_session.load_turn_attachments", AsyncMock(return_value=[])),
+        ):
+            chat.prompt.return_value = PersistedPrompt(
+                conversation_id=_CONVERSATION,
+                newly_created=False,
+                message_id=uuid4(),
+                room_files=(file,),
+                room_mentions=(person,),
+            )
+            await session.process_message(
+                _message(
+                    "@Support help @Mia",
+                    conversation_id=_CONVERSATION,
+                    file_ids=[str(file.id)],
+                    mentions=[{"kind": "participant", "id": agent_id}],
+                )
+            )
+        frame = next(c.args[2] for c in publish.await_args_list if c.args[1] == "turn_prompt")
+        assert frame["in_room"] is True
+        assert frame["files"] == [file.model_dump(mode="json")]
+        assert frame["mentions"] == [{"kind": "member", "id": person.id, "name": person.name}]
+        assert "private@example.org" not in json.dumps(frame)
+
+    async def test_a_turn_naming_no_agent_is_refused_before_it_is_written(
+        self, not_in_a_room: AsyncMock
+    ) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+
+        with _chat(run) as chat:
+            await session.process_message(_message("anyone?", conversation_id=_CONVERSATION))
+
+        chat.prompt.assert_not_awaited()
+        run.assert_not_awaited()
+        assert _sent_events(session)[-1] == (
+            "error",
+            {"message": "Name an agent with @ to ask it in a room"},
+        )
+
+    async def test_a_personal_computer_is_refused_before_saving_a_room_turn(
+        self, not_in_a_room: AsyncMock
+    ) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        run = AsyncMock()
+        with _chat(run) as chat:
+            await session.process_message(
+                _message(
+                    "read it",
+                    conversation_id=_CONVERSATION,
+                    mentions=[{"kind": "participant", "id": str(uuid4())}],
+                    local={"folder": "/work", "mode": "full_access"},
+                )
+            )
+        chat.prompt.assert_not_awaited()
+        run.assert_not_awaited()
+        assert "error" in _frame_types(session)
+
+    async def test_the_test_panel_does_not_run_in_a_room(self, not_in_a_room: AsyncMock) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "try it",
+            conversation_id=_CONVERSATION,
+            test=True,
+            mentions=[{"kind": "participant", "id": str(uuid4())}],
+        )
+
+        with _chat(run) as chat:
+            await session.process_message(frame)
+
+        chat.prompt.assert_not_awaited()
+        run.assert_not_awaited()
+        assert "error" in _frame_types(session)
+
+    async def test_a_room_offers_no_setup_reply(self, not_in_a_room: AsyncMock) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        finance = uuid4()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "hello",
+            conversation_id=_CONVERSATION,
+            allow_setup_reply=True,
+            mentions=[{"kind": "participant", "id": str(finance)}],
+        )
+
+        with (
+            _chat(run),
+            patch("app.services.agent_session.ShippedAgentService") as shipped,
+        ):
+            await session.process_message(frame)
+
+        shipped.assert_not_called()
+        assert run.await_args.kwargs["agent_id"] == finance
+
+
+class TestAnApprovalInARoom:
+    """An agent asked in a room parks on a call (#3902, stage 5).
+
+    The asker's socket is told what they may do about it. Everybody else in the
+    room follows the turn too, and is told only what waits: what each of them may
+    do is their own question, read per person from the run's parked calls.
+    """
+
+    async def _parked_turn(self, in_room: bool) -> tuple[AgentSession, AsyncMock]:
+        session = _session()
+        # A platform call that always asks: the asker answers it, nobody else approves it.
+        published = (
+            replace(
+                _parked_call()[0],
+                tool_name="agenticos_publish_agent",
+                always_asks=True,
+                platform_call=True,
+            ),
+        )
+        publish = AsyncMock()
+        frame = _message(
+            "send the summary",
+            conversation_id=_CONVERSATION,
+            mentions=[{"kind": "participant", "id": str(uuid4())}],
+        )
+        with (
+            _chat(AsyncMock(return_value=_finished_turn(output="", parked=published))),
+            patch(
+                "app.services.agent_session.live_turn.begin", AsyncMock(return_value=MagicMock())
+            ),
+            patch("app.services.agent_session.live_turn.publish", publish),
+            patch("app.services.agent_session.live_turn.end", AsyncMock()),
+            patch.object(AgentSession, "_turn_in_room", AsyncMock(return_value=in_room)),
+        ):
+            await session.process_message(frame)
+        return session, publish
+
+    @staticmethod
+    def _approval(frames: list[tuple[str, Any]]) -> dict[str, Any]:
+        [data] = [data for kind, data in frames if kind == "tool_approval_required"]
+        return data
+
+    @pytest.mark.security
+    async def test_the_room_is_not_handed_the_askers_say_over_the_call(self) -> None:
+        session, publish = await self._parked_turn(in_room=True)
+
+        own = self._approval(_sent_events(session))
+        followed = self._approval(
+            [(call.args[1], call.args[2]) for call in publish.await_args_list]
+        )
+        [asked] = own["action_requests"]
+        assert asked["may_decide"] and asked["may_approve"]
+        [seen] = followed["action_requests"]
+        assert (seen["may_decide"], seen["may_approve"]) == (False, False)
+        # The rest of the call is the same, so the room draws the same card.
+        assert {**seen, "may_decide": True, "may_approve": True} == {
+            **asked,
+            "may_decide": True,
+            "may_approve": True,
+        }
+
+    async def test_a_chat_followed_elsewhere_is_handed_the_same_frame(self) -> None:
+        session, publish = await self._parked_turn(in_room=False)
+
+        followed = [(call.args[1], call.args[2]) for call in publish.await_args_list]
+        assert self._approval(followed) == self._approval(_sent_events(session))
+
+
+class TestAnsweringInARoomsThread:
+    """A reply under an agent's message asks it, and its answer stays there (#3902)."""
+
+    async def test_a_reply_under_an_agents_message_asks_it_unnamed(
+        self, not_in_a_room: AsyncMock, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        not_in_a_room.return_value = True
+        scout = uuid4()
+        thread_agent = AsyncMock(return_value=scout)
+        monkeypatch.setattr(AgentSession, "_thread_agent", thread_agent)
+        monkeypatch.setattr(AgentSession, "_attached_files", AsyncMock(return_value=[]))
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+        # A file in that thread is for that agent as well (#4266).
+        frame = _message(
+            "and Monday?",
+            conversation_id=_CONVERSATION,
+            reply_to=str(uuid4()),
+            file_ids=[str(uuid4())],
+        )
+
+        with _chat(run):
+            await session.process_message(frame)
+
+        assert run.await_args.kwargs["agent_id"] == scout
+        assert thread_agent.await_args.args == (frame,)
+
+    async def test_a_reply_in_a_persons_thread_still_names_its_agent(
+        self, not_in_a_room: AsyncMock, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        not_in_a_room.return_value = True
+        monkeypatch.setattr(AgentSession, "_thread_agent", AsyncMock(return_value=None))
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message("anyone?", conversation_id=_CONVERSATION, reply_to=str(uuid4()))
+
+        with _chat(run) as chat:
+            await session.process_message(frame)
+
+        chat.prompt.assert_not_awaited()
+        run.assert_not_awaited()
+        assert _sent_events(session)[-1] == (
+            "error",
+            {"message": "Name an agent with @ to ask it in a room"},
+        )
+
+    async def test_the_answer_and_what_the_agent_reads_stay_in_the_thread(
+        self, not_in_a_room: AsyncMock
+    ) -> None:
+        not_in_a_room.return_value = True
+        root = uuid4()
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "book it",
+            conversation_id=_CONVERSATION,
+            reply_to=str(root),
+            mentions=[{"kind": "participant", "id": str(uuid4())}],
+        )
+
+        with _chat(run) as chat:
+            chat.prompt.return_value = PersistedPrompt(
+                conversation_id=_CONVERSATION,
+                newly_created=False,
+                message_id=uuid4(),
+                reply=MessageReplyRef(message_id=root, role="user", excerpt="Friday?"),
+            )
+            await session.process_message(frame)
+
+        assert chat.answer.await_args.kwargs["reply_to_message_id"] == root
+        assert chat.conversations.model_history.await_args.kwargs["thread_root_id"] == root
+
+    async def test_a_question_outside_a_thread_is_answered_under_itself(
+        self, not_in_a_room: AsyncMock
+    ) -> None:
+        not_in_a_room.return_value = True
+        question = uuid4()
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "book it",
+            conversation_id=_CONVERSATION,
+            mentions=[{"kind": "participant", "id": str(uuid4())} for _ in range(2)],
+        )
+
+        with (
+            _chat(run) as chat,
+            patch("app.services.agent_session.room_repo.hidden_ids", AsyncMock(return_value=set())),
+        ):
+            chat.prompt.return_value = PersistedPrompt(
+                conversation_id=_CONVERSATION, newly_created=False, message_id=question
+            )
+            await session.process_message(frame)
+
+        assert chat.answer.await_args.kwargs["reply_to_message_id"] == question
+        assert chat.conversations.model_history.await_args.kwargs["thread_root_id"] == question
+        passed = [data for kind, data in _sent_events(session) if kind == "turn_passed"]
+        assert passed[0]["reply_to"]["message_id"] == str(question)
+
+    async def test_the_next_room_agent_receives_the_question_and_its_thread(
+        self,
+        not_in_a_room: AsyncMock,
+    ) -> None:
+        not_in_a_room.return_value = True
+        root, question = uuid4(), uuid4()
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "book it",
+            conversation_id=_CONVERSATION,
+            reply_to=str(root),
+            mentions=[{"kind": "participant", "id": str(uuid4())} for _ in range(2)],
+        )
+        with (
+            _chat(run) as chat,
+            patch(
+                "app.services.agent_session.room_repo.hidden_ids", AsyncMock(return_value={root})
+            ),
+        ):
+            chat.prompt.return_value = PersistedPrompt(
+                conversation_id=_CONVERSATION,
+                newly_created=False,
+                message_id=question,
+                for_model="Ada: book it",
+                reply=MessageReplyRef(message_id=root, role="user", excerpt="Friday?"),
+            )
+            await session.process_message(frame)
+        first, second = run.await_args_list
+        assert first.kwargs["room_prompt_id"] == second.kwargs["room_prompt_id"] == question
+        assert second.kwargs["request_computer_access"] is None
+        assert second.kwargs["user_input"].endswith("Ada: book it")
+        assert chat.conversations.model_history.await_args.kwargs["exclude_message_id"] == question
+        assert chat.conversations.get_conversation.await_args.kwargs["for_write"]
+        passed = [data for kind, data in _sent_events(session) if kind == "turn_passed"]
+        assert passed[0]["reply_to"]["message_id"] == str(root)
+        assert passed[0]["reply_to"]["excerpt"] == ""
+
+    async def test_a_reply_in_a_chat_is_answered_in_the_chat(self) -> None:
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+
+        with _chat(run) as chat:
+            chat.prompt.return_value = PersistedPrompt(
+                conversation_id=_CONVERSATION,
+                newly_created=False,
+                message_id=uuid4(),
+                reply=MessageReplyRef(message_id=uuid4(), role="user", excerpt="Friday?"),
+            )
+            await session.process_message(_message("book it", conversation_id=_CONVERSATION))
+
+        assert chat.answer.await_args.kwargs["reply_to_message_id"] is None
+        assert chat.conversations.model_history.await_args.kwargs["thread_root_id"] is None
+
+    @pytest.mark.parametrize(
+        ("frame", "current", "asked"),
+        [
+            ({"conversation_id": _CONVERSATION, "reply_to": _CONVERSATION}, None, True),
+            ({"reply_to": _CONVERSATION}, _CONVERSATION, True),
+            ({"conversation_id": _CONVERSATION}, None, False),
+            ({"conversation_id": _CONVERSATION, "reply_to": "nope"}, None, False),
+            ({"conversation_id": None, "reply_to": _CONVERSATION}, _CONVERSATION, False),
+        ],
+    )
+    async def test_the_thread_is_looked_up_in_the_room_asked(
+        self, frame: dict[str, Any], current: str | None, asked: bool
+    ) -> None:
+        session = _session()
+        session.current_conversation_id = current
+        scout = uuid4()
+        thread_agent = AsyncMock(return_value=scout)
+
+        with (
+            patch("app.services.agent_session.get_db_context") as db_context,
+            patch.object(RoomService, "thread_agent", new=thread_agent),
+        ):
+            db_context.return_value.__aenter__ = AsyncMock(return_value=MagicMock())
+            db_context.return_value.__aexit__ = AsyncMock(return_value=False)
+            agent = await session._thread_agent(frame)
+
+        assert agent == (scout if asked else None)
+        if asked:
+            assert thread_agent.await_args.args == (
+                session.organization_id,
+                UUID(_CONVERSATION),
+                UUID(_CONVERSATION),
+            )
+        else:
+            thread_agent.assert_not_awaited()
+
+
+class TestTellingARoomFromAChat:
+    """Which conversation a turn is asked in, read before anything is written."""
+
+    @pytest.mark.parametrize("invalid", ["", "nope", 0, False, [], {}])
+    async def test_a_bad_destination_cannot_continue_the_sockets_room(
+        self, invalid: object
+    ) -> None:
+        session = _session()
+        session.current_conversation_id = _CONVERSATION
+        run = AsyncMock()
+        with _chat(run) as chat:
+            await session.process_message({**_message(), "conversation_id": invalid})
+        chat.prompt.assert_not_awaited()
+        run.assert_not_awaited()
+        assert "error" in _frame_types(session)
+        assert session.current_conversation_id == _CONVERSATION
+
+    @pytest.mark.parametrize(
+        ("frame", "current", "asked"),
+        [
+            ({"conversation_id": _CONVERSATION}, None, _CONVERSATION),
+            ({}, _CONVERSATION, _CONVERSATION),
+            # New chat: nothing is a room yet.
+            ({"conversation_id": None}, _CONVERSATION, None),
+            ({}, None, None),
+        ],
+    )
+    async def test_the_conversation_named_or_the_sockets_own(
+        self, frame: dict[str, Any], current: str | None, asked: str | None
+    ) -> None:
+        session = _session()
+        session.current_conversation_id = current
+        is_room = AsyncMock(return_value=True)
+
+        with (
+            patch("app.services.agent_session.get_db_context") as db_context,
+            patch.object(RoomService, "is_room", new=is_room),
+        ):
+            db_context.return_value.__aenter__ = AsyncMock(return_value=MagicMock())
+            db_context.return_value.__aexit__ = AsyncMock(return_value=False)
+            in_room = await session._turn_in_room(frame)
+
+        assert in_room is (asked is not None)
+        if asked is None:
+            is_room.assert_not_awaited()
+        else:
+            assert is_room.await_args.args == (session.organization_id, UUID(asked))
+
+
+def test_a_room_follows_a_parked_call_without_what_only_its_asker_may_read() -> None:
+    """The frame the rest of a room follows a turn with goes to every member, so it
+    carries neither a platform call's description - written with the asker's own
+    access - nor a call's private fields. Each member reads their own from the
+    run's parked calls."""
+    approval = {
+        "run_id": "r-1",
+        "action_requests": [
+            {
+                "id": "a-1",
+                "tool_name": "agenticos_publish_agent",
+                "args": {"agent_id": "x"},
+                "context": {"agent": "Payroll (private)"},
+                "platform_call": True,
+                "capability_tool_id": None,
+                "may_decide": True,
+                "may_approve": True,
+            },
+            {
+                "id": "a-2",
+                "tool_name": "share_memory",
+                "args": {"claim": "Salaries are in the sheet", "scope": "org"},
+                "context": {"claim": "Salaries are in the sheet", "where": "org"},
+                "platform_call": False,
+                "capability_tool_id": "share_memory",
+                "may_decide": True,
+                "may_approve": True,
+            },
+        ],
+    }
+
+    followed = _undecidable(approval)
+
+    platform, memory = followed["action_requests"]
+    assert platform["context"] is None
+    assert platform["args"] == {"agent_id": "x"}
+    assert memory["args"] == {"scope": "org"}
+    assert memory["context"] == {"where": "org"}
+    assert all(not r["may_decide"] and not r["may_approve"] for r in followed["action_requests"])
+    # The asker's own frame is left as it was.
+    assert approval["action_requests"][0]["context"] == {"agent": "Payroll (private)"}

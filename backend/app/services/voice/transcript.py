@@ -23,6 +23,7 @@ from typing import Any, Literal
 from uuid import UUID
 
 import anyio
+from pydantic_ai.tools import ToolUIVisibility
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
@@ -87,6 +88,7 @@ class SpokenToolCall:
     completed_at: datetime | None = None
     tool_id: str | None = None
     presentation_kind: PresentationKind | None = None
+    ui_visibility: ToolUIVisibility | None = None
 
 
 class TurnWriter:
@@ -177,6 +179,7 @@ class TurnWriter:
                         tool_name=tool.tool_name,
                         tool_id=tool.tool_id,
                         presentation_kind=tool.presentation_kind,
+                        ui_visibility=tool.ui_visibility,
                         args=tool.args,
                         started_at=tool.started_at,
                     )

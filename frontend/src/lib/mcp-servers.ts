@@ -5,8 +5,7 @@
  * pages, which is what made "what is the difference between MCP servers and
  * Integrations?" a fair question with no good answer:
  *
- * - a **catalog entry** is a server that *exists* - deployment-wide, read-only,
- *   nothing to manage;
+ * - a **catalog entry** describes a server available in the gallery;
  * - a **connection** is a credential to one server, owned by a person or by the
  *   organization;
  * - a **binding** is which connection an agent may use, and lives in the spec.
@@ -187,6 +186,8 @@ export function isReviewed(row: McpServerRow): boolean {
  * string, which leaves the field blank rather than prefilling a refusal.
  */
 export function slugForPrefix(key: string): string {
+  const template = key.match(/^org-([a-z0-9][a-z0-9-]{0,25})-[a-f0-9]{32}$/);
+  if (template?.[1]) return template[1];
   const name = key.slice(key.lastIndexOf("/") + 1);
   return name
     .toLowerCase()

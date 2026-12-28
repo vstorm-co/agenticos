@@ -20,7 +20,7 @@ changed, keeps it readable and keeps us a good citizen of a server we do not own
 
 import logging
 import time
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from typing import Any, Protocol
 from uuid import UUID, uuid4
 
@@ -46,6 +46,8 @@ from app.services import live_browse
 from app.services.agent_runner import AgentIteration, RunStream
 from app.services.channels.base import AnswerStep, NativeAnswer, StepSource
 from app.services.channels.i18n import DEFAULT_LOCALE, PHRASES, phrase
+from app.services.tool_visibility import Shown, shown_as
+from app.services.transcript import RecordedToolCall
 
 logger = logging.getLogger(__name__)
 
@@ -378,11 +380,19 @@ async def _follow_browse(
             )
 
 
-async def with_preview_links(answer: str, run_id: UUID) -> str:
-    """Retain authenticated views when the platform replaces streamed progress."""
+async def with_preview_links(answer: str, run_id: UUID, called: Iterable[RecordedToolCall]) -> str:
+    """Retain authenticated views when the platform replaces streamed progress.
+
+    A browse whose author hid it entirely leaves no link, as it left no step.
+    """
     if not answer:
         return answer
-    links = await live_browse.view_links(str(run_id))
+    links = await live_browse.view_links(
+        str(run_id),
+        leaving_out={
+            call.tool_call_id for call in called if shown_as(call.ui_visibility) == "private"
+        },
+    )
     additions = [f"[Live view (sign-in required)]({url})" for url in links if url not in answer]
     return "\n\n".join([answer, *additions])
 
@@ -411,6 +421,7 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
     """
     titles: dict[str, str] = {}
     followers: dict[str, anyio.CancelScope] = {}
+    hidden: dict[str, Shown] = {}
 
     async def stream(agent_run: AgentIteration[Any, Any]) -> None:
         # `ctx.deps` is the graph's own; the run's `AgentDeps` are inside it.
@@ -508,10 +519,20 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
             task_status.started()
             await _follow_browse(reply, run_id, call_id, source, locale)
 
+    async def named_on_a_card(identity: ToolIdentity, call_id: str, tool_name: str) -> None:
+        """Show a private call kept out of the progress once its approval card named it."""
+        if identity.ui_visibility != "redacted":
+            return
+        hidden[call_id] = "redacted"
+        name = "" if identity.presentation_kind == "generic" else identity.tool_id or tool_name
+        titles[call_id] = doing(name, locale)
+        await reply.step(AnswerStep(call_id, titles[call_id], "in_progress"))
+
     async def walk(
         agent_run: AgentIteration[Any, Any], followed: anyio.abc.TaskGroup, run_id: str | None
     ) -> None:
         deps = agent_run.ctx.deps.user_deps
+        identities = deps.tool_identities if isinstance(deps, AgentDeps) else {}
         async for node in agent_run:
             if Agent.is_model_request_node(node):
                 origins = ResponseOrigins()
@@ -530,6 +551,7 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                         ):
                             await reply.add(event.delta.content_delta)
             elif Agent.is_call_tools_node(node):
+                withheld: dict[str, str] = {}
                 async with node.stream(agent_run.ctx) as tool_stream:
                     async for event in tool_stream:
                         if isinstance(event, FunctionToolCallEvent):
@@ -542,6 +564,10 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                                 if isinstance(deps, AgentDeps)
                                 else ToolIdentity()
                             )
+                            hidden[call_id] = shown_as(identity.ui_visibility)
+                            if hidden[call_id] == "private":
+                                withheld[call_id] = event.part.tool_name
+                                continue
                             name = (
                                 ""
                                 if identity.presentation_kind == "generic"
@@ -563,6 +589,21 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                             call_id = event.tool_call_id
                             if call_id in followers:
                                 followers.pop(call_id).cancel()
+                            if call_id in withheld:
+                                await named_on_a_card(
+                                    identities.get(call_id, ToolIdentity()),
+                                    call_id,
+                                    withheld.pop(call_id),
+                                )
+                            if call_id not in hidden and isinstance(deps, AgentDeps):
+                                # A call approved before this stream began: its
+                                # prompt already showed the call, so it is redacted.
+                                hidden[call_id] = shown_as(
+                                    deps.tool_identities.get(call_id, ToolIdentity()).ui_visibility,
+                                    deferred=True,
+                                )
+                            if hidden.get(call_id) == "private":
+                                continue
                             failed = event.part.outcome in ERROR_OUTCOMES
                             await reply.step(
                                 AnswerStep(
@@ -572,9 +613,15 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                                     sources=(
                                         step_sources(event.part.content)
                                         if event.part.outcome == "success"
+                                        and hidden.get(call_id) is None
                                         else ()
                                     ),
                                 )
                             )
+                for call_id, tool_name in withheld.items():
+                    await named_on_a_card(
+                        identities.get(call_id, ToolIdentity()), call_id, tool_name
+                    )
+                withheld.clear()
 
     return stream

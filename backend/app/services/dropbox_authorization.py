@@ -53,6 +53,7 @@ from app.core.vault import VaultScope
 from app.db.locks import LockScope, hold_subject
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
+from app.services.authz import PrincipalService
 from app.services.dropbox_oauth import (
     AUTHORIZE_URL,
     SCOPES,
@@ -319,7 +320,7 @@ class DropboxAuthorizationService:
             key_version=pending.key_version,
         )
         if isinstance(pending, _NewCredential):
-            if not ctx.has(Perm.SECRETS_EDIT):
+            if not PrincipalService.holds(ctx, Perm.SECRETS_CREATE):
                 raise AuthorizationError(
                     message="You can no longer add credentials to this organization's vault.",
                     details={"code": "permission"},

@@ -136,6 +136,16 @@ describe("an agent's embedded widgets", () => {
     expect(apiClient.get).not.toHaveBeenCalled();
   });
 
+  it("keeps widget summaries out of the editor when configuration access is lost", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      items: [{ kind: "widget", is_active: true }],
+      total: 1,
+    });
+    const { result } = renderHook(() => useEmbeds("a1"), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.embeds).toEqual([]);
+  });
+
   it("reads the widgets of one agent", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [{ id: "e-1" }], total: 1 });
 

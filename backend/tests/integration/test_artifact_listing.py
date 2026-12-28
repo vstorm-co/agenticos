@@ -266,18 +266,16 @@ class TestWhatAReaderSees:
         assert _names(await _listed(db, world, world.bo, room=True)) == {"ada-org"}
         assert _names(await _listed(db, world, world.admin, room=True)) == {"ada-org"}
 
-    async def test_a_reader_who_left_keeps_only_their_own_pages(self, db: AsyncSession) -> None:
+    async def test_a_reader_who_left_is_listed_nothing_not_even_their_own(
+        self, db: AsyncSession
+    ) -> None:
         world = await _world(db)
         await db.execute(
             delete(OrganizationMember).where(OrganizationMember.user_id == world.ada.id)
         )
         await db.flush()
-        assert _names(await _listed(db, world, world.ada)) == {
-            "ada-private",
-            "ada-org",
-            "ada-shared",
-        }
-        assert _names(await _listed(db, world, world.ada, room=True)) == {"ada-org"}
+        assert _names(await _listed(db, world, world.ada)) == set()
+        assert _names(await _listed(db, world, world.ada, room=True)) == set()
 
     async def test_the_listing_stops_at_its_limit_and_says_how_many_there_are(
         self, db: AsyncSession

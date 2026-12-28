@@ -36,7 +36,7 @@ export function useConnectsModel(canConfigure?: boolean): boolean | null {
   const { assistant } = useAssistant({ enabled: asks });
   if (!isLoaded || (asks && !assistant)) return null;
   const configures = canConfigure ?? (asks ? assistant?.can_configure === true : true);
-  return configures && can(Perm.connectionsManage) && can(Perm.agentsEdit);
+  return configures && can(Perm.modelsManage) && can(Perm.agentsEdit);
 }
 
 /**

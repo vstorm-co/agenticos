@@ -8,17 +8,17 @@ import pytest
 
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
-from app.repositories.table_home import Belonging
+from app.repositories.table_home import ProjectLink
 from app.services.virtual_tables import VirtualTableService, linked
 
 pytestmark = pytest.mark.anyio
 
 MODULE = "app.services.virtual_tables.linked"
-TABLE, RECORD = uuid.uuid4(), uuid.uuid4()
+TABLE, RECORD, ORG = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
 
 
 def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    return AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="member")
 
 
 def _columns(*links: uuid.UUID, archived: uuid.UUID | None = None) -> list[dict]:
@@ -45,7 +45,7 @@ def _row(column: uuid.UUID, name: str) -> SimpleNamespace:
     return SimpleNamespace(id=uuid.uuid4(), values={str(column): [str(RECORD)], "x": name})
 
 
-async def _linked_from(tables, rows_by_table, *, readable, projects=(), visible=lambda _p: True):
+async def _linked_from(tables, rows_by_table, *, readable, projects=()):
     service = VirtualTableService(MagicMock())
 
     async def records(_db, *, organization_id, table_id, column_ids, record_id, limit):
@@ -53,9 +53,6 @@ async def _linked_from(tables, rows_by_table, *, readable, projects=(), visible=
 
     async def access(_db, _ctx, table, _perm, *, resource_type):
         return table.id in readable
-
-    async def project_filter(_db, _ctx, *, needed):
-        return visible
 
     with (
         patch.object(
@@ -72,7 +69,7 @@ async def _linked_from(tables, rows_by_table, *, readable, projects=(), visible=
             f"{MODULE}.table_home_repo.belongings",
             AsyncMock(return_value=({}, {TABLE: list(projects)})),
         ),
-        patch(f"{MODULE}.project_filter", project_filter),
+        patch("app.repositories.resource_grant_repo.list_shared_ids", AsyncMock(return_value=[])),
     ):
         return await service.linked_from(_ctx(), TABLE, RECORD)
 
@@ -83,8 +80,8 @@ async def test_records_of_readable_tables_link_here_by_their_live_columns():
     hidden = SimpleNamespace(id=uuid.uuid4(), name="Payroll")
     only_archived = SimpleNamespace(id=uuid.uuid4(), name="Legacy")
     rows = {readable.id: [_row(second, "Bo"), _row(first, "Ann")]}
-    shared = Belonging("project", uuid.uuid4(), "Launch", "org", None)
-    secret = Belonging("project", uuid.uuid4(), "M&A", "private", None)
+    shared = ProjectLink(uuid.uuid4(), ORG, "Launch", "org", None)
+    secret = ProjectLink(uuid.uuid4(), ORG, "M&A", "private", None)
 
     found = await _linked_from(
         [
@@ -95,7 +92,6 @@ async def test_records_of_readable_tables_link_here_by_their_live_columns():
         rows,
         readable={readable.id, only_archived.id},
         projects=[shared, secret],
-        visible=lambda project: project is shared,
     )
 
     assert [(item.table_name, item.column_label) for item in found.records] == [

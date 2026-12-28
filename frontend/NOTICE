@@ -14,6 +14,10 @@ console draws, fetched by scripts/gen-brand-icons.ts from:
   @lobehub/icons    https://icons.lobehub.com          MIT
   SVG Logos         https://github.com/gilbarbara/logos CC0 1.0 Universal
   theSVG            https://github.com/glincker/thesvg MIT
+  ByteDance IconPark https://github.com/bytedance/IconPark Apache-2.0
+
+The Feishu / Lark mark is converted from IconPark's lark SVG to theme-aware
+path data via @iconify-json/icon-park 1.2.4.
 
 The marks themselves are the trademarks of their respective owners and are used
 to identify those products. Their inclusion implies no affiliation with or

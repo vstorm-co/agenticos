@@ -22,10 +22,12 @@ export interface McpConnectionRecord {
   include_instructions: boolean;
   /** Whether a tool's MCP Apps page shows in web chat and may call the server. Off unless someone opted in. */
   mcp_apps: boolean;
+  /** Organization connections can opt in to signed member identity. */
+  send_identity?: boolean;
   /** Administrator-approved exact HTTPS origins for server-requested page resources. */
   mcp_app_domains: string[];
   /** "bearer" (static token) or "oauth" (authorization-code flow). */
-  auth_type: "bearer" | "oauth";
+  auth_type: "bearer" | "oauth" | "fields";
   /** OAuth connection that finished consent and has usable tokens. */
   oauth_authorized: boolean;
   /**
@@ -117,12 +119,34 @@ const ROOT = "/me/mcp-connections";
 /** The organization's own router, mounted beside `/me/...` rather than under `/orgs`. */
 const ORG_ROOT = "/mcp-connections";
 
+export async function publishPersonalServer(
+  slug: string,
+  revision: string | null,
+  definition: {
+    name: string;
+    url: string;
+    description: string;
+    personal_fields: NonNullable<import("@/types/mcp").McpCatalogEntry["personal_fields"]>;
+  },
+) {
+  const suffix = revision ? `?revision=${encodeURIComponent(revision)}` : "";
+  await apiClient.put(`${ORG_ROOT}/templates/${encodeURIComponent(slug)}${suffix}`, definition);
+}
+
+export async function withdrawPersonalServer(slug: string, revision: string) {
+  await apiClient.delete(
+    `${ORG_ROOT}/templates/${encodeURIComponent(slug)}?revision=${encodeURIComponent(revision)}`,
+  );
+}
+
 export async function listMcpConnections(): Promise<McpConnectionRecord[]> {
   const data = await apiClient.get<McpConnectionList>(ROOT);
   return data.items;
 }
 
 export async function createMcpConnection(input: {
+  auth_fields?: Record<string, string>;
+  field_revision?: string;
   name: string;
   url: string;
   auth_token?: string;
@@ -138,6 +162,8 @@ export async function createMcpConnection(input: {
 export async function updateMcpConnection(
   id: string,
   patch: {
+    auth_fields?: Record<string, string>;
+    field_revision?: string;
     name?: string;
     url?: string;
     /** "" clears the stored token. */

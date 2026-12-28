@@ -103,7 +103,7 @@ export function QuickAdd({
         </button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-80 p-0"
+        className="w-80 p-0 max-md:flex max-md:flex-col"
         align="start"
         side="right"
         onClick={(event) => event.stopPropagation()}

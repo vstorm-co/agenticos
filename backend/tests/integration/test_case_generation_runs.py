@@ -193,7 +193,7 @@ async def test_an_estimate_prices_the_material_and_starts_no_run(db, monkeypatch
     )
 
     assert [(p.source, p.cases, p.material) for p in estimate.sources] == [
-        ("agent", 2, 2),
+        ("agent", 2, 3),
         ("knowledge", 2, 6),
         ("conversation", 2, 1),
         ("red_team", 1, 0),
@@ -569,6 +569,65 @@ async def test_a_source_deleted_while_the_generator_ran_fails_the_generation(
     await db.refresh(row)
     assert (row.status, row.error, row.run_id) == ("failed", FAILED, run_id)
     assert await db.scalar(select(func.count(CaseProposal.id))) == 0
+
+
+@pytest.mark.security
+async def test_generation_requires_membership_for_questions_and_for_the_entire_draft(
+    db, monkeypatch
+) -> None:
+    from app.core.exceptions import NotFoundError
+    from app.db.models.conversation_member import ConversationMember
+    from app.schemas.case_generation import CaseProposalDismiss
+
+    owner, org, agent, dataset, _ = await _setup(db)
+    person = await world.user(db)
+    members = []
+    for index in range(3):
+        run, room, _ = await world.asked(db, org, agent, person, f"Room {index}", minutes=index)
+        room.kind, room.visibility, room.user_id = "room", "private", None
+        run.was_in_room = True
+        if index < 2:
+            member = ConversationMember(
+                organization_id=org.id, conversation_id=room.id, user_id=owner.user_id
+            )
+            members.append(member)
+            db.add(member)
+    await db.flush()
+    row, material, quotas = await _generation(
+        db, owner, dataset, agent, [CaseOrigin.CONVERSATION], 1
+    )
+    assert {q.text for q in material.questions} == {"Room 0", "Room 1"}
+    assert set(material.source_room_ids) == {m.conversation_id for m in members}
+    source = material.questions[0]
+    call = _answer(
+        monkeypatch,
+        DraftedCases(
+            cases=[
+                DraftedCase(
+                    origin="conversation",
+                    question=source.ref,
+                    input="A question",
+                    reference_answer="A reply",
+                )
+            ]
+        ),
+        run=await _run_row(db, owner, agent),
+    )
+    await generate(
+        db, generation_id=row.id, ctx=owner, prompt="p", material=material, quotas=quotas
+    )
+    assert call.await_args.kwargs["source_room_ids"] == material.source_room_ids
+    service = _service(db)
+    [proposal] = (await service.list_proposals(owner, dataset.id)).items
+    # The model can also quote the example it did not cite, even after run retention.
+    row.run_id = None
+    await db.delete(next(m for m in members if m.conversation_id != source.conversation_id))
+    await db.flush()
+    assert (await service.list_proposals(owner, dataset.id)).total == 0
+    assert (await DatasetService(db).read(owner, dataset.id)).pending_proposals == 0
+    with pytest.raises(NotFoundError):
+        await service.dismiss(owner, dataset.id, CaseProposalDismiss(ids=[proposal.id]))
+    assert await db.get(CaseProposal, proposal.id) is not None
 
 
 @pytest.mark.security

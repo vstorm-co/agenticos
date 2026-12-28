@@ -1,5 +1,5 @@
 ---
-source_sha: "35041987d0af"
+source_sha: "744de5f597a3"
 ---
 
 # El catálogo de permisos { #the-permission-catalog }
@@ -13,6 +13,8 @@ queda en inglés — se lee de los docstrings del código fuente en el momento d
 build.
 
 ::: app.core.permissions
+    options:
+      signature_crossrefs: false
 
 ## Resolver el acceso a una sola fila { #resolving-access-to-one-row }
 

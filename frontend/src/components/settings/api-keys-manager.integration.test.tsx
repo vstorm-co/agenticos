@@ -9,9 +9,14 @@ import { useAuthStore } from "@/stores/auth-store";
 import type { User } from "@/types";
 import type { ApiKey } from "@/types/api-keys";
 
+// The signed-in person owns the keys and applications whose `user_id` is "u1".
+beforeEach(() => {
+  useAuthStore.setState({ user: { id: "u1" } as never });
+});
+
 /**
  * Who sees what on the API keys page: the create control only with
- * `api_keys:create`, the issuer column only with `api_keys:manage`, and a revoke
+ * `api_keys:create`, the issuer column only with `api_keys:view`, and a revoke
  * only on a key that still works.
  */
 
@@ -185,7 +190,7 @@ describe("ApiKeysManager", () => {
   });
 
   it("names the issuer for somebody managing every key, and offers nothing on a dead one", () => {
-    held = ["api_keys:create", "api_keys:manage"];
+    held = ["api_keys:create", "api_keys:view", "api_keys:revoke"];
     useApiKeysMock.mockReturnValue(
       state({
         keys: [
@@ -310,7 +315,7 @@ it("offers recovery when the permissions catalog fails instead of silently hidin
 });
 
 it("keeps a phone card's complete identity and lets its revoke action open confirmation", async () => {
-  held = ["api_keys:create", "api_keys:manage"];
+  held = ["api_keys:create", "api_keys:view", "api_keys:revoke"];
   const name = "Customer-support knowledge synchronisation";
   useApiKeysMock.mockReturnValue(state({ keys: [key({ name })] }));
   render(<ApiKeysManager />);

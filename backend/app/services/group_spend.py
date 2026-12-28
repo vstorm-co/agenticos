@@ -15,6 +15,7 @@ from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.repositories import agent_run_repo, group_repo
 from app.schemas.group import GroupSpendList, GroupSpendRead, as_group_icon
+from app.services.authz import PrincipalService
 from app.services.exporting import MAX_EXPORT_ROWS, ExportResult, csv_document, guard_cap
 from app.services.spend import month_start
 
@@ -63,7 +64,9 @@ class GroupSpendService:
         )
         if group is None:
             raise NotFoundError(message="Group not found", details={"group_id": group_id})
-        if not ctx.has(Perm.RUNS_VIEW) and not await leads_group(self.db, ctx, group_id):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW) and not await leads_group(
+            self.db, ctx, group_id
+        ):
             raise AuthorizationError(
                 message="Only someone who can see the organization's spend, or the group's lead, can export it"
             )
@@ -90,7 +93,7 @@ async def leads_group(db: AsyncSession, ctx: AuthContext, group_id: UUID) -> boo
     a key issued to read runs, so a narrower key the lead made for something
     else does not carry it.
     """
-    if ctx.user_id is None or not ctx.key_allows(Perm.RUNS_VIEW):
+    if ctx.user_id is None or not PrincipalService.key_allows(ctx, Perm.RUNS_VIEW):
         return False
     member = await group_repo.get_member(db, group_id=group_id, user_id=ctx.user_id)
     return member is not None and member.is_lead

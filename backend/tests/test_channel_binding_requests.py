@@ -11,12 +11,12 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError, ConcurrentChangeError, RateLimitError
-from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.channel_binding_request import BindingRequestKind
 from app.services import channel_binding_requests as requests_module
 from app.services.channel_binding_requests import (
-    CHANNELS_MANAGE_ROLES,
     ChannelBindingRequestService,
+    deciders,
     file_request,
 )
 from app.services.rate_limit import Decision
@@ -37,12 +37,15 @@ def _untouched_db() -> MagicMock:
 
 class TestWhoDecides:
     @pytest.mark.security
-    def test_the_roles_are_the_ones_that_hold_the_permission(self) -> None:
-        assert set(CHANNELS_MANAGE_ROLES) == {
-            role for role, perms in ROLE_PERMS.items() if Perm.CHANNELS_MANAGE in perms
-        }
-        assert OrgRoleName.OWNER.value in CHANNELS_MANAGE_ROLES
-        assert OrgRoleName.BUILDER.value not in CHANNELS_MANAGE_ROLES
+    async def test_deciders_are_selected_by_permission(self) -> None:
+        db = _untouched_db()
+        org_id = uuid4()
+        managers = [uuid4(), uuid4()]
+        with patch.object(
+            requests_module.member_repo, "list_member_ids_holding", return_value=managers
+        ) as holders:
+            assert await deciders(db, org_id) == managers
+        holders.assert_awaited_once_with(db, organization_id=org_id, perm=Perm.CHANNELS_MANAGE)
 
     @pytest.mark.security
     @pytest.mark.parametrize("role", [OrgRoleName.BUILDER, OrgRoleName.VIEWER])

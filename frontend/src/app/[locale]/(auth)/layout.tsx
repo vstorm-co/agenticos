@@ -22,7 +22,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   useOnScreenKeyboard();
 
   return (
-    <div className="bg-card text-foreground grid h-[calc(var(--app-height,100dvh)-var(--shell-inset-top,0px))] lg:grid-cols-[minmax(26rem,1fr)_minmax(0,2fr)]">
+    <div className="bg-card text-foreground h-app-view grid grid-cols-1 lg:grid-cols-[minmax(26rem,1fr)_minmax(0,2fr)]">
       <main
         id="main"
         className="flex min-h-0 flex-col overflow-y-auto pb-[var(--safe-bottom)] max-md:pb-[max(var(--safe-bottom),var(--cookie-banner-height,0px))]"
@@ -43,7 +43,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <AuthServerSwitch />
         </header>
         <div className="flex flex-1 items-start justify-center px-6 pt-[clamp(1.25rem,8dvh,4rem)] pb-8 md:items-center md:px-10 md:pt-4 md:pb-14">
-          <div className="w-full max-w-[22.5rem]">
+          <div className="w-full max-w-[22.5rem] min-w-0 max-md:[&_button[type=submit]]:min-h-11 max-md:[&_form_input:not([type=checkbox],[type=radio])]:min-h-11">
             <span
               role="img"
               aria-label={appName}

@@ -25,6 +25,7 @@ from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.api_key import ApiKey
 from app.db.models.artifact import Artifact
 from app.db.models.coding_account import CodingAccount
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.group import Group, GroupMember
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
@@ -278,6 +279,18 @@ async def removal_counts(
             GroupMember.group_id.in_(
                 select(Group.id).where(Group.organization_id == organization_id)
             ),
+        ),
+        "shares": select(func.count())
+        .select_from(ResourceGrant)
+        .where(
+            ResourceGrant.organization_id == organization_id,
+            ResourceGrant.subject_user_id == user_id,
+        ),
+        "rooms": select(func.count())
+        .select_from(ConversationMember)
+        .where(
+            ConversationMember.organization_id == organization_id,
+            ConversationMember.user_id == user_id,
         ),
         "connected_apps": select(func.count())
         .select_from(OAuthGrant)

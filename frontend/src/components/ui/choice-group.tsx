@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent, type ReactElement } from "react";
 import type { LucideIcon } from "lucide-react";
 
 import { useTabIndicator } from "./use-tab-indicator";
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 export interface Choice<T extends string> {
   value: T;
-  label: string;
+  label: string | ReactElement;
   /** Drawn before the label, for a group a person scans by shape as much as by word. */
   icon?: LucideIcon;
 }

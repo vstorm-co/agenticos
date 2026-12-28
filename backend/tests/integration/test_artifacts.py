@@ -31,7 +31,7 @@ from app.agents.capabilities.artifacts._toolset import (
 )
 from app.agents.deps import AgentDeps
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Scope
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.audit_log import AppAdminAuditLog
@@ -83,6 +83,9 @@ async def _tenant(db: AsyncSession) -> tuple[Organization, User, Agent]:
         name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=user.id
     )
     db.add(organization)
+    await db.flush()
+    # A run's person reaches their own pages as an active member (F-240).
+    db.add(OrganizationMember(organization_id=organization.id, user_id=user.id, role="owner"))
     await db.flush()
     agent = await _agent(db, organization, user)
     return organization, user, agent
@@ -570,7 +573,7 @@ class TestListing:
             db,
             organization_id=organization.id,
             user_id=user.id,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[mine.artifact_id, theirs.artifact_id],
             shared_with_me=True,
         )
@@ -578,7 +581,7 @@ class TestListing:
             db,
             organization_id=organization.id,
             user_id=user.id,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[],
             search="quarterly",
         )
@@ -595,16 +598,24 @@ class TestListing:
         colleague = uuid.uuid4()
 
         mine, _ = await artifact_repo.list_visible(
-            db, organization_id=organization.id, user_id=user.id, see_all=False, shared_ids=[]
+            db,
+            organization_id=organization.id,
+            user_id=user.id,
+            view_scope=Scope.SHARED,
+            shared_ids=[],
         )
         theirs, total = await artifact_repo.list_visible(
-            db, organization_id=organization.id, user_id=colleague, see_all=False, shared_ids=[]
+            db,
+            organization_id=organization.id,
+            user_id=colleague,
+            view_scope=Scope.SHARED,
+            shared_ids=[],
         )
         granted, _ = await artifact_repo.list_visible(
             db,
             organization_id=organization.id,
             user_id=colleague,
-            see_all=False,
+            view_scope=Scope.SHARED,
             shared_ids=[published.artifact_id],
         )
 
@@ -624,7 +635,7 @@ class TestListing:
             db,
             organization_id=other.id,
             user_id=user.id,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[published.artifact_id],
         )
 
@@ -1084,7 +1095,7 @@ class TestPublishingBindings:
         assert await _versions(db, first.artifact_id) == [1]
 
     @pytest.mark.security
-    async def test_a_run_person_who_left_counts_as_no_person(
+    async def test_a_run_person_who_left_cannot_republish_their_own_page(
         self, db: AsyncSession, storage: LocalFileStorage
     ) -> None:
         world = await _bound(db)
@@ -1097,7 +1108,7 @@ class TestPublishingBindings:
         with pytest.raises(AuthorizationError) as refused:
             await world.publish("<p>v2</p>", run_person=world.owner.id)
 
-        assert refused.value.message == LIVE_PAGE
+        assert "not one this run may change" in refused.value.message
         assert await _versions(db, first.artifact_id) == [1]
 
     @pytest.mark.security
@@ -1436,7 +1447,7 @@ class TestAProjectsApps:
             db,
             organization_id=organization.id,
             user_id=user.id,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[],
             project_id=project.id,
         )

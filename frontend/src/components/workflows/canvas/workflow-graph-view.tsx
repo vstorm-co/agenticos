@@ -482,7 +482,7 @@ export function WorkflowGraphView({ catalog, readOnly, triggerActive }: Workflow
             catalog={catalog}
             problems={problems}
             readOnly={readOnly}
-            empty={activeGraph.nodes.length === 0}
+            steps={activeGraph.nodes}
             onAdd={(definition, config) => {
               // The "+" on a connection opened the picker: the step goes into it.
               const { splitEdgeId } = useWorkflowEditorStore.getState();

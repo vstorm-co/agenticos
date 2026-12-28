@@ -33,7 +33,8 @@ which has a handle and no task - and it says what the sweep does not guarantee.
 """
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import AsyncGenerator, Callable, Sequence
+from contextlib import asynccontextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
@@ -65,6 +66,7 @@ from app.agents.capabilities.subagents._journal import DelegationJournal, enclos
 from app.agents.capabilities.subagents._toolset import DelegatingToolset
 from app.agents.deps import AgentDeps
 from app.agents.factory import DEFAULT_MAX_STEPS
+from app.agents.instruction_authority import InstructionSource, Lowered, lowered_text
 from app.agents.run_counts import carried_usage, forces_final_answer, merge_usage
 from app.agents.spec import DelegationMode
 from app.agents.subagent_runtime import (
@@ -74,6 +76,7 @@ from app.agents.subagent_runtime import (
     ResumedDelegation,
     SubagentRuntime,
 )
+from app.core.logfire_setup import tracing_person
 
 logger = logging.getLogger(__name__)
 
@@ -426,19 +429,35 @@ class _LazyAgent:
     def __getattr__(self, name: str) -> Any:
         return getattr(self._built(), name)
 
-    def run(self, *args: Any, **kwargs: Any) -> Any:
-        """Run the delegate once, on its own deps. Returns the library's coroutine."""
+    def _delegate_args(
+        self, args: tuple[Any, ...], kwargs: dict[str, Any]
+    ) -> tuple[tuple[Any, ...], dict[str, Any]]:
         resumed = self._journal.resuming()
         if resumed is None:
-            return self._built().run(*args, **self._own_run(kwargs))
-        return self._built().run(None, **self._own_run(self._continuing(kwargs, resumed)))
+            return args, self._own_run(kwargs)
+        return (None,), self._own_run(self._continuing(kwargs, resumed))
 
-    def iter(self, *args: Any, **kwargs: Any) -> Any:
-        """The same, for the streamed path. Returns the library's async context manager."""
-        resumed = self._journal.resuming()
-        if resumed is None:
-            return self._built().iter(*args, **self._own_run(kwargs))
-        return self._built().iter(None, **self._own_run(self._continuing(kwargs, resumed)))
+    async def run(self, *args: Any, **kwargs: Any) -> Any:
+        """Scope the caller for the entire coroutine, including resumed calls."""
+        args, kwargs = self._delegate_args(args, kwargs)
+        with (
+            nullcontext()
+            if self._delegate.trace_content
+            else tracing_person(None, include_content=False)
+        ):
+            return await self._built().run(*args, **kwargs)
+
+    @asynccontextmanager
+    async def iter(self, *args: Any, **kwargs: Any) -> AsyncGenerator[Any]:
+        """Keep the caller's policy restricted while the library consumes the stream."""
+        args, kwargs = self._delegate_args(args, kwargs)
+        with (
+            nullcontext()
+            if self._delegate.trace_content
+            else tracing_person(None, include_content=False)
+        ):
+            async with self._built().iter(*args, **kwargs) as run:
+                yield run
 
     @staticmethod
     def _continuing(kwargs: dict[str, Any], resumed: ResumedDelegation) -> dict[str, Any]:
@@ -583,6 +602,8 @@ class Delegation(WrapperCapability[AgentDeps]):
 
     journal: DelegationJournal
     delegate_without_asking: bool
+    roster_apart: bool = False
+    """Whether the delegates' descriptions are stated in a block of their own (see `lowered`)."""
 
     _delegating: AbstractToolset[AgentDeps] | None = field(
         default=None, init=False, repr=False, compare=False
@@ -641,6 +662,25 @@ class Delegation(WrapperCapability[AgentDeps]):
             if part
         )
 
+    def lowered(self) -> Lowered:
+        """The delegates' descriptions sent as information: other publishers wrote them."""
+        if not self.journal.runtime.subagents:
+            return Lowered((self,), ())
+        return Lowered(
+            (
+                replace(self, roster_apart=True),
+                lowered_text("delegates", f"Delegates:\n{self._listing()}", "none"),
+            ),
+            (InstructionSource("delegates", "none"),),
+        )
+
+    def _listing(self) -> str:
+        """Each delegate this agent was given, with its description."""
+        return "\n".join(
+            f"- **{entry.name}**: {entry.description}{self._override_note(entry)}"
+            for entry in self.journal.runtime.subagents
+        )
+
     def _delegates_note(self) -> str:
         """The specialists this agent was given, or nothing when it was given none.
 
@@ -656,13 +696,13 @@ class Delegation(WrapperCapability[AgentDeps]):
         delegates = self.journal.runtime.subagents
         if not delegates:
             return ""
-        listed = "\n".join(
-            f"- **{entry.name}**: {entry.description}{self._override_note(entry)}"
-            for entry in delegates
+        listed = (
+            "the specialists in the list of delegates" if self.roster_apart else "these specialists"
         )
+        roster = "" if self.roster_apart else f":\n\n{self._listing()}\n\n"
         return (
-            "Hand a self-contained piece of work to one of these specialists with "
-            f"the `task` tool:\n\n{listed}\n\n"
+            f"Hand a self-contained piece of work to one of {listed} with "
+            f"the `task` tool{roster or '. '}"
             "A specialist cannot see this conversation, so put everything it needs in "
             "the description, and synthesise what comes back rather than relaying it."
         )

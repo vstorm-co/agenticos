@@ -23,15 +23,15 @@ names no author is in the evidence column below.
 
 | Licence | Backend | Frontend |
 |---|---:|---:|
-| MIT | 106 | 272 |
+| MIT | 106 | 290 |
 | Apache-2.0 | 72 | 24 |
 | BSD-3-Clause | 22 | 4 |
 | ISC | 3 | 22 |
-| BSD-2-Clause | 7 | 1 |
+| BSD-2-Clause | 7 | 2 |
 | MPL-2.0 | 5 | 0 |
+| PSF-2.0 | 3 | 1 |
 | Apache-2.0 AND MIT | 1 | 2 |
 | LGPL-3.0-or-later | 1 | 2 |
-| PSF-2.0 | 3 | 0 |
 | 0BSD | 1 | 1 |
 | AGPL-3.0-only | 1 | 0 |
 | Apache-2.0 AND CNRI-Python | 1 | 0 |
@@ -81,7 +81,7 @@ names no author is in the evidence column below.
 | boto3 | 1.44.12 | Apache-2.0 | https://github.com/boto/boto3 | License field |
 | botocore | 1.44.13 | Apache-2.0 | https://github.com/boto/botocore | License field |
 | boxd | 0.3.7 | MIT | https://github.com/boxd-sh/sdk | License-Expression |
-| bracex | 3.2.4 | MIT | https://github.com/facelessuser/bracex | License-Expression |
+| bracex | 3.4 | MIT | https://github.com/facelessuser/bracex | License-Expression |
 | cachetools | 8.0.2 | MIT | https://github.com/tkem/cachetools/ | License-Expression |
 | caio | 0.12.10 | Apache-2.0 | https://github.com/mosquito/caio/ | License-Expression |
 | certifi | 2026.11.20 | MPL-2.0 | https://github.com/certifi/python-certifi | License field; review accepted |
@@ -115,14 +115,14 @@ names no author is in the evidence column below.
 | eval-type-backport | 0.4.0 | MIT | https://github.com/alexmojaki/eval_type_backport | License field |
 | exceptiongroup | 1.3.2 | MIT | https://github.com/agronholm/exceptiongroup | classifier |
 | executing | 2.3.0 | MIT | https://github.com/alexmojaki/executing | License field |
-| fastapi | 0.168.0 | MIT | https://github.com/fastapi/fastapi | License-Expression; no licence file, attributed to Sebastián Ramírez |
+| fastapi | 0.168.4 | MIT | https://github.com/fastapi/fastapi | License-Expression |
 | fastavro | 1.13.1 | MIT | https://github.com/fastavro/fastavro | License field |
-| fastmcp | 4.2.6 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression |
-| fastmcp-slim | 4.2.6 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression; no licence file, attributed to Jeremiah Lowin, Nate Nowack |
+| fastmcp | 4.2.11 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression |
+| fastmcp-slim | 4.2.11 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression; no licence file, attributed to Jeremiah Lowin, Nate Nowack |
 | filelock | 4.3.1 | MIT | https://github.com/tox-dev/filelock | License-Expression |
 | frozenlist | 1.8.0 | Apache-2.0 | https://github.com/aio-libs/frozenlist | License field |
 | fsspec | 2026.9.0 | BSD-3-Clause | https://github.com/fsspec/filesystem_spec | License-Expression |
-| genai-prices | 0.3.0 | MIT | https://github.com/pydantic/genai-prices | License-Expression; no licence file, attributed to Samuel Colvin |
+| genai-prices | 0.4.1 | MIT | https://github.com/pydantic/genai-prices | License-Expression |
 | google-auth | 2.63.1 | Apache-2.0 | https://github.com/googleapis/google-cloud-python/tree/main/packages/google-auth | License field |
 | google-genai | 2.34.0 | Apache-2.0 | https://github.com/googleapis/python-genai | License-Expression |
 | googleapis-common-protos | 1.76.0 | Apache-2.0 | https://github.com/googleapis/google-cloud-python/tree/main/packages/googleapis-common-protos | License-Expression |
@@ -159,10 +159,10 @@ names no author is in the evidence column below.
 | limits | 5.8.0 | MIT | https://github.com/alisaifee/limits | License-Expression |
 | liteparse | 2.23.3 | Apache-2.0 | https://github.com/run-llama/liteparse | License-Expression; no licence file, attributed to Logan Markewich |
 | llama-cloud | 2.20.0 | MIT | https://github.com/run-llama/llama-parse-py | License field |
-| logfire | 6.2.0 | MIT | https://github.com/pydantic/logfire | License-Expression; no licence file, attributed to Pydantic Team, Samuel Colvin, Hasan Ramezani, Adrian Garcia Badaracco, David Montague, Marcelo Trylesinski, David Hewitt, Alex Hall, Jiri Kuncar |
+| logfire | 6.3.0 | MIT | https://github.com/pydantic/logfire | License-Expression |
 | logfire-api | 6.2.0 | MIT | https://pypi.org/project/logfire-api/6.2.0/ | License-Expression |
 | logfire-cli | 0.1.22 | MIT | https://github.com/pydantic/logfire-cli | License-Expression |
-| logfire-sdk | 6.2.0 | MIT | https://github.com/pydantic/logfire | License-Expression; no licence file, attributed to Pydantic Team, Samuel Colvin, Hasan Ramezani, Adrian Garcia Badaracco, David Montague, Marcelo Trylesinski, David Hewitt, Alex Hall, Jiri Kuncar |
+| logfire-sdk | 6.3.0 | MIT | https://github.com/pydantic/logfire | License-Expression |
 | lxml | 6.1.3 | BSD-3-Clause | https://github.com/lxml/lxml | License field |
 | magic-filter | 1.0.12 | MIT | https://github.com/aiogram/magic-filter | License-Expression |
 | mako | 1.4.3 | MIT | https://www.makotemplates.org/ | License-Expression |
@@ -180,7 +180,7 @@ names no author is in the evidence column below.
 | obstore | 0.11.1 | MIT | https://developmentseed.org/obstore | classifier; no licence file, attributed to Development Seed |
 | odfpy | 1.4.1 | LGPL-2.1-or-later | https://github.com/eea/odfpy | override: odfpy-1.4.1 ships no licence file and its License field is empty; its trove classifiers name Apache, GPL and LGPL, but every library source under odf/ (e.g. odf/namespaces.py, odf/office.py) carries the same header - 'This library is free software; you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License ... version 2.1 ... or (at your option) any later version', Copyright (C) 2006-2013 Søren Roug, European Environment Agency. The imported library is therefore taken under LGPL-2.1-or-later.; review accepted; no licence file, attributed to Soren Roug |
 | olefile | 0.47 | BSD-2-Clause | https://www.decalage.info/python/olefileio | licence file text |
-| openai | 3.58.0 | Apache-2.0 | https://github.com/openai/openai-python | License-Expression |
+| openai | 3.76.1 | Apache-2.0 | https://github.com/openai/openai-python | License-Expression |
 | openapi-pydantic | 0.6.0 | MIT | https://github.com/mike-oakley/openapi-pydantic | License field |
 | openpyxl | 3.1.5 | MIT | https://foss.heptapod.net/openpyxl/openpyxl | License field |
 | opensandbox | 1.2.1 | Apache-2.0 | https://github.com/opensandbox-group/OpenSandbox | classifier |
@@ -220,11 +220,11 @@ names no author is in the evidence column below.
 | pycparser | 3.12 | BSD-3-Clause | https://github.com/eliben/pycparser | License-Expression |
 | pydantic | 2.14.4 | MIT | https://github.com/pydantic/pydantic | License-Expression |
 | pydantic-ai-backend | 0.3.0 | MIT | https://github.com/vstorm-co/pydantic-ai-backend | License-Expression |
-| pydantic-ai-harness | 0.80.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression; no licence file, attributed to Douwe Maan, David SF, Aditya Vardhan |
-| pydantic-ai-skills | 2.1.3 | MIT | https://github.com/dougtrajano/pydantic-ai-skills | License-Expression; no licence file, attributed to Douglas Trajano |
-| pydantic-ai-slim | 2.80.0 | MIT | https://github.com/pydantic/pydantic-ai/tree/main/pydantic_ai_slim | License-Expression; no licence file, attributed to Douwe Maan, David Sanchez, Aditya Vardhan, David Montague, Marcelo Trylesinski, Alex Hall, Samuel Colvin |
+| pydantic-ai-harness | 1.0.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression |
+| pydantic-ai-skills | 2.1.3 | MIT | https://github.com/dougtrajano/pydantic-ai-skills | License-Expression |
+| pydantic-ai-slim | 2.84.0 | MIT | https://github.com/pydantic/pydantic-ai/tree/main/pydantic_ai_slim | License-Expression |
 | pydantic-core | 2.50.5 | MIT | https://github.com/pydantic/pydantic/tree/main/pydantic-core | License-Expression |
-| pydantic-graph | 2.80.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression; no licence file, attributed to Samuel Colvin, Marcelo Trylesinski, David Montague, Alex Hall, Douwe Maan |
+| pydantic-graph | 2.84.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression |
 | pydantic-monty | 1.7.0 | MIT | https://github.com/pydantic/monty | License-Expression; no licence file, attributed to Pydantic Services Inc. |
 | pydantic-monty-client | 1.7.0 | MIT | https://github.com/pydantic/monty | License field; no licence file, attributed to Pydantic Services Inc. |
 | pydantic-monty-runtime | 1.7.0 | MIT AND Python-2.0.1 AND Apache-2.0 | https://github.com/pydantic/monty | License-Expression |
@@ -277,13 +277,13 @@ names no author is in the evidence column below.
 | typesafe-sdk | 0.7.5 | MIT | https://github.com/typesafe-ai/typesafe-sdk-python | License-Expression |
 | typing-extensions | 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions | License-Expression |
 | typing-inspection | 0.4.5 | MIT | https://github.com/pydantic/typing-inspection | License-Expression |
-| tzdata | 2026.6 | Apache-2.0 | https://github.com/python/tzdata |
+| tzdata | 2026.6 | Apache-2.0 | https://github.com/python/tzdata | License field |
 | uncalled-for | 0.6.2 | MIT | https://github.com/chrisguidry/uncalled-for | License-Expression |
 | urllib3 | 2.8.0 | MIT | https://urllib3.readthedocs.io | License-Expression |
 | uvicorn | 0.54.0 | BSD-3-Clause | https://github.com/Kludex/uvicorn | License-Expression |
 | uvloop | 0.23.0 | MIT | https://github.com/MagicStack/uvloop | License field |
 | watchfiles | 1.3.0 | MIT | https://github.com/samuelcolvin/watchfiles | License field |
-| wcmatch | 11.2 | MIT | https://github.com/facelessuser/wcmatch | License-Expression |
+| wcmatch | 13.0.2 | MIT | https://github.com/facelessuser/wcmatch | License-Expression |
 | websocket-client | 1.9.2 | Apache-2.0 | https://github.com/websocket-client/websocket-client/ | License field |
 | websockets | 17.4 | BSD-3-Clause | https://github.com/python-websockets/websockets | License-Expression |
 | wrapt | 2.5.2 | BSD-2-Clause | https://github.com/GrahamDumpleton/wrapt | License-Expression |
@@ -295,7 +295,7 @@ names no author is in the evidence column below.
 
 ## Frontend image (npm)
 
-331 distributions.
+351 distributions.
 
 | Component | Version | Licence | Source | Evidence |
 |---|---|---|---|---|
@@ -415,6 +415,7 @@ names no author is in the evidence column below.
 | @vercel/otel | 2.1.3 | MIT | https://github.com/vercel/otel | package.json license |
 | @xyflow/react | 12.11.6 | MIT | https://github.com/xyflow/xyflow | package.json license |
 | @xyflow/system | 0.0.82 | MIT | https://github.com/xyflow/xyflow | package.json license |
+| argparse | 3.0.5 | PSF-2.0 | https://github.com/nodeca/argparse | package.json license |
 | aria-hidden | 1.2.6 | MIT | https://github.com/theKashey/aria-hidden | package.json license |
 | bail | 2.0.2 | MIT | https://github.com/wooorm/bail | package.json license |
 | baseline-browser-mapping | 2.11.10 | Apache-2.0 | https://github.com/web-platform-dx/baseline-browser-mapping | package.json license |
@@ -462,9 +463,10 @@ names no author is in the evidence column below.
 | detect-node-es | 1.1.0 | MIT | https://github.com/thekashey/detect-node | package.json license |
 | devlop | 1.1.0 | MIT | https://github.com/wooorm/devlop | package.json license |
 | driver.js | 1.8.0 | MIT | https://github.com/nilbuild/driver.js | package.json license |
-| entities | 8.0.0 | BSD-2-Clause | https://github.com/fb55/entities | package.json license |
+| entities | 8.1.0 | BSD-2-Clause | https://github.com/fb55/entities | package.json license |
+| entities | 9.0.0 | BSD-2-Clause | https://github.com/fb55/entities | package.json license |
 | es-module-lexer | 2.3.1 | MIT | https://github.com/guybedford/es-module-lexer | package.json license |
-| es-toolkit | 1.50.0 | MIT | https://github.com/toss/es-toolkit | package.json license |
+| es-toolkit | 1.54.0 | MIT | https://github.com/toss/es-toolkit | package.json license |
 | escape-string-regexp | 5.0.0 | MIT | https://github.com/sindresorhus/escape-string-regexp | package.json license |
 | estree-util-is-identifier-name | 3.0.0 | MIT | https://github.com/syntax-tree/estree-util-is-identifier-name | package.json license |
 | eventemitter3 | 5.0.4 | MIT | https://github.com/primus/eventemitter3 | package.json license |
@@ -499,9 +501,11 @@ names no author is in the evidence column below.
 | is-plain-obj | 4.1.0 | MIT | https://github.com/sindresorhus/is-plain-obj | package.json license |
 | katex | 0.16.47 | MIT | https://github.com/KaTeX/KaTeX | package.json license |
 | katex | 0.19.1 | MIT | https://github.com/KaTeX/KaTeX | package.json license |
+| linkify-it | 6.1.2 | MIT | https://github.com/markdown-it/linkify-it | package.json license |
 | longest-streak | 3.1.0 | MIT | https://github.com/wooorm/longest-streak | package.json license |
 | lowlight | 3.3.0 | MIT | https://github.com/wooorm/lowlight | package.json license |
 | lucide-react | 1.46.0 | ISC | https://github.com/lucide-icons/lucide | package.json license |
+| markdown-it | 15.1.1 | MIT | https://github.com/markdown-it/markdown-it | package.json license |
 | markdown-table | 3.0.4 | MIT | https://github.com/wooorm/markdown-table | package.json license |
 | mdast-util-find-and-replace | 3.0.2 | MIT | https://github.com/syntax-tree/mdast-util-find-and-replace | package.json license |
 | mdast-util-from-markdown | 2.0.3 | MIT | https://github.com/syntax-tree/mdast-util-from-markdown | package.json license |
@@ -520,6 +524,7 @@ names no author is in the evidence column below.
 | mdast-util-to-markdown | 2.1.2 | MIT | https://github.com/syntax-tree/mdast-util-to-markdown | package.json license |
 | mdast-util-to-string | 4.0.0 | MIT | https://github.com/syntax-tree/mdast-util-to-string | package.json license |
 | mdn-data | 2.27.1 | CC0-1.0 | https://github.com/mdn/data | package.json license |
+| mdurl | 2.1.0 | MIT | https://github.com/markdown-it/mdurl | package.json license |
 | micromark | 4.0.2 | MIT | https://github.com/micromark/micromark/tree/main/packages/micromark | package.json license |
 | micromark-core-commonmark | 2.0.3 | MIT | https://github.com/micromark/micromark/tree/main/packages/micromark-core-commonmark | package.json license |
 | micromark-extension-gfm | 3.0.0 | MIT | https://github.com/micromark/micromark-extension-gfm | package.json license |
@@ -560,8 +565,9 @@ names no author is in the evidence column below.
 | next-intl | 4.14.5 | MIT | https://github.com/amannn/next-intl | package.json license |
 | next-intl-swc-plugin-extractor | 4.14.5 | MIT | https://github.com/amannn/next-intl | package.json license |
 | node-addon-api | 7.1.1 | MIT | https://github.com/nodejs/node-addon-api | package.json license |
+| orderedmap | 2.1.1 | MIT | https://github.com/marijnh/orderedmap | package.json license |
 | parse-entities | 4.0.2 | MIT | https://github.com/wooorm/parse-entities | package.json license |
-| parse5 | 8.0.1 | MIT | https://github.com/inikulin/parse5 | package.json license |
+| parse5 | 8.1.1 | MIT | https://github.com/inikulin/parse5 | package.json license |
 | picocolors | 1.1.1 | ISC | https://github.com/alexeyraspopov/picocolors | package.json license |
 | picomatch | 4.0.5 | MIT | https://github.com/micromatch/picomatch | package.json license |
 | playwright | 1.63.0 | Apache-2.0 | https://github.com/microsoft/playwright | package.json license |
@@ -569,6 +575,17 @@ names no author is in the evidence column below.
 | po-parser | 2.2.0 | MIT | https://github.com/amannn/po-parser | package.json license |
 | postcss | 8.5.23 | MIT | https://github.com/postcss/postcss | package.json license |
 | property-information | 7.2.0 | MIT | https://github.com/wooorm/property-information | package.json license |
+| prosemirror-commands | 1.7.2 | MIT | https://code.haverbeke.berlin/prosemirror/prosemirror-commands | package.json license |
+| prosemirror-history | 1.5.3 | MIT | https://code.haverbeke.berlin/prosemirror/prosemirror-history | package.json license |
+| prosemirror-inputrules | 1.7.0 | MIT | https://code.haverbeke.berlin/prosemirror/prosemirror-inputrules | package.json license |
+| prosemirror-keymap | 1.2.3 | MIT | https://github.com/prosemirror/prosemirror-keymap | package.json license |
+| prosemirror-markdown | 1.14.3 | MIT | https://code.haverbeke.berlin/prosemirror/prosemirror-markdown | package.json license |
+| prosemirror-model | 1.25.13 | MIT | https://code.haverbeke.berlin/prosemirror/prosemirror-model | package.json license |
+| prosemirror-schema-list | 1.6.1 | MIT | https://code.haverbeke.berlin/prosemirror/prosemirror-schema-list | package.json license |
+| prosemirror-state | 1.4.4 | MIT | https://github.com/prosemirror/prosemirror-state | package.json license |
+| prosemirror-transform | 1.13.0 | MIT | https://code.haverbeke.berlin/prosemirror/prosemirror-transform | package.json license |
+| prosemirror-view | 1.44.4 | MIT | https://code.haverbeke.berlin/prosemirror/prosemirror-view | package.json license |
+| punycode.js | 2.3.1 | MIT | https://github.com/mathiasbynens/punycode.js | package.json license |
 | react | 19.3.0 | MIT | https://github.com/react/react | package.json license |
 | react-dom | 19.3.0 | MIT | https://github.com/react/react | package.json license |
 | react-is | 19.2.8 | MIT | https://github.com/react/react | package.json license |
@@ -589,6 +606,7 @@ names no author is in the evidence column below.
 | remark-stringify | 11.0.0 | MIT | https://github.com/remarkjs/remark/tree/main/packages/remark-stringify | package.json license |
 | require-in-the-middle | 8.0.1 | MIT | https://github.com/nodejs/require-in-the-middle | package.json license |
 | reselect | 5.2.0 | MIT | https://github.com/reduxjs/reselect | package.json license |
+| rope-sequence | 1.3.4 | MIT | https://github.com/marijnh/rope-sequence | package.json license |
 | scheduler | 0.28.0 | MIT | https://github.com/react/react | package.json license |
 | semver | 7.8.5 | ISC | https://github.com/npm/node-semver | package.json license |
 | sharp | 0.35.5 | Apache-2.0 | https://github.com/lovell/sharp | package.json license |
@@ -606,6 +624,7 @@ names no author is in the evidence column below.
 | trim-lines | 3.0.1 | MIT | https://github.com/wooorm/trim-lines | package.json license |
 | trough | 2.2.0 | MIT | https://github.com/wooorm/trough | package.json license |
 | tslib | 2.8.1 | 0BSD | https://github.com/Microsoft/tslib | package.json license |
+| uc.micro | 3.0.0 | MIT | https://github.com/markdown-it/uc.micro | package.json license |
 | unified | 11.0.5 | MIT | https://github.com/unifiedjs/unified | package.json license |
 | unist-util-find-after | 5.0.0 | MIT | https://github.com/syntax-tree/unist-util-find-after | package.json license |
 | unist-util-is | 6.0.1 | MIT | https://github.com/syntax-tree/unist-util-is | package.json license |
@@ -624,6 +643,7 @@ names no author is in the evidence column below.
 | vfile-message | 4.0.3 | MIT | https://github.com/vfile/vfile-message | package.json license |
 | victory-vendor | 37.3.6 | MIT AND ISC | https://github.com/FormidableLabs/victory | package.json license; no licence file, attributed to Formidable |
 | voice-glow | 0.2.0 | MIT | https://github.com/Jakubantalik/Libraries.dev | package.json license |
+| w3c-keyname | 2.2.8 | MIT | https://github.com/marijnh/w3c-keyname | package.json license |
 | web-namespaces | 2.0.1 | MIT | https://github.com/wooorm/web-namespaces | package.json license |
 | yaml | 2.9.1 | ISC | github:eemeli/yaml | package.json license |
 | zod | 4.6.7 | MIT | https://github.com/colinhacks/zod | package.json license |
@@ -649,7 +669,7 @@ and data files.
 | xvfb, socat, dumb-init, tzdata (Debian packages) | as pinned by Debian bookworm | system package, browser image | Xvfb: MIT/X11. socat: GPL-2.0. dumb-init: MIT. tzdata: public domain. | https://packages.debian.org/bookworm/ | accepted | Licence texts; socat (GPL-2.0) is run unmodified as a separate process, so its corresponding source available to recipients. | Debian's /usr/share/doc/<package>/copyright for each is in the image; source through Debian's source packages; none modified. |
 | fonts-liberation, fonts-noto, fonts-noto-cjk, fonts-noto-color-emoji (Debian packages) | as pinned by Debian bookworm | system package, browser image | Liberation: OFL-1.1. Noto: OFL-1.1 (Noto Color Emoji: OFL-1.1, its images Apache-2.0). | https://fonts.google.com/noto | accepted | OFL-1.1: the licence text travels with the fonts; the fonts are not sold on their own. | Debian's /usr/share/doc/fonts-*/copyright is in the image; installed as system fonts the browser renders pages with, never sold or redistributed apart from the image. |
 | Inter, Bricolage Grotesque, Geist Mono (web fonts) | Google Fonts v20, v9, v6 (frontend/src/app/fonts/README.md) | font, frontend image | OFL-1.1 | https://fonts.google.com | accepted | Distribute with the licence text and each family's copyright notice; do not sell the fonts on their own; do not use the reserved font names for a modified version. | frontend/src/app/fonts/OFL.txt carries the licence and all three copyright notices; frontend/scripts/collect-licenses.ts copies it into the frontend image at /app/licenses/OFL.txt; the fonts are served unmodified under their own names. |
-| Brand marks in frontend/src/lib/brand-glyphs.generated.ts | as generated by frontend/scripts/gen-brand-icons.ts | icons, frontend image | Simple Icons: CC0-1.0. @lobehub/icons: MIT. SVG Logos (Gil Barbara): CC0-1.0. theSVG: MIT. The marks themselves are their owners' trademarks. | https://simpleicons.org, https://icons.lobehub.com, https://github.com/gilbarbara/logos, https://github.com/glincker/thesvg | accepted | MIT notices for @lobehub/icons and theSVG; trademark use limited to identifying the product each mark stands for. | NOTICE at the repository root and frontend/NOTICE name the four sources, their licences and the trademark position; the frontend one is copied into the image at /app/licenses/NOTICE. The console draws a mark only next to the product it identifies. |
+| Brand marks in frontend/src/lib/brand-glyphs.generated.ts | as generated by frontend/scripts/gen-brand-icons.ts | icons, frontend image | Simple Icons: CC0-1.0. @lobehub/icons: MIT. SVG Logos (Gil Barbara): CC0-1.0. theSVG: MIT. ByteDance IconPark (Feishu): Apache-2.0. The marks themselves are their owners' trademarks. | https://simpleicons.org, https://icons.lobehub.com, https://github.com/gilbarbara/logos, https://github.com/glincker/thesvg, https://github.com/bytedance/IconPark | accepted | MIT notices for @lobehub/icons and theSVG; retain the Apache-2.0 licence and note conversion of the IconPark mark; trademark use limited to identifying the product each mark stands for. | NOTICE at the repository root and frontend/NOTICE name the five sources, their licences and the trademark position; the frontend one is copied into the image at /app/licenses/NOTICE. The console draws a mark only next to the product it identifies. |
 | Rare UI components vendored into frontend/src/components/ui/ | swamimalode07/rare-ui as of 2026-09-22 (animated-counter, notification-bell, task-list) | source, frontend image | MIT | https://github.com/swamimalode07/rare-ui | accepted | Keep the copyright notice and the permission notice with the copies or substantial portions of the software. | NOTICE at the repository root and frontend/NOTICE name the project, its copyright holder and the MIT text; frontend/scripts/collect-licenses.ts copies the latter into the frontend image at /app/licenses/NOTICE. Each file that came from it says so in its own header, with what was changed and why. The distribution method is why this is here rather than in the npm inventory: the project's own instructions are `shadcn add`, which copies a file into the tree rather than adding a dependency a lockfile would record. |
 | backend/app/core/catalog/mcp_registry.json | a snapshot refreshed by `agenticos cmd mcp-registry-sync` | data, backend image | Server names, descriptions and URLs published to the Official MCP Registry by their publishers; the registry software is MIT. | https://registry.modelcontextprotocol.io | accepted | Attribution to the registry; the snapshot is redistributed as catalogue metadata and each entry links to its publisher. | app/services/mcp_registry.py names the source; the console shows each server's publisher description verbatim with its URL. |
 | Chart.js, vendored into backend/app/core/catalog/artifact_lib/ | 4.5.1 (dist/chart.umd.min.js from the npm tarball) | source, backend image, served to published artifacts | MIT | https://github.com/chartjs/Chart.js | accepted | Keep the copyright notice and the permission notice with the copies or substantial portions of the software. | The file is copied byte for byte and keeps its own header naming Chart.js and the MIT licence; backend/app/core/catalog/artifact_lib/README.md carries the full MIT text with the copyright line, and NOTICE names it. Copied rather than installed because a published page has no network: the deployment serves the file to its pages itself (#1971). |

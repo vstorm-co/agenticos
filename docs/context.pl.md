@@ -1,5 +1,5 @@
 ---
-source_sha: "6ed5be54f7ae"
+source_sha: "c1cc038d6618"
 ---
 
 # Pliki kontekstowe { #context-files }
@@ -43,10 +43,14 @@ treść.
 
 Każde przypięcie pliku ma tryb w ustawieniach capability **Context** agenta. Ten sam wspólny plik można wstrzykiwać u jednego agenta, udostępniać na żądanie u drugiego lub wyłączyć u trzeciego.
 
+W pokojach agent i jego pomocnicy mogą korzystać z przypisanych plików kontekstu tylko na żądanie. Nawet pliki z ustawieniem `inject` nie trafiają do początkowych instrukcji. Udostępnienie listy nazw i opisów oraz każdy odczyt pliku wymagają osobnej zgody uprawnionego członka pokoju. Jeśli agent ma wyłączone narzędzie odczytu, pliki te są w pokoju niedostępne.
+
 === "`inject` — zawsze obecny"
 
-    Treść jest wklejana do instrukcji agenta dosłownie. Model zna ją zawsze,
-    bez decydowania, czy zajrzeć, i bez wywołania narzędzia.
+    Treść trafia do modelu w każdej turze, bez wywołania narzędzia. Trafia na
+    poziomie `user`, poniżej własnych instrukcji agenta: agent stosuje się do niej
+    tam, gdzie nie przeczy tym instrukcjom
+    ([uprawnienia instrukcji](security.md#instruction-authority)).
 
     Używaj go do rzeczy, których agent nigdy nie może pomylić: jak nazywają się
     Twoje produkty, do kogo eskalować, jak mówić o firmie.
@@ -135,6 +139,10 @@ warstwy](permissions.md) co wszędzie indziej.
 Nic naprawdę tajnego nie trafia do takiego pliku — plik kontekstowy to tekst,
 który agent czyta na głos, gdy zadać mu właściwe pytanie. Poświadczenia należą do
 [vaultu](secrets.md).
+
+Edytorzy pliku widzą tekst, który pasuje do znanego wzorca ataku - w edytorze pliku i
+przy oczekującej zmianie. Ostrzeżenie niczego nie blokuje. Zobacz
+[ostrzeżenia o wzorcach](security.md#pattern-warnings).
 
 ## Podsumowanie { #recap }
 

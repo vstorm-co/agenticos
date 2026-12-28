@@ -13,6 +13,7 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight, Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePortalContainer } from "./portal-container";
+import { PhoneSheetGrip } from "./phone-sheet-grip";
 
 const DropdownState = React.createContext<{
   open: boolean;
@@ -44,42 +45,66 @@ function DropdownMenu({
 const DropdownMenuTrigger = React.forwardRef<
   React.ComponentRef<typeof DropdownMenuPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Trigger>
->(({ onPointerDown, onPointerCancel, onClick, onKeyDown, disabled, ...props }, ref) => {
-  const state = React.useContext(DropdownState);
-  const touch = React.useRef(false);
-  // i18n-exempt: developer error for invalid component composition, not interface copy
-  if (!state) throw new Error("DropdownMenuTrigger requires DropdownMenu");
-  return (
-    <DropdownMenuPrimitive.Trigger
-      {...props}
-      ref={ref}
-      disabled={disabled}
-      onPointerDown={(event) => {
-        touch.current = false;
-        onPointerDown?.(event);
-        if (event.defaultPrevented) return;
-        touch.current = event.pointerType === "touch" && !event.ctrlKey;
-        // Opening on touch-down can put a menu item under the same finger:
-        // its release then selects that item. Open after the completed click.
-        if (touch.current) event.preventDefault();
-      }}
-      onPointerCancel={(event) => {
-        touch.current = false;
-        onPointerCancel?.(event);
-      }}
-      onKeyDown={(event) => {
-        touch.current = false;
-        onKeyDown?.(event);
-      }}
-      onClick={(event) => {
-        onClick?.(event);
-        const completedTouch = touch.current;
-        touch.current = false;
-        if (completedTouch && !disabled && !event.defaultPrevented) state.change(!state.open);
-      }}
-    />
-  );
-});
+>(
+  (
+    { onPointerDown, onPointerUp, onPointerCancel, onClick, onKeyDown, disabled, ...props },
+    ref,
+  ) => {
+    const state = React.useContext(DropdownState);
+    const touch = React.useRef<{ id: number; x: number; y: number } | null>(null);
+    // i18n-exempt: developer error for invalid component composition, not interface copy
+    if (!state) throw new Error("DropdownMenuTrigger requires DropdownMenu");
+    return (
+      <DropdownMenuPrimitive.Trigger
+        {...props}
+        ref={ref}
+        disabled={disabled}
+        onPointerDown={(event) => {
+          touch.current = null;
+          onPointerDown?.(event);
+          if (event.defaultPrevented || event.pointerType !== "touch" || event.ctrlKey) return;
+          // Wait for release so the opening finger cannot also select a menu item.
+          event.preventDefault();
+          if (!disabled && event.isPrimary && event.button === 0) {
+            touch.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+          }
+        }}
+        onPointerUp={(event) => {
+          onPointerUp?.(event);
+          const tap = touch.current;
+          if (!tap || tap.id !== event.pointerId) return;
+          if (
+            event.defaultPrevented ||
+            Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 10
+          ) {
+            touch.current = null;
+            return;
+          }
+          // WebKit can suppress the click after a cancelled pointerdown. Other
+          // browsers send it normally and clear this tap before the next frame.
+          const trigger = event.currentTarget;
+          requestAnimationFrame(() => {
+            if (touch.current === tap && trigger.isConnected) trigger.click();
+          });
+        }}
+        onPointerCancel={(event) => {
+          touch.current = null;
+          onPointerCancel?.(event);
+        }}
+        onKeyDown={(event) => {
+          touch.current = null;
+          onKeyDown?.(event);
+        }}
+        onClick={(event) => {
+          onClick?.(event);
+          const completedTouch = touch.current;
+          touch.current = null;
+          if (completedTouch && !disabled && !event.defaultPrevented) state.change(!state.open);
+        }}
+      />
+    );
+  },
+);
 DropdownMenuTrigger.displayName = "DropdownMenuTrigger";
 const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 const DropdownMenuPortal = DropdownMenuPrimitive.Portal;
@@ -118,9 +143,10 @@ const DropdownMenuSubContent = React.forwardRef<
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.SubContent
       ref={ref}
+      collisionPadding={8}
       className={cn(
         FLOATING_PANEL,
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] max-w-[calc(100vw-1.5rem)] min-w-[8rem] origin-[var(--radix-dropdown-menu-content-transform-origin)] overflow-y-auto overscroll-contain p-1.5",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 z-50 max-h-[calc(var(--radix-dropdown-menu-content-available-height)-var(--panel-inset,0px))] max-w-[calc(100vw-1.5rem)] min-w-[8rem] origin-[var(--radix-dropdown-menu-content-transform-origin)] overflow-y-auto overscroll-contain p-1.5",
         className,
       )}
       {...props}
@@ -129,21 +155,38 @@ const DropdownMenuSubContent = React.forwardRef<
 ));
 DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName;
 
+function PhoneMenuGrip() {
+  const menu = React.useContext(DropdownState);
+  return menu && <PhoneSheetGrip onDismiss={() => menu.change(false)} />;
+}
+
 const DropdownMenuContent = React.forwardRef<
   React.ComponentRef<typeof DropdownMenuPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
+  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content> & {
+    "data-phone-actions"?: boolean;
+  }
 >(({ className, sideOffset = 4, ...props }, ref) => (
   <DropdownMenuPrimitive.Portal container={usePortalContainer()}>
     <DropdownMenuPrimitive.Content
       ref={ref}
+      collisionPadding={8}
       sideOffset={sideOffset}
       className={cn(
         FLOATING_PANEL,
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] max-w-[calc(100vw-1.5rem)] min-w-[8rem] origin-[var(--radix-dropdown-menu-content-transform-origin)] overflow-y-auto overscroll-contain p-1.5",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 z-50 max-h-[calc(var(--radix-dropdown-menu-content-available-height)-var(--panel-inset,0px))] max-w-[calc(100vw-1.5rem)] min-w-[8rem] origin-[var(--radix-dropdown-menu-content-transform-origin)] overflow-y-auto overscroll-contain p-1.5",
         className,
       )}
       {...props}
-    />
+    >
+      {props["data-phone-actions"] && !props.asChild ? (
+        <>
+          <PhoneMenuGrip />
+          {props.children}
+        </>
+      ) : (
+        props.children
+      )}
+    </DropdownMenuPrimitive.Content>
   </DropdownMenuPrimitive.Portal>
 ));
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;

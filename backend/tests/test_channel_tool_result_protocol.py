@@ -78,7 +78,7 @@ async def test_channel_metadata_keeps_parallel_results_first_after_each_resume(
             model=model, messages=messages, model_settings=None, model_request_parameters=parameters
         )
 
-        reference = ChannelReference("Name: Sales", has_current_prompt=False)
+        reference = ChannelReference(author_context="Name: Sales", has_current_prompt=False)
         ctx = MagicMock()
 
         async def send(request: ModelRequestContext) -> ModelResponse:

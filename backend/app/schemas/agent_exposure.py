@@ -108,8 +108,15 @@ class ExposureRead(BaseSchema):
     created_at: datetime | None = None
 
 
+class ExposureSummary(BaseSchema):
+    """Publication status for readers without access to agent configuration."""
+
+    surface: ExposureSurface
+    is_active: bool
+
+
 class ExposureList(BaseSchema):
-    items: list[ExposureRead]
+    items: list[ExposureRead | ExposureSummary]
     total: int
 
 

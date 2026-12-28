@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "7bd4c131f31f"
+source_sha: "52199ea9dbdf"
 ---
 
 # Projekty { #projects }
@@ -22,14 +22,20 @@ tym, z kim czat się zaczyna.
 
 ## Tabela zadań i automatyczne śledzenie { #task-table-and-automatic-tracking }
 
-**Task table** bezpośrednio tworzy lub otwiera wspólną tabelę zadań projektu. Sąsiednie menu **Opcje tabeli zadań** zawiera **Automatyczne śledzenie projektu**: sprawdź agenta źródłowego i jego zasoby, a następnie jawnie opublikuj prywatnego trackera i uruchom jego cykliczną rutynę. Tracker używa tej samej tabeli projektu; samo otwarcie menu lub tabeli nie publikuje agenta ani nie uruchamia rutyny.
+**Tabela zadań** (Task table) bezpośrednio tworzy lub otwiera wspólną tabelę zadań projektu. Sąsiednie menu **Opcje tabeli zadań** zawiera **Automatyczne śledzenie projektu**: sprawdź agenta źródłowego i jego zasoby, a następnie jawnie opublikuj prywatnego trackera i uruchom jego cykliczną rutynę. Tracker używa tej samej tabeli projektu; samo otwarcie menu lub tabeli nie publikuje agenta ani nie uruchamia rutyny.
+
+Do utworzenia tablicy zadań potrzebujesz `tables:create` i `tables:edit`.
+Aby skonfigurować automatyczne śledzenie, musisz mieć prawo do używania
+projektu, tworzenia i publikowania agentów, tworzenia tabel oraz edycji
+tablicy projektu. Uprawnienie do edycji możesz dostać na konkretnej
+tablicy. AgenticOS sprawdza je ponownie przy publikacji.
 
 ## Planowanie pracy ciągłej z Architectem { #planning-ongoing-work-with-architect }
 
 Poproś Architecta o zaplanowanie badań, pisania, programowania lub analizy
 rozwijanej przez wiele rozmów w projekcie. Może znaleźć istniejący projekt albo
 po Twojej akceptacji stworzyć prywatny z uzgodnionymi instrukcjami. Samo pytanie
-„jak to zrobić” nie tworzy projektu. Otwórz otrzymany link i wybierz **New chat**;
+„jak to zrobić” nie tworzy projektu. Otwórz otrzymany link i wybierz **Nowy czat** (New chat);
 istniejącej rozmowy nie można przenieść do nowego projektu. Utworzenie projektu
 nie zapisuje jeszcze planowanych plików.
 
@@ -102,7 +108,7 @@ samego wybranego wykonawcy. Jawne narzędzia plikowe projektu zawsze używają p
 
 | Obszar | Domyślne działanie i skutek |
 |---|---|
-| Kontekst projektu | Wspólne pliki i instrukcje referencyjne; nadal obowiązują zasady agenta i platformy |
+| Kontekst projektu | Wspólne pliki i instrukcje referencyjne, wysyłane na poziomie `user` poniżej zasad agenta i platformy ([uprawnienia instrukcji](security.md#instruction-authority)) |
 | Workspace agenta | Domyślny dla ogólnych narzędzi plikowych i poleceń; zachowuje narzędzia agenta |
 | Wykonawca projektu | Dodatkowy cel poleceń działających bezpośrednio na plikach projektu z sandboxem |
 | Tylko przechowywanie plików | Narzędzia plikowe działają bez powłoki; brak wykonawcy projektu |
@@ -240,7 +246,9 @@ który otwiera Markdown, PDF-y, obrazy, arkusze i kod na miejscu.
   przeczytać; ścieżka nad listą prowadzi z powrotem w górę.
 - **Edytuj plik** otwiera cały plik tekstowy UTF-8 do 1 MiB. Zapisz zmiany lub
   potwierdź ich odrzucenie przed zamknięciem. Zapis odrzuca wersję zmienioną od
-  otwarcia edytora; otwórz plik ponownie, aby sprawdzić nowszą wersję.
+  otwarcia edytora; otwórz plik ponownie, aby sprawdzić nowszą wersję. Edytor
+  ostrzega przed tekstem pasującym do znanego wzorca ataku i niczego nie blokuje;
+  zobacz [ostrzeżenia o wzorcach](security.md#pattern-warnings).
 
 Katalog `.agenticos` i własne foldery platformy nie są stąd zapisywalne; ścieżka
 poza projektem jest odrzucana, zanim cokolwiek zostanie zapisane.
@@ -260,10 +268,97 @@ Upuszczenie na plik wybiera folder, w którym się on znajduje, a upuszczenie na
 obszar dowolnego panelu wybiera główny katalog projektu. Blobby i Dock zachowują
 osobne dodawanie plików do czatu.
 
+### Gdy wspólny plik zmienia się w trakcie runu { #when-a-shared-file-changes-during-a-run }
+
+Inny członek, App albo inny run może zmienić plik projektu, gdy agent z nim
+pracuje. Wdrożenie, które ustawia `PROJECT_STALE_FILE_NOTICES`
+([konfiguracja](configuration.md#agent-workspaces)), informuje agenta o tych
+zmianach:
+
+- Przed każdym żądaniem do modelu run sprawdza pliki projektu, które odczytał
+  lub zapisał w wybranym projekcie. Śledzi 20 ostatnich plików.
+- W projekcie przechowywanym (`state`) sprawdzenie porównuje skrót SHA-256,
+  który platforma zapisuje obok każdego pliku, i nie odczytuje żadnego pliku,
+  więc sprawdza pliki każdej wielkości.
+- W projekcie sandboxd sprawdzenie odczytuje do 1 MiB plików. Przy kolejnym
+  sprawdzeniu pierwszeństwo mają pliki, które nie zmieściły się w limicie.
+  Zmianę treści pliku większego niż 1 MiB agent wykryje dopiero wtedy, gdy plik
+  zmieści się w limicie.
+- Zmieniony plik jest wymieniany w powiadomieniu, dopóki agent nie odczyta go
+  ponownie. Usunięty plik jest wymieniany raz. Własne zapisy agenta nie są
+  zgłaszane.
+- Powiadomienie podaje ID projektu, ścieżkę i narzędzie do ponownego odczytu.
+  To odróżnia plik projektu od pliku o tej samej ścieżce w przestrzeni agenta.
+  Delegat współdzielący przestrzeń śledzi własne odczyty. Sprawdzenie działa
+  też z narzędziami projektu bez Sandboxa.
+- Run, który stracił dostęp do projektu, nie zgłasza niczego i sprawdza ponownie
+  przy następnym żądaniu.
+
+Ograniczenia:
+
+- Zapis należy do jednego runu. Run wznowiony później, na dowolnym workerze,
+  zaczyna z pustym zapisem, więc nie zgłasza niczego, co zmieniło się przed
+  wznowieniem. Zapis zmienionego pliku nadal wymaga jego ponownego odczytu.
+- Rejestrowane są tylko narzędzia plikowe projektu i operacje na plikach przez
+  wybrany projekt. Plik odczytany poleceniem powłoki albo przez `PROJECT_DIR`
+  nie jest.
+- Powiadomienie wskazuje przestrzeń roboczą wybranego projektu. Jego poziom
+  zaufania nie przekracza poziomu użytkownika. Przeniesienie projektu do
+  innego magazynu rozpoczyna śledzenie od nowa.
+- Sprawdzenie odczytuje zapamiętane ścieżki z magazynu lub raz otwiera zdalną
+  przestrzeń roboczą. Trwa do dwóch sekund. Po przekroczeniu tego czasu lub
+  utracie połączenia agent ponowi sprawdzenie przy kolejnym żądaniu.
+  Ustawienie jest domyślnie wyłączone, z powodów opisanych w następnej sekcji.
+- Podczas jednego sprawdzenia platforma odczytuje łącznie do 1 MiB treści
+  plików. Jeśli plik urośnie ponad pozostały limit, platforma może ponowić
+  próbę przy kolejnym sprawdzeniu. W sandboxd wymagany jest bezpośredni
+  odczyt bez kompresji ze znanym rozmiarem odpowiedzi. Jeśli odczyt wymaga
+  poleceń powłoki, platforma pomija treść, ale nadal zgłasza usunięcie pliku.
+
+#### Ile kosztuje sprawdzenie { #what-a-check-costs }
+
+Sprawdzenie odbywa się przed każdym żądaniem do modelu, więc jego czas dodaje
+się do każdego kroku runu. Tabela podaje czas p95 jednego sprawdzenia,
+zmierzony harnessem
+[`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check):
+5 serii po 200 sprawdzeń na laptopie Apple M1 Pro. Postgres i sandboxd 0.3.0
+działały w maszynie wirtualnej Docker Desktop na tym samym laptopie, a same
+sprawdzenia sandboxd podnosiły średnie obciążenie powyżej 6. Traktuj te czasy
+jako górne oszacowanie dla takiej konfiguracji. Wartości p95 poszczególnych
+serii różniły się najwyżej o 25%, poza 39% dla jednego pliku sandboxd. Wartość
+domyślna nie zależy od tego przypadku.
+
+Czasy projektu przechowywanego pochodzą z późniejszego pomiaru przy średnim
+obciążeniu 2,4-4,1.
+
+| Śledzone pliki | Projekt sandboxd | Projekt przechowywany (`state`) |
+|---|---|---|
+| 1 plik 4 KiB | 111 ms | 20 ms |
+| 5 plików 4 KiB | 142 ms | 20 ms |
+| 20 plików 4 KiB | 348 ms | 21 ms |
+| 20 plików 4 KiB, jeden zmieniony | 392 ms | 22 ms |
+| 20 plików 50 KiB | 391 ms | 21 ms |
+| 1 plik 4 KiB obok nieśledzonego pliku 50 MiB | - | 21 ms |
+| 1 plik 4 KiB obok 2000 nieśledzonych plików 1 KiB | - | 21 ms |
+
+- W projekcie sandboxd czas rośnie z liczbą śledzonych plików, bo każdy plik to
+  żądanie do usługi sandbox. Zdalna usługa dodaje do każdego z nich czas
+  przesyłu w sieci.
+- W projekcie przechowywanym sprawdzenie to jedno zapytanie do bazy o skróty
+  śledzonych plików. W każdym przypadku zapytanie trwało poniżej 1 ms, a
+  wielkość plików nie zmienia jego czasu. Reszta z 20 ms przypada na sesję bazy
+  danych i sprawdzenie dostępu do projektu przed zapytaniem. Postgres odczytuje
+  naraz skróty wszystkich plików projektu, około 90 bajtów na plik, więc
+  zapytanie zwalnia dopiero w projekcie z wieloma tysiącami plików.
+
+Wdrożenie, które włącza to ustawienie, akceptuje te czasy przy każdym żądaniu
+do modelu. Ustawienie pozostaje domyślnie wyłączone, dopóki sprawdzenie 20
+plików sandboxd trwa dłużej niż 50 ms.
+
 ## Workflow runs { #workflow-runs }
 
 Praca wykonana przez aplikację w zadaniu trzymanym w projekcie -
-[zadaniu aplikacji](artifacts.md#app-tasks) - jest wymieniona w **Workflow runs**,
+[zadaniu aplikacji](artifacts.md#app-tasks) - jest wymieniona w **Runy workflowów** (Workflow runs),
 od najnowszej aktywności, z aplikacją, osobą, która zaczęła zadanie, i jego statusem.
 Można zawęzić listę według statusu, workflowu i dni, w których zadanie było aktywne.
 
@@ -271,7 +366,7 @@ Otwórz zadanie, aby zobaczyć każdy jego run z workflowem, statusem, tym, kto 
 uruchomił i kiedy, ponowienie oznaczone jako ponowienie oraz pierwszy wiersz błędu.
 
 Run,
-którego wyników nie udało się zapisać, mówi dlaczego, a **Save again** zapisuje je jako
+którego wyników nie udało się zapisać, mówi dlaczego, a **Zapisz ponownie** (Save again) zapisuje je jako
 osoba, która go naciska, jeśli może używać projektu.
 Niżej są pliki, które dostało, liczba odpowiedzi zapisanych przez stronę i to, co
 dostarczyły runy, każdy plik otwierany jako własny plik projektu. **Open in** wraca do
@@ -284,7 +379,7 @@ czyta każdy, kto może oglądać projekt.
 
 ## Widok grafu { #graph-view }
 
-W eksploratorze plików wybierz **Graph view**, aby przeglądać powiązane notatki
+W eksploratorze plików wybierz **Widok grafu** (Graph view), aby przeglądać powiązane notatki
 Markdown. Widok działa dla współdzielonych plików projektu, workspace sandboxa
 i zatwierdzonego folderu Desktop. Każda lokalizacja ma osobny graf; lokalne
 notatki nie są wysyłane na serwer.
@@ -319,13 +414,13 @@ tytuł bądź alias; niejednoznaczne nazwy pozostają nierozwiązane. Linki Mark
 względne wobec notatki. Przykłady w kodzie i komentarze HTML są pomijane.
 
 Wyszukuj po tytule, ścieżce, aliasach lub tagach. Wybierz węzeł, aby zobaczyć jego
-linki, linki przychodzące i nierozwiązane odwołania; **Open note** otwiera notatkę.
-Współdzielone pliki projektu zachowują kontrolkę **Edit file** i dotychczasowe
+linki, linki przychodzące i nierozwiązane odwołania; **Otwórz notatkę** (Open note) otwiera notatkę.
+Współdzielone pliki projektu zachowują kontrolkę **Edytuj plik** (Edit file) i dotychczasowe
 uprawnienia. Przybliżaj przyciskami, przesuwaj graf przez przeciąganie pustego tła;
 lista notatek działa również z klawiatury.
 
 Widok odczytuje pliki co 30 sekund, gdy jest otwarty, po powrocie do okna lub
-wybraniu **Refresh**. Agenci aktualizują notatki i linki, bez generowania HTML.
+wybraniu **Odśwież** (Refresh). Agenci aktualizują notatki i linki, bez generowania HTML.
 Apps odświeżają już bindings do Tables i logów workflows, ale nie mają bindingu
 plików workspace; ten graf czyta notatki bezpośrednio. Odświeżenie grafu nie
 uruchamia agenta w celu weryfikacji faktów lub aktualizacji źródeł.
@@ -437,6 +532,32 @@ Karta **Zasoby** grupuje istniejących agentów, workflowy, aplikacje i tabele b
 Powiązania nie nadają dostępu: każdy zasób zachowuje własne uprawnienia, wersje i harmonogramy. Usunięcie powiązania lub projektu pozostawia oryginalny zasób. Usunięcie zasobu usuwa jego powiązania. Oznaczenie głównego workflow nie uruchamia go.
 
 Projekt domyślnie otwiera kartę **Chaty**; link wskazujący konkretną kartę nadal ją otwiera. Plus obok ostatniego projektu w panelu bocznym chatu rozpoczyna w nim nowy chat. Projekty tylko do odczytu nie oferują tej akcji.
+
+## Kopiowanie projektu { #copy-a-project }
+
+Podgląd i import pakietu projektu wymagają uprawnienia `projects:create`. Przy imporcie system osobno sprawdza uprawnienia do każdego powiązanego zasobu, który chcesz utworzyć lub wykorzystać ponownie.
+
+Możesz dołączyć powiązania z zasobami, które widzisz, i wybrać jeden z powiązanych przepływów jako punkt startowy. Po imporcie zmiana powiązań lub punktu startowego wymaga `projects:edit`. Przywracanie plików i folderów z archiwum ZIP wymaga `projects:use` w nowym projekcie.
+
+Otwórz projekt i wybierz **Eksportuj**. Wskaż powiązane definicje. Wybierz ZIP i zaznacz do 500 plików i folderów. Zaznacz folder, np. `reports/`, aby zachować go nawet wtedy, gdy jest pusty. Pliki w nim zaznacz osobno. API przyjmuje te same ścieżki w polu `project_paths`. Najpierw sprawdź ich zawartość, bo mogą zawierać prywatne informacje.
+
+W sekcji **Projekty** wybierz **Importuj** i sprawdź każde powiązanie. Kopia jest prywatna i korzysta z przechowywanych plików. Nowi agenci i przepływy pracy pozostają wersjami roboczymi. Możesz skopiować obsługiwane aplikacje i tabele, powiązać istniejące lub je pominąć. Kopie aplikacji są prywatne. Aby włączyć akcje i zapytania, sprawdź i przywróć wersję z powiązaniami. Uprawnienia, dane uwierzytelniające i historia uruchomień pozostają w źródłowym projekcie.
+
+Jeśli możesz wyświetlać połączenia, przypisz źródłowej piaskownicy połączenie docelowe. Import pozostawia pliki w magazynie. Po imporcie sprawdź proponowaną piaskownicę i potwierdź przeniesienie plików. Środowisko sprawdź osobno w ustawieniach projektu. W API przekaż identyfikator z pola `reused` w osobnym żądaniu `POST /projects/{project_id}/workspace-move`.
+
+Aby przywrócić agenta lub przepływ, po imporcie wybierz **Przywróć istniejący szkic**. Wybierz prywatną kopię i zasób docelowy, który możesz edytować. Potwierdź jego nazwę, aby zastąpić wszystkie nieopublikowane zmiany. Wynik zobaczą osoby z dostępem do szkicu. Opublikowane wersje, ustawienia przepływu i uprawnienia pozostaną bez zmian. Przed publikacją sprawdź przypisania zależności. Klient API odczytuje zaimportowany szkic i wysyła jego graf do `PATCH /workflows/{id}/draft` albo specyfikację z nazwą i opisem zasobu docelowego do `PUT /agents/{id}/draft`. W obu przypadkach podaj `expected_revision` zasobu docelowego. Jeśli ktoś zapisał zmiany, sprawdź nowy szkic przed kolejną próbą.
+
+Aby wyeksportować opublikowane konfiguracje agentów i grafy przepływów pracy, zaznacz **Użyj opublikowanych wersji agentów i przepływów pracy zamiast szkiców**. Projekt zachowa bieżące ustawienia. Jeśli zaczynasz eksport od agenta lub przepływu pracy, najpierw go opublikuj.
+
+Zarządzający tabelą może skopiować samodzielny schemat do nowej prywatnej
+tabeli. W ZIP zaznacz **Rekordy tabeli**, aby dołączyć do 10 000 bieżących
+wierszy w ramach limitu 4 MiB manifestu. Przed udostępnieniem sprawdź dane.
+Automatyczna numeracja pozwala kopiować tylko schemat. Tabele zawierające
+powiązania, osoby, agentów, tekst sformatowany, szablony lub automatyczne
+uzupełnianie przypisz do istniejących tabel. Kopie mają nowe identyfikatory
+kolumn i opcji. Przed publikacją sprawdź powiązania w przepływach pracy.
+Wyczyszczone komórki pozostają puste. Jeżeli rekord zawiera zarchiwizowaną
+opcję, zastąp ją przed eksportem rekordów lub skopiuj sam schemat.
 
 ## Wspólny skoroszyt z prywatną umiejętnością { #private-skill-workbook }
 

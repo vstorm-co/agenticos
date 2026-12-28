@@ -25,7 +25,7 @@ from app.agents.capabilities.approval import private_approval_fields
 from app.agents.capabilities.channel_tools._directory import ChannelDestination
 from app.agents.factory import redacts_question_secrets
 from app.agents.spec import AgentSpec
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
@@ -43,13 +43,32 @@ from app.repositories import (
     agent_repo,
     agent_run_repo,
     channel_prompt_repo,
+    conversation_repo,
     organization_repo,
+    user_repo,
     voice_call_repo,
 )
 from app.repositories import background_job as job_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.agent_run import ApprovalFilters, ApprovalRow
 from app.schemas.agent_run import ToolConsentRead
+from app.schemas.conversation import ChatPerson
+from app.services import chat_room
+from app.services.approval_policy import (
+    answers_for,
+    described_for,
+    runs_as_its_person,
+)
+from app.services.approval_policy import (
+    may_approve as may_approve,
+)
+from app.services.approval_policy import (
+    may_decide as may_decide,
+)
+from app.services.approval_policy import (
+    own_run as _own_run_facts,
+)
+from app.services.authz import PrincipalService
 from app.services.channels.handback import (
     EXPIRED_NOTICE,
     STRANDED_NOTICE,
@@ -60,6 +79,8 @@ from app.services.channels.handback import (
 from app.services.channels.handback_jobs import queue_notices
 from app.services.operator_plan import PLAN_TOOL, PlanGrant, is_next_step
 from app.services.outcome import OutcomeService
+from app.services.personal_policy import as_themselves
+from app.services.room import RoomService, room_input_hidden
 from app.services.transcript import TranscriptService
 from app.services.workflow_execution.approval_wake import wake_after_approval_decision
 from app.worker.jobs import CONTINUE_WEB_CHAT
@@ -108,74 +129,11 @@ def _parked_tool_call_ids(run: AgentRun) -> list[str]:
 
 
 def _own_run(ctx: AuthContext, run_user_id: UUID | None) -> bool:
-    return ctx.user_id is not None and ctx.api_key_id is None and run_user_id == ctx.user_id
-
-
-def described_for(ctx: AuthContext, person_id: UUID | None, *, platform_call: bool) -> bool:
-    """Whether `ctx` may read the stored description of a parked call.
-
-    A platform call is described with the names its run's person may read - an
-    agent, a skill, a dataset - so only that person reads them; everyone else
-    decides from its arguments. Any other call's description has its own rule.
-    """
-    return not platform_call or _own_run(ctx, person_id)
-
-
-def runs_as_its_person(*, always_asks: bool, platform_call: bool) -> bool:
-    """Whether this is a call of the platform's own tools that always asks.
-
-    Such a call runs with the platform authority of the person its run acts for,
-    so only that person's answer may release it. `platform_call` is the mark the
-    platform binding put on the tool and the call recorded when it parked, never
-    a reading of its name, which a binding may rename to anything.
-    """
-    return always_asks and platform_call
-
-
-def answers_for(ctx: AuthContext, person_id: UUID | None) -> bool:
-    """Whether `ctx` is `person_id`, signed in as themselves.
-
-    Neither a key, the person's own included, nor an administrator impersonating
-    them gives the fresh answer a call that always asks waits for.
-    """
-    return (
-        _own_run(ctx, person_id)
-        and not ctx.subject_is_publisher_fallback
-        and current_impersonator() is None
+    return _own_run_facts(
+        user_id=ctx.user_id,
+        person_id=run_user_id,
+        credential_is_key=ctx.api_key_id is not None,
     )
-
-
-def may_decide(
-    ctx: AuthContext, *, always_asks: bool, platform_call: bool, person_id: UUID | None
-) -> bool:
-    """Whether `ctx` may answer this parked call at all.
-
-    `approvals:decide`, or the call's own person answering their own platform call
-    that always asks, which needs no permission beyond being that person.
-    """
-    return ctx.has(Perm.APPROVALS_DECIDE) or (
-        runs_as_its_person(always_asks=always_asks, platform_call=platform_call)
-        and answers_for(ctx, person_id)
-    )
-
-
-def may_approve(
-    ctx: AuthContext,
-    *,
-    tool_id: str,
-    always_asks: bool,
-    platform_call: bool,
-    person_id: UUID | None,
-    content_hidden: bool,
-) -> bool:
-    """Whether an approval from `ctx` would be accepted, so a surface offers Approve."""
-    if always_asks and content_hidden:
-        return False
-    if tool_id == "agenticos_change_deployment" and not ctx.is_app_admin:
-        return False
-    if runs_as_its_person(always_asks=always_asks, platform_call=platform_call):
-        return answers_for(ctx, person_id)
-    return ctx.has(Perm.APPROVALS_DECIDE)
 
 
 async def past_own_platform_call(db: AsyncSession, ctx: AuthContext, run: AgentRun) -> bool:
@@ -266,6 +224,8 @@ class ApprovalService:
         mcp_app_tool_call_id: UUID | None = None,
         mcp_app_requester_id: UUID | None = None,
         tool_call_id: str | None = None,
+        reviewed_by: str | None = None,
+        judged_by: str | None = None,
     ) -> ToolApproval:
         """Park a tool call until a human decides - or record one already decided.
 
@@ -314,6 +274,12 @@ class ApprovalService:
                 cannot use a remembered tool choice.
             platform_call: Whether the tool is one of the platform's own, as its
                 binding marked it.
+            reviewed_by: The in-run approval reviewer that approved the call, by its
+                spec name. The row is written `approved`, decided via `reviewer`,
+                with no person as decider.
+            judged_by: The tool-call judge that refused the call, by its spec name.
+                The row is written `rejected`, decided via `judge`, with no person
+                as decider.
         """
         approval = await agent_run_repo.create_approval(
             self.db,
@@ -335,6 +301,8 @@ class ApprovalService:
             mcp_app_tool_call_id=mcp_app_tool_call_id,
             mcp_app_requester_id=mcp_app_requester_id,
             tool_call_id=tool_call_id,
+            reviewed_by=reviewed_by,
+            judged_by=judged_by,
         )
         logger.info(
             "Approval %s requested for tool %s on run %s (delegate: %s)",
@@ -369,7 +337,7 @@ class ApprovalService:
         that always ask, signed in as themselves: nobody else may approve those, and
         a run asked in no conversation has no other place to show them.
         """
-        if not ctx.has(Perm.APPROVALS_DECIDE):
+        if not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE):
             if not answers_for(ctx, ctx.user_id):
                 return [], 0
             filters = replace(
@@ -380,6 +348,7 @@ class ApprovalService:
         rows, total = await agent_run_repo.list_approvals(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             filters=filters,
             oldest_first=oldest_first,
             skip=skip,
@@ -477,7 +446,7 @@ class ApprovalService:
 
         if not agent_ids:
             return set()
-        if ctx.scope_for(Perm.RUNS_VIEW) is not Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) is not Scope.ALL:
             return agent_ids
         agents = await agent_repo.get_many(
             self.db, list(agent_ids), organization_id=ctx.organization_id
@@ -488,6 +457,67 @@ class ApprovalService:
             if (agent := agents.get(agent_id)) is None
             or not await resolve_access(self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT)
         }
+
+    async def _enforce_parked_decision(
+        self,
+        ctx: AuthContext,
+        *,
+        approved: bool,
+        approval_id: UUID,
+        tool_id: str,
+        always_asks: bool,
+        platform_call: bool,
+        person_id: UUID | None,
+        content_hidden: bool,
+    ) -> None:
+        """Refuse unless the engine allows this approve or reject."""
+        from app.services.authz import (
+            Action,
+            AuthorizationService,
+            ParkedCallTarget,
+            PrincipalService,
+        )
+        from app.services.authz.types import Reason
+
+        decision = await AuthorizationService(self.db).authorize(
+            PrincipalService.context_facts(ctx),
+            Action.APPROVALS_APPROVE if approved else Action.APPROVALS_REJECT,
+            ParkedCallTarget(
+                organization_id=ctx.organization_id,
+                acts_for_user_id=person_id,
+                tool_id=tool_id,
+                always_asks=always_asks,
+                platform_call=platform_call,
+                content_hidden=content_hidden,
+                subject_is_publisher_fallback=ctx.subject_is_publisher_fallback,
+            ),
+        )
+        if decision.allowed:
+            return
+        if decision.reason is Reason.DEPLOYMENT_ADMIN:
+            raise AuthorizationError(
+                message="An application administrator must approve this deployment change"
+            )
+        if decision.reason is Reason.PERSON_ONLY:
+            raise AuthorizationError(
+                message=(
+                    "Only the person this run acts for may approve this platform call, "
+                    "signed in as themselves; you may reject it"
+                ),
+                details={"approval_id": approval_id},
+            )
+        if decision.reason is Reason.CONTENT_HIDDEN:
+            raise AuthorizationError(
+                message=(
+                    "Only somebody who can see the run this call came from may approve it; "
+                    "you may reject it"
+                ),
+                details={"approval_id": approval_id},
+            )
+        raise AuthorizationError(
+            message="Deciding this tool call needs approvals:decide",
+            details={"permission": Perm.APPROVALS_DECIDE.value},
+        )
 
     async def decide(
         self,
@@ -561,6 +591,10 @@ class ApprovalService:
         run = await agent_run_repo.get_run(
             self.db, approval.run_id, organization_id=ctx.organization_id
         )
+        if run is not None and await room_input_hidden(self.db, ctx, run):
+            raise NotFoundError(
+                message="Approval not found", details={"approval_id": str(approval_id)}
+            )
         person_id = None if run is None else run.user_id
         # A rejection's note reaches the model as the call's result.
         if (
@@ -570,44 +604,19 @@ class ApprovalService:
             and await run_redacts_question_secrets(self.db, run)
         ):
             note = scrubbed(note)
-        if not may_decide(
+        content_hidden = bool(
+            approved and approval.always_asks and await self.hidden_fields(ctx, approval)
+        )
+        await self._enforce_parked_decision(
             ctx,
+            approved=approved,
+            approval_id=approval_id,
+            tool_id=approval.tool_id,
             always_asks=approval.always_asks,
             platform_call=approval.platform_call,
             person_id=person_id,
-        ):
-            raise AuthorizationError(
-                message="Deciding this tool call needs approvals:decide",
-                details={"permission": Perm.APPROVALS_DECIDE.value},
-            )
-
-        # This namespace is reserved for the platform; MCP tools are not capability aliases.
-        if approved and approval.tool_id == "agenticos_change_deployment" and not ctx.is_app_admin:
-            raise AuthorizationError(
-                message="An application administrator must approve this deployment change"
-            )
-        if (
-            approved
-            and runs_as_its_person(
-                always_asks=approval.always_asks, platform_call=approval.platform_call
-            )
-            and not answers_for(ctx, person_id)
-        ):
-            raise AuthorizationError(
-                message=(
-                    "Only the person this run acts for may approve this platform call, "
-                    "signed in as themselves; you may reject it"
-                ),
-                details={"approval_id": approval_id},
-            )
-        if approved and approval.always_asks and await self.hidden_fields(ctx, approval):
-            raise AuthorizationError(
-                message=(
-                    "Only somebody who can see the run this call came from may approve it; "
-                    "you may reject it"
-                ),
-                details={"approval_id": approval_id},
-            )
+            content_hidden=content_hidden,
+        )
         if remember_scope is not None:
             if approval.mcp_app_tool_call_id is not None:
                 raise BadRequestError(message="A page action must be approved separately each time")
@@ -632,7 +641,13 @@ class ApprovalService:
             decided_at=datetime.now(UTC),
             note=note,
         )
-        await self._record_decision(approval, status, actor_user_id=ctx.subject_id, note=note)
+        await self._record_decision(
+            approval,
+            status,
+            actor_user_id=ctx.subject_id,
+            note=note,
+            include_content=await self._may_audit_content(run),
+        )
         await self._settle_outcomes(decided)
         # The workflow wake-up (#1788): a no-op for the overwhelming majority
         # of decisions, which are not about a run a workflow node is parked
@@ -648,36 +663,59 @@ class ApprovalService:
                 ),
                 name="workflow-approval-wake",
             )
+        if run is not None and run.conversation_id is not None:
+            await self._tell_the_room(ctx, run.conversation_id, decided)
         return decided
+
+    async def _tell_the_room(
+        self, ctx: AuthContext, conversation_id: UUID, decided: ToolApproval
+    ) -> None:
+        """Queue the news of `decided` for its room, when the run answers in one (#3902)."""
+        if not await RoomService(self.db).is_room(ctx.organization_id, conversation_id):
+            return
+        decider = await user_repo.get_by_id(self.db, ctx.subject_id)
+        spawn_after_commit(
+            self.db,
+            chat_room.approval_decided(
+                str(conversation_id),
+                approval_id=str(decided.id),
+                run_id=str(decided.run_id),
+                status=decided.status,
+                decided_by=None
+                if decider is None
+                else ChatPerson.of(decider).model_dump(mode="json"),
+            ),
+            name="room-approval-decided",
+        )
 
     @staticmethod
     def can_remember_in_run(ctx: AuthContext, run: AgentRun | None) -> bool:
-        return (
-            run is not None
-            and run.surface == RunSurface.WEB.value
-            and run.user_id == ctx.user_id
-            and ctx.user_id is not None
-            and ctx.api_key_id is None
-            and not ctx.subject_is_publisher_fallback
-            and current_impersonator() is None
-            and run.parent_run_id is None
-            and run.conversation_id is not None
-            and run.agent_version_id is not None
-            and run.test_spec is None
+        from app.services.approval_policy import can_remember_in_run as policy_can_remember
+
+        if run is None:
+            return False
+        return policy_can_remember(
+            ctx,
+            run_user_id=run.user_id,
+            run_surface=run.surface,
+            parent_run_id=run.parent_run_id,
+            conversation_id=run.conversation_id,
+            agent_version_id=run.agent_version_id,
+            test_spec=run.test_spec,
         )
 
     async def _may_remember(self, ctx: AuthContext) -> bool:
-        from app.services.access import member_context
+        from app.services.authz import PrincipalService
 
         if ctx.user_id is None:
             return False
-        current = await member_context(
-            self.db, organization_id=ctx.organization_id, user_id=ctx.user_id
+        current = await PrincipalService(self.db).for_member(
+            organization_id=ctx.organization_id, user_id=ctx.user_id
         )
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         return (
             current is not None
-            and current.has(Perm.APPROVALS_DECIDE)
+            and PrincipalService.holds(current, Perm.APPROVALS_DECIDE)
             and organization is not None
             and organization.chat_may_waive_approvals
         )
@@ -732,19 +770,17 @@ class ApprovalService:
         if (
             run is None
             or ctx.user_id is None
-            or ctx.api_key_id is not None
             or ctx.subject_is_publisher_fallback
-            or current_impersonator() is not None
+            or not as_themselves(ctx)
             or run.user_id != ctx.user_id
             or run.surface != RunSurface.WEB.value
             or run.parent_run_id is not None
             or run.test_spec is not None
         ):
             return None
-        from app.services.access import member_context
 
-        member = await member_context(
-            self.db, organization_id=ctx.organization_id, user_id=ctx.user_id
+        member = await PrincipalService(self.db).for_member(
+            organization_id=ctx.organization_id, user_id=ctx.user_id
         )
         if member is None:
             return None
@@ -818,7 +854,16 @@ class ApprovalService:
             decided_at=datetime.now(UTC),
             note=note,
         )
-        await self._record_decision(approval, ApprovalStatus.EXPIRED, actor_user_id=None, note=note)
+        run = await agent_run_repo.get_run(
+            self.db, approval.run_id, organization_id=organization_id
+        )
+        await self._record_decision(
+            approval,
+            ApprovalStatus.EXPIRED,
+            actor_user_id=None,
+            note=note,
+            include_content=await self._may_audit_content(run),
+        )
         await self._settle_outcomes(approval)
 
     async def _settle_outcomes(self, decided: ToolApproval) -> None:
@@ -876,6 +921,7 @@ class ApprovalService:
 
         # Terminal paths claim a run before touching its approvals. Use the same
         # order here, across the whole sweep, before taking any approval lock.
+        auditable: set[tuple[UUID, UUID]] = set()
         for run_id, organization_id in sorted(
             {
                 (approval.run_id, approval.organization_id)
@@ -883,7 +929,11 @@ class ApprovalService:
                 if approval.mcp_app_tool_call_id is None
             }
         ):
-            await agent_run_repo.claim_parked_run(self.db, run_id, organization_id=organization_id)
+            run = await agent_run_repo.claim_parked_run(
+                self.db, run_id, organization_id=organization_id
+            )
+            if await self._may_audit_content(run):
+                auditable.add((run_id, organization_id))
         still_pending = []
         for candidate in stale:
             approval = await agent_run_repo.get_approval(
@@ -923,7 +973,11 @@ class ApprovalService:
         # to abort. A single request audits at its end for the same reason (#1622).
         for approval in stale:
             await self._record_decision(
-                approval, ApprovalStatus.EXPIRED, actor_user_id=None, note=None
+                approval,
+                ApprovalStatus.EXPIRED,
+                actor_user_id=None,
+                note=None,
+                include_content=(approval.run_id, approval.organization_id) in auditable,
             )
 
         await self._tell_chats(notices)
@@ -1001,11 +1055,16 @@ class ApprovalService:
         be waiting behind long runs in the agent pool, and a park no such job was
         queued for - decided through the API, which resumes it itself - was never
         this sweep's to end, even when a job continued an earlier park of the run.
+        The exception is a park a key decided last on a run a person started: the key
+        cannot resume that run and nothing was queued, so nothing is outstanding.
         Rechecked on the claimed row: the listing read it before the claim.
         """
         state = run.paused_state or {}
-        queued = state.get("chat_continuation_approval_id")
         calls = state.get("tool_call_ids")
+        key_decided = state.get("key_decided_approval_id")
+        if isinstance(key_decided, str) and isinstance(calls, dict) and key_decided in calls:
+            return False
+        queued = state.get("chat_continuation_approval_id")
         if not isinstance(queued, str) or not isinstance(calls, dict) or queued not in calls:
             return True
         active = await job_repo.payload_job_active(
@@ -1029,8 +1088,9 @@ class ApprovalService:
         enough to predate this check.
 
         Channel runs, and web chat runs, whose continuation is a queued job that may
-        have run out of attempts with the run still parked. An API or workflow run is
-        waited on by its caller, and a voice run is the call's.
+        have run out of attempts with the run still parked, or whose last call a key
+        decided on a run a person started, which the key cannot resume. An API or
+        workflow run is waited on by its caller, and a voice run is the call's.
 
         Returns:
             How many runs were ended.
@@ -1047,6 +1107,12 @@ class ApprovalService:
                 decided_before=now - STRANDED_WEB_AFTER,
                 surfaces=[RunSurface.WEB.value],
                 continued_by=CONTINUE_WEB_CHAT.kind,
+            ),
+            *await agent_run_repo.list_stranded_runs(
+                self.db,
+                decided_before=now - STRANDED_WEB_AFTER,
+                surfaces=[RunSurface.WEB.value],
+                decided_by_key=True,
             ),
         ]
         claimed = [
@@ -1214,6 +1280,14 @@ class ApprovalService:
             )
         return 1
 
+    async def _may_audit_content(self, run: AgentRun | None) -> bool:
+        """An organization-wide audit reader has no implicit room membership."""
+        if run is None or run.was_in_room or run.source_room_ids:
+            return False
+        return run.conversation_id is None or await conversation_repo.may_review_transcript(
+            self.db, run.conversation_id, organization_id=run.organization_id, reader_id=None
+        )
+
     async def _record_decision(
         self,
         approval: ToolApproval,
@@ -1221,6 +1295,7 @@ class ApprovalService:
         *,
         actor_user_id: UUID | None,
         note: str | None,
+        include_content: bool,
     ) -> None:
         """Write one decision to the audit trail, however it was reached.
 
@@ -1228,6 +1303,17 @@ class ApprovalService:
         with less than a rejection is. `actor_user_id` is `None` only for an
         expiry, where it carries the fact: nobody decided this.
         """
+        # Redact at the writer so audit exports and retained records stay safe.
+        # Page inputs can also contain private form data, even outside a room.
+        details: dict[str, object] = {"tool_id": approval.tool_id, "run_id": str(approval.run_id)}
+        if approval.remember_scope:
+            details["remember_scope"] = approval.remember_scope
+        if approval.mcp_app_tool_call_id is not None:
+            details["mcp_app_tool_call_id"] = str(approval.mcp_app_tool_call_id)
+        elif include_content:
+            details["tool_args"] = approval.tool_args
+        if include_content:
+            details["note"] = note
         await record_audit(
             self.db,
             actor_user_id=actor_user_id,
@@ -1235,17 +1321,5 @@ class ApprovalService:
             action=f"approval.{status.value}",
             target_type="tool_approval",
             target_id=str(approval.id),
-            # Page inputs may contain private form data: keep their source id,
-            # while ordinary model approvals retain the existing argument trail.
-            details={
-                "tool_id": approval.tool_id,
-                **({"remember_scope": approval.remember_scope} if approval.remember_scope else {}),
-                "run_id": str(approval.run_id),
-                **(
-                    {"tool_args": approval.tool_args}
-                    if approval.mcp_app_tool_call_id is None
-                    else {"mcp_app_tool_call_id": str(approval.mcp_app_tool_call_id)}
-                ),
-                "note": note,
-            },
+            details=details,
         )

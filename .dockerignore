@@ -20,6 +20,7 @@ backend/.env.*
 !backend/.env.example
 backend/.venv/
 backend/media/
+backend/app/api/_public_openapi.json
 backend/.pytest_cache/
 backend/.ruff_cache/
 backend/.mypy_cache/

@@ -20,7 +20,7 @@ from app.schemas.virtual_table import (
 from app.services.access import TABLE, resolve_access
 from app.services.virtual_tables._base import Operations
 from app.services.virtual_tables.comments import record_title
-from app.services.virtual_tables.home import project_filter
+from app.services.virtual_tables.home import visible_project_ids
 
 MAX_LINKED_FROM = 50
 
@@ -88,13 +88,13 @@ class LinkedFromOperations(Operations):
             self.db, organization_id=ctx.organization_id, table_ids=[table.id]
         )
         links_to_projects = projects.get(table.id, [])
-        may_see = await project_filter(self.db, ctx, needed=bool(links_to_projects))
+        visible = await visible_project_ids(self.db, ctx, projects)
         return RecordLinkedFrom(
             records=found,
             projects=[
-                LinkedProject(id=project.id, name=project.name or "")
+                LinkedProject(id=project.id, name=project.name)
                 for project in links_to_projects
-                if project.id is not None and may_see(project)
+                if project.id in visible
             ],
             has_more=more,
         )

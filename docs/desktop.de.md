@@ -1,5 +1,5 @@
 ---
-source_sha: "858eb18f25bc"
+source_sha: "0759c1debf16"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -33,7 +33,7 @@ und denselben Mandantenprüfungen wie ein Browser-Tab. Sie ist eine
     Deployment; die App ist der Weg, es zu öffnen.
 
 Ohne gespeicherte Auswahl startet die Desktop-App mit dem **System**-Modus und
-dem Stil **Glass**. Eine ausdrücklich gespeicherte Auswahl hat Vorrang.
+dem Stil **Glas** (Glass). Eine ausdrücklich gespeicherte Auswahl hat Vorrang.
 
 Unter **Chat controls → Computer use** bietet **Lokaler Computer** dieser Unterhaltung Screenshot-, Maus- und Tastaturwerkzeuge, auch wenn der Agent keine Computer-use-Fähigkeit hat. Die Auswahl ist unabhängig von Browser und Work on: Sie gewährt weder Ordner- noch Befehlszugriff und ändert den veröffentlichten Agenten nicht. Die Person muss ihr eigenes gekoppeltes Gerät verbunden haben; die native Bildschirmzustimmung und Betriebssystemberechtigungen gelten weiterhin.
 
@@ -87,7 +87,7 @@ sie sind keine Voraussetzung für die Wahl einer Verbindung.
 
 Beim Verbinden der Desktop-App können Sie statt der Serveradresse den ursprünglichen Einladungslink einfügen. Die App verbindet sich mit dessen Server und öffnet die Einladung; das Ziel bleibt beim Anmelden erhalten. Die Einladung wird nicht automatisch angenommen und ihr Token nicht in den nativen Einstellungen gespeichert. Die optionale Verbindungsprüfung wartet, bis die Einladung abgeschlossen ist.
 
-Der native Start unterstützt Englisch, Polnisch, Deutsch, Türkisch, Niederländisch, brasilianisches Portugiesisch Ukrainisch und Vietnamesisch. Die Konsole unterstützt
+Der native Start unterstützt Englisch, Polnisch, Deutsch, Türkisch, Niederländisch, brasilianisches Portugiesisch Ukrainisch, Vietnamesisch, vereinfachtes Chinesisch und traditionelles Chinesisch. Die Konsole unterstützt
 zusätzlich Französisch.
 Die Auswahl wird an die Konsole übergeben; die gespeicherte Kontosprache hat
 weiterhin Vorrang. Lokal wird ein Arbeitsbereichsname abgefragt; ein separater
@@ -318,7 +318,9 @@ Der Chat füllt den Inhaltsbereich ab der Oberkante, ohne eigene Ziehleiste oder
 Seitenabstand. Das Fenster lässt sich am Kopf der Chatliste ziehen; die Schaltflächen
 bleiben anklickbar.
 
-**Erscheinungsbild** im Kontomenü bietet den Hell-/Dunkelmodus sowie Standard,
+Öffnen Sie im Kontomenü **Erscheinungsbild → Graustufen**. Im hellen und
+dunklen Modus ist **Sanft** voreingestellt. **Klassisch** stellt die ursprünglichen
+Farben wieder her. Die App speichert die Auswahl auf diesem Gerät. Zur Wahl stehen Standard,
 Glass, Graphite, Midnight und Paper mit Vorschauen. Der Menüeintrag nennt den
 aktuellen Stil. Es sind dieselben Einstellungen wie unter
 **Einstellungen → Profil → Erscheinungsbild**; ein Stilwechsel behält den
@@ -466,7 +468,7 @@ Der Server prüft die Sitzung vor jeder lokalen Operation. Widerrufene oder abge
 
 Im Builder speichert **Sandbox → Computer** `backend: local` ohne Pfad oder
 native Zustimmung. Jede Person erlaubt ihr eigenes Ziel im Desktop-Chat. Ein
-solcher Agent hat keinen Cloud-Workspace, daher bietet **Work on** für ihn keine
+solcher Agent hat keinen Cloud-Workspace, daher bietet **Arbeiten auf** (Work on) für ihn keine
 Cloud an.
 
 Du kannst ihm
@@ -541,7 +543,7 @@ eine Anmeldung. Ohne lokal verfügbares Konto zeigt ein unerreichbarer Server ei
 Wiederholung statt der Anmeldeseite.
 
 Die eine Navigation, die das Konsolenfenster verweigert. Alles andere lädt im
-Fenster; ein Klick auf **Continue with Google** öffnet sich stattdessen in Ihrem
+Fenster; ein Klick auf **Weiter mit Google** (Continue with Google) öffnet sich stattdessen in Ihrem
 eigenen Browser, und das Ergebnis kommt zur App zurück (#1532).
 
 Was passiert, der Reihe nach:
@@ -550,7 +552,9 @@ Was passiert, der Reihe nach:
    das httpOnly-Cookie mit einer vorgemerkten Einladung lesen und anhängen kann.
 2. Das Fenster sieht dann eine Navigation zu `/api/v1/oauth/<provider>/login` des
    _Deployments_, übergibt sie mit angehängtem `client=desktop` und frisch
-   erzeugtem `desktop_nonce` an den System-Browser und folgt ihr nicht.
+   erzeugtem `desktop_nonce` an den System-Browser und folgt ihr nicht. Wenn API und
+   Konsole unterschiedliche Adressen verwenden, fragt die Desktop-App die Adresse
+   der öffentlichen API des Deployments bei der Konsole ab.
 3. Sie melden sich dort an, in einem echten Browser mit Ihren eigenen Passwörtern,
    Erweiterungen und welchem zweiten Faktor auch immer.
 4. Der Callback des Deployments erkennt, dass dieser Versuch ein Desktop-Versuch
@@ -604,11 +608,11 @@ seiner eigenen öffentlichen Adresse.
 ## Coding agents auf diesem Computer { #coding-agents-on-this-computer }
 
 **Settings → Desktop app → Coding agents on this computer** zeigt Versionen und
-Anmeldestatus. **Set up** richtet privates Node.js 24.19.0 und festgelegte
+Anmeldestatus. **Einrichten** (Set up) richtet privates Node.js 24.19.0 und festgelegte
 Coding-Adapter anhand einer Lockdatei mit Integritätsprüfungen ein. Du musst keine
-Entwicklerwerkzeuge separat installieren. **Sign in** startet den eigenen
+Entwicklerwerkzeuge separat installieren. **Anmelden** (Sign in) startet den eigenen
 Browser-OAuth-Ablauf des Agenten; AgenticOS liest oder kopiert keine Zugangsdaten.
-**Refresh status** prüft die Anmeldung ausdrücklich. Der Fokuswechsel zur App
+**Status aktualisieren** (Refresh status) prüft die Anmeldung ausdrücklich. Der Fokuswechsel zur App
 fragt nicht ständig den Zugangsdaten-Speicher ab; erfolgreiche Anmeldung und
 Einrichtung aktualisieren den Status automatisch.
 
@@ -616,8 +620,8 @@ Wählen Sie in der Desktop-App unter **Chat-Steuerung → Werkzeuge und Dateien 
 
 Die Auswahl gilt für diesen Chat. Bestehende Nur-Lesen- und Freigaberegeln gelten weiterhin; die native Startfreigabe kann für diesen Agenten und Ordner gespeichert werden. Der Wechsel zur Cloud entfernt die lokale Programmieragenten-Auswahl dieser Unterhaltung. Die Chat-Steuerung öffnet sich über dem Nachrichtenfeld. Ihre Tabs sind **Modell**, **Werkzeuge und Dateien** (Programmieragent, Work on, Browser, Computer use und Skills) und **Einstellungen** (Freigaben und Benachrichtigungen).
 
-Wähle für die Capability **Coding agent** die Option **On this computer**, einen
-Ordner unter **Work on** und vollständigen Zugriff. Die native Zustimmung wird für
+Wähle für die Capability **Coding agent** die Option **Auf diesem Computer** (On this computer), einen
+Ordner unter **Arbeiten auf** und vollständigen Zugriff. Die native Zustimmung wird für
 diesen Agenten, Ordner, die Adapterversion und Verbindung gespeichert. Entfernen
 oder erneutes Auswählen des Ordners löscht die Zustimmung und stoppt dort laufende
 Agenten; Konto- und Serverwechsel löschen Zustimmungen ebenfalls. Der Adapter
@@ -658,7 +662,7 @@ nicht zurückgesetzt werden.
 ## Lokaler Browser, Modelle und MCP { #local-browser-models-and-mcp }
 
 Nach dem Koppeln lässt sich unter **Browser → Lokaler Browser** die Einstellung
-des Agents für dieses Gespräch überschreiben. Die Wahl ist unabhängig von **Work on**:
+des Agents für dieses Gespräch überschreiben. Die Wahl ist unabhängig von **Arbeiten auf**:
 Sie benötigt weder Ordnerfreigabe noch Sandbox-Fähigkeit und behält die Cloud-Sandbox
 des Agents bei. Lokale Modelle und MCP-Dienste benötigen weiterhin einen freigegebenen
 Ordner oder eine Freigabe des gesamten Computers; der Run erhält seine Sandbox-Bindung. Die Telefon-App ruft keine Desktop-Befehle auf.
@@ -679,7 +683,7 @@ weitere Aufrufe. Das Organisationsprofil bleibt zur Zuordnung erhalten, ohne sei
 Lokale Inferenz hat keinen Cloud-Fallback; Funktionen mit separat
 konfigurierten Modellen behalten ihre Einstellungen.
 
-**Local browser** zeigt nach Zustimmung auf dem gekoppelten Computer eine native
+**Lokaler Browser** (Local browser) zeigt nach Zustimmung auf dem gekoppelten Computer eine native
 Seite im Browserpanel der Konsole. Klicken, Scrollen und Tippen erfolgen lokal,
 ohne Screenshots zu übertragen. Die private Sitzung importiert keine persönlichen
 Tabs oder Passwörter. Seitentext erreicht weiterhin das Agent-Modell. Manuelle
@@ -800,7 +804,7 @@ ein unsignierter lokaler Build kann sie nicht bestätigen.
 
 Quick Ask unterstützt bis zu acht unabhängige Tabs pro Fenster. Jeder behält Entwurf, Anhänge, Agentenauswahl und laufende Antworten. Letzte Unterhaltungen öffnet eine durchsuchbare Liste und verwendet einen bereits offenen Tab erneut; gespeicherte Chats laden Nachrichten und frühere Beiträge. Inaktive Tabs übernehmen weder Dateiabgaben noch Diktiershortcuts oder Fokus. Letzte Unterhaltungen zeigt Agenten-Avatare in einem ausklappbaren Abschnitt, der nur seinen tatsächlichen Platz belegt. Neuer Chat ist die einzige Aktion für einen frischen Tab.
 
-Im Browser bietet ein Desktop-Symbol neben der Glocke in der Seitenleiste den Download an; **Remind me in 14 days** pausiert das Angebot für dieses Konto und diesen Browser für 14 Tage.
+Im Browser bietet ein Desktop-Symbol neben der Glocke in der Seitenleiste den Download an; **In 14 Tagen erinnern** (Remind me in 14 days) pausiert das Angebot für dieses Konto und diesen Browser für 14 Tage.
 
 Quick Ask bietet eine Mikrofontaste für Diktat per Klick zusätzlich zum Gedrückthalten des Kurzbefehls. Sprachgespräche verwenden dieselben Steuerelemente wie der Chat, mit dem konfigurierten Transport des ausgewählten Agenten, Untertiteln, Freigaben und Fragen. Gesprochene Beiträge werden in der Unterhaltung gespeichert. Textversand und Diktat warten während eines Anrufs. Ein Tab- oder Agentenwechsel beendet den Anruf und gibt das Mikrofon frei.
 
@@ -871,7 +875,7 @@ Die Konsole verlangt vor der Registrierung der Vorlage, dass du dieses Risiko
 akzeptierst; die Entscheidung und ihre Folgen liegen bei dir. Die Vorlage mit
 Gemini-API-Schlüssel vermeidet es.
 
-Aktiviere **External ACP agent** im Builder mit der registrierten ID. Desktop
+Aktiviere **Externer ACP-Agent** (External ACP agent) im Builder mit der registrierten ID. Desktop
 verlangt vor dem Sitzungsstart die ACP-Authentifizierungsmethode der Vorlage, auch
 wenn die Bindung die Programmeinstellungen nutzt. Eine abgelehnte oder nicht
 unterstützte Anmeldung schlägt fehl, ohne ein anderes Konto oder einen anderen
@@ -880,7 +884,7 @@ Abrechnungsmodus zu versuchen.
 Bitte den Agenten, mit `inspect_acp_agent` die Modell- und Denkstufen der aktuellen
 Sitzung zu lesen. Der Katalog sendet keinen Prompt und wird nicht kontenübergreifend
 zwischengespeichert. Eine fehlende Auswahl ist etwas anderes als eine leere Liste.
-Setze **External model ID** auf eine exakt zurückgegebene ID, um ein Modell zu
+Setze **Externe Modell-ID** (External model ID) auf eine exakt zurückgegebene ID, um ein Modell zu
 wählen; leer bleibt die CLI-Einstellung. Eine nicht unterstützte Modelleinstellung
 schlägt ausdrücklich fehl.
 
@@ -1102,7 +1106,7 @@ Anmelden verlangt ein abgemeldetes Muse-Konto ohne vorrangigen API-Schlüssel. D
 
 ## Pi mit gewähltem Tresor-API-Schlüssel { #pi-vault-key }
 
-Registriere **Pi · Inception**, **Pi · DeepSeek** oder **Pi · OpenRouter** mit dem absoluten Pfad zur Pi-CLI **1.5.2**. Wähle in External ACP agent denselben **Anbieter mit Tresorschlüssel**, dessen API-Schlüssel und eine genaue **External model ID** mit Anbieterpräfix, etwa `deepseek/<model-id>`. Diese API-Schlüsselmodi bleiben von gespeicherten Pi-Konten und direkten Pydantic AI-Anbietern getrennt.
+Registriere **Pi · Inception**, **Pi · DeepSeek** oder **Pi · OpenRouter** mit dem absoluten Pfad zur Pi-CLI **1.5.2**. Wähle in External ACP agent denselben **Anbieter mit Tresorschlüssel**, dessen API-Schlüssel und eine genaue **Externe Modell-ID** mit Anbieterpräfix, etwa `deepseek/<model-id>`. Diese API-Schlüsselmodi bleiben von gespeicherten Pi-Konten und direkten Pydantic AI-Anbietern getrennt.
 
 Nur der private, ausdrücklich mit Vollzugriff freigegebene Computer des startenden Mitglieds darf den Schlüssel erhalten. Agentenausführungsrechte reichen nicht: aktuelle Mitgliedschaft und eigener Tresorzugriff auf diesen Schlüssel werden vor jedem Start und jeder Inspektion geprüft. Anonyme, gemeinsame Raum- und Identitätswechsel-Durchläufe dürfen ihn nicht exportieren. Die native Registrierung muss vor dem Prompt denselben Anbieter bestätigen. Schlüsselrotation verändert den Fortsetzungsbereich.
 

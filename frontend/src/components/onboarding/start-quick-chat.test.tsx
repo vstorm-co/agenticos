@@ -10,9 +10,11 @@ import {
   useConversation,
   useFollowingScroll,
 } from "./start-quick-chat";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { TypedAnswer } from "./start-quick-steps";
 import { StartTypedMessage } from "./start-typed-message";
 
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn(() => false) }));
 vi.mock("@/hooks/use-reduced-motion", () => ({ useReducedMotion: () => false }));
 
 const QUESTION = "What should we call your organization?";
@@ -315,4 +317,15 @@ describe("the anchored scroll", () => {
       expect(position).toBe(held);
     });
   });
+});
+
+it("lets phone users answer the question immediately without a simulated typing turn", () => {
+  vi.mocked(usePhoneLayout).mockReturnValue(true);
+  try {
+    render(<Setup />);
+    expect(screen.getByRole("button", { name: "Northwind" })).toBeEnabled();
+    expect(screen.queryByText("AgenticOS is typing…")).toBeNull();
+  } finally {
+    vi.mocked(usePhoneLayout).mockReturnValue(false);
+  }
 });

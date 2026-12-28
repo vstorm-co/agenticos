@@ -17,13 +17,21 @@ usable, which the parent's committed terminal row is the evidence of.
 """
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
 from pydantic_ai.capabilities import AbstractCapability
-from pydantic_ai.messages import ModelMessage, ModelMessagesTypeAdapter, ModelResponse, ToolCallPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelMessagesTypeAdapter,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+)
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
@@ -41,9 +49,10 @@ from app.agents.capabilities.budget import SpendLedger
 from app.agents.factory import build_agent
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.spec import AgentSpec
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.agent import Agent, AgentVersion
-from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
+from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import agent_run_repo
@@ -53,6 +62,13 @@ from app.services.agent_runner import (
     ParkedApproval,
     PausedRunState,
     PreparedRun,
+)
+from app.services.approvals import ApprovalService
+from tests.integration.test_platform_flows import (
+    _join,
+    _keyed_model_profile,
+    _published_agent,
+    _tenant,
 )
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -86,7 +102,7 @@ def gated_capability():
 
 
 class _GatedAction(AbstractCapability[Any]):
-    """One tool that runs only after a human says yes - and never does here."""
+    """One tool that runs only after a human says yes - returning a local receipt."""
 
     def get_toolset(self) -> AbstractToolset[Any]:
         def send_email(to: str) -> str:
@@ -106,6 +122,14 @@ def _two_gated_caller() -> FunctionModel:
     """
 
     async def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        receipts = [
+            str(part.content)
+            for message in messages
+            for part in message.parts
+            if isinstance(part, ToolReturnPart)
+        ]
+        if receipts:
+            return ModelResponse(parts=[TextPart(", ".join(sorted(receipts)))])
         return ModelResponse(
             parts=[
                 ToolCallPart(tool_name=GATED_TOOL, args={"to": "customer"}, tool_call_id="call-a"),
@@ -349,3 +373,70 @@ async def test_a_delegate_deleted_before_the_write_leaves_the_approval_with_a_nu
     # doing, not a blanket drop of every delegate's attribution.
     kept_row = rows[parked_by_call["call-kept"].approval_id]
     assert kept_row.subagent_agent_id == kept.id
+
+
+@pytest.mark.parametrize(
+    ("via_key", "delete_owner", "legacy"),
+    [
+        pytest.param(True, False, False, id="key"),
+        pytest.param(True, True, False, id="deleted-key-owner"),
+        pytest.param(False, True, False, id="deleted-session-owner"),
+        pytest.param(True, False, True, id="legacy-key"),
+        pytest.param(False, True, True, id="legacy-deleted-session-owner"),
+    ],
+)
+async def test_run_resumes_with_its_original_identity_after_approval(
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    via_key: bool,
+    delete_owner: bool,
+    legacy: bool,
+) -> None:
+    tenant = await _tenant(db, name="API approval")
+    model = await _keyed_model_profile(db, tenant)
+    agent = await _published_agent(
+        db,
+        tenant,
+        spec=AgentSpec(
+            name="Clerk",
+            model_profile_id=model.id,
+            capabilities=[{"id": GATED_CAPABILITY, "approval": "required"}],
+        ),
+    )
+    monkeypatch.setattr(ModelRequestSpec, "build", lambda self: _two_gated_caller())
+    runner = AgentRunnerService(db)
+    owner = await _join(db, tenant, OrgRoleName.OWNER) if delete_owner else tenant.ctx
+    caller = replace(owner, api_key_id=uuid.uuid4()) if via_key else owner
+    surface = RunSurface.API if via_key else RunSurface.WEB
+    _, run = await runner.execute(caller, agent.id, "Send both emails", surface=surface)
+    assert run.status == RunStatus.AWAITING_APPROVAL.value
+    assert run.user_id == owner.user_id
+    admitted = PausedRunState.model_validate(run.paused_state).admitted_as
+    assert admitted.audience_user_id == (None if via_key else owner.user_id)
+
+    assert admitted.provenance_user_id == owner.user_id
+    if legacy:
+        assert run.paused_state is not None
+        saved = dict(run.paused_state["admitted_as"])
+        del saved["provenance_user_id"]
+        run.paused_state = {**run.paused_state, "admitted_as": saved}
+        await db.flush()
+
+    if delete_owner:
+        user = await db.get(User, owner.user_id)
+        assert user is not None
+        await db.delete(user)
+        await db.flush()
+        await db.refresh(run)
+        assert run.user_id is None
+
+    approvals = await agent_run_repo.list_approvals_for_run(
+        db, run_id=run.id, organization_id=tenant.organization.id
+    )
+    assert len(approvals) == 2
+    for approval in approvals:
+        await ApprovalService(db).decide(tenant.ctx, approval.id, approved=True)
+    await db.commit()
+
+    segment = await runner.resume(tenant.ctx, run.id)
+    assert segment.output == "sent to customer, sent to manager"

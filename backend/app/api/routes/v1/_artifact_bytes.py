@@ -7,9 +7,15 @@ gives the document an opaque origin whatever address it was loaded from, and
 the source list keeps it self-contained.
 """
 
+from contextlib import AsyncExitStack
+from functools import partial
+
 from fastapi import Response, status
 
+from app.api.routes.v1._workspace_bytes import ranged_file_response
+from app.services import rate_limit
 from app.services.artifact import EmbedDocument, ServedArtifact, content_security_policy
+from app.services.artifact_files import Download
 
 
 def artifact_response(served: ServedArtifact) -> Response:
@@ -18,7 +24,9 @@ def artifact_response(served: ServedArtifact) -> Response:
         content=served.document,
         media_type="text/html; charset=utf-8",
         headers={
-            "Content-Security-Policy": content_security_policy(embed_origins=served.embed_origins),
+            "Content-Security-Policy": content_security_policy(
+                embed_origins=served.embed_origins, file_path=served.file_path
+            ),
             "X-Content-Type-Options": "nosniff",
             # The address carries a signed token; a link clicked inside the page
             # must not hand it to wherever the link goes.
@@ -133,3 +141,27 @@ def visual_image_response(data: bytes, media_type: str) -> Response:
             "Cache-Control": "private, max-age=3600",
         },
     )
+
+
+async def app_file_response(
+    file: Download, byte_range: str | None, *, scope: AsyncExitStack, caller: str
+) -> Response:
+    """Stream a single authorized file using the workspace media and range policies."""
+    scope.enter_context(
+        rate_limit.artifact_stream(file.key.organization_id, public=file.public, caller=caller)
+    )
+    response = await ranged_file_response(
+        partial(file.open_range, scope=scope),
+        size=file.size,
+        path=file.name,
+        download=False,
+        byte_range=byte_range,
+    )
+    response.headers.update(
+        {
+            "Cache-Control": "private, no-store",
+            "Cross-Origin-Resource-Policy": "cross-origin",
+            "Referrer-Policy": "no-referrer",
+        }
+    )
+    return response

@@ -543,7 +543,7 @@ export function TableKanbanView({
                 left: position.x - preview.offsetX,
                 top: position.y - preview.offsetY,
                 width: preview.width,
-                minHeight: preview.height,
+                minHeight: preview.lifted ? undefined : preview.height,
                 // The hook moves the card through --drag-x/--drag-y; lifted
                 // with a tilt and a little scale, unless motion is reduced.
                 transform: reducedMotion
@@ -552,6 +552,7 @@ export function TableKanbanView({
               }}
             >
               <DragPreviewBody
+                lifted={preview.lifted}
                 record={draggingItem}
                 titleColumn={titleColumn}
                 properties={properties}
@@ -567,6 +568,7 @@ export function TableKanbanView({
 
 /** The dragged card's face: the same key, headline and fields as the card. */
 function DragPreviewBody({
+  lifted,
   record,
   titleColumn,
   properties,
@@ -574,12 +576,19 @@ function DragPreviewBody({
 }: {
   record: RecordRead;
   titleColumn: ColumnDef;
+  lifted?: boolean;
   properties: ColumnDef[];
   boolLabel: (value: boolean) => string;
 }) {
   const locale = useLocale();
   const display = useTableDisplay();
   const heading = cardHeading(record, titleColumn, properties);
+  if (lifted)
+    return (
+      <p className="line-clamp-2 leading-5 font-medium break-words">
+        {recordCellText(heading.headline, record, boolLabel, locale, display)}
+      </p>
+    );
   return (
     <>
       <div>

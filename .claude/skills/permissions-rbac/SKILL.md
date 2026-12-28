@@ -55,7 +55,9 @@ extra = await visible_resource_ids(db, ctx, resource_type=AGENT, perm=Perm.AGENT
 1. **`users.is_app_admin`** — the deployment superadmin. `CurrentAppAdmin`.
    `uv run agenticos cmd create-app-admin <email> [--revoke]`.
 2. **The organization role** — `owner`, `admin`, `builder`, `operator`, `member`,
-   `viewer`. Composed from permissions in `app/core/permissions.py`.
+   `viewer`, composed from permissions in `app/core/permissions.py` - or an
+   organization's own **custom role** (`custom` + `custom_role_id`), whose
+   permissions travel as `role_perms`. See `references/catalog.md#custom-roles`.
 3. **Visibility and grants** — a grant on one row, to a person or to a group
    (`docs/directory.md#groups`). `effective = max(role scope,
    grant on this resource)`.
@@ -79,6 +81,19 @@ a membership row plus this catalog.
 
 Only two user aliases exist: `CurrentUser` and `CurrentAppAdmin`. Anything
 org-scoped goes through `Auth` (`AuthContext`) plus a permission.
+
+## Who acts: `PrincipalService`
+
+Outside a request, take the context from `PrincipalService(db)`
+(`from app.services.authz import PrincipalService`), the method for your identity
+origin: `for_member`, `for_agent_tool`, `for_job`, `for_trigger_fire`,
+`for_workflow_dispatch`, `for_public_surface`, `for_continuation`,
+`for_agent_identity` (requests and keys use `from_request` and `for_api_key` through
+`Auth`). Each reads current state - active account, active membership, current role -
+and refuses on its own terms. Do not read a membership and build `AuthContext(...)`
+yourself; a new origin is a new method there, built through `_context`, the one place
+`is_app_admin` is set. See `docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md`,
+§5 [A].
 
 ## Adding a permission
 

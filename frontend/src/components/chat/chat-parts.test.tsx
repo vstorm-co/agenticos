@@ -161,6 +161,28 @@ describe("the queue above the composer", () => {
     expect(within(rows[1]!).getByRole("button", { name: /Send now/ })).toBeDisabled();
   });
 
+  it("holds a reply written in a thread, which belongs to that thread's agent", () => {
+    render(
+      <PendingMessages
+        messages={
+          [
+            {
+              id: "q-4",
+              content: "And the totals?",
+              thread: { root: { messageId: "m-1", role: "assistant", excerpt: "Stock" } },
+            },
+          ] as Parameters<typeof PendingMessages>[0]["messages"]
+        }
+        onCancel={vi.fn()}
+        onSendNow={vi.fn()}
+      />,
+    );
+
+    const sendNow = screen.getByRole("button", { name: /Send now/ });
+    expect(sendNow).toBeDisabled();
+    expect(sendNow).toHaveAttribute("title", "A reply in a thread waits for the answer");
+  });
+
   it("holds a message that points at something, which a correction cannot carry", () => {
     render(
       <PendingMessages
@@ -300,6 +322,22 @@ describe("the queue above the composer", () => {
     expect(screen.getByText("Not sent: The budget is spent.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Send again" }));
     expect(onRetry).toHaveBeenCalledWith("q-1");
+  });
+
+  it("keeps a room post with unknown delivery out of the running agent's steering inbox", async () => {
+    const onRetry = vi.fn();
+    render(
+      <PendingMessages
+        messages={[{ id: "q", content: "Anyone here?", roomUnconfirmed: true }]}
+        onCancel={vi.fn()}
+        onRetry={onRetry}
+        onSendNow={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Delivery unconfirmed/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send now" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Send again" }));
+    expect(onRetry).toHaveBeenCalledWith("q");
   });
 
   it("offers no retry for a message nobody refused", () => {

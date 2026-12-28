@@ -87,7 +87,7 @@ _KIT_JS = re.compile(r"(?:^|/)lib/agenticos-(\d+)\.js(?:[?#]|$)")
 _LUCIDE = re.compile(r"(?:^|/)lib/lucide-[\d.]+(?:\.min)?\.js(?:[?#]|$)")
 _ASKS_BRIDGE = re.compile(r"\bagenticos\s*\.\s*(?:onData|data)\b")
 _KIT_3_CALL = re.compile(
-    r"\bAO\s*\.\s*(onData|records|run|onRun|onTask|saveTask|chooseFiles|removeFile|openFile)\b"
+    r"\bAO\s*\.\s*(onData|records|run|onRun|submit|onTask|saveTask|chooseFiles|removeFile|openFile)\b"
 )
 _BUILDS_TABLE = re.compile(r"createElement\(\s*['\"`]table['\"`]|<table\b", re.I)
 _BUILDS_HEAD = re.compile(r"createTHead|thead", re.I)

@@ -24,7 +24,7 @@ from app.repositories import case_generation_repo
 from app.schemas.case_generation import CaseGenerationRequest
 from app.schemas.dataset_helpers import DatasetHelper
 from app.services import change_feed
-from app.services.api_key import job_context
+from app.services.authz import PrincipalService
 from app.services.case_generation.facade import CaseGenerationService
 from app.services.case_generation.generation import generate
 from app.services.notifications import NotificationService
@@ -42,8 +42,7 @@ STOPPED = "The generation stopped before it finished. Start it again."
 
 async def requester(db: AsyncSession, generation: CaseGeneration) -> AuthContext | None:
     """Current membership and key scopes, or `None` once the requester left."""
-    return await job_context(
-        db,
+    return await PrincipalService(db).for_job(
         organization_id=generation.organization_id,
         user_id=generation.requested_by_user_id,
         api_key_id=generation.created_by_api_key_id,

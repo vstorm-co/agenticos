@@ -7,10 +7,10 @@ import type { NodeInstance } from "@/lib/workflows/types";
 
 import { InputFieldsForm } from "./input-fields-form";
 
-function node(config: Record<string, unknown> = {}): NodeInstance {
+function node(config: Record<string, unknown> = {}, definitionId = "core.input"): NodeInstance {
   return {
     id: "n1",
-    definition_id: "core.input",
+    definition_id: definitionId,
     definition_version: 1,
     config,
     layout: { x: 0, y: 0 },
@@ -44,6 +44,7 @@ const EMAIL = {
   required: true,
   description: null,
   options: [],
+  from_link: "never",
 };
 
 describe("InputFieldsForm", () => {
@@ -164,5 +165,63 @@ describe("InputFieldsForm", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Type" }));
     await userEvent.click(screen.getByRole("option", { name: "Date" }));
     expect(update).toHaveBeenLastCalledWith("n1", { fields: [{ ...EMAIL, type: "date" }] });
+  });
+
+  it("ignores an empty native selection instead of changing a hidden field", () => {
+    const update = vi.fn();
+    const hidden = { ...EMAIL, required: false, from_link: "hidden" };
+    render(
+      <form>
+        <InputFieldsForm
+          node={node({ fields: [hidden] }, "trigger.form")}
+          updateNodeConfig={update}
+        />
+      </form>,
+    );
+    // The browser can clear the native control even though the menu has no empty option.
+    fireEvent.change(screen.getByDisplayValue("From the link, without a box"), {
+      target: { value: "" },
+    });
+
+    expect(update).not.toHaveBeenCalled();
+    expect(screen.getByRole("checkbox", { name: "Required" })).toBeDisabled();
+  });
+
+  it("asks a form's field whether it comes from the link, and a hidden one cannot be required", async () => {
+    const update = vi.fn();
+    const { rerender } = render(
+      <InputFieldsForm node={node({ fields: [EMAIL] })} updateNodeConfig={update} />,
+    );
+    expect(
+      screen.queryByRole("combobox", { name: "From the form's link" }),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <InputFieldsForm
+        node={node({ fields: [EMAIL] }, "trigger.form")}
+        updateNodeConfig={update}
+      />,
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "From the form's link" }));
+    await userEvent.click(screen.getByRole("option", { name: "From the link, without a box" }));
+    expect(update).toHaveBeenLastCalledWith("n1", {
+      fields: [{ ...EMAIL, from_link: "hidden", required: false }],
+    });
+
+    await userEvent.click(screen.getByRole("combobox", { name: "From the form's link" }));
+    await userEvent.click(screen.getByRole("option", { name: "Filled in from the link" }));
+    expect(update).toHaveBeenLastCalledWith("n1", { fields: [{ ...EMAIL, from_link: "prefill" }] });
+
+    rerender(
+      <InputFieldsForm
+        node={node(
+          { fields: [{ ...EMAIL, required: false, from_link: "hidden" }] },
+          "trigger.form",
+        )}
+        updateNodeConfig={update}
+      />,
+    );
+    expect(screen.getByRole("checkbox", { name: "Required" })).toBeDisabled();
+    expect(screen.getByText(/\?email=/)).toBeVisible();
   });
 });

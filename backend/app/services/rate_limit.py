@@ -47,11 +47,13 @@ import hashlib
 import logging
 import secrets
 import time
-from collections.abc import AsyncGenerator, Callable
-from contextlib import asynccontextmanager, suppress
+from collections.abc import AsyncGenerator, Callable, Generator
+from contextlib import AsyncExitStack, asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass
+from threading import Lock
 from uuid import UUID
 
+from anyio import fail_after
 from redis.exceptions import RedisError
 from starlette.requests import HTTPConnection
 
@@ -177,6 +179,12 @@ async def consume(*, surface: str, caller: str, limit: Limit) -> Decision:
     return Decision(allowed=True, retry_after_seconds=0)
 
 
+@dataclass(slots=True)
+class _LocalWindow:
+    opened: float
+    count: int = 0
+
+
 class LocalWindows:
     """A per-process fixed window, for the attempts the shared limiter could not count.
 
@@ -196,21 +204,25 @@ class LocalWindows:
     """
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
-        self._windows: dict[str, tuple[int, float]] = {}
+        self._windows: dict[str, _LocalWindow] = {}
         self._clock = clock
 
     def __len__(self) -> int:
         return len(self._windows)
 
-    def consume(self, caller: str, *, attempts: int, window_seconds: int) -> bool:
+    def window(self, caller: str, window_seconds: int) -> _LocalWindow:
+        """A transfer keeps this object even if the next window replaces it."""
         now = self._clock()
         for key in [
-            k for k, (_n, opened) in self._windows.items() if now - opened >= window_seconds
+            k for k, window in self._windows.items() if now - window.opened >= window_seconds
         ]:
             del self._windows[key]
-        count, opened = self._windows.get(caller, (0, now))
-        self._windows[caller] = (count + 1, opened)
-        return count < attempts
+        return self._windows.setdefault(caller, _LocalWindow(now))
+
+    def consume(self, caller: str, *, attempts: int, window_seconds: int) -> bool:
+        window = self.window(caller, window_seconds)
+        window.count += 1
+        return window.count <= attempts
 
 
 _floor = LocalWindows()
@@ -233,6 +245,24 @@ async def consume_floored(*, surface: str, caller: str, limit: Limit) -> Decisio
     ):
         return decision
     return Decision(allowed=False, retry_after_seconds=limit.window_seconds, metered=False)
+
+
+async def require_write_budget(
+    *,
+    surface: str,
+    organization_id: UUID,
+    user_id: UUID,
+    member_limit: Limit,
+    organization_limit: Limit,
+) -> None:
+    """Bound writes that can notify an entire organization, even during a Redis outage."""
+    for name, caller, limit in (
+        (surface, f"{organization_id}:{user_id}", member_limit),
+        (f"{surface}_org", str(organization_id), organization_limit),
+    ):
+        decision = await consume_floored(surface=name, caller=caller, limit=limit)
+        if not decision.allowed:
+            raise RateLimitError(details={"retry_after_seconds": decision.retry_after_seconds})
 
 
 async def exhausted(*, surface: str, caller: str, limit: Limit) -> bool:
@@ -394,11 +424,13 @@ async def _renew_claim(redis: RedisClient, key: str, token: str, ttl_seconds: in
         await asyncio.sleep(ttl_seconds / 3)
         try:
             held = await redis.expire_if_equals(key, token, ttl_seconds)
-        except RedisError, OSError, TimeoutError:
-            logger.warning("in_flight_limit_renewal_unavailable", exc_info=True)
+        except (RedisError, OSError, TimeoutError) as error:
+            logger.warning(
+                "in_flight_limit_renewal_unavailable", extra={"error_type": type(error).__name__}
+            )
             continue
         if not held:
-            logger.warning("in_flight_limit_claim_lost", extra={"key": key})
+            logger.warning("in_flight_limit_claim_lost")
             return
 
 
@@ -456,6 +488,29 @@ async def one_in_flight(
                 _held_here.discard(key)
             if redis is not None:
                 await _release(redis, key, token)
+
+
+async def reserve_slot(stack: AsyncExitStack, surface: str, owner: UUID, slots: int) -> bool:
+    """Reserve one renewable slot across workers, falling back locally with Redis down."""
+    # Spread concurrent opens over the organization budget instead of
+    # probing every occupied slot first on each new connection.
+    start = secrets.randbelow(slots)
+    for offset in range(slots):
+        slot = (start + offset) % slots
+        try:
+            await stack.enter_async_context(
+                one_in_flight(
+                    surface,
+                    f"{owner}:{slot}",
+                    ttl_seconds=90,
+                    renew=True,
+                    message="No free slots",
+                )
+            )
+        except RateLimitError:
+            continue
+        return True
+    return False
 
 
 @asynccontextmanager
@@ -614,6 +669,31 @@ async def workflow_webhook_ip_allowed(connection: HTTPConnection) -> Decision:
     )
 
 
+_office_lock = Lock()
+_exporting: set[UUID] = set()
+
+
+@contextmanager
+def office_export_slot(organization_id: UUID) -> Generator[None]:
+    """Reserve capacity for one full export request before reading its body.
+
+    DOCX and PPTX share at most half the file pool (two slots at most) and
+    a single organization cannot take both. Reject surplus work without waiting.
+    """
+    maximum = max(1, min(2, settings.FILE_IO_MAX_WORKERS // 2))
+    with _office_lock:
+        if organization_id in _exporting or len(_exporting) >= maximum:
+            raise RateLimitError(
+                message="Too many active Office exports", details={"retry_after_seconds": 1}
+            )
+        _exporting.add(organization_id)
+    try:
+        yield
+    finally:
+        with _office_lock:
+            _exporting.remove(organization_id)
+
+
 ARTIFACT_CONTENT_LOADS_PER_MINUTE = 10
 """How often one signed artifact address may be loaded in a minute.
 
@@ -644,6 +724,129 @@ async def artifact_content_allowed(token: str) -> Decision:
         surface="artifact_content",
         caller=f"token:{hashlib.sha256(token.encode()).hexdigest()}",
         limit=Limit(attempts=ARTIFACT_CONTENT_LOADS_PER_MINUTE),
+    )
+
+
+ARTIFACT_FILE_LOADS_PER_MINUTE = 360
+"""One frame can contain 300 slide objects plus range and preview requests."""
+
+
+@dataclass(frozen=True, slots=True)
+class _ArtifactStream:
+    organization_id: UUID
+    public: bool
+    caller_digest: bytes
+
+
+# This pool protects one API process. The organization byte budget below
+# applies across workers. Only admitted streams occupy the bounded list.
+_STREAMS_PER_WORKER = 16
+_STREAMS_PER_ORG = 10
+_PUBLIC_STREAMS_PER_WORKER = 10
+_PUBLIC_STREAMS_PER_ORG = 8
+_STREAMS_PER_CALLER = 6
+_stream_lock = Lock()
+_streams: list[_ArtifactStream] = []
+
+
+@contextmanager
+def artifact_stream(organization_id: UUID, *, public: bool, caller: str) -> Generator[None]:
+    """Reserve capacity for other organizations and for signed-in readers.
+
+    Use the verified App owner and audience. Issuing more signed addresses
+    cannot bypass the organization cap. Never retain a bearer token in the pool.
+    """
+    stream = _ArtifactStream(organization_id, public, hashlib.sha256(caller.encode()).digest())
+    with _stream_lock:
+        owned = [s for s in _streams if s.organization_id == organization_id]
+        if (
+            len(_streams) >= _STREAMS_PER_WORKER
+            or len(owned) >= _STREAMS_PER_ORG
+            or owned.count(stream) >= _STREAMS_PER_CALLER
+            or (
+                public
+                and (
+                    sum(s.public for s in owned) >= _PUBLIC_STREAMS_PER_ORG
+                    or sum(s.public for s in _streams) >= _PUBLIC_STREAMS_PER_WORKER
+                )
+            )
+        ):
+            raise RateLimitError(
+                message="Too many active App downloads", details={"retry_after_seconds": 1}
+            )
+        _streams.append(stream)
+    try:
+        yield
+    finally:
+        with _stream_lock:
+            _streams.remove(stream)
+
+
+# Split the 1 GiB per-organization allowance between two independent audiences.
+ARTIFACT_BYTES_PER_AUDIENCE = 512 * 1024 * 1024
+_artifact_bytes = LocalWindows()
+
+
+@dataclass(slots=True)
+class ArtifactTransfer:
+    sent: int = 0
+
+
+def _download_limit() -> RateLimitError:
+    return RateLimitError(
+        message="App download limit exceeded", details={"retry_after_seconds": 60}
+    )
+
+
+@asynccontextmanager
+async def artifact_transfer(
+    organization_id: UUID, amount: int, *, public: bool
+) -> AsyncGenerator[ArtifactTransfer]:
+    """Admit the whole range before headers, then charge only completed sends.
+
+    Track the same window locally even while Redis is healthy. Each reservation
+    has a unique ID so cleanup is safe after a timeout, retry or window rollover.
+    """
+    audience = "public" if public else "members"
+    key = f"ratelimit:artifact_bytes:org:{organization_id}:{audience}"
+    window = _artifact_bytes.window(key, 60)
+    if window.count + amount > ARTIFACT_BYTES_PER_AUDIENCE:
+        raise _download_limit()
+    transfer = ArtifactTransfer()
+    token = secrets.token_hex(16)
+    redis = _redis
+    window.count += amount
+    try:
+        if redis is not None:
+            try:
+                with fail_after(2):
+                    allowed = await redis.reserve_bytes(
+                        key, token, amount=amount, maximum=ARTIFACT_BYTES_PER_AUDIENCE, ttl=60
+                    )
+            except RedisError, OSError, TimeoutError:
+                logger.warning("artifact_byte_reservation_unavailable", exc_info=True)
+            else:
+                if not allowed:
+                    redis = None
+                    raise _download_limit()
+        yield transfer
+    finally:
+        window.count -= amount - transfer.sent
+        if redis is not None:
+            try:
+                # A disconnect can cancel the request's task during cleanup.
+                with fail_after(2, shield=True):
+                    await redis.settle_bytes(key, token, sent=transfer.sent)
+            except RedisError, OSError, TimeoutError:
+                logger.warning("artifact_byte_settlement_unavailable", exc_info=True)
+
+
+async def artifact_file_allowed(token: str) -> Decision:
+    """Count all attachment reads for one signed page separately from its reloads."""
+    return await consume(
+        surface="artifact_file",
+        caller=f"token:{hashlib.sha256(token.encode()).hexdigest()}",
+        limit=Limit(attempts=ARTIFACT_FILE_LOADS_PER_MINUTE),
     )
 
 

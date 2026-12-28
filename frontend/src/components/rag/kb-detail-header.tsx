@@ -3,6 +3,7 @@
 import {
   Archive,
   ArchiveRestore,
+  Database,
   ChevronDown,
   Loader2,
   Pencil,
@@ -24,6 +25,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { ROUTES } from "@/lib/constants";
 import type { KnowledgeBase } from "@/types";
 
@@ -68,13 +70,25 @@ export function KBDetailHeader({
   const t = useTranslations("pages.kb");
   const archived = kb.archived_at != null;
   const writable = mayEdit && !archived;
+  const phone = usePhoneLayout();
   const tCommon = useTranslations("common");
   const access = useAudienceAccess(kb.visibility ?? "private", kb.shared_groups);
+  const upload = (
+    <Button
+      onClick={onChooseFiles}
+      disabled={isUploading}
+      className={phone ? "size-11" : "rounded-r-none"}
+    >
+      {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+      <span className="max-md:sr-only">{isUploading ? t("uploading") : t("upload")}</span>
+    </Button>
+  );
   return (
     <PageHeader
       className="mb-4"
       breadcrumbs={[{ label: t("knowledgeBases"), href: ROUTES.RAG }, { label: kb.name }]}
       title={kb.name}
+      phoneIcon={<Database />}
       access={access}
       description={kb.description}
       descriptionMode="summary"
@@ -104,6 +118,14 @@ export function KBDetailHeader({
       // The rare actions. Settings is not here: the "How documents are read"
       // tab edits the same thing, beside what it shows.
       menu={[
+        phone &&
+          writable && {
+            kind: "item",
+            label: t("uploadWithDifferentSettings"),
+            icon: SlidersHorizontal,
+            onSelect: onUploadWithSettings,
+            disabled: isUploading,
+          },
         {
           kind: "item",
           label: t("refresh"),
@@ -137,19 +159,12 @@ export function KBDetailHeader({
             {t("restore")}
           </Button>
         ) : (
-          writable && (
-            // The per-upload departures sit on the action they modify, behind the
-            // arrow: the collection's own settings are the header's Settings, and a
-            // one-off is the exception, not the way settings are changed.
-            <div className="flex items-center">
-              <Button onClick={onChooseFiles} disabled={isUploading} className="rounded-r-none">
-                {isUploading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Upload className="h-4 w-4" />
-                )}
-                {isUploading ? t("uploading") : t("upload")}
-              </Button>
+          writable &&
+          (phone ? (
+            upload
+          ) : (
+            <div data-split-button className="inline-flex items-stretch">
+              {upload}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -169,7 +184,7 @@ export function KBDetailHeader({
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          )
+          ))
         )
       }
     />

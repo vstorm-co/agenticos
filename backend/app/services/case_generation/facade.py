@@ -91,6 +91,7 @@ def _generated_case(
 ) -> GeneratedCase:
     return GeneratedCase(
         content=_drafted(proposal) if content is None else content,
+        source_room_ids=tuple(proposal.source_room_ids or ()),
         source_document_id=proposal.source_document_id,
         source_run_id=proposal.source_run_id,
         source_conversation_id=proposal.source_conversation_id,
@@ -334,6 +335,7 @@ class CaseGenerationService:
             self.db,
             dataset.id,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             generation_id=generation_id,
             without_origin=hidden_origin,
             skip=skip,
@@ -347,6 +349,7 @@ class CaseGenerationService:
                     self.db,
                     [dataset.id],
                     organization_id=ctx.organization_id,
+                    reader_id=ctx.user_id,
                     only_origin=hidden_origin,
                     generation_id=generation_id,
                 )
@@ -375,6 +378,7 @@ class CaseGenerationService:
             dataset_id,
             ids,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             without_origin=proposals_hidden_from(ctx),
         )
         if not taken:
@@ -408,6 +412,7 @@ class CaseGenerationService:
             self.db,
             dataset_id,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             ids=list(edits),
             without_origin=proposals_hidden_from(ctx),
             limit=len(edits),
@@ -435,6 +440,7 @@ class CaseGenerationService:
             self.db,
             dataset.id,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             generation_id=generation.id,
             limit=MAX_GENERATED,
         )
@@ -445,6 +451,7 @@ class CaseGenerationService:
             dataset.id,
             [proposal.id for proposal in waiting],
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             without_origin=proposals_hidden_from(ctx),
         )
         if not taken:

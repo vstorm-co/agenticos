@@ -59,10 +59,12 @@ const GATE_TABLE: Record<WidgetId, Permission | "app_admin" | "everyone"> = {
   "mcp-health": Perm.mcpManage,
   "knowledge-freshness": Perm.collectionsView,
   members: Perm.membersManage,
+  reachable: Perm.membersView,
   "org-ratings": Perm.runsView,
   "department-quality": Perm.runsView,
   "my-agents": Perm.agentsView,
   conversations: Perm.agentsRun,
+  rooms: "everyone",
   "my-activity": Perm.agentsRun,
   "my-summary": Perm.agentsRun,
   "my-top-agents": Perm.agentsRun,
@@ -74,6 +76,7 @@ const GATE_TABLE: Record<WidgetId, Permission | "app_admin" | "everyone"> = {
   "needs-attention": Perm.runsView,
   housekeeping: "everyone",
   "improvements-waiting": Perm.runsView,
+  "github-skills": Perm.skillsView,
   "review-queue": Perm.datasetsView,
   "eval-runs": Perm.runsView,
   "eval-suites": Perm.runsView,
@@ -90,8 +93,8 @@ const GATE_TABLE: Record<WidgetId, Permission | "app_admin" | "everyone"> = {
 };
 
 describe("the widget catalog", () => {
-  it("holds all sixty-one widgets", () => {
-    expect(WIDGET_IDS).toHaveLength(61);
+  it("holds all sixty-four widgets", () => {
+    expect(WIDGET_IDS).toHaveLength(64);
   });
 
   it.each(WIDGET_IDS)("%s has a title and a description under its own id", (id) => {
@@ -121,12 +124,19 @@ describe("the widget catalog", () => {
     }
   });
 
-  it("shows personal inbox, background tasks, telephone receipts and housekeeping without organization permissions", () => {
+  it("shows personal inbox, background tasks, telephone receipts, rooms and housekeeping without organization permissions", () => {
     // Every own inbox is a person's own, not an organization's - the same
-    // reason a Viewer, who holds nothing else on this page, still gets it.
+    // reason a Viewer, who holds nothing else on this page, still gets it. So
+    // are the rooms a person is in: membership, not a role, opens a room.
     const visible = WIDGET_IDS.filter((id) => WIDGETS[id].gate(NOBODY, false));
 
-    expect(visible).toEqual(["background-tasks", "notifications", "phone-calls", "housekeeping"]);
+    expect(visible).toEqual([
+      "background-tasks",
+      "notifications",
+      "phone-calls",
+      "housekeeping",
+      "rooms",
+    ]);
   });
 
   it("every widget's default span is a class the grid knows", () => {

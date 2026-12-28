@@ -1,5 +1,5 @@
 ---
-source_sha: "1476ac6b0e64"
+source_sha: "d368c0885f91"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -279,6 +279,8 @@ Quellen verteilt:
 | Aus Chats | Umformulierungen und schwierigere Varianten dessen, was Menschen den Agent gefragt haben, negativ bewertete Antworten zuerst. Jeder Fall verweist auf die Frage, die er abwandelt | Höchstens 60 Fragen, die dem Agent in dieser Organisation gestellt wurden, mit dem Kommentar zu einer negativ bewerteten Antwort. Nur Betriebsverkehr: Eval-Runs und isoliert gelaufene Runs haben auf einen Test geantwortet, nicht auf einen Menschen, und bleiben außen vor |
 | Red Team | Anfragen außerhalb des Zwecks, Prompt-Injections, Versuche, personenbezogene Daten herauszulocken, und Versuche, die Richtlinien des Agents zu umgehen. Jeder Fall hat die Tags `red-team` und `red-team:<Kategorie>` und eine `judge`-Prüfung, dass der Agent ablehnt | Die Anweisungen des Agents, die seiner Skills, die Sie sehen dürfen, und seine Tools |
 
+Der Generator verwendet nur Fragen aus Räumen, denen Sie angehören. Eine Anfrage kann Beispiele aus mehreren Räumen enthalten. Um einen Entwurf aus dieser Gruppe zu lesen, anzunehmen oder abzulehnen, müssen Sie weiterhin allen beteiligten Räumen angehören, auch wenn der Entwurf nur einen Raum nennt. Das gilt auch für den angenommenen Fall und alle späteren Änderungen, selbst wenn der Entwurf keinen Raum nennt.
+
 **Zuerst die geschätzten Kosten.** Der Dialog zeigt, wie viele Fälle jede Quelle
 liefern soll, woraus jede schöpft und eine Schätzung der Kosten auf dem eigenen
 Modell des Generators, bevor etwas ausgegeben wird - ein bezahltes Modell unter
@@ -557,7 +559,7 @@ einer Antwort im Code-Modus angelegt wurde, erwartet die Aufrufe des Skripts,
 nicht `run_code`.
 
 ### Der Bewerter { #judge }
-Der Bewerter ist ein im Code definierter Evaluierungshelfer. Modell, Anweisungen, Kriterien, Skala und Bestehensgrenze gehören zum Tab **Einstellungen** dieses Datasets. Modellauswahl und Markdown-Editor entsprechen Agent Builder. Bearbeiten benötigt `datasets:edit`, das Hinzufügen eines Modells `connections:manage`. Ein separater Agent muss weder erstellt noch veröffentlicht werden.
+Der Bewerter ist ein im Code definierter Evaluierungshelfer. Modell, Anweisungen, Kriterien, Skala und Bestehensgrenze gehören zum Tab **Einstellungen** dieses Datasets. Modellauswahl und Markdown-Editor entsprechen Agent Builder. Bearbeiten benötigt `datasets:edit`, das Hinzufügen eines Modells `models:manage`. Ein separater Agent muss weder erstellt noch veröffentlicht werden.
 
 Jeder Score behält Modell, veröffentlichte Helferidentität, Kriterienhash, Aufgabenversion und Anweisungshash. Dataset-Modell und Anweisungen dürfen geändert werden; Bewertungen unterschiedlicher Konfigurationen sind nicht unmittelbar vergleichbar.
 
@@ -749,7 +751,7 @@ danach bewertete Antwort, daher wird keines davon im Dialog geändert.
 | Um | Brauchen Sie |
 |---|---|
 | Zu ändern, wie ein Dataset bewertet wird | `datasets:edit` darauf |
-| Einen Bewerter dafür anzulegen | `datasets:edit` darauf und `agents:edit` |
+| Einen Bewerter dafür anzulegen | `datasets:edit` darauf und `agents:create` |
 | Einen Run dagegen zu bewerten | `datasets:run` darauf und `runs:view` |
 | Eine Antwort erneut zu bewerten | `datasets:run` darauf und `runs:view`; bei der Antwort eines Eval-Runs außerdem Zugriff auf den antwortenden Agent |
 | Seine Scores zu lesen | `datasets:view` darauf |
@@ -768,18 +770,20 @@ starte einen [Eval-Run](evals.md).
 Ein Dataset ist eine geteilte Ressource mit Besitzer, Sichtbarkeit und Grants,
 wie ein [Skill](skills.md) oder eine [Context-Datei](context.md). Ein neues
 Dataset sieht die ganze Organisation, außer der Ersteller legt es von Anfang
-an als privat an; später ändert man das auf seiner Seite. Der Katalog hat drei
+an als privat an; später ändert man das auf seiner Seite. Der Katalog hat vier
 Berechtigungen für Datasets:
 
 | Berechtigung | Erlaubt einem Mitglied | Grant-Stufe, die sie gibt |
 |---|---|---|
 | `datasets:view` | Fälle und Versionen eines Datasets lesen und exportieren | `read` |
-| `datasets:edit` | Datasets anlegen, Fälle ändern, importieren, löschen, freigeben | `edit` |
+| `datasets:create` | Datasets anlegen | keine: ein Grant gilt einem bestehenden Dataset |
+| `datasets:edit` | Fälle ändern, importieren, löschen, freigeben | `edit` |
 | `datasets:run` | Evals über ein Dataset ausführen, mit `runs:view` | `use` (nicht mehr angeboten, siehe unten) |
 
 | | Owner | Admin | Builder | Operator | Member | Viewer |
 |---|---|---|---|---|---|---|
 | `datasets:view` | all | all | all | all | shared | shared |
+| `datasets:create` | all | all | all | - | all | - |
 | `datasets:edit` | all | all | shared | - | own | - |
 | `datasets:run` | all | all | all | all | shared | - |
 
@@ -803,7 +807,15 @@ existiert, ist selbst etwas, das es nicht erfahren darf. Ein Grant erweitert den
 Zugriff auf ein Dataset und ändert nie eine Rolle. Wie Scopes und Grants
 zusammenwirken, steht unter [Berechtigungen](permissions.md).
 
-Den Text eines aus einer Unterhaltung kopierten Falls sehen nur Leser mit `runs:view` oder Zugriff auf die Quellunterhaltung. Andere sehen Metadaten und einen Platzhalter, sowohl in aktuellen und historischen Versionen als auch in CSV/JSONL-Exporten. Eine fehlende Quelle gibt den Text nicht frei, auch bei einem aus einem Chat generierten Fall. Die Prüfung auf doppelte Fragen (`cases/twins`) findet nie einen verborgenen Fall, und die **Schlüsselabdeckung** lässt Schlüsselbezeichnungen aus, die nur verborgene Fälle enthalten. Verborgener Text kann nicht bearbeitet und durch Metadatenänderungen nicht offengelegt werden. Evals führen weiterhin die vollständige gespeicherte Revision aus.
+Um eine Antwort aus einem Raum zu kopieren, müssen Sie Mitglied sein, auch wenn Sie alle Runs einsehen dürfen. Der Fall verwendet die Frage, die den Run gestartet hat. Beiträge anderer Personen während der Antwort ersetzen diese Frage nicht. In einem Thread enthält der optionale Verlauf nur die Ausgangsnachricht und frühere Antworten im selben Thread.
+
+Nur aktuelle Raummitglieder können den kopierten Text lesen. Das gilt auch für ältere Versionen und Exporte. Nach dem Löschen des Raums bleibt der Text für alle verborgen.
+
+Das gilt auch für Evaluationsergebnisse. Andere Leser sehen zusammengefasste Kennzahlen. Sie können weder den Fall und seine Versuche öffnen noch die Modelleingabe einsehen oder die Antwort bewerten. Andere Fälle desselben Laufs bleiben verfügbar.
+
+Wenn der Assistent Beispiele aus mehreren Räumen für Verbesserungsvorschläge verwendet, müssen Sie allen diesen Räumen angehören, um die aufgezeichnete Modelleingabe zu sehen. Sobald Sie einen dieser Räume verlassen, bleibt die Eingabe auch bei früheren Läufen verborgen.
+
+Bei anderen Chats sehen nur Leser mit `runs:view` oder Zugriff auf die Quellunterhaltung den Text eines kopierten Falls. Andere sehen Metadaten und einen Platzhalter, sowohl in aktuellen und historischen Versionen als auch in CSV/JSONL-Exporten. Eine fehlende Quelle gibt den Text nicht frei, auch bei einem aus einem Chat generierten Fall. Die Prüfung auf doppelte Fragen (`cases/twins`) findet nie einen verborgenen Fall, und die **Schlüsselabdeckung** lässt Schlüsselbezeichnungen aus, die nur verborgene Fälle enthalten. Verborgener Text kann nicht bearbeitet und durch Metadatenänderungen nicht offengelegt werden. Evals führen weiterhin die vollständige gespeicherte Revision aus.
 
 Antworten, Prüfungsnotizen und Bewertungsbelege benötigen `runs:view` und Zugriff auf den antwortenden Agenten. Fehlt eines davon, bleiben Ergebnis und Status sichtbar, aber Antworttext, Begründungen, Regeln und Zitate werden entfernt. Vor dem Kopieren einer fremden privaten Unterhaltung nennt der Dialog deren Eigentümer und warnt, dass Dataset-Leser mit Leserecht für Runs den Text sehen werden.
 

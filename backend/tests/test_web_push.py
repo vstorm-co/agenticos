@@ -3,6 +3,7 @@ deployment's signing key, and a send."""
 
 import asyncio
 import base64
+import json
 import socket
 from collections.abc import Iterator
 from datetime import datetime
@@ -229,6 +230,23 @@ class TestSending:
             )
         assert outcome == PushOutcome(sent=1, gone=0, failed=1)
         assert calls == 2
+
+    @pytest.mark.parametrize("silent", [True, False])
+    async def test_the_browser_is_told_whether_to_make_a_sound(
+        self, service: WebPushService, silent: bool
+    ) -> None:
+        sends = AsyncMock()
+        with (
+            patch(
+                f"{MODULE}.push_repo.list_for_user", new=AsyncMock(return_value=[_subscription()])
+            ),
+            patch(f"{MODULE}.webpush_async", new=sends),
+            patch(f"{MODULE}.push_repo.mark_sent", new=AsyncMock()),
+        ):
+            await service.send(
+                uuid4(), PushMessage("Acme", "Anna mentioned you", "/runs", "n1", silent=silent)
+            )
+        assert json.loads(sends.await_args.kwargs["data"])["silent"] is silent
 
     async def test_it_says_whether_the_person_has_a_browser(self, service: WebPushService) -> None:
         with patch(f"{MODULE}.push_repo.list_for_user", new=AsyncMock(return_value=[])):

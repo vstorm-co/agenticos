@@ -18,7 +18,7 @@ register(
         name="Mark a message",
         category="outlook",
         description="Add categories to a message in the organization's Outlook mailbox, "
-        "mark it read, or move it to a folder.",
+        "mark it read or unread, or move it to a folder.",
         kind="action",
         config_schema=None,
         input_schema=OutlookMessageMarkInput,

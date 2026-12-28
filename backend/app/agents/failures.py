@@ -14,6 +14,7 @@ from pydantic_ai.exceptions import (
     UsageLimitExceeded,
 )
 
+from app.agents.proxy_block import ProxyBlock, proxy_block
 from app.core.exceptions import AppException
 
 # How often the model may be sent back to fix an answer that does not fit the
@@ -59,10 +60,49 @@ REAPED_ERROR = (
     "The process running this run died before recording an outcome; ended by the stale-run sweep."
 )
 
+ASK_ALL_OWNER_LOST_CONFIGURATION = "ask_all_owner_lost_configuration"
+"""A parked run's `error` once its ask-all continuation was refused: the person who
+turned asking about every tool on may no longer view the agent's configuration.
+A code, not a sentence - readers translate it, and the run is waiting, not failed."""
+
+_STILL_WAITING = frozenset({ASK_ALL_OWNER_LOST_CONFIGURATION})
+
+
+def still_waiting_reason(status: str, error: str | None) -> str | None:
+    """Why a run waiting for approval did not continue once decided, as a code, or `None`."""
+    return error if status == "awaiting_approval" and error in _STILL_WAITING else None
+
+
+def recorded_failure(status: str, error: str | None) -> str | None:
+    """`error` as a failure explanation: `None` when it only says why a run still waits."""
+    return None if still_waiting_reason(status, error) else error
+
+
 CONTENT_FILTER_SUMMARY = (
     "The model provider blocked this response with its content filter. "
     "The run stopped without a final answer."
 )
+
+
+FILTERED_PREFIX = "A network filter in front of the model provider refused the request"
+"""How every filtered-request summary starts, so a stored one is recognised by prefix."""
+
+
+def filtered_request_summary(block: ProxyBlock) -> str:
+    """The stored sentence for a request a filter in front of the provider refused.
+
+    Not a credential problem, which is what the 403 used to be reported as: the
+    filter matched something the conversation carries, and the same request is
+    refused every time it is sent. The Ray ID is sixteen hex digits by
+    construction (`proxy_block`), so storing it publishes nothing of the page.
+    """
+    reference = f", Cloudflare Ray ID {block.ray_id}" if block.ray_id else ""
+    return (
+        f"{FILTERED_PREFIX} (HTTP {block.status_code}{reference}). The API key is not the "
+        "problem: the filter matched something this conversation sends, such as a shell "
+        "command or code. Ask whoever runs the model endpoint to exempt its API from the "
+        "filter; until then, rephrase the latest message."
+    )
 
 
 def stored_failure_summary(error: str | None) -> str | None:
@@ -78,6 +118,8 @@ def stored_failure_summary(error: str | None) -> str | None:
         error is not None and error.startswith("The run did not finish (ContentFilterError) -")
     ):
         return CONTENT_FILTER_SUMMARY
+    if error is not None and error.startswith(FILTERED_PREFIX):
+        return error
     return None
 
 
@@ -134,6 +176,8 @@ def run_failure_summary(exc: BaseException) -> str:
             "The run stopped at its step limit (UsageLimitExceeded). Raise `max_steps` "
             "in the agent's spec, or split the task into smaller requests."
         )
+    if (block := proxy_block(cause)) is not None:
+        return filtered_request_summary(block)
     if isinstance(cause, ModelHTTPError):
         if cause.status_code == 402:
             # "Retry it" is the wrong advice here: the account behind the model

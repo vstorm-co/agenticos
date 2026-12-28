@@ -643,6 +643,10 @@ threshold and how it last came out. Opening one lists every result, why it fell
 short, the cases that broke and a link to the eval run behind it; that run's
 page names the suite that started it.
 
+The suite list and detail return `owner_email` only to readers with
+`members:view`. Other readers can still see the suites they have access to,
+with `null` in that field.
+
 ### When a suite runs { #when-a-suite-runs }
 
 Any combination of:

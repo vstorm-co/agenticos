@@ -9,11 +9,13 @@
  */
 
 import type { AgentUsage } from "./agents";
+import type { ArtifactScan } from "./artifact-scan";
 
 import type { SecretKind } from "./secrets";
+import type { SkillGitHubStatus } from "./skill-github";
 
-/** Which of OpenAI's two APIs a profile's requests go to. */
-export type ModelApi = "chat" | "responses" | "decisions";
+/** The provider API a profile uses for requests. */
+export type ModelApi = "chat" | "responses" | "decisions" | "interactions";
 
 /** Where a profile's requests may run, for a provider that takes a region (Stav). */
 export type ModelRegion = "eu" | "eea" | "global";
@@ -177,6 +179,8 @@ export interface Skill {
   forks?: number;
   /** Whether the caller may edit the skill, restore its versions and fork it. */
   can_edit?: boolean;
+  /** The GitHub folder its main line follows, which is then not edited here. */
+  github?: SkillGitHubStatus | null;
   /** Set while archived: read-only, and not loaded by the agents that bind it. */
   archived_at?: string | null;
   visibility: string;
@@ -187,6 +191,8 @@ export interface Skill {
    * that assumed the field would crash rather than degrade.
    */
   resources?: SkillResourceSummary[];
+  /** Attack-pattern findings in main's newest version, for an editor; null for anyone else. */
+  scan?: ArtifactScan | null;
 }
 
 export interface SkillSummary {
@@ -219,6 +225,8 @@ export interface SkillSummary {
   drafted_by?: AgentUsage[];
   /** The groups it is shared with, by name (#2072). Only the listings carry it. */
   shared_groups?: string[];
+  /** The GitHub folder its main line follows; null for one written here. */
+  github?: SkillGitHubStatus | null;
 }
 
 export interface SkillList {
@@ -289,6 +297,8 @@ export interface ContextFile {
   enabled: boolean;
   visibility: string;
   owner_user_id: string | null;
+  /** Attack-pattern findings in the file, for an editor; null for anyone else. */
+  scan?: ArtifactScan | null;
 }
 
 /** A context file as the listing shows it - the body is a byte count only. */

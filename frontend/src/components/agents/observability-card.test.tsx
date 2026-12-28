@@ -53,7 +53,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.secrets = [secret()];
   state.create = { mutate: vi.fn(), isPending: false };
-  state.permissions = [Perm.secretsEdit];
+  state.permissions = [Perm.secretsEdit, Perm.secretsCreate];
 });
 
 describe("the tracing card", () => {

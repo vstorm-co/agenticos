@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, case, cast, exists, func, or_, select, update
+from sqlalchemy import ColumnElement, and_, case, cast, exists, false, func, or_, select, update
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,8 +36,12 @@ async def create(
     folder: str | None,
     created_by_user_id: UUID | None,
     title: str,
+    task_id: UUID | None = None,
+    filing: dict[str, str | bool | None] | None = None,
 ) -> AppTask:
     row = AppTask(
+        id=task_id,
+        filing=filing,
         organization_id=organization_id,
         artifact_id=artifact_id,
         project_id=project_id,
@@ -53,6 +57,20 @@ async def create(
     await db.flush()
     await db.refresh(row)
     return row
+
+
+async def reserved_folders(
+    db: AsyncSession, *, project_id: UUID, organization_id: UUID
+) -> set[str]:
+    """Read reservations while holding the Project lock, even before the first file is saved."""
+    rows = await db.scalars(
+        select(AppTask.folder).where(
+            AppTask.organization_id == organization_id,
+            AppTask.project_id == project_id,
+            AppTask.filing["reserved"].as_boolean().is_(True),
+        )
+    )
+    return {folder for folder in rows if folder is not None}
 
 
 async def get(
@@ -80,19 +98,23 @@ async def list_visible(
     q: str | None = None,
     skip: int = 0,
     limit: int = 50,
+    include_personal: bool = True,
 ) -> tuple[list[AppTask], int]:
-    """Tasks a reader sees: their own personal ones, and those of `project_ids`.
+    """Tasks a reader sees: their own personal ones (when allowed), and those of `project_ids`.
 
     Narrowed to one App, one Project, some statuses, the tasks with a run of one
     workflow, a window of last activity, or titles containing `q`. Most recently
-    active first.
+    active first. `include_personal` is false for a key without `artifacts:view`
+    (F-961).
     """
+    own_personal = (
+        and_(AppTask.project_id.is_(None), AppTask.created_by_user_id == user_id)
+        if include_personal
+        else false()
+    )
     query = select(AppTask).where(
         AppTask.organization_id == organization_id,
-        or_(
-            and_(AppTask.project_id.is_(None), AppTask.created_by_user_id == user_id),
-            AppTask.project_id.in_(list(project_ids)),
-        ),
+        or_(own_personal, AppTask.project_id.in_(list(project_ids))),
     )
     if artifact_id is not None:
         query = query.where(AppTask.artifact_id == artifact_id)

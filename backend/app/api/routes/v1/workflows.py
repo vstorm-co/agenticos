@@ -88,10 +88,12 @@ async def import_workflow_bundle(
 
 
 @router.get("/{workflow_id}/export-preview", response_model=BundlePreview)
-async def preview_workflow_export(workflow_id: UUID, service: PortabilitySvc, ctx: Auth) -> Any:
+async def preview_workflow_export(
+    workflow_id: UUID, service: PortabilitySvc, ctx: Auth, published: bool = False
+) -> Any:
     """List accessible workflow dependencies before selecting portable content."""
     return await service.export_resource(
-        ctx, BundleResourceKind.WORKFLOW, workflow_id, metadata_only=True
+        ctx, BundleResourceKind.WORKFLOW, workflow_id, metadata_only=True, published=published
     )
 
 

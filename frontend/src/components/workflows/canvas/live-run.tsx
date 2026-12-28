@@ -2,7 +2,7 @@
 
 import { type ReactNode, useMemo } from "react";
 import Link from "next/link";
-import { ExternalLink, PencilLine, Square, X } from "lucide-react";
+import { ExternalLink, PencilLine, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -127,27 +127,5 @@ export function LiveRun({
         </div>
       )}
     </NodeRunOverlayProvider>
-  );
-}
-
-/**
- * Beside **Run** while the run it started is going: stop it - a click by
- * mistake, or a run taking longer than it is worth. Gone once the run has ended.
- */
-export function LiveRunStop({ runId }: { runId: string }) {
-  const t = useTranslations("pages.workflows");
-  const { run, cancel } = useWorkflowRun(runId);
-  if (run === null || isRunTerminal(run.status)) return null;
-  return (
-    <button
-      type="button"
-      aria-label={t("cancelRun")}
-      title={t("cancelRun")}
-      disabled={cancel.isPending}
-      onClick={() => cancel.mutate()}
-      className="text-destructive hover:bg-destructive/10 focus-visible:ring-ring flex size-9 items-center justify-center rounded-md outline-none focus-visible:ring-2 disabled:opacity-50"
-    >
-      <Square aria-hidden="true" className="size-4 fill-current" />
-    </button>
   );
 }

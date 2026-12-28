@@ -1,5 +1,5 @@
 ---
-source_sha: "f5b9c5b37782"
+source_sha: "dd3405bbd2e1"
 ---
 
 # Skalowanie poza jeden host { #scale-beyond-one-host }
@@ -73,10 +73,12 @@ Zarządzany albo własny Postgres działa, gdy ma:
 - **Migracje uruchamiane raz.** Usługa `migrate` stosuje je, zanim wystartuje
   API. Przy kilku hostach uruchom ją z jednego wdrożenia, a nie z każdego.
 
-Po przełączeniu awaryjnym zarządzanej bazy pierwsze żądanie w każdym procesie,
-które trafi na zerwane połączenie, kończy się błędem, a pula odrzuca wtedy
-wszystkie połączenia starsze od niego. Silniki nie sprawdzają połączenia przed
-użyciem, bo każde pobranie z puli kosztowałoby dodatkową wymianę z bazą.
+Silniki obsługujące żądania i wyszukiwania wektorowe sprawdzają połączenia
+testem ping przy pobieraniu ich z puli. Jeśli PostgreSQL jest osiągalny po
+przełączeniu awaryjnym zarządzanej bazy, pula zastępuje zerwane połączenie
+przed przekazaniem go do użycia i oznacza starsze połączenia do wymiany przy
+pobraniu. Operacje w toku nadal mogą zakończyć się błędem, jeśli ich połączenie
+zostanie zerwane.
 
 ### Liczenie połączeń { #counting-connections }
 

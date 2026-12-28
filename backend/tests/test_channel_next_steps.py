@@ -160,6 +160,42 @@ class TestTheStepsATurnOffered:
 
 
 class TestOffering:
+    async def test_links_cannot_be_replayed_as_chat_messages(self):
+        from app.services.channels.next_steps import buttons_of
+
+        call = RecordedToolCall(
+            tool_call_id="1",
+            tool_name="custom_name",
+            tool_id="offer_buttons",
+            args={},
+            result='[{"label":"Open","url":"https://example.org"},{"label":"Try again"}]',
+        )
+        bot = _bot()
+        incoming = MagicMock(platform="slack", platform_chat_id="C1", chat_type="group")
+        with _Patched(bot=bot, row=None) as env:
+            await ChannelNextSteps(MagicMock()).offer(
+                bot, incoming, run_id=RUN, steps=[], buttons=buttons_of([call])
+            )
+        assert env.created[0]["choices"] == ["Try again"]
+        link, reply = env.adapter.send_prompt.await_args.args[1].choices
+        assert link.url == "https://example.org" and not link.value
+        assert read_next(reply.value)[1] == 0
+        assert buttons_of([_called("offer_buttons", call.result)]) == []
+        assert (
+            buttons_of(
+                [
+                    RecordedToolCall(
+                        tool_call_id="1",
+                        tool_name="offer_buttons",
+                        tool_id="offer_buttons",
+                        args={},
+                        result="failed",
+                    )
+                ]
+            )
+            == []
+        )
+
     async def test_the_steps_are_buttons_under_the_answer(self):
         bot = _bot()
         incoming = IncomingMessage(
@@ -200,6 +236,25 @@ class TestOffering:
         with _Patched(bot=bot, row=None) as env:
             env.adapter.send_prompt.side_effect = RuntimeError("Telegram is down")
             await ChannelNextSteps(MagicMock()).offer(bot, incoming, run_id=RUN, steps=["Again"])
+
+
+async def test_a_telegram_workflow_tap_is_acknowledged_after_commit():
+    from app.worker.background import channel
+
+    bot = _bot(platform="telegram")
+    press = replace(_press(bot, "aoswf:callback"), platform="telegram", ack_id="q1")
+    adapter = MagicMock(acknowledge=AsyncMock())
+    with (
+        patch.object(channel, "get_db_context") as sessions,
+        patch.object(channel.channel_buttons, "receive", AsyncMock()) as wake,
+        patch.object(channel.channel_bot_repo, "get_for_inbound", AsyncMock(return_value=bot)),
+        patch.object(channel, "unseal_bot_token", return_value="test"),
+        patch.object(channel, "get_adapter", return_value=adapter),
+    ):
+        await process_channel_press(press)
+    wake.assert_awaited_once()
+    sessions.return_value.__aexit__.assert_awaited_once()
+    adapter.acknowledge.assert_awaited_once_with("test", press)
 
 
 class TestPressing:
@@ -441,7 +496,9 @@ async def test_post_answer_writer_reloads_the_bot_before_delivering(monkeypatch,
     monkeypatch.setattr(ChannelNextSteps, "offer", offer)
     await offer_after_answer(ORG, RUN, incoming)
     if outcome == "steps":
-        offer.assert_awaited_once_with(second, incoming, run_id=RUN, steps=["Make a table"])
+        offer.assert_awaited_once_with(
+            second, incoming, run_id=RUN, steps=["Make a table"], buttons=None
+        )
         assert write.await_args.kwargs["channel"] is incoming
     else:
         offer.assert_not_awaited()
@@ -686,3 +743,48 @@ class TestTheSenderRebuiltForARun:
         _, incoming = await self._rebuild(monkeypatch, run_identity=False)
 
         assert incoming is None
+
+
+@pytest.mark.parametrize("authorized", [True, False])
+async def test_resumed_explicit_choices_skip_generation_and_recheck_access(monkeypatch, authorized):
+    from contextlib import asynccontextmanager
+
+    from app.agents.capabilities.follow_ups._buttons import MessageButton
+    from app.db import session as sessions
+    from app.repositories import agent_run_repo, channel_bot_repo
+    from app.services.channels import next_steps as module
+    from app.services.channels.router import ChannelMessageRouter
+
+    bot = _bot()
+    incoming = IncomingMessage(
+        platform="slack",
+        bot_id=str(bot.id),
+        platform_user_id="U1",
+        platform_chat_id="C1",
+        chat_type="group",
+        text="",
+    )
+    buttons = [
+        MessageButton(label="Open", url="https://example.org"),
+        MessageButton(label="Try again"),
+    ]
+
+    @asynccontextmanager
+    async def context():
+        yield AsyncMock()
+
+    monkeypatch.setattr(sessions, "get_db_context", context)
+    monkeypatch.setattr(agent_run_repo, "get_run", AsyncMock(return_value=MagicMock()))
+    monkeypatch.setattr(channel_bot_repo, "get_for_org", AsyncMock(return_value=bot))
+    monkeypatch.setattr(module, "incoming_for_run", AsyncMock(return_value=incoming))
+    monkeypatch.setattr(ChannelMessageRouter, "may_continue", AsyncMock(return_value=authorized))
+    automatic = AsyncMock()
+    offer = AsyncMock()
+    monkeypatch.setattr(module, "offer_after_answer", automatic)
+    monkeypatch.setattr(ChannelNextSteps, "offer", offer)
+    await module.offer_after_resume(ORG, RUN, bot.id, "C1", buttons=buttons)
+    automatic.assert_not_awaited()
+    if authorized:
+        offer.assert_awaited_once_with(bot, incoming, run_id=RUN, steps=[], buttons=buttons)
+    else:
+        offer.assert_not_awaited()

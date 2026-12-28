@@ -22,7 +22,11 @@ router = APIRouter()
 
 @router.get("/{agent_id}/embeds", response_model=EmbedList)
 async def list_embeds(agent_id: UUID, service: EmbedSvc, ctx: Auth) -> Any:
-    """Every widget publishing this agent."""
+    """Every widget publishing this agent.
+
+    Discovery returns only the kind and active status of each publication.
+    Full details require access to the agent's configuration.
+    """
     items = await service.list_for_agent(ctx, agent_id)
     return EmbedList(items=items, total=len(items))
 

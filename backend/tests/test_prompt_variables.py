@@ -3,6 +3,7 @@
 import uuid
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -42,6 +43,8 @@ class TestRendering:
             ("tr", "Turkish"),
             ("uk", "Ukrainian"),
             ("vi", "Vietnamese"),
+            ("zh-hans", "Simplified Chinese"),
+            ("zh-hant", "Traditional Chinese"),
             (None, "English"),
             ("unknown {{user_email}}", "English"),
         ],
@@ -145,6 +148,57 @@ class TestTimeZones:
         assert not prompt_variables.is_time_zone("Mars/Olympus")
         assert not prompt_variables.is_time_zone("../etc/passwd")
 
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("Asia/Ho_Chi_Minh", True),
+            ("UTC", True),
+            # Found by `ZoneInfo` on a case-insensitive disk, never in a container.
+            ("asia/ho_chi_minh", False),
+            ("Mars/Olympus", False),
+            ("../etc/passwd", False),
+            ("Asia/Ho_Chi_Minh\nLD_PRELOAD=/x", False),
+            ("", False),
+        ],
+    )
+    def test_a_zone_handed_to_a_sandbox_is_spelled_as_the_tz_database_spells_it(
+        self, name: str, expected: bool
+    ) -> None:
+        assert prompt_variables.is_zone_name(name) is expected
+
+
+class TestTheRunsZone:
+    """The zone a run's sandboxes and browser keep: agent, then person, then deployment."""
+
+    @pytest.mark.parametrize(
+        ("setting", "person", "deployment", "expected"),
+        [
+            # The agent naming a zone wins over everybody.
+            ("America/New_York", "Asia/Ho_Chi_Minh", "Europe/Warsaw", "America/New_York"),
+            # `system` is the default, so it cannot mean "not the person's".
+            ("system", "Asia/Ho_Chi_Minh", "Europe/Warsaw", "Asia/Ho_Chi_Minh"),
+            ("user", "Asia/Ho_Chi_Minh", "Europe/Warsaw", "Asia/Ho_Chi_Minh"),
+            # Nobody's zone known: the deployment's, which OneAI sets.
+            ("system", None, "Asia/Ho_Chi_Minh", "Asia/Ho_Chi_Minh"),
+            ("user", None, "UTC", "UTC"),
+            # A name that is not a zone is passed over, never a failed run.
+            ("Mars/Olympus", "Asia/Ho_Chi_Minh", "UTC", "Asia/Ho_Chi_Minh"),
+            ("system", "asia/ho_chi_minh", "Europe/Warsaw", "Europe/Warsaw"),
+            ("system", None, "Mars/Olympus", "UTC"),
+        ],
+    )
+    def test_the_agent_then_the_person_then_the_deployment(
+        self,
+        setting: str,
+        person: str | None,
+        deployment: str,
+        expected: str,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(settings, "TIMEZONE", deployment)
+
+        assert prompt_variables.run_time_zone(setting, person) == expected
+
 
 class TestPublishing:
     def test_an_unknown_variable_is_refused_naming_it(self) -> None:
@@ -204,6 +258,16 @@ async def test_the_builder_is_offered_every_system_variable() -> None:
     assert "language" in names
 
 
+def _person(rendering: Any) -> str | None:
+    """The person's section a run's own agent is sent, at `user` authority, or `None`."""
+    texts = rendering.person_text()
+    if not texts:
+        return None
+    [text] = texts
+    assert text.source == "person"
+    return text.text
+
+
 class TestTheRunnersFacts:
     """Whose name a run's instructions may carry."""
 
@@ -251,8 +315,10 @@ class TestTheRunnersFacts:
             )
 
         template = _spec("{{user_name}} {{user_email}} {{channel}} {{groups}}", time_zone="user")
-        assert rendering.for_the_run(template).instructions == (
-            "ada@example.com ada@example.com the Acme AI console Finance, Sales\n\n"
+        assert rendering.variables(template).instructions == (
+            "ada@example.com ada@example.com the Acme AI console Finance, Sales"
+        )
+        assert _person(rendering) == (
             "# The person you are talking to\n\n"
             "- Their account language is English, a fallback for an ambiguous message with no "
             "established conversation language.\n"
@@ -263,10 +329,8 @@ class TestTheRunnersFacts:
             "preference just to match a reply language.\n"
             "- Their time zone is Europe/Warsaw; read and state times in it."
         )
-        # A delegate reads the same variables and is not told it talks to the person.
-        assert rendering.variables(template).instructions == (
-            "ada@example.com ada@example.com the Acme AI console Finance, Sales"
-        )
+        # What the browser said, ahead of the account's empty zone.
+        assert rendering.person_zone == "Europe/Warsaw"
 
     async def test_a_person_is_described_from_their_account(self) -> None:
         """Language, role and work from the account, and its zone when the surface sent none (#2301)."""
@@ -303,9 +367,9 @@ class TestTheRunnersFacts:
                 person_time_zone=None,
             )
 
-        spec = rendering.for_the_run(_spec("Help."))
-        assert spec.instructions == (
-            "Help.\n\n# The person you are talking to\n\n"
+        assert rendering.variables(_spec("Help.")).instructions == "Help."
+        assert _person(rendering) == (
+            "# The person you are talking to\n\n"
             "- Their account language is Polish, a fallback for an ambiguous message with no "
             "established conversation language.\n"
             "- Respect explicit agent language requirements and user requests in their normal "
@@ -319,6 +383,8 @@ class TestTheRunnersFacts:
             "- They work Monday to Friday, 08:00-16:00 their time; plan around it, "
             "and nothing waits on it."
         )
+        # A schedule reports no zone, so its sandboxes keep the account's.
+        assert rendering.person_zone == "America/New_York"
 
     @pytest.mark.security
     async def test_a_publisher_standing_in_for_a_visitor_is_not_named(self) -> None:
@@ -343,8 +409,9 @@ class TestTheRunnersFacts:
                 person_time_zone=None,
             )
 
-        spec = rendering.for_the_run(_spec("{{user_name}}|{{user_email}}|{{groups}}|{{language}}"))
+        spec = rendering.variables(_spec("{{user_name}}|{{user_email}}|{{groups}}|{{language}}"))
         assert spec.instructions == "a visitor|||English"
+        assert _person(rendering) is None
         lookup.assert_not_awaited()
 
     async def test_each_run_and_its_delegates_read_the_subjects_current_saved_language(
@@ -393,7 +460,7 @@ class TestTheRunnersFacts:
         template = _spec("{{language}}")
         assert first.variables(template).instructions == "Polish"
         assert second.variables(template).instructions == "German"
-        assert "account language is German" in second.for_the_run(_spec("Help.")).instructions
+        assert "account language is German" in (_person(second) or "")
 
     async def test_an_unattended_run_with_no_person_uses_english_without_looking_up_a_publisher(
         self,
@@ -414,7 +481,8 @@ class TestTheRunnersFacts:
                 person_time_zone=None,
             )
         assert rendering.variables(_spec("{{language}}")).instructions == "English"
-        assert rendering.for_the_run(_spec("Help.")).instructions == "Help."
+        assert rendering.variables(_spec("Help.")).instructions == "Help."
+        assert _person(rendering) is None
         lookup.assert_not_awaited()
 
 

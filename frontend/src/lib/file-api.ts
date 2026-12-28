@@ -61,8 +61,8 @@ export function uploadFile(
 }
 
 /** The attachment as it stands now: for a file still `pending`, whether it has been read. */
-export function getFileInfo(fileId: string): Promise<FileUploadResponse> {
-  return apiClient.get<FileUploadResponse>(`/files/${fileId}/info`);
+export function getFileInfo(fileId: string, signal?: AbortSignal): Promise<FileUploadResponse> {
+  return apiClient.get<FileUploadResponse>(`/files/${fileId}/info`, { cache: "no-store", signal });
 }
 
 export { getFileUrl };

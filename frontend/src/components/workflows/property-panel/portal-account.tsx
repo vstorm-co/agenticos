@@ -17,7 +17,7 @@ import { usePermissions, usePortals, useSecrets } from "@/hooks";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { portalConnectUrl } from "@/lib/portal-connect";
-import { Perm } from "@/types/permissions";
+import { coversOrganization, Perm } from "@/types/permissions";
 
 /** Which portal's account a step works through, and the mark that shows it. */
 export interface TriggerAccount {
@@ -48,7 +48,8 @@ export function PortalAccount({ account }: { account: TriggerAccount }) {
   const t = useTranslations("workflows.portalAccount");
   const tPortals = useTranslations("portals");
   const tErrors = useTranslations("errors");
-  const { can } = usePermissions();
+  const { can, scopeOf } = usePermissions();
+  const canManagePortals = coversOrganization(scopeOf(Perm.mcpManage));
   const { items, isLoading } = usePortals();
   const [busy, setBusy] = useState(false);
   const [addingCredentials, setAddingCredentials] = useState(false);
@@ -105,8 +106,8 @@ export function PortalAccount({ account }: { account: TriggerAccount }) {
         {!ready &&
           blockedBy === "oauth_app_secret" &&
           item.portal.oauth_app_kind != null &&
-          can(Perm.mcpManage) &&
-          can(Perm.secretsEdit) && (
+          canManagePortals &&
+          can(Perm.secretsCreate) && (
             <div className="pt-2">
               <Button
                 type="button"
@@ -127,11 +128,11 @@ export function PortalAccount({ account }: { account: TriggerAccount }) {
           )}
         {ready && account.brand !== "github" && !account.writes && (
           <div className="pt-1">
-            <MailboxInterval portal={item.portal} canManage={can(Perm.mcpManage)} />
+            <MailboxInterval portal={item.portal} canManage={canManagePortals} />
           </div>
         )}
       </div>
-      {(!ready || readOnly) && blockedBy === null && can(Perm.mcpManage) && (
+      {(!ready || readOnly) && blockedBy === null && canManagePortals && (
         <Button variant="outline" size="sm" disabled={busy} onClick={() => void connect()}>
           <Plug className="h-4 w-4" />
           {t(action === "connect" ? "connect" : "reconnect")}
@@ -143,7 +144,7 @@ export function PortalAccount({ account }: { account: TriggerAccount }) {
         !readOnly &&
         account.brand !== "github" &&
         blockedBy === null &&
-        can(Perm.mcpManage) && (
+        canManagePortals && (
           <>
             <Button variant="outline" size="sm" disabled={busy} onClick={() => setSwitching(true)}>
               <UserRoundCog className="h-4 w-4" />

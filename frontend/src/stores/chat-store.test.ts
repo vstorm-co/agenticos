@@ -422,6 +422,29 @@ it("replaces the answer a dropped socket left behind with the saved one", () => 
   expect(store().messages.map((item) => item.id)).toEqual(["saved-question", "saved-answer"]);
 });
 
+it("leaves out old rows when more was missed than one page holds, but not what waits to be saved", () => {
+  const at = (minute: number) => new Date(2026, 11, 14, 9, minute);
+  useChatStore.setState({
+    messages: [
+      message({ id: "old", content: "before", timestamp: at(1) }),
+      submitted({ id: "mine", content: "Sending", timestamp: at(2) }),
+      message({ id: "later", content: "after", timestamp: at(9) }),
+    ],
+  });
+  useChatStore
+    .getState()
+    .rereadMessages([
+      message({ id: "new-1", timestamp: at(5) }),
+      message({ id: "new-2", timestamp: at(6) }),
+    ]);
+  expect(useChatStore.getState().messages.map((one) => one.id)).toEqual([
+    "new-1",
+    "new-2",
+    "mine",
+    "later",
+  ]);
+});
+
 it("keeps a dropped answer when another turn's answer is saved after its prompt", () => {
   // A turn asked earlier, still being written when this one was asked, saves its
   // answer after this prompt. It belongs to another run: it is not this answer.

@@ -7,7 +7,9 @@ import { useOrgStore } from "@/stores";
 import type { AgentUsage } from "@/types/agents";
 
 const can = vi.fn(() => false);
-const scopeOf = vi.fn(() => "all");
+const scopeOf = vi.fn<(permission: string) => string>((permission) =>
+  permission === "context:view" && can() ? "shared" : "none",
+);
 const role = vi.fn(() => "viewer");
 const visibleAgents = vi.fn((): AgentUsage[] => []);
 vi.mock("./memory-object-library", () => ({
@@ -83,6 +85,20 @@ describe("memory workspace", () => {
   });
 });
 
+it("keeps a reader with own scope in the personal library even on a shared link", () => {
+  can.mockReturnValue(true);
+  scopeOf.mockReturnValue("own");
+  try {
+    render(<MyMemory initialLibrary="organization" />);
+    expect(screen.getByText("memory-list")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "organization" })).toBeNull();
+    expect(screen.queryByText("shared-claim-list")).toBeNull();
+  } finally {
+    can.mockReturnValue(false);
+    scopeOf.mockReset();
+  }
+});
+
 it("opens a shared object deep link, switches libraries and discards the link on tenant change", async () => {
   const originalOrg = useOrgStore.getState().activeOrgId;
   can.mockReturnValue(true);
@@ -137,7 +153,7 @@ it("reserves the Inbox rule and backfill controls for an organization owner", as
 
 it("offers personal creation and hides organization authoring from a reader", async () => {
   can.mockReturnValue(true);
-  scopeOf.mockReturnValue("none");
+  scopeOf.mockImplementation((permission) => (permission === "context:view" ? "shared" : "none"));
   visibleAgents.mockReturnValue([{ id: "agent-1", name: "Guide" }]);
   try {
     const user = userEvent.setup();
@@ -154,7 +170,7 @@ it("offers personal creation and hides organization authoring from a reader", as
     expect(screen.getByRole("button", { name: "addMemory" })).toBeVisible();
   } finally {
     can.mockReturnValue(false);
-    scopeOf.mockReturnValue("all");
+    scopeOf.mockReset();
     visibleAgents.mockReturnValue([]);
   }
 });

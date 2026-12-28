@@ -16,7 +16,7 @@ private let maxPicked = 10
 /// Opens Apple's camera, photo picker or Files. The app receives only the
 /// items selected in the picker, so Photos needs no library permission.
 class AttachPlugin: Plugin, PHPickerViewControllerDelegate, UIImagePickerControllerDelegate,
-  UINavigationControllerDelegate, UIDocumentPickerDelegate
+  UINavigationControllerDelegate, UIDocumentPickerDelegate, UISheetPresentationControllerDelegate
 {
   /// The pick waiting for the person; one at a time.
   private var pending: Invoke?
@@ -50,7 +50,7 @@ class AttachPlugin: Plugin, PHPickerViewControllerDelegate, UIImagePickerControl
         let files = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
         files.allowsMultipleSelection = true
         files.delegate = self
-        presenter.present(files, animated: true)
+        self.showBrowser(files, from: presenter)
       default:
         var configuration = PHPickerConfiguration()
         configuration.selectionLimit = maxPicked
@@ -59,9 +59,34 @@ class AttachPlugin: Plugin, PHPickerViewControllerDelegate, UIImagePickerControl
         configuration.preferredAssetRepresentationMode = .compatible
         let picker = PHPickerViewController(configuration: configuration)
         picker.delegate = self
-        presenter.present(picker, animated: true)
+        self.showBrowser(picker, from: presenter)
       }
     }
+  }
+
+  /// Preview a few rows without granting the app access to the library.
+  private func showBrowser(_ browser: UIViewController, from presenter: UIViewController) {
+    if browser is UIDocumentPickerViewController {
+      // Files draws its content in a separate process. Match the scene, before
+      // the console's window override, and let Files paint its own background.
+      browser.overrideUserInterfaceStyle =
+        presenter.view.window?.windowScene?.traitCollection.userInterfaceStyle ?? .unspecified
+    } else {
+      browser.overrideUserInterfaceStyle = presenter.traitCollection.userInterfaceStyle
+    }
+    browser.modalPresentationStyle = .pageSheet
+    if let sheet = browser.sheetPresentationController {
+      sheet.detents = [.medium(), .large()]
+      sheet.prefersGrabberVisible = true
+      sheet.prefersScrollingExpandsWhenScrolledToEdge = false
+      sheet.delegate = self
+    }
+    presenter.present(browser, animated: true)
+  }
+
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    // A downward swipe can dismiss the sheet without pressing Cancel.
+    answer(SharedContent())
   }
 
   private func answer(_ content: SharedContent) {
@@ -72,6 +97,7 @@ class AttachPlugin: Plugin, PHPickerViewControllerDelegate, UIImagePickerControl
   // MARK: The photo picker
 
   func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+    picker.presentationController?.delegate = nil
     picker.dismiss(animated: true)
     let group = DispatchGroup()
     let lock = NSLock()
@@ -168,6 +194,7 @@ class AttachPlugin: Plugin, PHPickerViewControllerDelegate, UIImagePickerControl
   // MARK: Files
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    controller.presentationController?.delegate = nil
     guard let request = pending else { return }
     // Reading and encoding up to ten local copies can block the keyboard for several frames.
     DispatchQueue.global(qos: .userInitiated).async {

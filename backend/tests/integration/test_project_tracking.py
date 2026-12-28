@@ -144,6 +144,56 @@ async def test_preset_creates_real_views_private_copy_and_project_conversation(
     assert await service.get(ctx, project) == installed
 
 
+@pytest.mark.security
+async def test_board_edit_grant_controls_tracker_detail_review_and_publication(
+    db: AsyncSession,
+) -> None:
+    from app.core.permissions import CUSTOM_ROLE, Perm, role_perms_of
+    from app.db.models.resource_grant import GrantLevel
+    from app.repositories import resource_grant_repo
+    from app.schemas.task import BoardEnsure
+    from app.services.tasks import TaskService
+
+    owner, project_id, agent, version = await seed(db)
+    permissions = role_perms_of("builder")
+    del permissions[Perm.TABLES_EDIT]
+    ctx = replace(
+        owner, role=CUSTOM_ROLE, custom_role_id=uuid4(), role_perms=tuple(permissions.items())
+    )
+    projects = ProjectService(db)
+    project = await projects.get(ctx, project_id)
+    assert not (await projects.read(ctx, project)).can_edit_task_board
+    with pytest.raises(AuthorizationError, match="task board"):
+        await request(db, ctx, project_id, agent, version)
+    assert await db.scalar(select(func.count()).select_from(VirtualTable)) == 0
+
+    board = await TaskService(db).ensure_board(
+        owner, BoardEnsure(scope="project", scope_id=project_id)
+    )
+    assert ctx.user_id is not None
+    await resource_grant_repo.upsert(
+        db,
+        organization_id=ctx.organization_id,
+        subject_user_id=ctx.user_id,
+        resource_type="table",
+        resource_id=board.table_id,
+        level=GrantLevel.EDIT,
+    )
+    assert (await projects.read(ctx, project)).can_edit_task_board
+    reviewed = await request(db, ctx, project_id, agent, version)
+    await resource_grant_repo.revoke(
+        db,
+        organization_id=ctx.organization_id,
+        subject_user_id=ctx.user_id,
+        resource_type="table",
+        resource_id=board.table_id,
+    )
+    assert not (await projects.read(ctx, project)).can_edit_task_board
+    with pytest.raises(AuthorizationError, match="task board"):
+        await ProjectTrackingService(db).create(ctx, project_id, reviewed)
+    assert await db.scalar(select(func.count()).select_from(AgentTrigger)) == 0
+
+
 async def test_identical_retry_reuses_every_resource_but_changed_input_conflicts(db: AsyncSession):
     ctx, project, agent, version = await seed(db)
     service = ProjectTrackingService(db)

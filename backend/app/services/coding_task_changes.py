@@ -122,16 +122,29 @@ class CodingTaskChangeService:
             or readable.revert_status == "pending"
         ):
             return readable
+        job_ctx = await self._job_authority(ctx)
+        if job_ctx is None:
+            return readable
         try:
             _coding_task_revert.manifests(readable.files)
             await SandboxWorkspaceService(self.db).recorded_for_task(
-                ctx,
+                job_ctx,
                 conversation_id=change.conversation_id,
                 ref=WorkspaceRef(**change.workspace_ref),
             )
         except NotFoundError, BadRequestError, AlreadyExistsError, AuthorizationError:
             return readable
         return readable.model_copy(update={"can_revert": True})
+
+    async def _job_authority(self, ctx: AuthContext) -> AuthContext | None:
+        """Authority the revert worker will rebuild: membership role, never app-admin bypass."""
+        from app.services.authz import PrincipalService
+
+        return await PrincipalService(self.db).for_job(
+            organization_id=ctx.organization_id,
+            user_id=ctx.user_id,
+            api_key_id=ctx.api_key_id,
+        )
 
     async def revert(self, ctx: AuthContext, change_id: UUID) -> CodingTaskChangeRead:
         """Queue a recoverable undo in an isolated conversation workspace.
@@ -143,20 +156,31 @@ class CodingTaskChangeService:
         an in-flight request is refused without waiting. An unknown outcome can
         be retried to reconcile the original file states.
 
+        Access is checked under the same job authority the worker rebuilds
+        (membership role, no app-admin bypass), so an app admin whose role
+        cannot edit is refused here rather than after enqueue (F-102).
+
         Raises:
             NotFoundError: The task or original workspace is unavailable to this caller.
             BadRequestError: The recorded change set cannot restore the full task.
             AlreadyExistsError: Another writer or revert currently holds the workspace.
+            AuthorizationError: The caller's membership cannot run the revert job.
         """
-        change = await self.get(ctx, change_id)
+        job_ctx = await self._job_authority(ctx)
+        if job_ctx is None:
+            raise AuthorizationError(
+                message="Reverting this task needs an active membership that can edit it",
+                details={},
+            )
+        change = await self.get(job_ctx, change_id)
         await ConversationService(self.db).get_conversation(
             change.conversation_id,
-            organization_id=ctx.organization_id,
-            user_id=ctx.user_id,
+            organization_id=job_ctx.organization_id,
+            user_id=job_ctx.user_id,
             for_write=True,
             turn=True,
             include_favourite=False,
-            ctx=ctx,
+            ctx=job_ctx,
         )
         if change.reverted_at is not None:
             return CodingTaskChangeRead.model_validate(change)
@@ -194,26 +218,26 @@ class CodingTaskChangeService:
             if job is not None and job.status in ("queued", "running"):
                 raise AlreadyExistsError(message="This task is already being reverted", details={})
         await SandboxWorkspaceService(self.db).recorded_for_task(
-            ctx,
+            job_ctx,
             conversation_id=locked.conversation_id,
             ref=WorkspaceRef(**locked.workspace_ref),
         )
         _coding_task_revert.manifests(CodingTaskChangeRead.model_validate(locked).files)
-        assert ctx.user_id is not None, "get requires an authenticated person"
+        assert job_ctx.user_id is not None, "get requires an authenticated person"
         job_id = await enqueue(
             self.db,
             REVERT_CODING_TASK,
             RevertCodingTask(
-                organization_id=ctx.organization_id,
+                organization_id=job_ctx.organization_id,
                 change_id=change_id,
-                user_id=ctx.user_id,
+                user_id=job_ctx.user_id,
                 claim_id=uuid4(),
                 api_key_id=ctx.api_key_id,
             ),
-            organization_id=ctx.organization_id,
+            organization_id=job_ctx.organization_id,
             dedupe_key=f"coding-task-revert:{change_id}",
             dedupe_active=True,
-            concurrency_key=f"coding-task-revert:{ctx.organization_id}",
+            concurrency_key=f"coding-task-revert:{job_ctx.organization_id}",
         )
         if job_id is None:
             raise AlreadyExistsError(message="This task is already being reverted", details={})

@@ -587,7 +587,7 @@ describe("OnboardingTour's light", () => {
     expect(activateTab).not.toHaveBeenCalled();
   });
 
-  it("spotlights deployment access on a phone without lighting its hidden tab", async () => {
+  it("activates the scrollable deployment access tab before spotlighting its setting", async () => {
     servePermissions(OWNER);
     nav.pathname = "/admin/settings";
     useOnboardingStore.setState({
@@ -606,7 +606,6 @@ describe("OnboardingTour's light", () => {
     try {
       render(
         <>
-          <style>{'[role="tablist"][aria-label="Deployment settings"] { display: none; }'}</style>
           <DeploymentSettingsLayout
             identity={<p>Identity fields</p>}
             access={
@@ -629,11 +628,9 @@ describe("OnboardingTour's light", () => {
       );
       const target = await screen.findByRole("button", { name: "Password sign-in setting" });
       await waitFor(() => expect(light.focus).toHaveBeenCalledWith(target));
-      expect(screen.getByRole("combobox", { name: "Deployment settings" })).toHaveTextContent(
-        "Access & accounts",
-      );
-      expect(pulse).not.toHaveBeenCalled();
-      expect(activateTab).toHaveBeenCalledWith(expect.any(HTMLElement), { moveFocus: false });
+      const access = screen.getByRole("tab", { name: "Access & accounts", selected: true });
+      expect(pulse).toHaveBeenCalledWith(access, expect.any(AbortSignal), expect.any(Number));
+      expect(activateTab).toHaveBeenCalledWith(access);
     } finally {
       window.history.replaceState(null, "", previousUrl);
       vi.mocked(waitForElement).mockImplementation(async () => ({}) as Element);

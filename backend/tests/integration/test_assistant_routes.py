@@ -80,7 +80,8 @@ async def _organization_key(db: AsyncSession, ctx: AuthContext) -> str:
     created = await ApiKeyService(db).create(
         ctx,
         ApiKeyCreate(
-            name="script", scopes=[Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.DATASETS_VIEW]
+            name="script",
+            scopes=[Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_CREATE, Perm.DATASETS_VIEW],
         ),
     )
     return created.key
@@ -330,7 +331,7 @@ async def test_the_architect_s_improve_writes_wait_for_a_card_and_its_reads_do_n
     from app.agents.spec import PlatformMcpServerRef
     from app.services.mcp_connection import build_toolsets_for_agent
 
-    key, organization = await _owner_key(db, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT)
+    key, organization = await _owner_key(db, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_CREATE)
     resolved = await build_toolsets_for_agent(
         db,
         organization_id=organization.id,

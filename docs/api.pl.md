@@ -1,5 +1,5 @@
 ---
-source_sha: "aab87aa3c884"
+source_sha: "c2385fb5725c"
 ---
 
 # API HTTP { #the-http-api }
@@ -74,7 +74,7 @@ jego logowania, ani do przestrzeni roboczej sandboxa przypisanej do użytkownika
 Ten, kto trzyma klucz, jest skryptem, nie tą osobą, więc run odpowiada tak jak
 na publicznym widgecie.
 
-Zatwierdzanie osobistych routines i watchy wymaga jawnego scope’u `personal:consent`, wybranego w **Custom** przy wystawianiu klucza lub autoryzacji klienta MCP. Nie zawiera go żaden preset, także **Full access**. Potwierdzenie pozwala credentialowi zatwierdzać trwałe routines i watche korzystające z twoich osobistych połączeń i danych; zwykłe scope’y `agents:run` i `runs:view` tego nie umożliwiają. Istniejące klucze i autoryzacje MCP nie zyskują osobistej zgody automatycznie.
+Zatwierdzanie osobistych routines i watchy wymaga jawnego scope’u `personal:consent`, wybranego w **Własny** (Custom) przy wystawianiu klucza lub autoryzacji klienta MCP. Nie zawiera go żaden preset, także **Pełny dostęp** (Full access). Potwierdzenie pozwala credentialowi zatwierdzać trwałe routines i watche korzystające z twoich osobistych połączeń i danych; zwykłe scope’y `agents:run` i `runs:view` tego nie umożliwiają. Istniejące klucze i autoryzacje MCP nie zyskują osobistej zgody automatycznie.
 
 **Pracę, która działa jako ty, ustawiasz też kluczem, który sam wydałeś.** Klucz,
 który utworzyłeś, albo token klienta MCP, który autoryzowałeś, może tworzyć i
@@ -347,7 +347,7 @@ wymaga klucza wydanego na `agents:run`.
 
 Klucz może też zapisać odpowiedź agenta w datasecie:
 `POST /api/v1/datasets/{dataset_id}/cases/from-message` z `message_id` odpowiedzi,
-tak jak **Add to dataset** w Activity - na przykład zaplanowany workflow, który
+tak jak **Dodaj do datasetu** (Add to dataset) w Activity - na przykład zaplanowany workflow, który
 zbiera odpowiedzi ocenione negatywnie. Wymaga `datasets:edit` na datasecie oraz
 `runs:view` albo dostępu do rozmowy, aby odczytać odpowiedź. Ta sama odpowiedź po
 raz drugi jest odrzucana z `409`. Pozostałe trasy datasetów zostają tylko dla sesji.
@@ -355,7 +355,7 @@ raz drugi jest odrzucana z `409`. Pozostałe trasy datasetów zostają tylko dla
 `POST /api/v1/agents` tworzy agenta ze speca w treści i zostawia puste pole
 puste. Z `"from_starter": true` uzupełnia to, czego spec nie podaje -
 instrukcje, skille, własne narzędzia platformy i budżet - z agenta startowego
-AgenticOS, tak jak robi to **New agent** w konsoli.
+AgenticOS, tak jak robi to **Nowy agent** (New agent) w konsoli.
 
 **Run kontynuuje rozmowę.** Wywołanie bez `conversation_id` otwiera nową rozmowę
 dla wystawcy klucza i zwraca jej identyfikator jako `conversation_id`; wyślij go
@@ -378,7 +378,7 @@ ostatniej decyzji, inaczej zostanie zakończony.
 Run zadany na czacie webowym konsoli również kontynuuje serwer, gdy osoba
 rozstrzygnie jego ostatnie oczekujące zatwierdzenie, a jego postęp dociera na czat
 jako bieżąca tura. Gdy decyzja została zapisana, worker kontynuuje wykonanie
-również po przekroczeniu limitu czasu proxy. Osoba, która uruchomiła czat, może zatrzymać wznowione wykonanie podczas podglądu. Pozostali mogą zamknąć swój podgląd. Wywołanie, o które poprosiła aplikacja MCP, nadal zostaje dla aplikacji.
+również po przekroczeniu limitu czasu proxy. Osoba, która uruchomiła czat, może zatrzymać wznowione wykonanie podczas podglądu. Pozostali mogą zamknąć swój podgląd. Wywołanie, o które poprosiła aplikacja MCP, nadal zostaje dla aplikacji. Decyzja klucza w takim runie również niczego nie kontynuuje; jeśli osoba go nie wznowi, run zostaje zakończony 15 minut po tej decyzji.
 
 Mówi o tym `continues_in_chat`: jest na `ApprovalRead`, na `AgentRunRead` (pojedynczy odczyt)
 i w wyniku wznowienia oraz odpowiedzi. Na `POST /agents/{id}/run` zawsze jest false,
@@ -738,7 +738,7 @@ istnieje, wymaga `expected_revision`. `POST .../records/query` filtruje, przeszu
 i sortuje po jednej stronie naraz, a `POST .../records/count` mówi, ile rekordów
 pasuje do tych samych filtrów i wyszukiwania, najwyżej 100 000.
 
-Workflow, którego węzłem wyzwalacza jest **Table record**, po publikacji
+Workflow, którego węzłem wyzwalacza jest **Rekord tabeli** (Table record), po publikacji
 uruchamia się dla rekordów jego tabeli dodanych, zmienionych lub usuniętych - zależnie
 od tego, co wymienia jego wyzwalacz. `GET .../triggers`
 wymienia workflow, które startują od tabeli, `PATCH .../triggers/{trigger_id}` z
@@ -791,8 +791,8 @@ Każdy działa z kluczem organizacji w `$AGENTICOS_KEY` i adresem API w `$BASE`.
 Utwórz klucz w **Ustawienia → API** z uprawnieniami, które przykład
 wymienia; konsola pokaże klucz raz.
 
-**Wgraj dokument do bazy wiedzy i przeszukaj ją** — klucz z `collections:view` i
-`collections:edit` (preset _Zasilanie bazy wiedzy_). Ingest działa w tle, więc
+**Wgraj dokument do bazy wiedzy i przeszukaj ją** — klucz z `collections:view`,
+`collections:edit` i `collections:create` (preset _Zasilanie bazy wiedzy_). Ingest działa w tle, więc
 wyszukiwanie zaraz po wgraniu może jeszcze nie znaleźć dokumentu; jego status
 pokazuje `GET /api/v1/kb/$KB_ID/documents`, a `GET /api/v1/kb/$KB_ID/ingestion`
 odpowiada `complete`, gdy żaden nie jest już przetwarzany.

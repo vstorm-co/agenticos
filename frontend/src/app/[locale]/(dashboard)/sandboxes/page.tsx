@@ -88,13 +88,14 @@ export default function SandboxesPage() {
         actions={
           canManage ? (
             <Button
+              data-phone-create
               onClick={() => {
                 setEditing(null);
                 setDialogOpen(true);
               }}
             >
               <Plus className="h-4 w-4" />
-              {t("addConnection")}
+              <span className="max-md:sr-only">{t("addConnection")}</span>
             </Button>
           ) : undefined
         }

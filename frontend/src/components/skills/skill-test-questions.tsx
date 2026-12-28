@@ -25,7 +25,7 @@ export function SkillTestQuestions({
   canCreate,
 }: {
   skillId: string;
-  /** The reader may edit the skill and create datasets, which writing them needs. */
+  /** The reader can edit the skill, create the dataset and configure its scoring. */
   canCreate: boolean;
 }) {
   const t = useTranslations("skills.page.testQuestions");

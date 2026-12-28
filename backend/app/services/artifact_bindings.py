@@ -747,7 +747,7 @@ def describe(binding: ArtifactBinding, sources: Mapping[UUID, TableSource]) -> B
     by_id = {column.id: column for column in source.columns}
     return BindingParts(
         table=source.name,
-        filters=[_filter(by_id[item.column_id], item) for item in binding.filters],
+        filters=[disclosed_filter(by_id[item.column_id], item) for item in binding.filters],
         sort=_sort(binding.sort, by_id, sources, binding.reach),
         limit=binding.limit,
         fields=[
@@ -801,7 +801,7 @@ def _named(dumped: dict[str, Any]) -> str:
     return str(dumped["name"])
 
 
-def _filter(column: ColumnDef, condition: RecordFilter) -> DisclosedFilter:
+def disclosed_filter(column: ColumnDef, condition: RecordFilter) -> DisclosedFilter:
     value = condition.value
     if condition.op != "is_null":
         value = (

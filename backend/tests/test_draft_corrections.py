@@ -255,7 +255,9 @@ class TestLearning:
         card = SimpleNamespace(kind="email", title="Reply")
         edit = module._Edit(_run(), card, "Dear Anna") if found else None
         with (
-            patch.object(module, "member_context", AsyncMock(side_effect=list(members))),
+            patch.object(
+                module.PrincipalService, "for_deferred_member", AsyncMock(side_effect=list(members))
+            ),
             patch.object(module, "_edit", AsyncMock(return_value=edit)),
             patch.object(module, "_may_learn", AsyncMock(side_effect=list(may))),
             patch.object(module.ProactiveThinker, "think", think),

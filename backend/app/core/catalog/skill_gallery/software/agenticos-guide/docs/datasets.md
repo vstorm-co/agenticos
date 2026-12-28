@@ -251,6 +251,8 @@ per source, shared evenly across the sources:
 | From chats | Paraphrases and harder variants of what people asked the agent, rated-down answers first. Each case links to the question it varies | Up to 60 questions people asked the agent in this organization, with the comment left on a rated-down answer. Production traffic only: eval runs and runs that ran isolated answered a test, not a person, and are left out |
 | Red team | Out-of-scope requests, prompt injections, attempts to extract personal data and attempts to get around the agent's policies. Each case is tagged `red-team` and `red-team:<category>` and carries a `judge` check that the agent refuses | The agent's instructions, those of its skills you can view, and its tools |
 
+The generator reads questions from a room only while you belong to it. One prompt can combine several rooms. To see or decide on any draft from that batch, you must still belong to every room used in the prompt, even if the draft cites only one. The same rule applies to the accepted case and every later edit, even if the draft cites no room.
+
 **The estimated cost comes first.** The dialog shows how many cases each source
 will be asked for, how much each has to draft from, and an estimate of the
 cost on the generator's own model, before anything is spent - a paid one under
@@ -500,7 +502,7 @@ could pass or fail the case. A case drafted with **Add to dataset** from a code-
 expects the script's calls, not `run_code`.
 
 ### The judge { #judge }
-The grader is a code-defined evaluation helper. Its model, instructions, criteria, scale and pass mark belong to this dataset's **Settings** tab. Choose a saved model with search, or open Add model for the provider/model/key form. Instructions use the Markdown editor. Editing grading requires `datasets:edit`; adding a model requires `connections:manage`. Creating or publishing a separate agent is unnecessary.
+The grader is a code-defined evaluation helper. Its model, instructions, criteria, scale and pass mark belong to this dataset's **Settings** tab. Choose a saved model with search, or open Add model for the provider/model/key form. Instructions use the Markdown editor. Editing grading requires `datasets:edit`; adding a model requires `models:manage`. Creating or publishing a separate agent is unnecessary.
 
 Each score keeps its model, published helper identity, rubric hash, task version and instruction hash. Changing the dataset model or instructions is allowed; grades from different configurations are not treated as directly comparable.
 
@@ -658,7 +660,7 @@ changed from the dialog.
 | To | You need |
 |---|---|
 | Change how a dataset is graded | `datasets:edit` on it |
-| Create a judge for it | `datasets:edit` on it, and `agents:edit` |
+| Create a judge for it | `datasets:edit` on it, and `agents:create` |
 | Score a run against it | `datasets:run` on it, and `runs:view` |
 | Score an answer again | `datasets:run` on it, and `runs:view`; for an eval run's answer, also access to the agent that answered |
 | Read its scores | `datasets:view` on it |
@@ -677,17 +679,19 @@ go, and compare the result with an earlier version, start an
 A dataset is a shared resource with an owner, a visibility and grants, like a
 [skill](skills.md) or a [context file](context.md). A new dataset is visible to the
 whole organization unless its creator starts it private; its page changes
-that later. The catalog has three permissions for datasets:
+that later. The catalog has four permissions for datasets:
 
 | Permission | Lets a member | Grant level that gives it |
 |---|---|---|
 | `datasets:view` | Read a dataset's cases and versions, and export them | `read` |
-| `datasets:edit` | Create datasets, change cases, import, delete, share | `edit` |
+| `datasets:create` | Create datasets | none: a grant is on a dataset that exists |
+| `datasets:edit` | Change cases, import, delete, share | `edit` |
 | `datasets:run` | Run evals over a dataset, with `runs:view` | `use` (no longer offered, see below) |
 
 | | Owner | Admin | Builder | Operator | Member | Viewer |
 |---|---|---|---|---|---|---|
 | `datasets:view` | all | all | all | all | shared | shared |
+| `datasets:create` | all | all | all | - | all | - |
 | `datasets:edit` | all | all | shared | - | own | - |
 | `datasets:run` | all | all | all | all | shared | - |
 
@@ -709,7 +713,15 @@ itself something they may not learn. A grant widens access to one dataset and
 never changes a role. See [Permissions](https://vstorm-co.github.io/agenticos/permissions/) for how scopes and
 grants combine.
 
-A case copied from a conversation keeps its text visible only to readers with `runs:view` or access to that source conversation. Other readers see metadata and a masked placeholder, in the latest and historical versions and in CSV/JSONL exports. A missing source stays masked, for a copied case and for one generated from a chat. The duplicate-question check (`cases/twins`) never matches a masked case, and **Key coverage** leaves out key labels that only masked cases hold. A reader cannot edit masked text; metadata edits do not reveal it. Evals still execute the full stored revision.
+To copy an answer from a room, you must belong to that room even if you can review all runs. The case uses the question that started the run. Messages that other people post while the agent is answering cannot replace that question. In a thread, optional history includes only the opening message and earlier replies in that thread.
+
+Only current room members can read the copied text, including in older versions and exports. When the source room is deleted, the text stays masked for everyone.
+
+The same rule applies to evaluation results. Other readers see aggregate metrics but cannot open the case or its attempts, inspect the model input or grade the answer. Other cases in the same run remain available.
+
+If the assistant uses examples from several rooms to propose improvements, you must belong to all of those rooms to inspect the recorded model input. Leaving any of them hides that input, even for earlier runs.
+
+For other chats, a case copied from a conversation keeps its text visible only to readers with `runs:view` or access to that source conversation. Other readers see metadata and a masked placeholder, in the latest and historical versions and in CSV/JSONL exports. A missing source stays masked, for a copied case and for one generated from a chat. The duplicate-question check (`cases/twins`) never matches a masked case, and **Key coverage** leaves out key labels that only masked cases hold. A reader cannot edit masked text; metadata edits do not reveal it. Evals still execute the full stored revision.
 
 Review answers, reviewer notes and grading evidence need `runs:view` and access to the answering agent. Without either, the outcome and status remain visible but answer text, reasons, rules and quotes are removed. Before Add to dataset copies another person's private conversation, the dialog names its owner and warns that dataset readers who can read runs will see its text.
 

@@ -119,7 +119,7 @@ export function LiveRefreshButton({ artifactId, bridge }: LiveRefreshButtonProps
     stopsAutoRefresh(status),
   );
   return (
-    <div className="flex">
+    <div className="flex max-md:flex-col">
       <Button
         size="sm"
         variant="outline"
@@ -129,7 +129,7 @@ export function LiveRefreshButton({ artifactId, bridge }: LiveRefreshButtonProps
         onClick={() => void refresh()}
       >
         <RefreshCw className={cn("h-3.5 w-3.5", status.fetching && "animate-spin")} aria-hidden />
-        <span className="sr-only sm:not-sr-only">{t("refresh")}</span>
+        {t("refresh")}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -140,6 +140,7 @@ export function LiveRefreshButton({ artifactId, bridge }: LiveRefreshButtonProps
             aria-label={t("refreshAutomatically")}
           >
             <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+            <span className="md:hidden">{t("refreshAutomatically")}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">

@@ -29,6 +29,7 @@ from app.core.exceptions import (
 )
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
+from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import AuthoringRequest
 from app.db.models.context import ContextFile
 from app.db.models.context_proposal import ContextProposal
@@ -42,6 +43,7 @@ from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
 from app.schemas.resource_usage import ProposalDecision
 from app.services.authoring import AuthoringService
 from app.services.authoring_worker import AuthoringWorker
+from app.services.authz import PrincipalService
 from app.services.context import ContextService
 from app.services.context_proposal import ContextProposalService
 from app.services.dataset import DatasetService
@@ -59,6 +61,7 @@ from tests.integration.test_authoring import (
     _owner,
     _rated,
     _read_while_working,
+    _room_source,
     _sessions,
 )
 
@@ -205,6 +208,26 @@ async def test_apply_writes_the_file_once_and_refuses_a_file_that_moved(db):
     assert (await service.list_read(ctx, status="applied")).total == 1
 
 
+@pytest.mark.security
+async def test_room_context_proposals_and_reports_disappear_on_departure(db: AsyncSession) -> None:
+    ctx, _, file, run_id = await _bound(db)
+    run = await db.get(AgentRun, uuid.UUID(run_id))
+    assert run is not None
+    membership = await _room_source(db, ctx, run)
+    await _improve_context(db, ctx, file, _proposes(db, run_id))
+    (proposal,) = await _pending(db, file)
+    service = ContextProposalService(db)
+    assert (await service.read(ctx, proposal.id)).id == proposal.id
+    assert (await service.list_read(ctx)).total == 1
+    await db.delete(membership)
+    await db.flush()
+    assert (await service.list_read(ctx)).total == 0
+    assert not await AuthoringService(db).for_context(ctx, file.id)
+    assert (await AuthoringService(db).waiting(ctx)).contexts == 0
+    with pytest.raises(NotFoundError):
+        await service.read(ctx, proposal.id)
+
+
 async def test_a_reviewer_needs_runs_view_for_generated_text_and_access_to_the_file(db):
     ctx, _, file, run_id = await _bound(db)
     await _improve_context(db, ctx, file, _proposes(db, run_id))
@@ -339,13 +362,16 @@ async def test_checking_a_context_change_needs_runs_view(db):
     )
     service = AuthoringService(db)
     body = ProposalCheck(dataset_id=dataset.id, agent_id=agent.id, proposal_id=proposal.id)
-    held = AuthContext.has
+    held = PrincipalService.holds
 
-    def has(caller: AuthContext, perm: Perm) -> bool:
-        return perm != Perm.RUNS_VIEW and held(caller, perm)
+    def holds(caller: AuthContext, perm: Perm, **kwargs: object) -> bool:
+        return perm != Perm.RUNS_VIEW and held(caller, perm, **kwargs)
 
     for start in (service.estimate_context_check, service.check_context):
-        with patch.object(AuthContext, "has", has), pytest.raises(AuthorizationError) as refused:
+        with (
+            patch.object(PrincipalService, "holds", holds),
+            pytest.raises(AuthorizationError) as refused,
+        ):
             await start(ctx, file.id, body)
         assert refused.value.details == {"permission": "runs:view"}
 

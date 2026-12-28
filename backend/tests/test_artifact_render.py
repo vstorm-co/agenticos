@@ -19,6 +19,7 @@ import httpx
 import pytest
 from websockets.exceptions import ConnectionClosed
 
+from app.api.routes.v1._artifact_bytes import library_response
 from app.core.exceptions import ConfigurationError, ExternalServiceError
 from app.schemas.artifact import BindingData
 from app.services import artifact_render as renderer
@@ -334,6 +335,19 @@ class TestNothingReachesTheNetwork:
         ]
         body = base64.b64decode(css["body"]).decode()
         assert ".ao-page" in body
+
+    async def test_a_library_file_answers_an_opaque_origin_as_the_real_route_does(self) -> None:
+        browser = FakeBrowser()
+        await _render(browser)
+        (css,) = [
+            params
+            for params, _ in browser.commands("Fetch.fulfillRequest")
+            if params and params["requestId"] == "css"
+        ]
+        headers = {header["name"]: header["value"] for header in css["responseHeaders"]}
+        served = library_response(b"", "text/css").headers
+        for name in ("Access-Control-Allow-Origin", "Cross-Origin-Resource-Policy"):
+            assert headers[name] == served[name]
 
     async def test_an_out_of_process_frame_is_held_before_it_runs(self) -> None:
         browser = FakeBrowser()

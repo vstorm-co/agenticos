@@ -23,10 +23,12 @@ from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import OrgRoleName
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.case_generation import CaseOrigin, CaseProposal, GenerationStatus
-from app.db.models.dataset import DatasetVersion
+from app.db.models.conversation_member import ConversationMember
+from app.db.models.dataset import DatasetCase, DatasetVersion
 from app.db.models.rag_document import DocumentStatus
 from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.repositories import project_repo
+from app.repositories.dataset import room_sources_visible
 from app.schemas.case_generation import (
     CaseProposalAccept,
     CaseProposalDecision,
@@ -185,6 +187,64 @@ async def test_a_draft_decided_twice_is_decided_once(db) -> None:
     assert version.changed_cases == 1
     await db.refresh(generation)
     assert (generation.accepted_count, generation.dismissed_count) == (1, 1)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("cited", [False, True])
+async def test_accepted_and_edited_drafts_still_require_every_room_in_the_prompt(
+    db, cited: bool
+) -> None:
+    owner, org, agent, dataset = await _setup(db)
+    person = await world.user(db)
+    run, first, asked = await world.asked(db, org, agent, person, "First?", minutes=2)
+    other_run, second, _ = await world.asked(db, org, agent, person, "Second?", minutes=1)
+    for source, room in ((run, first), (other_run, second)):
+        room.kind, room.visibility, room.user_id = "room", "private", None
+        source.was_in_room = True
+        member = ConversationMember(
+            organization_id=org.id, conversation_id=room.id, user_id=owner.user_id
+        )
+        db.add(member)
+    rooms = [first.id, second.id]
+    generation, [proposal] = await world.proposals(
+        db,
+        org,
+        dataset,
+        agent,
+        1,
+        source_room_ids=rooms,
+        origin=CaseOrigin.CONVERSATION if cited else CaseOrigin.AGENT,
+        source_run_id=run.id if cited else None,
+        source_message_id=asked.id if cited else None,
+        source_conversation_id=first.id if cited else None,
+    )
+    service = CaseGenerationService(db, vector_store=MagicMock())
+    if cited:
+        await service.accept(owner, dataset.id, _accept(proposal.id))
+    else:
+        await service.accept_drafted(owner, generation)
+    datasets = DatasetService(db)
+    [case] = (await datasets.list_cases(owner, dataset.id)).items
+    await datasets.update_case(owner, dataset.id, case.case_id, DatasetCaseUpdate(input="Edited"))
+    revisions = (
+        await db.scalars(select(DatasetCase).where(DatasetCase.case_id == case.case_id))
+    ).all()
+    assert len(revisions) == 2
+    assert all(row.from_room and row.source_room_ids == tuple(rooms) for row in revisions)
+    visible = select(DatasetCase.id).where(
+        DatasetCase.case_id == case.case_id, room_sources_visible(org.id, owner.user_id)
+    )
+    assert set(await db.scalars(visible)) == {row.id for row in revisions}
+    assert not await datasets.masked_case_ids(owner, revisions)
+
+    # Losing just the uncited source must hide every revision, even for the owner.
+    await db.delete(member)
+    await db.flush()
+    assert not (await db.scalars(visible)).all()
+    for version in (1, 2):
+        [masked] = (await datasets.list_cases(owner, dataset.id, version=version)).items
+        assert masked.masked and masked.reference_answer is None
+        assert masked.input == "Source unavailable or origin unverified"
 
 
 async def test_an_edit_keeps_the_document_a_generated_case_came_from(db) -> None:

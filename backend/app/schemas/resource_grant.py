@@ -10,6 +10,7 @@ from app.db.models.resource_grant import GrantLevelLiteral, Visibility
 from app.schemas.base import BaseSchema
 
 VisibilityLiteral = Literal["private", "team", "org"]
+DiscussionAccess = Literal["view", "comment"]
 
 
 def as_visibility(value: str) -> VisibilityLiteral:
@@ -44,6 +45,7 @@ class ResourceGrantRead(BaseSchema):
     resource_type: str
     resource_id: UUID
     level: GrantLevelLiteral
+    discussion: DiscussionAccess | None = None
 
     @classmethod
     def of(
@@ -65,6 +67,7 @@ class ResourceGrantRead(BaseSchema):
             resource_type=grant.resource_type,
             resource_id=grant.resource_id,
             level=grant.level,
+            discussion=getattr(grant, "discussion", None),
         )
 
 
@@ -83,6 +86,9 @@ class ResourceGrantUpsert(BaseSchema):
             "consented to in advance"
         ),
     )
+    discussion: DiscussionAccess | None = Field(
+        default=None, description="Apps read grant only. Omit to keep discussions private."
+    )
     confirmed: str | None = Field(
         default=None,
         max_length=64,
@@ -95,6 +101,8 @@ class ResourceGrantUpsert(BaseSchema):
     @model_validator(mode="after")
     def one_subject(self) -> ResourceGrantUpsert:
         """A share has one subject: a person or a group, named by exactly one field."""
+        if self.discussion is not None and self.level != "read":
+            raise ValueError("Discussion access applies only to a read grant")
         if (self.subject_user_id is None) == (self.subject_group_id is None):
             raise ValueError("Name exactly one of subject_user_id and subject_group_id")
         return self

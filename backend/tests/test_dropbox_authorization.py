@@ -25,7 +25,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.secret_kinds import DropboxAppSecret, seal_secret
 from app.core.vault import VaultScope
 from app.db.locks import LockScope
@@ -846,6 +846,22 @@ async def test_an_impersonation_is_refused_at_the_callback(
 
     queued.assert_not_awaited()
     assert undone == []
+
+
+async def test_editing_existing_credentials_does_not_authorize_a_new_one() -> None:
+    redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
+    service, state, code = await _authorize(redis, account, ctx)
+    editor = AuthContext(
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid.uuid4(),
+        role_perms=((Perm.SECRETS_EDIT, Scope.ALL),),
+    )
+    with _vault(), pytest.raises(AuthorizationError) as refused:
+        await service.complete(editor, state=state, code=code, browser_nonce=_NONCE)
+    assert (refused.value.details or {})["code"] == "permission"
+    assert account.requests == []
 
 
 async def test_a_lost_permission_is_refused_before_the_exchange() -> None:

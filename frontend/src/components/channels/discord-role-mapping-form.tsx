@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui";
 import {
   useAssignableRoles,
+  useRoleLabel,
   useDiscordRoleMappings,
   useDiscordServers,
   useGroups,
@@ -23,7 +25,7 @@ import {
 } from "@/hooks";
 import { getErrorMessage, submitFailure } from "@/lib/api-error";
 import { useOrgStore } from "@/stores";
-import type { OrgRole } from "@/types";
+import { roleChoice } from "@/lib/assignable-roles";
 import { Perm } from "@/types/permissions";
 
 /** A Radix select item cannot hold the empty string, so "admit nobody" needs a value of its own. */
@@ -47,6 +49,9 @@ export function DiscordRoleMappingForm({ botId, onDone }: { botId: string; onDon
   const { servers, isLoading, error } = useDiscordServers(botId, true);
   const { groups } = useGroups(orgId);
   const assignable = useAssignableRoles();
+  const directory = useTranslations("directory");
+  const [priority, setPriority] = useState("0");
+  const roleLabel = useRoleLabel();
   const offered = can(Perm.rolesManage) ? assignable : [];
   const [guildId, setGuildId] = useState("");
   const [roleId, setRoleId] = useState("");
@@ -63,15 +68,18 @@ export function DiscordRoleMappingForm({ botId, onDone }: { botId: string; onDon
       await create.mutateAsync({
         guild_id: guildId,
         discord_role_id: roleId,
+        ...(orgRole === NO_ROLE ? {} : { priority: Number(priority) }),
         group_id: groupId,
-        // Every item below but NO_ROLE is an `OrgRole` from `offered`.
-        role: orgRole === NO_ROLE ? null : (orgRole as OrgRole),
+        ...(orgRole === NO_ROLE ? { role: null } : roleChoice(orgRole)),
       });
       onDone();
     } catch (failure) {
       const refused = submitFailure(
         failure,
-        { fields: ["guild_id", "discord_role_id", "group_id"], identifiedBy: "discord_role_id" },
+        {
+          fields: ["guild_id", "discord_role_id", "group_id", "priority"],
+          identifiedBy: "discord_role_id",
+        },
         tErrors,
       );
       setProblems(refused.fields);
@@ -146,11 +154,29 @@ export function DiscordRoleMappingForm({ botId, onDone }: { botId: string; onDon
                 <SelectItem value={NO_ROLE}>{t("membersOnly")}</SelectItem>
                 {offered.map((option) => (
                   <SelectItem key={option} value={option} className="capitalize">
-                    {option}
+                    {roleLabel(option)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+          </FormField>
+        )}
+        {orgRole !== NO_ROLE && (
+          <FormField
+            label={directory("priority")}
+            htmlFor="discord-map-priority"
+            description={directory("priorityHint")}
+            error={problems.priority}
+          >
+            <Input
+              id="discord-map-priority"
+              type="number"
+              min={-1000}
+              max={1000}
+              required
+              value={priority}
+              onChange={(event) => setPriority(event.target.value)}
+            />
           </FormField>
         )}
       </div>

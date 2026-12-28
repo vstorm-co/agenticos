@@ -1,5 +1,5 @@
 ---
-source_sha: "f5b9c5b37782"
+source_sha: "dd3405bbd2e1"
 ---
 
 # Über einen Host hinaus skalieren { #scale-beyond-one-host }
@@ -78,11 +78,12 @@ hat:
   API startet. Bei mehreren Hosts aus einem Deployment ausführen, nicht aus
   jedem.
 
-Nach einem Failover der verwalteten Datenbank scheitert in jedem Prozess die
-erste Anfrage, die auf eine abgerissene Verbindung trifft, und der Pool verwirft
-dann alle Verbindungen, die älter sind. Die Engines prüfen eine Verbindung vor
-der Nutzung nicht, weil das jede Entnahme aus dem Pool einen Roundtrip kosten
-würde.
+Die Engines für Anfragen und Vektorsuchen prüfen Verbindungen bei der Entnahme
+aus dem Pool per Ping. Ist PostgreSQL nach einem Failover der verwalteten
+Datenbank erreichbar, ersetzt der Pool eine unterbrochene Verbindung vor der
+Übergabe und markiert ältere Verbindungen, damit er sie bei der Entnahme
+ersetzt. Laufende Vorgänge können weiterhin fehlschlagen, wenn ihre Verbindung
+abbricht.
 
 ### Verbindungen zählen { #counting-connections }
 

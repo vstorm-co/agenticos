@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.core.permissions import AuthContext
 from app.schemas.voice import AnswerFrame, StartFrame
 from app.services.session import hash_token
 from app.services.voice.exceptions import VoiceRefused
@@ -38,9 +39,7 @@ class _World:
 
     def caller(self, **overrides) -> VoiceCaller:
         values = {
-            "ctx": SimpleNamespace(
-                organization_id=self.org.id, user_id=self.user_id, has=lambda p: True
-            ),
+            "ctx": AuthContext(organization_id=self.org.id, user_id=self.user_id, role="owner"),
             "user_id": self.user_id,
             "user_name": "Ann",
             "surface": "web",
@@ -68,6 +67,7 @@ def world(monkeypatch):
             budget=SimpleNamespace(headroom=AsyncMock(side_effect=lambda: w.headroom)),
             ledger=MagicMock(),
             deps=SimpleNamespace(ask_questions=None),
+            approval_required_tools=frozenset(),
         ),
         approvals=MagicMock(),
         spec=spec,
@@ -1022,6 +1022,24 @@ async def test_the_briefing_reaches_the_calls_options(world):
 
     options = AgentRunnerService.prepare.await_args.kwargs["voice"].options
     assert "Pricing page" in options.briefing and "plan: pro" in options.briefing
+
+
+@pytest.mark.security
+async def test_a_call_checks_its_tools_with_the_authority_the_session_holds(world, monkeypatch):
+    """Each start, a resume included, prepares afresh and gets its own authority."""
+    from app.services.voice.starter import AgentRunnerService
+
+    attached = AsyncMock()
+    monkeypatch.setattr(f"{_M}.CallToolAuthority.attach", attached)
+    starter, db = _starter()
+    started = await starter.start(
+        world.caller(), StartFrame(type="start", agent_id=world.agent.id, sdp_offer=_OFFER)
+    )
+
+    options = AgentRunnerService.prepare.await_args.kwargs["voice"].options
+    assert options.tool_authority is started.authority
+    assert started.authority.organization_id == world.caller().ctx.organization_id
+    attached.assert_awaited_once_with(db, started.prepared)
 
 
 async def test_a_caller_with_neither_a_person_nor_an_embed_holds_no_line(world, monkeypatch):

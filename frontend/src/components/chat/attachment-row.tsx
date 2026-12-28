@@ -26,9 +26,8 @@ export function AttachmentRow({
     if (node !== null) setOverflowing(node.scrollWidth > node.clientWidth + 1);
   }, []);
 
-  // Both edges of "is there more than fits": the row changing (a file added or
-  // removed) and the composer changing width. A `ResizeObserver` on the row
-  // catches the second, and the effect re-runs for the first.
+  // Pending and uploaded cards have the same fixed width. Depending on the
+  // children would restart the observer and force layout on every keystroke.
   useEffect(() => {
     measure();
     const node = row.current;
@@ -36,7 +35,7 @@ export function AttachmentRow({
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [measure, children]);
+  }, [measure, count]);
 
   function scrollBy(direction: -1 | 1): void {
     // A card and its gap, so a press moves by one card rather than by a

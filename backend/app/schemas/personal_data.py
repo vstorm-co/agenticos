@@ -265,7 +265,8 @@ class PersonalDataExport(BaseModel):
         description=(
             "What the agents did to answer those turns, with the arguments sent and "
             "what came back - a transcript without them says an agent did something "
-            "and not what."
+            "and not what. A call the agent's author hid is left out, or carries "
+            "`[REDACTED]` for its result, as the chat showed it."
         )
     )
     memberships: list[dict[str, Any]] = Field(
@@ -305,6 +306,9 @@ class PersonalDataExport(BaseModel):
     )
     slash_commands: list[dict[str, Any]] = Field(description="Shortcuts they saved.")
     dashboard_layouts: list[dict[str, Any]] = Field(description="How they arranged their console.")
+    statuses: list[dict[str, Any]] = Field(
+        description="The Focus or Away they set in each organization, with its end and its line of text."
+    )
     notifications: list[dict[str, Any]] = Field(
         description=(
             "Every notification addressed to them, the ones a channel opt-out hid "

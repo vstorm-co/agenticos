@@ -763,6 +763,8 @@ export interface MemberEstate {
 /** One thing removing a member ends, in the order removal does it. */
 export type RemovalStepKind =
   | "groups"
+  | "shares"
+  | "rooms"
   | "connected_apps"
   | "api_keys"
   | "coding_workspaces"

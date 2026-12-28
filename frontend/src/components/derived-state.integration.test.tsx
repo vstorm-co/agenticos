@@ -107,6 +107,7 @@ describe("the admin user drawer", () => {
     onDelete: vi.fn(),
     onImpersonate: vi.fn(),
     onEmailConfirmation: vi.fn(),
+    onAccessChanged: vi.fn(),
   };
 
   function signedInAs(id: string) {
@@ -134,21 +135,18 @@ describe("the admin user drawer", () => {
     expect(screen.getAllByText("kacper@example.com").length).toBeGreaterThan(0);
   });
 
-  it("does not offer suspend, demote or impersonate on your own row", async () => {
-    // Suspending or demoting yourself ends your own administration of the
-    // deployment (#941); impersonating yourself is meaningless. Delete stays,
-    // visible and refused by the API.
+  it("hides suspension, impersonation and CLI instructions on your own row", async () => {
     signedInAs(user.id);
     mount(<UserDetailDrawer {...props} user={user} />);
     await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));
 
     expect(screen.queryByRole("button", { name: "Suspend" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Grant deployment admin" })).toBeNull();
+    expect(screen.queryByText(/create-app-admin/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Open as user" })).toBeNull();
     expect(screen.getByRole("button", { name: "Delete user" })).toBeInTheDocument();
   });
 
-  it("offers them on somebody else's row", async () => {
+  it("offers suspension and impersonation on somebody else's row", async () => {
     signedInAs("another-admin");
     mount(<UserDetailDrawer {...props} user={user} />);
     await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));

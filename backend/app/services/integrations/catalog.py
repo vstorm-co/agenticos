@@ -62,7 +62,7 @@ PRODUCTS: dict[str, Product] = {
                     "https://www.googleapis.com/auth/gmail.modify",
                 ),
                 ("thread_id",),
-                (),
+                ("format", "metadataHeaders", "fields"),
                 False,
             ),
             Operation(
@@ -75,7 +75,7 @@ PRODUCTS: dict[str, Product] = {
                     "https://www.googleapis.com/auth/gmail.modify",
                 ),
                 ("message_id",),
-                (),
+                ("format", "metadataHeaders", "fields"),
                 False,
             ),
             Operation(

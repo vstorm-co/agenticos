@@ -33,6 +33,7 @@ from app.repositories import agent_run_repo
 from app.schemas.agent_trigger import TriggerRead
 from app.schemas.watch import WatchRead
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz import PrincipalService
 from app.services.mcp_connection import McpConnectionService
 from app.services.outcome import OutcomeService
 from app.services.tasks import TaskService
@@ -182,7 +183,7 @@ class RunStateService:
         held = sorted(
             (perm.value, scope.value)
             for perm in Perm
-            if (scope := ctx.scope_for(perm)) is not Scope.NONE
+            if (scope := PrincipalService.scope_for(ctx, perm)) is not Scope.NONE
         )
         permissions = ", ".join(f"{perm} ({scope})" for perm, scope in held) or "none"
         return f"Role: {flattened(ctx.role)}. Permissions: {permissions}."

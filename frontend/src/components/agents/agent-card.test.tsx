@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useTranslations } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
+import * as layout from "@/hooks/use-phone-layout";
 import { AgentCard, accessSummary, type AgentCardActions } from "./agent-card";
 import type { Agent } from "@/types/agents";
 
@@ -58,14 +59,16 @@ describe("accessSummary", () => {
   });
 });
 
-function mount(overrides: Partial<Agent> = {}, { canEdit = true, busy = false } = {}) {
+function mount(overrides: Partial<Agent> = {}, { canCreate = true, busy = false } = {}) {
   const actions: AgentCardActions = {
     onDuplicate: vi.fn(),
     onArchive: vi.fn(),
     onRestore: vi.fn(),
     onDelete: vi.fn(),
   };
-  render(<AgentCard agent={agent(overrides)} canEdit={canEdit} actions={actions} busy={busy} />);
+  render(
+    <AgentCard agent={agent(overrides)} canCreate={canCreate} actions={actions} busy={busy} />,
+  );
   return actions;
 }
 
@@ -78,11 +81,46 @@ function mount(overrides: Partial<Agent> = {}, { canEdit = true, busy = false } 
  * the accessible names, which is the only way that stays true.
  */
 describe("AgentCard", () => {
+  it("keeps the edit tour and alerts specific to the agent on a phone", async ({
+    onTestFinished,
+  }) => {
+    const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
+    onTestFinished(() => phone.mockRestore());
+    const { rerender } = render(<AgentCard agent={agent({})} canCreate busy />);
+    const row = screen.getByRole("link", { name: "Open Support" });
+    expect(row).toHaveAttribute("data-tour", "agent-card-edit");
+    expect(row).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByRole("button")).toBeNull();
+
+    rerender(
+      <AgentCard
+        agent={agent({ can_edit: false, can_view_configuration: false })}
+        canCreate={false}
+        attention={{
+          agent_id: "a1",
+          name: "Support",
+          rated_down: 0,
+          failed_runs: 2,
+          failing_suites: 0,
+          can_edit: false,
+        }}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Open Support" });
+    expect(link).toHaveAttribute("href", "/agents/a1");
+    expect(link).toHaveAttribute("data-agent-id", "a1");
+    expect(link).not.toHaveAttribute("data-tour");
+    const warning = screen.getByRole("button", { name: "Needs attention: 2 failed runs" });
+    expect(link).not.toContainElement(warning);
+    await userEvent.click(warning);
+    expect(screen.getByRole("dialog")).toHaveTextContent("2 failed runs");
+  });
+
   it("explains attention on touch without navigating away from the card", async () => {
     render(
       <AgentCard
         agent={agent({})}
-        canEdit={false}
+        canCreate={false}
         attention={{
           agent_id: "a1",
           name: "Support",
@@ -128,7 +166,7 @@ describe("AgentCard", () => {
     render(
       <AgentCard
         agent={agent({ name: "Refund desk" })}
-        canEdit={false}
+        canCreate={false}
         attention={{
           agent_id: "a1",
           name: "Refund desk",
@@ -150,7 +188,7 @@ describe("AgentCard", () => {
     render(
       <AgentCard
         agent={agent({ name: "Refund desk" })}
-        canEdit={false}
+        canCreate={false}
         attention={{
           agent_id: "a1",
           name: "Refund desk",
@@ -175,7 +213,7 @@ describe("AgentCard", () => {
     render(
       <AgentCard
         agent={agent({ id: "a9", name: "Refund desk" })}
-        canEdit
+        canCreate
         attention={{
           agent_id: "a9",
           name: "Refund desk",
@@ -196,7 +234,7 @@ describe("AgentCard", () => {
   });
 
   it("opens an agent with nothing waiting on its builder", () => {
-    render(<AgentCard agent={agent({ id: "a8", name: "Quiet" })} canEdit />);
+    render(<AgentCard agent={agent({ id: "a8", name: "Quiet" })} canCreate />);
     expect(screen.getByRole("link", { name: "Open Quiet" })).toHaveAttribute("href", "/agents/a8");
   });
 
@@ -204,7 +242,7 @@ describe("AgentCard", () => {
     render(
       <AgentCard
         agent={agent({ name: "Refund desk" })}
-        canEdit={false}
+        canCreate={false}
         attention={{
           agent_id: "a1",
           name: "Refund desk",
@@ -252,7 +290,7 @@ describe("AgentCard", () => {
     render(
       <AgentCard
         agent={agent({ name: "Refunds judge", kind: "judge" })}
-        canEdit
+        canCreate
         footer={<p>Used by Refunds</p>}
       />,
     );
@@ -297,7 +335,7 @@ describe("AgentCard", () => {
   });
 
   it("offers a reader the card and nothing to act on", () => {
-    mount({ can_edit: false, can_view_configuration: false }, { canEdit: false });
+    mount({ can_edit: false, can_view_configuration: false }, { canCreate: false });
 
     expect(screen.getByRole("link", { name: "Open Support" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Edit Support" })).toBeNull();
@@ -367,7 +405,7 @@ describe("AgentCard", () => {
     const { container } = render(
       <AgentCard
         agent={agent({})}
-        canEdit
+        canCreate
         busy
         actions={{
           onDuplicate: vi.fn(),
@@ -389,7 +427,7 @@ describe("AgentCard", () => {
     const { container } = render(
       <AgentCard
         agent={agent({})}
-        canEdit
+        canCreate
         actions={{
           onDuplicate: vi.fn(),
           onArchive: vi.fn(),
@@ -439,7 +477,7 @@ it("lets a configuration reader duplicate without offering edits to the source",
 });
 
 it("honors a per-agent edit grant without giving permission to create another agent", async () => {
-  mount({ can_edit: true, can_view_configuration: true }, { canEdit: false });
+  mount({ can_edit: true, can_view_configuration: true }, { canCreate: false });
   expect(screen.getByRole("link", { name: "Edit Support" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "More actions for Support" }));
   expect(screen.getByRole("menuitem", { name: /^Archive/ })).toBeVisible();

@@ -11,6 +11,7 @@ import {
   useArtifacts,
   useArtifactView,
   useArtifactThumbnail,
+  useThumbnailFrame,
   usePublicArtifactUnlock,
   usePublicDataDisclosure,
 } from "./use-artifacts";
@@ -577,6 +578,13 @@ describe("useArtifactView", () => {
     );
   });
 
+  it("keeps the thumbnail separate from a live panel and omits bound records", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ url: "https://content.test/page" });
+    renderHook(() => useArtifactView("a1", "v 2", true), { wrapper });
+    renderHook(() => useThumbnailFrame("a1", "v 2"), { wrapper });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+    expect(apiClient.get).toHaveBeenLastCalledWith("/apps/a1/view?version_id=v%202");
+  });
   it("asks nothing until it is enabled", () => {
     renderHook(() => useArtifactView("a1", null, false), { wrapper });
     expect(apiClient.get).not.toHaveBeenCalled();

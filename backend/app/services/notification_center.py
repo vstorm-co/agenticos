@@ -48,10 +48,25 @@ from app.schemas.memory import MemoryInboxContext
 from app.schemas.notification import CriterionSources
 from app.services import rate_limit
 from app.services.access import ARTIFACT, PROJECT, TABLE, WORKFLOW, resolve_access
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    NotificationContentTarget,
+    PrincipalService,
+)
 from app.services.collection_access import readable_kb
 from app.services.criterion_access import criterion_source_access, readable_criterion_skill_ids
+from app.services.memory_access import can_read_shared_memory
 from app.services.memory_inbox_policy import InboxWording, inbox_wording
 from app.services.notification_catalog import ContentGate, content_gate_for, is_mandatory
+from app.services.notification_content_policy import (
+    app_admin_visible,
+    channels_manage_visible,
+    degrade_presentation_for,
+    members_manage_visible,
+    org_escalation_visible,
+    runs_view_visible,
+)
 from app.services.outcome import OutcomeService
 from app.services.push import PushService
 from app.services.routine_notifications import allowed_channels as routine_channels
@@ -410,9 +425,9 @@ def approvable_by(notification: Notification) -> uuid.UUID | None:
 class _Gate:
     """One row's outcome under Decision 7's recheck.
 
-    `visible=False` is the exclude shape every gated event but one uses. The
-    one exception, `approval_requested`, is always visible and instead reports
-    whether its `context_url` (the decide link) should be withheld from a
+    A missing room or project excludes the notification even for administrators.
+    After these checks, `approval_requested` reports whether its `context_url`
+    (the decide link) should be withheld from a
     reader who no longer holds `approvals:decide`, and what to serve as its
     `summary` instead of the stored one - the row is never rewritten, only
     what is served from it changes (Decision 7). `summary_override` mirrors
@@ -441,6 +456,7 @@ class _GateCache:
     announcement_visible_by_id: dict[uuid.UUID, bool]
     artifact_visible_by_id: dict[uuid.UUID, bool]
     workflow_visible_by_id: dict[uuid.UUID, bool]
+    app_mentions: set[uuid.UUID] = field(default_factory=set)
     project_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     conversation_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     table_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
@@ -1343,6 +1359,7 @@ class NotificationCenterService:
         collection_ids: set[uuid.UUID] = set()
         announcement_ids: set[uuid.UUID] = set()
         artifact_ids: set[uuid.UUID] = set()
+        mentions: dict[tuple[uuid.UUID, uuid.UUID | None], set[uuid.UUID]] = {}
         workflow_ids: set[uuid.UUID] = set()
         project_ids: set[uuid.UUID] = set()
         conversation_ids: set[uuid.UUID] = set()
@@ -1352,6 +1369,9 @@ class NotificationCenterService:
         memory_contexts: dict[uuid.UUID, MemoryInboxContext] = {}
         for notification in notifications:
             context = notification.render_context or {}
+            for room_id in context.get("approval_room_ids", ()):
+                with contextlib.suppress(ValueError):
+                    conversation_ids.add(uuid.UUID(str(room_id)))
             if "project_id" in context:
                 with contextlib.suppress(ValueError):
                     project_ids.add(uuid.UUID(str(context["project_id"])))
@@ -1382,7 +1402,7 @@ class NotificationCenterService:
             if (
                 gate is ContentGate.SHARED_MEMORY
                 and notification.organization_id == ctx.organization_id
-                and ctx.has(Perm.CONTEXT_VIEW)
+                and can_read_shared_memory(ctx)
             ):
                 with contextlib.suppress(ValidationError):
                     memory_contexts[notification.id] = MemoryInboxContext.model_validate(context)
@@ -1391,6 +1411,17 @@ class NotificationCenterService:
                     workflow_ids.add(
                         uuid.UUID(str((notification.render_context or {}).get("workflow_id")))
                     )
+            if (
+                gate is ContentGate.SHARED_CONVERSATION
+                and context.get("resource_kind") == "app_comment"
+                and notification.organization_id == ctx.organization_id
+            ):
+                with contextlib.suppress(ValueError):
+                    app_id = uuid.UUID(str(context.get("artifact_id")))
+                    version_id = (
+                        uuid.UUID(str(context["version_id"])) if context.get("version_id") else None
+                    )
+                    mentions.setdefault((app_id, version_id), set()).add(notification.id)
             if gate is ContentGate.ARTIFACTS_VIEW:
                 with contextlib.suppress(ValueError):
                     artifact_ids.add(
@@ -1420,14 +1451,34 @@ class NotificationCenterService:
             announcement.id: await self._resolve_announcement_visible(ctx, announcement)
             for announcement in announcements
         }
-        artifact_visible_by_id = {
-            artifact.id: await resolve_access(
-                self.db, ctx, artifact, Perm.ARTIFACTS_VIEW, resource_type=ARTIFACT
-            )
+        pages = {
+            artifact.id: artifact
             for artifact in await artifact_repo.get_by_ids(
-                self.db, sorted(artifact_ids), organization_id=ctx.organization_id
+                self.db,
+                sorted(artifact_ids | {app_id for app_id, _ in mentions}),
+                organization_id=ctx.organization_id,
             )
         }
+        artifact_visible_by_id = {
+            key: await resolve_access(
+                self.db, ctx, pages[key], Perm.ARTIFACTS_VIEW, resource_type=ARTIFACT
+            )
+            for key in artifact_ids
+            if key in pages
+        }
+        app_mentions: set[uuid.UUID] = set()
+        if mentions:
+            from app.services.artifact_discussion import ArtifactDiscussion
+
+            discussion = ArtifactDiscussion(self.db)
+            for (app_id, version_id), notice_ids in mentions.items():
+                page = pages.get(app_id)
+                if (
+                    page
+                    and page.archived_at is None
+                    and await discussion.access(ctx, page, version_id) != "hidden"
+                ):
+                    app_mentions.update(notice_ids)
         workflow_visible_by_id = {
             workflow.id: await resolve_access(
                 self.db, ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
@@ -1484,6 +1535,7 @@ class NotificationCenterService:
             kb_access_by_id=kb_access_by_id,
             announcement_visible_by_id=announcement_visible_by_id,
             artifact_visible_by_id=artifact_visible_by_id,
+            app_mentions=app_mentions,
             workflow_visible_by_id=workflow_visible_by_id,
             project_visible_by_id=project_visible_by_id,
             conversation_visible_by_id=await self._conversation_visibility(ctx, conversation_ids),
@@ -1571,6 +1623,15 @@ class NotificationCenterService:
         if cache is None:
             cache = await self._build_gate_cache(ctx, [notification])
         context = notification.render_context or {}
+        for quoted in context.get("approval_room_ids", ()):
+            # Even an app administrator or the original caller may have left
+            # since this was queued. Never render a notice from a lost room.
+            try:
+                room_id = uuid.UUID(str(quoted))
+            except ValueError:
+                return _Gate(visible=False)
+            if not cache.conversation_visible_by_id.get(room_id, False):
+                return _Gate(visible=False)
         if "project_id" in context:
             try:
                 project_id = uuid.UUID(str(context["project_id"]))
@@ -1583,6 +1644,8 @@ class NotificationCenterService:
             # Existing group-share notices retain their catalog policy. A direct
             # conversation share names a private thread and must still reach it, and
             # a comment's mention quotes a record of a table that must still open.
+            if context.get("resource_kind") == "app_comment":
+                return _Gate(visible=notification.id in cache.app_mentions)
             if context.get("resource_kind") == "table_record":
                 try:
                     table_id = uuid.UUID(str(context.get("table_id")))
@@ -1604,23 +1667,30 @@ class NotificationCenterService:
                 or cache.criterion_visible_by_id.get(notification.id, False)
             )
         if gate is ContentGate.DEGRADE:
-            if ctx.has(Perm.APPROVALS_DECIDE) or await self.answers_own_call(ctx, notification):
-                return _Gate(visible=True)
             render_context = notification.render_context or {}
-            agent_name = render_context.get("agent_name", "An agent")
+            presentation = degrade_presentation_for(
+                ctx,
+                answers_own_call=not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
+                and await self.answers_own_call(ctx, notification),
+                agent_name=render_context.get("agent_name", "An agent"),
+            )
             return _Gate(
                 visible=True,
-                strip_context_url=True,
-                summary_override=f"{agent_name}'s run is held, waiting on an approval",
+                strip_context_url=presentation.strip_context_url,
+                summary_override=presentation.summary_override,
             )
         if gate is ContentGate.ORG_ADMIN_OR_APP_ADMIN:
-            if notification.organization_id is None:
-                return _Gate(visible=ctx.is_app_admin)
-            return _Gate(visible=ctx.is_app_admin or ctx.role in _ESCALATION_ROLES)
+            principal = PrincipalService.context_facts(ctx)
+            decision = AuthorizationService(self.db).decide(
+                principal,
+                Action.NOTIFICATION_ORG_ADMIN_CONTENT,
+                NotificationContentTarget(organization_id=notification.organization_id),
+            )
+            return _Gate(visible=decision.allowed)
         if gate is ContentGate.APP_ADMIN:
-            return _Gate(visible=ctx.is_app_admin)
+            return _Gate(visible=app_admin_visible(ctx))
         if gate is ContentGate.RUNS_VIEW:
-            return _Gate(visible=ctx.has(Perm.RUNS_VIEW))
+            return _Gate(visible=runs_view_visible(ctx))
         if gate is ContentGate.COLLECTIONS_VIEW:
             return _Gate(visible=self._collections_visible(ctx, notification, cache))
         if gate is ContentGate.ANNOUNCEMENT_AUDIENCE:
@@ -1637,7 +1707,7 @@ class NotificationCenterService:
         if gate is ContentGate.WORKFLOWS_VIEW:
             return _Gate(visible=self._workflow_visible(ctx, notification, cache))
         if gate is ContentGate.CHANNELS_MANAGE:
-            return _Gate(visible=ctx.has(Perm.CHANNELS_MANAGE))
+            return _Gate(visible=channels_manage_visible(ctx))
         if gate is ContentGate.HOUSEKEEPING_DIGEST:
             return _Gate(visible=cache.digest_visible_by_id.get(notification.id, False))
         if gate is ContentGate.HOUSEKEEPING_RESOURCE:
@@ -1650,7 +1720,7 @@ class NotificationCenterService:
                 return _Gate(visible=False)
             return _Gate(visible=key in cache.housekeeping_actionable)
         if gate is ContentGate.MEMBERS_MANAGE:
-            return _Gate(visible=ctx.has(Perm.MEMBERS_MANAGE))
+            return _Gate(visible=members_manage_visible(ctx))
         if gate is ContentGate.TABLES_VIEW:
             try:
                 table_id = uuid.UUID(str(context.get("table_id")))
@@ -1666,7 +1736,7 @@ class NotificationCenterService:
         (Decision 1): the knowledge base an ingestion outcome is about, read
         back via `cache` (built by `_build_gate_cache`) rather than trusted
         from anywhere else."""
-        if ctx.is_app_admin:
+        if PrincipalService.app_admin_bypass_for(ctx):
             # The same admission every other gate in `gate_for` gives an app
             # admin, and the one this gate cannot reach through
             # `readable_kb`: an ingestion outcome with no initiator is
@@ -1702,7 +1772,7 @@ class NotificationCenterService:
             # than trusting who was an admin when this was written. That
             # freshness is what a live collection already gets for free,
             # from `readable_kb`'s own fresh recheck below.
-            return ctx.is_app_admin or ctx.role in _ESCALATION_ROLES
+            return org_escalation_visible(ctx)
         try:
             collection_id = uuid.UUID(str(raw_collection_id))
         except ValueError:
@@ -1796,7 +1866,7 @@ class NotificationCenterService:
         about, rechecked against the reader's standing now - one they may no longer view,
         or that is gone, hides the row. An app admin was sent it as one of the `admins`
         audience and holds no membership to check, so it stays visible to them."""
-        if ctx.is_app_admin:
+        if PrincipalService.app_admin_bypass_for(ctx):
             return True
         try:
             workflow_id = uuid.UUID(str((notification.render_context or {}).get("workflow_id")))

@@ -3,7 +3,8 @@
 import { Search } from "lucide-react";
 import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { PAGE_SIZE } from "@/components/ui/list-controls";
 import { PaginationBar } from "@/components/ui/pagination-bar";
@@ -69,6 +70,8 @@ const hideBelowClass = {
 interface DataTableProps<T> {
   columns: Column<T>[];
   rows: T[] | undefined;
+  /** For resource lists with a dedicated detail view. Sorting and paging stay with the table. */
+  phoneRow?: (row: T) => ReactNode;
   /**
    * An action row after the records, inside the same scroll container. In a
    * `fillHeight` table it is pinned to the bottom with the footer, so adding a
@@ -179,6 +182,7 @@ function compare(a: string | number | null, b: string | number | null, dir: "asc
 export function DataTable<T>({
   columns,
   rows,
+  phoneRow,
   afterRows,
   getRowKey,
   loading,
@@ -200,6 +204,7 @@ export function DataTable<T>({
   onEndReached,
 }: DataTableProps<T>) {
   const t = useTranslations("ui");
+  const phone = usePhoneLayout();
   const [page, setPage] = useState(0);
   const [clientSort, setClientSort] = useState<TableSort | null>(defaultSort ?? null);
 
@@ -273,6 +278,45 @@ export function DataTable<T>({
   // rows or a load-more needs its own scroll container, so it keeps one there too.
   const ownsScroll = rowHeight !== undefined || onEndReached !== undefined;
 
+  const pager = clientPagination && !showError && recordCount > pageSize && (
+    <div className="border-border shrink-0 border-t px-4 py-3 sm:px-5">
+      <PaginationBar
+        page={currentPage}
+        pageSize={pageSize}
+        total={recordCount}
+        isLoading={loading || showError}
+        onPage={setPage}
+      />
+    </div>
+  );
+
+  if (phone && phoneRow && showRows && !ownsScroll && !afterRows && !showFooter) {
+    const sortable = columns.filter(
+      (col) => col.sortable && (serverSorted || col.sortValue !== undefined),
+    );
+    return (
+      <div className="phone-catalog flex min-w-0 flex-col">
+        {sortable.length > 0 && (
+          <div className="text-muted-foreground flex min-w-0 scrollbar-none gap-4 overflow-x-auto px-2 text-xs whitespace-nowrap [&>button]:min-h-11 [&>button]:shrink-0">
+            {sortable.map((col) => (
+              <SortButton
+                key={col.key}
+                active={activeSort?.by === col.key}
+                direction={activeSort?.dir ?? "desc"}
+                onClick={() => requestSort(col.key)}
+              >
+                {col.header}
+              </SortButton>
+            ))}
+          </div>
+        )}
+        {pageRows?.map((row, i) => (
+          <Fragment key={getRowKey(row, i)}>{phoneRow(row)}</Fragment>
+        ))}
+        {pager}
+      </div>
+    );
+  }
   return (
     <div
       data-slot="data-table"
@@ -455,6 +499,7 @@ export function DataTable<T>({
                     <td
                       role={stackOnNarrow ? "cell" : undefined}
                       key={col.key}
+                      data-column={stackOnNarrow ? col.key : undefined}
                       className={cn(
                         "text-foreground px-3 py-1 @max-md/table:py-2",
                         alignClass[col.align ?? "left"],
@@ -554,19 +599,7 @@ export function DataTable<T>({
       </div>
       {/* Its own bar is under the last row; this one floats while that is off screen. */}
       <StickyScrollbar target={scrollRef} />
-      {/* One page needs no pager: "1 / 1" and "0–0 of 0" under a short or
-      empty list are chrome that says nothing. */}
-      {clientPagination && !showError && recordCount > pageSize && (
-        <div className="border-border shrink-0 border-t px-4 py-3 sm:px-5">
-          <PaginationBar
-            page={currentPage}
-            pageSize={pageSize}
-            total={recordCount}
-            isLoading={loading || showError}
-            onPage={setPage}
-          />
-        </div>
-      )}
+      {pager}
     </div>
   );
 }

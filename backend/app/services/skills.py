@@ -11,7 +11,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
-from typing import Annotated, TypedDict
+from typing import Annotated, Literal, TypedDict
 from uuid import UUID
 
 from pydantic import JsonValue, StringConstraints, TypeAdapter
@@ -31,7 +31,8 @@ from app.core.exceptions import (
 )
 from app.core.excerpt import excerpt
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.github_public import GitHubProblem
+from app.core.permissions import AuthContext, Perm, Scope
 from app.core.skill_files import (
     MAX_SKILL_FILE_BYTES,
     MAX_SKILL_PACKAGE_BYTES,
@@ -43,13 +44,15 @@ from app.core.skill_files import (
 )
 from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill, SkillResource
+from app.db.models.skill_github import AutoPublish, SkillCandidate, SkillGitHubSource
 from app.db.models.skill_proposal import ProposalStatus
-from app.db.models.skill_version import SkillVersion, SkillVersionSource
+from app.db.models.skill_version import SkillVersion, SkillVersionSource, VersionOrigin
 from app.db.updates import writable
 from app.repositories import (
     agent_repo,
     audit_log_repo,
     resource_grant_repo,
+    skill_github_repo,
     skill_proposal_repo,
     skill_repo,
     skill_usage_repo,
@@ -75,6 +78,7 @@ from app.schemas.skill import (
     SkillUpdate,
     skill_name_refusal,
 )
+from app.schemas.skill_github import SkillGitHubStatus
 from app.schemas.skill_usage import (
     SkillUsageAgent,
     SkillUsageDay,
@@ -90,6 +94,8 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.artifact_scan import scan_off_loop, skill_parts
+from app.services.authz import PrincipalService
 from app.services.console_catalogs import ConsoleCatalogService
 from app.services.resource_usage import (
     SkillBindings,
@@ -128,6 +134,24 @@ SKILL_BODY_CHARS = 4000
 """How much of one skill's body an agent's improver reads."""
 
 
+UnavailableReason = Literal["deleted", "version_deleted", "fork_deleted"]
+
+
+@dataclass(frozen=True)
+class UnavailableSkill:
+    """A skill an agent binds that a run could not serve, and why.
+
+    `skill` is the organization's row when it still exists - the pinned version
+    or fork is what went - and `None` when the row itself is gone. A row of
+    another organization is reported as deleted with no row: from inside one
+    tenant the two leave the same absence, and naming it would leak it.
+    """
+
+    skill_id: UUID
+    reason: UnavailableReason
+    skill: Skill | None = None
+
+
 def improver_skill_chars(skills: Sequence[Skill], used: Mapping[UUID, set[UUID]]) -> int:
     """How much skill text an agent's improver is shown: the bodies its evidence used."""
     return sum(min(len(skill.content), SKILL_BODY_CHARS) for skill in skills if skill.id in used)
@@ -159,6 +183,15 @@ def _summary(
     )
 
 
+def github_status(source: SkillGitHubSource) -> SkillGitHubStatus:
+    return SkillGitHubStatus(
+        repository=source.repository,
+        update_available=source.candidate_sha is not None,
+        problem=None if source.error is None else GitHubProblem(source.error),
+        auto_publish_paused=source.auto_publish == AutoPublish.PAUSED,
+    )
+
+
 def _bundled_names() -> frozenset[str]:
     """Every name the deployment ships, from the bundled library and from the gallery."""
     return frozenset(entry.name for entry in skill_library.library()) | frozenset(
@@ -171,7 +204,7 @@ class _ListingScope(TypedDict):
 
     organization_id: UUID
     user_id: UUID
-    see_all: bool
+    view_scope: Scope
     shared_ids: list[UUID]
     shared_with_me: bool
     only_ids: Sequence[UUID] | None
@@ -185,6 +218,15 @@ class _Arranged:
     keys: list[SkillKey]
     sections: list[skill_sections.Section]
     bindings: SkillBindings | None
+
+
+@dataclass(frozen=True, slots=True)
+class SkillUpload:
+    """One file to validate and write, optionally with its imported description."""
+
+    name: str
+    raw: bytes
+    description: str | None = None
 
 
 def _clean_resource_path(raw: str) -> str:
@@ -398,7 +440,7 @@ class SkillService:
             AuthorizationError: A caller without `runs:view`.
         """
         skill = await self.get(ctx, skill_id)
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Skill usage is read off runs, which needs runs:view",
                 details={"permission": Perm.RUNS_VIEW.value},
@@ -525,10 +567,6 @@ class SkillService:
         One place for the flat page, the arranged sections and a section's own
         pages, so the three can never disagree about which rows a caller sees.
         """
-        # `None` is `visible_resource_ids` saying the role already reaches every
-        # skill, which is exactly what `see_all` tells the query - so both come
-        # from the one call rather than from the scope being read twice and the
-        # two answers being trusted to agree.
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=SKILL, perm=Perm.SKILLS_VIEW
         )
@@ -554,7 +592,7 @@ class SkillService:
         return _ListingScope(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.SKILLS_VIEW),
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
             only_ids=only_ids,
@@ -796,6 +834,8 @@ class SkillService:
         forks = await skill_version_repo.count_active_forks(
             self.db, organization_id=ctx.organization_id, skill_ids=ids
         )
+        linked = await skill_github_repo.get_many(self.db, ids, organization_id=ctx.organization_id)
+        github = {skill_id: github_status(source) for skill_id, source in linked.items()}
         bundled_names = _bundled_names()
         architect_names = skill_library.architect_names()
         return [
@@ -810,6 +850,7 @@ class SkillService:
                     "shared_groups": groups[skill.id],
                     "can_edit": skill.id in editable,
                     "forks": forks[skill.id],
+                    "github": github.get(skill.id),
                 }
             )
             for skill in skills
@@ -839,6 +880,7 @@ class SkillService:
         *,
         bindings: Sequence[SkillBindingSpec] = (),
         projected: Mapping[UUID, SkillBody] | None = None,
+        unavailable: list[UnavailableSkill] | None = None,
     ) -> list[Skill]:
         """The skills an agent is bound to, each as the version its binding names.
 
@@ -862,11 +904,17 @@ class SkillService:
         same published version than a builder does, with the difference visible
         nowhere.
 
-        A skill deleted after publish is skipped rather than failing
-        the run: the agent is less capable, not broken. Named in the log with the
-        organization, because from inside one tenant a row that was deleted and a
-        row that belongs to another tenant leave the same absence - and the second
-        is a spec somebody should look at rather than a skill somebody removed.
+        A skill deleted after publish, or a pinned version or fork deleted since,
+        is left out rather than failing the run: the agent is less capable, not
+        broken. Each is added to `unavailable`, for the run to tell its model and
+        the person, and named in the log with the organization, because from inside
+        one tenant a row that was deleted and a row that belongs to another tenant
+        leave the same absence - and the second is a spec somebody should look at
+        rather than a skill somebody removed.
+
+        Args:
+            unavailable: Where each bound skill that could not be served is added,
+                for a caller that tells somebody; the rest only need the log line.
         """
         if not skill_ids:
             return []
@@ -881,7 +929,8 @@ class SkillService:
             organization_id=ctx.organization_id,
         )
         pinned = {binding.skill_id: binding for binding in bindings}
-        resolved = []
+        resolved: list[Skill] = []
+        missing: list[UnavailableSkill] = []
         for skill_id in skill_ids:
             body = virtual.get(skill_id)
             skill = (
@@ -901,10 +950,14 @@ class SkillService:
             )
             if skill is None:
                 logger.warning(
-                    "Agent references skill %s which is deleted or not org %s's",
-                    skill_id,
-                    ctx.organization_id,
+                    "bound_skill_unavailable",
+                    extra={
+                        "skill_id": str(skill_id),
+                        "organization_id": str(ctx.organization_id),
+                        "reason": "deleted",
+                    },
                 )
+                missing.append(UnavailableSkill(skill_id=skill_id, reason="deleted"))
                 continue
             if skill.archived_at is not None:
                 # Archived: kept, and not loaded until restored - the spec still binds it.
@@ -912,11 +965,25 @@ class SkillService:
             binding = pinned.get(skill_id) if body is None else None
             served = skill if binding is None else await self._as_bound(skill, binding)
             if served is None:
-                logger.warning(
-                    "Agent binds skill %s to a version or fork it no longer has", skill_id
+                assert binding is not None, "only a pinned binding can lose what it names"
+                reason: UnavailableReason = (
+                    "version_deleted" if binding.version is not None else "fork_deleted"
                 )
+                logger.warning(
+                    "bound_skill_unavailable",
+                    extra={
+                        "skill_id": str(skill_id),
+                        "organization_id": str(ctx.organization_id),
+                        "reason": reason,
+                        "version": binding.version,
+                        "fork_id": None if binding.fork_id is None else str(binding.fork_id),
+                    },
+                )
+                missing.append(UnavailableSkill(skill_id=skill_id, reason=reason, skill=skill))
                 continue
             resolved.append(served)
+        if unavailable is not None:
+            unavailable.extend(missing)
         return resolved
 
     async def read_by_improver(
@@ -1011,13 +1078,15 @@ class SkillService:
         library_fingerprint: str | None = None,
         group_ids: list[UUID] | None = None,
         user_ids: list[UUID] | None = None,
+        initial_files: Sequence[SkillUpload] = (),
         source: SkillVersionSource | None = SkillVersionSource.CREATED,
         proposal_id: UUID | None = None,
     ) -> Skill:
         """Create a skill and its main v1.
 
-        `source` is what v1 records; `None` leaves v1 to a caller that adds files
-        first, so the skill's first version already carries them.
+        Initial files belong to the creation decision. A creator need not have
+        permission to edit an existing skill. A library installation and a GitHub
+        import defer the first snapshot, and write it with their own files.
 
         Raises:
             BadRequestError: If the name is not one a model can load the skill
@@ -1072,7 +1141,12 @@ class SkillService:
                 group_ids=group_ids or [],
                 user_ids=user_ids or [],
             )
-        if source is not None:
+        if initial_files:
+            assert source is not None, "A skill with initial files needs a version source"
+            await self._write_resources(
+                ctx, skill, initial_files, source=source, proposal_id=proposal_id
+            )
+        elif source is not None:
             await self.versions.record_main(ctx, skill, source=source, proposal_id=proposal_id)
         return skill
 
@@ -1158,7 +1232,7 @@ class SkillService:
             NotFoundError: If no such skill ships with this deployment.
         """
         bundled, existing = await self._library_pair(ctx, key)
-        plan = _refresh_plan(existing, bundled, replace_edited=replace_edited)
+        plan = await self._plan(existing, bundled, replace_edited=replace_edited)
         if (
             plan is LibraryRefresh.UPDATE
             and existing is not None
@@ -1235,10 +1309,21 @@ class SkillService:
         if existing is not None:
             await self.get(ctx, existing.id, perm=Perm.SKILLS_EDIT)
         if dry_run:
-            return _refresh_plan(existing, bundled, replace_edited=replace_edited)
+            return await self._plan(existing, bundled, replace_edited=replace_edited)
         return await self._refresh_bundled(
             ctx, bundled, existing, replace_edited=replace_edited, wait_for_check=False
         )
+
+    async def _plan(
+        self, existing: Skill | None, bundled: skill_library.LibrarySkill, *, replace_edited: bool
+    ) -> LibraryRefresh:
+        """What a refresh does with the copy. One that follows a GitHub repository only
+        shares the bundled skill's name, so it is left alone whatever it says."""
+        if existing is not None and await skill_github_repo.get(
+            self.db, existing.id, organization_id=existing.organization_id
+        ):
+            return LibraryRefresh.EDITED
+        return _refresh_plan(existing, bundled, replace_edited=replace_edited)
 
     async def _followed(self, skill: Skill) -> bool:
         """Whether any agent's served version follows the skill's main line."""
@@ -1274,7 +1359,7 @@ class SkillService:
             # it was, found unedited, and replaced. Every edit writes the skill row
             # (a file edit records a version on it), so the lock serializes with each.
             existing = await skill_repo.lock(self.db, existing.id)
-        plan = _refresh_plan(existing, bundled, replace_edited=replace_edited)
+        plan = await self._plan(existing, bundled, replace_edited=replace_edited)
         if existing is None:
             await self._copy_library_skill(ctx, bundled, seeded=True)
         elif plan is LibraryRefresh.UPDATE and wait_for_check and await self._followed(existing):
@@ -1540,7 +1625,7 @@ class SkillService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.SKILLS_VIEW),
             shared_ids=shared or [],
         )
 
@@ -1711,18 +1796,41 @@ class SkillService:
         """
         skill = await self.get(ctx, skill_id, perm=Perm.SKILLS_EDIT)
 
+        return await self._write_resources(
+            ctx,
+            skill,
+            [SkillUpload(name, raw) for name, raw in files],
+            source=source,
+            proposal_id=proposal_id,
+        )
+
+    async def _write_resources(
+        self,
+        ctx: AuthContext,
+        skill: Skill,
+        files: Sequence[SkillUpload],
+        *,
+        source: SkillVersionSource,
+        proposal_id: UUID | None,
+    ) -> list[SkillResource]:
+        """Write files on a newly created skill or one already checked for edit access."""
         if (
             len(files) > MAX_SKILL_PACKAGE_FILES
-            or sum(len(raw) for _, raw in files) > MAX_SKILL_PACKAGE_BYTES
+            or sum(len(file.raw) for file in files) > MAX_SKILL_PACKAGE_BYTES
         ):
             raise BadRequestError(message="Skill files exceed the package count or byte limit")
         prepared = [
-            (_clean_resource_path(name), _encode_resource(name, raw)) for name, raw in files
+            (
+                _clean_resource_path(file.name),
+                _encode_resource(file.name, file.raw),
+                file.description,
+            )
+            for file in files
         ]
-        if len({name for name, _ in prepared}) != len(prepared):
+        if len({name for name, _, _ in prepared}) != len(prepared):
             raise BadRequestError(message="An upload cannot contain duplicate resource paths")
         written: list[SkillResource] = []
-        for name, encoded in prepared:
+        for name, encoded, description in prepared:
             existing = await skill_repo.get_resource_by_name(self.db, name, skill_id=skill.id)
             if existing is not None:
                 written.append(
@@ -1738,7 +1846,7 @@ class SkillService:
                     self.db,
                     skill_id=skill.id,
                     name=name,
-                    description=None,
+                    description=description,
                     content=encoded.content,
                     encoding=encoded.encoding,
                 )
@@ -1937,6 +2045,39 @@ class SkillService:
             action="skill.fork_taken_in",
         )
 
+    async def publish_github(
+        self,
+        ctx: AuthContext,
+        skill: Skill,
+        update: SkillCandidate,
+        *,
+        origin: VersionOrigin,
+        automatic: bool = False,
+    ) -> SkillVersion:
+        """Make what a public GitHub commit says main's newest version, files and all.
+
+        `skill` is new, or locked by the caller, which has decided this may go live.
+        """
+        return await self._replace_main(
+            ctx,
+            skill,
+            description=update["description"],
+            content=update["content"],
+            manifest_metadata=update["manifest_metadata"],
+            files=[
+                SkillBodyFile(
+                    name=file["name"],
+                    description=None,
+                    content=file["content"],
+                    encoding=file["encoding"],
+                )
+                for file in update["files"]
+            ],
+            source=SkillVersionSource.GITHUB,
+            action="skill.github_auto_published" if automatic else "skill.github_published",
+            origin=origin,
+        )
+
     async def _replace_main(
         self,
         ctx: AuthContext,
@@ -1950,6 +2091,7 @@ class SkillService:
         restored_from_id: UUID | None = None,
         merged_from_id: UUID | None = None,
         manifest_metadata: dict[str, JsonValue] | None = None,
+        origin: VersionOrigin | None = None,
     ) -> SkillVersion:
         if files is not None:
             for resource in list(skill.resources):
@@ -1984,6 +2126,7 @@ class SkillService:
             source=source,
             restored_from_id=restored_from_id,
             merged_from_id=merged_from_id,
+            origin=origin,
         )
         await self._changed(skill)
         await record_audit(
@@ -2002,12 +2145,24 @@ class SkillService:
         forks = await skill_version_repo.count_active_forks(
             self.db, organization_id=ctx.organization_id, skill_ids=[skill.id]
         )
+        source = await skill_github_repo.get(self.db, skill.id, organization_id=ctx.organization_id)
+        can_edit = await resolve_access(self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL)
         return SkillRead.model_validate(skill).model_copy(
             update={
-                "can_edit": await resolve_access(
-                    self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
-                ),
+                "can_edit": can_edit,
                 "forks": forks[skill.id],
+                "github": None if source is None else github_status(source),
+                "scan": await scan_off_loop(
+                    skill_parts(
+                        description=skill.description,
+                        content=skill.content,
+                        files=(
+                            (file.name, file.content, file.encoding) for file in skill.resources
+                        ),
+                    )
+                )
+                if can_edit
+                else None,
             }
         )
 

@@ -96,6 +96,8 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(message.title || "AgenticOS", {
       body: message.body || "",
       tag: message.tag,
+      // A person in Focus still sees a mention, without a sound or vibration.
+      silent: Boolean(message.silent),
       icon: "/icon",
       badge: "/icon",
       data: { url: message.url || "/dashboard" },

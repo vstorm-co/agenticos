@@ -79,7 +79,7 @@ class _Patched:
             return self.edits_table
         return ctx.user_id in self.readable
 
-    async def member(self, _db, *, organization_id, user_id):
+    async def member(self, *, organization_id, user_id):
         return None if user_id == OUTSIDER and OUTSIDER not in self.readable else _ctx(user_id)
 
     def __enter__(self) -> VirtualTableService:
@@ -97,7 +97,7 @@ class _Patched:
                 ),
             ),
             patch(f"{MODULE}.resolve_access", self.access),
-            patch(f"{MODULE}.member_context", self.member),
+            patch(f"{MODULE}.PrincipalService.for_tool_member", self.member),
             patch(f"{MODULE}.NotificationService", MagicMock(return_value=self.notices)),
             patch(
                 f"{MODULE}.source_for",

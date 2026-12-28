@@ -21,6 +21,7 @@ from app.schemas.improvement import (
     SelectionConsent,
 )
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import PrincipalService
 from app.services.eval_run_worker import EvalRunWorker
 from app.services.improvement_pipeline import ImprovementPipelineService
 from tests.integration.test_authoring import _environment as _environment
@@ -266,7 +267,6 @@ async def test_a_selection_check_runs_and_is_logged_as_whoever_confirmed_it(db):
     steps after it run as them, and the log names them rather than the requester."""
     from app.core.permissions import OrgRoleName
     from app.db.models.audit_log import AppAdminAuditLog
-    from app.services import improvement_pipeline
     from tests.integration.test_eval_suites import _member
 
     ctx, agent, ready = await _ready_proposal(db)
@@ -282,15 +282,15 @@ async def test_a_selection_check_runs_and_is_logged_as_whoever_confirmed_it(db):
     assert (row.actor_user_id, row.actor_api_key_id) == (builder.user_id, None)
 
     seen: list[tuple[object, object]] = []
-    real = improvement_pipeline.job_context
+    real = PrincipalService.for_job
 
-    async def acting(db, *, organization_id, user_id, api_key_id):
+    async def acting(self, *, organization_id, user_id, api_key_id):
         seen.append((user_id, api_key_id))
         return await real(
-            db, organization_id=organization_id, user_id=user_id, api_key_id=api_key_id
+            self, organization_id=organization_id, user_id=user_id, api_key_id=api_key_id
         )
 
-    with patch.object(improvement_pipeline, "job_context", acting):
+    with patch.object(PrincipalService, "for_job", acting):
         await service.advance(ready.id, ctx.organization_id)
 
     assert seen == [(builder.user_id, None)]

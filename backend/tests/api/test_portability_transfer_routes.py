@@ -12,6 +12,7 @@ from app.api import deps
 from app.core.permissions import AuthContext, Perm
 from app.main import app
 from app.schemas.portability_operation import PortabilityOperationRead
+from app.services.authz import PrincipalService
 from app.services.portability import PortableTransferService
 
 pytestmark = pytest.mark.anyio
@@ -53,6 +54,19 @@ async def test_transfer_routes_preserve_tickets_streams_and_review_revisions() -
                 },
             )
             assert export.status_code == 202
+            for path in ("", "a" * 513):
+                invalid_path = await client.post(
+                    "/api/v1/portability/exports",
+                    json={
+                        "request_id": str(uuid4()),
+                        "root_kind": "project",
+                        "root_id": str(uuid4()),
+                        "resources": {},
+                        "project_paths": [path],
+                    },
+                )
+                assert invalid_path.status_code == 422
+            service.start_export.assert_awaited_once()
             upload = await client.post(
                 "/api/v1/portability/uploads",
                 json={"request_id": str(request_id), "filename": "agent.zip", "size_bytes": 6},
@@ -91,8 +105,8 @@ async def test_transfer_routes_preserve_tickets_streams_and_review_revisions() -
                 api_key_id=uuid4(),
                 key_scopes=frozenset({Perm.WORKFLOWS_CREATE}),
             )
-            assert workflow_key.has(Perm.WORKFLOWS_CREATE)
-            assert not workflow_key.has(Perm.AGENTS_EDIT)
+            assert PrincipalService.holds(workflow_key, Perm.WORKFLOWS_CREATE)
+            assert not PrincipalService.holds(workflow_key, Perm.AGENTS_EDIT)
             app.dependency_overrides[deps.get_auth_context] = lambda: workflow_key
             workflow_export = await client.post(
                 "/api/v1/portability/exports",
@@ -113,6 +127,17 @@ async def test_transfer_routes_preserve_tickets_streams_and_review_revisions() -
                 user_id=ctx.user_id, organization_id=ctx.organization_id, role="viewer"
             )
             app.dependency_overrides[deps.get_auth_context] = lambda: viewer
+            # The service resolves the project grant rather than the collection role.
+            granted = await client.post(
+                "/api/v1/portability/exports",
+                json={
+                    "request_id": str(uuid4()),
+                    "root_kind": "project",
+                    "root_id": str(uuid4()),
+                    "resources": {},
+                },
+            )
+            assert granted.status_code == 202
             assert (
                 await client.post(
                     "/api/v1/portability/uploads",

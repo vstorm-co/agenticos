@@ -4,14 +4,11 @@ import { toolLookupName } from "@/lib/tool-identity";
 
 import { useTurnFileSource } from "@/hooks/use-turn-file-source";
 import type { TurnFileSource } from "@/types/chat";
-import { useState } from "react";
-import { Download } from "lucide-react";
-
 import { CopyButton } from "../copy-button";
-import { FileIcon, FileViewer } from "@/components/files";
-import { Button } from "@/components/ui";
-import { useConversationWorkspace, useFileActions } from "@/hooks";
-import type { FileAccess } from "@/lib/file-access";
+import { useChatWorkspace } from "../chat-workspace-context";
+import { FileResultCard } from "@/components/files/file-result-card";
+import { useConversationWorkspace } from "@/hooks";
+import { listedEntry } from "@/lib/presented-file";
 import { resolveFileKind, suffixOf } from "@/lib/file-kinds";
 import { basename, contentArg, pathArg } from "@/lib/tool-steps";
 import { workspaceFileAccess } from "@/lib/workspace-files";
@@ -42,11 +39,8 @@ function lines(name: string, result: string): string[] | null {
  * end of that turn: what it is called, what kind of thing it is, and the two things
  * anybody does next.
  *
- * **The path is preferred from the conversation's own listing, and the argument is
- * the fallback.** A tool is called with `test1.md` and answers about
- * `/workspace/test1.md`, while the workspace lists it under whichever of those its
- * backend stored - so matching the listing by name is what makes Open and Download
- * open the right thing.
+ * Resolve mount aliases against the conversation's listing. Matching by
+ * basename alone can redirect a card to a different folder.
  *
  * What it must not do is *withhold* the controls when the listing has not caught up.
  * It used to, and the listing is behind for the whole of the interesting case: a
@@ -69,79 +63,25 @@ export function WorkspaceFileCard({
   const { workspace } = useConversationWorkspace(
     source?.kind === "conversation" ? source.id : null,
   );
-  const [opened, setOpened] = useState(false);
+  const panel = useChatWorkspace()?.filePanel;
   const name = basename(path);
   const suffix = suffixOf(name);
-  const entry =
-    workspace?.items.find((file) => !file.is_dir && file.path === path) ??
-    workspace?.items.find((file) => !file.is_dir && basename(file.path) === name) ??
-    null;
-  // The listing's path when it has one, the tool's argument when it does not. Only
-  // the conversation is required, because that is what the file routes address.
+  const entry = workspace && listedEntry(workspace.items, path, "agent");
   const target = entry?.path ?? path;
-  const access = source === null ? null : workspaceFileAccess(source, target);
-
   return (
-    <div className="border-foreground/12 flex items-center gap-3 rounded-xl border p-2.5">
-      <span className="bg-foreground/5 text-foreground/60 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
-        <FileIcon name={path} className="h-4 w-4" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{name}</span>
-        <span className="text-muted-foreground text-xs">
-          {t(`kinds.${resolveFileKind(path)}`)}
-          {suffix !== "" && <> · {suffix.toUpperCase()}</>}
-        </span>
-      </span>
-      {access !== null && (
-        <FileCardActions access={access} name={name} onOpen={() => setOpened(true)} />
-      )}
-      {opened && access !== null && (
-        <FileViewer
-          file={{
-            name,
-            path: target,
-            size: entry?.size ?? null,
-            modifiedAt: entry?.modified_at ?? null,
-          }}
-          access={access}
-          onClose={() => setOpened(false)}
-        />
-      )}
-    </div>
-  );
-}
-
-function FileCardActions({
-  access,
-  name,
-  onOpen,
-}: {
-  access: FileAccess;
-  name: string;
-  onOpen: () => void;
-}) {
-  const t = useTranslations("files");
-  const tc = useTranslations("common");
-  const { download, error } = useFileActions(access);
-
-  return (
-    <span className="flex shrink-0 items-center gap-1">
-      {error !== null && <span className="text-destructive mr-1 text-xs">{error}</span>}
-      <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={onOpen}>
-        {t("open")}
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-7 text-xs"
-        aria-label={tc("downloadNamed", { name })}
-        onClick={download}
-      >
-        <Download className="h-3.5 w-3.5" />
-        {t("download")}
-      </Button>
-    </span>
+    <FileResultCard
+      panel={panel}
+      file={{
+        name,
+        path: target,
+        size: entry?.size ?? null,
+        modifiedAt: entry?.modified_at ?? null,
+      }}
+      access={source && workspaceFileAccess(source, target)}
+      detail={[t(`kinds.${resolveFileKind(path)}`), suffix.toUpperCase()]
+        .filter(Boolean)
+        .join(" · ")}
+    />
   );
 }
 

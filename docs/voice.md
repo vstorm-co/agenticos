@@ -31,6 +31,11 @@ cancels pending setup or reconnects. If microphone permission arrives afterwards
 its tracks are stopped without opening the old organization's call. Public
 embeds keep their separate visitor scope.
 
+On a phone in `/chat`, the ring around the avatar responds to the speaker.
+The centre shows the latest caption phrase. Tap the down chevrons to
+minimize the call, then the up chevrons to expand it again. The same
+connection stays open. You can mute or end the call in either view.
+
 ## Turn it on
 
 **Calls are switched on in the agent.** The organization has no call settings:
@@ -143,7 +148,8 @@ than anyone speaks is dropped, and a sustained flood ends the call.
 
 A call runs the agent its published spec describes, built by the same factory as
 a text run. The differences come from the realtime session: its tools are fixed
-when the call connects, it cannot pause for an approval, and it cannot carry a
+when the call connects and can only narrow during it (see
+[When access changes during a call](#when-access-changes-during-a-call)), it cannot pause for an approval, and it cannot carry a
 workspace, a browser, a desktop or delegates. Those the call hands to the agent's own text
 model instead.
 
@@ -193,6 +199,18 @@ approval, rather than claiming a result first. A visitor's call is told nothing
 about approvals; the agent is told instead to say plainly what it cannot do on
 the call. The agent's own voice note follows it.
 
+**Text from other authors.** A text run sends text that the agent's publisher did
+not write at a lower level (see
+[instruction authority](security.md#instruction-authority)). A realtime session
+has no channel for that level yet, so a call handles that text differently:
+
+- Project instructions, skills, context files, the person's details and the
+  labels of connected accounts stay in the call's instructions, with the
+  publisher's authority. The call needs them to do its work.
+- An MCP server's instructions are left out of the call. The server's tools stay
+  available. If the agent needs a rule from those instructions in calls, put the
+  rule in the agent's own instructions.
+
 Over WebRTC the agent is resolved twice, once to answer the offer and once for
 the sideband. MCP servers are connected twice and dynamic instructions run
 twice, so a memory lookup is paid twice; both are metered on the run.
@@ -226,6 +244,48 @@ is not available on this call, the agent says it cannot do that, and the call
 goes on.
 
 A call ending, for any reason, expires whatever it was still waiting on.
+
+## When access changes during a call
+
+A realtime model is shown its tools once, when the call connects, and is not
+shown a new list while the call lasts. What the call may still do is checked
+by the server instead, each time the agent calls a tool. The check reads, at
+that moment, what a call starting now would be allowed:
+
+- the caller's access to the agent, as the heartbeat checks it;
+- the published version the call answers for (the version a telephone number
+  pins, or the one the call's environment runs);
+- each organization MCP connection the call reaches: still enabled, still bound
+  to the agent, allowed by the server policy, with the same address and
+  authorization, and an allow-list that kept every tool it had;
+- the caller's own account behind each personal MCP binding: the binding still
+  published, the account still theirs and enabled, allowed by the server policy,
+  with the same address and authorization, and the allow-lists on both still
+  keeping the tool;
+- the platform's own MCP server: still bound, with an allow-list that kept the
+  tool.
+
+A change only narrows the call:
+
+| Since the call connected | When the agent calls the tool |
+|---|---|
+| The caller lost access to the agent | Every tool is refused; the next heartbeat ends the call |
+| A capability was switched off in the published version | Its tools are refused |
+| The publisher disabled a native integration tool | The call refuses that tool even if the publisher also renamed it |
+| An integration lost an account, switched account type or changed to a different personal account name | The call refuses the integration's tools. A new call uses the updated selection |
+| A capability now uses a different secret, including an inherited speech key | The call refuses the tools that used the previous secret |
+| An MCP server was unbound, or its connection or the caller's own account on it disabled, deleted, moved, re-authorized or narrowed | Its tools are refused |
+| A tool now needs an approval | It asks the person on the call, as in [Approvals in a call](#approvals-in-a-call); a visitor's call refuses it |
+| A capability or a tool was added, or an approval removed | Nothing changes until the next call |
+
+A refused tool does not run. The model is told the tool was withdrawn during the
+call, the agent says it cannot do that any more, and the call goes on. The next
+heartbeat also tells the model, once, which of its tools were withdrawn, so it
+stops offering them. The same check applies to the work a call hands off to the
+agent's text model.
+
+The tools every call is given, such as handing work off, stay as they were when
+the call connected.
 
 ## Limits and cost
 
@@ -287,7 +347,9 @@ server's job, on every path:
    15 seconds, from the start of setup, so a slow start is not mistaken for a
    lost call. Each heartbeat also re-checks the caller's session, their
    membership, their access to the agent and the agent's published state, and
-   ends the call when any of them fails. A visitor's call also needs its embed
+   ends the call when any of them fails. It also tells the model which of its
+   tools were withdrawn since the last heartbeat (see
+   [When access changes during a call](#when-access-changes-during-a-call)). A visitor's call also needs its embed
    still active, with calls on and pointed at the same agent.
 3. **The sweep.** A scheduled job, every minute and once at start-up, hangs up
    any call whose heartbeat is older than 45 seconds, or whose end was recorded

@@ -25,6 +25,7 @@ def received(monkeypatch):
         token="private-token",
         role="member",
         expires_at=datetime.now(UTC) + timedelta(days=1),
+        role_perms=None,
     )
     monkeypatch.setattr(module.user_repo, "get_by_id", AsyncMock(return_value=person))
     monkeypatch.setattr(module.invitation_repo, "get_by_id", AsyncMock(return_value=invite))

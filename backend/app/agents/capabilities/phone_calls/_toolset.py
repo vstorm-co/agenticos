@@ -13,7 +13,7 @@ from app.agents.deps import AgentDeps
 from app.core.exceptions import AppException
 from app.db.session import get_db_context
 from app.schemas.telephony import PhoneCallCreate
-from app.services.access import acting_member
+from app.services.authz import PrincipalService
 
 
 @dataclass
@@ -45,7 +45,9 @@ class PhoneCallTools:
         ):
             return "Telephone policy needs an admitted member and agent."
         async with get_db_context() as db:
-            actor = await acting_member(db, deps.organization_id, str(deps.run_person))
+            actor = await PrincipalService(db).for_agent_tool(
+                deps.organization_id, str(deps.run_person)
+            )
             if actor is None:
                 return "The member is no longer active."
             try:
@@ -123,7 +125,9 @@ class PhoneCallTools:
         ):
             return "A call needs an admitted member and a stable run/tool identity."
         async with get_db_context() as db:
-            actor = await acting_member(db, deps.organization_id, str(deps.run_person))
+            actor = await PrincipalService(db).for_agent_tool(
+                deps.organization_id, str(deps.run_person)
+            )
             if actor is None:
                 return "The member is no longer active."
             try:

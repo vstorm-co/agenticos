@@ -1,5 +1,5 @@
 ---
-source_sha: "2bec52343495"
+source_sha: "76f904cc15ec"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -354,7 +354,7 @@ Abbrechen (`POST /api/v1/eval-runs/{id}/cancel`, durch die Person, die ihn
 gestartet hat, oder jeden, der den Agent bearbeiten darf) stoppt, was noch nicht
 begonnen hat: Bereits laufende Fälle laufen zu Ende und werden behalten, und
 kein weiterer Fall startet. Wer den Job eines Runs unter **Admin** → **System** →
-**Background jobs** abbricht, bevor ein Worker ihn übernommen hat, bricht den
+**Hintergrund-Jobs** (Background jobs) abbricht, bevor ein Worker ihn übernommen hat, bricht den
 Run ebenso ab, binnen Sekunden.
 
 Ein Run, den sein Worker nicht beenden kann - etwa weil ihm mitten im Run die
@@ -734,6 +734,10 @@ jeder Suite, wann sie läuft, ihre Schwelle und wie sie zuletzt abschnitt.
 Geöffnet listet eine Suite jedes Ergebnis, warum es nicht bestand, die
 verschlechterten Fälle und einen Link zum Eval-Run dahinter; die Seite dieses Runs
 nennt die Suite, die ihn gestartet hat.
+
+In der Liste und der Detailansicht einer Suite sehen nur Personen mit
+`members:view` die E-Mail-Adresse des Eigentümers. Für alle anderen bleiben
+die zugänglichen Suites sichtbar. Das Feld `owner_email` hat den Wert `null`.
 
 ### Wann eine Suite läuft { #when-a-suite-runs }
 

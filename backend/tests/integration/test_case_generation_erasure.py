@@ -57,10 +57,16 @@ async def test_acceptance_and_source_account_erasure_serialize(
         ids: Sequence[UUID],
         *,
         organization_id: UUID,
+        reader_id: UUID | None,
         without_origin: str | None = None,
     ) -> list[CaseProposal]:
         taken = await take(
-            db, dataset_id, ids, organization_id=organization_id, without_origin=without_origin
+            db,
+            dataset_id,
+            ids,
+            organization_id=organization_id,
+            reader_id=reader_id,
+            without_origin=without_origin,
         )
         claimed.set()
         await release.wait()

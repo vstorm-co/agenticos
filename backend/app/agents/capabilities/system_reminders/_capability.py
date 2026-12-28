@@ -170,12 +170,12 @@ class SystemReminders(AbstractCapability[AgentDepsT]):
         """Return the request with fired reminders appended to its tail.
 
         A before hook, and last in the chain - the factory orders this capability
-        after every other configured one - because a compaction strategy rebuilds
-        the request from the run's history in its own before hook: run before it,
-        the reminder would be dropped while its fire was already counted. The tail
-        message is replaced in a new list rather than appended to, so pydantic-ai
-        writes nothing back to the history: the reminder and its `CachePoint` reach
-        the model but never enter the conversation's history.
+        after every other configured one - so the reminder lands on the request
+        they built. Core compacts after every hook and always keeps the tail, with
+        the reminder on it. The tail message is replaced in a new list rather than
+        appended to, so pydantic-ai writes nothing back to the history: the
+        reminder and its `CachePoint` reach the model but never enter the
+        conversation's history.
         """
         messages = request_context.messages
         # A provider-resume turn hands back a message list whose tail is a
@@ -220,7 +220,7 @@ class SystemReminders(AbstractCapability[AgentDepsT]):
             text = await reminder.produce(ctx)
             if text is None:
                 continue
-            texts.append(_wrap(text, reminder.tag))
+            texts.append(wrap_reminder(text, reminder.tag))
             self.state.fire_counts[reminder.key] = self.state.fire_counts.get(reminder.key, 0) + 1
         return texts
 
@@ -313,7 +313,7 @@ def _should_fire(reminder: CompiledReminder, count: int) -> bool:
     return count >= base and (count - base) % reminder.interval == 0
 
 
-def _wrap(text: str, tag: str | None) -> str:
+def wrap_reminder(text: str, tag: str | None) -> str:
     """The text, wrapped in an XML tag when one is set.
 
     The default tag follows Claude Code's `system-reminder` convention, so the

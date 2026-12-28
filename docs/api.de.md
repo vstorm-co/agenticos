@@ -1,5 +1,5 @@
 ---
-source_sha: "aab87aa3c884"
+source_sha: "c2385fb5725c"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -81,7 +81,7 @@ Anmeldungen hält, und keinen benutzerbezogenen Sandbox-Arbeitsbereich. Wer den
 Schlüssel hält, ist ein Skript, nicht diese Person, also antwortet der Run wie
 auf einem öffentlichen Widget.
 
-Für das Genehmigen persönlicher Routinen und Watches ist der ausdrückliche Scope `personal:consent` nötig, ausgewählt unter **Custom** beim Ausstellen eines Schlüssels oder Autorisieren eines MCP-Clients. Er ist in keiner Voreinstellung enthalten, auch nicht in **Full access**. Die Bestätigung erlaubt dem Zugang, dauerhafte Routinen und Watches mit Ihren persönlichen Verbindungen und Daten zu genehmigen; die üblichen Scopes `agents:run` und `runs:view` erlauben das nicht. Bestehende Schlüssel und MCP-Autorisierungen erhalten diese persönliche Zustimmung nicht automatisch.
+Für das Genehmigen persönlicher Routinen und Watches ist der ausdrückliche Scope `personal:consent` nötig, ausgewählt unter **Benutzerdefiniert** (Custom) beim Ausstellen eines Schlüssels oder Autorisieren eines MCP-Clients. Er ist in keiner Voreinstellung enthalten, auch nicht in **Full access**. Die Bestätigung erlaubt dem Zugang, dauerhafte Routinen und Watches mit Ihren persönlichen Verbindungen und Daten zu genehmigen; die üblichen Scopes `agents:run` und `runs:view` erlauben das nicht. Bestehende Schlüssel und MCP-Autorisierungen erhalten diese persönliche Zustimmung nicht automatisch.
 
 **Arbeit, die als Sie handelt, richten Sie auch mit einem selbst ausgestellten
 Schlüssel ein.** Ein Schlüssel, den Sie erstellt haben, oder das Token eines
@@ -376,7 +376,7 @@ wurde.
 
 Ein Schlüssel kann auch die Antwort eines Agents in einem Dataset ablegen:
 `POST /api/v1/datasets/{dataset_id}/cases/from-message` mit der `message_id` der
-Antwort, wie **Add to dataset** in Activity - etwa ein geplanter Workflow, der die
+Antwort, wie **Zum Dataset hinzufügen** (Add to dataset) in Activity - etwa ein geplanter Workflow, der die
 negativ bewerteten Antworten sammelt. Er braucht `datasets:edit` auf dem Dataset
 und `runs:view` oder Zugriff auf die Unterhaltung, um die Antwort zu lesen. Dieselbe
 Antwort ein zweites Mal wird mit `409` abgelehnt. Die übrigen Dataset-Routen
@@ -385,7 +385,7 @@ bleiben der Sitzung vorbehalten.
 `POST /api/v1/agents` legt einen Agent aus dem Spec im Body an und lässt ein
 leeres Feld leer. Mit `"from_starter": true` füllt es, was der Spec auslässt -
 die Instruktionen, Skills, die eigenen Tools der Plattform und das Budget - aus
-dem AgenticOS-Starter-Agent, wie es **New agent** in der Konsole tut.
+dem AgenticOS-Starter-Agent, wie es **Neuer Agent** (New agent) in der Konsole tut.
 
 **Ein Run setzt eine Unterhaltung fort.** Ein Aufruf ohne `conversation_id`
 öffnet eine neue Unterhaltung für den Aussteller des Schlüssels und gibt ihre Id
@@ -412,7 +412,7 @@ Einen im Web-Chat der Konsole gestellten Run setzt ebenfalls der Server fort, we
 Person seine letzte offene Freigabe entscheidet, und sein Fortschritt erreicht den Chat
 als laufender Turn. Sobald die Freigabe gespeichert ist, läuft der Worker
 bei einem Proxy-Timeout weiter. Wer den Chatlauf gestartet hat, kann ihn während der Fortsetzung stoppen. Andere Leser können ihre Live-Ansicht schließen. Einen Aufruf, den eine MCP-App angefordert hat, setzt
-weiterhin die App fort.
+weiterhin die App fort. Auch die Entscheidung eines Schlüssels über einen solchen Run setzt nichts fort; setzt die Person ihn nicht fort, wird der Run 15 Minuten nach dieser Entscheidung beendet.
 
 `continues_in_chat` sagt das: Es steht auf `ApprovalRead`, auf `AgentRunRead` (Einzelabruf) und im
 Ergebnis eines Fortsetzens und einer Antwort. Auf `POST /agents/{id}/run` ist es
@@ -509,7 +509,7 @@ Berechtigung entscheidet der Service, anhand der Grants genau dieses Agents — 
 Rollen-Tor auf einer Route für eine einzelne Ressource
 [kann sie nicht sehen](permissions.md).
 
-`PATCH /api/v1/agents/{id}/metadata` setzt die **Categories** und **Tags** eines
+`PATCH /api/v1/agents/{id}/metadata` setzt die **Kategorien** (Categories) und **Tags** eines
 Agents mit einem Body wie `{"categories": [...], "tags": [...]}`, wobei eine leere
 Liste den jeweiligen Aspekt löscht. Die Werte werden normalisiert — getrimmt,
 Leerraum zusammengefasst, in der Groß-/Kleinschreibung gefaltet und dedupliziert
@@ -797,7 +797,7 @@ an oder aktualisiert ihn, mit `expected_revision`, sobald er existiert. `POST
 .../records/count` sagt, wie viele Datensätze dieselben Filter und dieselbe Suche
 treffen, höchstens 100.000.
 
-Ein Workflow, dessen Trigger-Knoten **Table record** ist, läuft nach der
+Ein Workflow, dessen Trigger-Knoten **Tabellendatensatz** (Table record) ist, läuft nach der
 Veröffentlichung für die Datensätze seiner Tabelle, die hinzugefügt, geändert oder
 gelöscht werden - je nachdem, was sein Trigger nennt. `GET
 .../triggers` listet die Workflows, die mit einer Tabelle starten, `PATCH
@@ -853,7 +853,8 @@ der API in `$BASE`. Erstellen Sie den Schlüssel unter **Einstellungen → API**
 ihn einmal.
 
 **Ein Dokument in eine Wissensbasis legen und sie durchsuchen** — ein Schlüssel
-mit `collections:view` und `collections:edit` (die Vorlage _Wissen einspeisen_).
+mit `collections:view`, `collections:edit` und `collections:create` (die Vorlage
+_Wissen einspeisen_).
 Das Einlesen läuft im Hintergrund, eine Suche direkt nach dem Hochladen findet das
 Dokument also womöglich noch nicht; `GET /api/v1/kb/$KB_ID/documents` zeigt seinen
 Status, und `GET /api/v1/kb/$KB_ID/ingestion` antwortet `complete`, sobald keines

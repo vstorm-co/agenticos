@@ -1,5 +1,5 @@
 ---
-source_sha: "6ed5be54f7ae"
+source_sha: "c1cc038d6618"
 ---
 
 # Context-Dateien { #context-files }
@@ -45,11 +45,14 @@ ganzen Inhalt.
 
 Jede angehängte Context-Datei hat einen Modus in den **Context**-Einstellungen des Agents. Dieselbe gemeinsame Datei kann bei einem Agent injiziert, bei einem anderen verlinkt und bei einem dritten deaktiviert sein.
 
+In Räumen können der Agent und seine Unteragenten zugewiesene Kontextdateien nur bei Bedarf nutzen. Auch Dateien mit der Einstellung `inject` bleiben aus der ersten Anfrage ausgeschlossen. Ein freigabeberechtigtes Raummitglied muss die Liste der Namen und Beschreibungen sowie jeden Dateizugriff einzeln genehmigen. Ist das Lesewerkzeug des Agenten deaktiviert, sind diese Dateien im Raum nicht verfügbar.
+
 === "`inject` — immer da"
 
-    Der Text wird wortwörtlich in die Instruktionen des Agents eingefügt. Das
-    Modell kennt ihn immer, ohne sich zum Nachschauen zu entscheiden und ohne
-    einen Tool-Aufruf.
+    Der Text geht in jeder Runde an das Modell, ohne Tool-Aufruf. Er geht auf
+    der Stufe `user`, unter den eigenen Anweisungen des Agents: Der Agent befolgt
+    ihn, wo er diesen Anweisungen nicht widerspricht
+    ([Autorität von Anweisungen](security.md#instruction-authority)).
 
     Nehmen Sie das für Dinge, die der Agent nie falsch machen darf: wie Ihre
     Produkte heißen, an wen eskaliert wird, wie das Unternehmen zu nennen ist.
@@ -142,6 +145,10 @@ entscheiden [dieselben drei Schichten](permissions.md) wie überall sonst.
 Was wirklich geheim ist, gehört nicht in eine — eine Context-Datei ist Text, den
 ein Agent auf die richtige Frage hin laut vorliest. Zugangsdaten gehören in
 [den Vault](secrets.md).
+
+Die Bearbeiter einer Datei sehen den Text darin, der einem bekannten Angriffsmuster
+entspricht, im Editor der Datei und bei einer wartenden Änderung. Die Warnung blockiert
+nichts. Siehe [Musterwarnungen](security.md#pattern-warnings).
 
 ## Fazit { #recap }
 

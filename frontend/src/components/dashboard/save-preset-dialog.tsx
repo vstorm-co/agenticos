@@ -81,7 +81,7 @@ export function SavePresetDialog({ open, onOpenChange, onSave }: SavePresetDialo
               id="preset-name"
               value={name}
               maxLength={60}
-              autoFocus
+              data-initial-focus
               placeholder={t("presets.namePlaceholder")}
               onChange={(event) => setName(event.target.value)}
             />

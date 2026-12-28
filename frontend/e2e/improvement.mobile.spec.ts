@@ -528,6 +528,16 @@ async function capture(page: Page, info: TestInfo, name: string) {
         `${name} ${theme} ${width}: horizontal overflow`,
       ).toBeLessThanOrEqual(0);
       for (const dialog of await page.getByRole("dialog").all()) {
+        // A newly opened sheet may still be sliding up when the viewport changes.
+        await expect
+          .poll(
+            async () => {
+              const box = await dialog.boundingBox();
+              return box ? box.y + box.height : Infinity;
+            },
+            { message: `${name}: editor bottom edge` },
+          )
+          .toBeLessThanOrEqual(1001);
         const bounds = await dialog.boundingBox();
         expect(bounds, `${name}: the editor must have visible bounds`).not.toBeNull();
         if (bounds) {
@@ -537,7 +547,6 @@ async function capture(page: Page, info: TestInfo, name: string) {
             width + 0.5,
           );
           expect(bounds.y, `${name}: editor top edge`).toBeGreaterThanOrEqual(-0.5);
-          expect(bounds.y + bounds.height, `${name}: editor bottom edge`).toBeLessThanOrEqual(1001);
         }
         if (width < 768) {
           for (const field of await dialog

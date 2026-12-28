@@ -33,9 +33,8 @@ export interface SandboxConnectionPickerProps {
 /**
  * Which sandbox host a script step runs on, or the organization's default.
  *
- * Only a `docker` connection - a `sandboxd` service - runs workflow scripts, so
- * a Daytona one is not offered. Listing hosts needs `connections:view`; a member
- * without it keeps the default, and is told why instead of shown an empty list.
+ * Docker and OpenSandbox hosts run workflow scripts. Members without
+ * `connections:view` keep the default and see why the list is unavailable.
  */
 export function SandboxConnectionPicker({
   value,
@@ -49,7 +48,9 @@ export function SandboxConnectionPicker({
   const { can } = usePermissions();
   const mayView = can(Perm.connectionsView);
   const { connections, isLoading } = useSandboxConnections(mayView);
-  const hosts = connections.filter((connection) => connection.kind === "docker");
+  const hosts = connections.filter(
+    (connection) => connection.kind === "docker" || connection.kind === "opensandbox",
+  );
   const orphaned =
     value !== null && !isLoading && !hosts.some((connection) => connection.id === value);
 

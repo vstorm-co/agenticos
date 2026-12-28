@@ -60,6 +60,72 @@ async function typeAddress(url: string) {
   await userEvent.tab();
 }
 
+describe("Personal credential fields", () => {
+  it("binds the form to the displayed destination and submits the reviewed mapping", async () => {
+    const row = rowForEntry({
+      key: "org-helpdesk-" + "a".repeat(32),
+      name: "Helpdesk",
+      auth: "token",
+      category: "support",
+      description: "",
+      docs_url: null,
+      icon: null,
+      token_hint: null,
+      url: "https://helpdesk.example.com/mcp",
+      field_revision: "a".repeat(64),
+      personal_fields: [
+        {
+          name: "ACCOUNT",
+          label: "Account ID",
+          type: "text",
+          required: true,
+          sensitive: false,
+          description: "Find this ID in your account settings.",
+          header: "X-Service-Account",
+        },
+        {
+          name: "KEY",
+          label: "API key",
+          type: "text",
+          required: true,
+          sensitive: true,
+          description: "Use your personal Helpdesk key.",
+          header: "X-Service-Key",
+        },
+        {
+          name: "TEAM",
+          label: "Team",
+          type: "text",
+          required: false,
+          sensitive: false,
+          description: "",
+          header: "X-Service-Team",
+        },
+      ],
+    });
+    const submit = open({ scope: "organization", row, existing: null });
+    expect(screen.getByLabelText("Server URL")).toHaveAttribute("readonly");
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    const save = screen.getByRole("button", { name: "Connect & check" });
+    expect(save).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/Account ID/), "team-42");
+    const secret = screen.getByLabelText(/API key/);
+    expect(secret).toHaveAttribute("type", "password");
+    await userEvent.type(secret, "example");
+    await userEvent.click(save);
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: "personal",
+        name: "helpdesk",
+        personal: {
+          auth_fields: { ACCOUNT: "team-42", KEY: "example" },
+          field_revision: "a".repeat(64),
+        },
+      }),
+    );
+  });
+});
+
 describe("OAuth setup guidance", () => {
   it("shows the catalog prerequisites for OAuth instead of hiding them with the token input", () => {
     const row = rowForEntry(NOTION as unknown as McpCatalogEntry);

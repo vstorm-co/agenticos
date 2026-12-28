@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { ImportedProjectSandbox } from "@/components/portability/imported-project-sandbox";
+import type { BundleResource } from "@/lib/portability-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -32,7 +34,9 @@ vi.mock("./project-folder-choice", () => ({
   ),
 }));
 const moveWorkspace = { isPending: false, mutateAsync: vi.fn() };
-vi.mock("@/hooks/use-projects", () => ({ useProject: () => ({ moveWorkspace }) }));
+vi.mock("@/hooks/use-projects", () => ({
+  useProject: () => ({ moveWorkspace, project: { ...project, backend: "state" } }),
+}));
 const project = {
   id: "p1",
   name: "Wiki",
@@ -187,6 +191,58 @@ it("explains storage, shared access and code execution where the sandbox is chos
   expect(screen.getByRole("rowheader", { name: "sandboxd" })).toBeVisible();
   expect(screen.getByText(/Existing tool approval requirements still apply/)).toBeVisible();
   expect(screen.getByText(/shared with everyone who can access this project/)).toBeVisible();
+});
+
+it("suggests the reviewed sandbox for a new copy and waits for confirmation", async () => {
+  const resource: BundleResource = {
+    key: "project/source",
+    kind: "project",
+    name: "Wiki",
+    source_id: "source",
+    source_parent_id: null,
+    source_version: null,
+    definition: { source_runtime: "python", sandbox_connection_id: "original" },
+    included: ["definition"],
+    references: [
+      {
+        path: ["sandbox_connection_id"],
+        target: "sandbox_connection/original",
+        is_key: false,
+        destination_field: "id",
+      },
+    ],
+  };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const show = (reuse: boolean) => (
+    <QueryClientProvider client={client}>
+      <ImportedProjectSandbox
+        resources={[resource]}
+        receipt={{
+          roots: { [resource.key]: "p1" },
+          created: { [resource.key]: "p1" },
+          reused: reuse ? { "sandbox_connection/original": "cloud" } : {},
+          skipped: [],
+        }}
+      />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(show(false));
+  expect(listSandboxConnections).not.toHaveBeenCalled();
+  allowed = false;
+  rerender(show(true));
+  expect(listSandboxConnections).not.toHaveBeenCalled();
+  allowed = true;
+  rerender(show(true));
+  expect(await screen.findByText(/The source used python/)).toBeVisible();
+  expect(await screen.findByRole("combobox")).toHaveTextContent("Cloud sandbox");
+  expect(moveWorkspace.mutateAsync).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Move project files" }));
+  expect(moveWorkspace.mutateAsync).not.toHaveBeenCalled();
+  const { within } = await import("@testing-library/react");
+  await userEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Move project files" }),
+  );
+  expect(moveWorkspace.mutateAsync).toHaveBeenCalledWith("cloud");
 });
 
 it("confirms an explicit destination before queuing an existing project's transfer", async () => {

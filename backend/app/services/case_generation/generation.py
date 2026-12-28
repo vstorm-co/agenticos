@@ -101,6 +101,7 @@ async def generate(
             ),
             prompt=prompt,
             output_type=DraftedCases,
+            source_room_ids=material.source_room_ids,
             knowledge_base_ids=material.knowledge_base_ids,
         )
     except AppException as exc:
@@ -185,6 +186,7 @@ async def _record(
                 dataset_id=generation.dataset_id,
                 position=position,
                 origin=draft.origin.value,
+                source_room_ids=list(material.source_room_ids) or None,
                 source_document_id=draft.case.source_document_id,
                 source_run_id=draft.case.source_run_id,
                 source_conversation_id=draft.case.source_conversation_id,

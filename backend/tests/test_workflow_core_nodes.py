@@ -14,7 +14,7 @@ from pydantic import JsonValue, ValidationError
 from app.core.permissions import AuthContext
 from app.services.workflow_execution import context
 from app.workflows import _registry
-from app.workflows.contracts.io import WorkflowOutputPayload
+from app.workflows.contracts.io import RunSource, WorkflowOutputPayload
 from app.workflows.contracts.results import Completed, Failed
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
 from app.workflows.graph.validate import _is_dynamic
@@ -195,7 +195,25 @@ class TestBoundaryNodes:
         with context.dispatching_as(_dispatch(run_input={"q": "hi"}, triggered_by="chat")):
             result = await core_input(None, None)
         assert isinstance(result, Completed)
-        assert result.output.model_dump() == {"payload": {"q": "hi"}, "triggered_by": "chat"}
+        assert result.output.model_dump() == {
+            "payload": {"q": "hi"},
+            "triggered_by": "chat",
+            "source": None,
+        }
+
+    async def test_input_hands_the_graph_the_page_that_started_the_run(self):
+        page_id = uuid.uuid4()
+        source = RunSource(page_id=page_id, version=3)
+        with context.dispatching_as(
+            _dispatch(run_input={"page_id": "forged"}, triggered_by="app", source=source)
+        ):
+            result = await core_input(None, None)
+        assert isinstance(result, Completed)
+        assert result.output.model_dump(mode="json") == {
+            "payload": {"page_id": "forged"},
+            "triggered_by": "app",
+            "source": {"kind": "page", "page_id": str(page_id), "version": 3},
+        }
 
     async def test_output_with_nothing_bound_answers_with_nothing(self):
         with context.dispatching_as(_dispatch()) as scope:

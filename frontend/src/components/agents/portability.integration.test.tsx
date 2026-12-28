@@ -129,7 +129,8 @@ describe("agent portability", () => {
     const policy = await screen.findByRole("checkbox", { name: /Policy/ });
     expect(screen.getByRole("checkbox", { name: /Researcher/ })).toBeDisabled();
     expect(screen.getByText("Provider key")).toBeVisible();
-    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    expect(screen.getByRole("checkbox", { name: /^Use published agents/ })).not.toBeChecked();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
     await userEvent.click(policy);
     expect(policy).not.toBeChecked();
     await userEvent.click(policy);
@@ -139,11 +140,17 @@ describe("agent portability", () => {
     await userEvent.click(screen.getByRole("option", { name: "JSON" }));
     await userEvent.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() =>
-      expect(downloadResourceExport).toHaveBeenCalledWith("agent", "source", "json", {
-        "agent/root": ["definition"],
-        "context/policy": [],
-        "secret/key": [],
-      }),
+      expect(downloadResourceExport).toHaveBeenCalledWith(
+        "agent",
+        "source",
+        "json",
+        {
+          "agent/root": ["definition"],
+          "context/policy": [],
+          "secret/key": [],
+        },
+        false,
+      ),
     );
   });
 
@@ -350,11 +357,17 @@ describe("agent portability", () => {
     expect(await screen.findByRole("checkbox", { name: /Policy/ })).toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() =>
-      expect(downloadResourceExport).toHaveBeenCalledWith("agent", "source", "yaml", {
-        "agent/root": ["definition"],
-        "context/policy": ["definition"],
-        "secret/key": [],
-      }),
+      expect(downloadResourceExport).toHaveBeenCalledWith(
+        "agent",
+        "source",
+        "yaml",
+        {
+          "agent/root": ["definition"],
+          "context/policy": ["definition"],
+          "secret/key": [],
+        },
+        false,
+      ),
     );
   });
   it("clears a version selection when its destination owner changes", async () => {
@@ -529,10 +542,16 @@ it("keeps reviewed export choices and uses the source agent identity", async () 
   expect(screen.getByRole("checkbox", { name: /Policy/ })).not.toBeChecked();
   await userEvent.click(screen.getByRole("button", { name: "Download" }));
   await waitFor(() =>
-    expect(downloadResourceExport).toHaveBeenCalledWith("agent", "source", "yaml", {
-      "agent/root": ["definition"],
-      "context/policy": [],
-      "secret/key": [],
-    }),
+    expect(downloadResourceExport).toHaveBeenCalledWith(
+      "agent",
+      "source",
+      "yaml",
+      {
+        "agent/root": ["definition"],
+        "context/policy": [],
+        "secret/key": [],
+      },
+      false,
+    ),
   );
 });

@@ -26,6 +26,7 @@ from pydantic_ai.messages import (
     ToolAvailabilityDeltaPart,
 )
 from pydantic_ai_harness.media import externalize_media, restore_media
+from sqlalchemy import inspect
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,7 +39,7 @@ from app.agents.capabilities.media._store import (
     MediaReadLimitError,
 )
 from app.agents.ephemeral_media import dump_messages
-from app.agents.failures import REAPED_ERROR, stored_failure_summary
+from app.agents.failures import REAPED_ERROR, still_waiting_reason, stored_failure_summary
 from app.agents.model_context import ModelContextCheck
 from app.agents.steering import STEER_PREFIX
 from app.agents.untrusted_text import as_data
@@ -58,12 +59,14 @@ from app.repositories import (
     agent_repo,
     agent_trigger_repo,
     chat_file_repo,
+    conversation_member_repo,
     conversation_repo,
     conversation_share_repo,
-    member_repo,
     message_rating_repo,
     personal_data_repo,
     project_repo,
+    room_repo,
+    user_repo,
 )
 from app.schemas.conversation import (
     ChatPerson,
@@ -72,6 +75,7 @@ from app.schemas.conversation import (
     ConversationCost,
     ConversationCreate,
     ConversationForkOrigin,
+    ConversationReadWithMessages,
     ConversationUpdate,
     HistoryCheckpoint,
     HistoryCheckpointFrontier,
@@ -82,6 +86,8 @@ from app.schemas.conversation import (
     MessageReplyRef,
     ToolCallComplete,
     ToolCallCreate,
+    ToolCallRead,
+    UnreadChats,
     WaitingChatQuestion,
     WaitingChatQuestionList,
     WorkStatusFilter,
@@ -89,6 +95,7 @@ from app.schemas.conversation import (
 from app.schemas.conversation_share import AdminConversationList, AdminConversationRead
 from app.services import chat_room, live_turn
 from app.services.access import AGENT, PROJECT, accessible_ids, resolve_access, visible_resource_ids
+from app.services.authz import PrincipalService
 from app.services.channels import membership as channel_membership
 from app.services.file_limits import check_chat_files
 from app.services.file_storage import delete_files_best_effort, delete_prefix_best_effort
@@ -104,6 +111,8 @@ from app.services.message_history import (
     without_stored_standing_instructions,
 )
 from app.services.reaction_groups import reactions_by_message
+from app.services.room import quoted_reply, thread_root
+from app.services.tool_visibility import view_tool_calls
 
 logger = logging.getLogger(__name__)
 
@@ -555,6 +564,7 @@ class ConversationService:
         public_transcript_only: bool = False,
         answering_agent_id: UUID | None = None,
         include_transcript_tools: bool = False,
+        thread_root_id: UUID | None = None,
     ) -> ModelHistory:
         """The thread as the model should read it, summary included.
 
@@ -574,6 +584,11 @@ class ConversationService:
         `answering_agent_id` is the agent about to answer. In a chat several
         agents take part in, what the others said reads as theirs, by name, rather
         than as this agent's own earlier answers - see `_voices`.
+
+        `thread_root_id` is the first message of the room's thread the turn is
+        asked in. A turn starts from one line: the room's own messages, or a
+        thread and the room before it (#3902); the rest is a `read_room` away.
+        Ignored outside a room.
         """
         conversation = await conversation_repo.get_conversation_by_id(
             self.db, conversation_id, include_summary=True, fresh=True
@@ -595,6 +610,7 @@ class ConversationService:
                 conversation,
                 answering_agent_id,
                 include_tools=include_transcript_tools and not public_transcript_only,
+                thread_root_id=thread_root_id,
             )
         try:
             checkpoint = HistoryCheckpoint.model_validate(summary)
@@ -684,6 +700,8 @@ class ConversationService:
 
     async def _has_shared_history(self, conversation: Conversation) -> bool:
         """A shared participant may replay visible turns, never another person's hidden tools."""
+        if getattr(conversation, "kind", "chat") == "room":
+            return True
         if conversation.project_id is not None or await conversation_share_repo.has_edit_share(
             self.db, conversation.id, organization_id=conversation.organization_id
         ):
@@ -729,9 +747,19 @@ class ConversationService:
         answering_agent_id: UUID | None = None,
         *,
         include_tools: bool = False,
+        thread_root_id: UUID | None = None,
     ) -> ModelHistory:
-        """The recent window, which is what every surface read before #49."""
-        rows = await conversation_repo.get_recent_messages(self.db, conversation_id, limit=limit)
+        """The recent window, which is what every surface read before #49.
+
+        In a room, the window of the line the turn is asked in - see `model_history`.
+        """
+        rows = (
+            await conversation_repo.get_recent_room_messages(
+                self.db, conversation_id, thread_root_id=thread_root_id, limit=limit
+            )
+            if getattr(conversation, "kind", "chat") == "room"
+            else await conversation_repo.get_recent_messages(self.db, conversation_id, limit=limit)
+        )
         spoken = await self._spoken(rows, conversation)
         voices = await self._voices(
             rows, conversation, answering_agent_id, include_tool_details=include_tools
@@ -836,10 +864,10 @@ class ConversationService:
         hears that its answer drew a 😕 the way somebody in the room would see it.
         """
         text = (await self._spoken([message], conversation)).get(message.id, message.content)
-        reacted = await self._reactions_heard(message)
+        reacted = await self._reactions_heard(message, in_room=conversation.kind == "room")
         return f"{reacted}\n\n{text}" if reacted else text
 
-    async def _reactions_heard(self, message: Message) -> str | None:
+    async def _reactions_heard(self, message: Message, *, in_room: bool) -> str | None:
         """The reactions on the answer before this turn, as data, or `None`.
 
         Each emoji with how many added it and who. The emoji come from a closed
@@ -849,7 +877,11 @@ class ConversationService:
         or asks (Codex on #3959).
         """
         answer = await conversation_repo.last_answer_before(
-            self.db, message.conversation_id, message.ordinal
+            self.db,
+            message.conversation_id,
+            message.ordinal,
+            in_room=in_room,
+            root_id=message.reply_to_message_id if in_room else None,
         )
         if answer is None:
             return None
@@ -929,8 +961,20 @@ class ConversationService:
         turn says who said it; and a turn that replies to an earlier message
         quotes it, so "yes, do that" reaches the model with what it says yes to.
         One query for the quoted messages outside the window, one for the names.
+
+        A room's reply does not quote its thread's first message, which stands
+        above it in the window the model is given (`get_recent_room_messages`);
+        one that answers another reply in the thread quotes that.
         """
         owner = conversation.user_id if conversation is not None else None
+        in_room = getattr(conversation, "kind", "chat") == "room"
+        answers = {
+            row.id: target
+            for row in rows
+            if row.role == "user"
+            and (target := row.quoted_message_id if in_room else row.reply_to_message_id)
+            is not None
+        }
         label_authors = getattr(conversation, "project_id", None) is not None or any(
             row.role == "user" and row.author_user_id is not None and row.author_user_id != owner
             for row in rows
@@ -938,19 +982,14 @@ class ConversationService:
         turns = [
             row
             for row in rows
-            if row.role == "user"
-            and (row.reply_to_message_id is not None or (label_authors and row.author_user_id))
+            if row.role == "user" and (row.id in answers or (label_authors and row.author_user_id))
         ]
         if not turns:
             return {}
         quoted = {row.id: row for row in rows}
         quoted |= await conversation_repo.messages_by_id(
             self.db,
-            {
-                row.reply_to_message_id
-                for row in turns
-                if row.reply_to_message_id is not None and row.reply_to_message_id not in quoted
-            },
+            {target for target in answers.values() if target not in quoted},
         )
         people = await conversation_repo.users_by_id(
             self.db,
@@ -959,8 +998,8 @@ class ConversationService:
                 for row in turns
                 for author in (
                     row.author_user_id,
-                    getattr(quoted.get(row.reply_to_message_id), "author_user_id", None)
-                    if row.reply_to_message_id is not None
+                    getattr(quoted.get(answers[row.id]), "author_user_id", None)
+                    if row.id in answers
                     else None,
                 )
                 if author is not None
@@ -969,9 +1008,7 @@ class ConversationService:
         spoken: dict[UUID, str] = {}
         for row in turns:
             text = _said(row)
-            answered = (
-                quoted.get(row.reply_to_message_id) if row.reply_to_message_id is not None else None
-            )
+            answered = quoted.get(answers[row.id]) if row.id in answers else None
             if answered is not None:
                 text = (
                     f'(In reply to {_whose(answered, people)}: "{_excerpt(_said(answered))}")'
@@ -1110,7 +1147,7 @@ class ConversationService:
         exists has nobody left to authorize it, and is not readable.
         """
         wanted = set(conversation_ids)
-        if ctx.has(Perm.RUNS_VIEW):
+        if PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return wanted
         if ctx.user_id is None:
             return set()
@@ -1204,6 +1241,8 @@ class ConversationService:
             await self._attach_authors(conversation.messages)
             await self._attach_senders(conversation.messages, conversation)
             await self._attach_replies(conversation.messages)
+            if getattr(conversation, "kind", "chat") == "room" and user_id is not None:
+                await self._apply_room_hides(conversation.messages, user_id)
         # Here rather than at each route, because this is the one read every
         # reader-scoped one goes through - `update`, `archive` and `set_favourite`
         # all return the object it hands back. Only two responses carried the flag
@@ -1254,10 +1293,21 @@ class ConversationService:
             if any(row.project_id is not None for row in rows)
             else set()
         )
+        rooms = await conversation_member_repo.roles_of(
+            self.db,
+            user_id=ctx.user_id,
+            conversation_ids=[row.id for row in rows if row.kind == "room"],
+        )
         visible: set[UUID] = set()
         remaining: list[Conversation] = []
         for row in rows:
-            if row.origin == "workflow":
+            if row.kind == "room":
+                if row.id in rooms:
+                    visible.add(row.id)
+                continue
+            if row.origin == "workflow" or await conversation_member_repo.outside_quoted_rooms(
+                self.db, row, ctx.user_id
+            ):
                 continue
             if row.project_id is not None:
                 if row.project_id in projects:
@@ -1332,7 +1382,18 @@ class ConversationService:
         starter as much as anybody. Ownership answered first, so a member who
         lost the project kept reading the chats they had started in it, and
         through them its files; the project as it stands decides, for everyone.
+
+        **A room is read by its members alone** (#3902), open or private, and
+        before any other way in: it has no owner, share or project to consult,
+        and an open room is one anybody may join, not one anybody may read.
+
+        A chat holding a room's text - a task made from its message - is read by
+        those of its readers still in that room, its owner included.
         """
+        if getattr(conversation, "kind", "chat") == "room":
+            return await self._in_room(conversation, user_id)
+        if await conversation_member_repo.outside_quoted_rooms(self.db, conversation, user_id):
+            return False
         if conversation.origin == "workflow":
             return False
         if getattr(conversation, "project_id", None) is not None:
@@ -1350,14 +1411,36 @@ class ConversationService:
             return True
         return await self._may_read_trigger_log(conversation, ctx)
 
-    async def _member_ctx(self, organization_id: UUID, user_id: UUID) -> AuthContext | None:
-        """The context a member acts with in an organization; `None` for a non-member."""
-        membership = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=user_id
+    async def _in_room(self, conversation: Conversation, user_id: UUID) -> bool:
+        """Whether this person is a member of this room."""
+        return (
+            await conversation_member_repo.get(
+                self.db, conversation_id=conversation.id, user_id=user_id
+            )
+            is not None
         )
-        if membership is None:
-            return None
-        return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
+
+    async def _member_ctx(
+        self, organization_id: UUID, user_id: UUID, *, live: bool = False
+    ) -> AuthContext | None:
+        """The context a member acts with in an organization; `None` for a non-member.
+
+        A deactivated account keeps its membership row, so the read checks the account
+        too: a run acting for someone deactivated mid-conversation reads no one else's
+        project chats.
+
+        `live` is for signed-in surfaces (the chat socket): account-admin fact and
+        `execution=socket` so `app_admin_bypass` stays eligible. Agent tools such
+        as `conversation_search` pass `live=False` (Q7): no person is acting, so
+        :meth:`PrincipalService.for_tool_member` forces the admin fact off.
+        """
+        principals = PrincipalService(self.db)
+        if live:
+            user = await user_repo.get_by_id(self.db, user_id)
+            if user is None:
+                return None
+            return await principals.for_socket_member(organization_id=organization_id, user=user)
+        return await principals.for_tool_member(organization_id=organization_id, user_id=user_id)
 
     async def visible_project_ids(
         self, user_id: UUID, organization_id: UUID, *, reader: AuthContext | None = None
@@ -1384,7 +1467,7 @@ class ConversationService:
             self.db,
             organization_id=organization_id,
             user_id=user_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.PROJECTS_VIEW),
             shared_ids=[] if shared is None else shared,
         )
 
@@ -1438,7 +1521,8 @@ class ConversationService:
         ctx: AuthContext | None,
         perm: Perm,
     ) -> bool:
-        ctx = ctx or await self._member_ctx(organization_id, user_id)
+        # The chat socket calls with no ctx; live surfaces carry is_app_admin.
+        ctx = ctx or await self._member_ctx(organization_id, user_id, live=True)
         if ctx is None:
             return False
         project = await project_repo.get(self.db, project_id, organization_id=organization_id)
@@ -1466,7 +1550,7 @@ class ConversationService:
         tenant-scoped to the conversation's own organization, so a run-log never
         resolves against an agent in another tenant.
         """
-        if ctx is None or not ctx.has(Perm.RUNS_VIEW):
+        if ctx is None or not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return False
         trigger = await agent_trigger_repo.get_by_conversation_id(self.db, conversation.id)
         if trigger is None:
@@ -1530,6 +1614,27 @@ class ConversationService:
         someone who may edit the project.
         """
         if conversation.origin in ("workflow", "routine"):
+            return False
+        if getattr(conversation, "kind", "chat") == "room":
+            # A member asking an agent adds a turn, the one write a room's members
+            # share (#3902), while it is not archived. Everything else is nobody's
+            # through these routes: a room is renamed, archived and deleted through
+            # `RoomService`, which knows its owners and its name's uniqueness.
+            if not turn:
+                return False
+            # A removal or archive may have committed since the initial read.
+            # Hold the same lock as a plain post through prompt and agent reservation.
+            await room_repo.lock(
+                self.db, conversation.id, organization_id=conversation.organization_id
+            )
+            return (
+                not conversation.is_archived
+                and await conversation_member_repo.current(
+                    self.db, conversation_id=conversation.id, user_id=user_id
+                )
+                is not None
+            )
+        if await conversation_member_repo.outside_quoted_rooms(self.db, conversation, user_id):
             return False
 
         owner = getattr(conversation, "user_id", None)
@@ -1609,15 +1714,19 @@ class ConversationService:
         A project chat's console turn naming nobody is one whose writer's
         account has since gone - every earlier one was given its owner by
         `0141_message_author_user.py` - and says so, rather than reading as the reader's own
-        "You" or as whoever started the thread.
+        "You" or as whoever started the thread. A room's turns are all
+        somebody's and none is an owner's (#3902), so the same holds there.
         """
-        in_project = getattr(conversation, "project_id", None) is not None
+        several_people = (
+            getattr(conversation, "project_id", None) is not None
+            or getattr(conversation, "kind", "chat") == "room"
+        )
         authored = []
         for msg in messages:
             author_id = getattr(msg, "author_user_id", None)
             if author_id is not None:
                 authored.append((msg, author_id))
-            elif in_project and _a_persons_turn(msg):
+            elif several_people and _a_persons_turn(msg):
                 msg.sender_gone = True  # ty: ignore[missing-attribute]
         if not authored:
             return
@@ -1629,20 +1738,60 @@ class ConversationService:
             else:
                 msg.sender = ChatPerson.of(author)  # ty: ignore[missing-attribute]
 
+    async def thread_quote(self, conversation_id: UUID, run_id: UUID) -> MessageReplyRef | None:
+        """Resolve a parked run's thread even when it predates the client's history page."""
+        root = await conversation_repo.thread_of_run(self.db, run_id)
+        if root is None:
+            return None
+        message = await conversation_repo.get_message_by_id(self.db, root)
+        if message is None or message.conversation_id != conversation_id:
+            return None
+        author_id = message.author_user_id
+        author = (
+            (await conversation_repo.users_by_id(self.db, {author_id})).get(author_id)
+            if author_id
+            else None
+        )
+        return _quote(message, author)
+
     async def reply_quoted(self, message: Message) -> MessageReplyRef | None:
         """The quote one turn carries of the message it answers, or `None`."""
         await self._attach_replies([message])
         return getattr(message, "reply_to", None)
 
+    async def _apply_room_hides(self, messages: Sequence[Message], user_id: UUID) -> None:
+        ids = {message.id for message in messages}
+        for message in messages:
+            ids.update(
+                target
+                for target in (message.reply_to_message_id, message.quoted_message_id)
+                if target
+            )
+        hidden = await room_repo.hidden_ids(self.db, ids, user_id)
+        for message in messages:
+            message.room_hidden = message.id in hidden
+            quote = getattr(message, "reply_to", None)
+            while isinstance(quote, MessageReplyRef):
+                if quote.message_id in hidden:
+                    quote.excerpt = ""
+                quote = quote.quoted
+
     async def _attach_replies(self, messages: Sequence[Message]) -> None:
         """Quote, on each turn that replied to one, the message it answers.
+
+        In a room's thread that is the thread's head, with the reply it answers
+        inside the thread, if it is one of those, quoted within.
 
         One query for those outside the page, one for their writers' names.
         """
         replies = [
             (msg, target)
             for msg in messages
-            if (target := getattr(msg, "reply_to_message_id", None)) is not None
+            for target in (
+                getattr(msg, "reply_to_message_id", None),
+                getattr(msg, "quoted_message_id", None),
+            )
+            if target is not None
         ]
         if not replies:
             return
@@ -1663,13 +1812,13 @@ class ConversationService:
             if answered is None:
                 continue
             author = people.get(answered.author_user_id) if answered.author_user_id else None
-            msg.reply_to = MessageReplyRef(  # ty: ignore[missing-attribute]
-                message_id=answered.id,
-                role=answered.role,
-                excerpt=_excerpt(answered.content),
-                sender=ChatPerson.of(author) if author is not None else None,
-                agent_id=answered.agent_id,
-            )
+            quote = _quote(answered, author)
+            thread = getattr(msg, "reply_to", None)
+            if target == getattr(msg, "quoted_message_id", None):
+                if isinstance(thread, MessageReplyRef):
+                    thread.quoted = quote
+                continue
+            msg.reply_to = quote  # ty: ignore[missing-attribute]
 
     async def list_project_chats(
         self,
@@ -1731,6 +1880,14 @@ class ConversationService:
                 ChatReader(**ChatPerson.of(user).model_dump(), read_at=read_at)
                 for user, read_at in readers.get(conversation.id, [])
             ]
+
+    async def unread_chats(self, ctx: AuthContext) -> UnreadChats:
+        """How many of the caller's own chats hold an answer they have not seen."""
+        return UnreadChats(
+            count=await conversation_repo.count_unread_chats(
+                self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
+            )
+        )
 
     async def list_waiting_questions(
         self, ctx: AuthContext, *, skip: int, limit: int
@@ -1826,13 +1983,13 @@ class ConversationService:
             if (
                 ctx.user_id == user_id
                 and ctx.organization_id == organization_id
-                and ctx.has(Perm.RUNS_VIEW)
+                and PrincipalService.holds(ctx, Perm.RUNS_VIEW)
             ):
                 grants = await visible_resource_ids(
                     self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
                 )
                 routine_access = conversation_repo.RoutineLogAccess(
-                    scope=ctx.scope_for(Perm.AGENTS_VIEW),
+                    scope=PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW),
                     shared_agent_ids=frozenset(grants or ()),
                 )
         items = await conversation_repo.get_conversations_by_user(
@@ -1937,6 +2094,7 @@ class ConversationService:
         organization_id: UUID,
         user_id: UUID,
         ctx: AuthContext | None = None,
+        through: Collection[UUID] = (),
     ) -> None:
         """Record that this reader has the conversation open, so it is not unread.
 
@@ -1950,7 +2108,19 @@ class ConversationService:
             include_favourite=False,
             ctx=ctx,
         )
-        await conversation_repo.mark_read(self.db, user_id=user_id, conversation_id=conversation.id)
+        read_at = await conversation_repo.mark_read(
+            self.db, user_id=user_id, conversation_id=conversation.id, through=through
+        )
+        if conversation.kind != "room":
+            return
+        reader = (await conversation_repo.users_by_id(self.db, [user_id])).get(user_id)
+        if reader is not None:
+            seen = ChatReader(**ChatPerson.of(reader).model_dump(), read_at=read_at)
+            spawn_after_commit(
+                self.db,
+                chat_room.read(str(conversation.id), seen.model_dump(mode="json")),
+                name="room-read",
+            )
 
     async def _attach_running(self, conversations: Sequence[Conversation]) -> None:
         """Say, per row, since when a run has been at work in it, so a list can
@@ -2648,14 +2818,19 @@ class ConversationService:
         await self._attach_senders(items, conversation)
         if for_model:
             return (
-                [
-                    MessageRead.model_validate(msg).model_copy(update={"reply_to": None})
-                    for msg in items
-                ],
+                await self.shown_calls(
+                    [
+                        MessageRead.model_validate(msg).model_copy(update={"reply_to": None})
+                        for msg in items
+                    ],
+                    ctx,
+                ),
                 total,
                 await self._cost(conversation_id),
             )
         await self._attach_replies(items)
+        if items and user_id is not None and getattr(conversation, "kind", "chat") == "room":
+            await self._apply_room_hides(items, user_id)
         if include_tool_calls:
             await self._attach_decisions(items, organization_id=organization_id)
         outcomes = await conversation_repo.run_outcomes(
@@ -2678,7 +2853,8 @@ class ConversationService:
                 msg_schema = MessageRead.model_validate(msg)
                 msg_schema.user_rating = user_ratings.get(msg.id)
                 msg_schema.rating_count = rating_counts.get(msg.id)
-                msg_schema.reactions = reactions.get(msg.id, [])
+                if not msg_schema.room_removed:
+                    msg_schema.reactions = reactions.get(msg.id, [])
                 # So a turn a run was stopped mid-way through can say so. Without
                 # it a cancelled run's half-written answer reads exactly like a
                 # complete one, and the reader believes the agent finished.
@@ -2688,6 +2864,9 @@ class ConversationService:
                     stored_failure_summary(outcome.error)
                     if outcome and outcome.status == "failed"
                     else None
+                )
+                msg_schema.run_waiting_reason = (
+                    still_waiting_reason(outcome.status, outcome.error) if outcome else None
                 )
                 msg_schema.run_duration_ms = outcome.duration_ms if outcome else None
                 msg_schema.run_started_at = outcome.started_at if outcome else None
@@ -2705,8 +2884,56 @@ class ConversationService:
                         conversation_id, msg_schema.run_id
                     )
                 enriched.append(msg_schema)
-            return enriched, total, cost
-        return list(items), total, cost
+            return await self.shown_calls(enriched, ctx), total, cost
+        return await self.shown_calls(list(items), ctx), total, cost
+
+    async def as_read(
+        self, conversation: Conversation, ctx: AuthContext | None
+    ) -> ConversationReadWithMessages:
+        """A conversation loaded with its messages, each call as this reader may see it."""
+        read = ConversationReadWithMessages.model_validate(conversation)
+        shown = await self.shown_calls(read.messages, ctx)
+        return read.model_copy(
+            update={
+                "messages": [
+                    item if isinstance(item, MessageRead) else MessageRead.model_validate(item)
+                    for item in shown
+                ]
+            }
+        )
+
+    async def shown_calls(
+        self, items: Sequence[Message | MessageRead], ctx: AuthContext | None
+    ) -> list[Message | MessageRead]:
+        """Each message's tool calls as this reader may see them (:mod:`app.services.tool_visibility`).
+
+        A message with no hidden call is returned as it was, so the common
+        transcript costs no access lookup.
+        """
+        # The registry imports this module.
+        from app.services.agent_registry import AgentRegistryService
+
+        sees: dict[UUID | None, bool] = {}
+        shown: list[Message | MessageRead] = []
+        for item in items:
+            if not any(call.ui_visibility for call in _loaded_calls(item)):
+                shown.append(item)
+                continue
+            if item.agent_id not in sees:
+                sees[item.agent_id] = ctx is not None and await AgentRegistryService(
+                    self.db
+                ).may_see_hidden_calls(ctx, item.agent_id)
+            message = item if isinstance(item, MessageRead) else MessageRead.model_validate(item)
+            shown.append(
+                message.model_copy(
+                    update={
+                        "tool_calls": view_tool_calls(
+                            message.tool_calls, may_see_hidden=sees[item.agent_id]
+                        )
+                    }
+                )
+            )
+        return shown
 
     async def _cost(self, conversation_id: UUID) -> ConversationCost | None:
         """The thread's totals. Unscoped: the caller must have authorized the read."""
@@ -2729,6 +2956,7 @@ class ConversationService:
         organization_id: UUID,
         user_id: UUID | None = None,
         run_id: UUID | None = None,
+        agent_turn: bool = False,
     ) -> Message:
         """Append one message into a conversation in `organization_id`.
 
@@ -2773,6 +3001,17 @@ class ConversationService:
                 message="Conversation is archived",
                 details={"conversation_id": str(conversation_id)},
             )
+        if (
+            user_id is not None
+            and not agent_turn
+            and getattr(conversation, "kind", "chat") == "room"
+        ):
+            # Room messages need their own delivery, mention and reply checks.
+            # Only the agent runner persists its prompt through this path.
+            raise BadRequestError(
+                message="Post messages through the room",
+                details={"conversation_id": str(conversation_id)},
+            )
         if user_id is not None and data.role != "user" and conversation.project_id is not None:
             # A project's chat is read by the whole project, and the model reads
             # it back as its own words: an agent's turn written by a person would
@@ -2785,12 +3024,16 @@ class ConversationService:
             and any(part.file_source is not None for part in data.parts)
         ):
             raise refused_field("parts.file_source", "File origins are recorded by the runner")
+        quoted: UUID | None = None
         if data.reply_to_message_id is not None:
             answered = await conversation_repo.get_message_by_id(self.db, data.reply_to_message_id)
             if answered is None or answered.conversation_id != conversation.id:
                 raise refused_field(
                     "reply_to_message_id", "Reply to a message in this conversation"
                 )
+            if getattr(conversation, "kind", "chat") == "room":
+                quoted = quoted_reply(answered)
+                data = data.model_copy(update={"reply_to_message_id": thread_root(answered)})
         message = await conversation_repo.create_message(
             self.db,
             conversation_id=conversation_id,
@@ -2831,6 +3074,7 @@ class ConversationService:
             # Whose words these are: in a project's chat, not always the owner's.
             author_user_id=user_id if data.role == "user" else None,
             reply_to_message_id=data.reply_to_message_id,
+            quoted_message_id=quoted,
         )
 
         from app.services.change_feed import announce_conversation
@@ -2878,6 +3122,7 @@ class ConversationService:
         mcp_connection_id: UUID | None = None,
         tool_id: str | None = None,
         presentation_kind: Literal["draft", "generic", "platform"] | None = None,
+        ui_visibility: str | None = None,
         mcp_app: Mapping[str, Any] | None = None,
         script_calls: ScriptCalls | None = None,
     ) -> ToolCall:
@@ -2907,6 +3152,7 @@ class ConversationService:
             mcp_connection_id=mcp_connection_id,
             tool_id=tool_id,
             presentation_kind=presentation_kind,
+            ui_visibility=ui_visibility,
             mcp_app=mcp_app,
             script_calls=script_calls,
         )
@@ -2924,6 +3170,20 @@ class ConversationService:
             completed_at=data.completed_at or datetime.now(UTC),
             success=data.success,
         )
+
+    async def room_uploads(
+        self, file_ids: list[str], *, user_id: UUID, organization_id: UUID
+    ) -> list[ChatFile]:
+        """Only this member's uploads from this organization may enter a room."""
+        if len(file_ids) > 20 or len(set(file_ids)) != len(file_ids):
+            raise BadRequestError(message="Select up to 20 distinct attachments")
+        files = await self.list_attached_files(file_ids, user_id=user_id)
+        if any(
+            row.organization_id != organization_id or row.source_embed_id is not None
+            for row in files
+        ):
+            raise NotFoundError(message="Attachment unavailable in this room")
+        return files
 
     async def link_files_to_message(
         self, message_id: UUID, file_ids: list[str], *, user_id: UUID
@@ -2996,7 +3256,7 @@ class ConversationService:
         kept.sort(key=lambda row: row.created_at)
         return kept
 
-    async def list_attached_files(self, file_ids: list[str], *, user_id: UUID) -> list[Any]:
+    async def list_attached_files(self, file_ids: list[str], *, user_id: UUID) -> list[ChatFile]:
         """The caller's rows behind the ids a client sent; anybody else's resolve to nothing (#706).
 
         The ids come off an untyped socket payload, so one that is not a UUID is
@@ -3035,6 +3295,16 @@ _EXCERPT_CHARS = 280
 """How much of a replied-to message is quoted to the model and above the reply."""
 
 
+def _quote(answered: Message, author: User | None) -> MessageReplyRef:
+    return MessageReplyRef(
+        message_id=answered.id,
+        role=answered.role,
+        excerpt=_excerpt(answered.content),
+        sender=ChatPerson.of(author) if author is not None else None,
+        agent_id=answered.agent_id,
+    )
+
+
 def _excerpt(text: str) -> str:
     """A message as one short line: its whitespace folded, its tail cut."""
     flat = " ".join(text.split())
@@ -3055,3 +3325,11 @@ def _whose(message: Message, people: dict[UUID, User]) -> str:
         return "your earlier answer"
     author = people.get(message.author_user_id) if message.author_user_id else None
     return ChatPerson.of(author).name if author is not None else "an earlier message"
+
+
+def _loaded_calls(item: Message | MessageRead) -> Sequence[ToolCall | ToolCallRead]:
+    """The tool calls a transcript item already holds; none when they were not loaded."""
+    if isinstance(item, MessageRead):
+        return item.tool_calls
+    state = inspect(item, raiseerr=False)
+    return [] if state is not None and "tool_calls" in state.unloaded else item.tool_calls

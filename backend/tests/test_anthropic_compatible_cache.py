@@ -29,6 +29,7 @@ from pydantic_ai.tools import ToolDefinition
 
 from app.agents import model_resolver
 from app.agents.model_resolver import PROMPT_CACHE, ResolvedCredential, build_model
+from app.agents.tool_call_id_charset import StrictToolCallIdModel
 from app.core.secret_kinds import ApiKeySecret
 
 pytestmark = pytest.mark.anyio
@@ -160,5 +161,6 @@ def test_anthropics_own_api_keeps_its_automatic_breakpoint() -> None:
         provider="anthropic", secret=ApiKeySecret(api_key="sk-ant-test-abcd1234")
     )
     model = build_model(credential, "claude-haiku-5-5")
-    assert isinstance(model, AnthropicModel)
+    assert isinstance(model, StrictToolCallIdModel)
+    assert isinstance(model.wrapped, AnthropicModel)
     assert model.profile.get("supports_auto_cache") is True

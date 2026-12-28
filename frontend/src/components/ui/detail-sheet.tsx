@@ -23,7 +23,10 @@ export function DetailList({
   return (
     <dl
       aria-label={label}
-      className={cn("border-border divide-border bg-card divide-y rounded-xl border", className)}
+      className={cn(
+        "border-border divide-border bg-card max-md:divide-border/60 max-md:bg-muted/50 divide-y rounded-xl border max-md:rounded-[1.25rem] max-md:border-0",
+        className,
+      )}
     >
       {children}
     </dl>
@@ -33,9 +36,9 @@ export function DetailList({
 /** One fact: the label on the left, the value (or the control) on the right. */
 export function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-11 items-center justify-between gap-3 px-4 py-2">
-      <dt className="text-muted-foreground shrink-0 text-xs">{label}</dt>
-      <dd className="text-foreground flex min-w-0 items-center justify-end gap-2 text-right text-xs wrap-anywhere">
+    <div className="flex min-h-11 items-center justify-between gap-3 px-4 py-2 max-md:min-h-12 max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-1 max-md:px-3">
+      <dt className="text-muted-foreground min-w-0 text-xs wrap-anywhere md:shrink-0">{label}</dt>
+      <dd className="text-foreground flex min-w-0 items-center justify-end gap-2 text-right text-xs wrap-anywhere max-md:ms-auto max-md:max-w-full max-md:has-[button]:flex-1 max-md:has-[button]:basis-[12rem] max-md:[&>button]:-my-1.5 max-md:[&>button]:-me-2 max-md:[&>button]:size-11">
         {children}
       </dd>
     </div>
@@ -68,7 +71,7 @@ export function DetailSection({
 /** The account actions, one row each, in one card. */
 export function DetailActions({ children }: { children: ReactNode }) {
   return (
-    <div className="divide-border bg-card @container/account-actions divide-y rounded-xl border">
+    <div className="divide-border bg-card max-md:divide-border/60 max-md:bg-muted/50 @container/account-actions divide-y rounded-xl border max-md:rounded-[1.25rem] max-md:border-0">
       {children}
     </div>
   );
@@ -87,7 +90,7 @@ export function DetailAction({
       <p className="text-muted-foreground min-w-0 text-xs leading-5 @min-[26rem]/account-actions:flex-1">
         {description}
       </p>
-      <div className="ms-auto flex max-w-full [&>button]:h-auto [&>button]:min-h-9 [&>button]:py-2 [&>button]:whitespace-normal">
+      <div className="ms-auto flex max-w-full max-md:w-full [&>button]:h-auto [&>button]:min-h-9 [&>button]:py-2 [&>button]:whitespace-normal max-md:[&>button]:min-h-11 max-md:[&>button]:w-full">
         {children}
       </div>
     </div>

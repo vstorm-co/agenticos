@@ -33,7 +33,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import field_details, refused_field
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret
 from app.core.secret_purposes import LOCAL_SANDBOX_TOKEN_NAME as LOCAL_TOKEN_SECRET_NAME
 from app.db.models.sandbox_connection import SandboxConnection
@@ -67,6 +67,7 @@ from app.schemas.sandbox_connection import (
     SandboxSessionRead,
     SandboxSessionUsage,
 )
+from app.services.authz import PrincipalService
 from app.services.notifications import NotificationService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.sandbox_runtimes import CATALOG
@@ -481,8 +482,8 @@ class SandboxConnectionService:
         owner_id = await member_repo.first_owner_id(self.db, organization_id=organization_id)
         if url is None or owner_id is None:
             return None
-        owner = AuthContext(
-            user_id=owner_id, organization_id=organization_id, role=OrgRoleName.OWNER
+        owner = PrincipalService(self.db).for_provisioning_owner(
+            organization_id=organization_id, owner_id=owner_id
         )
         try:
             credential = await self.store_local_credential(owner)

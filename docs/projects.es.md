@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "7bd4c131f31f"
+source_sha: "52199ea9dbdf"
 ---
 
 # Proyectos { #projects }
@@ -25,6 +25,12 @@ predeterminado solo decide dónde empieza un chat.
 ## Tabla de tareas y seguimiento automático { #task-table-and-automatic-tracking }
 
 **Task table** crea o abre directamente la tabla compartida de tareas del proyecto. El menú contiguo de opciones ofrece **Seguimiento automático del proyecto**: revisa el agente de origen y sus recursos y, después, publica expresamente un rastreador privado e inicia su rutina programada. El rastreador utiliza la misma tabla del proyecto; abrir el menú o la tabla no publica ningún agente ni inicia ninguna rutina.
+
+Para crear un tablero de tareas necesitas `tables:create` y `tables:edit`.
+Para configurar el seguimiento automático debes poder usar el proyecto,
+crear y publicar agentes, crear tablas y editar el tablero del proyecto.
+Puedes recibir el permiso de edición para ese tablero en concreto.
+AgenticOS vuelve a comprobarlo al publicar.
 
 ## Planificar trabajo continuo con Architect { #planning-ongoing-work-with-architect }
 
@@ -107,7 +113,7 @@ explícitas de archivos del proyecto siempre usan el proyecto.
 
 | Área | Valor predeterminado y efecto |
 |---|---|
-| Contexto del proyecto | Archivos compartidos e instrucciones de referencia; se mantienen las reglas del agente y la plataforma |
+| Contexto del proyecto | Archivos compartidos e instrucciones de referencia, enviados en el nivel `user` por debajo de las reglas del agent y de la plataforma ([autoridad de las instrucciones](security.md#instruction-authority)) |
 | Workspace del agente | Predeterminado para archivos generales y comandos; conserva las herramientas configuradas |
 | Ejecutor del proyecto | Destino adicional para trabajar directamente con archivos de proyectos con sandbox |
 | Solo almacenar archivos | Herramientas de archivos sin shell; no hay ejecutor del proyecto |
@@ -254,7 +260,9 @@ el sitio.
   sobre la lista lleva de vuelta hacia arriba.
 - **Editar archivo** abre archivos de texto UTF-8 completos de hasta 1 MiB.
   Guarda los cambios o confirma que quieres descartarlos antes de cerrar. Si el
-  archivo cambió desde que lo abriste, se rechaza el guardado; vuelve a abrirlo.
+  archivo cambió desde que lo abriste, se rechaza el guardado; vuelve a abrirlo. El
+  editor avisa del texto que coincide con un patrón de ataque conocido y no bloquea
+  nada; consulta [avisos de patrones](security.md#pattern-warnings).
 
 El directorio `.agenticos` y las carpetas propias de la plataforma no se pueden
 escribir desde aquí; una ruta fuera del proyecto se rechaza antes de escribir
@@ -275,6 +283,98 @@ La consola de escritorio envía los archivos arrastrados a los mismos destinos q
 aplicación web. Al soltarlos sobre un archivo se usa su carpeta; el espacio vacío de
 cualquiera de los dos paneles usa la raíz del proyecto. Blobby y el Dock conservan su
 función de adjuntar al chat.
+
+### Cuando un archivo compartido cambia durante un run { #when-a-shared-file-changes-during-a-run }
+
+Otro miembro, una App u otro run puede cambiar un archivo del proyecto mientras
+un agente trabaja con él. Un despliegue que establece
+`PROJECT_STALE_FILE_NOTICES` ([configuración](configuration.md#agent-workspaces))
+informa al agente de estos cambios:
+
+- Antes de cada solicitud al modelo, el run comprueba los archivos del proyecto
+  que leyó o escribió en el proyecto seleccionado. Registra los 20 más
+  recientes.
+- En un proyecto almacenado (`state`), la comprobación compara el hash SHA-256
+  que la plataforma guarda junto a cada archivo y no lee ningún archivo, así que
+  comprueba archivos de cualquier tamaño.
+- En un proyecto sandboxd, la comprobación lee hasta 1 MiB de archivos. Los
+  archivos que no cupieron tienen prioridad en la siguiente comprobación. Si un
+  archivo supera 1 MiB, el agente detectará cambios de contenido cuando vuelva
+  a caber dentro del límite.
+- Un archivo cambiado se nombra en un aviso hasta que el agente lo vuelve a
+  leer. Un archivo eliminado se nombra una vez. Las escrituras propias del
+  agente no se notifican.
+- El aviso indica el ID del proyecto, la ruta y la herramienta para volver
+  a leer el archivo. Así se distingue de otro con la misma ruta en el workspace
+  del agente. Un delegado que comparte el workspace registra sus propias
+  lecturas. La comprobación también funciona con las herramientas del proyecto
+  sin Sandbox.
+- Un run que perdió el acceso al proyecto no notifica nada y vuelve a comprobar
+  en la siguiente solicitud.
+
+Limitaciones:
+
+- El registro pertenece a un solo run. Un run reanudado más tarde, en cualquier
+  worker, empieza con un registro vacío, así que no notifica nada que cambiara
+  antes de reanudarse. Escribir un archivo cambiado sigue exigiendo volver a
+  leerlo.
+- Solo se registran las herramientas de archivos del proyecto y las operaciones
+  de archivos a través del proyecto seleccionado. Un archivo leído con un
+  comando de shell o a través de `PROJECT_DIR` no.
+- El aviso identifica el workspace del proyecto seleccionado. Su autoridad no
+  supera la del usuario. Al mover el proyecto a otro almacenamiento se inicia
+  un registro nuevo.
+- Cada comprobación lee las rutas registradas o abre el workspace remoto una
+  vez. Termina a los dos segundos. Si se agota el tiempo o falla la conexión,
+  el aviso se aplaza hasta una solicitud posterior. La opción está desactivada
+  por defecto, por los motivos de la sección siguiente.
+- Cada comprobación lee un máximo de 1 MiB de contenido en total. Si un
+  archivo crece por encima del límite restante, se puede volver a intentar
+  en la siguiente comprobación. En sandboxd se requiere una lectura nativa
+  con una respuesta sin comprimir de tamaño conocido. Cuando la lectura
+  requiere comandos del intérprete, se omite el contenido, pero se sigue
+  avisando de los archivos eliminados.
+
+#### Cuánto cuesta una comprobación { #what-a-check-costs }
+
+La comprobación se ejecuta antes de cada solicitud al modelo, así que su tiempo
+se suma a cada paso de un run. La tabla da el tiempo p95 por comprobación,
+medido con el harness
+[`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check):
+5 series de 200 comprobaciones en un portátil Apple M1 Pro. Postgres y sandboxd
+0.3.0 se ejecutaron en la máquina virtual de Docker Desktop en el mismo
+portátil, y las propias comprobaciones de sandboxd elevaron la carga media por
+encima de 6. Lee los tiempos como una estimación máxima para esa configuración.
+El p95 de las distintas series varió como mucho un 25%, salvo un 39% con un
+archivo de sandboxd. El valor por defecto no depende de ese caso.
+
+Los tiempos del proyecto almacenado proceden de una medición posterior con una
+carga media de 2,4-4,1.
+
+| Archivos registrados | Proyecto sandboxd | Proyecto almacenado (`state`) |
+|---|---|---|
+| 1 archivo de 4 KiB | 111 ms | 20 ms |
+| 5 archivos de 4 KiB | 142 ms | 20 ms |
+| 20 archivos de 4 KiB | 348 ms | 21 ms |
+| 20 archivos de 4 KiB, uno cambiado | 392 ms | 22 ms |
+| 20 archivos de 50 KiB | 391 ms | 21 ms |
+| 1 archivo de 4 KiB junto a un archivo no registrado de 50 MiB | - | 21 ms |
+| 1 archivo de 4 KiB junto a 2000 archivos no registrados de 1 KiB | - | 21 ms |
+
+- En un proyecto sandboxd, el tiempo crece con el número de archivos
+  registrados, porque cada archivo es una solicitud al servicio de sandbox. Un
+  servicio remoto añade a cada una su tiempo de red.
+- En un proyecto almacenado, la comprobación es una consulta a la base de datos
+  por los hashes de los archivos registrados. La consulta tardó menos de 1 ms en
+  cada caso, y el tamaño de los archivos no cambia su tiempo. El resto de los
+  20 ms corresponde a la sesión de la base de datos y a la comprobación de
+  acceso al proyecto previa a la consulta. Postgres lee a la vez los hashes de
+  todos los archivos del proyecto, unos 90 bytes por archivo, así que solo un
+  proyecto con muchos miles de archivos hace más lenta la consulta.
+
+Un despliegue que activa la opción acepta estos tiempos en cada solicitud al
+modelo. El valor por defecto sigue desactivado hasta que una comprobación de 20
+archivos sandboxd tarde 50 ms o menos.
 
 ## Workflow runs { #workflow-runs }
 
@@ -461,6 +561,32 @@ La pestaña **Recursos** agrupa agentes, workflows, aplicaciones y tablas existe
 Los vínculos no conceden acceso: cada recurso conserva sus propios permisos, versiones y horarios. Quitar un vínculo o eliminar un proyecto mantiene intacto el recurso original. Eliminar un recurso elimina sus vínculos. Marcar un workflow principal no lo ejecuta.
 
 Un proyecto abre **Chats** por defecto; un enlace a una pestaña concreta sigue abriendo esa pestaña. Usa el signo más junto a un proyecto reciente en la barra lateral del chat para iniciar allí un nuevo chat. Los proyectos de solo lectura no ofrecen esta acción.
+
+## Copiar un proyecto { #copy-a-project }
+
+Para previsualizar e importar un paquete de proyecto, necesita el permiso `projects:create`. Durante la importación, el sistema comprueba por separado los permisos de cada recurso vinculado que decida crear o reutilizar.
+
+Puede vincular recursos que pueda ver y elegir uno de los flujos de trabajo vinculados como punto de entrada. Después de la importación, necesita `projects:edit` para cambiar los vínculos o el punto de entrada. Para restaurar archivos y carpetas de un ZIP, necesita `projects:use` en el proyecto nuevo.
+
+Abra un proyecto y seleccione **Exportar**. Elija las definiciones vinculadas. Elija ZIP y seleccione hasta 500 archivos y carpetas. Seleccione una carpeta como `reports/` para conservarla aunque esté vacía. Seleccione sus archivos por separado. La API acepta las mismas rutas en `project_paths`. Revise primero el contenido porque puede incluir información privada.
+
+En **Proyectos**, seleccione **Importar** y revise cada asignación. La copia es privada y usa archivos almacenados. Los agentes y flujos de trabajo nuevos quedan como borradores. Puede copiar las aplicaciones y tablas compatibles, vincular las existentes u omitirlas. Las copias de las aplicaciones son privadas. Para activar las acciones y consultas, revise y restaure la versión con los vínculos. Los permisos, las credenciales y el historial de ejecuciones se quedan en el proyecto original.
+
+Con permiso para ver conexiones, puede asignar un destino al entorno aislado de origen. La importación mantiene los archivos en el almacenamiento. Revise después el destino sugerido y confirme la transferencia de archivos. Compruebe el entorno de ejecución en los ajustes del proyecto. Los clientes de la API usan el identificador de `reused` en una solicitud independiente a `POST /projects/{project_id}/workspace-move`.
+
+Para recuperar un agente o flujo, elige **Restaurar un borrador existente** después de importar. Elige la copia privada y un destino que puedas editar. Confirma su nombre para sustituir todos los cambios sin publicar. Quienes tengan acceso al borrador podrán ver el resultado. Las versiones publicadas, los ajustes del flujo y los permisos se mantienen. Revisa las dependencias reasignadas antes de publicar. Los clientes de la API leen el borrador importado y envían su grafo a `PATCH /workflows/{id}/draft` o su especificación con el nombre y la descripción del destino a `PUT /agents/{id}/draft`. En ambos casos envía la `expected_revision` del destino. Si otra persona ha guardado cambios, revisa el nuevo borrador antes de volver a intentarlo.
+
+Active la opción de versiones publicadas para exportar las configuraciones de agentes y los grafos de flujos publicados. El proyecto conserva su configuración actual. Si inicia la exportación desde un agente o flujo, publíquelo primero.
+
+Los responsables pueden copiar esquemas independientes en tablas privadas
+nuevas. En ZIP, seleccione **Table records** para incluir hasta 10 000 filas
+actuales dentro del límite de 4 MiB del manifiesto. Revise los datos antes de
+compartirlos. Con numeración automática solo se copia el esquema. Asigne las
+tablas con vínculos, personas, agentes, texto enriquecido, plantillas o relleno
+automático a tablas existentes. Las copias tienen nuevos identificadores de
+columnas y opciones. Revise los vínculos de los flujos antes de publicarlos.
+Las celdas vacías se mantienen vacías. Si un registro usa una opción archivada,
+sustitúyala antes de exportar los registros o copie solo el esquema.
 
 ## Libro compartido con una habilidad privada { #private-skill-workbook }
 

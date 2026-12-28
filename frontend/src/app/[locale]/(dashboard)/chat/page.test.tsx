@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { useSidebarStore } from "@/stores/sidebar-store";
 import ChatPage from "./page";
 
 const state = vi.hoisted(() => ({
@@ -9,6 +10,7 @@ const state = vi.hoisted(() => ({
   loading: false,
   error: null as Error | null,
   enabled: vi.fn(),
+  prefetch: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => state.params }));
 vi.mock("@/hooks/use-suggestions", () => ({
@@ -32,7 +34,20 @@ vi.mock("@/components/chat/phone-chat-bar", () => ({
 }));
 vi.mock("@/hooks", () => ({ useMcpOAuthOutcome: () => undefined }));
 vi.mock("@/hooks/use-chat-with", () => ({ useChatWith: () => undefined }));
-vi.mock("@/hooks/use-model-picker-prefetch", () => ({ useModelPickerPrefetch: () => undefined }));
+vi.mock("@/hooks/use-model-picker-prefetch", () => ({ useModelPickerPrefetch: state.prefetch }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => true }));
+
+it("warms the model picker only in Developer mode without remounting phone chat", () => {
+  state.prefetch.mockClear();
+  render(<ChatPage />);
+  const composer = screen.getByRole("status");
+  expect(state.prefetch).not.toHaveBeenCalled();
+  act(() => useSidebarStore.getState().setDrawerMode("developer"));
+  expect(state.prefetch).toHaveBeenCalled();
+  expect(screen.getByRole("status")).toBe(composer);
+  act(() => useSidebarStore.getState().setDrawerMode("chat"));
+  expect(screen.getByRole("status")).toBe(composer);
+});
 
 it("uses the full-bleed content layout without compensating margins", () => {
   const { container } = render(<ChatPage />);

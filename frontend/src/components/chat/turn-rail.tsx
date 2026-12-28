@@ -159,12 +159,12 @@ export function TurnRail({ entries, className }: TurnRailProps) {
   // The arrows step from what is on screen when pressed, not from `active`: the
   // observer marks whatever crosses its band, which after a jump or a scroll by
   // hand can be a turn or two above the one being read - and stepping "down"
-  // from it went up. The reading line is the top of the chat column, which is
-  // where the transcript's scroller starts and where a step lands its message,
-  // so pressing again moves exactly one turn.
+  // from it went up. A room header sits above the transcript, so the top
+  // of the column and the reading line can be different.
   const step = (delta: 1 | -1) => {
-    const line = navRef.current?.parentElement?.getBoundingClientRect().top ?? 0;
     const anchors = entries.map((entry) => anchorOf(entry.id));
+    const scroller = anchors.find((anchor) => anchor !== null)?.closest("[data-chat-scroller]");
+    const line = (scroller ?? navRef.current?.parentElement)?.getBoundingClientRect().top ?? 0;
     let next = delta > 0 ? entries.length - 1 : 0;
     let target: HTMLElement | null = null;
     for (let index = 0; index < anchors.length; index++) {

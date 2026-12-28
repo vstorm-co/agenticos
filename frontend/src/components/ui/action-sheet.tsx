@@ -1,35 +1,44 @@
 "use client";
 
-import { X, type LucideIcon } from "lucide-react";
+import { ChevronLeft, X, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-/**
- * A phone's action sheet header: the title centred, a round close button on
- * the left, the way iOS draws a sheet's top bar.
- */
+/** Reserve the left slot for Back and the right slot for closing the sheet. */
 export function ActionSheetHeader({
   title,
   closeLabel,
   onClose,
+  back = false,
+  trailing,
 }: {
   title: string;
   closeLabel: string;
   onClose: () => void;
+  /** Closing a child page returns to its parent sheet. */
+  back?: boolean;
+  trailing?: ReactNode;
 }) {
+  const Icon = back ? ChevronLeft : X;
+  const control = (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label={closeLabel}
+      className="pressable-icon bg-muted text-foreground active:bg-accent inline-flex size-11 items-center justify-center rounded-full"
+    >
+      <Icon className="size-5" aria-hidden />
+    </button>
+  );
   return (
-    <SheetHeader className="relative flex-row items-center justify-center border-0 pt-4">
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label={closeLabel}
-        className="bg-card absolute top-3 left-4 inline-flex size-11 items-center justify-center rounded-full shadow-sm"
-      >
-        <X className="size-5" aria-hidden />
-      </button>
-      <SheetTitle className="text-base font-semibold">{title}</SheetTitle>
+    <SheetHeader className="grid min-h-16 shrink-0 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 border-0 px-3 pt-3 pb-2">
+      {back ? control : trailing}
+      <SheetTitle className="col-start-2 line-clamp-2 min-w-0 text-center text-base leading-tight font-semibold [overflow-wrap:anywhere]">
+        {title}
+      </SheetTitle>
+      {back ? trailing : control}
     </SheetHeader>
   );
 }
@@ -55,6 +64,7 @@ export function ActionSheetButton({
   icon: Icon,
   label,
   hint,
+  slidePicker = false,
   muted = false,
   onClick,
   disabled,
@@ -62,6 +72,7 @@ export function ActionSheetButton({
   icon: LucideIcon;
   label: string;
   hint?: string;
+  slidePicker?: boolean;
   muted?: boolean;
   onClick: () => void;
   disabled?: boolean;
@@ -71,8 +82,9 @@ export function ActionSheetButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
+      data-slide-picker={slidePicker || undefined}
       className={cn(
-        "active:bg-foreground/[0.04] flex min-h-14 w-full items-center gap-3 px-4 text-left disabled:opacity-50",
+        "flex min-h-14 w-full items-center gap-3 px-4 text-left disabled:opacity-50",
         muted && "text-muted-foreground py-2",
       )}
     >

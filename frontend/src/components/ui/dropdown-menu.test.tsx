@@ -20,10 +20,14 @@ function menu(select = vi.fn()) {
   );
   return screen.getByRole("button", { name: "Options" });
 }
-function touchDown(target: Element) {
-  const event = new Event("pointerdown", { bubbles: true, cancelable: true });
+function touch(target: Element, type: "pointerdown" | "pointerup", x = 20) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
   Object.defineProperties(event, {
     pointerType: { value: "touch" },
+    isPrimary: { value: true },
+    pointerId: { value: 7 },
+    clientX: { value: x },
+    clientY: { value: 30 },
     button: { value: 0 },
     ctrlKey: { value: false },
   });
@@ -32,15 +36,53 @@ function touchDown(target: Element) {
 it("opens after touch release, so the opening gesture cannot select a menu item", async () => {
   const select = vi.fn();
   const trigger = menu(select);
-  touchDown(trigger);
+  touch(trigger, "pointerdown");
   expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-  fireEvent.pointerUp(trigger);
+  touch(trigger, "pointerup");
   fireEvent.click(trigger);
   expect(await screen.findByRole("menu")).toBeInTheDocument();
   expect(select).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));
   expect(select).toHaveBeenCalledTimes(1);
 });
+it("opens once on a WebKit tap without a compatibility click", async () => {
+  const select = vi.fn();
+  const trigger = menu(select);
+  touch(trigger, "pointerdown");
+  touch(trigger, "pointerup");
+  expect(await screen.findByRole("menu")).toBeVisible();
+  expect(select).not.toHaveBeenCalled();
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("ignores a drag even when the browser later sends a click", () => {
+  const trigger = menu();
+  touch(trigger, "pointerdown");
+  touch(trigger, "pointerup", 70);
+  fireEvent.click(trigger);
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("does not repeat a native click or override a caller that cancels it", async () => {
+  const block = vi.fn((event: React.MouseEvent<HTMLButtonElement>) => event.preventDefault());
+  render(
+    <DropdownMenu>
+      <DropdownMenuTrigger onClick={block}>Options</DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem>Item</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>,
+  );
+  const trigger = screen.getByRole("button", { name: "Options" });
+  touch(trigger, "pointerdown");
+  touch(trigger, "pointerup");
+  fireEvent.click(trigger);
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  expect(block).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
 it("retains mouse, keyboard and Escape behavior", async () => {
   const trigger = menu();
   await userEvent.click(trigger);
@@ -53,7 +95,7 @@ it("retains mouse, keyboard and Escape behavior", async () => {
 });
 it("does not open after a cancelled gesture", () => {
   const trigger = menu();
-  touchDown(trigger);
+  touch(trigger, "pointerdown");
   fireEvent.pointerCancel(trigger);
   fireEvent.click(trigger);
   expect(screen.queryByRole("menu")).not.toBeInTheDocument();
@@ -100,7 +142,7 @@ it("preserves default-open state and caller cancellation of touch opening", asyn
     </DropdownMenu>,
   );
   const trigger = screen.getByRole("button", { name: "Blocked" });
-  touchDown(trigger);
+  touch(trigger, "pointerdown");
   fireEvent.click(trigger);
   expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 });

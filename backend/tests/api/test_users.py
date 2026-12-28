@@ -170,6 +170,25 @@ async def test_delete_own_account_targets_the_signed_in_user(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("enabled", [True, False])
+async def test_calendar_sharing_requires_the_account_holder(
+    auth_client: AsyncClient, mock_user_service: MagicMock, enabled: bool
+) -> None:
+    with patch("app.api.routes.v1.users.current_impersonation", return_value=uuid4()):
+        response = await auth_client.patch(
+            f"{settings.API_V1_STR}/users/me", json={"calendar_presence": enabled}
+        )
+    assert response.status_code == 403
+    mock_user_service.update_current.assert_not_called()
+
+    response = await auth_client.patch(
+        f"{settings.API_V1_STR}/users/me", json={"calendar_presence": enabled}
+    )
+    assert response.status_code == 200
+    assert mock_user_service.update_current.call_args.args[1].calendar_presence is enabled
+
+
+@pytest.mark.anyio
 async def test_update_current_user(auth_client: AsyncClient, mock_user_service: MagicMock):
     """Test updating current user."""
     response = await auth_client.patch(

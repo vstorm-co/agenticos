@@ -189,7 +189,11 @@ export default function WorkflowsPage() {
     );
 
   const statusControls = (
-    <div data-tour="workflows-list" className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+    <div
+      data-phone-search
+      data-tour="workflows-list"
+      className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+    >
       <SearchInput
         className="min-w-0 flex-1 md:flex-none max-md:[&_input]:h-11"
         value={queryParam ?? ""}
@@ -300,6 +304,7 @@ export default function WorkflowsPage() {
         actions={
           canCreate && (
             <Button
+              data-phone-create
               onClick={() => {
                 setInitial(undefined);
                 setCreateOpen(true);
@@ -308,7 +313,7 @@ export default function WorkflowsPage() {
               data-tour="workflows-new"
             >
               <Plus className="h-4 w-4" />
-              {t("newWorkflow")}
+              <span className="max-md:sr-only">{t("newWorkflow")}</span>
             </Button>
           )
         }
@@ -382,6 +387,7 @@ export default function WorkflowsPage() {
             cta={
               canCreate
                 ? {
+                    repeatsPageCreate: true,
                     label: (
                       <>
                         <Plus className="size-4" aria-hidden />
@@ -398,7 +404,7 @@ export default function WorkflowsPage() {
           />
         ) : (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="phone-catalog grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {list.visible.map((workflow) => {
                 const finding = findingOf(workflow);
                 return (

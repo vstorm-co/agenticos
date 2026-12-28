@@ -5,7 +5,8 @@
 .shell {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  block-size: var(--app-height, 100dvh);
+  grid-template-columns: minmax(0, 1fr);
+  block-size: calc(var(--app-height, 100dvh) - var(--shell-inset-top, 0px));
   min-inline-size: 0;
   background: var(--color-background);
   color: var(--color-foreground);
@@ -24,7 +25,8 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
-  padding: max(0.875rem, env(safe-area-inset-top, 0px)) 1.25rem 0.875rem;
+  padding: max(0.875rem, calc(env(safe-area-inset-top, 0px) - var(--shell-inset-top, 0px))) 1.25rem
+    0.875rem;
   border-block-end: 1px solid color-mix(in oklab, var(--color-border) 60%, transparent);
 }
 .brand,
@@ -70,15 +72,6 @@
     white-space: nowrap;
   }
 }
-/* At 320px the progress bar left the two links less room than their icons, and
-   the open-the-app arrow was pushed past the screen's edge. */
-@media (max-width: 360px) {
-  .topbar {
-    gap: 0.5rem;
-    padding-inline: 1rem;
-  }
-}
-
 .progress {
   display: grid;
   justify-items: center;
@@ -126,13 +119,30 @@
   background-position: 25% 0;
 }
 @media (max-width: 560px) {
-  .segments > span {
-    inline-size: 1.125rem;
+  .topbar {
+    grid-template-columns: 2rem minmax(0, 1fr) 2rem;
+    gap: 0.5rem;
+    padding-inline: 1rem;
   }
-}
-@media (max-width: 360px) {
+  .progress {
+    min-inline-size: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .progressLabel {
+    align-items: center;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .segments {
+    inline-size: 100%;
+    gap: 0.1875rem;
+  }
   .segments > span {
-    inline-size: 0.875rem;
+    flex: 1 1 0;
+    inline-size: auto;
+  }
+  .segments > span[data-chapter-start] {
+    margin-inline-start: 0.25rem;
   }
 }
 
@@ -306,7 +316,7 @@
 
 .dock {
   position: relative;
-  padding: 0 1.25rem max(1rem, env(safe-area-inset-bottom, 0px));
+  padding: 0 1.25rem max(1rem, var(--safe-bottom, 0px));
 }
 /* The thread fades out under the dock instead of being cut by an edge. */
 .dock::before {
@@ -615,9 +625,13 @@
 }
 .languageName,
 .languageHint {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .language {
+    gap: 0.5rem;
+    padding-inline: 0.5rem;
+  }
 }
 .languageName {
   font-size: 0.875rem;

@@ -8,6 +8,7 @@ import pytest
 from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.services.access import TABLE, resolve_access
+from app.services.authz import PrincipalService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -35,7 +36,7 @@ def test_creating_a_table_is_a_global_permission_and_not_every_role_holds_it():
     creators = {
         role
         for role in OrgRoleName
-        if AuthContext(uuid.uuid4(), uuid.uuid4(), role).has(Perm.TABLES_CREATE)
+        if PrincipalService.holds(AuthContext(uuid.uuid4(), uuid.uuid4(), role), Perm.TABLES_CREATE)
     }
     assert creators == {
         OrgRoleName.OWNER,
@@ -47,7 +48,7 @@ def test_creating_a_table_is_a_global_permission_and_not_every_role_holds_it():
 
 def test_a_viewer_and_an_operator_never_edit_a_table_by_role():
     for role in (OrgRoleName.VIEWER, OrgRoleName.OPERATOR):
-        assert _ctx(role).scope_for(Perm.TABLES_EDIT) is Scope.NONE
+        assert PrincipalService.scope_for(_ctx(role), Perm.TABLES_EDIT) is Scope.NONE
 
 
 async def test_a_member_edits_their_own_table_but_not_a_colleagues():

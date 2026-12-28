@@ -9,6 +9,7 @@ import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/u
 import { useAgents } from "@/hooks/use-agents";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useOrgStore } from "@/stores";
+import { coversOrganization, Perm } from "@/types/permissions";
 import { MyClaims } from "./my-claims";
 import { MemoryOperations } from "./memory-operations";
 import { MyNotes } from "./my-notes";
@@ -58,7 +59,7 @@ function MemoryWorkspace({
   const [view, setView] = useState<MemoryView>(initialObject ? "objects" : "memories");
   const [linkedObject, setLinkedObject] = useState(initialObject);
   const permissions = usePermissions();
-  const canViewShared = permissions.can("context:view");
+  const canViewShared = coversOrganization(permissions.scopeOf(Perm.contextView));
   const canShare = permissions.scopeOf?.("context:edit") === "all";
 
   const activeLibrary = canViewShared ? library : "personal";

@@ -23,6 +23,7 @@ from app.db.models.eval_run import (
     EvalRunStatus,
 )
 from app.schemas.eval_run import KnowledgeCheckRecord, ProposalCheckRecord
+from app.services.authz import PrincipalService
 from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker, _candidate
 from app.services.scoring import _kept_answer
@@ -115,7 +116,7 @@ async def test_an_answer_to_a_withdrawn_draft_is_dropped_though_its_score_is_gon
 
     with (
         patch("app.services.eval_run_worker.eval_run_repo.get", new=AsyncMock(return_value=run)),
-        patch("app.services.eval_run_worker.job_context", new=AsyncMock(return_value=None)),
+        patch.object(PrincipalService, "for_job", new=AsyncMock(return_value=None)),
         patch("app.services.eval_run_worker.eval_run_repo.scores", new=AsyncMock(return_value={})),
         patch("app.services.eval_run_worker.personal_data_repo.forget_knowledge_runs", new=forget),
         patch("app.services.eval_run_worker.eval_run_repo.finish_case", new=finish),
@@ -216,7 +217,7 @@ async def test_a_runs_reader_is_its_starter_as_they_stand_or_none(gone: bool) ->
         organization_id=uuid.uuid4(), created_by_user_id=uuid.uuid4(), created_by_api_key_id=None
     )
 
-    with patch("app.services.eval_run_worker.job_context", new=rebuilt):
+    with patch.object(PrincipalService, "for_job", new=rebuilt):
         reader = await EvalRunWorker(uuid.uuid4(), run.organization_id)._reader(
             MagicMock(), cast(EvalRun, run)
         )

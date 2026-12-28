@@ -955,6 +955,8 @@ class HousekeepingEstateItem(BaseModel):
 
 RemovalStepKind = Literal[
     "groups",
+    "shares",
+    "rooms",
     "connected_apps",
     "api_keys",
     "coding_workspaces",
@@ -971,10 +973,11 @@ class HousekeepingRemovalStep(BaseModel):
     """One thing removing the member ends, in the order removal does it.
 
     Attributes:
-        what: Which step: group memberships, connected apps, API keys, personal coding
-            workspaces and accounts, account connections, routines they created (stopped,
-            back to waiting for review), their phone contact, their subscription sign-ins,
-            and the standing consent to editors republishing their pages.
+        what: Which step: group memberships, items shared with them directly, rooms and
+            direct conversations, connected apps, API keys, personal coding workspaces and
+            accounts, account connections, routines they created (stopped, back to waiting
+            for review), their phone contact, their subscription sign-ins, and the standing
+            consent to editors republishing their pages.
         count: How many it touches now; `None` where nothing here can count it.
     """
 

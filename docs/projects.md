@@ -23,6 +23,11 @@ chat begins.
 
 **Task table** creates or opens the project's shared task table directly. The adjacent **Task table options** menu offers **Automatic project tracking**: review a source agent and its resources, then explicitly publish a private tracker and start its scheduled routine. The tracker uses the same project task table; opening the menu or the table does not publish an agent or start a routine.
 
+Creating a task board requires `tables:create` and `tables:edit`. To set up
+automatic tracking, you need to use the project, create and publish agents,
+create tables and edit the project board. An edit grant on that board can
+supply the last permission. AgenticOS checks it again when you publish.
+
 ## Planning ongoing work with Architect
 
 Ask Architect to plan continuing research, writing, coding or analysis in a
@@ -101,7 +106,7 @@ selected executor. Explicit project file tools always use the shared project.
 
 | Area | Default and effect |
 |---|---|
-| Project context | Shared project files and reference instructions; existing agent and platform rules still apply |
+| Project context | Shared project files and reference instructions, sent at `user` authority below the agent's and the platform's rules ([instruction authority](security.md#instruction-authority)) |
 | Agent workspace | Default for generic file tools and commands; keeps the agent's configured toolchain |
 | Project executor | An additional command target for work directly on service-backed project files |
 | Stored files only | Project file tools work without a shell; no project executor is available |
@@ -239,7 +244,9 @@ that opens Markdown, PDFs, images, spreadsheets and code in place.
   listing to go back up.
 - **Edit file** opens a complete UTF-8 text file up to 1 MiB. Save your changes or
   confirm discarding them before closing. Saving refuses a revision that changed
-  since the editor opened; reopen the file to review the newer version.
+  since the editor opened; reopen the file to review the newer version. The editor
+  warns of text that matches a known attack pattern and blocks nothing; see
+  [pattern warnings](security.md#pattern-warnings).
 
 The `.agenticos` directory and the platform's own folders are not writable from
 here; a path outside the project is refused before anything is written.
@@ -257,6 +264,88 @@ Drop external files onto a folder to upload into it, or elsewhere on the Files t
 The desktop console passes file drags to the same drop targets as the web app. Drop
 onto a file to use its containing folder, or onto empty space in either pane to use
 the project root. Blobby and the Dock keep their separate drop-to-chat behavior.
+
+### When a shared file changes during a run { #when-a-shared-file-changes-during-a-run }
+
+Another member, an App or another run can change a project file while an agent
+works with it. A deployment that sets `PROJECT_STALE_FILE_NOTICES`
+([configuration](configuration.md#agent-workspaces)) tells the agent about these
+changes:
+
+- Before each model request, the run checks the project files it read or wrote
+  in the selected project. It tracks the 20 most recent.
+- On a stored (`state`) project, the check compares the SHA-256 digest the
+  platform stores beside each file and reads no file, so it checks files of any
+  size.
+- On a sandboxd project, the check reads up to 1 MiB of files. Files that did
+  not fit get priority on the next check. A file larger than 1 MiB must shrink
+  before the agent can detect a content change.
+- A changed file is named in a notice until the agent reads it again. A deleted
+  file is named once. The agent's own writes are not reported.
+- The notice gives the project ID, the path and the tool for reading the file
+  again. This distinguishes a project file from a file with the same path in
+  the agent's own workspace. A delegate sharing the workspace tracks its own
+  reads. The check works with the project tools even without Sandbox.
+- A run that lost access to the project reports nothing, and checks again on the
+  next request.
+
+Limits:
+
+- The record belongs to one run. A run continued later, on any worker, starts
+  with an empty record, so it reports nothing that changed before it continued.
+  A write still requires a fresh read of a changed file.
+- Only the project file tools and file operations through the selected project
+  are recorded. A file read with a shell command, or through `PROJECT_DIR`, is
+  not.
+- The notice identifies the selected project workspace. Its authority is at
+  most that of the user. Moving a project to new storage starts a fresh record.
+- Each check reads the tracked paths from storage or opens the remote
+  workspace once. It stops after two seconds. A timeout or connection failure
+  postpones the notice until a later request. The setting is off by default,
+  for the reasons in the next section.
+- One check reads at most 1 MiB of file contents in total. If a file grows
+  beyond the remaining budget, the next check can try again. On sandboxd
+  the check needs a native read with a known, uncompressed response size.
+  It skips file contents on backends that require shell commands. It can
+  still report deletions.
+
+#### What a check costs { #what-a-check-costs }
+
+The check runs before every model request, so its time adds to every step of a
+run. The table gives the p95 time per check, measured with the
+[`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check)
+harness: 5 series of 200 checks on an Apple M1 Pro laptop. Postgres and
+sandboxd 0.3.0 ran in Docker Desktop's virtual machine on the same laptop, and
+the sandboxd checks themselves raised the load average above 6. Read the times
+as an upper estimate for such a setup. The p95 of separate series differed by
+at most 25%, except 39% for one sandboxd file. The default does not depend on
+that case.
+
+The stored-project times come from a later run at a load average of 2.4-4.1.
+
+| Tracked files | sandboxd project | Stored (`state`) project |
+|---|---|---|
+| 1 file of 4 KiB | 111 ms | 20 ms |
+| 5 files of 4 KiB | 142 ms | 20 ms |
+| 20 files of 4 KiB | 348 ms | 21 ms |
+| 20 files of 4 KiB, one changed | 392 ms | 22 ms |
+| 20 files of 50 KiB | 391 ms | 21 ms |
+| 1 file of 4 KiB beside an untracked 50 MiB file | - | 21 ms |
+| 1 file of 4 KiB beside 2000 untracked files of 1 KiB | - | 21 ms |
+
+- On a sandboxd project, the time grows with the number of tracked files,
+  because each file is a request to the sandbox service. A remote service adds
+  its network round trip to each of them.
+- On a stored project, the check is one database query for the digests of the
+  tracked files. The query took under 1 ms in each case, and the size of the
+  files does not change its time. The rest of the 20 ms goes to the database
+  session and to the project access check before the query. Postgres reads the
+  digests of all the project's files at once, about 90 bytes per file, so only
+  a project with many thousands of files makes the query slower.
+
+A deployment that turns the setting on accepts these times on every model
+request. The default stays off until a check on 20 sandboxd files takes 50 ms
+or less.
 
 ## Workflow runs { #workflow-runs }
 
@@ -433,6 +522,31 @@ The **Resources** tab groups existing agents, workflows, apps and tables without
 Links do not grant access: each resource keeps its own permissions, versions and schedules. Removing a link or deleting a project leaves the original resource intact. Deleting a resource removes its links. Marking a main workflow does not run it.
 
 A project opens on **Chats** by default; an explicit tab link still opens that tab. Use the plus beside a recent project in the chat sidebar to start a new chat there. Read-only projects do not offer this action.
+
+## Copy a project { #copy-a-project }
+
+Previewing and importing a project bundle requires `projects:create`. The importer checks permissions separately for each linked resource you choose to create or reuse.
+
+You can include links to resources you can view and select a linked workflow as the starting point. Changing those links or the starting point after import requires `projects:edit`. Restoring files and folders from a ZIP requires `projects:use` on the new project.
+
+Open a project and select **Export**. Choose the linked definitions to include. For ZIP, select up to 500 files and folders. Select a folder such as `reports/` to preserve it even when empty. Select its files separately. The API accepts the same paths in `project_paths`. Review the content first. A file can contain private information.
+
+In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Copy supported Apps and tables, link existing ones or skip them. Copied Apps open privately with actions and queries disabled until you review and restore the version with bindings. Sharing, credentials and run history stay with the original project.
+
+With permission to view connections, you can map the source sandbox to a destination. The import keeps files in storage. Review the suggested sandbox after import, then confirm **Move project files** to transfer them. Check the runtime separately in project settings. API clients use the mapped ID from `reused` in a separate `POST /projects/{project_id}/workspace-move` request.
+
+To roll back an agent or workflow, choose **Restore an existing draft** after importing. Select the private copy and the destination you can edit. Confirm its name to replace all unpublished changes. Anyone with draft access can see the result. Published versions, workflow settings and permissions stay unchanged. Review the remapped dependencies before publishing. API clients read the imported draft and send its graph to `PATCH /workflows/{id}/draft` or its spec with the destination name and description to `PUT /agents/{id}/draft`. Send the destination’s `expected_revision` in both cases. If another editor saved changes, review the new draft before trying again.
+
+To export current published agent specifications and workflow graphs, select **Use published agents and workflows instead of drafts**. The project keeps its current settings. Publish the root agent or workflow first if you choose this option.
+
+Table managers can copy standalone schemas to new private tables. Choose
+**Table records** in ZIP for up to 10,000 live rows within the 4 MiB manifest
+limit. Review the data before sharing. Automatic numbers allow schema copies
+only. Map tables with links, people, agents, rich text, templates or automatic
+fills to an existing table instead. Copies get new column and option IDs.
+Check workflow bindings that rely on those IDs before publishing.
+Cleared cells stay empty. If a record still uses an archived option,
+replace it before exporting records or copy only the schema.
 
 ## Generate a shared workbook with a private skill { #private-skill-workbook }
 

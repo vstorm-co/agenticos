@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import AuthContext
 from app.db.models.organization import OrganizationMember
 from app.db.models.user import User
 from app.repositories import audit_log_repo, member_repo, user_repo
@@ -38,7 +39,8 @@ async def test_org_member_progress_uses_only_the_listed_org_and_batch_account_co
     people = AsyncMock(return_value=[person])
     monkeypatch.setattr(user_repo, "get_by_ids", people)
     db = AsyncMock(spec=AsyncSession)
-    result, total = await MemberService(db).list_for_org(org_id, user_id)
+    ctx = AuthContext(user_id=user_id, organization_id=org_id, role="owner")
+    result, total = await MemberService(db).list_for_org(ctx)
     listing.assert_awaited_once_with(db, org_id, skip=0, limit=100)
     people.assert_awaited_once_with(db, [user_id])
     assert total == 1

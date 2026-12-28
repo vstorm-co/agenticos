@@ -182,6 +182,7 @@ export function ConversationEnvironments({
     const last = workspace.activePanel ?? workspace.lastPanel;
     if (
       last === "files" ||
+      (last === "apps" && !!workspace.selectedApp) ||
       (last === "visuals" && workspace.selection !== null) ||
       ((last === "browser" || last === "desktop") &&
         (panels.includes(last) || (last === "browser" && workspace.browserId !== null)))

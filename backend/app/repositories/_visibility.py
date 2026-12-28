@@ -1,4 +1,4 @@
-"""The visibility disjunction skills and knowledge bases share.
+"""SQL visibility rules for resources with an owner and explicit grants.
 
 A resource with an owner and a `visibility` is reachable three ways: it is the
 caller's own, it is visible to the whole organization, or it was explicitly
@@ -42,16 +42,21 @@ def visible_to_caller(
     id_col: InstrumentedAttribute[UUID],
     *,
     user_id: UUID,
+    scope: Scope,
     shared_ids: Sequence[UUID],
+    shared_with_me: bool = False,
 ) -> ColumnElement[bool]:
-    """Rows the caller may see: their own, org-visible, or shared with them.
-
-    A team-visible row nobody granted stays invisible - "team" means named
-    members, not everybody.
-    """
-    return or_(
-        owner_col == user_id,
-        _org_visible_or_shared(visibility_col, id_col, shared_ids=shared_ids),
+    """Filter before counting or paging. Shared listings can only narrow the caller's reach."""
+    admitted = reached_by_scope(
+        owner_col, visibility_col, id_col, scope=scope, user_id=user_id, granted_ids=shared_ids
+    )
+    if not shared_with_me:
+        return admitted
+    return and_(
+        admitted,
+        shared_with_caller(
+            owner_col, visibility_col, id_col, user_id=user_id, shared_ids=shared_ids
+        ),
     )
 
 
@@ -79,7 +84,7 @@ def reached_by_scope(
     id_col: InstrumentedAttribute[UUID],
     *,
     scope: Scope,
-    user_id: UUID,
+    user_id: UUID | None,
     granted_ids: Sequence[UUID],
 ) -> ColumnElement[bool]:
     """Rows a role scope reaches, or an explicit grant does - `resolve_access` as SQL.
@@ -89,6 +94,8 @@ def reached_by_scope(
     """
     if scope is Scope.ALL:
         return true()
+    if user_id is None:
+        return false()
     granted = id_col.in_(granted_ids) if granted_ids else false()
     owned = and_(owner_col.is_not(None), owner_col == user_id)
     if scope is Scope.TEAM:

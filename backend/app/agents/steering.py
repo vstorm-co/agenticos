@@ -3,7 +3,7 @@
 A correction sent mid-run - "use the EU numbers" - used to wait for the turn to
 end, by which time the agent had finished the wrong thing. The surface puts it in
 the run's `SteeringInbox` instead, and `Steering` hands whatever has arrived to
-the model at its next request, as the person's own words appended to that
+the model at its next request, as the person's own words delivered with that
 request. The agent adjusts course without starting over, and the transcript says
 where the correction arrived.
 
@@ -14,11 +14,11 @@ is over rather than losing it.
 
 from collections.abc import Awaitable, Callable, Generator
 from contextlib import AbstractAsyncContextManager, contextmanager, nullcontext
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
 from pydantic_ai.capabilities import AbstractCapability
-from pydantic_ai.messages import ModelRequest, ToolCallPart, UserPromptPart
+from pydantic_ai.messages import ModelRequest, ToolCallPart
 from pydantic_ai.tools import RunContext
 
 if TYPE_CHECKING:
@@ -131,9 +131,10 @@ class Steering(AbstractCapability["AgentDeps"]):
     """Hands the person's mid-run messages to the model at its next request.
 
     On every agent, like the budget, and a no-op without an inbox - which is every
-    surface but the ones somebody is watching. Written into the run's history,
-    not only into this request: the model must keep seeing the correction on the
-    requests after this one, and the transcript must hold it.
+    surface but the ones somebody is watching. Enqueued from this hook, Pydantic AI
+    delivers it with the request being prepared and appends it to the run's
+    history as a request of its own, so later requests and the transcript keep it
+    and a history the run was given is never rewritten.
     """
 
     async def before_model_request(
@@ -147,7 +148,7 @@ class Steering(AbstractCapability["AgentDeps"]):
         messages = request_context.messages
         # Only onto a real request: a provider-resume tail is a suspended
         # response echoed back verbatim, and nothing may be added to it.
-        if not messages or not isinstance(last := messages[-1], ModelRequest):
+        if not messages or not isinstance(messages[-1], ModelRequest):
             return request_context
         async with inbox.poll(ctx.deps) if inbox.poll is not None else nullcontext([]) as polled:
             for text in polled:
@@ -159,17 +160,9 @@ class Steering(AbstractCapability["AgentDeps"]):
             # too: a redacted secret must not come back in the next turn's history.
             said = [screen_steer(inbox, steer.text) for steer in steers]
             inbox.delivered.extend(said)
-            added = UserPromptPart(content="\n\n".join([STEER_PREFIX, *said]))
-            # The persistent history and this request's own list are separate lists
-            # (usually holding the same message), so each takes the words explicitly:
-            # the history so later requests and the transcript keep them, the request
-            # so this one carries them.
-            if ctx.messages and isinstance(kept := ctx.messages[-1], ModelRequest):
-                ctx.messages[-1] = replace(kept, parts=[*kept.parts, added])
             if inbox.on_applied is not None:
                 for text in said:
                     await inbox.on_applied(text)
-            tail = replace(last, parts=[*last.parts, added])
         if inbox.transcript is not None:
             after = next(
                 (
@@ -181,7 +174,8 @@ class Steering(AbstractCapability["AgentDeps"]):
                 None,
             )
             inbox.transcript.setdefault(after, []).extend(said)
-        return replace(request_context, messages=[*messages[:-1], tail])
+        ctx.enqueue("\n\n".join([STEER_PREFIX, *said]))
+        return request_context
 
 
 def screen_steer(inbox: SteeringInbox, text: str) -> str:

@@ -40,7 +40,7 @@ const FIELDS = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  state.permissions = [Perm.secretsEdit];
+  state.permissions = [Perm.secretsCreate];
   state.redirect = {
     redirect_uri: "https://agenticos.example.com/api/secrets/dropbox/callback",
     accepted_by_dropbox: true,
@@ -143,7 +143,7 @@ describe("authorizing a new Dropbox credential", () => {
   });
 
   it("is hidden from anyone who cannot add a credential", () => {
-    state.permissions = [];
+    state.permissions = [Perm.secretsEdit];
     const { container } = render(<DropboxAuthorize fields={FIELDS} />);
 
     expect(container).toBeEmptyDOMElement();

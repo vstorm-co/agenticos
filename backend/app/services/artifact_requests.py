@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.exceptions import ConflictError, RateLimitError
-from app.core.permissions import ROLE_PERMS, AuthContext, Perm, Scope
+from app.core.permissions import AuthContext, Perm, Scope
 from app.db.models.artifact import Artifact, ArtifactVersion, ConsentState
 from app.db.models.artifact_share_request import (
     ArtifactShareRequest,
@@ -33,7 +33,7 @@ from app.db.models.artifact_share_request import (
     ShareRequestStatus,
     VoidReason,
 )
-from app.db.models.resource_grant import GRANT_ORDER, GrantLevel, Visibility
+from app.db.models.resource_grant import GRANT_ORDER, GrantLevel, ResourceGrant, Visibility
 from app.repositories import (
     artifact_repo,
     artifact_share_request_repo,
@@ -46,11 +46,6 @@ from app.services.access import ARTIFACT
 from app.services.artifact_consent import owner_membership_id
 from app.services.notifications import NotificationService
 from app.services.sharing import ShareChange
-
-EDIT_ALL_ROLES: tuple[str, ...] = tuple(
-    role for role, perms in ROLE_PERMS.items() if perms.get(Perm.ARTIFACTS_EDIT) is Scope.ALL
-)
-"""The roles that edit every page: who decides for a page whose owner is gone."""
 
 _VISIBILITY_RANK: dict[str, int] = {
     Visibility.PRIVATE.value: 0,
@@ -77,15 +72,14 @@ async def deciders(db: AsyncSession, artifact: Artifact) -> list[UUID]:
     is an active member - the holders of `artifacts:edit` at scope `ALL`."""
     if artifact.owner_user_id is not None and await owner_membership_id(db, artifact) is not None:
         return [artifact.owner_user_id]
-    return await member_repo.list_member_ids_by_role(
-        db, organization_id=artifact.organization_id, roles=list(EDIT_ALL_ROLES)
+    return await member_repo.list_member_ids_holding(
+        db, organization_id=artifact.organization_id, perm=Perm.ARTIFACTS_EDIT, scope=Scope.ALL
     )
 
 
-async def held_level(
+async def _held_grant(
     db: AsyncSession, artifact: Artifact, change: ShareChange
-) -> GrantLevel | None:
-    """The level the person or group `change` names holds on the page now, if any."""
+) -> ResourceGrant | None:
     for grant in await resource_grant_repo.list_for_resource(
         db,
         organization_id=artifact.organization_id,
@@ -96,18 +90,36 @@ async def held_level(
             change.subject_user_id,
             change.subject_group_id,
         ):
-            return GrantLevel(grant.level)
+            return grant
     return None
 
 
+async def held_level(
+    db: AsyncSession, artifact: Artifact, change: ShareChange
+) -> GrantLevel | None:
+    """The level the person or group `change` names holds on the page now, if any."""
+    grant = await _held_grant(db, artifact, change)
+    return GrantLevel(grant.level) if grant is not None else None
+
+
+def _rank(level: GrantLevel, discussion: str | None) -> tuple[int, int]:
+    """Among readers, adding access to published discussions is also a widening."""
+    # A legacy App `use` grant opens the page but has no discussion rights. Both
+    # discussion options widen it, and both are still below edit.
+    if level is GrantLevel.READ and discussion is not None:
+        return GRANT_ORDER[GrantLevel.USE], {"view": 1, "comment": 2}[discussion]
+    return GRANT_ORDER[level], 0
+
+
 async def widens(db: AsyncSession, artifact: Artifact, change: ShareChange) -> bool:
-    """Whether `change` lets more people open the page than do now: a wider visibility, or
-    a grant to someone who has none or a lower level."""
+    """Whether the change widens the audience, the grant, or access to discussions."""
     if change.visibility is not None:
         return _VISIBILITY_RANK[change.visibility.value] > _VISIBILITY_RANK[artifact.visibility]
     assert change.level is not None  # a change is a visibility or a level
-    held = await held_level(db, artifact, change)
-    return held is None or GRANT_ORDER[change.level] > GRANT_ORDER[held]
+    held = await _held_grant(db, artifact, change)
+    return held is None or _rank(change.level, change.discussion) > _rank(
+        GrantLevel(held.level), held.discussion
+    )
 
 
 async def _consume(organization_id: UUID, user_id: UUID | None) -> rate_limit.Decision:
@@ -136,34 +148,35 @@ async def _admit(ctx: AuthContext) -> None:
         )
 
 
-def _higher(held: str | None, level: GrantLevel) -> str:
-    if held is None or GRANT_ORDER[level] > GRANT_ORDER[GrantLevel(held)]:
-        return level.value
-    return held
-
-
 def _merged(
     visibility: str | None, subjects: dict[str, list[dict[str, str]]], change: ShareChange
 ) -> tuple[str | None, dict[str, list[dict[str, str]]]]:
     """What a request asks for after `change` joins it: the widest visibility and the
     highest level for each person or group named, over what it asks for already."""
-    people = {item["user_id"]: item["level"] for item in subjects.get("people", [])}
-    groups = {item["group_id"]: item["level"] for item in subjects.get("groups", [])}
+    people = {item["user_id"]: item for item in subjects.get("people", [])}
+    groups = {item["group_id"]: item for item in subjects.get("groups", [])}
     if change.visibility is not None and (
         visibility is None
         or _VISIBILITY_RANK[change.visibility.value] > _VISIBILITY_RANK[visibility]
     ):
         visibility = change.visibility.value
-    if change.level is not None and change.subject_user_id is not None:
-        key = str(change.subject_user_id)
-        people[key] = _higher(people.get(key), change.level)
-    elif change.level is not None and change.subject_group_id is not None:
-        key = str(change.subject_group_id)
-        groups[key] = _higher(groups.get(key), change.level)
-    return visibility, {
-        "people": [{"user_id": key, "level": level} for key, level in people.items()],
-        "groups": [{"group_id": key, "level": level} for key, level in groups.items()],
-    }
+    for field, subject, entries in (
+        ("user_id", change.subject_user_id, people),
+        ("group_id", change.subject_group_id, groups),
+    ):
+        if subject is None or change.level is None:
+            continue
+        key = str(subject)
+        held = entries.get(key)
+        if held is not None and _rank(GrantLevel(held["level"]), held.get("discussion")) >= _rank(
+            change.level, change.discussion
+        ):
+            continue
+        entry = {field: key, "level": change.level.value}
+        if change.discussion is not None:
+            entry["discussion"] = change.discussion
+        entries[key] = entry
+    return visibility, {"people": list(people.values()), "groups": list(groups.values())}
 
 
 async def _file(

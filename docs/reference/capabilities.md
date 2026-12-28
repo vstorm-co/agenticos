@@ -120,7 +120,7 @@ across the sandbox boundary.
 
 | id | Name | Category | Tools | Scope | Key | Voice |
 |---|---|---|---|---|---|---|
-| `knowledge` | Knowledge search | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | as-is |
+| `knowledge` | Knowledge search | knowledge | `search_documents`, `view_picture`, `read_document` | `knowledge:read` | — | as-is |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adapted |
 | `context` | Context | knowledge | `list_context`, `read_context` | — | — | as-is |
 | `memory_files` | Memory | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | as-is |
@@ -153,15 +153,16 @@ across the sandbox boundary.
 | `require_verification` | [Require verification](#require-verification) | utility | none, by design | — | — | no effect |
 | `completion_check` | [Completion check](#completion-check) | utility | none, by design | — | — | no effect |
 | `tool_output_limits` | Tool output limits | utility | `read_tool_result` | — | — | as-is |
+| `history_shelf` | [History shelf](#history-shelf) | utility | `recall_tool_call` | — | — | as-is |
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | as-is |
 | `channel_tools` | Chat channel lookup | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | not available |
 | `phone_calls` | [Telephone calls](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
 | `ask_user` | Ask the user | utility | `ask_user_question` | — | — | on screen |
 | `drafts` | Drafts | utility | `write_draft` | — | — | not available |
-| `follow_ups` | Follow-ups | utility | `suggest_next_steps`, `propose_setup` | — | — | not available |
+| `follow_ups` | Follow-ups | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | not available |
 
 Seven of those have no tools on purpose. `thinking` changes how the model runs
-rather than what it can reach, `clock` puts the date in the instructions,
+rather than what it can reach, `clock` adds the weekday, date and time to the instructions,
 `tool_search` contributes its search function only once it wraps a toolset that
 has deferred tools — in isolation it declares nothing — `guardrails` inspects and
 rewrites the text flowing through a run, `compaction` rewrites the history a
@@ -225,7 +226,7 @@ and records:
 | `drafts` | `write_draft` |
 | `excel` | `excel_append_rows` |
 | `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
-| `follow_ups` | `suggest_next_steps`, `propose_setup` |
+| `follow_ups` | `offer_buttons`, `suggest_next_steps`, `propose_setup` |
 | `gmail` | `gmail_create_draft`, `gmail_modify_labels`, `gmail_send_message` |
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
@@ -343,6 +344,9 @@ ingested earlier needs no re-ingestion.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+| `read_documents` | `false` | on / off |
+
+**One document, one edition.** The model can name a `document`, in whole or in part, to search that one alone: its current edition, or the `edition` it asks for by label. A name that fits several documents or none searches nothing and answers with up to ten names that do work, only from the collections the agent is bound to. A note above the results says, for each document with [older editions](../file-processing.md#editions-of-one-document), which file is the current edition and which older ones were left out. No filters are inferred for such a search, and it is not counted as a knowledge gap.
 
 `view_picture` — *Open a picture from a document, to look at it and show it to the
 user.*
@@ -361,6 +365,12 @@ model writes `![caption](picture:<id>)` with the same id, without opening it. Th
 console draws it for a reader who can read the knowledge base. Written into a
 table's rich text column, the picture is copied into the table, so the table's
 readers see it under the table's grants.
+
+`read_document` — *Read on in one document, from a place in it.*
+
+Offered only with `read_documents` on, which is off by default: an agent published earlier may need approval to search, and must not gain a way to read without it. Turn it on for answers that run over several pages. If `search_documents` needs approval for an agent, require it for `read_document` too.
+
+The model names a `document`, an optional `edition` and the `page` and `chunk` to start at. It gets the text in order, up to about 12,000 characters in whole chunks, as one numbered block per page it can cite. The answer ends with "Continues at page 14, chunk 2." or "End of document." A format without real pages, such as Markdown or `.docx`, counts in chunks only. A document kept in several files at one place is answered with their names. The same scope as the search applies.
 
 `default_top_k` applies only when the model does not ask for a number itself.
 
@@ -510,7 +520,7 @@ notes.
 
 **The agent is shown a list of its notes, never their text.** In a private
 conversation the capability adds an overview to the instructions: at most 12
-recent notes, each by name and description, with a name cut at 128 characters and
+(`index_limit`, up to 100) recent notes, each by name and description, with a name cut at 128 characters and
 a description at 150. The list sits inside a fence and is labelled as data, so a
 description cannot close the frame or read as an instruction. The agent opens a
 listed note with `read_memory` when its line says it is worth reading, rather than
@@ -558,7 +568,9 @@ there is nothing for the agent to get wrong.
 Use [context files](../context.md) for authored standing instructions. Agents keep
 their working notes in the person or room store. A member with organization-wide
 `context:edit` can publish a reviewed copy of a personal note or claim to the
-organization or one of its groups from Settings.
+organization or one of its groups from Settings. A note's or a claim's details warn
+the person it belongs to of text that matches a known attack pattern, before they
+publish it; see [pattern warnings](../security.md#pattern-warnings).
 
 ### Business objects and history { #memory-business-objects }
 
@@ -1155,7 +1167,7 @@ duplicate copy in the chat stream.
 | `proxy_url` | empty | under `proxy`: `http://`, `https://` or `socks5://` with host and port; the binding's secret, when there is one, is its `username:password` and must be [stored for this address](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_url` | empty | under `hosted`: the service's `wss://` CDP address; the binding's secret is its key, is required, and must be [stored for this address](../secrets.md#where-a-key-may-be-sent) |
 | `hosted_key_param` | `apiKey` | what the hosted browser calls its key in the address's query |
-| `timezone` | empty | an IANA time zone the browser reports - set it to the proxy's region |
+| `timezone` | empty | an IANA time zone the browser reports - set it to the proxy's region; empty reports the run's zone (the person's, else the deployment's `TIMEZONE`), except in the person's own browser and one kept open with a chat |
 | `locale` | empty | a language tag such as `pl-PL`, sent as `Accept-Language` and `navigator.language` |
 
 For `local`, select local browsing under **Work on** in the paired [desktop app](../desktop.md#local-browser-models-and-mcp). No server CDP endpoint is required. It uses a temporary visible Chromium profile and the computer's network, including LAN services after native consent; the page-domain allowlist still applies. Proxy and hosted bindings are refused instead of silently ignored. Time zone and locale overrides are supported. The deployment-browser setup below applies to the other connection modes.
@@ -1673,6 +1685,11 @@ them.*
 
 Renders numbers the model already has. It does not fetch, compute or aggregate —
 pair it with `code_execution` or `knowledge` for that. No configuration.
+
+An agent can add `sources` to a series. Supply one source for the whole
+series or one per value, using `null` for unknowns. Give each source a
+`name` and, if known, a `retrieved_at` timestamp with a UTC offset. In chat,
+select a point or choose it under **Data sources** to see those details.
 
 The numbers arrive as **columns** — one `x_values` list for the axis, one `values`
 list per series — because a free-form `data` argument is not something a JSON Schema
@@ -2600,7 +2617,7 @@ legible after the model wrote it and before the turn ends — so the chat delega
 panel can offer to keep it while the run is still on screen, and the Builder offers
 the same on an inline specialist.
 
-Promotion creates a draft owned by whoever promoted it, gated on `agents:edit`, and
+Promotion creates a draft owned by whoever promoted it, gated on `agents:create`, and
 stops there: it does not publish, does not pin the new agent as a delegate, and does
 not remove the specialist it came from.
 
@@ -2702,9 +2719,10 @@ step, or a batch, without replacing the plan.*
 offered only under `enable_subtasks`.*
 
 The model keeps a checklist of completed, active and remaining steps. Plan-changing
-tools return it in a `<plan_reminder>` frame. When the visible plan differs from
-the store, such as after compaction or at the start of a run, the harness records
-it as user-channel content in the run history. The plan never becomes a system prompt.
+tools return it. When the visible plan differs from the store, such as after
+compaction or at the start of a run, the harness records it as user-channel content
+in a `<pyai:data kind="planning.plan_reminder">` frame in the run history. The plan
+never becomes a system prompt.
 Model settings control caching. If an existing agent used `planning.cache_ttl`,
 move its cache retention to the `cache` model setting, for example `cache: "1h"`;
 the legacy capability field is still accepted but ignored.
@@ -2808,6 +2826,15 @@ work that needs several steps held in mind at once.
 
 Unset means the provider's own default effort. A level a provider does not have
 maps to its closest one, so a spec stays portable across a model swap.
+
+**What a person sees of the reasoning.** On Anthropic, and on Claude through
+Bedrock, a thinking agent asks for readable summaries of the model's reasoning.
+They stream into the reasoning pane as they arrive, before the answer, to the
+people who already see reasoning: members in the console, and an embed only when
+its page shows thinking. Reasoning the provider returns encrypted is never shown
+or stored as text. It is kept in the run's history only so the next request can
+send it back. With an output guardrail configured, each piece of reasoning
+appears only once it is complete, because the guardrail reads it whole first.
 
 ## Instruction reminders { #system-reminders }
 
@@ -2937,6 +2964,7 @@ would have hit the model's limit keeps working instead. The strategies come from
 | `keep_messages` | 20 | recent messages that survive a summary or a window |
 | `keep_tool_pairs` | 3 | recent tool calls that keep their results |
 | `summary_prompt` | the library's own | what the summarising model is told; must contain `{messages}` |
+| `trigger_tokens` | unset | a fixed token count to compact past, whatever the window; the lower of this and `max_fraction` applies, and the chat's gauge divides by it |
 | `context_window` | unset | override the window — what this triggers against *and* what the chat's gauge divides by |
 | `fallback_context_window` | 200000 | window to assume when the model's cannot be resolved |
 
@@ -2958,7 +2986,8 @@ so an agent whose runs are dominated by large tool results is usually better on
 messages, including tool calls, results and local or native tool-search discovery.
 Compaction works on that same history; its summaries survive into the next turn.
 
-The checkpoint keeps at most 200 model messages and 2 MiB of serialized history.
+The checkpoint keeps at most 200 model messages and 2 MiB of serialized history
+(`MODEL_HISTORY_MESSAGES` and `MODEL_HISTORY_MAX_BYTES` in the backend settings).
 Older messages are evicted without separating calls from their results, and an
 omission notice tells the model to rediscover missing tools or reread evidence.
 Discovery expires when its evidence is evicted. Current tool definitions,
@@ -2981,17 +3010,16 @@ fires. `context_window` overrides everything and is the answer to both — a
 provider publishes the maximum a model *can* be made to accept, and a beta- or
 tier-gated deployment gets less.
 
-**The trigger allows for what every request carries.** It measures the message
-parts; a request also carries the instructions and every tool schema. On a real
-agent the estimator saw 60 tokens where the provider charged for 3,865 — so the
-overhead is measured against each response and the trigger's window is moved down
-by it, which is what keeps the gauge and the trigger describing one ceiling rather
-than two.
+**The trigger counts what every request carries.** A request also carries the
+instructions and every tool schema, which the message parts alone do not show: on
+a real agent the estimator saw 60 tokens where the provider charged for 3,865. So
+the trigger measures from the provider's own count for the last request, which
+includes them, and estimates only what came after.
 
-It waits for a response to measure from, so the first request of a run triggers on
-the messages alone. And it gives up when the overhead alone is past the trigger:
-no summary can get under it, the schemas are not in the history, and a corrected
-window would buy a summary on every request for ever.
+Before a run's first response there is nothing to measure from, so its first
+request counts the messages alone. And it gives up when the overhead alone is past
+the trigger: no summary can get under it, because the schemas are not in the
+history, and asking would buy a summary on every request for ever.
 
 **When it gives up, it says so.** A `context_window` smaller than the agent's own
 overhead is that case, and doing nothing about it is indistinguishable on screen
@@ -3000,6 +3028,10 @@ window it was measured against, which is the pair somebody needs to pick a numbe
 that works. Once per run, because it describes a configuration rather than an
 event, and it is displaced the moment a summary actually runs.
 
+**A request the provider refuses as too long is compacted and sent once more**,
+whatever the trigger said, so a window the profile overstated costs a compaction
+rather than the turn. A summary request counts towards the run's request limit.
+
 **A summary says it is happening.** It is a whole model request between two of the
 turn's own, where nothing else streams — the chat used to stop dead for the length
 of it, which reads as a broken screen and gets the page reloaded, cancelling the
@@ -3007,16 +3039,60 @@ turn. The chat now shows what is being summarised while it happens. Only the
 summarising strategy: the others edit a list and return.
 
 **A summary is metered.** The strategy writes it through an agent it builds
-itself, which no budget guard wraps, so the capability measures the run's usage
-across the hook and books the difference against the run's ledger. It is recorded
-rather than prevented: the guard refuses on the *next* request, so a compaction
-that crosses a cap stops the run after it, not during it.
+itself, which no budget guard wraps, so each response that agent is billed for is
+booked against the run's ledger, with the provider's own bill where it gives one.
+A summary is skipped when the run is already at a cap, and one that crosses a cap
+stops the run before the request it was made for goes out.
+
+**A run records every tool call it made, whatever was compacted.** A compaction
+partway through a run takes the run's earlier messages out of the history it ends
+with. Its transcript, its approvals and what it hands to a workflow step or a
+channel still list each of its calls with the result it returned, read from what
+the compaction replaced. Calls from earlier turns are not recorded again.
 
 **The gauge beside it is not part of this binding.** How full the window was is
 reported by every agent, whether or not it compacts — see
 [how full the context window is](../governance.md#how-full-the-context-window-is).
 The warning matters most to the agent that will *not* compact, which is the one
 that reaches the ceiling and gets refused.
+
+## History shelf { #history-shelf }
+
+`recall_tool_call`
+
+Sets aside the arguments and results of older tool calls from the history a
+request carries, and leaves each one a short pointer naming its call id. The agent
+reads a call back with `recall_tool_call` when it needs it, a page of 20,000
+characters at a time. Calls set aside in the current run are read from memory;
+earlier ones from the conversation's own recorded tool calls, so nothing new is
+stored and the existing retention applies.
+
+Only a call the run's own history names
+can be read back, and never one another agent's author hid. The chat transcript is
+untouched: people still see every step.
+
+| Config | Default | |
+|---|---|---|
+| `recover_filtered_requests` | `true` | resend a request a network filter refused, with older calls set aside |
+| `trigger_tokens` | unset | tokens of history past which older calls are set aside before a request is sent |
+| `keep_turns` | 1 | completed turns whose calls stay whole; the turn being answered always does. When that sets nothing aside — one long turn — all but its 3 newest calls are set aside |
+
+**A network filter is not the provider.** A web application firewall in front of
+a gateway can refuse a request for what it carries — a shell command in an earlier
+tool call is enough — with a 403 HTML page. Read as the provider's answer, that is
+an authentication error, and the conversation fails on every turn after it. The
+capability recognises the page, sets aside every call before the current turn and
+sends the request again; if the filter still refuses, it sets aside the current
+turn's calls too. What a filter refuses after that stops the turn with a sentence
+saying a filter refused it, with the Ray ID for whoever runs the endpoint. Resends
+are capped per process (20 in five minutes), and content is never disguised or
+rewritten to get past a filter: the fix for a filter is an exemption from whoever
+runs it.
+
+**Setting aside costs no model call.** It is the cheap first step before a
+summary: with `trigger_tokens` set lower than the compaction's, older calls are
+set aside first and a summary is bought only when that was not enough. The chat
+shows a short notice whenever calls were set aside, and why.
 
 ## Media offload
 
@@ -3618,6 +3694,8 @@ also read once for how they like such drafts written, and the agent
 
 ## Follow-ups { #follow-ups }
 
+On Teams, Slack, WhatsApp, Telegram and Feishu / Lark, **Follow-ups** also gives the main agent `offer_buttons` for explicit actions on a completed channel reply. No suggestion model is required. Ask for up to three buttons. A link opens an HTTPS address. A reply sends its visible label as the next message and replaces automatic suggestions for that turn. A reply grants no approval.
+
 Buttons are supported in console chat and the messaging channels above.
 Public widgets, hosted pages and raw embed sockets do not consume suggestion
 cards, so they do not start a paid follow-up run. Channel writers recheck the
@@ -3681,7 +3759,7 @@ change four things:
 | `config` | Validated against that capability's schema **at publish**, not at run time |
 | `approval` | `default` \| `required` \| `never` for every tool the capability contributes |
 | `tool_approval` | The same, per tool, overriding `approval` |
-| `tool_overrides` | The `name` and `description` the model sees, per tool |
+| `tool_overrides` | Per tool: the `name` and `description` the model sees, and `ui_visibility`, who sees its calls |
 | `secret_id` | Which organization secret satisfies a declared key requirement |
 | `enabled` | Off without losing the configuration |
 
@@ -3703,6 +3781,8 @@ asks nobody; `side_effecting` only tells the Builder which tools act on the worl
     the visible name would mean a rename silently removes the gate, and a
     side-effecting call then goes unattended with nothing reporting it. An id no such capability exposes
 is refused at publish, and so is a name no model could call, or one another of the agent's tools already has - another capability's, or one the platform adds itself, such as `request_capability`. Nor may a rename start with `agenticos_`, which names the platform's own tools. Who may approve a call never depends on its name: the platform binding marks its own tools, and a call records that mark when it waits for approval.
+
+`ui_visibility` decides what people see of a tool's calls; the model always reads the whole result. `public`, the default, shows everything. `redacted` shows the call's name and arguments and replaces its result with `[REDACTED]`. `private` leaves the call out. Anyone who may view the agent's configuration still sees every call, marked with a badge. [Hidden tool calls](../governance.md#hidden-tool-calls) lists every surface the setting reaches.
 
 ## Scopes
 

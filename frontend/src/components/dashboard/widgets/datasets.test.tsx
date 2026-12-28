@@ -122,7 +122,7 @@ describe("DatasetsWidget", () => {
   });
 
   it("says what appears here when there is nothing yet, and offers to start one", async () => {
-    granted.perms = [Perm.datasetsEdit];
+    granted.perms = [Perm.datasetsCreate];
     answer({});
     widget();
     expect(screen.getByText("No datasets yet")).toBeInTheDocument();
@@ -131,7 +131,8 @@ describe("DatasetsWidget", () => {
     expect(screen.queryByRole("button", { name: "create-dialog" })).toBeNull();
   });
 
-  it("offers no new dataset to somebody who may not create one", () => {
+  it("offers no new dataset to an editor who may not create one", () => {
+    granted.perms = [Perm.datasetsEdit];
     answer({});
     widget();
     expect(screen.queryByRole("button", { name: "New dataset" })).toBeNull();

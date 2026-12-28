@@ -28,7 +28,13 @@ vi.mock("@/hooks/use-watches", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-  useAgents: () => ({ agents: listed(), isLoading: loading, isFetching: loading || fetching }),
+  useAgents: () => ({
+    agents: listed(),
+    isLoading: loading,
+    isFetching: loading || fetching,
+    error: loadError,
+    refetch,
+  }),
   usePermissions: () => ({ can: () => mayRun() }),
   useWorkflows: ({ enabled }: { enabled: boolean }) => {
     workflowsEnabled(enabled);
@@ -54,6 +60,8 @@ let search = "";
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }));
 
 let loading = false;
+let loadError: Error | null = null;
+const refetch = vi.fn();
 /** A refetch in flight over data already on screen - the stale-while-revalidate window. */
 let fetching = false;
 
@@ -95,10 +103,34 @@ beforeEach(() => {
   knownRoutines.mockReturnValue([]);
   personalWatches.mockReturnValue([]);
   loading = false;
+  loadError = null;
   fetching = false;
 });
 
 describe("the chat's agent picker", () => {
+  it("offers a retry instead of reporting an empty list after a load failure", async () => {
+    loadError = new Error("Offline");
+    await open([], "thread-agent");
+    expect(screen.getByRole("status")).toHaveTextContent("Could not load agents");
+    expect(screen.queryByText(/No published agents yet/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalledOnce();
+    expect(select).not.toHaveBeenCalled();
+  });
+
+  it("does not replace a thread agent with a stale fallback on refresh failure", async () => {
+    loadError = new Error("Offline");
+    await open(PUBLISHED, "thread-agent");
+    expect(select).not.toHaveBeenCalled();
+    expect(screen.getByText("Support")).toBeVisible();
+  });
+
+  it("skips published agents without run access", async () => {
+    await open([{ ...agent("denied", "Denied"), can_run: false }, ...PUBLISHED], null);
+    expect(screen.queryByText("Denied")).not.toBeInTheDocument();
+    expect(select).toHaveBeenCalledWith("a1");
+  });
+
   it("names the agent on the trigger, so it is readable without opening", async () => {
     // It was a tab inside a settings popover: the most consequential choice in
     // the conversation, two clicks away and invisible until you got there.
@@ -351,6 +383,42 @@ describe("workflows in the chat's picker", () => {
     expect(selectWorkflow).toHaveBeenCalledWith("w1");
   });
 
+  it("finds runnable workflows in the phone sheet and clears search before dismissing", async () => {
+    listed.mockReturnValue(
+      Array.from({ length: 7 }, (_, index) => agent(String(index), `Agent ${index}`)),
+    );
+    selectedId.mockReturnValue("0");
+    const onOpenChange = vi.fn();
+    render(
+      <AgentPicker
+        header={{
+          title: "New chat",
+          label: "Chat controls",
+          attention: false,
+          open: true,
+          onOpenChange,
+          actions: <span>Conversation actions</span>,
+        }}
+      />,
+    );
+    const searchBox = screen.getByPlaceholderText("Search");
+    await userEvent.type(searchBox, "new leads");
+    expect(screen.getAllByRole("radio")).toHaveLength(1);
+    expect(screen.queryByText("No matches")).not.toBeInTheDocument();
+    expect(screen.getByText("Conversation actions")).not.toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByText("Conversation actions")).toBeVisible();
+    await userEvent.type(searchBox, "Inbound");
+    expect(screen.getByText("No matches")).toBeVisible();
+    await userEvent.clear(searchBox);
+    await userEvent.type(searchBox, "triage{ArrowDown}");
+    expect(screen.getByRole("radio", { name: "Lead triage" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(selectWorkflow).toHaveBeenCalledWith("w1");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
   it("names the workflow on the trigger once it answers, and unmarks the agent", async () => {
     selectedWorkflowId.mockReturnValue("w1");
     await open();
@@ -457,4 +525,46 @@ it("does not offer a setup draft without its run permission", () => {
   selectedId.mockReturnValue(null);
   render(<AgentPicker />);
   expect(select).not.toHaveBeenCalled();
+});
+
+it("searches descriptions and narrows agents by department without changing selection", async () => {
+  await open([
+    {
+      ...agent("a1", "Support", "published", "Answers customer questions."),
+      my_departments: ["Service"],
+    },
+    agent("a2", "Sales"),
+  ]);
+  const input = screen.getByPlaceholderText("Search agents");
+  await userEvent.type(input, "customer");
+  expect(screen.getAllByRole("radio")).toHaveLength(1);
+  expect(screen.getByRole("radio", { name: /Support/ })).toBeVisible();
+  await userEvent.clear(input);
+  await userEvent.selectOptions(screen.getByRole("combobox"), "Service");
+  expect(screen.getAllByRole("radio")).toHaveLength(1);
+  expect(select).not.toHaveBeenCalled();
+});
+
+it("previews the answerer in the phone title and closes after choosing another agent", async () => {
+  listed.mockReturnValue(PUBLISHED);
+  selectedId.mockReturnValue("a1");
+  const onOpenChange = vi.fn();
+  const header = {
+    title: "New chat",
+    label: "Chat controls",
+    attention: false,
+    open: false,
+    onOpenChange,
+    actions: <span>Conversation actions</span>,
+  };
+  const { rerender } = render(<AgentPicker header={header} />);
+  const trigger = screen.getByRole("button", { name: "Support · Chat controls" });
+  expect(trigger).toHaveTextContent(/^Support$/);
+  await userEvent.click(trigger);
+  expect(onOpenChange).toHaveBeenLastCalledWith(true);
+  rerender(<AgentPicker header={{ ...header, open: true }} />);
+  expect(screen.getByText("Conversation actions")).toBeVisible();
+  await userEvent.click(screen.getByRole("radio", { name: /Sales/ }));
+  expect(select).toHaveBeenCalledWith("a2");
+  expect(onOpenChange).toHaveBeenLastCalledWith(false);
 });

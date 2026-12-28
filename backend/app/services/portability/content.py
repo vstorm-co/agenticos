@@ -1,7 +1,7 @@
 """Owned, credential-free payloads carried by resource definitions."""
 
 from collections.abc import Mapping
-from typing import Self
+from typing import Literal, Self
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -15,6 +15,7 @@ from app.core.skill_files import (
     validate_skill_metadata,
 )
 from app.schemas.context import ContextModeLiteral
+from app.schemas.document_group import EditionLabel, GroupName
 from app.schemas.mcp_app import McpAppDomain
 from app.schemas.skill import SkillResourceUpdate, SkillUpdate
 from app.services.ingestion_config import IngestionConfig as PortableIngestionConfig
@@ -40,6 +41,46 @@ def portable_connection_settings(
         and not endpoint.fragment
         and not (params and params.get("extra_headers"))
     )
+
+
+class ProjectContent(BaseModel):
+    """Only member-visible links. No grants, chat history or live workspace identity."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+
+    name: str = Field(min_length=1, max_length=120)
+    description: str | None = Field(default=None, max_length=500)
+    instructions: str = Field(default="", max_length=20_000)
+    default_agent_id: UUID | None = Field(default=None, json_schema_extra={"x-resource": "agent"})
+    sandbox_connection_id: UUID | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        json_schema_extra={"x-resource": "sandbox_connection"},
+    )
+    source_runtime: str | None = Field(
+        default=None, max_length=64, exclude_if=lambda value: value is None
+    )
+    main_workflow_id: UUID | None = Field(
+        default=None, json_schema_extra={"x-resource": "workflow"}
+    )
+    agents: tuple[UUID, ...] = Field(
+        default=(), max_length=500, json_schema_extra={"x-resource": "agent"}
+    )
+    workflows: tuple[UUID, ...] = Field(
+        default=(), max_length=500, json_schema_extra={"x-resource": "workflow"}
+    )
+    apps: tuple[UUID, ...] = Field(
+        default=(), max_length=500, json_schema_extra={"x-resource": "app"}
+    )
+    tables: tuple[UUID, ...] = Field(
+        default=(), max_length=500, json_schema_extra={"x-resource": "table"}
+    )
+
+    @model_validator(mode="after")
+    def linked_workflow(self) -> Self:
+        if self.main_workflow_id and self.main_workflow_id not in self.workflows:
+            raise ValueError("The main workflow must be linked to the project")
+        return self
 
 
 class ContextContent(BaseModel):
@@ -148,6 +189,24 @@ class ImportedSkillResourceUpdate(SkillResourceUpdate):
     model_config = ConfigDict(str_strip_whitespace=False)
 
 
+class PortableEdition(BaseModel):
+    """Which document of the base a file is an edition of, or that it is one of nothing."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+
+    document: GroupName | None = None
+    label: EditionLabel | None = None
+    position: int | None = Field(default=None, ge=1)
+    decided_by: Literal["person", "pattern"] = "person"
+    is_duplicate: bool = False
+
+    @model_validator(mode="after")
+    def complete(self) -> Self:
+        if self.document is not None and not (self.label and self.position):
+            raise ValueError("An edition of a document needs a label and a position")
+        return self
+
+
 class KnowledgeDocumentContent(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
 
@@ -158,6 +217,9 @@ class KnowledgeDocumentContent(BaseModel):
     filetype: str = Field(min_length=1, max_length=20)
     ingestion_config: PortableIngestionConfig = Field(default_factory=PortableIngestionConfig)
     organizational_unit: str | None = Field(default=None, max_length=255)
+    # Left out when nobody decided about the file: a deployment from before
+    # editions refuses a field it does not know.
+    edition: PortableEdition | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class KnowledgeBaseContent(BaseModel):
@@ -175,6 +237,8 @@ class KnowledgeBaseContent(BaseModel):
     embedding_endpoint_id: UUID | None = Field(
         default=None, json_schema_extra={"x-resource": "local_service"}
     )
+    # Left out while they are on, for the same reason as a document's `edition`.
+    editions_enabled: bool = Field(default=True, exclude_if=lambda value: value is True)
     documents: tuple[KnowledgeDocumentContent, ...] = Field(default=(), max_length=1000)
 
     @model_validator(mode="after")

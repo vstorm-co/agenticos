@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import Perm, assignable_roles, role_has
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.organization import MembershipSource, OrganizationMember, OrgRole
 from app.repositories import (
@@ -24,17 +24,48 @@ from app.repositories import (
 )
 from app.repositories import coding_account as coding_account_repo
 from app.repositories import telephony as telephony_repo
+from app.services.authz import Action, AuthorizationService, MembershipTarget
+from app.services.authz.principals import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal, Reason
+from app.services.custom_role import label_of, resolve_choice, role_snapshot
+from app.services.membership_policy import outranks_role
 from app.services.organization import OrganizationService
+from app.services.personal_policy import as_themselves
+from app.services.room import RoomService
+
+
+def _requester_principal(
+    requester_id: UUID, organization_id: UUID, requester: OrganizationMember | None
+) -> Principal:
+    return Principal(
+        subject_id=requester_id,
+        organization_id=organization_id,
+        active_member_role=requester.role if requester else None,
+        role_perms=requester.role_perms if requester and requester.role == CUSTOM_ROLE else None,
+        custom_role_id=requester.custom_role_id
+        if requester and requester.role == CUSTOM_ROLE
+        else None,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def end_membership(
     db: AsyncSession, membership: OrganizationMember, *, actor_user_id: UUID | None
 ) -> None:
-    """Remove a membership and every credential that acted through it.
+    """Remove a membership and every credential and share that acted through it.
 
     Keys and connected apps are revoked with it, in the same transaction. Left
     active, a missing membership only refused them for now - inviting the person
     back would have woken every old key, and any copy of one, under the new role.
+    Grants made to the person directly go too, as their group memberships do: a
+    widget, page or channel a departed publisher left behind lends only what a
+    Viewer has, and a grant still naming them would lend more.
+    Rooms go the same way: inviting them back must not reopen a private room.
     Each key's revocation is audited as `actor_user_id` removing its holder; `None`
     when no person did, as for a directory or Discord sync.
     """
@@ -42,7 +73,12 @@ async def end_membership(
     organization_id, user_id = membership.organization_id, membership.user_id
     # The unused-key policy takes this lock before it locks the member's key rows.
     await hold_subject(db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
+    await member_repo.get(db, organization_id=organization_id, user_id=user_id, for_update=True)
     await group_repo.delete_memberships_in_org(db, organization_id=organization_id, user_id=user_id)
+    await resource_grant_repo.revoke_for_member(
+        db, organization_id=organization_id, user_id=user_id
+    )
+    await RoomService(db).leave_organization(organization_id, user_id)
     await oauth_repo.revoke_grants_for_member(
         db, organization_id=organization_id, user_id=user_id, at=at
     )
@@ -85,8 +121,7 @@ class MemberService:
 
     async def list_for_org(
         self,
-        organization_id: UUID,
-        requester_id: UUID,
+        ctx: AuthContext,
         *,
         skip: int = 0,
         limit: int = 100,
@@ -117,10 +152,10 @@ class MemberService:
         which the caller sets for someone who may read the audit log; otherwise
         it is `None` for every row.
         """
-        membership = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
-        )
-        if not membership:
+        organization_id = ctx.organization_id
+        # Path-org app admins hold `members:view` via bypass without a membership
+        # row (F-208); refuse everyone else the same way a missing org reads.
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
             raise NotFoundError(
                 message="Organization not found", details={"org_id": str(organization_id)}
             )
@@ -128,14 +163,13 @@ class MemberService:
         rows = await member_repo.list_for_org(self.db, organization_id, skip=skip, limit=limit)
         total = await member_repo.count_for_org(self.db, organization_id)
         # Whether the requester may change each member's role, decided here rather
-        # than in the client: the rule is catalog-derived (`assignable_roles`), so
+        # than in the client: the rule is catalog-derived (`outranks`), so
         # a client reimplementing it would drift, and a selector offered on a row
         # the server then refuses is a control whose only result is a 403 (#700).
-        # The same two checks `change_role` makes - the requester holds
-        # `roles:manage`, and their role strictly outranks the target's current
-        # one. An Owner target is excluded because no role assigns `owner`.
-        may_manage = role_has(membership.role, Perm.ROLES_MANAGE)
-        assignable = assignable_roles(membership.role)
+        # Match `change_role`: `PrincipalService.holds(ctx, roles:manage)` (bypass included) and the
+        # same ceiling the engine uses for app admins (owner's assignable set).
+        may_manage = PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
+        ceiling = OrgRole.OWNER.value if PrincipalService.app_admin_bypass_for(ctx) else ctx.role
         activity = (
             await audit_log_repo.latest_member_actions(
                 self.db, organization_id=organization_id, user_ids=[row[0].user_id for row in rows]
@@ -159,7 +193,12 @@ class MemberService:
                         member, account.onboarding_completed_at if account else None
                     ),
                     activity.get(member.user_id),
-                    may_manage and member.role in assignable,
+                    may_manage
+                    and outranks_role(
+                        ceiling,
+                        member.role,
+                        member.role_perms if member.role == CUSTOM_ROLE else None,
+                    ),
                     (account.totp_secret is not None)
                     if include_mfa and account is not None
                     else None,
@@ -173,7 +212,9 @@ class MemberService:
         organization_id: UUID,
         target_user_id: UUID,
         new_role: str,
-        requester_id: UUID,
+        ctx: AuthContext,
+        *,
+        custom_role_id: UUID | None = None,
     ) -> tuple[OrganizationMember, str, str | None, str | None, int | None, bool, datetime | None]:
         """Change a member's role.
 
@@ -181,23 +222,34 @@ class MemberService:
         - The requester needs `roles:manage`.
         - They may only touch a member their own role strictly outranks, and only
           assign a role their own strictly outranks - both
-          :func:`app.core.permissions.assignable_roles`. So no requester hands out
+          :func:`app.core.permissions.outranks`. So no requester hands out
           `owner` or promotes a peer to their own level, and no Admin demotes a
           peer Admin (the same authority `remove` refuses to let one Admin take).
         - OWNER cannot be demoted via this method (use transfer_ownership).
         - A directory-managed membership becomes a manual one: the role an
           administrator chose outlives the next directory sign-in, which only
           rewrites roles the directory set itself (#1773).
+        - A custom role (`custom` with `custom_role_id`) is given only by a person
+          acting `in_person` - not through an API key or under impersonation.
         """
         requester = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
+            self.db, organization_id=organization_id, user_id=ctx.subject_id
         )
+        authz = AuthorizationService(self.db)
+        principal = PrincipalService.context_facts(ctx)
         # `roles:manage`, not `members:manage`: assigning a role is deciding
         # what someone may do, which is a different entitlement from adding and
         # removing people. The built-in roles hold both, so nothing changes for
         # them - but a custom role (Phase 2) must be able to take one without
         # the other.
-        if not requester or not role_has(requester.role, Perm.ROLES_MANAGE):
+        probe = authz.decide(
+            principal,
+            Action.MEMBER_CHANGE_ROLE,
+            MembershipTarget(
+                organization_id=organization_id, target_role="viewer", new_role=new_role
+            ),
+        )
+        if not probe.allowed and probe.reason is Reason.MISSING_PERMISSION:
             raise AuthorizationError(message="You cannot change member roles")
 
         # Locked for the rest of this transaction: the role checked below is the
@@ -212,41 +264,73 @@ class MemberService:
                 message="Member not found", details={"user_id": str(target_user_id)}
             )
 
-        if target.role == OrgRole.OWNER.value:
-            raise BadRequestError(message="Use transfer-ownership to change the Owner role")
-
-        # Whose role may be touched, not only which role may be offered. The
-        # ceiling below bounds the *new* role; without this, an Admin could demote
-        # a peer Admin to Viewer - stripping the authority `remove` refuses to let
-        # one Admin take from another (#700). A member is only administrable by a
-        # role that strictly outranks their current one, which is what
-        # `assignable_roles` already means, so the Admin-vs-Admin rule is the same
-        # rule as the assignment ceiling rather than a second one beside it.
-        if target.role not in assignable_roles(requester.role):
+        choice = await resolve_choice(
+            self.db, organization_id=organization_id, role=new_role, custom_role_id=custom_role_id
+        )
+        if choice.custom_role_id is not None and not as_themselves(ctx):
             raise AuthorizationError(
-                message="You cannot change the role of a member your own does not outrank",
-                details={"target_role": target.role},
+                message="Custom roles are given by a signed-in person in their own name",
+                details={"authentication": "session_required"},
             )
+        decision = authz.decide(
+            principal,
+            Action.MEMBER_CHANGE_ROLE,
+            MembershipTarget(
+                organization_id=organization_id,
+                target_role=target.role,
+                target_perms=target.role_perms if target.role == CUSTOM_ROLE else None,
+                new_role=choice.role,
+                offered_perms=tuple(choice.perms.items()),
+            ),
+        )
+        if not decision.allowed:
+            if decision.reason is Reason.TARGET_IS_OWNER:
+                raise BadRequestError(message="Use transfer-ownership to change the Owner role")
+            if decision.reason is Reason.MISSING_PERMISSION:
+                raise AuthorizationError(message="You cannot change member roles")
+            if decision.reason is Reason.ROLE_CEILING:
+                ceiling_role = (
+                    requester.role
+                    if requester is not None
+                    else (OrgRole.OWNER.value if PrincipalService.app_admin_bypass_for(ctx) else "")
+                )
+                if not outranks_role(
+                    ceiling_role,
+                    target.role,
+                    target.role_perms if target.role == CUSTOM_ROLE else None,
+                ):
+                    raise AuthorizationError(
+                        message="You cannot change the role of a member your own does not outrank",
+                        details={"target_role": target.role},
+                    )
+                raise AuthorizationError(
+                    message="You cannot assign a role your own does not outrank",
+                    details={"role": new_role},
+                )
+            raise AuthorizationError(message="You cannot change member roles")
 
-        if new_role not in assignable_roles(requester.role):
-            raise AuthorizationError(
-                message="You cannot assign a role your own does not outrank",
-                details={"role": new_role},
-            )
-
-        previous_role = target.role
+        previous_role = label_of(target)
         previous_source = target.source
         updated = await member_repo.update_role(
-            self.db, target, role=new_role, source=MembershipSource.MANUAL
+            self.db,
+            target,
+            role=choice.role,
+            custom_role_id=choice.custom_role_id,
+            source=MembershipSource.MANUAL,
         )
         await record_audit(
             self.db,
-            actor_user_id=requester_id,
+            actor_user_id=ctx.subject_id,
             organization_id=organization_id,
             action="member.role_changed",
             target_type="member",
             target_id=str(target_user_id),
-            details={"from": previous_role, "to": new_role, "source_was": previous_source},
+            details={
+                "from": previous_role,
+                "to": choice.label,
+                "custom_role_id": str(choice.custom_role_id) if choice.custom_role_id else None,
+                "source_was": previous_source,
+            },
         )
         user = await user_repo.get_by_id(self.db, updated.user_id)
         email = user.email if user else ""
@@ -263,7 +347,7 @@ class MemberService:
         self,
         organization_id: UUID,
         target_user_id: UUID,
-        requester_id: UUID,
+        ctx: AuthContext,
     ) -> None:
         """Remove a member from the org.
 
@@ -275,19 +359,19 @@ class MemberService:
         # Account deletion locks this user before relying on the other owners.
         # Read the requester's membership under that same fence so they cannot
         # delete their account and remove its last peer in parallel.
-        await user_repo.hold_key_share(self.db, [requester_id])
-        requester = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
+        await user_repo.hold_key_share(self.db, [ctx.subject_id])
+        await member_repo.get(self.db, organization_id=organization_id, user_id=ctx.subject_id)
+        authz = AuthorizationService(self.db)
+        principal = PrincipalService.context_facts(ctx)
+        probe = authz.decide(
+            principal,
+            Action.MEMBER_REMOVE,
+            MembershipTarget(organization_id=organization_id, target_role="viewer", owner_count=0),
         )
-        if not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE):
+        if not probe.allowed and probe.reason is Reason.MISSING_PERMISSION:
             raise AuthorizationError(message="You cannot remove members")
 
-        # Locked for the same reason `change_role` locks: the role read here is
-        # what decides the refusal below, and the row is written (deleted) after
-        # it. Without the lock an Owner promoting this target between the check and
-        # the delete leaves an Admin removing a member who is, by the time the row
-        # goes, a peer Admin - the authority the last rule in this method exists to
-        # protect. Found sweeping the sibling of the lock #700 added.
+        # Locked for the same reason `change_role` locks (#700).
         target = await member_repo.get(
             self.db, organization_id=organization_id, user_id=target_user_id, for_update=True
         )
@@ -296,37 +380,43 @@ class MemberService:
                 message="Member not found", details={"user_id": str(target_user_id)}
             )
 
-        if target.role == OrgRole.OWNER.value:
-            owners = await self._count_owners(organization_id)
-            if owners <= 1:
+        owners = (
+            await self._count_owners(organization_id) if target.role == OrgRole.OWNER.value else 0
+        )
+        decision = authz.decide(
+            principal,
+            Action.MEMBER_REMOVE,
+            MembershipTarget(
+                organization_id=organization_id,
+                target_role=target.role,
+                target_perms=target.role_perms if target.role == CUSTOM_ROLE else None,
+                owner_count=owners,
+            ),
+        )
+        if not decision.allowed:
+            if decision.reason is Reason.MISSING_PERMISSION:
+                raise AuthorizationError(message="You cannot remove members")
+            if decision.reason is Reason.LAST_OWNER:
                 raise BadRequestError(
                     message="Cannot remove the last Owner. Transfer ownership first."
                 )
-            if requester.role != OrgRole.OWNER.value:
+            if decision.reason is Reason.TARGET_IS_OWNER:
                 raise AuthorizationError(message="Only an Owner can remove another Owner")
-        # Every other target is administrable only by a role that strictly
-        # outranks their current one - the catalog-derived ceiling `change_role`
-        # applies, so a custom role that does not outrank an Admin cannot remove
-        # one either, rather than the literal `admin`-vs-`admin` rule that left
-        # that hole open on this side (#700, #1066). The Owner case is decided
-        # above, because an Owner may remove a peer Owner and `assignable_roles`
-        # never offers Owner.
-        elif target.role not in assignable_roles(requester.role):
             raise AuthorizationError(
                 message="You cannot remove a member your own role does not outrank",
                 details={"target_role": target.role},
             )
 
-        removed_role = target.role
-        await end_membership(self.db, target, actor_user_id=requester_id)
+        removed_role = role_snapshot(target)
+        await end_membership(self.db, target, actor_user_id=ctx.subject_id)
         await record_audit(
             self.db,
-            actor_user_id=requester_id,
+            actor_user_id=ctx.subject_id,
             organization_id=organization_id,
             action="member.removed",
             target_type="member",
             target_id=str(target_user_id),
-            details={"role": removed_role},
+            details=removed_role,
         )
 
     async def leave(self, organization_id: UUID, requester_id: UUID) -> None:
@@ -342,10 +432,18 @@ class MemberService:
                 message="Organization not found", details={"org_id": str(organization_id)}
             )
 
-        if membership.role == OrgRole.OWNER.value:
-            total = await member_repo.count_for_org(self.db, organization_id)
-            if total > 1:
-                raise BadRequestError(message="Transfer ownership before leaving the organization")
+        total = await member_repo.count_for_org(self.db, organization_id)
+        decision = AuthorizationService(self.db).decide(
+            _requester_principal(requester_id, organization_id, membership),
+            Action.MEMBER_LEAVE,
+            MembershipTarget(organization_id=organization_id, member_count=total),
+        )
+        if not decision.allowed:
+            if decision.reason in (Reason.NO_ACTIVE_MEMBER, Reason.NOT_ADMITTED):
+                raise NotFoundError(
+                    message="Organization not found", details={"org_id": str(organization_id)}
+                )
+            raise BadRequestError(message="Transfer ownership before leaving the organization")
 
         await end_membership(self.db, membership, actor_user_id=requester_id)
 
@@ -353,7 +451,7 @@ class MemberService:
         self,
         organization_id: UUID,
         new_owner_user_id: UUID,
-        requester_id: UUID,
+        ctx: AuthContext,
     ) -> None:
         """Transfer OWNER role to another member.
 
@@ -367,17 +465,23 @@ class MemberService:
 
         Raises:
             AuthorizationError: The requester is not the Owner.
-            BadRequestError: The requester named themselves, or the new owner
-                already owns as many organizations as the deployment allows.
+            BadRequestError: The requester named themselves, the new owner's
+                account is disabled, or the new owner already owns as many
+                organizations as the deployment allows.
             NotFoundError: The named user is not a member of this organization.
         """
         requester = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
+            self.db, organization_id=organization_id, user_id=ctx.subject_id
         )
-        if not requester or not role_has(requester.role, Perm.ORG_DELETE):
+        decision = AuthorizationService(self.db).decide(
+            PrincipalService.context_facts(ctx),
+            Action.MEMBER_TRANSFER,
+            MembershipTarget(organization_id=organization_id),
+        )
+        if not decision.allowed:
             raise AuthorizationError(message="Only the Owner can transfer ownership")
 
-        if new_owner_user_id == requester_id:
+        if new_owner_user_id == ctx.subject_id:
             raise BadRequestError(message="Cannot transfer ownership to yourself")
 
         # A personal organization is 1:1 with its creator; handing it to another
@@ -394,7 +498,7 @@ class MemberService:
         # remove, leaving the org with no owner (#1136). Locking the incoming
         # owner's row makes a transfer that races their deletion wait, then find
         # them gone at the membership check below.
-        await user_repo.get_by_id_for_update(self.db, new_owner_user_id)
+        account = await user_repo.get_by_id_for_update(self.db, new_owner_user_id)
 
         new_owner = await member_repo.get(
             self.db, organization_id=organization_id, user_id=new_owner_user_id
@@ -404,22 +508,32 @@ class MemberService:
                 message="Target user is not a member of this organization",
                 details={"user_id": str(new_owner_user_id)},
             )
+        # The member list shows disabled accounts too; an owner who cannot sign in
+        # leaves nobody able to administer the organization or hand it back.
+        if account is None or not account.is_active:
+            raise BadRequestError(message="A disabled account cannot become the owner")
 
-        await OrganizationService(self.db).refuse_past_the_ceiling(new_owner_user_id)
+        await OrganizationService(self.db).refuse_past_the_ceiling(new_owner_user_id, transfer=True)
+        # Engine admits only the current owner membership; demote that row always.
+        if requester is None:
+            raise AuthorizationError(message="Only the Owner can transfer ownership")
         await member_repo.update_role(self.db, requester, role=OrgRole.ADMIN.value)
         # Manual as well as owner: the directory sync never touches an owner, and
         # a membership it made must not read as one it still maintains.
         await member_repo.update_role(
             self.db, new_owner, role=OrgRole.OWNER.value, source=MembershipSource.MANUAL
         )
+        await RoomService(self.db).hand_over_global(
+            organization_id, from_user_id=ctx.subject_id, to_user_id=new_owner_user_id
+        )
         await record_audit(
             self.db,
-            actor_user_id=requester_id,
+            actor_user_id=ctx.subject_id,
             organization_id=organization_id,
             action="organization.ownership_transferred",
             target_type="member",
             target_id=str(new_owner_user_id),
-            details={"from_user_id": str(requester_id), "to_user_id": str(new_owner_user_id)},
+            details={"from_user_id": str(ctx.subject_id), "to_user_id": str(new_owner_user_id)},
         )
 
     async def _count_owners(self, organization_id: UUID) -> int:

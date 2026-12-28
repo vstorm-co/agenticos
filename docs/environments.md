@@ -282,6 +282,14 @@ health, legal or HR data, `none` is what keeps a copy of the protected content
 from leaving the machine. The environment's token redirects the run but does not
 override that choice.
 
+A delegated agent's spans carry `pydantic_ai.root_conversation_id`, the id of the
+conversation whose run delegated to it, so one query finds every model and tool
+call made for that conversation. The attribute is an id and carries no content.
+It is set only by the run that started the delegation; a value sent with a request
+never reaches a span. It changes neither what a run costs nor how long its traces
+are kept: cost is recorded per run in the platform, and retention is the Logfire
+project's.
+
 ## What the default environment is not
 
 The default is **managed by publishing**, not by this API. You cannot delete it,

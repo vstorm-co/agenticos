@@ -2,17 +2,16 @@
 
 A deck is a published page (an App) made of slides. It opens in the browser, needs
 no software, can be shared by link, and prints to PDF from the browser. Build it
-with `publish_artifact`, after loading `artifact-pages` for the served library and
-supported runtime. A deck shares the App libraries, not a mandatory visual theme.
-Choose an audience-appropriate palette and type system; preserve a supplied brand.
+with `publish_artifact`. The Apps instructions describe the runtime libraries.
+Choose a palette and typography for the audience. Preserve a supplied brand.
 
 Decide the story before the slides: load `deck-storyline` if the person has not
 given you one. Check the finished deck with `deck-review`.
 
 ## Start from the template
 
-For a new responsive browser deck, load the `artifact-pages` resource
-`templates/slide-deck.html`: it includes multiple visual directions, keyboard
+For an optional starting layout, the `artifact-pages` resource
+`templates/slide-deck.html` includes multiple visual directions, keyboard
 navigation, overview and a complete print layout. Adapt its content and primary
 interaction to the task. The older `templates/deck.html` below remains useful
 for a fixed 16:9 projector deck; check its scaled phone text carefully.

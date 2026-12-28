@@ -6,11 +6,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
+import { Perm } from "@/types/permissions";
 import { AddTestQuestions } from "./add-test-questions";
 
-const permissions = vi.hoisted(() => ({ datasetsEdit: true }));
+const permissions = vi.hoisted(() => ({ denied: new Set<string>() }));
 vi.mock("@/hooks/use-permissions", () => ({
-  usePermissions: () => ({ can: () => permissions.datasetsEdit, isLoading: false }),
+  usePermissions: () => ({
+    can: (perm: string) => !permissions.denied.has(perm),
+    isLoading: false,
+  }),
 }));
 
 vi.mock("@/lib/api-client", async (original) => ({
@@ -29,7 +33,7 @@ function mount() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  permissions.datasetsEdit = true;
+  permissions.denied.clear();
 });
 
 describe("AddTestQuestions", () => {
@@ -93,14 +97,17 @@ describe("AddTestQuestions", () => {
     expect(await screen.findByText("Boom")).toBeInTheDocument();
   });
 
-  it("offers no way to write them to somebody who may not create datasets", async () => {
-    permissions.datasetsEdit = false;
-    vi.mocked(apiClient.get).mockRejectedValue(new ApiError(404, "None"));
-    mount();
+  it.each([Perm.datasetsCreate, Perm.datasetsEdit])(
+    "hides test set creation without %s",
+    async (permission) => {
+      permissions.denied.add(permission);
+      vi.mocked(apiClient.get).mockRejectedValue(new ApiError(404, "None"));
+      mount();
 
-    await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
-    // Past loading: the refusal is the permission, not the read still pending.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  });
+      await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+      // Past loading: the refusal is the permission, not the read still pending.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    },
+  );
 });

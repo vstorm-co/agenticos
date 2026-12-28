@@ -33,7 +33,7 @@ from app.agents.mcp import PLATFORM_MCP_PREFIX, tool_prefix
 from app.core.background import spawn_after_commit
 from app.core.config import PRODUCT_NAME
 from app.core.exceptions import AppException, AuthorizationError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, Perm
 from app.core.tool_identity import ToolIdentity
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus
 from app.db.models.channel_bot import ChannelBot
@@ -44,10 +44,11 @@ from app.repositories import (
     channel_identity_repo,
     channel_prompt_repo,
     conversation_repo,
-    member_repo,
 )
 from app.services.agent_runner import AgentRunnerService, PausedRunState, RunSegment
 from app.services.approvals import ApprovalService, may_decide
+from app.services.authz import PrincipalService
+from app.services.authz.types import Execution
 from app.services.background_jobs import enqueue
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
@@ -60,6 +61,7 @@ from app.services.channels.base import (
     press_value,
     read_press,
 )
+from app.services.channels.feishu_cards import send_with_receipt
 from app.services.channels.formatting import (
     LINK_ACCOUNT_INSTRUCTION,
     PICTURE_DELIVERY_UNCONFIRMED,
@@ -68,12 +70,18 @@ from app.services.channels.formatting import (
 )
 from app.services.channels.handback import for_the_run, notice_key
 from app.services.channels.identity_scope import identity_scope, vouch_requires_manual_link
-from app.services.channels.ingress import conversation_queue
+from app.services.channels.ingress import conversation_queue, queue_message
 from app.services.channels.live_reply import with_preview_links
 from app.services.channels.mentions import drawn_picture
-from app.services.channels.next_steps import offer_after_resume
+from app.services.channels.next_steps import (
+    ChannelNextSteps,
+    buttons_of,
+    offer_after_resume,
+    read_next,
+)
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.mcp_catalog import CATALOG
+from app.services.tool_visibility import shown_as
 from app.services.transcript import RecordedToolCall
 from app.worker.jobs import PROCESS_CHANNEL_PRESS, ChannelPress
 
@@ -165,16 +173,16 @@ async def linked_member(
         or await vouch_requires_manual_link(db, bot.organization_id, identity)
     ):
         return None
-    membership = await member_repo.get_active(
-        db, organization_id=bot.organization_id, user_id=identity.user_id
+    # Linked chat approval: channel execution, never the app admin bypass (F-646).
+    member = await PrincipalService(db).for_member(
+        organization_id=bot.organization_id, user_id=identity.user_id
     )
-    if membership is None:
+    if member is None:
         return None
-    return AuthContext(
-        user_id=identity.user_id,
-        organization_id=bot.organization_id,
-        role=membership.role,
+    return replace(
+        member,
         channel_identity_id=identity.id,
+        execution=Execution.CHANNEL.value,
     )
 
 
@@ -411,13 +419,12 @@ class ChannelPrompts:
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=bot.organization_id)
         if run is None:
             return
-        reader = AuthContext(
-            # Whose questions they are: the questions are read back for the person
-            # the run asked, and the approvals for the organization. A run nobody
-            # is named on has no questions anybody here can answer.
-            user_id=run.user_id or NOBODY,
+        # Whose questions they are: the questions are read back for the person
+        # the run asked, and the approvals for the organization. A run nobody
+        # is named on has no questions anybody here can answer.
+        reader = PrincipalService(self.db).for_channel_prompt_reader(
             organization_id=bot.organization_id,
-            role=OrgRoleName.VIEWER,
+            user_id=run.user_id or NOBODY,
         )
         adapter = get_adapter(platform)
         token = unseal_bot_token(bot)
@@ -452,7 +459,11 @@ class ChannelPrompts:
                 )
             elif prompt.answered_at is not None or not resend:
                 continue
-            await adapter.send_prompt(
+            await send_with_receipt(
+                self.db,
+                bot,
+                prompt,
+                adapter,
                 token,
                 self._message(
                     bot,
@@ -486,7 +497,11 @@ class ChannelPrompts:
                     offered.append(prompt)
                     heading = f"*{question.header}* - " if question.header else ""
                     typed = f"\n{TYPE_IT}" if prompt.allow_custom else ""
-                    await adapter.send_prompt(
+                    await send_with_receipt(
+                        self.db,
+                        bot,
+                        prompt,
+                        adapter,
                         token,
                         self._message(
                             bot, prompt, f"{heading}{question.question}{typed}", skippable=True
@@ -615,7 +630,8 @@ class ChannelPrompts:
         Everything is read again: the prompt may have been answered, the presser
         unlinked or the bot reconnected while the press waited in the queue.
         """
-        parsed = read_press(job.value)
+        step = read_next(job.value) if job.platform == "feishu" else None
+        parsed = step or read_press(job.value)
         if parsed is None:
             return
         _prompt_id, choice = parsed
@@ -642,6 +658,39 @@ class ChannelPrompts:
             delivery_id=job.delivery_id,
             locale=job.locale,
         )
+        if job.platform == "feishu":
+            if bot.platform != "feishu" or not job.message_id or not job.delivery_id:
+                return
+            current = await channel_prompt_repo.current_card(
+                self.db,
+                organization_id=bot.organization_id,
+                bot_id=bot.id,
+                generation=bot.authorization_generation,
+                message_id=job.message_id,
+                lock=True,
+            )
+            if (
+                current is None
+                or current.id != prompt.id
+                or current.id.hex != _prompt_id
+                or current.platform_chat_id != job.platform_chat_id
+                or not await channel_prompt_repo.consume_card_event(
+                    self.db, prompt=current, event_id=job.delivery_id
+                )
+            ):
+                return
+            if step is not None:
+                if (
+                    await linked_member(self.db, bot, press.platform, press.platform_user_id)
+                    is None
+                ):
+                    return
+                incoming = await ChannelNextSteps(self.db).take(press)
+                if incoming is not None:
+                    await queue_message(self.db, bot, incoming)
+            else:
+                await self.press(press, in_chat_queue=True)
+            return
         adapter = get_adapter(press.platform)
         if press.platform == "mattermost":
             # A worker's adapter has not seen this bot: settling patches the post
@@ -789,7 +838,9 @@ class ChannelPrompts:
             text="\n\n".join(
                 [
                     await with_preview_links(
-                        said or self._empty_segment(segment.run), segment.run.id
+                        said or self._empty_segment(segment.run),
+                        segment.run.id,
+                        segment.tool_calls,
                     ),
                     *notices,
                 ]
@@ -806,7 +857,9 @@ class ChannelPrompts:
         try:
             native_id = await adapter.send_message(token, message)
         except Exception:
-            if picture is None:
+            # A Feishu card and its attachments are separate sends. Even when
+            # the image failed, the text and other files may already be visible.
+            if picture is None or platform == "feishu":
                 raise
             logger.exception("Could not confirm resumed channel picture delivery: bot=%s", bot.id)
             await adapter.send_message(
@@ -847,7 +900,13 @@ class ChannelPrompts:
             return
         spawn_after_commit(
             self.db,
-            offer_after_resume(bot.organization_id, run.id, bot.id, platform_chat_id),
+            offer_after_resume(
+                bot.organization_id,
+                run.id,
+                bot.id,
+                platform_chat_id,
+                buttons=buttons_of(segment.tool_calls),
+            ),
             name=f"channel-next-steps:{run.id}",
         )
 
@@ -921,7 +980,10 @@ class ChannelPrompts:
 
     @staticmethod
     def inherited_calls(run: AgentRun | None) -> list[RecordedToolCall]:
-        """The calls a parked run is waiting on, named from its paused transcript."""
+        """The calls a parked run is waiting on, named from its paused transcript.
+
+        Each keeps how its author hid it; one a person was asked about shows redacted.
+        """
         if run is None or run.paused_state is None:
             return []
         state = PausedRunState.model_validate(run.paused_state)
@@ -935,6 +997,10 @@ class ChannelPrompts:
                     part.tool_call_id, ToolIdentity()
                 ).presentation_kind,
                 args=part.args_as_dict(raise_if_invalid=False),
+                ui_visibility=shown_as(
+                    state.tool_identities.get(part.tool_call_id, ToolIdentity()).ui_visibility,
+                    deferred=True,
+                ),
             )
             for message in ModelMessagesTypeAdapter.validate_python(state.messages)
             for part in message.parts
@@ -977,7 +1043,7 @@ class ChannelPrompts:
 
     async def _may_decide(self, ctx: AuthContext, approval_id: UUID, run_id: UUID) -> bool:
         """`approvals:decide`, or the run's own person pressing on their own platform call."""
-        if ctx.has(Perm.APPROVALS_DECIDE):
+        if PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE):
             return True
         approval = await agent_run_repo.get_approval(
             self.db, approval_id, organization_id=ctx.organization_id

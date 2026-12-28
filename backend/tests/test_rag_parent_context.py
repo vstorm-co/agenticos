@@ -260,7 +260,7 @@ def _service(store: MagicMock) -> RetrievalService:
 
 def _store(results: list[SearchResult], document: list[DocumentChunk]) -> MagicMock:
     reader = _Document(doc=document)
-    store = MagicMock()
+    store = MagicMock(older_editions=AsyncMock(return_value=()))
     store.search = AsyncMock(return_value=results)
     store.get_chunks_around = AsyncMock(side_effect=reader.get_chunks_around)
     store.reads = reader.reads
@@ -295,7 +295,7 @@ class TestThroughTheRetrievalService:
 
     async def test_several_collections_each_read_under_their_own_scope(self):
         org = uuid4()
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(
             side_effect=[
                 [_match(1, doc="doc")],

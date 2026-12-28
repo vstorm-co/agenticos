@@ -149,6 +149,7 @@ function PageList({
         {...rest}
       >
         <CardHeader
+          data-list-toolbar
           hidden={empty || (counted === undefined && !controls && !action)}
           data-tour={headerTour}
           className={cn(

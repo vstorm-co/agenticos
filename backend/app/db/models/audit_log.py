@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import BigInteger, Identity, Index, String
+from sqlalchemy import BigInteger, Identity, Index, String, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -25,6 +25,15 @@ class AppAdminAuditLog(Base, TimestampMixin):
             "target_type",
             "target_id",
             "created_at",
+        ),
+        # MCP identity dispatch looks up whether a run already sent its assertion
+        # to a connection; only those few audit rows are indexed (#4267).
+        Index(
+            "app_admin_audit_logs_mcp_identity_run_idx",
+            "organization_id",
+            "target_id",
+            text("(details ->> 'run')"),
+            postgresql_where=text("action = 'mcp_connection.identity_sent'"),
         ),
     )
 

@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { ChatModelLibrary } from "./chat-model-library";
 import { providerMarkIn } from "@/test-utils/brand-marks";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn(() => false) }));
 
 function props() {
   return {
@@ -23,6 +26,53 @@ function props() {
     failure: null,
   };
 }
+it("keeps the current model marked when the keyboard highlights another row", async () => {
+  const p = props();
+  const models = [...p.models, { id: "openai/gpt-5", name: "GPT-5" }];
+  const view = render(<ChatModelLibrary {...p} models={models} model="openai/gpt-5" />);
+  const claude = screen.getByRole("option", { name: /Claude/ });
+  const gpt = screen.getByRole("option", { name: /GPT-5/ });
+  await userEvent.click(screen.getByRole("button", { name: "Search models…" }));
+  await userEvent.keyboard("{End}");
+  expect(claude).toHaveAttribute("aria-selected", "true");
+  expect(claude).not.toHaveAttribute("data-current-model");
+  expect(gpt).toHaveAttribute("data-current-model");
+  expect(p.onModelChange).not.toHaveBeenCalled();
+
+  view.rerender(<ChatModelLibrary {...p} models={models} model="anthropic/claude" />);
+  expect(claude).toHaveAttribute("data-current-model");
+  expect(gpt).not.toHaveAttribute("data-current-model");
+});
+
+it("offers search in place of a lone phone tab without focusing the keyboard on open", async () => {
+  vi.mocked(usePhoneLayout).mockReturnValue(true);
+  try {
+    const p = props();
+    const refresh = vi.fn();
+    const user = userEvent.setup();
+    const view = render(<ChatModelLibrary {...p} onRefresh={refresh} />);
+    const field = screen.getByRole("combobox", { name: "Search models…" });
+    expect(field).not.toHaveFocus();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Refresh models" }));
+    expect(refresh).toHaveBeenCalledOnce();
+    await user.type(field, "missing");
+    expect(screen.queryByRole("option", { name: "Claude" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(field).toHaveFocus();
+    expect(screen.getByRole("option", { name: "Claude" })).toBeVisible();
+    await user.type(field, "something{Escape}");
+    expect(field).toHaveValue("");
+    expect(field).not.toHaveFocus();
+    expect(p.onModelChange).not.toHaveBeenCalled();
+    view.rerender(<ChatModelLibrary {...p} credentialPicker={<span>Account settings</span>} />);
+    await user.click(screen.getByRole("tab", { name: "Advanced" }));
+    expect(screen.getByText("Account settings")).toBeVisible();
+  } finally {
+    vi.mocked(usePhoneLayout).mockReturnValue(false);
+  }
+});
+
 it("opens search from the toolbar and Escape clears it and restores focus", async () => {
   const p = props();
   render(

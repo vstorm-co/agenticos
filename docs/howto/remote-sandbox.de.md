@@ -1,5 +1,5 @@
 ---
-source_sha: "ef29180cf46d"
+source_sha: "cf4618753e99"
 title: "Sandboxes auf einer eigenen Maschine betreiben"
 description: "Verlagern Sie die Codeausführung der Agents auf einen eigenen sandboxd-Host hinter TLS und einer IP-Allowlist und registrieren Sie ihn als docker-Verbindung."
 ---
@@ -90,7 +90,7 @@ von `SANDBOX_ALLOWED_IPS` mit 403 ab.
 2. Wählen Sie `docker`, geben Sie `https://` gefolgt von `SANDBOX_DOMAIN` ein und
    speichern Sie `SANDBOXD_TOKEN` als Zugangsdaten.
 3. Das Formular prüft den Host vor dem Speichern. Es meldet einen Host, der nicht
-   antwortet, oder einen abgelehnten Token und bietet unter **Default runtime**
+   antwortet, oder einen abgelehnten Token und bietet unter **Standard-Runtime** (Default runtime)
    die Umgebungen an, die der Host erlaubt.
 
 ## Festlegen, wo jeder Agent läuft { #choose-where-each-agent-runs }
@@ -98,7 +98,7 @@ von `SANDBOX_ALLOWED_IPS` mit 403 ab.
 Die lokale Sandbox und die neue Maschine können nebeneinander laufen:
 
 - **Ein Agent auf der neuen Maschine:** Wählen Sie in der Sandbox-Capability des
-  Agents unter **Sandbox connection** die neue Verbindung und veröffentlichen Sie.
+  Agents unter **Sandbox-Verbindung** (Sandbox connection) die neue Verbindung und veröffentlichen Sie.
 - **Jeder Agent ohne eigene Wahl:** Machen Sie die neue Verbindung zur Standardverbindung
   der Organisation. Agents, die eine Verbindung nennen, behalten sie.
 - **Beide behalten:** Lassen Sie die lokale Verbindung als Standard und verlagern
@@ -128,6 +128,14 @@ Ein Host mit den alten Dateien behält den alten `sandboxd` und die alten
 Umgebungen. Die Verbindungsprüfung meldet dann fehlende Endpunkte, oder seine
 Sessions schlagen fehl. Siehe
 [Dienst und Backend bewegen sich gemeinsam](../sandbox.md#the-service-and-the-backend-move-together).
+
+Aktualisieren Sie diese Maschine vor dem Deployment, und setzen Sie das
+Deployment vor dieser Maschine zurück. Ein Client, der neuer als der Dienst ist,
+kann Endpunkte aufrufen, die der Dienst noch nicht hat, daher geht der Dienst
+zuerst. Der Host-Updater erreicht diese Maschine nicht; er aktualisiert nur den
+eigenen Host des Deployments. Der Wechsel zwischen `sandboxd` 0.3.0 und 0.4.0
+behält aufbewahrte Workspaces und Browser-Profile in beiden Richtungen, sodass
+die Dateien bei jeder Reihenfolge erhalten bleiben.
 
 ## Siehe auch { #see-also }
 

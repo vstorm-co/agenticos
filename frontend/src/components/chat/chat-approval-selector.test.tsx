@@ -4,7 +4,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { ChatApprovalSelector } from "./chat-approval-selector";
 import { Perm } from "@/types/permissions";
 import type { Permission } from "@/types/permissions";
-import { useChatControlsStore } from "@/stores/chat-controls-store";
+import { chatControlScope, useChatControlsStore } from "@/stores/chat-controls-store";
+import en from "@/../messages/en.json";
 
 const state = vi.hoisted(() => ({ mayDecide: true, mayWaive: true, mayConfigure: false }));
 vi.mock("@/hooks", () => ({
@@ -86,6 +87,47 @@ it("links directly to the active organization's approval settings when the mode 
   );
 });
 
+it("keeps locked choices disabled in the phone sheet and returns without changing consent", async () => {
+  state.mayWaive = false;
+  const onChange = vi.fn();
+  const user = userEvent.setup();
+  render(<ChatApprovalSelector inMenu askAllLocked onChange={onChange} />);
+  const trigger = screen.getByRole("button", { name: "Permission mode: Follow the agent" });
+  await user.click(trigger);
+  const approval = screen.getByRole("dialog", { name: "Approval mode" });
+  expect(approval).toHaveAttribute("data-side", "bottom");
+  expect(approval.previousElementSibling).not.toHaveClass("bg-black/40");
+  expect(screen.getByRole("button", { name: /Follow the agent/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(screen.getByRole("button", { name: /Ask about everything/ })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /Approve everything/ })).toBeDisabled();
+  expect(screen.getByText(en.chat.controls.askAllLocked)).toBeVisible();
+  expect(screen.getByRole("link", { name: "Open approval settings" })).toHaveAttribute(
+    "href",
+    "/orgs/org-1/members?tab=governance",
+  );
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  expect(onChange).not.toHaveBeenCalled();
+  expect(trigger).toHaveFocus();
+});
+
+it("commits only an explicit phone mode choice and restores the trigger", async () => {
+  const onChange = vi.fn();
+  const user = userEvent.setup();
+  render(<ChatApprovalSelector inMenu onChange={onChange} />);
+  const trigger = screen.getByRole("button", { name: "Permission mode: Follow the agent" });
+  await user.click(trigger);
+  await user.keyboard("{Escape}");
+  expect(onChange).not.toHaveBeenCalled();
+  await user.click(trigger);
+  await user.click(screen.getByRole("button", { name: /Ask about everything/ }));
+  expect(onChange).toHaveBeenCalledExactlyOnceWith("ask_all");
+  expect(trigger).toHaveAttribute("data-approval-mode", "ask_all");
+  expect(trigger).toHaveFocus();
+});
+
 it("does not offer a settings destination that the member cannot open", async () => {
   state.mayWaive = false;
   state.mayDecide = false;
@@ -111,4 +153,20 @@ it("offers the settings link to an organization configurator without approval de
     "aria-disabled",
     "true",
   );
+});
+
+it("does not offer asking about everything on an agent that hides calls from this person", async () => {
+  useChatControlsStore
+    .getState()
+    .update(chatControlScope(undefined, "org-1"), { approvalMode: "ask_all" });
+  const onChange = vi.fn();
+  render(<ChatApprovalSelector askAllLocked onChange={onChange} />);
+
+  await userEvent.click(screen.getByRole("button", { name: "Permission mode: Follow the agent" }));
+  const askAll = screen.getByRole("menuitemradio", { name: /Ask about everything/ });
+  expect(askAll).toHaveAttribute("aria-disabled", "true");
+  expect(askAll).toHaveAttribute("title", en.chat.controls.askAllLocked);
+  expect(screen.getByText(en.chat.controls.askAllLocked)).toBeVisible();
+  await userEvent.click(askAll);
+  expect(onChange).not.toHaveBeenCalled();
 });

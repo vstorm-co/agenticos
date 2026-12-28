@@ -191,7 +191,7 @@ class TestWhatAMemberSees:
 
 
 class TestWhatAnOperatorSees:
-    async def test_every_workspace_in_the_organization(self, db) -> None:
+    async def test_an_operator_cannot_list_a_colleagues_private_conversation(self, db) -> None:
         organization = await _org(db)
         operator, colleague = await _user(db), await _user(db)
         agent = await _agent(db, organization, colleague)
@@ -203,7 +203,8 @@ class TestWhatAnOperatorSees:
             db, organization_id=organization.id, user_id=operator.id, see_all=True
         )
 
-        assert {row.id for row in rows} == {one.id, two.id}
+        assert {row.id for row in rows} == {two.id}
+        assert await _visible(db, organization, colleague) == {one.id}
 
     async def test_and_never_another_organizations(self, db) -> None:
         """`see_all` widens the reader, not the tenant. This is the read the platform
@@ -251,9 +252,11 @@ class TestWhatAListingReads:
         organization = await _org(db)
         owner = await _user(db)
         agent = await _agent(db, organization, owner)
-        stored = await _workspace(db, organization, agent, files={"/a.md": {"content": ["a"]}})
+        stored = await _workspace(
+            db, organization, agent, scope="agent", files={"/a.md": {"content": ["a"]}}
+        )
         hosted = await _workspace(
-            db, organization, agent, backend="service", session_id="dc-1", files=None
+            db, organization, agent, scope="agent", backend="service", session_id="dc-1", files=None
         )
         db.expunge_all()
 

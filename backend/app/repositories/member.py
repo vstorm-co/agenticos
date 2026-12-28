@@ -9,7 +9,9 @@ from sqlalchemy import ColumnElement, and_, cast, func, null, or_, select, updat
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import ROLE_PERMS, Perm, Scope
 from app.db.models.agent import Agent
+from app.db.models.custom_role import CustomRole
 from app.db.models.organization import (
     MembershipSource,
     Organization,
@@ -40,7 +42,9 @@ async def get(
         OrganizationMember.user_id == user_id,
     )
     if for_update:
-        query = query.with_for_update().execution_options(populate_existing=True)
+        query = query.with_for_update(of=OrganizationMember).execution_options(
+            populate_existing=True
+        )
     result = await db.execute(query)
     return result.scalar_one_or_none()
 
@@ -109,21 +113,25 @@ async def get_active(
     *,
     organization_id: UUID,
     user_id: UUID,
+    for_update: bool = False,
 ) -> OrganizationMember | None:
     """The membership, but only while the account behind it can still sign in.
 
     Deactivating a user leaves their membership row exactly where it was, so
     anything reading a role off `get` alone answers with the authority of an account
     that is refused everywhere a person signs in. That is only a difference on the
-    paths where nobody is signed in: `access.publisher_context`, the reason this
+    paths where nobody is signed in: `PrincipalService.for_public_surface`, the reason this
     exists, and the channel router's `_membership_context`, which reads a linked
     sender's own role off a chat account that stays linked after the deactivation.
 
     Joined rather than a second read: it is answered on every turn a public surface
     takes, and two round trips for one decision is one of them that can be true
     while the other is stale.
+
+    `for_update` locks the membership row, as :func:`get` does; the user row is
+    only read.
     """
-    result = await db.execute(
+    query = (
         select(OrganizationMember)
         .execution_options(populate_existing=True)
         .join(User, User.id == OrganizationMember.user_id)
@@ -133,7 +141,27 @@ async def get_active(
             User.is_active.is_(True),
         )
     )
+    if for_update:
+        query = query.with_for_update(of=OrganizationMember)
+    result = await db.execute(query)
     return result.scalar_one_or_none()
+
+
+async def get_active_with_user(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+) -> tuple[OrganizationMember, User] | None:
+    """`get_active`'s membership with the account behind it, in one query."""
+    result = await db.execute(
+        select(OrganizationMember, User)
+        .join(User, User.id == OrganizationMember.user_id)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            OrganizationMember.user_id == user_id,
+            User.is_active.is_(True),
+        )
+    )
+    row = result.one_or_none()
+    return None if row is None else (row[0], row[1])
 
 
 class SweepCandidate(NamedTuple):
@@ -287,6 +315,7 @@ class MemberZone(NamedTuple):
     is_app_admin: bool
     time_zone: str | None
     locale: str | None
+    custom_role: CustomRole | None = None
 
 
 async def _member_zones(db: AsyncSession, *where: ColumnElement[bool]) -> list[MemberZone]:
@@ -299,9 +328,11 @@ async def _member_zones(db: AsyncSession, *where: ColumnElement[bool]) -> list[M
             User.is_app_admin,
             User.time_zone,
             User.locale,
+            CustomRole,
         )
         .join(User, User.id == OrganizationMember.user_id)
         .join(Organization, Organization.id == OrganizationMember.organization_id)
+        .outerjoin(CustomRole, CustomRole.id == OrganizationMember.custom_role_id)
         .where(User.is_active.is_(True), *where)
         .order_by(OrganizationMember.organization_id, User.id)
     )
@@ -400,11 +431,24 @@ async def get_emails_for_users(
     return {row[0]: row[1] for row in result.all()}
 
 
+async def roles_in(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID | None = None
+) -> dict[UUID, str]:
+    """Everybody's role in the organization, or only this person's."""
+    query = select(OrganizationMember.user_id, OrganizationMember.role).where(
+        OrganizationMember.organization_id == organization_id
+    )
+    if user_id is not None:
+        query = query.where(OrganizationMember.user_id == user_id)
+    return dict((await db.execute(query)).all())
+
+
 async def list_member_ids_for(
     db: AsyncSession,
     *,
     organization_id: UUID,
     user_ids: list[UUID],
+    hold_membership: bool = False,
 ) -> set[UUID]:
     """Which of `user_ids` are active members of this organization.
 
@@ -423,7 +467,7 @@ async def list_member_ids_for(
     """
     if not user_ids:
         return set()
-    result = await db.execute(
+    query = (
         select(User.id)
         .join(OrganizationMember, OrganizationMember.user_id == User.id)
         .where(
@@ -432,6 +476,13 @@ async def list_member_ids_for(
             User.is_active.is_(True),
         )
     )
+    if hold_membership:
+        # Keep the membership until the admission commits. Departures take the
+        # corresponding write lock before enumerating this person's rooms.
+        query = query.order_by(OrganizationMember.user_id).with_for_update(
+            read=True, key_share=True, of=OrganizationMember
+        )
+    result = await db.execute(query)
     return {row[0] for row in result.all()}
 
 
@@ -475,6 +526,51 @@ async def list_member_ids_by_role(
             or_(OrganizationMember.role.in_(roles), User.is_app_admin.is_(True))
             if with_app_admins
             else OrganizationMember.role.in_(roles),
+            User.is_active.is_(True),
+        )
+    )
+    return [row[0] for row in result.all()]
+
+
+def holding(perm: Perm, *, scope: Scope | None = None) -> ColumnElement[bool]:
+    """Memberships whose role holds `perm`, at `scope` or wider when given.
+
+    A built-in role by its catalog entry, a custom role by its stored
+    permissions, so a query naming who may do something never has to list role
+    names - which a custom role could never appear in.
+    """
+    floor = scope or Scope.OWN
+    builtin = [
+        name
+        for name, perms in ROLE_PERMS.items()
+        if perms.get(perm, Scope.NONE) is not Scope.NONE and perms[perm] >= floor
+    ]
+    wide_enough = [held.value for held in Scope if held is not Scope.NONE and held >= floor]
+    custom = select(CustomRole.id).where(CustomRole.permissions[perm.value].astext.in_(wide_enough))
+    return or_(OrganizationMember.role.in_(builtin), OrganizationMember.custom_role_id.in_(custom))
+
+
+async def list_member_ids_holding(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    perm: Perm,
+    scope: Scope | None = None,
+    with_app_admins: bool = False,
+) -> list[UUID]:
+    """User ids of the active members holding `perm` (see :func:`holding`), and the app
+    admins among the members when `with_app_admins` asks for them.
+
+    Identity only, no preference filter, for the same reason
+    `list_member_ids_by_role` is (#1598).
+    """
+    held = holding(perm, scope=scope)
+    result = await db.execute(
+        select(User.id)
+        .join(OrganizationMember, OrganizationMember.user_id == User.id)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            or_(held, User.is_app_admin.is_(True)) if with_app_admins else held,
             User.is_active.is_(True),
         )
     )
@@ -645,6 +741,7 @@ async def create(
     organization_id: UUID,
     user_id: UUID,
     role: str = OrgRole.MEMBER.value,
+    custom_role_id: UUID | None = None,
     invited_by_user_id: UUID | None = None,
     source: MembershipSource = MembershipSource.MANUAL,
 ) -> OrganizationMember:
@@ -652,6 +749,7 @@ async def create(
         organization_id=organization_id,
         user_id=user_id,
         role=role,
+        custom_role_id=custom_role_id,
         invited_by_user_id=invited_by_user_id,
         source=source.value,
     )
@@ -696,10 +794,15 @@ async def update_role(
     member: OrganizationMember,
     *,
     role: str,
+    custom_role_id: UUID | None = None,
     source: MembershipSource | None = None,
 ) -> OrganizationMember:
-    """Change a membership's role, and who maintains it when `source` is given."""
+    """Change a membership's role, and who maintains it when `source` is given.
+
+    `custom_role_id` goes with the role `custom`; giving a built-in role clears it.
+    """
     member.role = role
+    member.custom_role_id = custom_role_id
     if source is not None:
         member.source = source.value
     await db.flush()

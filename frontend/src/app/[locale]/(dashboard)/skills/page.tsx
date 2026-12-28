@@ -9,6 +9,8 @@ import { BookOpen, ChevronDown, Library, ListFilter, Lock, Plus } from "lucide-r
 import { ListFilters } from "@/components/ui/list-filters";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ProposedChanges } from "@/components/skills/proposed-changes";
+import { BrandIcon } from "@/components/icons/brand-icon";
+import { ImportGitHubDialog } from "@/components/skills/import-github-dialog";
 import { ImportSkillPackageDialog } from "@/components/skills/import-skill-package-dialog";
 import { CreateSkillDialog } from "@/components/skills/create-skill-dialog";
 import { SkillGalleryDialog } from "@/components/skills/skill-gallery-dialog";
@@ -86,6 +88,7 @@ export default function SkillsPage() {
   const [selectedSkill, skillView] = useUrlOverlay("skill");
   const t = useTranslations("pages.skills");
   const tPackage = useTranslations("skills.package");
+  const tGitHub = useTranslations("skills.github");
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
   const [query, setQuery] = useState("");
@@ -145,10 +148,11 @@ export default function SkillsPage() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [gitHubOpen, setGitHubOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const tGallery = useTranslations("skills.gallery");
 
-  const canCreate = can(Perm.skillsEdit);
+  const canCreate = can(Perm.skillsCreate);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isSearching = search.trim() !== "";
   const isFiltering = isSearching || selectedCategories.length > 0 || groupId !== null;
@@ -172,6 +176,10 @@ export default function SkillsPage() {
             <Button variant="outline" data-tour="skills-import" onClick={() => setImportOpen(true)}>
               {tPackage("title")}
             </Button>
+            <Button variant="outline" data-tour="skills-github" onClick={() => setGitHubOpen(true)}>
+              <BrandIcon name="github" mono className="h-4 w-4" />
+              {tGitHub("import")}
+            </Button>
             <Button
               variant="outline"
               data-tour="skills-gallery"
@@ -185,9 +193,9 @@ export default function SkillsPage() {
       }
       actions={
         canCreate ? (
-          <Button data-tour="skills-new" onClick={() => setCreateOpen(true)}>
+          <Button data-phone-create data-tour="skills-new" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            {t("newSkill")}
+            <span className="max-md:sr-only">{t("newSkill")}</span>
           </Button>
         ) : undefined
       }
@@ -213,7 +221,7 @@ export default function SkillsPage() {
   // Rendered even on an empty result, unlike the grid: a search or a chip that
   // matched nothing has to leave the reader something to clear.
   const controls = (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div data-phone-search className="flex min-w-0 flex-wrap items-center gap-2">
       <SearchInput
         value={query}
         onChange={(next) => {
@@ -362,7 +370,7 @@ export default function SkillsPage() {
 
       {/* Above the list, because it is a decision somebody has to make and the
           list is a thing to browse. Absent entirely when nothing is waiting. */}
-      <ProposedChanges canEdit={canCreate} />
+      <ProposedChanges />
 
       <HousekeepingBanner
         list="skills"
@@ -442,6 +450,7 @@ export default function SkillsPage() {
               cta={
                 canCreate && !isFiltering && !showArchived
                   ? {
+                      repeatsPageCreate: true,
                       label: (
                         <>
                           <Plus className="h-3.5 w-3.5" />
@@ -486,6 +495,11 @@ export default function SkillsPage() {
       <ImportSkillPackageDialog
         open={importOpen}
         onOpenChange={setImportOpen}
+        onImported={skillView.open}
+      />
+      <ImportGitHubDialog
+        open={gitHubOpen}
+        onOpenChange={setGitHubOpen}
         onImported={skillView.open}
       />
       <CreateSkillDialog open={createOpen} onOpenChange={setCreateOpen} />

@@ -42,6 +42,14 @@ def _org(monkeypatch, *, found: bool = True) -> None:
 
 def _owner(monkeypatch, owner_id=OWNER_ID) -> None:
     monkeypatch.setattr(cmd.member_repo, "first_owner_id", AsyncMock(return_value=owner_id))
+    monkeypatch.setattr(
+        cmd.user_repo,
+        "get_by_id",
+        AsyncMock(return_value=SimpleNamespace(id=owner_id, is_app_admin=False)),
+    )
+    monkeypatch.setattr(
+        cmd.member_repo, "get", AsyncMock(return_value=SimpleNamespace(role="owner"))
+    )
 
 
 def _invites(monkeypatch, outcomes: list[object]) -> None:
@@ -51,7 +59,7 @@ def _invites(monkeypatch, outcomes: list[object]) -> None:
     """
     calls = iter(outcomes)
 
-    async def invite(organization_id, email, role, requester_id):
+    async def invite(organization_id, email, role, ctx):
         outcome = next(calls)
         if isinstance(outcome, Exception):
             raise outcome
@@ -187,15 +195,19 @@ def test_acting_as_a_named_member_invites_under_their_authority(monkeypatch) -> 
     acting_id = uuid4()
     _org(monkeypatch)
     monkeypatch.setattr(
-        cmd.user_repo, "get_by_email", AsyncMock(return_value=SimpleNamespace(id=acting_id))
+        cmd.user_repo,
+        "get_by_email",
+        AsyncMock(return_value=SimpleNamespace(id=acting_id, is_app_admin=False)),
     )
     monkeypatch.setattr(
-        cmd.member_repo, "get", AsyncMock(return_value=SimpleNamespace(role="admin"))
+        cmd.member_repo,
+        "get",
+        AsyncMock(return_value=SimpleNamespace(role="admin", role_perms=None)),
     )
     seen: list[tuple[str, UUID]] = []
 
-    async def invite(organization_id, email, role, requester_id):
-        seen.append((role, requester_id))
+    async def invite(organization_id, email, role, ctx):
+        seen.append((role, ctx.subject_id))
         return SimpleNamespace(email=email, token="tok"), True
 
     monkeypatch.setattr(cmd, "InvitationService", lambda db: SimpleNamespace(invite=invite))
@@ -204,3 +216,14 @@ def test_acting_as_a_named_member_invites_under_their_authority(monkeypatch) -> 
 
     assert result.exit_code == 0, result.output
     assert seen == [("viewer", acting_id)]
+
+
+def test_a_missing_owner_account_cannot_send_invitations(monkeypatch: pytest.MonkeyPatch) -> None:
+    _org(monkeypatch)
+    _owner(monkeypatch)
+    monkeypatch.setattr(cmd.user_repo, "get_by_id", AsyncMock(return_value=None))
+
+    result = _run(str(ORG_ID), "a@x.test")
+
+    assert "no owner to invite as" in result.output
+    cmd.member_repo.get.assert_not_awaited()

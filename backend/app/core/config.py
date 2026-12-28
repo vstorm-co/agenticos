@@ -248,6 +248,14 @@ class Settings(BaseSettings):
     # (#1591 review).
     CHAT_TURN_INLINE_MAX_BYTES: int = Field(default=20 * 1024 * 1024, gt=0)
 
+    # The last safety net on the history a turn replays to its model: past either
+    # bound the oldest messages are dropped with a note saying so. Compaction and
+    # the history shelf keep a conversation well under both, so in normal use
+    # neither is reached; a deployment with long working sessions on a large
+    # window can raise them.
+    MODEL_HISTORY_MESSAGES: int = Field(default=200, ge=20)
+    MODEL_HISTORY_MAX_BYTES: int = Field(default=2 * 1024 * 1024, ge=256 * 1024)
+
     # A chat attachment read by a document parser connection (#3986) is read in the
     # background; a turn whose agent needs its text waits up to this long for it,
     # then goes on and tells the model the file is still being read. Short, because
@@ -997,6 +1005,19 @@ class Settings(BaseSettings):
     # per member, organization and page. A page's script is untrusted; the console asks
     # the person before each run, and this bounds a frame that asks in a loop.
     RATE_LIMIT_ARTIFACT_ACTIONS_PER_MINUTE: int = Field(default=10, gt=0)
+    # Count retained rooms and human post storage even after archiving.
+    # Only deleting the room releases its charge.
+    ROOMS_MAX_PER_MEMBER: int = Field(default=50, ge=1)
+    ROOMS_MAX_PER_ORGANIZATION: int = Field(default=500, ge=1)
+    ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION: int = Field(default=1_073_741_824, ge=1)
+    # Voice calls in rooms go from browser to browser. Behind different networks the
+    # browsers need a STUN server to learn their own address and, where that is not
+    # enough, a TURN relay. Empty by default: a public STUN server would learn the
+    # address of everybody who joins a call. The secret is coturn's
+    # `static-auth-secret`; browsers get a password made from it for one day at most.
+    ROOM_CALL_STUN_URLS: list[str] = []
+    ROOM_CALL_TURN_URLS: list[str] = []
+    ROOM_CALL_TURN_SECRET: str = ""
     # Virtual Tables quotas, per organization. Every one is a ceiling on what one
     # tenant may store in the shared PostgreSQL, and a write over one is refused
     # with QUOTA_EXCEEDED and audited without its content (#1823). Tables count
@@ -1117,6 +1138,10 @@ class Settings(BaseSettings):
     # Jobs an ingest child runs before it is replaced, so a parser that leaks a
     # little per document is bounded by the recycling.
     WORKER_INGEST_MAX_JOBS: int = Field(default=100, ge=1)
+    # Seconds without a job after which an ingest child is stopped, giving its
+    # memory back; the next file then waits for a new one to import the
+    # application. 0 keeps the children running.
+    WORKER_INGEST_IDLE_SECONDS: int = Field(default=0, ge=0)
     # How long a claimed job is held without a heartbeat. A worker that dies
     # gives its jobs back this long after it stopped, at the latest.
     WORKER_LEASE_SECONDS: int = Field(default=60, ge=10)
@@ -1166,6 +1191,8 @@ class Settings(BaseSettings):
     # it should be able to run something over the file. The ceiling is where
     # paying for the bytes twice stops being worth it.
     SANDBOX_INLINE_IMAGE_MAX_BYTES: int = 5 * 1024 * 1024
+    # Off: a check adds 20-400 ms to every model request (docs/projects.md#what-a-check-costs).
+    PROJECT_STALE_FILE_NOTICES: bool = False
 
     # A hard ceiling on one workflow graph. `analyze_graph` (app.workflows.graph.validate)
     # retains an ancestor set per node - up to O(n^2) total memberships for a linear
@@ -1460,6 +1487,7 @@ class Settings(BaseSettings):
     # as `OUTBOUND_PRIVATE_ALLOWLIST`: a host, a `.suffix`, an address or a CIDR
     # range, case-folded. Empty refuses all.
     MCP_ALLOWED_HOSTS: list[str] = []
+    MCP_SERVER_POLICY_FILE: str | None = None
 
     @field_validator("MCP_ALLOWED_HOSTS")
     @classmethod

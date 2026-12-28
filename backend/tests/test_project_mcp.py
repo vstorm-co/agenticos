@@ -32,7 +32,7 @@ def port() -> SimpleNamespace:
         search=AsyncMock(return_value="matches"),
         select=AsyncMock(return_value="selected"),
         files=AsyncMock(return_value="files"),
-        read_file=AsyncMock(return_value="text"),
+        read_text_file=AsyncMock(return_value="text"),
         csv_header=AsyncMock(return_value="header"),
         write_file=AsyncMock(return_value="saved"),
         transfer_file=AsyncMock(return_value="receipt"),
@@ -45,7 +45,7 @@ def port() -> SimpleNamespace:
         ("search_projects", ("XYZ", 3), "search"),
         ("select_project_context", (uuid4(),), "select"),
         ("list_current_project_files", ("notes",), "files"),
-        ("read_current_project_file", ("notes/a.md",), "read_file"),
+        ("read_current_project_file", ("notes/a.md",), "read_text_file"),
         ("inspect_current_project_csv", ("mail.csv", ";"), "csv_header"),
         ("write_current_project_file", ("notes/a.md", "agreed"), "write_file"),
         ("transfer_project_file", ("to_agent", "input.bin", "input.bin", None), "transfer_file"),
@@ -102,7 +102,7 @@ async def test_no_port_is_an_explicit_refusal_and_no_external_work() -> None:
 async def test_refusals_do_not_ask_the_model_to_retry_or_leak_missing_provider_paths(
     port: SimpleNamespace, error: Exception, message: str
 ) -> None:
-    port.read_file.side_effect = error
+    port.read_text_file.side_effect = error
     answer = await {tool.name: tool for tool in project_tools(ProjectMcpContext(port))}[
         "read_current_project_file"
     ].function("notes.txt")

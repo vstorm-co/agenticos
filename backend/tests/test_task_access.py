@@ -25,6 +25,10 @@ async def test_machine_publishers_and_read_scoped_keys_cannot_edit_managed_tasks
     )
     key = replace(owner, key_scopes=frozenset({Perm.TABLES_VIEW}))
     assert not await access.scope_allows(db, key, "private", owner.user_id, edit=True)
+    assert not await access.may_edit_board_table(db, key, "project", uuid4())
+    assert not await access.may_edit_board_table(
+        db, replace(owner, user_id=None), "project", uuid4()
+    )
     assert await access.scope_allows(db, key, "private", owner.user_id, edit=False)
     assert not await access.scope_allows(
         db, owner, "unsupported", owner.organization_id, edit=False
@@ -40,13 +44,13 @@ async def test_grant_only_editors_still_need_a_live_board_and_edit_level(
     grants = AsyncMock(return_value=None)
     monkeypatch.setattr(access.task_repo, "for_scope", boards)
     monkeypatch.setattr(access.resource_grant_repo, "get_level", grants)
-    assert not await access._may_edit_table(db, ctx, "project", uuid4())
+    assert not await access.may_edit_board_table(db, ctx, "project", uuid4())
     boards.return_value = TaskBoard(table_id=uuid4())
-    assert not await access._may_edit_table(db, ctx, "project", uuid4())
+    assert not await access.may_edit_board_table(db, ctx, "project", uuid4())
     grants.return_value = "read"
-    assert not await access._may_edit_table(db, ctx, "project", uuid4())
+    assert not await access.may_edit_board_table(db, ctx, "project", uuid4())
     grants.return_value = "edit"
-    assert await access._may_edit_table(db, ctx, "project", uuid4())
+    assert await access.may_edit_board_table(db, ctx, "project", uuid4())
 
 
 async def test_orphaned_or_deleted_task_cannot_be_executed(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -263,3 +267,18 @@ async def test_due_tasks_of_a_table_that_is_not_a_board_are_not_found(
 
     with pytest.raises(NotFoundError, match="Task board not found"):
         await tasks.TaskService(MagicMock()).due_before(ctx, uuid4(), datetime.now(UTC), limit=10)
+
+
+async def test_a_room_board_is_its_owners_to_change(monkeypatch: pytest.MonkeyPatch) -> None:
+    member = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    board = _board("room", uuid4())
+    place = MagicMock(role="member")
+    current = AsyncMock(return_value=place)
+    monkeypatch.setattr(access, "board_allows", AsyncMock(return_value=True))
+    monkeypatch.setattr(access.conversation_member_repo, "current", current)
+
+    assert not await access.board_manages(MagicMock(), member, board)
+    place.role = "owner"
+    assert await access.board_manages(MagicMock(), member, board)
+    current.return_value = None
+    assert not await access.board_manages(MagicMock(), member, board)

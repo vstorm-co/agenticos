@@ -18,7 +18,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.core.secret_kinds import ApiKeySecret, SecretKind
 from app.schemas.a2a import AgentCard
 from app.schemas.external_agent import ExternalAgentCreate
@@ -298,6 +298,41 @@ class TestRegistering:
             await ExternalAgentService(MagicMock()).refresh(CTX, row.id)
         stored = up.await_args.kwargs["update_data"]["description"]
         assert len(stored) == module.MAX_DESCRIPTION_CHARS
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("restricted_key", [False, True])
+    async def test_registering_does_not_grant_management_without_agent_edit(
+        self, restricted_key: bool
+    ) -> None:
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=ORG,
+            role="admin" if restricted_key else CUSTOM_ROLE,
+            role_perms=None
+            if restricted_key
+            else ((Perm.AGENTS_CREATE, Scope.ALL), (Perm.AGENTS_VIEW, Scope.OWN)),
+            key_scopes=frozenset({Perm.AGENTS_CREATE, Perm.AGENTS_VIEW})
+            if restricted_key
+            else None,
+        )
+        row = _row(created_by_user_id=ctx.subject_id)
+        service = ExternalAgentService(MagicMock())
+        with (
+            patch.object(module, "fetch_card", AsyncMock(return_value=CARD)) as fetch,
+            patch.object(module.external_agent_repo, "get_by_slug", AsyncMock(return_value=None)),
+            patch.object(module.external_agent_repo, "create", AsyncMock(return_value=row)),
+            patch.object(module.external_agent_repo, "get", AsyncMock(return_value=row)),
+            patch.object(module.external_agent_repo, "list_for_org", AsyncMock(return_value=[row])),
+            patch.object(module, "record_audit", AsyncMock()),
+        ):
+            registered = await service.register(ctx, ExternalAgentCreate(card_url=row.card_url))
+            assert not registered.can_manage
+            assert not (await service.list(ctx)).items[0].can_manage
+            with pytest.raises(AuthorizationError):
+                await service.refresh(ctx, row.id)
+            with pytest.raises(AuthorizationError):
+                await service.delete(ctx, row.id)
+            fetch.assert_awaited_once()
 
     async def test_the_list_says_which_registrations_the_caller_may_change(self) -> None:
         """A member is offered Refresh and Remove only on their own: on the

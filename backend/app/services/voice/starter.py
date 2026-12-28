@@ -39,6 +39,7 @@ from app.repositories import conversation_repo, embed_visitor_repo, voice_call_r
 from app.schemas.voice import StartFrame
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, PreparedRun, VoiceRun
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.embed_session import placement_preamble
 from app.services.organization_secret import OrganizationSecretService
@@ -52,6 +53,7 @@ from app.services.voice.questions import VoiceQuestions
 from app.services.voice.reaper import close_orphaned
 from app.services.voice.registry import LIVE_CALLS, WORKER_ID
 from app.services.voice.settings import ResolvedVoice, VoiceSettingsService, resolve_voice
+from app.services.voice.tool_authority import CallToolAuthority
 from app.services.voice.transcript import SessionFactory, TurnWriter
 from app.services.voice.transport import refuse_data_channel
 
@@ -100,6 +102,7 @@ class StartedCall:
     """What this connection's caller must present to resume it; the row holds its hash."""
     conversation_id: UUID
     bridge: VoiceApprovalBridge
+    authority: CallToolAuthority
     questions: VoiceQuestions
     guard: TranscriptGuard
     meter: UsageMeter
@@ -203,9 +206,16 @@ class VoiceCallStarter:
 
         bridge = VoiceApprovalBridge(
             sessions=self._sessions,
-            decider=ctx if (not caller.anonymous and ctx.has(Perm.APPROVALS_DECIDE)) else None,
+            decider=ctx
+            if (not caller.anonymous and PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE))
+            else None,
             send=self._send,
             heard=self._heard,
+        )
+        authority = CallToolAuthority(
+            sessions=self._sessions,
+            organization_id=ctx.organization_id,
+            pinned_version_id=caller.phone_agent_version_id,
         )
         runner = AgentRunnerService(self.db)
         prepared = await runner.prepare(
@@ -223,6 +233,7 @@ class VoiceCallStarter:
                     voice_note=resolved.voice_note,
                     language=resolved.language,
                     briefing=_briefing(caller, frame),
+                    tool_authority=authority,
                 ),
                 model_label=resolved.label,
                 provider=resolved.provider,
@@ -231,6 +242,7 @@ class VoiceCallStarter:
         )
         prepared.built.deps.phone_call_id = caller.phone_call_id
         bridge.attach(prepared.approvals)
+        await authority.attach(self.db, prepared)
         questions = VoiceQuestions(send=self._send)
         if caller.surface == "web":
             # The console's call view draws the card; a widget's and a hosted
@@ -308,6 +320,7 @@ class VoiceCallStarter:
             resume_token=resume_token,
             conversation_id=conversation_id,
             bridge=bridge,
+            authority=authority,
             questions=questions,
             guard=TranscriptGuard.for_spec(prepared.spec),
             meter=UsageMeter(

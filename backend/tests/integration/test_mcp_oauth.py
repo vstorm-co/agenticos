@@ -378,13 +378,18 @@ class TestTheConsoleHalf:
         member = AuthContext(
             user_id=ctx.user_id, organization_id=ctx.organization_id, role="viewer"
         )
+        operator = AuthContext(
+            user_id=ctx.user_id, organization_id=ctx.organization_id, role="operator"
+        )
         _verifier, challenge = _pkce()
         async with _http() as http:
             client = await _register(http)
             request_id = await _authorize(http, client["client_id"], challenge)
 
+        with pytest.raises(AuthorizationError):
+            await OAuthServerService(db).approve(member, request_id, [Perm.AGENTS_VIEW])
         with pytest.raises(BadRequestError):
-            await OAuthServerService(db).approve(member, request_id, [Perm.AGENTS_EDIT])
+            await OAuthServerService(db).approve(operator, request_id, [Perm.AGENTS_EDIT])
         set_impersonator(uuid.uuid4())
         try:
             with pytest.raises(AuthorizationError):

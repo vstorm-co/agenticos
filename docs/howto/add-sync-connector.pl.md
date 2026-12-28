@@ -131,7 +131,7 @@ z tych elementów:
   jest pobierany i hashowany.
 - **`check(config, credential)`**: dotrzyj do źródła tak, jak zrobiłaby to
   synchronizacja, i zwróć `ConnectionCheck`, którego `findings` to twoje własne
-  zdania. Kreator pokazuje **Test connection** tylko dla
+  zdania. Kreator pokazuje **Przetestuj połączenie** (Test connection) tylko dla
   konektora, który go nadpisuje.
 - **`SourceCredentialRefused`**: zgłoś go, gdy usługa odrzuca poświadczenie.
   Synchronizacja się zatrzymuje, niczego nie usuwa i oznacza źródło, dopóki

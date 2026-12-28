@@ -84,6 +84,32 @@ def _secret(token: str = "pylf_v1_eu_secret") -> ApiKeySecret:
 
 
 class TestInstrumentation:
+    def test_only_the_attached_exporters_project_is_recorded(self):
+        token = uuid.uuid4()
+        agent = MagicMock()
+        route = ObservabilitySpec(token_secret_id=token, organization="acme", project="support")
+        spec = AgentSpec(name="Support", observability=route)
+        with patch(f"{MODULE}.settings") as config, patch(f"{MODULE}.instrument_agent") as attach:
+            config.LOGFIRE_BASE_URL = "https://logfire-eu.pydantic.dev/"
+            config.LOGFIRE_ORGANIZATION = "vstorm"
+            config.LOGFIRE_PROJECT = "agenticos"
+            attach.return_value = True
+            assert (
+                _instrument(agent, spec, {token: _secret()}, agent_id=None)
+                == "https://logfire-eu.pydantic.dev/acme/support"
+            )
+            unknown = spec.model_copy(
+                update={
+                    "observability": ObservabilitySpec(token_secret_id=token, organization="acme")
+                }
+            )
+            assert _instrument(agent, unknown, {token: _secret()}, agent_id=None) is None
+            attach.return_value = False
+            assert (
+                _instrument(agent, spec, {token: _secret()}, agent_id=None)
+                == "https://logfire-eu.pydantic.dev/vstorm/agenticos"
+            )
+
     def test_an_agent_that_asked_for_nothing_is_left_on_the_deployment_config(self):
         """The default, and the one that must stay free: no per-agent exporter."""
         agent = MagicMock()
@@ -264,6 +290,8 @@ class TestContentReachesLogfire:
 
         assert attached is True
         assert configure.call_args.kwargs["service_version"] == __version__
+        assert configure.call_args.kwargs["distributed_tracing"] is False
+        assert configure.call_args.kwargs["additional_span_processors"]
         assert instance.instrument_pydantic_ai.call_args.kwargs["include_content"] is False
 
     def test_full_leaves_content_on(self):

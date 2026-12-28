@@ -5,6 +5,7 @@ from uuid import UUID
 
 import pytest
 from pydantic_ai import Agent, RunContext
+from pydantic_ai.capabilities import CompactionModelRequest, CompactionRequest
 from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
@@ -15,11 +16,13 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
+from pydantic_ai.models import ModelRequestParameters
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
 from pydantic_ai_harness.compaction import ClearToolResults, TieredCompaction
 
+from app.agents.capabilities import CapabilityBinding, build
 from app.agents.capabilities.compaction import CompactionConfig, build_strategy
 from app.agents.deps import AgentDeps
 from app.agents.ephemeral_media import dump_messages
@@ -27,6 +30,27 @@ from app.agents.tool_errors import ToolErrors, controlled_tool_error, tool_error
 from app.services.transcript import tool_calls_in
 
 pytestmark = pytest.mark.anyio
+
+
+def _compaction(messages: list[ModelMessage]) -> CompactionRequest:
+    """What core hands a strategy once a threshold asked for compaction."""
+    return CompactionRequest(
+        reason="threshold",
+        messages=list(messages),
+        conversation_request=CompactionModelRequest(
+            model=TestModel(), settings=None, parameters=ModelRequestParameters()
+        ),
+    )
+
+
+def _returns(messages: list[ModelMessage]) -> list[ToolReturnPart]:
+    return [
+        part
+        for message in messages
+        if isinstance(message, ModelRequest)
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+    ]
 
 
 async def test_clearing_without_controlled_errors_still_reduces_ordinary_results() -> None:
@@ -39,10 +63,10 @@ async def test_clearing_without_controlled_errors_still_reduces_ordinary_results
     ]
     ctx = RunContext(deps=AgentDeps(), model=TestModel(), usage=RunUsage(), messages=messages)
 
-    compacted = await strategy.compact(messages, ctx)
+    compacted = await strategy.compact_history(ctx, _compaction(messages))
 
-    result = compacted[-1].parts[0]
-    assert isinstance(result, ToolReturnPart)
+    assert compacted is not None
+    (result,) = _returns(compacted.messages)
     assert result.tool_call_id == "read"
     assert result.content == "[tool result cleared]"
     assert original.content == "ordinary result " * 1_000
@@ -90,19 +114,22 @@ async def test_clearing_keeps_controlled_errors_and_still_reduces_other_output(
     original = messages[-1].parts[1]
     ctx = RunContext(deps=AgentDeps(), model=TestModel(), usage=RunUsage(), messages=messages)
 
-    compacted = await strategy.compact(messages, ctx)
+    compacted = await strategy.compact_history(ctx, _compaction(messages))
 
-    parts = compacted[-1].parts
-    assert isinstance(parts[0], ToolReturnPart)
-    assert parts[0].content == "[tool result cleared]"
-    assert parts[1] is original
-    assert isinstance(parts[1], ToolReturnPart)
-    assert json.loads(parts[1].content) == json.loads(error)
-    assert isinstance(parts[2], ToolReturnPart)
-    assert parts[2].content == "[tool result cleared]"
-    assert isinstance(parts[3], UserPromptPart)
-    assert parts[3].content == "Continue after correcting the argument."
-    recorded = tool_calls_in(compacted)
+    assert compacted is not None
+    vendor, workflow, read = _returns(compacted.messages)
+    assert vendor.content == "[tool result cleared]"
+    assert workflow is original
+    assert json.loads(workflow.content) == json.loads(error)
+    assert read.content == "[tool result cleared]"
+    prompts = [
+        part.content
+        for message in compacted.messages
+        for part in message.parts
+        if isinstance(part, UserPromptPart)
+    ]
+    assert prompts == ["Continue after correcting the argument."]
+    recorded = tool_calls_in(compacted.messages)
     assert recorded[1].result is not None
     assert json.loads(recorded[1].result) == json.loads(error)
 
@@ -136,13 +163,18 @@ async def test_a_zero_pair_setting_still_delivers_the_correction_to_the_next_mod
         FunctionModel(respond),
         capabilities=[
             ToolErrors(),
-            build_strategy(
-                CompactionConfig(
-                    strategy="clear_tool_results",
-                    keep_tool_pairs=0,
-                    max_fraction=0.05,
-                    context_window=1_000,
-                )
+            *build(
+                [
+                    CapabilityBinding(
+                        capability_id="compaction",
+                        config={
+                            "strategy": "clear_tool_results",
+                            "keep_tool_pairs": 0,
+                            "max_fraction": 0.05,
+                            "context_window": 1_000,
+                        },
+                    )
+                ]
             ),
         ],
     )
@@ -159,3 +191,25 @@ async def test_a_zero_pair_setting_still_delivers_the_correction_to_the_next_mod
     (recorded,) = tool_calls_in(result.new_messages())
     assert recorded.result is not None
     assert json.loads(recorded.result)["error"]["id"] == received[0]
+
+
+async def test_a_clear_that_would_only_touch_protected_failures_compacts_nothing() -> None:
+    """Restoring every failure it cleared leaves nothing reclaimed, and the note
+    the harness adds would say results were cleared that the model still reads."""
+    strategy = build_strategy(CompactionConfig(strategy="clear_tool_results", keep_tool_pairs=0))
+    error = tool_error(
+        tool="run_workflow",
+        code="invalid_arguments",
+        execution="not_started",
+        message="Invalid workflow_id: expected UUID.",
+        recovery="correct_arguments",
+    )
+    messages: list[ModelMessage] = [
+        ModelResponse(parts=[ToolCallPart("run_workflow", {}, "workflow")]),
+        ModelRequest(
+            parts=[ToolReturnPart("run_workflow", error, tool_call_id="workflow", outcome="failed")]
+        ),
+    ]
+    ctx = RunContext(deps=AgentDeps(), model=TestModel(), usage=RunUsage(), messages=messages)
+
+    assert await strategy.compact_history(ctx, _compaction(messages)) is None

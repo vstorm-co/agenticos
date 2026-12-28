@@ -21,7 +21,9 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function dialog(request: Partial<ChooseRequest> = {}) {
+function dialog(
+  request: Partial<Extract<ChooseRequest, { task: NonNullable<ChooseRequest["task"]> }>> = {},
+) {
   const onDone = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(

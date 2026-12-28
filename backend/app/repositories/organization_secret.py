@@ -8,12 +8,13 @@ look like an ordinary call (see tests/test_org_scope_regression.py).
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import Text, bindparam, cast, false, func, literal, or_, select, text, type_coerce
+from sqlalchemy import Text, bindparam, cast, func, literal, select, text, type_coerce
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import JSONPATH
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import Scope
 from app.core.secret_kinds import SecretKind, normalized_mcp_server
 from app.db.models.agent import Agent
 from app.db.models.channel_bot import ChannelBot
@@ -21,6 +22,7 @@ from app.db.models.credential import ModelProfile
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
+from app.repositories._visibility import reached_by_scope
 
 
 async def get(
@@ -146,15 +148,13 @@ async def list_secrets(
     *,
     organization_id: UUID,
     user_id: UUID | None = None,
-    see_all: bool = True,
+    view_scope: Scope = Scope.ALL,
     shared_ids: list[UUID] | None = None,
     purposes: list[str] | None = None,
 ) -> list[OrganizationSecret]:
     """Every secret in one organization, before access is resolved.
 
-    `see_all` is the caller's role reaching the whole organization; when it is
-    false only the caller's own keys, the organization-wide ones and those in
-    `shared_ids` come back.
+    Include keys within the caller's view scope and keys granted individually.
 
     `purposes` narrows to the keys a particular slot can use - the Tavily keys
     for a web-search binding, the OpenRouter ones for a model picker. Filtering
@@ -164,18 +164,16 @@ async def list_secrets(
     query = select(OrganizationSecret).where(OrganizationSecret.organization_id == organization_id)
     if purposes:
         query = query.where(OrganizationSecret.purpose.in_(purposes))
-    if not see_all:
-        # The same predicate every shared resource here uses: mine, the
-        # organization's, or one explicitly shared with me. A team-visible key
-        # nobody granted is deliberately invisible - "team" means named
-        # members, not everybody.
-        query = query.where(
-            or_(
-                OrganizationSecret.owner_user_id == user_id,
-                OrganizationSecret.visibility == Visibility.ORG.value,
-                OrganizationSecret.id.in_(shared_ids) if shared_ids else false(),
-            )
+    query = query.where(
+        reached_by_scope(
+            OrganizationSecret.owner_user_id,
+            OrganizationSecret.visibility,
+            OrganizationSecret.id,
+            user_id=user_id,
+            scope=view_scope,
+            granted_ids=shared_ids or [],
         )
+    )
     result = await db.execute(query.order_by(OrganizationSecret.name.asc()))
     return list(result.scalars().all())
 

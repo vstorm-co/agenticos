@@ -1,6 +1,7 @@
 """Static previews reuse immutable versions and retain access decisions at the service."""
 
 import base64
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
@@ -29,6 +30,58 @@ def clear_images():
 
 def request() -> RenderRequest:
     return RenderRequest(document=b"<p>Report</p>", nonce="test", bindings={})
+
+
+async def test_without_renderer_only_the_first_slides_static_objects_are_returned():
+    title = {
+        "id": "t",
+        "kind": "text",
+        "x": 1,
+        "y": 2,
+        "w": 600,
+        "h": 90,
+        "size": 48,
+        "bold": True,
+        "color": "#ffffff",
+        "text": "Summary",
+    }
+    item = {"kind": "file", "file": {"name": "private.pdf"}}
+    chart = {"kind": "chart", "points": [{"value": "{{table:links}}"}]}
+    cover = {"id": "p", "background": "#341234", "items": [title, item, chart]}
+    data = json.dumps({"slides": [cover, {"id": "next"}]}).encode()
+    source = (
+        b'<script id="agenticos-slides" type="application/json">'
+        + data
+        + b"</script><script>show()</script>"
+    )
+    with patch.object(
+        thumbnails.artifact_render,
+        "render",
+        AsyncMock(side_effect=ConfigurationError(message="off")),
+    ):
+        preview = await thumbnails.render_thumbnail(
+            uuid4(), RenderRequest(document=source, nonce="n", bindings={})
+        )
+    assert preview.state == "unavailable" and not preview.retryable
+    assert preview.first_slide is not None
+    assert preview.first_slide.model_dump(exclude_unset=True) == {**cover, "items": [title]}
+    assert not thumbnails._IMAGES
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b"unterminated",
+        b"invalid</script>",
+        b'{"slides":[]}</script>',
+        b'{"slides":[{}]}</script>',
+        b'{"slides":[{"items":[null]}]}</script>',
+        b'{"slides":[{"items":[],"id":"a","background":"url(evil)"}]}</script>',
+    ],
+)
+async def test_untrusted_markup_cannot_inject_slide_styles_or_content(payload: bytes):
+    document = b'<script id="agenticos-slides" type="application/json">' + payload
+    assert thumbnails._first_slide(document) is None
 
 
 async def test_static_preview_reuses_the_same_version_and_renders_a_new_one():

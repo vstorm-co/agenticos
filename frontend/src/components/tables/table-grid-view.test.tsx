@@ -20,6 +20,22 @@ vi.mock("@/lib/api-client", async () => {
 const deleteLater = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-deferred-delete", () => ({ useDeferredDelete: () => deleteLater }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// Marks where a face would open a card; the card itself is `people/person-card-trigger`'s.
+vi.mock("@/components/presence/presence", () => ({
+  Presence: ({ children, card }: { children: ReactNode; card?: { name: string } }) => (
+    <span data-card={card?.name}>{children}</span>
+  ),
+}));
+vi.mock("@/hooks/use-table-principals", async () => ({
+  ...(await vi.importActual<typeof import("@/hooks/use-table-principals")>(
+    "@/hooks/use-table-principals",
+  )),
+  useTablePrincipals: () => ({
+    items: [{ kind: "user", id: "u2", name: "Anna Nowak" }],
+    isLoading: false,
+    error: null,
+  }),
+}));
 
 const columns: ColumnDef[] = [
   {
@@ -95,11 +111,108 @@ beforeEach(() => {
 });
 
 describe("TableGridView", () => {
+  it("uses the first two visible fields after the badge for card metadata", () => {
+    const notes: ColumnDef = { ...columns[0]!, id: "c3", type: "rich_text", label: "Notes" };
+    const status: ColumnDef = { ...columns[0]!, id: "c4", label: "Status" };
+    const extra: ColumnDef = { ...columns[0]!, id: "c5", label: "Extra" };
+    const props = gridProps({
+      cards: true,
+      columns: [...columns, notes, status, extra],
+      records: [
+        {
+          ...records[0]!,
+          values: { ...records[0]!.values, c3: "# Proposal\nDetails", c4: "Sent", c5: "Hidden" },
+        },
+        { ...records[0]!, id: "r2", values: { c1: "Kim", c3: null, c4: "New" } },
+      ],
+    });
+    render(
+      <TableDisplayContext value={{ ...DEFAULT_TABLE_DISPLAY, wrap_text: true }}>
+        <TableGridView {...props} />
+      </TableDisplayContext>,
+      { wrapper },
+    );
+    const ada = screen.getByRole("button", { name: /Open record.*Ada/ });
+    expect(ada).toHaveAccessibleName(/Rush.*Notes\s*Proposal.*Status\s*Sent/);
+    expect(within(ada).getByText("Proposal")).toHaveClass("whitespace-pre-wrap");
+    expect(ada).not.toHaveTextContent(/Details|Hidden/);
+    expect(screen.getByRole("button", { name: /Open record.*Kim/ })).toHaveAccessibleName(
+      /Notes\s*—.*Status\s*New/,
+    );
+  });
+
+  it("opens an unnamed card even when all columns are hidden", async () => {
+    const props = renderEditable({
+      cards: true,
+      canEdit: false,
+      columns: [],
+      recordColumns: columns,
+    });
+    await userEvent.click(screen.getByRole("button", { name: /Open record.*Unnamed record/ }));
+    expect(props.onOpenRecord).toHaveBeenCalledWith(records[0]);
+    expect(screen.queryByText("Ada")).toBeNull();
+  });
+
+  it("selects records without opening a card and keeps the open action separate", async () => {
+    const user = userEvent.setup();
+    const props = renderEditable({ cards: true });
+    expect(screen.getByText("Rush")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Select row" }));
+    expect(screen.getByRole("toolbar", { name: "1 selected" })).toBeInTheDocument();
+    expect(props.onOpenRecord).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+    await user.click(screen.getByText("Ada"));
+    expect(props.onOpenRecord).toHaveBeenCalledWith(records[0]);
+  });
+  it("shows only visible fields and no bulk controls on read-only cards", async () => {
+    const user = userEvent.setup();
+    const props = renderEditable({
+      cards: true,
+      canEdit: false,
+      columns: columns.slice(0, 1),
+      recordColumns: columns,
+    });
+    expect(screen.queryByText("Rush")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Open record.*Ada/ }));
+    expect(props.onOpenRecord).toHaveBeenCalledWith(records[0]);
+  });
   it("shows system metadata without exposing a cell editor", () => {
     renderEditable({ columns: [...columns, ...TABLE_SYSTEM_COLUMNS] });
     expect(screen.getByRole("columnheader", { name: /^Created$/ })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Edit created_at" })).not.toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Last updated" })).toBeVisible();
+  });
+
+  it("opens a writer's card from Created by, but not from inside an editable person cell", () => {
+    const owner: ColumnDef = {
+      id: "c3",
+      label: "Owner",
+      type: "user",
+      nullable: true,
+      default: null,
+      options: [],
+      archived: false,
+    };
+    const written: RecordRead = {
+      id: "r1",
+      table_id: "t1",
+      external_id: null,
+      schema_version: 1,
+      values: { c1: "Ada", c3: "u2" },
+      revision: 1,
+      created_at: "2026-09-23T00:00:00Z",
+      created_by: "u1",
+      created_source: { kind: "user", id: "u1", name: "Jordan" },
+    };
+    renderEditable({ columns: [...columns, owner, ...TABLE_SYSTEM_COLUMNS], records: [written] });
+
+    const cards = [...document.querySelectorAll("[data-card]")];
+    expect(cards.map((face) => face.getAttribute("data-card"))).toEqual(["Jordan"]);
+    const cell = screen.getByRole("button", { name: "Edit Owner" });
+    expect(cell).toHaveTextContent("Anna Nowak");
+    expect(cell.querySelector("[data-card]")).toBeNull();
   });
 
   it("heads every column with its type's icon, system columns included", () => {
@@ -410,6 +523,69 @@ describe("TableGridView", () => {
       expect(reopened).toHaveValue("Gr#ce");
       expect(reopened).toHaveAccessibleDescription('A name cannot contain "#"');
       expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it("tells the page which cell is being edited, and when it no longer is", () => {
+      const onEditingChange = vi.fn();
+      renderEditable({ onEditingChange });
+      expect(onEditingChange).toHaveBeenLastCalledWith(null);
+
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit Name" })[0] as HTMLElement);
+      expect(onEditingChange).toHaveBeenLastCalledWith({ recordId: "r1", columnId: "c1" });
+      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+
+      expect(onEditingChange).toHaveBeenLastCalledWith(null);
+    });
+
+    it("tells the page of the new cell when the edit moves to another", () => {
+      const onEditingChange = vi.fn();
+      const two = [records[0] as RecordRead, { ...(records[0] as RecordRead), id: "r2" }];
+      renderEditable({ records: two, onEditingChange });
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit Name" })[0] as HTMLElement);
+
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit Name" })[0] as HTMLElement);
+
+      expect(onEditingChange).toHaveBeenLastCalledWith({ recordId: "r2", columnId: "c1" });
+    });
+
+    it("says no cell is being edited once the grid goes, mid-edit", () => {
+      const onEditingChange = vi.fn();
+      const props = gridProps({ onEditingChange });
+      const { unmount } = render(<TableGridView {...props} />, { wrapper });
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit Name" })[0] as HTMLElement);
+      expect(onEditingChange).toHaveBeenLastCalledWith({ recordId: "r1", columnId: "c1" });
+
+      unmount();
+
+      expect(onEditingChange).toHaveBeenLastCalledWith(null);
+    });
+
+    // The compact grid draws only the rows near the viewport, so scrolling an edit
+    // away unmounts its editor while the grid stays (Codex on #3945).
+    it("says no cell is being edited while the edit is scrolled out of the grid", () => {
+      const onEditingChange = vi.fn();
+      const many = Array.from({ length: 40 }, (_, index) => ({
+        ...(records[0] as RecordRead),
+        id: `r${index + 1}`,
+      }));
+      const { container } = render(
+        <TableGridView {...gridProps({ records: many, onEditingChange })} />,
+        { wrapper },
+      );
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit Name" })[0] as HTMLElement);
+      expect(onEditingChange).toHaveBeenLastCalledWith({ recordId: "r1", columnId: "c1" });
+      const scroller = container.querySelector<HTMLElement>(".overflow-x-auto");
+      if (!scroller) throw new Error("no scrolling grid");
+
+      scroller.scrollTop = 2000;
+      fireEvent.scroll(scroller);
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(onEditingChange).toHaveBeenLastCalledWith(null);
+
+      scroller.scrollTop = 0;
+      fireEvent.scroll(scroller);
+      expect(screen.getByRole("textbox")).toBeInTheDocument();
+      expect(onEditingChange).toHaveBeenLastCalledWith({ recordId: "r1", columnId: "c1" });
     });
 
     it("Escape leaves a cell without writing what was typed", () => {

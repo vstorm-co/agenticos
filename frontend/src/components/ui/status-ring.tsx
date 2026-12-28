@@ -21,7 +21,7 @@ const TONE: Record<RingTone, string> = {
  * shows the same colours as its legend.
  *
  * The colour alone has to be learnt, so the word also shows, on the ring's
- * lower edge, while the pointer is on the card or the ring (`.status-ring-word`
+ * lower edge, on hover-capable desktops (`.status-ring-word`
  * in `globals.css`). Not a tooltip: a gallery card is covered by its own link,
  * and a tooltip trigger above it would take the card's click.
  */

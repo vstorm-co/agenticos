@@ -1,6 +1,6 @@
 ---
 name: artifact-pages
-description: "Build polished, reusable Apps, reports and decision tools with a stable published link. Use for audience-focused layout, useful interactions, honest data states and verification of the published result."
+description: "Optional App layout templates, brand examples and design references. Use the Apps instructions and publish_artifact directly for standard reports, sites and presentations."
 category: design
 ---
 

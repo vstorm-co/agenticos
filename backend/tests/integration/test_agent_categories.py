@@ -14,7 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Scope
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.organization import Organization
 from app.db.models.resource_grant import Visibility
@@ -88,7 +88,7 @@ async def _visible(
         db,
         organization_id=org.id,
         user_id=owner.id,
-        see_all=True,
+        view_scope=Scope.ALL,
         shared_ids=[],
         categories=list(categories),
         tags=list(tags),
@@ -186,7 +186,7 @@ async def test_the_filter_choices_are_every_distinct_label_sorted(db: AsyncSessi
     await _agent(db, org, owner, "C")
 
     labels = await agent_repo.list_visible_labels(
-        db, organization_id=org.id, user_id=owner.id, see_all=True, shared_ids=[]
+        db, organization_id=org.id, user_id=owner.id, view_scope=Scope.ALL, shared_ids=[]
     )
 
     assert labels == (["sales", "support"], ["eu", "vip"])
@@ -199,13 +199,13 @@ async def test_archived_agents_offer_choices_only_when_listed(db: AsyncSession) 
     await db.flush()
 
     hidden = await agent_repo.list_visible_labels(
-        db, organization_id=org.id, user_id=owner.id, see_all=True, shared_ids=[]
+        db, organization_id=org.id, user_id=owner.id, view_scope=Scope.ALL, shared_ids=[]
     )
     shown = await agent_repo.list_visible_labels(
         db,
         organization_id=org.id,
         user_id=owner.id,
-        see_all=True,
+        view_scope=Scope.ALL,
         shared_ids=[],
         include_archived=True,
     )
@@ -228,7 +228,11 @@ async def test_the_filter_choices_never_disclose_an_unseen_agent(db: AsyncSessio
     await db.flush()
 
     labels = await agent_repo.list_visible_labels(
-        db, organization_id=org.id, user_id=member.id, see_all=False, shared_ids=[shared.id]
+        db,
+        organization_id=org.id,
+        user_id=member.id,
+        view_scope=Scope.SHARED,
+        shared_ids=[shared.id],
     )
 
     assert labels == ([], ["granted", "public"])

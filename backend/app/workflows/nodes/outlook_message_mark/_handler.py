@@ -1,17 +1,16 @@
 """`outlook.message.mark`: give a message in the organization's Outlook mailbox a status.
 
-Adds categories, marks it read and moves it into a folder, through the same Outlook
+Adds categories, sets the read state and moves it into a folder, through the same Outlook
 grant `trigger.outlook` reads with - once that grant holds the portal's write scopes,
 which a reconnect asks for. See `OutlookPortalAdapter.mark_message` and `README.md`.
 """
 
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.core.permissions import Perm
 from app.db.session import get_worker_db_context
-from app.services.mcp_connection import McpConnectionService
+from app.services.mcp_connection import McpConnectionService, can_manage_shared_mcp
 from app.services.portals import MailFolderNotFound, PortalUnreachable, PortalWriteNotGranted
 from app.services.portals.outlook import OutlookPortalAdapter
 from app.services.workflow_execution import context
@@ -50,6 +49,11 @@ class OutlookMessageMarkInput(BaseModel):
         "give them a colour; one Outlook does not know shows without one",
     )
     mark_read: bool = Field(default=False, title="Mark as read")
+    mark_unread: bool = Field(
+        default=False,
+        title="Mark as unread",
+        description="Turn off Mark as read first. Leave both off to preserve the current state.",
+    )
     move_to_folder: str = Field(
         default="",
         max_length=255,
@@ -57,6 +61,12 @@ class OutlookMessageMarkInput(BaseModel):
         description="A well-known folder (archive, deleteditems) or a path of display names "
         "(Inbox/Done), as the trigger names one; empty leaves it where it is",
     )
+
+    @model_validator(mode="after")
+    def check_read_state(self) -> Self:
+        if self.mark_read and self.mark_unread:
+            raise ValueError("Choose either Mark as read or Mark as unread")
+        return self
 
 
 class OutlookMessageMarkOutput(BaseModel):
@@ -76,11 +86,11 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
     run = context.current()
     # Writing spends the reach of the account that consented, so it takes the
     # permission that connected it - checked for the run's principal on every run.
-    if not run.auth.has(Perm.MCP_MANAGE):
+    if not can_manage_shared_mcp(run.auth):
         return files.failed(
             "OUTLOOK_MARK_NOT_ALLOWED",
-            "Changing mail in the organization's Outlook mailbox needs mcp:manage, the "
-            "permission to manage connections",
+            "Changing mail in the organization's Outlook mailbox needs mcp:manage "
+            "with at least shared scope",
         )
     try:
         async with get_worker_db_context() as db:
@@ -105,7 +115,9 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
             mailbox=node_input.mailbox or None,
             message_id=node_input.message_id,
             categories=node_input.categories,
-            mark_read=node_input.mark_read,
+            read_state=node_input.mark_read
+            if node_input.mark_read or node_input.mark_unread
+            else None,
             folder=node_input.move_to_folder or None,
         )
     except MailFolderNotFound:

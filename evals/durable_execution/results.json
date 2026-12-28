@@ -1,0 +1,230 @@
+{
+  "worker_import_and_build_s": 1.56,
+  "1_uninterrupted": {
+    "state": "succeeded",
+    "result": {
+      "attempt": 1,
+      "input_tokens": 162,
+      "output": "done after 2 tool calls",
+      "output_tokens": 15,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_returns": [
+        "lookup: success",
+        "charge: success"
+      ]
+    },
+    "error": null,
+    "worker_deaths": 0,
+    "settled_after_death_s": null,
+    "checkpoint_rows": 5,
+    "checkpoint_bytes": 3168,
+    "attempt_rows": 1,
+    "model_requests_sent": {
+      "request 1": 1,
+      "request 2": 1,
+      "request 3": 1
+    },
+    "effects": {
+      "charge": 1,
+      "lookup": 1
+    },
+    "approval_asks": 0
+  },
+  "1_crash_before_second_request": {
+    "state": "succeeded",
+    "result": {
+      "attempt": 2,
+      "input_tokens": 162,
+      "output": "done after 2 tool calls",
+      "output_tokens": 15,
+      "requests": 3,
+      "tool_calls": 2,
+      "tool_returns": [
+        "lookup: success",
+        "charge: success"
+      ]
+    },
+    "error": null,
+    "worker_deaths": 1,
+    "settled_after_death_s": 5.17,
+    "checkpoint_rows": 5,
+    "checkpoint_bytes": 3168,
+    "attempt_rows": 2,
+    "model_requests_sent": {
+      "request 1": 1,
+      "request 2": 2,
+      "request 3": 1
+    },
+    "effects": {
+      "charge": 1,
+      "lookup": 1
+    },
+    "approval_asks": 0
+  },
+  "2_effect_without_key": {
+    "state": "succeeded",
+    "result": {
+      "attempt": 2,
+      "input_tokens": 106,
+      "output": "done after 1 tool calls",
+      "output_tokens": 9,
+      "requests": 2,
+      "tool_calls": 1,
+      "tool_returns": [
+        "charge: success"
+      ]
+    },
+    "error": null,
+    "worker_deaths": 1,
+    "settled_after_death_s": 6.79,
+    "checkpoint_rows": 3,
+    "checkpoint_bytes": 2068,
+    "attempt_rows": 2,
+    "model_requests_sent": {
+      "request 1": 1,
+      "request 2": 1
+    },
+    "effects": {
+      "charge": 2
+    },
+    "approval_asks": 0
+  },
+  "2_effect_with_key": {
+    "state": "succeeded",
+    "result": {
+      "attempt": 2,
+      "input_tokens": 106,
+      "output": "done after 1 tool calls",
+      "output_tokens": 9,
+      "requests": 2,
+      "tool_calls": 1,
+      "tool_returns": [
+        "charge: success"
+      ]
+    },
+    "error": null,
+    "worker_deaths": 1,
+    "settled_after_death_s": 6.8,
+    "checkpoint_rows": 3,
+    "checkpoint_bytes": 2068,
+    "attempt_rows": 2,
+    "model_requests_sent": {
+      "request 1": 1,
+      "request 2": 1
+    },
+    "effects": {
+      "charge": 1
+    },
+    "approval_asks": 0
+  },
+  "3_approval_across_restart": {
+    "state_while_waiting": "waiting",
+    "state": "succeeded",
+    "result": {
+      "attempt": 2,
+      "input_tokens": 106,
+      "output": "done after 1 tool calls",
+      "output_tokens": 9,
+      "requests": 2,
+      "tool_calls": 1,
+      "tool_returns": [
+        "refund: success"
+      ]
+    },
+    "error": null,
+    "worker_deaths": 1,
+    "settled_after_death_s": null,
+    "checkpoint_rows": 6,
+    "checkpoint_bytes": 2263,
+    "attempt_rows": 2,
+    "model_requests_sent": {
+      "request 1": 1,
+      "request 2": 1
+    },
+    "effects": {
+      "refund": 1
+    },
+    "approval_asks": 1
+  },
+  "4_tool_renamed_between_attempts": {
+    "state": "succeeded",
+    "result": {
+      "attempt": 2,
+      "input_tokens": 184,
+      "output": "done after 2 tool calls",
+      "output_tokens": 15,
+      "requests": 3,
+      "tool_calls": 1,
+      "tool_returns": [
+        "lookup: retried",
+        "charge: success"
+      ]
+    },
+    "error": null,
+    "worker_deaths": 1,
+    "settled_after_death_s": 6.82,
+    "checkpoint_rows": 5,
+    "checkpoint_bytes": 3168,
+    "attempt_rows": 2,
+    "model_requests_sent": {
+      "request 1": 1,
+      "request 2": 2,
+      "request 3": 1
+    },
+    "effects": {
+      "charge": 1,
+      "lookup": 1
+    },
+    "approval_asks": 0
+  },
+  "4_task_for_a_newer_handler_version": {
+    "state_after_5s_with_only_v1_workers": "pending",
+    "cancelled": true
+  },
+  "5_cancel_while_waiting": {
+    "cancelled": true,
+    "state": "cancelled",
+    "checkpoint_rows": 3,
+    "checkpoint_bytes": 1090,
+    "attempt_rows": 1,
+    "model_requests_sent": {
+      "request 1": 1
+    },
+    "effects": {},
+    "approval_asks": 1
+  },
+  "5_cancel_while_running": {
+    "cancelled": true,
+    "state_right_after_cancel": "cancelled",
+    "state_8s_later": "cancelled",
+    "checkpoint_rows": 1,
+    "checkpoint_bytes": 1058,
+    "attempt_rows": 1,
+    "model_requests_sent": {
+      "request 1": 1
+    },
+    "effects": {},
+    "approval_asks": 0
+  },
+  "7_footprint": {
+    "base_tables": [
+      "pgtask.administrator_audit",
+      "pgtask.attempts",
+      "pgtask.checkpoints",
+      "pgtask.concurrency_limits",
+      "pgtask.handler_policies",
+      "pgtask.idempotency_keys",
+      "pgtask.queues",
+      "pgtask.result_waits",
+      "pgtask.schedules",
+      "pgtask.signals",
+      "pgtask.tasks",
+      "pgtask.waits",
+      "pgtask.worker_capabilities",
+      "pgtask.workers",
+      "public._sqlx_migrations"
+    ],
+    "views": 16
+  }
+}

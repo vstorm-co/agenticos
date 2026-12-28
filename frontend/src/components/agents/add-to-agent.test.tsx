@@ -3,6 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { AddToAgent, AddToAgentPrompt } from "./add-to-agent";
 import { useAddToAgentStore } from "@/stores";
 
@@ -13,6 +14,7 @@ const { can, agents, mutateAsync, push } = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn(() => false) }));
 vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can }),
   useAgents: () => agents(),
@@ -44,6 +46,22 @@ describe("AddToAgent", () => {
     can.mockReturnValue(false);
     renderIt();
     expect(screen.queryByRole("button", { name: "Add to an agent" })).toBeNull();
+  });
+
+  it("opens a phone sheet that can be dismissed without changing the draft", async () => {
+    vi.mocked(usePhoneLayout).mockReturnValue(true);
+    try {
+      render(<AddToAgent resource={{ kind: "skill", id: "s1" }} name="refunds" compactOnPhone />);
+      expect(screen.getByText("Add to an agent")).toHaveClass("max-md:sr-only");
+      await userEvent.click(screen.getByRole("button", { name: "Add to an agent" }));
+      const sheet = screen.getByRole("dialog", { name: /refunds/ });
+      expect(sheet).toContainElement(screen.getByRole("button", { name: /Support/ }));
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(mutateAsync).not.toHaveBeenCalled();
+    } finally {
+      vi.mocked(usePhoneLayout).mockReturnValue(false);
+    }
   });
 
   it("adds the resource to the picked agent's draft and says where to publish it", async () => {

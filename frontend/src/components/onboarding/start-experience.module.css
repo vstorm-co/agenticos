@@ -1,5 +1,5 @@
 .experience {
-  min-block-size: 100dvh;
+  min-block-size: calc(var(--app-height, 100dvh) - var(--shell-inset-top, 0px));
 }
 .variantPicker {
   display: flex;
@@ -234,7 +234,7 @@
   display: grid;
   grid-template-columns: 184px minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  block-size: 100dvh;
+  block-size: calc(var(--app-height, 100dvh) - var(--shell-inset-top, 0px));
   max-inline-size: 1120px;
   column-gap: 64px;
   padding-inline: 32px;

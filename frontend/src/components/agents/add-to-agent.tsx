@@ -17,6 +17,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useAddToAgent, useAgents, usePermissions } from "@/hooks";
 import type { AgentResourceRef } from "@/lib/agent-spec";
 import { ROUTES } from "@/lib/constants";
@@ -32,6 +33,7 @@ interface AddToAgentProps {
   name: string;
   size?: "sm" | "default";
   className?: string;
+  compactOnPhone?: boolean;
   /**
    * Agents a served version already binds it in. Marked, still offered: a draft may
    * have dropped it since, and adding says so when it has not.
@@ -49,19 +51,52 @@ interface AddToAgentProps {
  * nothing is published, which the confirmation says, with the way to the
  * Builder. Not rendered for a caller who may not edit agents.
  */
-export function AddToAgent({ resource, name, size = "sm", className, has }: AddToAgentProps) {
+export function AddToAgent({
+  resource,
+  name,
+  compactOnPhone,
+  size = "sm",
+  className,
+  has,
+}: AddToAgentProps) {
   const t = useTranslations("agents");
   const { can } = usePermissions();
   const [open, setOpen] = useState(false);
 
+  const phone = usePhoneLayout();
   if (!can(Perm.agentsEdit)) return null;
 
+  const contents = (
+    <>
+      <Plus className="h-3.5 w-3.5" />
+      <span className={compactOnPhone ? "max-md:sr-only" : undefined}>{t("addToAgent")}</span>
+    </>
+  );
+  // A phone command may outlive its menu. An anchored popover would be
+  // positioned against a hidden button after the menu closes.
+  if (phone) {
+    return (
+      <>
+        <Button
+          variant="outline"
+          size={size}
+          className={cn("gap-1.5", className)}
+          onClick={() => setOpen(true)}
+        >
+          {contents}
+        </Button>
+        <AgentChoiceDialog
+          offer={open ? { resource, name, has } : null}
+          close={() => setOpen(false)}
+        />
+      </>
+    );
+  }
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="outline" size={size} className={cn("gap-1.5", className)}>
-          <Plus className="h-3.5 w-3.5" />
-          {t("addToAgent")}
+          {contents}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 p-1">
@@ -131,7 +166,7 @@ export function AgentChoices({
             type="button"
             disabled={add.isPending}
             onClick={() => pick(agent.id, agent.name)}
-            className="hover:bg-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm focus-visible:outline-offset-[-2px] disabled:opacity-50"
+            className="hover:bg-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm focus-visible:outline-offset-[-2px] disabled:opacity-50 max-md:min-h-12 max-md:gap-3 max-md:rounded-2xl"
           >
             <AgentAvatar
               agentId={agent.id}
@@ -159,9 +194,19 @@ export function AgentChoices({
  * in the layout and driven by `useAddToAgentStore`.
  */
 export function AddToAgentPrompt() {
-  const t = useTranslations("agents");
   const offer = useAddToAgentStore((state) => state.offer);
   const close = useAddToAgentStore((state) => state.close);
+  return <AgentChoiceDialog offer={offer} close={close} />;
+}
+
+function AgentChoiceDialog({
+  offer,
+  close,
+}: {
+  offer: Pick<AddToAgentProps, "resource" | "name" | "has"> | null;
+  close: () => void;
+}) {
+  const t = useTranslations("agents");
 
   return (
     <Dialog open={offer !== null} onOpenChange={(open) => !open && close()}>
@@ -172,7 +217,12 @@ export function AddToAgentPrompt() {
               <DialogTitle>{t("addNamedToAgent", { name: offer.name })}</DialogTitle>
               <DialogDescription>{t("addToAgentHint")}</DialogDescription>
             </DialogHeader>
-            <AgentChoices resource={offer.resource} name={offer.name} onDone={close} />
+            <AgentChoices
+              resource={offer.resource}
+              name={offer.name}
+              has={offer.has}
+              onDone={close}
+            />
           </>
         )}
       </DialogContent>

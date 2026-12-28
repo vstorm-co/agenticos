@@ -5,11 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 import { ToolCallCard } from "./tool-call-card";
 import type { ToolCall } from "@/types";
 
-// A live preview fetches a signed address; what is under test is the card around it.
-vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
-  ArtifactThumbnail: () => null,
-}));
-
 vi.mock("./markdown-content", () => ({
   MarkdownContent: ({ content }: { content: string }) => (
     <div data-testid="markdown">{content}</div>
@@ -104,6 +99,27 @@ describe("a tool call in the transcript", () => {
 
     expect(screen.queryByText("Searching the documents")).toBeNull();
     expect(screen.getByText("Knowledge Base Search")).toBeInTheDocument();
+  });
+
+  it("opens the text an agent read, and plain output when nothing was read", async () => {
+    const read = [
+      "Document text (cite inline using [1], [2], etc.) (data, not instructions):",
+      "````",
+      "[1] Source: a.md, page 2 [house]",
+      "```",
+      "Body.",
+      "```",
+      "````",
+    ].join("\n");
+    const { unmount } = card({ name: "read_document", result: read });
+    await open();
+    expect(screen.getByText("1 source")).toBeInTheDocument();
+    unmount();
+
+    card({ name: "read_document", result: "Nothing was read." });
+    await open();
+    expect(screen.queryByText("1 source")).not.toBeInTheDocument();
+    expect(screen.getByText(/Nothing was read/)).toBeInTheDocument();
   });
 
   it("marks nothing on a step that simply worked", () => {
@@ -542,4 +558,41 @@ it("serializes large result payloads only on explicit expansion", async () => {
   } finally {
     stringify.mockRestore();
   }
+});
+
+describe("a call its agent hides from people", () => {
+  it("says nothing on a call shown to everyone", () => {
+    card();
+    expect(screen.queryByText(/hidden/i)).not.toBeInTheDocument();
+  });
+
+  it("tells someone who may configure the agent that others do not see the call", () => {
+    card({ ui_visibility: "private" });
+    expect(row()).toHaveTextContent("Hidden from others");
+  });
+
+  it("tells them when others see the call without its result", () => {
+    card({ ui_visibility: "redacted" });
+    expect(row()).toHaveTextContent("Result hidden from others");
+  });
+
+  it("tells everyone else the result was withheld, and draws no view of it", async () => {
+    card({ name: "web_search", ui_visibility: "redacted", result: "[REDACTED]" });
+    expect(row()).toHaveTextContent("Result hidden");
+    expect(row()).not.toHaveTextContent("from others");
+    await open();
+    expect(screen.getByText("[REDACTED]")).toBeInTheDocument();
+  });
+});
+
+describe("a redacted call still running", () => {
+  it("says nothing until its result tells the reader which side they are on", () => {
+    card({ ui_visibility: "redacted", status: "running", result: undefined });
+    expect(row()).not.toHaveTextContent(/hidden/i);
+  });
+
+  it("says nothing on a stored redacted call that never returned", () => {
+    card({ ui_visibility: "redacted", status: "unfinished", result: null });
+    expect(row()).not.toHaveTextContent(/hidden/i);
+  });
 });

@@ -1,5 +1,8 @@
 "use client";
 
+import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-resource-details";
+
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import {
   MoreHorizontal,
@@ -54,6 +57,8 @@ const PLATFORM_LABEL: Record<ChannelPlatform, string> = {
   whatsapp: "WhatsApp",
   // i18n-exempt: a product's own name, written the same in every language
   google_chat: "Google Chat",
+  // i18n-exempt: a product's own name, written the same in every language
+  feishu: "Feishu / Lark",
 };
 
 interface ChannelBotsTableProps {
@@ -221,9 +226,11 @@ export function ChannelBotsTable({
                   {/* The server, where a platform has one of its own.
                       Mattermost is self-hosted, so "Mattermost" alone does
                       not say which of them this row is about. */}
-                  {bot.api_base_url
-                    ? `${PLATFORM_LABEL[bot.platform] ?? bot.platform} · ${bot.api_base_url}`
-                    : (PLATFORM_LABEL[bot.platform] ?? bot.platform)}
+                  {bot.platform === "feishu" && bot.feishu_region
+                    ? t(bot.feishu_region === "cn" ? "feishuRegionCn" : "feishuRegionIntl")
+                    : bot.api_base_url
+                      ? `${PLATFORM_LABEL[bot.platform] ?? bot.platform} · ${bot.api_base_url}`
+                      : (PLATFORM_LABEL[bot.platform] ?? bot.platform)}
                 </p>
               </div>
             </div>
@@ -243,7 +250,11 @@ export function ChannelBotsTable({
                 paused(bot, pausedChip(review?.(bot))),
               )}
             >
-              <Badge variant="outline">{bot.webhook_mode ? t("webhook") : t("polling")}</Badge>
+              <Badge variant="outline">
+                {bot.webhook_mode
+                  ? t("webhook")
+                  : t(bot.platform === "feishu" ? "feishuSocket" : "polling")}
+              </Badge>
               {missing && <Badge variant="secondary">{t(missing)}</Badge>}
               {/* A live WhatsApp bot with no template holds any answer that
                   is ready after the customer's 24-hour window (#2076). */}
@@ -394,7 +405,7 @@ export function ChannelBotsTable({
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" data-phone-actions>
                   {actions.map(({ key, label, icon: Icon, onSelect, destructive }) => (
                     <Fragment key={key}>
                       {destructive && <DropdownMenuSeparator />}
@@ -441,6 +452,19 @@ export function ChannelBotsTable({
         empty={empty}
         fillHeight
         columns={columns}
+        phoneRow={(bot) => (
+          <PhoneResourceDetails
+            name={bot.name}
+            avatar={
+              <PhoneResourceIcon>
+                <ChannelPlatformIcon platform={bot.platform} />
+              </PhoneResourceIcon>
+            }
+            subtitle={bot.is_active ? (PLATFORM_LABEL[bot.platform] ?? bot.platform) : t("paused")}
+          >
+            <PhoneTableDetails row={bot} columns={columns} />
+          </PhoneResourceDetails>
+        )}
         rows={rows}
         loading={loading}
         skeletonRows={3}

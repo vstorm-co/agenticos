@@ -46,6 +46,7 @@ function Example({ id = "one" }: { id?: string }) {
         visualId={id}
         title={id}
         content={SVG}
+        language="svg"
         code={code}
         onCodeChange={setCode}
         actions={
@@ -220,7 +221,9 @@ describe("a visual workspace", () => {
     expect(workspace).toHaveAttribute("data-visual-workspace", "docked");
     expect(workspace).toHaveStyle({ left: "600px", top: "40px", width: "660px", height: "700px" });
     await user.click(screen.getByRole("tab", { name: "Code" }));
-    expect(screen.getByText(SVG, { selector: "pre" })).toBeVisible();
+    const source = within(workspace).getByRole("code");
+    expect(source).toBeVisible();
+    expect(source.textContent).toBe(SVG);
     expect(frame).not.toBeVisible();
     await user.click(screen.getByRole("tab", { name: "Preview" }));
     expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();

@@ -258,6 +258,21 @@ async def list_ids(db: AsyncSession) -> list[UUID]:
     return list(result.scalars().all())
 
 
+async def lock_mcp_field_templates(db: AsyncSession, org_id: UUID) -> Organization | None:
+    """Refresh after taking the lock. Authentication may already have loaded this row."""
+    org = await get_by_id_for_update(db, org_id)
+    if org is not None:
+        await db.refresh(org, attribute_names=["mcp_field_templates"])
+    return org
+
+
+async def set_mcp_field_templates(
+    db: AsyncSession, org: Organization, templates: dict[str, JsonValue]
+) -> None:
+    org.mcp_field_templates = templates or None
+    await db.flush()
+
+
 async def set_member_setup(
     db: AsyncSession, org: Organization, *, policy: dict[str, JsonValue] | None
 ) -> Organization:
@@ -478,6 +493,22 @@ async def set_speech_settings(
 
 
 async def delete(db: AsyncSession, org: Organization) -> None:
+    from app.db.models.deployment_settings import DeploymentSettings
+
+    # Clear both sides of the custom default before the organization's
+    # cascade reaches the restricted role reference.
+    await db.execute(
+        sql_update(DeploymentSettings)
+        .where(
+            DeploymentSettings.default_organization_id == org.id,
+            DeploymentSettings.default_organization_custom_role_id.is_not(None),
+        )
+        .values(
+            default_organization_id=None,
+            default_organization_role="member",
+            default_organization_custom_role_id=None,
+        )
+    )
     await db.delete(org)
     await db.flush()
 

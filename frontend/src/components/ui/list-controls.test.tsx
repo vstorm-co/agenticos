@@ -185,6 +185,23 @@ describe("SearchInput", () => {
     expect(screen.getByRole("textbox")).toHaveFocus();
   });
 
+  it("keeps the dock in place from pressing Clear through releasing it", async () => {
+    const change = vi.fn();
+    const user = userEvent.setup();
+    render(<SearchInput phoneDock value="invoice" onChange={change} placeholder="Find files…" />);
+    const input = screen.getByRole("textbox");
+    await user.click(input);
+    await user.pointer({
+      target: screen.getByRole("button", { name: "Clear search" }),
+      keys: "[MouseLeft>]",
+    });
+    expect(input).toHaveFocus();
+    expect(change).not.toHaveBeenCalled();
+    await user.pointer("[/MouseLeft]");
+    expect(change).toHaveBeenCalledExactlyOnceWith("");
+    expect(input).toHaveFocus();
+  });
+
   it("uses Escape to clear before dismissing the surrounding panel", async () => {
     const change = vi.fn();
     const outer = vi.fn();

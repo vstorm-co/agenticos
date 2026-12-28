@@ -1,5 +1,6 @@
 import contextlib
 import logging
+from dataclasses import replace
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -18,7 +19,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, OrgRoleName, Perm, role_has
+from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_name, hold_subject, try_hold_name
 from app.db.models.agent import AgentKind, AgentStatus
 from app.db.models.knowledge_base import KnowledgeBase
@@ -45,6 +46,7 @@ from app.schemas.organization import (
 )
 from app.services import skill_library, speech_to_text
 from app.services.attachment_reading import reader_kind
+from app.services.authz import PrincipalService
 from app.services.currency import CurrencyService
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.file_storage import avatar_filename, get_file_storage
@@ -55,6 +57,7 @@ from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.model_profile import choosable_for_others
 from app.services.monetary import MonetaryService
 from app.services.proactive import ProactiveService
+from app.services.room import RoomService
 from app.services.signup_policy import admitted_by_policy
 from app.services.skills import SkillService
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
@@ -272,6 +275,7 @@ class OrganizationService:
             user_id=owner_id,
             role=OrgRole.OWNER.value,
         )
+        await RoomService(self.db).join_global(org.id)
         await self._seed_bundled_skills(org.id, owner_id)
         await self._seed_system_agents(org.id, owner_id)
         return org
@@ -299,10 +303,8 @@ class OrganizationService:
         does not want one deletes it, and nothing puts it back.
         """
         service = SkillService(self.db)
-        ctx = AuthContext(
-            user_id=owner_id,
-            organization_id=organization_id,
-            role=OrgRoleName.OWNER,
+        ctx = PrincipalService(self.db).for_provisioning_owner(
+            organization_id=organization_id, owner_id=owner_id
         )
         for bundled in skill_library.library():
             try:
@@ -314,7 +316,7 @@ class OrganizationService:
                 # the seed-skills command tolerates the same collision.
                 logger.warning("Bundled skill %r shares a name with another; skipped", bundled.key)
 
-    async def refuse_past_the_ceiling(self, owner_id: UUID) -> None:
+    async def refuse_past_the_ceiling(self, owner_id: UUID, *, transfer: bool = False) -> None:
         """Refuse a transition that would put this account over the deployment's limit.
 
         Checked here rather than at the route, because the route is not the only
@@ -344,11 +346,14 @@ class OrganizationService:
         if owned >= limit:
             raise BadRequestError(
                 message=(
-                    f"This deployment allows {limit} organizations per account, and you own "
+                    "The new owner already owns as many organizations as this deployment allows"
+                    if transfer
+                    else f"This deployment allows {limit} organizations per account, and you own "
                     f"{owned}. Ask an administrator to raise the limit, or leave one you no "
                     "longer need."
                 ),
-                details={"limit": limit, "owned": owned},
+                # Only a caller checking their own limit may see the account-wide count.
+                details={"limit": limit} if transfer else {"limit": limit, "owned": owned},
             )
 
     async def _default_organization_id(self) -> UUID | None:
@@ -399,6 +404,7 @@ class OrganizationService:
             email,
             placement.default_organization_id,
             role=placement.role,
+            custom_role_id=placement.custom_role_id,
             invitation_token=invitation_token,
         )
         return False
@@ -424,6 +430,7 @@ class OrganizationService:
             email,
             organization_id,
             role=placement.role,
+            custom_role_id=placement.custom_role_id,
             invitation_token=None,
             pending_invitation_id=pending_invitation_id,
         )
@@ -435,6 +442,7 @@ class OrganizationService:
         organization_id: UUID,
         *,
         role: str,
+        custom_role_id: UUID | None = None,
         invitation_token: str | None,
         pending_invitation_id: UUID | None = None,
     ) -> None:
@@ -454,8 +462,13 @@ class OrganizationService:
         ):
             return
         await member_repo.create(
-            self.db, organization_id=organization_id, user_id=user_id, role=role
+            self.db,
+            organization_id=organization_id,
+            user_id=user_id,
+            role=role,
+            custom_role_id=custom_role_id,
         )
+        await RoomService(self.db).join_global(organization_id, user_id)
         await ProactiveService(self.db).queue_welcome(organization_id, user_id)
 
     async def _invitation_stands_in(
@@ -542,6 +555,45 @@ class OrganizationService:
         await self._seed_system_agents(org.id, user_id)
         return org
 
+    async def _authority(
+        self,
+        *,
+        org_id: UUID,
+        requester_id: UUID,
+        membership: OrganizationMember,
+        key_scopes: frozenset[Perm] | None = None,
+        authority: AuthContext | None = None,
+    ) -> AuthContext:
+        """Request authority for nested org gates (aligned with route `holds`)."""
+        if authority is not None:
+            bag = replace(
+                authority,
+                role=membership.role,
+                role_perms=membership.role_perms,
+                custom_role_id=membership.custom_role_id,
+                organization_id=org_id,
+            )
+            if key_scopes is not None:
+                bag = replace(bag, key_scopes=key_scopes)
+            return bag
+        # No request bag: role (+ optional key ceiling) only. Routes pass
+        # authority= so app-admin bypass stays aligned with admission.
+        bag = PrincipalService(self.db).for_membership_role(
+            user_id=requester_id,
+            organization_id=org_id,
+            role=membership.role,
+            role_perms=membership.role_perms,
+            custom_role_id=membership.custom_role_id,
+        )
+        if key_scopes is not None:
+            bag = replace(
+                bag,
+                key_scopes=key_scopes,
+                api_key_id=requester_id,
+                deployment_admin_granted=False,
+            )
+        return bag
+
     async def update(
         self,
         org_id: UUID,
@@ -549,6 +601,8 @@ class OrganizationService:
         requester_id: UUID,
         key_scopes: frozenset[Perm] | None = None,
         mfa_verified: bool = False,
+        *,
+        authority: AuthContext | None = None,
     ) -> Organization:
         """Update org metadata and settings.
 
@@ -583,9 +637,16 @@ class OrganizationService:
         waiver through its issuer's whole role.
         """
         org, membership = await self.get_for_user(org_id, requester_id)
+        bag = await self._authority(
+            org_id=org_id,
+            requester_id=requester_id,
+            membership=membership,
+            key_scopes=key_scopes,
+            authority=authority,
+        )
 
         def holds(perm: Perm) -> bool:
-            return role_has(membership.role, perm) and (key_scopes is None or perm in key_scopes)
+            return PrincipalService.holds(bag, perm)
 
         wants_budget = "monthly_budget_usd" in data.model_fields_set
         wants_proactive = data.proactive_limit_usd is not None or bool(
@@ -1096,13 +1157,26 @@ class OrganizationService:
             max_seconds=max_seconds,
         )
 
-    async def delete(self, org_id: UUID, requester_id: UUID, *, mfa_verified: bool = False) -> None:
+    async def delete(
+        self,
+        org_id: UUID,
+        requester_id: UUID,
+        *,
+        mfa_verified: bool = False,
+        authority: AuthContext | None = None,
+    ) -> None:
         """Delete org. Requires OWNER role. Personal orgs cannot be deleted."""
         org, membership = await self.get_for_user(org_id, requester_id)
 
         if org.is_personal:
             raise BadRequestError(message="Personal organization cannot be deleted")
-        if not role_has(membership.role, Perm.ORG_DELETE):
+        bag = await self._authority(
+            org_id=org_id,
+            requester_id=requester_id,
+            membership=membership,
+            authority=authority,
+        )
+        if not PrincipalService.holds(bag, Perm.ORG_DELETE):
             raise AuthorizationError(message="Only the Owner can delete the organization")
 
         if org.require_mfa is True:
@@ -1271,6 +1345,7 @@ class OrganizationService:
         content_type: str | None,
         *,
         mfa_verified: bool = False,
+        authority: AuthContext | None = None,
     ) -> Organization:
         """Replace the organization avatar. Requires ADMIN or OWNER role.
 
@@ -1284,7 +1359,13 @@ class OrganizationService:
             raise BadRequestError(message="Avatar image too large. Maximum 2MB.")
 
         org, membership = await self.get_for_user(org_id, requester_id)
-        if not role_has(membership.role, Perm.ORG_SETTINGS):
+        bag = await self._authority(
+            org_id=org_id,
+            requester_id=requester_id,
+            membership=membership,
+            authority=authority,
+        )
+        if not PrincipalService.holds(bag, Perm.ORG_SETTINGS):
             raise AuthorizationError(message="Only Owner or Admin can update the org")
 
         if org.require_mfa is True:

@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, FileDown } from "lucide-react";
+import { ZoomableImage } from "@/components/files/image-lightbox";
 import { useTranslations } from "next-intl";
 
 import { CopyButton } from "@/components/chat/copy-button";
@@ -145,12 +146,10 @@ export function FileBytesView({ name, url, mediaType, onDownload }: FileBytesVie
     // effect takes its size from a box this viewer does not give it, and drew
     // nothing - a stored file is shown, not revealed.
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={url}
-        alt={name}
-        className="mx-auto max-h-[70vh] max-w-full rounded-xl object-contain"
-      />
+      <ZoomableImage src={url} name={name} className="mx-auto">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt={name} className="max-h-[70vh] max-w-full rounded-xl object-contain" />
+      </ZoomableImage>
     );
 
   if (mediaType === "application/pdf")

@@ -62,6 +62,7 @@ async def test_chat_responses_obey_the_readers_policy(
     )
     service = AsyncMock()
     service.get_conversation.return_value = conversation
+    service.as_read.return_value = conversation
     service.add_message.return_value = message
     service.transcript.return_value = (
         [message],

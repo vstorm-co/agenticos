@@ -94,14 +94,12 @@ class TestWriting:
         representations of one thing, and joining bot names itself - which needs
         a permission it does not have.
         """
-        bot_id, other_bot_id = uuid.uuid4(), uuid.uuid4()
+        bot_id = uuid.uuid4()
+        binding = MagicMock(channel_bot_id=bot_id)
         service = MagicMock(
-            create=AsyncMock(),
-            list_for_agent=AsyncMock(
-                return_value=[
-                    _read(exposure_id=uuid.uuid4(), bot_id=other_bot_id, name="Telegram bot"),
-                    _read(exposure_id=uuid.uuid4(), bot_id=bot_id, name="Acme Support"),
-                ]
+            create=AsyncMock(return_value=binding),
+            read_binding=AsyncMock(
+                return_value=_read(exposure_id=uuid.uuid4(), bot_id=bot_id, name="Acme Support")
             ),
         )
 
@@ -109,18 +107,19 @@ class TestWriting:
             uuid.uuid4(), ExposureCreate(channel_bot_id=bot_id), _CTX, service
         )
 
+        service.read_binding.assert_awaited_once_with(_CTX, binding)
         assert created.channel_bot_name == "Acme Support"
 
     async def test_pausing_answers_with_the_binding_it_changed(self):
         """An agent on several bots makes "the first one" the wrong answer."""
         exposure_id = uuid.uuid4()
+        binding = MagicMock(id=exposure_id)
         service = MagicMock(
-            update=AsyncMock(return_value=MagicMock(id=exposure_id)),
-            list_for_agent=AsyncMock(
-                return_value=[
-                    _read(exposure_id=uuid.uuid4(), bot_id=uuid.uuid4(), name="Other"),
-                    _read(exposure_id=exposure_id, bot_id=uuid.uuid4(), name="Acme Support"),
-                ]
+            update=AsyncMock(return_value=binding),
+            read_binding=AsyncMock(
+                return_value=_read(
+                    exposure_id=exposure_id, bot_id=uuid.uuid4(), name="Acme Support"
+                )
             ),
         )
 
@@ -128,6 +127,7 @@ class TestWriting:
             uuid.uuid4(), exposure_id, ExposureUpdate(is_active=False), _CTX, service
         )
 
+        service.read_binding.assert_awaited_once_with(_CTX, binding)
         assert updated.id == exposure_id
 
     async def test_removing_a_binding_answers_with_no_content(self):

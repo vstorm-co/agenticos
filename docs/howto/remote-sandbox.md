@@ -122,6 +122,13 @@ A host left on the old files keeps the old `sandboxd` and runtimes. The
 connection check then reports missing endpoints, or its sessions fail. See
 [The service and the backend move together](../sandbox.md#the-service-and-the-backend-move-together).
 
+Upgrade this machine before the deployment, and roll the deployment back before
+this machine. A client newer than the service can call routes the service does
+not have yet, so the service moves first. The host updater does not reach this
+machine; it updates only the deployment's own host. Moving between `sandboxd`
+0.3.0 and 0.4.0 keeps retained workspaces and Browser profiles in both
+directions, so either order leaves the files in place.
+
 ## See also
 
 - [The sandbox](../sandbox.md) explains sessions, runtimes and isolation.

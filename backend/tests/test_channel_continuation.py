@@ -22,6 +22,7 @@ from app.core.exceptions import BadRequestError, NoSpendingLimitError, RunExecut
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import ApprovalStatus, RunStatus
 from app.services.agent_runner import RunSegment
+from app.services.authz import PrincipalService
 from app.services.channels.continuation import (
     ChatDelivery,
     _refuse,
@@ -145,7 +146,7 @@ class _Patched:
             ),
             patch(f"{_MODULE}.agent_run_repo.record_chat_notice", new=self.record_chat_notice),
             patch(f"{_MODULE}.channel_prompt_repo.settle_open", new=self.settle_open),
-            patch(f"{_MODULE}.decider_context", new=self.decider_context),
+            patch.object(PrincipalService, "for_continuation", new=self.decider_context),
             patch(f"{_MODULE}.incoming_for_run", new=self.incoming_for_run),
             patch(f"{_MODULE}.ChannelMessageRouter", return_value=router),
             patch(f"{_MODULE}.AgentRunnerService", return_value=runner),
@@ -247,7 +248,7 @@ class TestContinuing:
         other.tool_id, other.always_asks = "slack_post_message", False
         seen: list[uuid.UUID | None] = []
         with _Patched(run=_run(user_id=person, parked_on=(APPROVAL, other.id))) as p:
-            p.decider_context.side_effect = lambda db, *, organization_id, user_id: AuthContext(
+            p.decider_context.side_effect = lambda *, organization_id, user_id: AuthContext(
                 user_id=user_id, organization_id=organization_id, role=OrgRoleName.MEMBER
             )
             p.pending = [_approved_platform_call(), other]
@@ -405,7 +406,7 @@ class TestRefusing:
         """Nobody else may continue past it, so the run's last decider does not stand in."""
         person = uuid.uuid4()
         with _Patched(run=_run(user_id=person)) as p:
-            p.decider_context.side_effect = lambda db, *, organization_id, user_id: (
+            p.decider_context.side_effect = lambda *, organization_id, user_id: (
                 None if user_id == person else _decider()
             )
             p.pending = [_approved_platform_call()]

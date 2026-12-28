@@ -82,7 +82,12 @@ vi.mock("@/hooks/use-deployment-settings", async () => {
   };
 });
 vi.mock("@/hooks/use-admin-organizations", () => ({
-  useAdminOrganizations: () => ({ organizations: [] }),
+  useAdminOrganizations: () => ({
+    organizations: [
+      { id: "a", name: "Acme A" },
+      { id: "b", name: "Acme B" },
+    ],
+  }),
 }));
 
 const SAVED: DeploymentSettings = {
@@ -213,6 +218,32 @@ describe("deployment settings loading", () => {
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(screen.getByLabelText("Name")).toHaveValue("Acme");
     expect(screen.queryByRole("button", { name: /^Save$/ })).not.toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("previews Member after moving a custom default and restores the saved role on return", async () => {
+    settings = {
+      ...SAVED,
+      default_organization_id: "a",
+      default_organization_role: "custom",
+      default_organization_custom_role_id: "qa",
+    };
+    loading = false;
+    render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
+    await userEvent.click(screen.getByRole("tab", { name: "Access & accounts" }));
+    const role = screen.getByLabelText("Role in the default organization");
+    expect(role).toHaveTextContent("A custom role");
+    const choose = async (label: string, name: string) => {
+      await userEvent.click(screen.getByLabelText(label));
+      await userEvent.click(screen.getByRole("option", { name }));
+    };
+    await choose("Default organization", "Acme B");
+    expect(role).toHaveTextContent("member");
+    await choose("Default organization", "Acme A");
+    expect(role).toHaveTextContent("A custom role");
+    await choose("Role in the default organization", "viewer");
+    await choose("Default organization", "Acme B");
+    expect(role).toHaveTextContent("viewer");
     expect(save).not.toHaveBeenCalled();
   });
 

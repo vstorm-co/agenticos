@@ -5,6 +5,10 @@ real shell. The tools come from
 [`pydantic-ai-backend`](https://github.com/vstorm-co/pydantic-ai-backend); what
 lives here is which backend an agent gets, who shares it, and what it refuses.
 
+For an uploaded PDF with a readable `.pdf.txt` companion, `read_file` returns
+the requested lines of extracted text. If the companion is unavailable, the
+console uses its native PDF reader.
+
 ## Why this is not `code_execution` with more features
 
 `code_execution` is a Python evaluator with no network, no filesystem and a
@@ -65,6 +69,18 @@ approved target; a missing selection is refused before any cloud sandbox opens.
 The Builder clears container connection/runtime fields for this backend. Local
 access is personal to a conversation; it cannot publish as an agent-shared workspace.
 
+## Shared file notices
+
+An agent that read a shared file can otherwise keep working from an obsolete
+copy after another member edits it. With `PROJECT_STALE_FILE_NOTICES=true`,
+a run checks up to 20 recently accessed project files before a model request.
+The record follows the project ID, storage generation and canonical path. A
+notice names the path, omits the contents and preserves the file's authority
+up to the user's own level.
+The hook belongs to the run so it also covers project tools used without a
+sandbox. It stays off by default, because each check adds 20-400 ms to a model
+request. See `docs/projects.md#what-a-check-costs`.
+
 ## Selecting a project during a run
 
 `select_project_workspace` selects shared Project files for the current run;
@@ -89,3 +105,15 @@ in force. Publisher fallbacks and anonymous callers cannot select projects.
 Routines cannot widen their reviewed project source, and isolated evals receive
 no selector port. The selected id is saved in paused run state, never inferred
 from chat text or a tool result supplied by the model. A new turn starts fresh.
+
+## Whose clock a container keeps
+
+Every command a run starts in a container gets `TZ` set to the run's one zone,
+resolved once by `prompt_variables.run_time_zone`: the agent's own `time_zone`
+when it names one, else the zone the person's surface reported or their account
+saves, else the deployment's `TIMEZONE`. The prompt already tells the agent the
+person's time; a container left on UTC made `date`, file timestamps and anything
+scheduled from the shell disagree with it by the person's offset. One resolution
+for prompt and container is what keeps them from disagreeing again. A deployment
+that sets nothing sees what it saw before: no saved zone and `TIMEZONE=UTC` give
+UTC.

@@ -119,6 +119,14 @@ class KnowledgeBaseUpdate(BaseSchema):
 
     name: str | None = Field(default=None, min_length=1, max_length=128)
     description: str | None = Field(default=None, max_length=500)
+    editions_enabled: bool | None = Field(
+        default=None,
+        description=(
+            "Whether files can be editions of one document here. Off, a search reads every "
+            "file and nothing is grouped by itself; the groups are kept for when it is on "
+            "again."
+        ),
+    )
     ingestion_config: IngestionConfig | None = Field(
         default=None,
         description=(
@@ -205,6 +213,7 @@ class KnowledgeBaseRead(BaseSchema, TimestampSchema):
         description="When it was archived: read-only, and skipped by runs and syncs until restored",
     )
     visibility: VisibilityLiteral = "private"
+    editions_enabled: bool = True
     ingestion_config: IngestionConfig
     # Read-only after creation: the vector column was created at this model's
     # width, so the choice is frozen with the collection.

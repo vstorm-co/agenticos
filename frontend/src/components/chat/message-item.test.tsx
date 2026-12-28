@@ -4,12 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { avatarPalette } from "@/lib/avatar-color";
 import { MessageItem } from "./message-item";
+import { MessageList } from "./message-list";
 import { MainChatContext } from "./main-chat-context";
+import { RoomThreadsContext, type RoomThreads } from "./room-threads";
 import { draftsAsText, draftsOf } from "@/lib/drafts";
 import { correctionKey, useDraftCorrectionsStore } from "@/stores/draft-corrections-store";
 import * as motion from "@/lib/motion";
 import { groupWorkParts } from "@/lib/turn-timeline";
 import { runsOf, TurnParts } from "./turn-parts";
+import { apiClient } from "@/lib/api-client";
 import { useAuthStore, useChatStore, useFilePreviewStore } from "@/stores";
 import { ChatScope } from "@/stores/chat-scope";
 import { useWorkingStore } from "@/stores/working-store";
@@ -20,14 +23,22 @@ import type { ChatMessage, ChatMessageFile, MessagePart, ToolCall, TurnUsage } f
 // The MCP connections a step is named from. `MessageItem` reads them once per turn
 // and hands them to each step, so a public surface can render the same step without
 // a session - the fetch would need one, and a query client to run it in.
+// Its own test proves what a room keeps under a message; here only that it is drawn.
+vi.mock("@/components/rooms/message-keeps", () => ({
+  MessageKeeps: ({ messageId }: { messageId: string }) => (
+    <div data-testid="keeps">{messageId}</div>
+  ),
+  MessageWords: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
-vi.mock("@/hooks", () => ({ useMcpToolServers: () => [] }));
+vi.mock("@/hooks", () => ({ useAgents: () => ({ agents: [] }), useMcpToolServers: () => [] }));
+// Anna (u-2) has the console open; nobody else is known.
+vi.mock("@/hooks/use-presence", () => ({
+  usePresence: (userId: string) =>
+    userId === "u-2" ? { user_id: userId, state: "available" } : null,
+}));
 vi.mock("@/components/artifacts/artifact-frame", () => ({
   ArtifactFrame: ({ title }: { title: string }) => <span>page of {title}</span>,
-}));
-vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
-  useSeen: () => true,
-  ArtifactThumbnail: ({ title }: { title: string }) => <span>thumbnail of {title}</span>,
 }));
 vi.mock("@/hooks/use-knowledge-bases", () => ({ useKnowledgeBaseFor: () => () => undefined }));
 // Who the reader blocked, and the report a flag files: the chat folds a blocked
@@ -275,11 +286,13 @@ describe("a turn in the transcript", () => {
   it("renders an answer as Markdown and a question as plain text", () => {
     const { unmount } = item();
     expect(screen.getByTestId("markdown")).toHaveTextContent("Refunds run to thirty days.");
+    expect(screen.getByTestId("markdown").closest(".chat-agent-reply")).not.toBeNull();
     unmount();
 
     item({ role: "user", content: "How long?" });
     expect(screen.queryByTestId("markdown")).toBeNull();
     expect(screen.getByText("How long?")).toBeInTheDocument();
+    expect(screen.getByText("How long?").closest(".chat-agent-reply")).toBeNull();
   });
 
   it("lets the test panel pin a question, and unpin it, from the question's menu (#2075)", async () => {
@@ -506,6 +519,21 @@ describe("the ordered timeline", () => {
       item({ parts: drafted("Each version needs a label.") });
 
       expect(screen.queryByText("Reply to Marta")).toBeNull();
+    });
+
+    it("allows correcting a draft only after the conversation turn is saved", () => {
+      const draft = message({
+        conversationId: "c-1",
+        fileSource: { kind: "conversation", id: "c-1" },
+        parts: drafted("Drafted Reply."),
+      });
+      const view = render(<MessageItem message={{ ...draft, isTemporaryId: true }} />);
+      expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+      view.rerender(<MessageItem message={{ ...draft, isStreaming: true }} />);
+      expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+      view.rerender(<MessageItem message={draft} />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+      expect(screen.getByRole("textbox", { name: "Your version" })).toHaveValue("Hi Marta,");
     });
 
     it("copies the answer and the draft with the message's own action", async () => {
@@ -801,7 +829,8 @@ describe("an app the turn published", () => {
     item(publishing);
 
     const card = screen.getByRole("region", { name: "Revenue dashboard" });
-    expect(card).toHaveTextContent("page of Revenue dashboard");
+    expect(card).toHaveTextContent("Version 2");
+    expect(card.querySelector("iframe, img")).toBeNull();
     expect(within(card).getByRole("link", { name: /Open the app/ })).toHaveAttribute(
       "href",
       "/apps/app-1?version=v-2",
@@ -812,6 +841,16 @@ describe("an app the turn published", () => {
     item({ ...publishing, isStreaming: true });
 
     expect(screen.getByRole("region", { name: "Revenue dashboard" })).toBeVisible();
+  });
+
+  it("opens the published version with a way back to its saved conversation", () => {
+    const conversationId = "866b63c3-92b5-4ac7-82b9-8e97b6f09b9f";
+    item({ ...publishing, conversationId });
+    const link = screen.getByRole("link", { name: /Open the app/ });
+    expect(link).toHaveAttribute(
+      "href",
+      "/apps/app-1?version=v-2&returnTo=" + encodeURIComponent("/chat?id=" + conversationId),
+    );
   });
 });
 
@@ -950,7 +989,7 @@ describe("citations", () => {
 });
 
 describe("what a person attached", () => {
-  it("shows an image inline, and opens it in the preview", async () => {
+  it("shows an image inline, and opens it over the whole window", async () => {
     item({
       role: "user",
       content: "See this",
@@ -959,7 +998,7 @@ describe("what a person attached", () => {
 
     await userEvent.click(screen.getByTitle("Open logo.png"));
 
-    expect(openedFile()?.filename).toBe("logo.png");
+    expect(useFilePreviewStore.getState().picture?.filename).toBe("logo.png");
   });
 
   it("treats a file the server did not classify as an image by its MIME type", async () => {
@@ -1079,6 +1118,32 @@ describe("what a person attached", () => {
     expect(screen.getByText("You")).toBeInTheDocument();
   });
 
+  it("opens a teammate's card from their face, and not the reader's own", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
+
+    const { unmount } = item({ role: "user", content: "picking this up", sender: anna });
+    expect(screen.getByRole("button", { name: "Show Anna's card" })).toBeInTheDocument();
+    unmount();
+
+    item({ role: "user", content: "x" });
+    expect(screen.queryByRole("button", { name: /card/ })).toBeNull();
+  });
+
+  it("says at a teammate's face whether they can be reached, and nothing at the reader's own", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
+
+    const { unmount } = item({ role: "user", content: "picking this up", sender: anna });
+    const face = screen.getByRole("button", { name: "Show Anna's card" });
+    expect(face.querySelector("[data-presence-dot]")).not.toBeNull();
+    expect(face).toHaveAccessibleDescription("Available");
+    unmount();
+
+    item({ role: "user", content: "x" });
+    expect(document.querySelector("[data-presence]")).toBeNull();
+  });
+
   it("offers Reply on a stored message, and quotes what a reply answers", async () => {
     useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
     const { unmount } = item({
@@ -1109,6 +1174,33 @@ describe("what a person attached", () => {
     expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
   });
 
+  it("in a room opens a message's thread on Reply, and quotes nothing it answers", async () => {
+    const open = vi.fn();
+    const room = (threads: RoomThreads, overrides: Partial<ChatMessage>) =>
+      render(
+        <RoomThreadsContext value={threads}>
+          <MessageItem message={message({ conversationId: "c-1", ...overrides })} />
+        </RoomThreadsContext>,
+      );
+    const reply = { messageId: "m-2", role: "assistant" as const, excerpt: "Booked." };
+
+    const { unmount } = room(
+      { open, replies: () => [] },
+      { id: "m-4", role: "user", replyTo: reply },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Reply" }));
+    // A reply in a thread is written in that thread, not under itself.
+    expect(open).toHaveBeenCalledWith("m-2");
+    expect(useChatStore.getState().replyTo).toBeNull();
+    expect(screen.queryByText("Booked.")).toBeNull();
+    unmount();
+
+    // Inside the open thread its composer is the reply.
+    room({ replies: () => [] }, { id: "m-5", role: "assistant", replyTo: reply });
+    expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
+    expect(screen.queryByText("Booked.")).toBeNull();
+  });
+
   it("keeps the quote on a file-only reply with no message text", () => {
     item({
       role: "user",
@@ -1118,6 +1210,20 @@ describe("what a person attached", () => {
     expect(screen.getByText("Please attach the file.")).toBeVisible();
   });
 
+  it("puts the quoted request before the assistant's reply, outside the answer text", () => {
+    item({
+      content: "Seven days.",
+      replyTo: { messageId: "source", role: "user", excerpt: "How long?" },
+    });
+    const quote = screen.getByText("How long?");
+    expect(quote.closest("button")).toBeVisible();
+    expect(quote.closest("[data-message-text]")).toBeNull();
+    expect(
+      quote.compareDocumentPosition(screen.getByText("Seven days.")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("draws a turn whose writer has left as a former member, never as You", () => {
     useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
 
@@ -1125,6 +1231,19 @@ describe("what a person attached", () => {
 
     expect(screen.getByText("A former member")).toBeInTheDocument();
     expect(screen.queryByText("You")).toBeNull();
+  });
+
+  it("confirms a phone copy on the button below the answer", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    try {
+      item({ content: "Short answer." }, { latest: true });
+      const button = screen.getByRole("button", { name: "Copy" });
+      await userEvent.click(button);
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("Short answer.");
+      expect(button).toHaveAccessibleName("Copied!");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("draws the agent's face mid-thought while the turn is still streaming", () => {
@@ -1161,14 +1280,14 @@ describe("what can be done with a message", () => {
   });
 
   it("repeats the actions at the end of a long answer, Copy first and the time beside them", async () => {
-    let height = 900;
+    let height: number | undefined = 900;
     vi.stubGlobal(
       "ResizeObserver",
       class {
         constructor(private readonly callback: ResizeObserverCallback) {}
         observe() {
           this.callback(
-            [{ contentRect: { height } } as ResizeObserverEntry],
+            height === undefined ? [] : [{ contentRect: { height } } as ResizeObserverEntry],
             this as unknown as ResizeObserver,
           );
         }
@@ -1190,6 +1309,11 @@ describe("what can be done with a message", () => {
 
       cleanup();
       height = 200;
+      item({ conversationId: "c-1" });
+      expect(document.querySelectorAll("[data-message-toolbar]")).toHaveLength(1);
+
+      cleanup();
+      height = undefined;
       item({ conversationId: "c-1" });
       expect(document.querySelectorAll("[data-message-toolbar]")).toHaveLength(1);
     } finally {
@@ -1995,36 +2119,53 @@ describe("the work before an answer", () => {
     expect(screen.getByText("The board already exists.")).toBe(prose);
   });
 
-  it("uses identical chronological disclosures while live and after settlement", async () => {
-    const reduced = vi.spyOn(motion, "prefersReducedMotion").mockReturnValue(true);
+  it("keeps the answer outside one disclosure across streaming and settlement", async () => {
     const parts = [
       text("first", "I will check Poland first."),
       call("poland"),
       text("second", "Now I will compare Norway and Australia."),
       call("norway"),
       call("australia"),
-      text("final", "Here is the final comparison."),
     ];
     const view = item({ parts, isStreaming: true });
-    const first = screen.getByText("I will check Poland first.");
-    expect(first).toBeVisible();
+    expect(screen.queryByText("I will check Poland first.")).toBeNull();
     expect(screen.getByText("Now I will compare Norway and Australia.")).toBeVisible();
-    expect(screen.queryByTestId("tool-tc-poland")).toBeNull();
-    expect(screen.getAllByRole("button", { name: /Worked/ })).toHaveLength(2);
-    view.rerender(<MessageItem message={message({ parts, isStreaming: false })} />);
-    expect(screen.getByText("I will check Poland first.")).toBe(first);
-    expect(first).toBeVisible();
-    expect(screen.getByText("Here is the final comparison.")).toBeVisible();
-    const toggles = screen.getAllByRole("button", { name: /Worked/ });
-    expect(toggles).toHaveLength(2);
-    for (const toggle of toggles) {
-      expect(toggle).toHaveAttribute("aria-expanded", "false");
-      await userEvent.click(toggle);
-    }
+    const final = "Here is the final comparison.";
+    view.rerender(
+      <MessageItem
+        message={message({
+          parts: [...parts, { ...text("final", final), phase: "final" }],
+          content: final,
+          isStreaming: false,
+        })}
+      />,
+    );
+    expect(screen.getByText(final)).toBeVisible();
+    expect(screen.queryByText("Now I will compare Norway and Australia.")).toBeNull();
+    const toggle = screen.getByRole("button", { name: /Worked.*3 steps/ });
+    await userEvent.click(toggle);
+    expect(screen.getByText("I will check Poland first.")).toBeVisible();
     expect(screen.getByTestId("tool-tc-poland")).toBeVisible();
     expect(screen.getByTestId("tool-tc-norway")).toBeVisible();
-    expect(screen.getByText("Here is the final comparison.").closest('[role="region"]')).toBeNull();
-    reduced.mockRestore();
+    expect(screen.getByText(final).closest('[role="region"]')).toBeNull();
+  });
+
+  it("groups a stopped timeline even when every tool succeeded", () => {
+    item({
+      parts: [
+        text("one", "Looking."),
+        call("a"),
+        text("two", "Still looking."),
+        call("b"),
+        text("last", "Unfinished."),
+      ],
+      wasStopped: true,
+      runDurationMs: 12400,
+    });
+    expect(screen.getByRole("button", { name: "Stopped after 12s · 2 steps" })).toBeVisible();
+    expect(screen.getByText("Last update · No final answer")).toBeVisible();
+    expect(screen.getByText("Unfinished.")).toBeVisible();
+    expect(screen.queryByText("Looking.")).toBeNull();
   });
 
   it("does not interpret headings in reasoning as process steps", async () => {
@@ -2124,6 +2265,15 @@ describe("on a phone", () => {
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
   afterEach(() => vi.useRealTimers());
 
+  it("offers the same actions from a short answer's menu without a long press", () => {
+    item({ conversationId: "c-1" }, { latest: true });
+    const menu = screen.getByRole("button", { name: "Message actions" });
+    expect(menu).toHaveAttribute("data-short-answer-menu");
+    fireEvent.click(menu);
+    const sheet = screen.getByRole("dialog", { name: "Message actions" });
+    expect(within(sheet).getByRole("button", { name: "Reply" })).toBeVisible();
+  });
+
   it("opens the reactions and the actions on a long press, and closes before acting", async () => {
     const regenerate = vi.fn();
     item({ conversationId: "c-1" }, { onRegenerate: regenerate });
@@ -2139,6 +2289,28 @@ describe("on a phone", () => {
     expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
   });
 
+  it("previews only the interrupted fragment in the action sheet", () => {
+    item({
+      conversationId: "c-1",
+      wasStopped: true,
+      content: "Checking.Partial.",
+      parts: [
+        { type: "text", id: "start", content: "Checking." },
+        {
+          type: "tool",
+          id: "a",
+          toolCall: { id: "a", name: "lookup", args: {}, status: "completed" },
+        },
+        { type: "text", id: "end", content: "Partial." },
+      ],
+    });
+    fireEvent.touchStart(row(), touchAt(110));
+    act(() => vi.advanceTimersByTime(450));
+    const sheet = screen.getByRole("dialog", { name: "Message actions" });
+    expect(within(sheet).getByText("Partial.")).toBeVisible();
+    expect(sheet).not.toHaveTextContent("Checking.");
+  });
+
   it("takes a finger that moves for scrolling, not for a press", () => {
     item({ conversationId: "c-1" });
 
@@ -2149,35 +2321,17 @@ describe("on a phone", () => {
     expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
   });
 
-  it("replies to a message pulled right past the threshold, and not to a short pull", () => {
-    item({ conversationId: "c-1" });
-
-    fireEvent.touchStart(row(), touchAt(10));
-    fireEvent.touchMove(row(), touchAt(40));
-    fireEvent.touchEnd(row());
-    expect(useChatStore.getState().replyTo).toBeNull();
-
-    fireEvent.touchStart(row(), touchAt(10));
-    fireEvent.touchMove(row(), touchAt(30));
-    fireEvent.touchMove(row(), touchAt(90));
-    fireEvent.touchEnd(row());
-    expect(useChatStore.getState().replyTo).toMatchObject({ messageId: "m-1" });
-  });
-
-  it("pulls the reader's own message the other way", () => {
-    item({ role: "user", content: "Refunds?", conversationId: "c-1" });
-
-    fireEvent.touchStart(row(), touchAt(200));
-    fireEvent.touchMove(row(), touchAt(260));
-    fireEvent.touchMove(row(), touchAt(300));
-    fireEvent.touchEnd(row());
-    expect(useChatStore.getState().replyTo).toBeNull();
-
-    fireEvent.touchStart(row(), touchAt(200));
-    fireEvent.touchMove(row(), touchAt(170));
-    fireEvent.touchMove(row(), touchAt(120));
-    fireEvent.touchEnd(row());
-    expect(useChatStore.getState().replyTo).toMatchObject({ messageId: "m-1" });
+  it.each(["user", "assistant"] as const)("never quotes a %s message by dragging", (role) => {
+    item({ role, conversationId: "c-1" });
+    for (const dx of [90, -90]) {
+      fireEvent.touchStart(row(), touchAt(150));
+      fireEvent.touchMove(row(), touchAt(150 + dx));
+      act(() => vi.advanceTimersByTime(600));
+      expect(row()).not.toHaveAttribute("data-gesture");
+      fireEvent.touchEnd(row());
+      expect(useChatStore.getState().replyTo).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
+    }
   });
 
   it("leaves a two-finger touch, a stray move and a tremble alone", () => {
@@ -2196,21 +2350,11 @@ describe("on a phone", () => {
     fireEvent.touchMove(row(), touchAt(90));
     fireEvent.touchStart(row(), touchAt(10));
     fireEvent.touchMove(row(), { touches: [] });
+    fireEvent.touchStart(row(), touchAt(10));
     // A finger trembling within a few pixels is still a press.
     fireEvent.touchMove(row(), touchAt(12, 102));
     act(() => vi.advanceTimersByTime(500));
     expect(screen.getByRole("dialog", { name: "Message actions" })).toBeInTheDocument();
-  });
-
-  it("lets go of a pull brought back under the threshold before the finger lifts", () => {
-    item({ conversationId: "c-1" });
-
-    fireEvent.touchStart(row(), touchAt(10));
-    fireEvent.touchMove(row(), touchAt(30));
-    fireEvent.touchMove(row(), touchAt(90));
-    fireEvent.touchMove(row(), touchAt(30));
-    fireEvent.touchEnd(row());
-    expect(useChatStore.getState().replyTo).toBeNull();
   });
 
   it("offers nothing before the streamed turn finishes", () => {
@@ -2307,6 +2451,24 @@ it("keeps a failed run's cause visible outside folded tool work", () => {
   expect(screen.getByRole("alert")).toHaveTextContent(
     "The model provider blocked this response with its content filter.",
   );
+});
+
+it.each([
+  [true, true],
+  [false, false],
+])("says why a decided run still waits, on its last segment only (%s)", (endsTurn, shown) => {
+  render(
+    <MessageItem
+      endsTurn={endsTurn}
+      message={message({
+        runWaitingFor: "approval",
+        runWaitingReason: "ask_all_owner_lost_configuration",
+      })}
+    />,
+  );
+  const notice = screen.queryByRole("status");
+  if (shown) expect(notice).toHaveTextContent(/can no longer view this agent's configuration/);
+  else expect(notice).not.toBeInTheDocument();
 });
 
 it("shows a generic failure notice without inventing an answer", () => {
@@ -2411,5 +2573,296 @@ describe("reporting and blocking", () => {
     expect(screen.getByText("A message from a member you blocked.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Show" }));
     expect(screen.getByText("rude words")).toBeInTheDocument();
+  });
+});
+
+describe("a message in a room (#3902)", () => {
+  const anna = { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null };
+  const at = message().timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  function roomItem(
+    overrides: Partial<ChatMessage>,
+    props: { agent?: Agent } = {},
+    present: ReadonlySet<string> = new Set(),
+  ) {
+    return render(
+      <RoomThreadsContext value={{ open: vi.fn(), replies: () => [], present }}>
+        <MessageItem message={message(overrides)} {...props} />
+      </RoomThreadsContext>,
+    );
+  }
+
+  it.each([
+    { reader: "reader", moderator: false, everyone: false },
+    { reader: "u-anna", moderator: false, everyone: true },
+    { reader: "owner", moderator: true, everyone: true },
+  ])(
+    "restricts withdrawal to the writer and moderators ($reader)",
+    async ({ reader, moderator, everyone }) => {
+      // An answer in two parts goes whole, whichever part was pressed.
+      const remove = vi
+        .spyOn(apiClient, "delete")
+        .mockResolvedValue({ message_ids: ["m-1", "m-2"] });
+      const forgetQuotes = vi.fn();
+      try {
+        const row = message({ role: "user", content: "Quarterly summary", sender: anna });
+        useChatStore.setState({ messages: [row, message({ id: "m-2", content: "Its end" })] });
+        render(
+          <RoomThreadsContext
+            value={{
+              roomId: "room-1",
+              myId: reader,
+              canModerate: moderator,
+              forgetQuotes,
+              open: vi.fn(),
+              replies: () => [],
+            }}
+          >
+            <MessageItem message={row} />
+          </RoomThreadsContext>,
+        );
+        const choices = await actionNames();
+        expect(choices).toContain("Delete for me");
+        expect(choices.includes("Delete for everyone")).toBe(everyone);
+        await userEvent.click(
+          screen.getByRole("menuitem", {
+            name: everyone ? "Delete for everyone" : "Delete for me",
+          }),
+        );
+        if (everyone) {
+          expect(remove).not.toHaveBeenCalled();
+          await userEvent.click(await screen.findByRole("button", { name: "Delete for everyone" }));
+        }
+        expect(remove).toHaveBeenCalledWith(
+          "/rooms/room-1/messages/m-1?everyone=" + String(everyone),
+        );
+        expect(useChatStore.getState().messages[0]).toMatchObject({
+          roomRemoved: true,
+          content: "",
+        });
+        expect(useChatStore.getState().messages[1]).toMatchObject({ roomRemoved: true });
+        expect(forgetQuotes).toHaveBeenCalled();
+      } finally {
+        remove.mockRestore();
+      }
+    },
+  );
+
+  it("sets everybody's words flat on the left, under their name and the time", () => {
+    useAuthStore.setState({
+      user: { id: "u-1", email: "ada@example.com", full_name: "Ada Admin" } as never,
+    });
+    const own = roomItem({ role: "user", content: "Shipping Friday?" });
+    expect(screen.getByText("Ada Admin")).toBeVisible();
+    expect(screen.queryByText("You")).toBeNull();
+    expect(screen.getByText(at)).toBeVisible();
+    expect(own.container.querySelector(".chat-bubble")).toBeNull();
+    expect(own.container.querySelector("[data-message-id]")).not.toHaveClass("items-end");
+    own.unmount();
+
+    const theirs = roomItem({ role: "user", content: "Friday works.", sender: anna });
+    expect(screen.getByText("Anna")).toBeVisible();
+    expect(screen.getByText("Friday works.")).toBeVisible();
+    expect(theirs.container.querySelector(".chat-bubble")).toBeNull();
+    expect(theirs.container.querySelector("[data-message-id]")).not.toHaveClass("items-end");
+  });
+
+  const post = (id: string, minute = 0, overrides: Partial<ChatMessage> = {}) =>
+    message({
+      id,
+      sender: anna,
+      conversationId: "room-1",
+      role: "user",
+      content: id,
+      timestamp: new Date(2026, 6, 31, 12, minute),
+      ...overrides,
+    });
+
+  function roomList(messages: ChatMessage[], threads: RoomThreads = { replies: () => [] }) {
+    return (
+      <RoomThreadsContext value={threads}>
+        <MessageList messages={messages} />
+      </RoomThreadsContext>
+    );
+  }
+
+  it("shares the heading across quick posts, keeping each time and reply target", async () => {
+    const open = vi.fn();
+    const messages = [post("first"), post("second", 5), post("third", 9)];
+    const { container, rerender } = render(roomList(messages, { open, replies: () => [] }));
+    expect(container.querySelectorAll("[data-room-face]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-message-author]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-message-toolbar]")).toHaveLength(3);
+    const second = container.querySelector<HTMLElement>('[data-message-id="second"]')!;
+    expect(second.querySelector("time")).toHaveAttribute(
+      "datetime",
+      messages[1]!.timestamp.toISOString(),
+    );
+    expect(within(second).getByText("Anna")).toHaveClass("sr-only");
+    await userEvent.click(within(second).getByRole("button", { name: "Reply" }));
+    expect(open).toHaveBeenCalledWith("second");
+    rerender(roomList(messages.slice(1)));
+    expect(second.querySelector("[data-room-face]")).toBeInTheDocument();
+    rerender(<MessageList messages={messages} />);
+    expect(container.querySelectorAll("[data-message-author]")).toHaveLength(3);
+  });
+
+  it("opens a quick post's actions from its time on a phone", async () => {
+    const { container } = render(
+      roomList([post("first"), post("second", 5)], { open: vi.fn(), replies: () => [] }),
+    );
+    const second = container.querySelector<HTMLElement>('[data-message-id="second"]')!;
+    const opener = second.querySelector("time")!.parentElement!.querySelector("button")!;
+
+    await userEvent.click(opener);
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("starts a fresh heading after a change of identity, gaps, midnight and withdrawals", () => {
+    const messages = [
+      post("first"),
+      post("another", 1, { sender: { ...anna, user_id: "other-anna" } }),
+      post("back", 2),
+      post("later", 8),
+      post("earlier", 7),
+      post("unknown", 8, { sender: undefined }),
+      post("still unknown", 9, { sender: undefined }),
+      post("former", 10, { senderGone: true, sender: undefined }),
+      post("before withdrawal", 11),
+      post("withdrawn", 12, { roomRemoved: true }),
+      post("after withdrawal", 13),
+      post("agent", 14, { role: "assistant", sender: undefined }),
+      post("after agent", 15),
+      post("evening", 719),
+      post("midnight", 720),
+    ];
+    const { container } = render(roomList(messages));
+    expect(container.querySelectorAll("[data-room-follow-up]")).toHaveLength(0);
+    expect(container.querySelectorAll("[data-message-author]")).toHaveLength(messages.length - 1);
+  });
+
+  it("restarts after a thread link and groups replies only within their thread", () => {
+    const replyTo = { messageId: "root", role: "user" as const, excerpt: "Plans?" };
+    const replies = [post("reply1", 1, { replyTo }), post("reply2", 2, { replyTo })];
+    const { container, rerender } = render(
+      roomList([post("root"), post("next", 3)], {
+        open: vi.fn(),
+        replies: (id) => (id === "root" ? replies : []),
+      }),
+    );
+    expect(container.querySelectorAll("[data-message-author]")).toHaveLength(2);
+    rerender(
+      roomList([...replies, post("different", 3, { replyTo: { ...replyTo, messageId: "next" } })]),
+    );
+    expect(container.querySelectorAll("[data-room-follow-up]")).toHaveLength(1);
+    expect(container.querySelector("[data-room-follow-up]")).toHaveAttribute(
+      "data-message-id",
+      "reply2",
+    );
+  });
+
+  it("identifies a single revealed post when the previous one stays blocked", async () => {
+    moderation.blocked = new Set([anna.user_id]);
+    try {
+      const { container } = render(roomList([post("first"), post("second", 1)]));
+      await userEvent.click(screen.getAllByRole("button", { name: "Show" })[1]!);
+      expect(container.querySelector("[data-message-author]")).toHaveTextContent("Anna");
+      expect(screen.queryByText("first")).toBeNull();
+    } finally {
+      moderation.blocked = new Set();
+    }
+  });
+
+  it("keeps actions on a file sent on its own under a shared heading", async () => {
+    const open = vi.fn();
+    const { container } = render(
+      roomList([post("first"), post("file", 1, { content: "", files: [file()] })], {
+        open,
+        replies: () => [],
+      }),
+    );
+    const row = container.querySelector<HTMLElement>("[data-room-follow-up]")!;
+    await userEvent.click(within(row).getByRole("button", { name: "Reply" }));
+    expect(open).toHaveBeenCalledWith("file");
+  });
+
+  it("sets a room message's words right under its name, the face beside both", () => {
+    const { container } = roomItem({ role: "user", content: "Friday works.", sender: anna });
+    // The face holds no line of its own: the name line is as tall as the name.
+    const name = screen.getByText("Anna").parentElement!;
+    expect(name).toHaveClass("pl-11");
+    expect(name.querySelector("[data-room-face]")).toHaveClass("absolute");
+    expect(container.querySelector("[data-message-id]")).toHaveClass("gap-0.5");
+  });
+
+  it("draws what its run waits on inside the answer, above the question whether it helped", () => {
+    const approval = vi.fn((runId: string) => <p>waits on {runId}</p>);
+    render(
+      <RoomThreadsContext value={{ replies: () => [], approval }}>
+        <MessageItem message={message({ runId: "run-1" })} latest />
+      </RoomThreadsContext>,
+    );
+
+    const waits = screen.getByText("waits on run-1");
+    const asked = screen.getByText("Was this helpful?");
+    expect(waits.compareDocumentPosition(asked) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // In the answer's own column, so the gap under the words is the answer's.
+    expect(waits.closest("[data-message-id]")).not.toBeNull();
+    expect(approval).toHaveBeenCalledWith("run-1");
+  });
+
+  it.each([
+    ["a segment the turn goes on after", { runId: "run-1" }, false],
+    ["an answer no run wrote", {}, true],
+    ["a person's message", { role: "user" as const, runId: "run-1" }, true],
+  ])("asks nothing about %s", (_case, overrides, ends) => {
+    const approval = vi.fn(() => <p>waits</p>);
+    render(
+      <RoomThreadsContext value={{ replies: () => [], approval }}>
+        <MessageItem message={message(overrides)} endsTurn={ends} />
+      </RoomThreadsContext>,
+    );
+
+    expect(approval).not.toHaveBeenCalled();
+  });
+
+  it("marks an agent's answer as an agent's, beside its name", () => {
+    roomItem({}, { agent: { id: "a-1", slug: "support", name: "Support" } as Agent });
+    expect(screen.getByText("Support")).toBeVisible();
+    expect(screen.getByText("agent")).toBeVisible();
+    expect(screen.getByText(at)).toBeVisible();
+  });
+
+  it("marks the faces of the people who have the room open now", () => {
+    useAuthStore.setState({ user: { id: "u-1", full_name: "Ada Admin" } as never });
+    const here = new Set(["u-anna", "u-1"]);
+    const theirs = roomItem({ role: "user", content: "Friday works.", sender: anna }, {}, here);
+    expect(theirs.container.querySelectorAll("[data-here]")).toHaveLength(1);
+    expect(theirs.container.querySelector("[data-presence-dot]")).toBeNull();
+    theirs.unmount();
+
+    const own = roomItem({ role: "user", content: "Shipping Friday?" }, {}, here);
+    expect(own.container.querySelectorAll("[data-here]")).toHaveLength(1);
+    own.unmount();
+
+    const away = roomItem(
+      { role: "user", content: "Back Monday.", sender: { ...anna, user_id: "u-ola", name: "Ola" } },
+      {},
+      here,
+    );
+    expect(away.container.querySelector("[data-here]")).toBeNull();
+    away.unmount();
+
+    // An agent is not somebody with the room open.
+    roomItem({}, { agent: { id: "a-1", slug: "support", name: "Support" } as Agent }, here);
+    expect(document.querySelector("[data-here]")).toBeNull();
+  });
+
+  it("keeps a chat's bubbles, sides and You outside a room", () => {
+    const { container } = item({ role: "user", content: "Hello" });
+    expect(container.querySelector(".chat-bubble")).not.toBeNull();
+    expect(container.querySelector("[data-message-id]")).toHaveClass("items-end");
+    expect(screen.queryByText("agent")).toBeNull();
   });
 });

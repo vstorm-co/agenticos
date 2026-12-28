@@ -8,8 +8,9 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import Scope
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
-from app.repositories._visibility import shared_with_caller, visible_to_caller
+from app.repositories._visibility import reached_by_scope, shared_with_caller
 
 
 async def get_by_id(db: AsyncSession, kb_id: UUID) -> KnowledgeBase | None:
@@ -30,6 +31,36 @@ async def lock(db: AsyncSession, kb_id: UUID) -> KnowledgeBase | None:
         select(KnowledgeBase).where(KnowledgeBase.id == kb_id).with_for_update()
     )
     return result.scalars().first()
+
+
+async def hold_for_editions(db: AsyncSession, kb_id: UUID) -> bool:
+    """Whether the base exists, holding its row `FOR NO KEY UPDATE` until the tx ends.
+
+    Held by everything that changes which files are editions of one document, and
+    taken before the groups and the document rows, the order a teardown uses. Two
+    files that finish indexing at once, or a save beside one, decide in turn. The
+    `FOR KEY SHARE` that a document row's insert and a chunk write take does not
+    conflict with it, so neither waits.
+    """
+    result = await db.execute(
+        select(KnowledgeBase.id).where(KnowledgeBase.id == kb_id).with_for_update(key_share=True)
+    )
+    return result.first() is not None
+
+
+async def editions_enabled(db: AsyncSession, kb_id: UUID) -> bool:
+    """Whether the base has editions, as it is committed, read past the identity map."""
+    return bool(
+        await db.scalar(select(KnowledgeBase.editions_enabled).where(KnowledgeBase.id == kb_id))
+    )
+
+
+async def edition_patterns(db: AsyncSession, kb_id: UUID) -> list[dict[str, object]]:
+    """The base's name patterns as they are committed, read past the session's identity map."""
+    stored = await db.scalar(
+        select(KnowledgeBase.edition_patterns).where(KnowledgeBase.id == kb_id)
+    )
+    return stored or []
 
 
 async def hold_key_share(db: AsyncSession, kb_id: UUID) -> bool:
@@ -85,23 +116,25 @@ async def get_accessible(
     *,
     user_id: UUID,
     organization_id: UUID | None = None,
-    see_all_org: bool,
+    org_scope: Scope,
     shared_org_ids: Sequence[UUID],
     shared_with_me: bool = False,
+    include_personal: bool = True,
     include_archived: bool = True,
 ) -> list[KnowledgeBase]:
     """All KBs visible to this user: personal + reachable org rows + app.
 
     Args:
-        see_all_org: True when the caller's `collections:view` reaches the
-            whole organization; the ownership/visibility predicate on org rows
-            is then skipped entirely.
+        org_scope: Effective collections:view scope after applying the credential ceiling.
         shared_org_ids: Org knowledge bases explicitly granted to this caller.
         shared_with_me: Narrow to org rows deliberately shared with the
             caller - org-visible or explicitly granted, and not their own -
-            whatever the role's scope. Personal rows are the caller's by
+            within the caller's reach. Personal rows are the caller's by
             construction and app rows are the deployment's, so both are
             excluded: neither was shared *with* anybody.
+        include_personal: False when an API key lacks `collections:view` —
+            personal ownership alone must not list names `allows_kb` would
+            refuse (same ceiling as the row check).
         include_archived: False leaves archived bases out, for a picker
             choosing what to bind or write into.
 
@@ -109,12 +142,21 @@ async def get_accessible(
     the two must keep agreeing, or a listing hides a base its detail route
     serves - or the reverse, which is worse.
     """
+    org_reach = reached_by_scope(
+        KnowledgeBase.owner_user_id,
+        KnowledgeBase.visibility,
+        KnowledgeBase.id,
+        scope=org_scope,
+        user_id=user_id,
+        granted_ids=shared_org_ids,
+    )
     if shared_with_me:
         if organization_id is None:
             return []
         shared_cond = (
             (KnowledgeBase.scope == KBScope.ORG.value)
             & (KnowledgeBase.organization_id == organization_id)
+            & org_reach
             & shared_with_caller(
                 KnowledgeBase.owner_user_id,
                 KnowledgeBase.visibility,
@@ -129,23 +171,18 @@ async def get_accessible(
         result = await db.execute(query.order_by(KnowledgeBase.created_at))
         return list(result.scalars().all())
 
-    conditions = [
-        (KnowledgeBase.scope == KBScope.PERSONAL.value) & (KnowledgeBase.owner_user_id == user_id),
-        KnowledgeBase.scope == KBScope.APP.value,
-    ]
+    conditions = [KnowledgeBase.scope == KBScope.APP.value]
+    if include_personal:
+        conditions.insert(
+            0,
+            (KnowledgeBase.scope == KBScope.PERSONAL.value)
+            & (KnowledgeBase.owner_user_id == user_id),
+        )
     if organization_id is not None:
         org_cond = (KnowledgeBase.scope == KBScope.ORG.value) & (
             KnowledgeBase.organization_id == organization_id
         )
-        if not see_all_org:
-            org_cond = org_cond & visible_to_caller(
-                KnowledgeBase.owner_user_id,
-                KnowledgeBase.visibility,
-                KnowledgeBase.id,
-                user_id=user_id,
-                shared_ids=shared_org_ids,
-            )
-        conditions.append(org_cond)
+        conditions.append(org_cond & org_reach)
     query = select(KnowledgeBase).where(or_(*conditions))
     if not include_archived:
         query = query.where(KnowledgeBase.archived_at.is_(None))
@@ -226,6 +263,7 @@ async def update(
     set_embedding_base_url: bool = False,
     clear_embedding_secret: bool = False,
     clear_embedding_endpoint: bool = False,
+    editions_enabled: bool | None = None,
 ) -> KnowledgeBase:
     """Apply what an update named, leaving what it did not alone.
 
@@ -235,6 +273,8 @@ async def update(
     """
     for field, selected in (system_agents or {}).items():
         setattr(db_kb, field, selected)
+    if editions_enabled is not None:
+        db_kb.editions_enabled = editions_enabled
     if name is not None:
         db_kb.name = name
     if description is not None:

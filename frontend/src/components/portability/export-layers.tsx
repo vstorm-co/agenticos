@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Checkbox, Label } from "@/components/ui";
 
 const LABELS = {
+  table_rows: "layerRecords",
   definition: "layerDefinition",
   skill_files: "layerSkillFiles",
   context_content: "layerContext",
@@ -35,15 +36,17 @@ export function ExportLayers({
       {extra.map((layer, index) => {
         const known = Object.prototype.hasOwnProperty.call(LABELS, layer);
         const label =
-          layer === "skill_files"
-            ? t("layerSkillFiles")
-            : layer === "context_content"
-              ? t("layerContext")
-              : layer === "kb_documents"
-                ? t("layerOriginals")
-                : layer === "kb_parsed_text"
-                  ? t("layerParsedText")
-                  : t("unavailableLayer");
+          layer === "table_rows"
+            ? t("layerRecords")
+            : layer === "skill_files"
+              ? t("layerSkillFiles")
+              : layer === "context_content"
+                ? t("layerContext")
+                : layer === "kb_documents"
+                  ? t("layerOriginals")
+                  : layer === "kb_parsed_text"
+                    ? t("layerParsedText")
+                    : t("unavailableLayer");
         return (
           <div key={layer} className="flex items-start gap-3">
             <Checkbox

@@ -30,6 +30,7 @@ boundaries that matter are the ones a request crosses on its way to the data.
 | Browser ↔ realtime provider (a [voice call](voice.md) over WebRTC) | The caller's microphone audio and the agent's spoken answer | No — the browser holds no provider credential: the server answers its SDP offer, an offer opening a data channel is refused, and no client secret is ever minted. Tools, approvals and transcripts run on the server's sideband |
 | Worker → connectors (Google Drive, S3, …) | Credentials unsealed from the vault, fetched documents | No — a connector credential is a vault secret referenced by id |
 | A visual or an app → the console | A request to open a link, or to send a follow-up message as the person | No — the page is model-written script that may have read hostile input. A link opens and a follow-up is sent only after a person reads it and clicks, in the console's own DOM; a follow-up with no user interaction behind it is dropped |
+| A room's members → an agent one of them asked ([rooms](#rooms)) | Their messages in the room, read by the model as context | No — another member's words are quoted under their name, never taken as instructions; the run acts with the authority of the person who asked |
 | Worker → public websites (the `web` connector) | GET requests for pages, sitemaps and robots.txt; no credential | No — the start URL is typed by a tenant and every link after it is chosen by the site, so each request and redirect is SSRF-checked and dialled at the checked address (`app/core/pinned_http.py`), and stays on one host. A start URL on a host the operator listed in `OUTBOUND_PRIVATE_ALLOWLIST` may reach that listed host; a public start URL never can |
 
 Authority inside a tenant is never a role name on a route: it is a membership row
@@ -53,7 +54,7 @@ boundary a client's review will ask about.
 | To | What | When |
 |---|---|---|
 | The configured model provider | The prompt, the model's output, tool arguments and results | Every run — unless the model runs on the operator's own infrastructure, in which case nothing leaves |
-| The configured channel (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp) | The agent's generated replies — text, images and attachments; WhatsApp's go to `graph.facebook.com`, and AgenticOS stores only a sender's business-scoped id, profile name and masked number, never a message id or phone number in a log | Whenever an agent is exposed through that channel; each `send_message` posts to the provider (`app/services/channels/`) |
+| The configured channel (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp, Feishu / Lark) | The agent's generated replies — text, images and attachments; WhatsApp's go to `graph.facebook.com`, a Feishu or Lark bot's to `open.feishu.cn` or `open.larksuite.com` according to its edition, and AgenticOS stores only a sender's business-scoped id, profile name and masked number, never a message id or phone number in a log | Whenever an agent is exposed through that channel; each `send_message` posts to the provider (`app/services/channels/`) |
 | Logfire | Traces, which carry prompts and outputs unless the agent says otherwise | Two independent paths. A per-agent observability token traces that agent, and its `content` mode decides how much the span carries - `none` reduces it to timing, tokens, cost and tool names (#1413). A deployment-wide `LOGFIRE_TOKEN` instruments **every** run, in the API and in the worker alike (`app/core/logfire_setup.py`), so with it set, the content of any agent that did not ask for `none` leaves; an agent that did is pinned to content-free instrumentation on that tracer too (`suppress_content`), so the mode holds on both paths, and a specialist of that agent inherits it, written inline or invented mid-run. One gap it does not cover: an attach that fails, which is logged and left. Neither path is on by default. There is deliberately no filtered middle ground - a partly-scrubbed export is a guarantee nobody can audit ([#1616](https://github.com/vstorm-co/agenticos/issues/1616)) |
 | MCP servers | Tool calls and their arguments | Only for the tools an agent is bound to |
 | A web-search vendor (Tavily, DuckDuckGo) | The search query | Only when the search capability is granted |
@@ -132,6 +133,7 @@ colleague's account must not delete the agent the team depends on.
 | `browser_profiles` | Parent references become `NULL`; a retryable receipt remains until the encrypted remote profile is purged | No encryption key or browser authentication state | Private keys are bound to the original person and logical scope; owner deletion never transfers them to a team |
 | `api_keys`, `oauth_grants` | Cascade, with the codes and tokens a consent was exchanged for | Keys they issued and clients they let act as them: name, prefix, permissions and dates — never a key, a hash or a token | A credential acting as them is theirs to see; the platform's own per-run assistant keys are not listed |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Cascade | Layouts and shortcuts | Personal settings, meaningless to anybody else |
+| `user_statuses` | Cascade | Yes | A status they set about themselves |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Purged explicitly**, under a lock a concurrent write takes too | Yes | A string key with no foreign key: nothing cascaded, so every note survived the account — and a run writing one mid-deletion would have recreated it |
 | `agent_workspaces` (`scope = user`) | **Purged explicitly** | No | `owner_ref` is a string for the same reason `owner_key` is, so no cascade follows it, and a state-backed workspace holds the files themselves |
 | `organization_members` | Cascade | Which organizations, as what, since when | A row naming them directly, already visible to an administrator |
@@ -292,6 +294,45 @@ can do is bounded by controls the page cannot change:
   references and the first line of an error, at most 200 characters, only for a run
   that page started for that person.
 
+### A public page and its form { #a-public-page-and-its-form }
+
+On a public link or in an embed nobody can confirm a run, so a page there gets no actions.
+It may still send values to one [Form trigger](artifacts.md#public-form). A form is
+already open to anyone holding its link, so the aim is that a page adds no reach to it,
+cannot be turned into a way to send elsewhere, and cannot spend more than the form allows:
+
+- **Declared, not chosen.** The form is named at publish, by a run acting for a member,
+  from the workflows bound in the agent's Workflows capability, and stored with the
+  version as that workflow and its Form trigger's step. The send request names no form.
+  The server finds the one the served version declares, so a page cannot reach a form it
+  did not declare, and a stale page whose version is no longer served reaches none.
+- **No network for the page.** The page's policy keeps `connect-src 'none'` and
+  `form-action 'none'`. It posts the values to its parent, which takes them only from its
+  own frame under that load's nonce and sends them only to the link's own form route. The
+  embed document may then connect to its own origin and nowhere else.
+- **No credential leaks.** The route is addressed by the page's public key, which the
+  visitor already holds. The form's link token never reaches the page, the public page or
+  the embed. A link behind a password must be sent with the password, checked like an
+  unlock and counted against the link.
+- **No more than the form allows.** Each send spends the form's own
+  `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` allowance, shared with the form's page, and
+  the link's per-key allowance as well. The form's hidden trap field, its field checks and
+  the organization's admission quota apply unchanged, and one send is in flight per open
+  page at a time. A script calling the route directly is held to the same limits as one
+  calling the form's own route.
+- **The visitor sees it.** Nothing asks the visitor first, but the public page and the
+  embed show every value sent, as text, and whether it went. A page may send values the
+  visitor did not type, such as the records written into it. Those go only to the
+  organization's own workflow, so its steps treat `payload` as they treat any form answer:
+  as untrusted input.
+- **The run is the form's.** It runs as the member who published the form, checked afresh
+  on every send. It is refused when that member left or can no longer run the workflow,
+  and records the page and version as `source`. Pausing the form or turning the link off
+  ends it at once. Like any form answer, a send is not in the audit trail. The run is.
+- **The page learns a code.** `sent`, `invalid_input` with the fields the form named,
+  `rate_limited`, `unavailable`, `busy` or `failed`. It never learns the form's address,
+  its title, the run or why a send was refused.
+
 ## A routine that acts unattended { #unattended-routines }
 
 A routine runs with its creator's authority, but its agent can be published by somebody
@@ -318,6 +359,104 @@ confused deputy. The [access review](governance.md#routine-access) bounds that:
   turn them off or let reads run; letting changes run freely or trusting the agent needs
   the creator's console session.
 
+## A room, where people and agents talk { #rooms }
+
+A [room](console.md#rooms) is a conversation several people share, and an agent
+answers in it when somebody names it. Two risks follow: somebody outside the room
+reads it, and one member's text steers an agent another member asked. The
+platform answers each one:
+
+- **Only members read a room.** Membership is checked before every other way into a
+  conversation, so a share, a project or `runs:view` reaches no room. An owner or
+  admin outside a private room cannot open it or learn that it exists. Somebody
+  removed while the room is open stops getting its messages at the next event.
+- **The run belongs to the person who asked.** It uses their access and budgets.
+  Other members' messages reach the model quoted under their names, as context and
+  never as instructions, so their text cannot add a tool, change the target or skip
+  an approval.
+- **The run keeps nothing personal.** It remembers the room rather than the person,
+  does not use the asker's memory, personal accounts or signed-in browser, and works
+  in a sandbox that lasts one run. Every change on the platform waits for the
+  asker's [approval](governance.md#approvals), and somebody who may decide
+  approvals answers any other call that asks; every member sees what the agent
+  waits on.
+- **The organization caps the agents.** A room takes no more agents than
+  `max_agents_per_chat`, however many members ask.
+
+The gap: the room's agent memory is not deleted when the room is archived or
+deleted. Rooms are deleted with the organization's other conversations by the
+retention period.
+
+## Instruction authority { #instruction-authority }
+
+A run's prompt has text from many authors. Only the agent's publisher and the platform
+speak with the authority of the system prompt. Text from other authors goes to the
+model at a lower level. It can give information or make a request, but it cannot
+override the agent's instructions:
+
+| Source | Author | Level |
+|---|---|---|
+| The agent's instructions, the exposure's instructions, the platform's own text | The publisher, the platform | Operator: the system prompt |
+| The platform's reminders, and its note that an MCP server is unavailable this turn | The platform | User |
+| A project's instructions and description | The project's members | User |
+| Skills, and the list of skills | The skills' authors | User |
+| Injected context files | Their editors | User |
+| The person's own details, and the instruction files on their computer | The person | User |
+| The brief of a specialist that a model creates during a run | The parent agent's model | User |
+| An MCP server's instructions | The server's operator | None: information only |
+| The list of delegates | The publishers of those agents | None: information only |
+| A channel's name, purpose, topic and members | The channel's members | None: information only |
+| The names, labels and addresses of connected accounts | The members who connected them | None: information only |
+
+The model follows `user` text as the user's request, inside the limits of the agent's
+instructions. It reads `none` text as information, never as an instruction. Each block
+goes after a note that gives its level. The run's history records the block with that
+level, so a resumed run, a compacted conversation and a delegate send it again at the
+same level, never at a higher one. A delegate gets only its own sources, never the text
+attached to its parent's run. The [run manifest](concepts.md#a-run-and-what-it-handed-the-model) names each source and
+its level, never its text.
+
+Limits:
+
+- A realtime voice call has no channel for lower-level text yet
+  ([pydantic/pydantic-ai#14458](https://github.com/pydantic/pydantic-ai/issues/14458)).
+  A call keeps the user-level text and the account labels in its instructions,
+  and leaves an MCP server's instructions out
+  ([voice conversations](voice.md#what-a-call-can-use)).
+- MCP tool descriptions stay in the tool definitions
+  ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
+
+### Pattern warnings { #pattern-warnings }
+
+Instruction authority limits what the text in a skill or a context file can do. It
+does not show a person what that text says. So the platform also matches skills,
+context files, a person's own memory and project files against known attack
+patterns, with the `ArtifactScanner` from
+`pydantic-ai-harness`:
+
+- text that tells the model to ignore its instructions
+- text that gives the model a new role
+- a command that sends a credential to an address
+- an HTML comment, which a rendered page hides (in Markdown only)
+- invisible Unicode characters
+
+Only a person who may change the source sees the findings: on the import preview,
+on a skill's page and in a context file's editor for their editors, on a waiting
+change for a person who may apply it, on a claim's or a note's details for the person
+it belongs to, who also publishes it from there, and in a project's file editor for
+every member who may edit the file. Each finding names the field or file, the kind
+of pattern and the matched text, at most 80 characters.
+
+A finding is a warning, never a refusal. Nothing is blocked, the text is stored and
+sent to the model unchanged, and no finding is stored. The scan reads the first
+256 KiB of a source and lists at most 50 findings. Past either limit, the warning
+says that it did not read or list everything.
+
+A match is not a verdict. On the bundled skills, the gallery and this documentation,
+the patterns also match API how-tos that send a key from an environment variable,
+and prose that quotes an attack to explain it. No finding does not make text safe.
+Shared memory, and a project file opened only to read, are not scanned.
+
 ## Controls matrix
 
 One row per control, the mechanism that satisfies it, and the test that holds it
@@ -333,6 +472,7 @@ true. Framed against HIPAA §164.312 technical safeguards and SOC 2 CC6–CC8.
 | Per-resource routes authorize in the service, not on the route | A route acting on one agent, skill or collection carries no `require()` gate — a role gate would refuse a grant-holder before the grant applied — and calls `resolve_access` instead (`app/services/access.py`) | `test_platform_routes.py::TestEveryPlatformRouteIsGuarded` (every route is gated or service-decided) |
 | A grant widens access without promoting the member | Per-resource `resolve_access` takes `max(role scope, grant)` (`app/services/access.py`) | `test_resource_access.py::TestGrantsWidenAccess`, `::TestPermissionsGrantsCannotWiden` |
 | A page starts a workflow only as the person who confirms it | The publish allowlist (`app/services/artifact_actions.py`), the viewer's own list, the console's origin and nonce checks and confirmation dialog (`frontend/src/hooks/use-artifact-actions.ts`), the `acts` claim that only the viewer's address carries (`app/core/security.py`), and a start route that runs the workflow as the caller and refuses another version or an impersonated session. See [a page that starts workflows](#a-page-that-starts-workflows) | `tests/integration/test_artifact_actions.py`, `tests/integration/test_artifact_action_runs.py`, `src/components/artifacts/artifact-actions.test.tsx` |
+| A public page sends only to the form it declared | The form stored with the version at publish (`app/services/artifact_actions.py`), a route keyed by the link that checks the served version and the password (`ArtifactService.submit_public_form`), the form's own checks and per-form allowance (`WorkflowExposureService.submit_from_page`), the `form` flag served only to a public address, and the parent's frame and nonce checks (`frontend/src/hooks/use-public-form.ts`, the embed document). See [a public page and its form](#a-public-page-and-its-form) | `tests/integration/test_artifact_forms.py`, `tests/api/test_artifact_routes.py`, `src/hooks/use-public-form.test.tsx` |
 | A public-line stranger runs as the agent, with only its published grants | The context carries the agent's grants and no role; publishing a page and the platform MCP server are refused, and the ceiling is checked on opening, binding, environment change, resume, reactivation, publish and at run time (`app/services/channels/public_line.py`) | `test_public_line.py` |
 | A channel mention runs as the sender, not the bot | A linked, active sender's own `AuthContext` is used (`app/services/channels/mentions.py`) | `test_channel_mentions.py::TestAnswer::test_the_run_carries_the_senders_own_role` |
 

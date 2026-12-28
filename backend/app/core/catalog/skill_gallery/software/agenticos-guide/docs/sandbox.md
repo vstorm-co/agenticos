@@ -110,6 +110,18 @@ or rolls back the backend by hand checks out that release's tag as well
 `scripts/quickstart.sh` sets one up, downloads that release's `docker-compose.yml`
 instead ([Install](https://vstorm-co.github.io/agenticos/install/)).
 
+The host updater carries a new pin with its release. It refuses an image that
+differs from the release's lock, a release that changes the service's volumes,
+ports or user, and a live project exporter left on another version
+([operator guide](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#sandbox-service-versions)).
+
+Retained state stays on the host across the change:
+moving between 0.3.0 and 0.4.0 with retained containers kept a named
+workspace's files, its persistent home and a retained Browser profile in both
+directions. Session tokens issued before the service was recreated are refused
+afterwards; the platform keeps only session ids and reattaches with the
+connection's own token.
+
 A moving tag broke this before (#2484). A cached `sandboxd:0.2` served an older
 API than the client spoke, and every command failed as `sandboxd session '…' is
 gone`, although the session was alive. The platform now tells the two apart. When
@@ -233,6 +245,29 @@ What separates one tenant from another:
   counts against `SANDBOXD_MAX_SESSIONS_PER_TENANT` (10) inside a pool of
   `SANDBOXD_MAX_SESSIONS` (20) — so one organization cannot take the installation.
   Over the ceiling the service refuses with `already holds 10 of 10`.
+
+### Its clock is the person's { #its-clock-is-the-persons }
+
+A sandbox image keeps UTC. So that `date`, a script's `datetime.now()` and a file's
+modification time read the time of the person a run is for, every command the
+agent's tools run there - the shell, code execution, the coding agent, computer
+use's desktop - gets `TZ` set to one IANA zone, chosen when the run starts:
+
+1. the agent's own `time_zone`, when it names a zone rather than `system` or `user`;
+2. the person's zone: what their browser reported for this chat, or the one saved
+   on their account;
+3. the deployment's [`TIMEZONE`](https://vstorm-co.github.io/agenticos/configuration/), `UTC` unless an operator sets it.
+
+The zone travels on each command, not with the container: `sandboxd` takes no
+container settings from a client, and one session can serve runs for people in
+different zones. A command that sets `TZ` itself keeps its own. Only a name spelled
+as the tz database spells it is used, since the container's zone files are
+case-sensitive and an unknown `TZ` reads as UTC without a word. The person's own
+computer is left alone; it already keeps their time.
+
+The [web browser](https://vstorm-co.github.io/agenticos/reference/capabilities/#browser-automation) reports the same zone
+when its own `timezone` is empty. A browser or desktop kept open with a private
+chat is not opened by the run, so it keeps its own clock.
 
 ## Which environments an agent may ask for
 
@@ -847,7 +882,9 @@ reap.
 - **Files are kept indefinitely** unless you set `SANDBOXD_WORKSPACE_TTL`. Disk use
   only grows.
 
-The `state` backend counts files and empty directories against its storage ceiling, including the final concurrent merge. If individually accepted snapshots cannot fit together, the shared document stays unchanged and the later snapshot is committed as a recovery copy in **Documents**. The run records a failure with the recovery workspace ID; a project mutation returns a conflict instead of success. Project copies require both view and use access. A source foreign key removes each copy when its source is deleted, including concurrent erasure. Lowering the setting below an existing document still allows that document to shrink.
+The `state` backend counts its files, directories and the SHA-256 digest kept for each file against its storage ceiling, including the final concurrent merge. Lowering the setting below an existing document still allows that document to shrink.
+
+If individually accepted snapshots cannot fit together, the shared document stays unchanged and the later snapshot is committed as a recovery copy in **Documents**. The run records a failure with the recovery workspace ID; a project mutation returns a conflict instead of success. Project copies require both view and use access. A source foreign key removes each copy when its source is deleted, including concurrent erasure.
 
 The workbench briefing tells agents that commands run under POSIX `/bin/sh`, not Bash. For example, `mkdir -p sources inbox notes` creates three folders; `{sources,inbox,notes}` is not expanded by this shell. The active executor keeps its own working folder. With live project access, `PROJECT_DIR` points at `/project/<lease UUID>`; use that path for shared project files. The user home (`~`) is outside those files. Each command starts a new process, so shell variables and changes of directory do not carry into the next call. Agents are instructed to inspect failures and verify files before reporting success.
 

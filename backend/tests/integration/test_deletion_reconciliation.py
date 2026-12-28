@@ -964,7 +964,11 @@ class TestConcurrentSelfDeletes:
         monkeypatch.setattr(MemberService, "_count_owners", count)
         try:
             async with factory() as removal:
-                await MemberService(removal).remove(org.id, peer.id, requester_id=owner.id)
+                await MemberService(removal).remove(
+                    org.id,
+                    peer.id,
+                    AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
+                )
                 await removal.commit()
         finally:
             removed.set()

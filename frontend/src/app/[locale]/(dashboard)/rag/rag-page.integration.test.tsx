@@ -42,6 +42,7 @@ function kb(id: string, name: string, collection: string, isDefault = false): Kn
     organization_id: ORG_ID,
     owner_user_id: null,
     is_default: isDefault,
+    editions_enabled: true,
     ingestion_config: DEFAULT_INGESTION_CONFIG,
     embedding_model: "text-embedding-3-large",
     embedding_provider: "openrouter",
@@ -116,6 +117,7 @@ describe("write controls are gated on collections:edit (#31)", () => {
 
   it("an editor sees it, so the viewer assertion is not passing vacuously", async () => {
     perms.add("collections:edit");
+    perms.add("collections:create");
     mockApi([kb("kb-1", "Handbook", "handbook")]);
 
     render(<RAGPage />, { wrapper });

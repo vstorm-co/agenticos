@@ -6,6 +6,7 @@ import { Lock } from "lucide-react";
 import { AppIcon as PanelsTopLeft } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
+import { CreateApp } from "@/components/artifacts/create-app";
 import { AgentFilter } from "@/components/artifacts/agent-filter";
 import {
   ArchiveArtifactDialog,
@@ -87,7 +88,13 @@ export default function ArtifactsPage() {
         : undefined;
   const isFiltering =
     search.trim() !== "" || agentId !== null || groupId !== null || shown === "all";
-  const header = <PageHeader title={t("title")} description={t("description")} />;
+  const header = (
+    <PageHeader
+      title={t("title")}
+      description={t("description")}
+      actions={can(Perm.artifactsCreate) ? <CreateApp /> : undefined}
+    />
+  );
 
   if (!isLoadingPermissions && !can(Perm.artifactsView)) {
     return (
@@ -111,7 +118,10 @@ export default function ArtifactsPage() {
         // Which pages to show is always offered: when every page is archived the
         // live list is empty, and this is the one way to reach them.
         controls={
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <div
+            data-phone-search={isFiltering || total > 0 || undefined}
+            className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+          >
             {(isFiltering || total > 0) && (
               <SearchInput
                 value={query}
@@ -126,7 +136,7 @@ export default function ArtifactsPage() {
             {/* Group, agent and archived behind one control, as on the other
                 catalogs: three selects in a row wrapped to three lines on a phone. */}
             <ListFilters
-              compact
+              compact={isFiltering || total > 0}
               mobilePopover
               active={Number(groupId !== null) + Number(agentId !== null) + Number(shown === "all")}
             >
@@ -209,7 +219,7 @@ export default function ArtifactsPage() {
           />
         ) : (
           <div className="space-y-4">
-            <div className="rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {artifacts.map((artifact) => (
                 <ArtifactCard
                   key={artifact.id}

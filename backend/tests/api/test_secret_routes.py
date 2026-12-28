@@ -17,7 +17,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.secret_kinds import SecretKind
 from app.main import app
 from app.services.dropbox_oauth import PreviousAuthorization
@@ -89,6 +89,24 @@ def _url(tail: str) -> str:
 
 
 class TestListing:
+    @pytest.mark.parametrize("permission", [Perm.SECRETS_CREATE, Perm.SECRETS_EDIT])
+    async def test_creation_forms_do_not_require_or_grant_listing_stored_secrets(
+        self, client, permission: Perm
+    ) -> None:
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=_ORGANIZATION_ID,
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid.uuid4(),
+            role_perms=((permission, Scope.ALL),),
+        )
+        app.dependency_overrides[deps.get_auth_context] = lambda: ctx
+        async with client() as opened:
+            for path in ("/kinds", "/purposes"):
+                response = await opened.get(_url(path))
+                assert response.status_code == (200 if permission is Perm.SECRETS_CREATE else 403)
+            assert (await opened.get(_url(""))).status_code == 403
+
     async def test_a_secret_is_identified_by_name_kind_and_hint(self, client) -> None:
         async with client() as opened:
             response = await opened.get(_url(""))

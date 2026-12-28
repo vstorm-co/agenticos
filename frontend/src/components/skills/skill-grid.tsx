@@ -22,7 +22,7 @@ export function SkillGrid({
   const { actionsFor, dialogs } = useSkillFindingActions();
   return (
     <>
-      <div className="rise-in grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="phone-catalog rise-in grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3">
         {skills.map((skill) => {
           const finding = findingFor("skill", { ...skill, is_active: true });
           return (

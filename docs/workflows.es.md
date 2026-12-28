@@ -1,5 +1,5 @@
 ---
-source_sha: "4e7537a2de2c"
+source_sha: "031669e28633"
 ---
 
 # Workflows { #workflows }
@@ -69,6 +69,8 @@ de coincidencia, pausa, corrección, cancelación y plazo.
 El historial ocupa automáticamente el espacio disponible de la página, sin un control para ampliarlo. El catálogo ocupa el espacio disponible. Solo muestra paginación si hay más páginas. La importación ofrece una zona etiquetada para seleccionar o soltar un archivo JSON.
 
 La paginación del historial está al pie del panel. Los detalles de un run tienen un resumen compacto, una canvas que ocupa el espacio de trabajo y un panel lateral con Steps, Output y archivos disponibles. Pulsa un paso para consultar sus datos guardados. Importar un archivo y pegar JSON tienen pestañas separadas; el campo de código JSON ofrece formato y conserva el contenido si no es válido.
+
+En ambos historiales, elige **Cancelar run** en la fila de un run activo. Quien puede editar el workflow puede cancelar cualquiera de sus runs. Quien inició el run puede cancelarlo mientras conserve el permiso para ejecutar el workflow. En el editor, abre **Runs activos** para ver el ID y el origen de cada run que puedes cancelar antes de seleccionar **Cancelar run**. Esto también funciona con runs iniciados fuera del editor y después de cerrar la vista superpuesta en la canvas.
 
 **Exportar workflow**, en **Más**, abre un paquete de recursos seleccionable. Elige las definiciones vinculadas y usa ZIP para incluir originales o texto procesado de bases de conocimiento. **Importar** en la lista revisa las dependencias antes de crear borradores privados. Los vínculos omitidos aparecen antes de importar y en el resultado; las versiones publicadas de delegados se eligen bajo su agente de destino.
 
@@ -1029,9 +1031,10 @@ La lista recoge los pasos que empezaron, en el orden en que empezaron. Los fallo
 siguen visibles aunque un paso fallara antes de empezar. Los demás pasos que no
 empezaron solo se ven en el lienzo; los omitidos aparecen atenuados. Al hacer clic
 en la fila de un paso de un bucle se ven su entrada y su salida en esa iteración.
-Un run en curso se actualiza cada par de segundos, y **Cancel run** lo
-detiene y retira los temporizadores que sus pasos en espera habían puesto en cola. Sus **Files** listan lo que guardaron sus pasos - una descarga, una página
-renderizada, la salida de un script -, cada uno descargable.
+
+Un run en curso se actualiza cada pocos segundos. **Cancelar run** impide que se ejecuten más pasos y retira el trabajo en cola, como los temporizadores. El trabajo externo ya iniciado puede continuar, incluidos los trabajos en la sandbox. Los detalles del run cancelado muestran los pasos con un resultado pendiente y se actualizan mientras haya un intento en curso. Los pasos cuyo resultado sea incierto siguen visibles.
+
+En **Archivos** puedes descargar lo que guardó el run, como una página renderizada o la salida de un script.
 
 Cuando un agente de workflow te haga una pregunta, elige **Answer** en
 **Todo** o **Urgente** en la [bandeja de entrada](console.md#the-inbox). El
@@ -1346,6 +1349,21 @@ se señalan en la página y no inician nada, un campo oculto atrapa los scripts,
 formulario admite como mucho `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` respuestas por
 minuto. Ver [trigger.form](reference/workflow-nodes.md#trigger-form).
 
+En el trigger Form, **From the form's link** lee el parámetro de la URL que
+tiene el nombre del campo. **Filled in from the link** permite que el visitante
+edite el valor. **From the link, without a box** lo envía sin mostrar el campo.
+Un campo oculto debe ser opcional. El formulario omite los valores ocultos
+que no son válidos.
+
+Por ejemplo, `/f/<link>?offer=review&utm_source=newsletter` pasa una oferta
+y una etiqueta de campaña. Cualquiera puede editar el enlace. Trata estos
+valores como las demás respuestas del visitante.
+
+Una [página publicada](artifacts.md#public-form) puede declarar el formulario y enviarle
+valores desde su enlace público o un embed. Sus valores pasan las mismas comprobaciones y
+cuentan contra la misma cuota, el run empieza como el mismo miembro y su `source` nombra
+la página.
+
 ### Desde GitHub { #from-github }
 
 Un trigger **GitHub** inicia el workflow cuando ocurre algo en un repositorio: un
@@ -1379,7 +1397,7 @@ workflow.
 
 **Check for new mail every**, en el bloque del buzón del paso, cambia ese ritmo (1, 5, 15, 30 o 60 minutos). Es un ajuste del buzón y vale para todos los triggers de ese buzón.
 
-**Use another account**, en el mismo bloque, vuelve a conectar el buzón con otra cuenta, tras una confirmación. Úselo cuando la cuenta conectada no puede abrir el buzón que leen los triggers, por ejemplo una cuenta de invitado. La cuenta nueva sustituye a la anterior para todos los triggers y pasos de ese portal. Requiere el permiso para gestionar conexiones.
+**Use another account**, en el mismo bloque, vuelve a conectar el buzón con otra cuenta, tras una confirmación. Úselo cuando la cuenta conectada no puede abrir el buzón que leen los triggers, por ejemplo una cuenta de invitado. La cuenta nueva sustituye a la anterior para todos los triggers y pasos de ese portal. Requiere el permiso para gestionar conexiones. Google le pide que elija una cuenta aunque solo tenga una sesión abierta.
 
 **Sender contains** lee la dirección del remitente, nunca el nombre visible:
 `@acme.com` coincide exactamente con ese dominio y no con sus subdominios, una
@@ -1560,6 +1578,14 @@ La página de runs dice que un run así lo inició **A page**, y **Started by** 
 API su `triggered_by` es `app`. El run también registra la página y la versión que miraba el
 miembro, y un reintento las conserva. La página lee de vuelta solo el estado del run, su respuesta
 y la primera línea de un error.
+
+Los pasos leen esa página como `source`, junto a `payload` en la salida del trigger:
+`{"kind": "page", "page_id": "...", "version": 3}`, así que un paso la nombra como
+`{{Manual.source.page_id}}`. El servidor la escribe a partir de lo que registró el run,
+nunca de la entrada de la página, así que una página no puede hacerse pasar por otra. Un run
+que no inició ninguna página no tiene `source` (`null`). Un run que una
+[página pública envió a su formulario](artifacts.md#public-form) registra su página del
+mismo modo.
 
 ### Cuando otro workflow falla { #when-another-workflow-fails }
 

@@ -65,6 +65,7 @@ ChannelType = Literal[
     "mattermost",
     "teams",
     "google_chat",
+    "feishu",
     "sms",
     "email",
     "discord",
@@ -224,6 +225,7 @@ PLATFORM_NAMES: dict[str, str] = {
     "mattermost": "Mattermost",
     "teams": "Microsoft Teams",
     "google_chat": "Google Chat",
+    "feishu": "Feishu / Lark",
     "discord": "Discord",
     "matrix": "Matrix",
     "whatsapp": "WhatsApp",
@@ -518,6 +520,7 @@ class ChannelChoice:
     value: str
     style: str | None = None
     """`primary` or `danger` where a platform colours buttons, `None` for neither."""
+    url: str | None = None
 
 
 @dataclass

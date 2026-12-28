@@ -63,7 +63,7 @@ from collections.abc import Callable, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from contextlib import AbstractAsyncContextManager
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from fastapi import WebSocket
@@ -78,11 +78,12 @@ from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.repositories import chat_file_repo, conversation_repo, embed_visitor_repo
 from app.schemas.agent_embed import EmbedVariable, PageConfig, WidgetConfig
-from app.services.access import publisher_context
 from app.services.agent_runner import AgentIteration, AgentRunnerService
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.embed_generated_media import signed_media_result
 from app.services.run_stream import RunFrames
+from app.services.tool_visibility import view_frame
 
 logger = logging.getLogger(__name__)
 
@@ -734,11 +735,10 @@ class EmbedSession:
         """The role this run carries: the member who published the widget.
 
         One line, because the rule and its `viewer` fallback are the same ones a
-        channel binding answers with - see `access.publisher_context`, which is
+        channel binding answers with - see `PrincipalService.for_public_surface`, which is
         where the reasoning lives so the two cannot drift apart (#640).
         """
-        return await publisher_context(
-            db,
+        return await PrincipalService(db).for_public_surface(
             organization_id=self.embed.organization_id,
             publisher_user_id=self.embed.owner_user_id,
         )
@@ -793,7 +793,15 @@ class EmbedSession:
         and continuing to write after that hands the visitor a stream with a hole
         in it and no `error` frame to explain it. So the first timeout ends the
         connection, and the run settles the way it does for a closed tab.
+
+        A visitor is never the agent's author, so a call the author hid is shown
+        as everyone but the author sees it (:mod:`app.services.tool_visibility`),
+        before the operator's choices narrow it further.
         """
+        shown = view_frame(kind, payload, may_see_hidden=False)
+        if not isinstance(shown, dict):
+            return
+        payload = cast(dict[str, Any], shown)
         if kind == "tool_result" and "sources" in self.shows:
             names = source_names(payload.get("content"))
             if names:

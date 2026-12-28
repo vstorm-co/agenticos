@@ -161,19 +161,46 @@ async def test_vision_receipt_omits_headers_and_keeps_page_and_usage(
 
 
 async def test_context_summary_records_only_metered_work_once(saved: list[RagModelCall]) -> None:
+    from dataclasses import dataclass
+
+    from pydantic_ai.capabilities import AbstractCapability, CompactionRequest, CompactionResult
+    from pydantic_ai.messages import CompactionPart, ModelRequest
+    from pydantic_ai.tools import RunContext
+    from pydantic_ai.usage import RequestUsage
+
+    from app.agents.capabilities.budget import record_ambient_usage
     from app.agents.capabilities.compaction._capability import MeteredCompaction
-    from tests.test_compaction_capability import _request_context, _run_context, _Spender
+    from tests.test_compaction_capability import _compaction, _run_context
+
+    @dataclass
+    class Spender(AbstractCapability[object]):
+        """A strategy whose summary is booked as the summariser books it."""
+
+        input_tokens: int
+        raises: bool = False
+
+        async def compact_history(
+            self, ctx: RunContext[object], request: CompactionRequest
+        ) -> CompactionResult | None:
+            if self.input_tokens:
+                record_ambient_usage("test", RequestUsage(input_tokens=self.input_tokens))
+            if self.raises:
+                raise RuntimeError
+            part = CompactionPart(content="summary")
+            return CompactionResult(
+                messages=[ModelRequest(parts=[part])], part=part, handler="summary"
+            )
 
     ledger = SpendLedger(organization_id=uuid4(), run_id=uuid4())
     with metered_by(ledger):
         for tokens in (0, 40):
-            await MeteredCompaction(wrapped=_Spender(input_tokens=tokens)).before_model_request(
-                _run_context(), _request_context([])
+            await MeteredCompaction(wrapped=Spender(input_tokens=tokens)).compact_history(
+                _run_context(), _compaction([])
             )
         with pytest.raises(RuntimeError):
-            await MeteredCompaction(
-                wrapped=_Spender(input_tokens=10, raises=True)
-            ).before_model_request(_run_context(), _request_context([]))
+            await MeteredCompaction(wrapped=Spender(input_tokens=10, raises=True)).compact_history(
+                _run_context(), _compaction([])
+            )
     assert ledger.input_tokens == 50
     summary, failed = saved
     assert summary.operation == "context_summary" and summary.run_id == ledger.run_id
@@ -181,5 +208,5 @@ async def test_context_summary_records_only_metered_work_once(saved: list[RagMod
     assert failed.error == "RuntimeError"
     assert json.loads(zlib.decompress(summary.payload)) == {
         "request": {"messages_before": 0},
-        "response": {"messages_after": 0},
+        "response": {"messages_after": 1},
     }

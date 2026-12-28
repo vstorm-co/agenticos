@@ -35,11 +35,12 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.capabilities.media import prefix_for
 from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm, role_has
+from app.core.permissions import AuthContext, Perm
 from app.core.retention import (
     AUDIT,
     DEFAULT_AUDIT_FLOOR_DAYS,
@@ -56,11 +57,14 @@ from app.repositories import (
     member_repo,
     organization_repo,
     retention_repo,
+    room_repo,
 )
 from app.repositories import rag_document_picture as document_picture_repo
 from app.repositories import rag_model_call as rag_call_repo
 from app.schemas.retention import RetentionRead, RetentionUpdate
+from app.services.authz import PrincipalService
 from app.services.sandbox_workspace import SandboxWorkspaceService
+from app.services.tasks import TaskService
 from app.services.usage import UsageService
 
 if TYPE_CHECKING:
@@ -189,7 +193,13 @@ class RetentionService:
         self.db = db
         self.remove_vectors = remove_vectors
 
-    async def read(self, organization_id: UUID, *, requester_id: UUID) -> RetentionRead:
+    async def read(
+        self,
+        organization_id: UUID,
+        *,
+        requester_id: UUID,
+        authority: AuthContext | None = None,
+    ) -> RetentionRead:
         """The requested, effective and allowed periods for one organization.
 
         Gated on `org:settings` like the rest of the organization's settings, and
@@ -197,11 +207,18 @@ class RetentionService:
         what its people said is a statement about the tenant, not a fact every
         member needs.
         """
-        organization = await self._settings_access(organization_id, requester_id)
+        organization = await self._settings_access(
+            organization_id, requester_id, authority=authority
+        )
         return await self._read_for(organization)
 
     async def update(
-        self, organization_id: UUID, data: RetentionUpdate, *, actor_user_id: UUID
+        self,
+        organization_id: UUID,
+        data: RetentionUpdate,
+        *,
+        actor_user_id: UUID,
+        authority: AuthContext | None = None,
     ) -> RetentionRead:
         """Set what this organization asks to keep, within what the deployment allows.
 
@@ -214,7 +231,9 @@ class RetentionService:
                 can shorten is not a trail - and silently keeping entries longer
                 than the number on the screen is its own kind of wrong.
         """
-        organization = await self._settings_access(organization_id, actor_user_id)
+        organization = await self._settings_access(
+            organization_id, actor_user_id, authority=authority
+        )
         floor = await self._audit_floor()
         asked = data.retention_days.get(AUDIT)
         if asked is not None and asked < floor:
@@ -442,21 +461,53 @@ class RetentionService:
     ) -> int:
         scope = {"organization_id": organization_id, "cutoff": cutoff, "limit": BATCH}
         if name == "conversations":
-            expiring = await retention_repo.lock_expiring_conversations(self.db, **scope)
-            if not expiring:
+            kinds = await retention_repo.lock_expiring_conversations(self.db, **scope)
+            if not kinds:
                 return 0
+            expiring = list(kinds)
+            everybodys = (
+                await room_repo.global_room(self.db, organization_id)
+                if "room" in kinds.values()
+                else None
+            )
+            kept = everybodys.id if everybodys is not None and everybodys.id in kinds else None
             paths = await retention_repo.stored_paths_for_expiring_conversations(
                 self.db, organization_id=organization_id, conversation_ids=expiring
             )
-            await self._queue_unlink(paths, organization_id=organization_id)
+            await self._queue_unlink(
+                paths,
+                organization_id=organization_id,
+                prefixes=[prefix_for(organization_id, c) for c in expiring if c != kept],
+            )
+            if kept is not None:
+                # The room stays and is written to again: only what it holds by now goes.
+                await self._queue_unlink(
+                    [],
+                    organization_id=organization_id,
+                    prefixes=[prefix_for(organization_id, kept)],
+                    before=datetime.now(UTC),
+                )
             await generated_media_repo.delete_by_storage_paths(
                 self.db, organization_id=organization_id, storage_paths=paths
             )
             workspaces = SandboxWorkspaceService(self.db)
-            ctx = AuthContext(user_id=None, organization_id=organization_id, role="")
+            tasks = TaskService(self.db)
+            ctx = AuthContext.anonymous(organization_id)
             for conversation_id in expiring:
                 await workspaces.purge_for_conversation(ctx, conversation_id=conversation_id)
-            return await retention_repo.delete_conversations(
+                if kinds[conversation_id] == "room":
+                    # The tasks made from its messages, whose access was the room's.
+                    await tasks.purge_scope(
+                        "room", conversation_id, organization_id=organization_id
+                    )
+            emptied = 0
+            if kept is not None:
+                # What was said there has expired. The room everybody is in has not: its
+                # name, who hears of it and the routines that post there stay.
+                await room_repo.empty(self.db, kept)
+                expiring.remove(kept)
+                emptied = 1
+            return emptied + await retention_repo.delete_conversations(
                 self.db, organization_id=organization_id, conversation_ids=expiring
             )
         if name == "runs":
@@ -476,7 +527,7 @@ class RetentionService:
             coding = await retention_repo.lock_expiring_coding_workspaces(self.db, **scope)
             if coding:
                 workspaces = SandboxWorkspaceService(self.db)
-                ctx = AuthContext(user_id=None, organization_id=organization_id, role="")
+                ctx = AuthContext.anonymous(organization_id)
                 for row in coding:
                     await workspaces.discard_personal_coding(ctx, row)
             return len(coding) + await retention_repo.delete_workspaces(
@@ -544,18 +595,34 @@ class RetentionService:
             self.db, document_ids=[row[0] for row in expiring]
         )
 
-    async def _queue_unlink(self, paths: list[str], *, organization_id: UUID) -> None:
+    async def _queue_unlink(
+        self,
+        paths: list[str],
+        *,
+        organization_id: UUID,
+        prefixes: list[str] | None = None,
+        before: datetime | None = None,
+    ) -> None:
         """Commit the file cleanup intent with the rows, or retain both on rollback.
 
-        Required paths make storage errors fail the durable job and remain
-        visible for retries, rather than being lost after relational deletion.
+        Required paths and prefixes make storage errors fail the durable job and
+        remain visible for retries, rather than being lost after relational
+        deletion. A conversation's prefix holds what the `media` capability
+        offloaded from its history: content-addressed objects no row names, so
+        the prefix is the only way anything will find them again.
         """
-        if not paths:
+        if not paths and not prefixes:
             return
         from app.worker.tasks.teardown_tasks import queue_external_state_cleanup
 
         await queue_external_state_cleanup(
-            self.db, [], [], required_paths=paths, organization_id=organization_id
+            self.db,
+            [],
+            [],
+            required_paths=paths,
+            prefixes=prefixes,
+            prefixes_before=before,
+            organization_id=organization_id,
         )
 
     async def _record_sweep(self, result: SweepResult) -> None:
@@ -615,18 +682,43 @@ class RetentionService:
         floor = getattr(settings_row, "audit_retention_floor_days", None)
         return floor if floor is not None else DEFAULT_AUDIT_FLOOR_DAYS
 
-    async def _settings_access(self, organization_id: UUID, requester_id: UUID) -> Organization:
+    async def _settings_access(
+        self,
+        organization_id: UUID,
+        requester_id: UUID,
+        *,
+        authority: AuthContext | None = None,
+    ) -> Organization:
         """The organization, if this member may see and set its settings.
 
         `get_for_user` answers membership and non-existence together, which is
         what keeps a non-member from learning that an organization exists by the
-        shape of the refusal.
+        shape of the refusal. Gate via `PrincipalService.holds` so route
+        admission and nested checks share app-admin bypass.
         """
+        from dataclasses import replace
+
         from app.services.organization import OrganizationService
 
         organization, membership = await OrganizationService(self.db).get_for_user(
             organization_id, requester_id
         )
-        if not role_has(membership.role, Perm.ORG_SETTINGS):
+        if authority is not None:
+            bag = replace(
+                authority,
+                role=membership.role,
+                role_perms=membership.role_perms,
+                custom_role_id=membership.custom_role_id,
+                organization_id=organization_id,
+            )
+        else:
+            bag = PrincipalService(self.db).for_membership_role(
+                user_id=requester_id,
+                organization_id=organization_id,
+                role=membership.role,
+                role_perms=membership.role_perms,
+                custom_role_id=membership.custom_role_id,
+            )
+        if not PrincipalService.holds(bag, Perm.ORG_SETTINGS):
             raise AuthorizationError(message="Only Owner or Admin can read or change retention")
         return organization

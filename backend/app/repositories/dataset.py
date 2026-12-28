@@ -31,11 +31,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.permissions import Scope
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.dataset import Dataset, DatasetCase, DatasetVersion
 from app.db.models.eval_run import EvalRun, EvalRunStatus
 from app.db.models.eval_suite import EvalSuite
 from app.repositories._search import contains_ci
-from app.repositories._visibility import reached_by_scope, shared_with_caller, visible_to_caller
+from app.repositories._visibility import reached_by_scope, visible_to_caller
 from app.schemas.dataset import (
     CaseSourceLiteral,
     DatasetSort,
@@ -44,6 +45,27 @@ from app.schemas.dataset import (
     DatasetTagGroup,
     ExpectationMix,
 )
+
+
+def room_sources_visible(organization_id: UUID, user_id: UUID | None) -> ColumnElement[bool]:
+    """Every room in a generation, or the one source of a directly copied case."""
+    memberships = select(ConversationMember.conversation_id).where(
+        ConversationMember.organization_id == organization_id,
+        ConversationMember.user_id == user_id,
+    )
+    rooms = memberships.with_only_columns(
+        func.array_agg(ConversationMember.conversation_id)
+    ).scalar_subquery()
+    return or_(
+        DatasetCase.from_room.is_(False),
+        case(
+            (
+                DatasetCase.generated_room_ids.is_not(None),
+                DatasetCase.generated_room_ids.contained_by(rooms),
+            ),
+            else_=DatasetCase.source_conversation_id.in_(memberships),
+        ).is_(True),
+    )
 
 
 def _asks(question: str) -> ColumnElement[bool]:
@@ -108,7 +130,7 @@ async def list_visible(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     shared_with_me: bool = False,
     edit_scope: Scope | None = None,
@@ -127,7 +149,7 @@ async def list_visible(
     """The datasets one member may see, filtered and paged, with the total.
 
     Args:
-        see_all: True when the caller's role reaches the whole organization.
+        view_scope: How far the caller may see before explicit grants.
         shared_ids: Dataset ids explicitly shared with this member.
         shared_with_me: Narrow to rows shared with the caller and not their own.
         edit_scope: Narrow to the rows the caller may also edit: their role's
@@ -145,26 +167,17 @@ async def list_visible(
             this question, compared as `list_cases`' `same_input` compares.
     """
     where = [Dataset.organization_id == organization_id]
-    if shared_with_me:
-        where.append(
-            shared_with_caller(
-                Dataset.owner_user_id,
-                Dataset.visibility,
-                Dataset.id,
-                user_id=user_id,
-                shared_ids=shared_ids,
-            )
+    where.append(
+        visible_to_caller(
+            Dataset.owner_user_id,
+            Dataset.visibility,
+            Dataset.id,
+            user_id=user_id,
+            scope=view_scope,
+            shared_ids=shared_ids,
+            shared_with_me=shared_with_me,
         )
-    elif not see_all:
-        where.append(
-            visible_to_caller(
-                Dataset.owner_user_id,
-                Dataset.visibility,
-                Dataset.id,
-                user_id=user_id,
-                shared_ids=shared_ids,
-            )
-        )
+    )
     if edit_scope is not None:
         where.append(
             reached_by_scope(
@@ -717,6 +730,22 @@ async def last_position(db: AsyncSession, version_id: UUID, *, organization_id: 
 
 async def add_cases(db: AsyncSession, cases: list[DatasetCase]) -> None:
     """Write new case revisions, each already placed. Their ids are set before the flush returns."""
+    # Also covers generated cases and new revisions attributed to a room.
+    sources = {case.source_conversation_id for case in cases if case.source_conversation_id}
+    if sources:
+        kept = await db.execute(
+            select(Conversation.id, Conversation.source_room_ids).where(
+                Conversation.id.in_(sources),
+                or_(Conversation.kind == "room", Conversation.source_room_ids.is_not(None)),
+            )
+        )
+        quoted = {conversation: rooms or [] for conversation, rooms in kept.tuples()}
+        for made in cases:
+            source = made.source_conversation_id
+            if source is not None and source in quoted:
+                made.from_room = True
+                rooms = [*(made.generated_room_ids or []), *quoted[source]]
+                made.generated_room_ids = list(dict.fromkeys(rooms)) or None
     db.add_all(cases)
     await db.flush()
 

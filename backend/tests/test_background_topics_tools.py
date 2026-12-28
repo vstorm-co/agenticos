@@ -16,6 +16,7 @@ from app.agents.deps import AgentDeps
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext
 from app.schemas.local_target import LocalTarget
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 PERSON, ORG, THREAD, RUN = uuid4(), uuid4(), uuid4(), uuid4()
@@ -94,8 +95,9 @@ async def test_tools_use_current_authority_and_the_sources_own_conversation() ->
     ctx = context()
     with (
         patch("app.agents.capabilities.background_tasks._toolset.get_db_context", database),
-        patch(
-            "app.agents.capabilities.background_tasks._toolset.acting_member",
+        patch.object(
+            PrincipalService,
+            "for_agent_tool",
             new=AsyncMock(return_value=auth),
         ) as member,
         patch(

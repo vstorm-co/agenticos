@@ -46,7 +46,7 @@ async def list_sources(
     "",
     response_model=EventSourceCreated,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.EVENT_SOURCES_EDIT))],
+    dependencies=[Depends(require(Perm.EVENT_SOURCES_CREATE))],
 )
 async def create_source(data: EventSourceCreate, ctx: Auth, service: EventSourceSvc) -> Any:
     return await service.create(ctx, data)

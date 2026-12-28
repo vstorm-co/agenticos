@@ -30,7 +30,7 @@ from app.agents.spec import (
 )
 from app.core.audit import set_impersonator
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
@@ -1628,7 +1628,7 @@ async def test_bulk_readiness_reads_only_the_routines_the_caller_may_see(
             db,
             organization_id=world.org.id,
             user_id=user_id,
-            see_all=False,
+            view_scope=Scope.SHARED,
             shared_ids=shared,
             trigger_ids=[world.trigger.id, uuid4()],
         )
@@ -1649,7 +1649,7 @@ async def test_bulk_readiness_reads_only_the_routines_the_caller_may_see(
             db,
             organization_id=world.org.id,
             user_id=stranger,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[],
             trigger_ids=[],
         )

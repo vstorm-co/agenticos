@@ -87,6 +87,8 @@ export function ToolApprovalDialog({
     : actionRequests.filter((action) => action.may_decide === true);
   const partial = yours.length < actionRequests.length;
   const mayDecide = decidesAll || yours.length > 0;
+  // A call only one person may answer names them to everybody else who reads it.
+  const waitsFor = actionRequests.find((action) => action.waits_for)?.waits_for;
   const phrase = useActionPhrase();
   const batch = actionRequests.length > 1;
 
@@ -292,7 +294,7 @@ export function ToolApprovalDialog({
           </div>
         ) : (
           <p className="text-muted-foreground max-w-56 shrink-0 text-xs @md:pt-1">
-            {t("decidingNeedsPermission")}
+            {waitsFor ? t("room.waitsFor", { name: waitsFor.name }) : t("decidingNeedsPermission")}
           </p>
         )}
       </div>

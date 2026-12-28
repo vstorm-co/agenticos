@@ -28,6 +28,7 @@ rename.
 | Catch up | Bring a pinned agent or a fork onto main's newest version; only on request, and checked first | `/skills/behind-main` |
 | Context file | Standing knowledge an agent always has, such as a glossary or a policy | `context` |
 | Knowledge base | Documents an agent searches and cites | `collection` |
+| Version (of a document) | One of several files that are the same document at different times. A search reads the current one | `edition`, `document_group` |
 | Knowledge gap | A topic of questions a knowledge base could not answer, grouped by meaning; Improve counts them as **Missing from the knowledge base** | `knowledge_gap_topic` |
 | App | A page an agent publishes, such as a report or a small dashboard | `artifact` |
 | Architect | The optional assistant in the corner of every page, off by default, which can build agents with you | `platform-assistant` |
@@ -44,6 +45,8 @@ rename.
 |---|---|---|
 | Chat | The web conversation with an agent | `conversation` |
 | Channel | Slack, Telegram, Mattermost, Teams, Discord, Matrix or WhatsApp, where people reach an agent | `channel_bot` |
+| Room | A conversation people share by membership, open or private; an agent answers in it when somebody names it with `@`. Not a channel: a channel is another product where people reach an agent | `conversation` with `kind: room`, `/rooms` |
+| Thread | The replies to one message in a room, read in a column beside it | `reply_to_message_id` |
 | Routine | An agent running on its own, on a schedule or an event | `trigger` |
 | Archived (knowledge base) | A knowledge base put away without deleting anything: read-only, its scheduled syncs stopped, skipped by the agents that bind it; **Restore** brings it back as it was | `archived_at` |
 | Archived (skill) | A skill put away without deleting anything: read-only, not loaded by the agents that bind it, its open improvement sessions and checks cancelled; **Restore** brings it back as it was | `archived_at` |
@@ -166,6 +169,7 @@ in [Capabilities](https://vstorm-co.github.io/agenticos/reference/capabilities/)
 | Coding agent | `coding_agent` |
 | External ACP agent | `external_acp` |
 | Long conversations | `compaction` |
+| History shelf | `history_shelf` |
 | Computer use | `computer_use` |
 | Context | `context` |
 | Past conversations | `conversation_search` |

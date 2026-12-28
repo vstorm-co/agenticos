@@ -55,6 +55,7 @@ from app.schemas.a2a import (
 from app.schemas.agent import ParkedCall
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 
 logger = logging.getLogger(__name__)
@@ -298,7 +299,9 @@ class A2AServerService:
             raise _RpcError(TASK_NOT_FOUND, "No such task") from missing
         # Whoever asked for the task reads it, and so does anybody who may read
         # every run - not anyone in the organization who learns its id.
-        if run.agent_id != agent.id or not (run.user_id == ctx.user_id or ctx.has(Perm.RUNS_VIEW)):
+        if run.agent_id != agent.id or not (
+            run.user_id == ctx.user_id or PrincipalService.holds(ctx, Perm.RUNS_VIEW)
+        ):
             raise _RpcError(TASK_NOT_FOUND, "No such task")
         answer = await self._answer(run)
         parked = await runner.parked_calls(ctx, run)

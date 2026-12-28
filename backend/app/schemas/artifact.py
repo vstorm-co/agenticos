@@ -18,7 +18,8 @@ from pydantic import (
 )
 
 from app.schemas.agent import ParkedQuestion
-from app.schemas.app_task import AppTaskDeliverable
+from app.schemas.app_task import AppTaskDeliverable, ProjectFiling, ProjectFilingUpdate
+from app.schemas.artifact_slides import SlidePage
 from app.schemas.base import BaseSchema
 from app.schemas.presented_file import PresentedFile
 from app.schemas.virtual_table import (
@@ -283,6 +284,17 @@ class ArtifactAction(BaseSchema):
         return self
 
 
+class ArtifactForm(BaseSchema):
+    """The Form trigger a version's public link may submit to, as the version stores it.
+
+    Kept in the version's `actions` list, told from an action by its `form_workflow_id`
+    key, so it is versioned, kept and restored with the actions.
+    """
+
+    form_workflow_id: UUID
+    node_id: UUID = Field(description="The Form trigger's step in the workflow's live version")
+
+
 class ArtifactActionField(BaseSchema):
     """One value an action's workflow asks for, as its Manual or API trigger declares it."""
 
@@ -303,6 +315,8 @@ class ArtifactActionView(BaseSchema):
     name: str = Field(description="The workflow's or agent's own name, never the page's wording")
     label: str = Field(description="What the page calls it, as stored; page copy, not a name")
     fields: list[ArtifactActionField] = Field(description="What the run asks for")
+    destination: ProjectFiling | None = None
+    project_name: str | None = None
 
 
 class ArtifactActionRunCreate(BaseSchema):
@@ -673,10 +687,48 @@ class ArtifactRead(BaseSchema):
     )
     created_at: datetime
     updated_at: datetime | None = None
+    my_departments: list[str] = Field(
+        default_factory=list,
+        description="Departments the current member belongs to that have a grant on this resource.",
+    )
     shared_groups: list[str] = Field(
         default_factory=list,
         description="The groups this is shared with, by name - only the listing carries it.",
     )
+
+
+class PublicWorkflow(BaseSchema):
+    """The two exact versions an owner may make interactive."""
+
+    app_version_id: UUID
+    workflow_id: UUID
+    workflow_version_id: UUID
+
+
+class PublicWorkflowChoice(PublicWorkflow):
+    label: str
+    name: str
+    version: int
+
+
+class PublicExecution(PublicWorkflow):
+    """Run one reviewed action. Zero uploads and no files out by default."""
+
+    retention_hours: int = Field(default=24, ge=1, le=168)
+    runs_per_minute: int = Field(default=3, ge=1, le=30)
+    max_files: int = Field(default=0, ge=0, le=10)
+    max_mb: int = Field(default=5, ge=1, le=25)
+    suffixes: list[Annotated[str, StringConstraints(pattern=r"^[a-z0-9]{1,10}$")]] = Field(
+        default_factory=list, max_length=32
+    )
+    results: bool = False
+
+
+class VisitorReceipt(BaseSchema):
+    """Presented only by the host page. The App receives no credential."""
+
+    run_id: UUID
+    receipt: str = Field(min_length=43, max_length=43, pattern=r"^[A-Za-z0-9_-]+$", repr=False)
 
 
 class ArtifactPublicLinkRead(BaseSchema):
@@ -688,6 +740,8 @@ class ArtifactPublicLinkRead(BaseSchema):
     pinned_version_id: UUID | None = Field(
         default=None, description="The version the link shows instead of the newest one"
     )
+    execution_choices: list[PublicWorkflowChoice] = Field(default_factory=list)
+    execution: PublicExecution | None = None
     pinned_version: int | None = Field(default=None, description="That version's number")
     password_protected: bool = Field(
         description="Whether a visitor must give a password before the page is shown"
@@ -808,6 +862,7 @@ class ArtifactDetail(ArtifactRead):
     everyone else - null when none is available to them yet.
     """
 
+    discussion: Literal["hidden", "view", "comment", "edit"] = "hidden"
     can_edit: bool = Field(
         description=(
             "Whether the caller may retitle, share, link, restore or delete it - the role "
@@ -881,6 +936,7 @@ class ArtifactAgentList(BaseSchema):
 
 
 class ArtifactUpdate(BaseSchema):
+    filing: ProjectFilingUpdate | None = None
     title: str | None = Field(default=None, min_length=1, max_length=200)
 
 
@@ -899,6 +955,7 @@ class ArtifactPublicLinkUpdate(BaseSchema):
     pinned_version_id: UUID | None = Field(
         default=None, description="A kept version the link shows instead of the newest one"
     )
+    execution: PublicExecution | None = None
     password: str | None = Field(
         default=None,
         min_length=6,
@@ -968,7 +1025,7 @@ class ArtifactDisclosure(BaseSchema):
     tables: list[str] = Field(description="Every table the queries read, linked ones included")
     visibility: str
     people: list[str] = Field(
-        default_factory=list, description="The addresses of the people the page is shared with"
+        default_factory=list, description="Recipient addresses, or account IDs without members:view"
     )
     groups: list[str] = Field(
         default_factory=list, description="The names of the groups the page is shared with"
@@ -1023,6 +1080,10 @@ class ArtifactThumbnailRead(BaseSchema):
     version_id: UUID
     state: Literal["ready", "unavailable"]
     image: str | None
+    first_slide: SlidePage | None = Field(
+        default=None,
+        description="Static objects on the first native slide when the screenshot renderer is disabled",
+    )
     retryable: bool = Field(
         default=False,
         description="A temporary renderer failure may be retried with a bounded delay",
@@ -1058,7 +1119,7 @@ class ArtifactView(BaseSchema):
         default=False,
         description=(
             "Whether this address belongs to the page viewer, whose frame may start the "
-            "actions listed. False for history, thumbnails, public links, embeds and previews"
+            "actions listed. The separate public App host handles visitor execution"
         ),
     )
     actions: list[ArtifactActionView] = Field(
@@ -1066,6 +1127,13 @@ class ArtifactView(BaseSchema):
         description=(
             "The workflows the version declares that this viewer may run now. One they may "
             "not is left out, not named. Only for the version served to them"
+        ),
+    )
+    form_enabled: bool = Field(
+        default=False,
+        description=(
+            "Whether this is a public link's or an embed's address for a version that "
+            "declares a form, so the page may submit values to it"
         ),
     )
 
@@ -1079,6 +1147,7 @@ class PublicArtifactRead(BaseSchema):
     """
 
     show_agenticos_attribution: bool = True
+    interactive_url: str | None = None
     password_required: bool = False
     title: str | None = None
     published_at: datetime | None = None
@@ -1087,3 +1156,17 @@ class PublicArtifactRead(BaseSchema):
 
 class PublicArtifactUnlock(BaseSchema):
     password: str = Field(min_length=1, max_length=128)
+
+
+class PublicFormSubmission(BaseSchema):
+    """A public page's values for the form its version declares, sent by the page's frame.
+
+    `version` is the one the visitor was served, so values never reach a form a newer
+    version declares; `password` the link's, when it has one; `website` the form's
+    hidden trap field, empty from a person.
+    """
+
+    version: int = Field(ge=1)
+    values: dict[str, Any] = Field(default_factory=dict)
+    website: str | None = Field(default=None, max_length=200)
+    password: str | None = Field(default=None, min_length=1, max_length=128)

@@ -852,7 +852,13 @@ class TelegramAdapter(ChannelAdapter):
         """
         keyboard = InlineKeyboardMarkup(
             inline_keyboard=[
-                [InlineKeyboardButton(text=choice.label, callback_data=choice.value)]
+                [
+                    InlineKeyboardButton(
+                        text=choice.label,
+                        url=choice.url,
+                        callback_data=None if choice.url else choice.value,
+                    )
+                ]
                 for choice in prompt.choices
             ]
         )

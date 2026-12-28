@@ -16,6 +16,7 @@ from unittest.mock import MagicMock
 import pytest
 from sqlalchemy.dialects import postgresql
 
+from app.core.permissions import Scope
 from app.db.models.agent_trigger import AgentTrigger
 from app.repositories import agent_trigger_repo
 
@@ -136,7 +137,7 @@ class TestReading:
             session,
             organization_id=organization_id,
             user_id=user_id,
-            see_all=False,
+            view_scope=Scope.SHARED,
             shared_ids=shared_ids,
         )
         sql = _sql(session)  # the last statement is the rows query, not the count
@@ -151,8 +152,19 @@ class TestReading:
             flat.update(value if isinstance(value, list) else [value])
         assert {organization_id, user_id, *shared_ids} <= flat
 
-    async def test_the_org_listing_with_see_all_applies_no_visibility_predicate(self):
-        """`see_all` is the service saying the role reaches every agent.
+    async def test_a_restricted_listing_without_a_subject_denies_even_granted_ids(self) -> None:
+        session = _RecordingSession(_count(0), _rows([]))
+        await agent_trigger_repo.list_for_organization(
+            session,
+            organization_id=uuid.uuid4(),
+            user_id=None,
+            view_scope=Scope.OWN,
+            shared_ids=[uuid.uuid4()],
+        )
+        assert "where false" in _sql(session)
+
+    async def test_the_org_listing_with_all_scope_applies_no_visibility_predicate(self):
+        """`view_scope` covers every agent at its widest setting.
 
         The whole agent row is selected (the service resolves `can_manage` off it),
         so `agents.owner_user_id` appears as a projected column - what must be absent
@@ -160,7 +172,11 @@ class TestReading:
         """
         session = _RecordingSession(_count(0), _rows([]))
         await agent_trigger_repo.list_for_organization(
-            session, organization_id=uuid.uuid4(), user_id=uuid.uuid4(), see_all=True, shared_ids=[]
+            session,
+            organization_id=uuid.uuid4(),
+            user_id=uuid.uuid4(),
+            view_scope=Scope.ALL,
+            shared_ids=[],
         )
         sql = _sql(session)
         assert "owner_user_id =" not in sql
@@ -175,7 +191,7 @@ class TestReading:
             session,
             organization_id=uuid.uuid4(),
             user_id=uuid.uuid4(),
-            see_all=False,
+            view_scope=Scope.SHARED,
             shared_ids=[],
         )
         sql = _sql(session)
@@ -186,7 +202,11 @@ class TestReading:
         trigger = MagicMock()
         session = _RecordingSession(_count(1), _rows([(trigger, "Nightly")]))
         rows, total = await agent_trigger_repo.list_for_organization(
-            session, organization_id=uuid.uuid4(), user_id=uuid.uuid4(), see_all=True, shared_ids=[]
+            session,
+            organization_id=uuid.uuid4(),
+            user_id=uuid.uuid4(),
+            view_scope=Scope.ALL,
+            shared_ids=[],
         )
         assert total == 1
         assert rows == [(trigger, "Nightly")]

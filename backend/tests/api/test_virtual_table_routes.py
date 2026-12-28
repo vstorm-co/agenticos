@@ -24,6 +24,7 @@ from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.table_import import ImportState
 from app.main import app
 from app.schemas.agent import RunRequestRead
+from app.schemas.presence import TableViewer, TableViewerList
 from app.schemas.virtual_table import (
     ImportRead,
     PageSearch,
@@ -62,6 +63,7 @@ pytestmark = pytest.mark.anyio
 
 _ORG = uuid.uuid4()
 _TABLE = uuid.uuid4()
+_VIEWER = uuid.uuid4()
 _RECORD = uuid.uuid4()
 
 OpenClient = Callable[[], AbstractAsyncContextManager[AsyncClient]]
@@ -138,6 +140,11 @@ def service() -> MagicMock:
             return_value=RecordWrite(record=_record(), created=True, replayed=False)
         ),
         delete_record=AsyncMock(return_value=None),
+        table_viewers=AsyncMock(
+            return_value=TableViewerList(
+                items=[TableViewer(user_id=_VIEWER, name="Anna", record_id=_TABLE)]
+            )
+        ),
     )
 
 
@@ -415,6 +422,16 @@ async def test_the_per_table_routes_answer_with_the_table(client):
 
     assert [r.status_code for r in responses] == [200, 200, 200, 200, 200]
     assert versions.json() == {"items": []}
+
+
+async def test_who_has_the_table_open_is_read_through_the_service(client, service):
+    async with client() as http:
+        answer = await http.get(_url(f"/{_TABLE}/viewers"))
+
+    assert answer.status_code == 200
+    assert answer.json()["items"][0]["user_id"] == str(_VIEWER)
+    assert answer.json()["items"][0]["record_id"] == str(_TABLE)
+    assert service.table_viewers.await_args.args[1] == _TABLE
 
 
 async def test_a_schema_preview_reads_the_same_body_and_its_time_zone(client, service):

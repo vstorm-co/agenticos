@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { checkExpression } from "@/lib/workflows/workflows-api";
@@ -14,7 +14,9 @@ import {
 import { seenPaths } from "./output-sample";
 import { ExpressionInput, expressionPath, expressionFields } from "./expression-input";
 
-vi.mock("@/lib/workflows/workflows-api", () => ({ checkExpression: vi.fn() }));
+vi.mock("@/lib/workflows/workflows-api", () => ({
+  checkExpression: vi.fn().mockResolvedValue({ error: null }),
+}));
 
 const context = {
   graph: graph({
@@ -90,6 +92,12 @@ describe("Expression input", () => {
     vi.mocked(checkExpression).mockRejectedValueOnce(new Error("offline"));
     render(<ExpressionInput context={context} value="value + 1" root="value" onChange={vi.fn()} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not check the expression.");
+  });
+  it("checks a valid expression after the pause and shows no error", async () => {
+    render(<ExpressionInput context={context} value="value + 2" root="value" onChange={vi.fn()} />);
+    await waitFor(() => expect(checkExpression).toHaveBeenCalledWith("value + 2"));
+    await act(async () => {});
+    expect(screen.queryByRole("alert")).toBeNull();
   });
   it("uses bracket indices and quotes non-identifiers", () => {
     expect(expressionPath(["records", "0", "fields", "unit price"])).toBe(

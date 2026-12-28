@@ -41,10 +41,12 @@ from app.schemas.user import UserCreate
 from app.services import agent_templates, mcp_audit
 from app.services.agent_registry import AgentRegistryService, slugify
 from app.services.assistant import AssistantService
+from app.services.authz import PrincipalService
 from app.services.mcp_registry import seed_entries
 from app.services.model_profile import ModelProfileService
 from app.services.organization import OrganizationService
 from app.services.organization_secret import OrganizationSecretService
+from app.services.room import RoomService
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.system_agent import SystemAgentService
 from app.services.user import UserService
@@ -148,7 +150,11 @@ async def _bootstrap(
             success(f"Granted platform admin to {email}")
 
         org = await _resolve_organization(db, user.id, org_name, new_owner=new_owner)
-        ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+        ctx = PrincipalService(db).for_provisioning_owner(
+            organization_id=org.id,
+            owner_id=user.id,
+            account_is_app_admin=user.is_app_admin,
+        )
         landing = await OrganizationService(db).fallback_for(user.id)
         if landing is not None and landing.id != org.id:
             # A deployment's default organization comes before any other at sign-in.
@@ -251,6 +257,7 @@ async def _resolve_organization(
         if personal is not None:
             slug = await organization_repo.generate_unique_slug(db, name)
             org = await organization_repo.make_shared(db, personal, name=name, slug=slug)
+            await RoomService(db).join_global(org.id)
             success(f"Created organization {name}")
             return org
     for owned in await organization_repo.list_owned_by(db, owner_id):

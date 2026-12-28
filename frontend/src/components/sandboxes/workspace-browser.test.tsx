@@ -93,7 +93,11 @@ function files(overrides: Partial<WorkspaceFiles> = {}): WorkspaceFiles {
   };
 }
 
+const viewport = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => viewport.phone }));
+
 beforeEach(() => {
+  viewport.phone = false;
   state.files = files();
   state.filesLoading = false;
   state.filesError = null;
@@ -157,6 +161,17 @@ describe("WorkspaceBrowser", () => {
 
     expect(state.flatAsked.at(-1)).toBe(true);
     expect(screen.queryByRole("button", { name: "By workspace" })).toBeNull();
+  });
+
+  it("keeps the folder and download independent of opening a compact phone result", async () => {
+    viewport.phone = true;
+    renderAsTiles();
+    expect(screen.getByRole("link", { name: "Analyst" })).toHaveAttribute("href", "/documents/w-1");
+    await userEvent.click(screen.getByRole("button", { name: "Download report.csv" }));
+    expect(state.downloaded).toEqual([["w-1", "/report.csv"]]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Open report.csv" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("names the workspace each file came from, and links to it", async () => {
@@ -234,6 +249,22 @@ describe("WorkspaceBrowser", () => {
     );
     expect(screen.getByText(/MD · .* · 2h ago/)).toBeVisible();
     expect(screen.getByText("plain words")).toBeInTheDocument();
+  });
+
+  it("keeps recent phone files collapsed until requested", async () => {
+    viewport.phone = true;
+    const base = state.flat!.items[0]!;
+    state.flat = {
+      ...state.flat!,
+      items: Array.from({ length: 6 }, (_, index) => ({ ...base, path: "/doc-" + index + ".md" })),
+      total: 6,
+    };
+    render(<WorkspaceBrowser />);
+    const recent = screen.getByText("Recent");
+    expect(recent.closest("details")).not.toHaveAttribute("open");
+    await userEvent.click(recent);
+    expect(recent.closest("details")).toHaveAttribute("open");
+    expect(within(screen.getByRole("group")).getAllByRole("listitem")).toHaveLength(4);
   });
 
   it("previews the newest files above the groups once there is more than a screen", async () => {
@@ -458,11 +489,15 @@ describe("WorkspaceBrowser", () => {
     expect(screen.getByText("Those files could not be read")).toBeVisible();
   });
 
-  it("waits without claiming the list is empty", async () => {
+  it("reserves rows for the initial workspace list without showing tiles or an empty state", () => {
     state.flat = null;
     state.flatLoading = true;
-    render(<WorkspaceBrowser />);
+    const { container } = render(<WorkspaceBrowser />);
 
+    const rows = container.querySelector('[aria-busy="true"] ul[aria-hidden="true"]');
+    expect(rows?.children).toHaveLength(4);
+    expect(rows?.querySelector("li")).toHaveClass("flex");
+    expect(container.querySelector(".grid")).toBeNull();
     expect(screen.queryByText(/No agent is holding/)).toBeNull();
   });
 
@@ -518,6 +553,18 @@ describe("who put a file in the workspace", () => {
 
     expect(screen.getByText("8b1e-book.pdf")).toBeVisible();
     expect(screen.queryByText("summary.md")).toBeNull();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Who put it there" }));
+    await userEvent.click(screen.getByRole("option", { name: "By the agent" }));
+    expect(screen.getByText("summary.md")).toBeVisible();
+    expect(screen.queryByText("8b1e-book.pdf")).toBeNull();
+  });
+
+  it("sorts an unknown size after a confirmed empty file", () => {
+    const unknown = { ...attached, size: null };
+    const empty = { ...attached, size: 0 };
+    expect(compareFlat("size", unknown, empty)).toBeGreaterThan(0);
+    expect(compareFlat("size", empty, unknown)).toBeLessThan(0);
   });
 
   it("shows both when nobody narrowed it", () => {

@@ -66,6 +66,47 @@ pub async fn set_interface_style<R: Runtime>(
     }
 }
 
+/// Hand an existing microphone recording to Speech. The command cannot open
+/// the microphone or take a path to a file on the phone.
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "action", rename_all = "lowercase")]
+pub enum Dictation {
+    Transcribe { id: String, pcm: String },
+    Cancel { id: String },
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "lowercase")]
+pub enum Transcript {
+    Ready { text: String },
+    Denied,
+    Cancelled,
+    Empty,
+    Unavailable,
+    Timeout,
+}
+
+#[tauri::command]
+pub async fn ios_dictation<R: Runtime>(
+    app: AppHandle<R>,
+    request: Dictation,
+) -> Result<Transcript, String> {
+    #[cfg(target_os = "ios")]
+    {
+        app.try_state::<Native<R>>()
+            .ok_or("The native chrome is not set up.")?
+            .0
+            .run_mobile_plugin_async("dictate", request)
+            .await
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        let _ = (app, request);
+        Ok(Transcript::Unavailable)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::InterfaceStyle;

@@ -73,7 +73,12 @@ class GoogleToken:
 
 
 def authorization_url(
-    *, client_id: str, redirect_uri: str, scopes: Sequence[str], state: str
+    *,
+    client_id: str,
+    redirect_uri: str,
+    scopes: Sequence[str],
+    state: str,
+    select_account: bool = False,
 ) -> str:
     """The consent URL the browser is sent to.
 
@@ -89,7 +94,7 @@ def authorization_url(
             "scope": " ".join(scopes),
             "state": state,
             "access_type": "offline",
-            "prompt": "consent",
+            "prompt": "select_account consent" if select_account else "consent",
             "include_granted_scopes": "true",
         }
     )

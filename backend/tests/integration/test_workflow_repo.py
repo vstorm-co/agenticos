@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import Scope
 from app.db.models.organization import Organization
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
@@ -215,7 +216,13 @@ async def test_list_visible_sees_all_when_the_role_reaches_everything(db: AsyncS
         visibility=Visibility.PRIVATE.value,
     )
     items, total = await workflow_repo.list_visible(
-        db, organization_id=org.id, user_id=owner.id, see_all=True, shared_ids=[], skip=0, limit=50
+        db,
+        organization_id=org.id,
+        user_id=owner.id,
+        view_scope=Scope.ALL,
+        shared_ids=[],
+        skip=0,
+        limit=50,
     )
     assert total == 2
     assert {item.slug for item in items} == {"mine", "theirs"}
@@ -270,7 +277,7 @@ async def test_list_visible_narrows_to_own_org_and_shared_when_the_role_does_not
         db,
         organization_id=org.id,
         user_id=owner.id,
-        see_all=False,
+        view_scope=Scope.SHARED,
         shared_ids=[shared.id],
         skip=0,
         limit=50,
@@ -295,7 +302,13 @@ async def test_list_visible_paginates(db: AsyncSession):
             visibility=Visibility.PRIVATE.value,
         )
     page = await workflow_repo.list_visible(
-        db, organization_id=org.id, user_id=owner.id, see_all=True, shared_ids=[], skip=0, limit=2
+        db,
+        organization_id=org.id,
+        user_id=owner.id,
+        view_scope=Scope.ALL,
+        shared_ids=[],
+        skip=0,
+        limit=2,
     )
     assert len(page[0]) == 2
     assert page[1] == 3

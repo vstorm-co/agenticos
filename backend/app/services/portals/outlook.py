@@ -532,10 +532,12 @@ class OutlookPortalAdapter(PortalAdapter):
         mailbox: str | None,
         message_id: str,
         categories: Sequence[str],
-        mark_read: bool,
+        read_state: bool | None,
         folder: str | None,
     ) -> tuple[str, list[str]]:
-        """Add `categories` to one message, mark it read, then move it into `folder`.
+        """Add `categories` to one message, set its read state, then move it into `folder`.
+
+        A read state of `None` preserves the current state.
 
         The categories are merged into the ones the message has - read first, case
         ignored - so a category a person set stays and a retry adds nothing twice;
@@ -571,7 +573,7 @@ class OutlookPortalAdapter(PortalAdapter):
                 except _PlaceUnreadable as exc:
                     raise MailFolderNotFound(details={"portal_key": self.portal_key}) from exc
             now, applied = await self._merge_marks(
-                client, access_token, base, categories=categories, mark_read=mark_read
+                client, access_token, base, categories=categories, read_state=read_state
             )
             if folder_id is not None:
                 try:
@@ -596,11 +598,11 @@ class OutlookPortalAdapter(PortalAdapter):
         base: str,
         *,
         categories: Sequence[str],
-        mark_read: bool,
+        read_state: bool | None,
     ) -> tuple[list[str], list[str]]:
         """Patch the message's categories and read state onto the version just read.
 
-        Returns its categories now, and which of `categories` and `read` this call
+        Returns its categories now, and which of `categories`, `read` or `unread` this call
         changed. A version that moved on between the read and the patch (412) is
         read and merged again, a few times at most.
         """
@@ -624,8 +626,8 @@ class OutlookPortalAdapter(PortalAdapter):
             changes: dict[str, Any] = {}
             if added:
                 changes["categories"] = [*held, *added]
-            if mark_read and not current.get("isRead"):
-                changes["isRead"] = True
+            if read_state is not None and current.get("isRead") != read_state:
+                changes["isRead"] = read_state
             if not changes:
                 return held, []
             etag = current.get("@odata.etag")
@@ -644,7 +646,7 @@ class OutlookPortalAdapter(PortalAdapter):
                 continue
             return [*held, *added], [
                 *(["categories"] if added else []),
-                *(["read"] if "isRead" in changes else []),
+                *(["read" if read_state else "unread"] if "isRead" in changes else []),
             ]
 
     async def attachment(

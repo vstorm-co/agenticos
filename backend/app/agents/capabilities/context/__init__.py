@@ -1,7 +1,7 @@
 """Context capability - an organization's standing context, injected or linked."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Annotated, Literal
 from uuid import UUID
 
@@ -20,6 +20,7 @@ from app.agents.capabilities.context._capability import Context, ContextItem
 __all__ = [
     "CONTEXT_BODIES_RESOURCE",
     "CONTEXT_FILES_RESOURCE",
+    "CONTEXT_LINKS_ONLY_RESOURCE",
     "Context",
     "ContextBody",
     "ContextConfig",
@@ -29,6 +30,7 @@ __all__ = [
 # builder below. A named constant rather than a bare string on both sides,
 # because a typo in one of two copies is a capability that silently sees nothing.
 CONTEXT_FILES_RESOURCE = "context_files"
+CONTEXT_LINKS_ONLY_RESOURCE = "context_links_only"
 
 CONTEXT_BODIES_RESOURCE = "context_bodies"
 """Bodies that stand in for stored context files on this run, keyed by file id.
@@ -136,6 +138,10 @@ def _build(ctx: CapabilityBuildContext) -> Context | None:
         if file.id not in config.file_settings or config.file_settings[file.id].enabled
         for body in (bodies.get(file.id) if bodies else None,)
     )
+    # A room needs a fresh decision before any file reaches the model.
+    # Apply this after per-agent overrides, without enabling a disabled tool.
+    if ctx.resources.get(CONTEXT_LINKS_ONLY_RESOURCE):
+        items = tuple(replace(item, mode="link") for item in items)
     capability = Context(items=items, expose_read_tool=config.expose_read_tool)
     if capability.get_instructions() is None and capability.get_toolset() is None:
         return None

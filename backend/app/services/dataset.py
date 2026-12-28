@@ -43,7 +43,7 @@ from app.core.permissions import AuthContext, Perm, Scope
 from app.core.redaction import redact_secrets
 from app.db.locks import LockScope, hold_subject
 from app.db.models.case_generation import CaseOrigin
-from app.db.models.conversation import Message
+from app.db.models.conversation import Conversation, Message
 from app.db.models.dataset import CaseSource, Dataset, DatasetCase, DatasetChange, DatasetVersion
 from app.db.updates import writable
 from app.repositories import (
@@ -51,6 +51,7 @@ from app.repositories import (
     agent_run_repo,
     case_generation_repo,
     case_key_draft_repo,
+    conversation_member_repo,
     conversation_repo,
     credential_repo,
     dataset_repo,
@@ -58,6 +59,7 @@ from app.repositories import (
     personal_data_repo,
     promotion_gate_repo,
     resource_grant_repo,
+    room_repo,
     run_outcome_repo,
     user_repo,
 )
@@ -98,6 +100,7 @@ logger = logging.getLogger(__name__)
 
 # The most cases one dataset holds. The export cap, so every version of every
 # dataset can always be exported whole.
+from app.services.authz import PrincipalService
 from app.services.improvement_data import case_partition
 
 MAX_CASES = MAX_EXPORT_ROWS
@@ -167,6 +170,7 @@ class GeneratedCase:
     source_run_id: UUID | None = None
     source_conversation_id: UUID | None = None
     source_message_id: UUID | None = None
+    source_room_ids: tuple[UUID, ...] = ()
 
 
 def _refuse_past_storage(used: int, adding: int) -> None:
@@ -199,7 +203,7 @@ def proposals_hidden_from(ctx: AuthContext) -> str | None:
     A draft from chats paraphrases what somebody else asked an agent, which only
     a reader of runs may see - the same gate drafting from chats takes.
     """
-    return None if ctx.has(Perm.RUNS_VIEW) else CaseOrigin.CONVERSATION.value
+    return None if PrincipalService.holds(ctx, Perm.RUNS_VIEW) else CaseOrigin.CONVERSATION.value
 
 
 def redact_credentials(text: str | None) -> tuple[str | None, int]:
@@ -309,7 +313,7 @@ type RunNeed = Literal["runs:view", "datasets:run"]
 def _run_needs(ctx: AuthContext, *, may_run: bool) -> list[RunNeed]:
     """What the caller lacks to run a dataset: starting an eval or scoring needs both."""
     needs: list[RunNeed] = []
-    if not ctx.has(Perm.RUNS_VIEW):
+    if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
         needs.append("runs:view")
     if not may_run:
         needs.append("datasets:run")
@@ -396,6 +400,7 @@ class DatasetService:
             self.db,
             dataset_ids,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             without_origin=proposals_hidden_from(ctx),
         )
 
@@ -432,7 +437,10 @@ class DatasetService:
         return names
 
     async def read(self, ctx: AuthContext, dataset_id: UUID) -> DatasetRead:
-        dataset = await self.get(ctx, dataset_id)
+        return await self.describe(ctx, await self.get(ctx, dataset_id))
+
+    async def describe(self, ctx: AuthContext, dataset: Dataset) -> DatasetRead:
+        """Serialize the row already authorized for this read or write."""
         can_edit = await self._can_edit(ctx, dataset)
         pending = (await self._pending(ctx, [dataset.id])).get(dataset.id, 0) if can_edit else 0
         stats = await self._stats(ctx, [dataset])
@@ -481,10 +489,9 @@ class DatasetService:
         that run's question - read from the run, so the question itself never
         travels in a URL. A run the caller may not read narrows to nothing.
 
-        Scoped like every shared resource: a role reaching the whole organization
-        lists everything, anyone else their own, the org-visible ones and those
-        shared with them - the set :func:`resolve_access` admits one row at a
-        time. `can_edit` costs one grant query for the page, not one per row.
+        Apply the role's view scope and explicit grants before counting and paging.
+        The shared tab narrows that set to rows shared by others. `can_edit` costs
+        one grant query for the page, not one per row.
         """
         asking = None
         if asked_by_run is not None:
@@ -518,12 +525,12 @@ class DatasetService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW),
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
-            edit_scope=ctx.scope_for(Perm.DATASETS_EDIT) if editable else None,
+            edit_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_EDIT) if editable else None,
             edit_ids=edit_ids,
-            run_scope=ctx.scope_for(Perm.DATASETS_RUN) if runnable else None,
+            run_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_RUN) if runnable else None,
             run_ids=run_ids,
             search=search,
             judge_id=judge_id,
@@ -566,7 +573,7 @@ class DatasetService:
         kept no question. Redacted as a case's input is when it is stored, so a
         question holding a credential still finds the case taken from it.
         """
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return None
         question = await conversation_repo.question_of_run(
             self.db, run_id=run_id, organization_id=ctx.organization_id
@@ -625,7 +632,7 @@ class DatasetService:
             target_id=str(dataset.id),
             details={"name": dataset.name},
         )
-        return await self.read(ctx, dataset.id)
+        return await self.describe(ctx, dataset)
 
     async def update(self, ctx: AuthContext, dataset_id: UUID, data: DatasetUpdate) -> DatasetRead:
         """Update dataset metadata and helper settings without changing its case version."""
@@ -709,7 +716,7 @@ class DatasetService:
             target_id=str(dataset.id),
             details={"name": updated.name, "fields": sorted(update_data)},
         )
-        return await self.read(ctx, updated.id)
+        return await self.describe(ctx, updated)
 
     async def delete(self, ctx: AuthContext, dataset_id: UUID) -> None:
         """Delete a dataset with every version and case it held.
@@ -858,13 +865,34 @@ class DatasetService:
         origin. Source and conversation links protect a revision from an older writer;
         the upgrade requires old writers to stop before its backfill runs.
         """
-        if ctx.has(Perm.RUNS_VIEW):
-            return set()
+        # A generator can draw on several rooms without citing any one of
+        # them. Retain all of those restrictions alongside the cited chat.
+        rooms = {
+            room
+            for case in cases
+            if case.from_room
+            for room in case.source_room_ids
+            if room is not None
+        }
+        memberships = (
+            await conversation_member_repo.roles_of(
+                self.db, user_id=ctx.user_id, conversation_ids=rooms
+            )
+            if ctx.user_id is not None and rooms
+            else {}
+        )
+        hidden = {
+            case.id
+            for case in cases
+            if case.from_room and any(room not in memberships for room in case.source_room_ids)
+        }
+        if PrincipalService.holds(ctx, Perm.RUNS_VIEW):
+            return hidden
         readable = await ConversationService(self.db).readable(
             ctx,
             {case.source_conversation_id for case in cases if case.source_conversation_id},
         )
-        return {
+        return hidden | {
             case.id
             for case in cases
             if (
@@ -874,6 +902,30 @@ class DatasetService:
             )
             and case.source_conversation_id not in readable
         }
+
+    async def _case_conversation(
+        self, ctx: AuthContext, message: Message, *, reads_runs: bool
+    ) -> Conversation | None:
+        """A run reviewer still needs membership to copy anything out of a room, or out of a
+        chat that quotes one."""
+        try:
+            conversation = await ConversationService(self.db).get_conversation(
+                message.conversation_id,
+                organization_id=ctx.organization_id,
+                user_id=None if reads_runs else ctx.subject_id,
+                ctx=ctx,
+                include_favourite=False,
+            )
+        except NotFoundError:
+            return None
+        if reads_runs and not await conversation_repo.may_review_transcript(
+            self.db,
+            conversation.id,
+            organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
+        ):
+            return None
+        return conversation
 
     async def source_privacy(self, ctx: AuthContext, message_id: UUID) -> DatasetSourcePrivacy:
         """Warn before a curator copies another person's private conversation.
@@ -885,18 +937,15 @@ class DatasetService:
         conversation can be probed.
         """
         message = await conversation_repo.get_message_by_id(self.db, message_id)
-        if message is None or (not ctx.has(Perm.RUNS_VIEW) and ctx.user_id is None):
+        if message is None or (
+            not PrincipalService.holds(ctx, Perm.RUNS_VIEW) and ctx.user_id is None
+        ):
             raise NotFoundError(message="Message not found")
-        try:
-            conversation = await ConversationService(self.db).get_conversation(
-                message.conversation_id,
-                organization_id=ctx.organization_id,
-                user_id=None if ctx.has(Perm.RUNS_VIEW) else ctx.subject_id,
-                ctx=ctx,
-                include_favourite=False,
-            )
-        except NotFoundError:
-            raise NotFoundError(message="Message not found") from None
+        conversation = await self._case_conversation(
+            ctx, message, reads_runs=PrincipalService.holds(ctx, Perm.RUNS_VIEW)
+        )
+        if conversation is None:
+            raise NotFoundError(message="Message not found")
         private = (
             conversation.project_id is None
             and conversation.user_id is not None
@@ -1205,19 +1254,20 @@ class DatasetService:
             )
             fields, found = redacted_case(content)
             redacted += found
-            revisions.append(
-                self._revision(
-                    ctx,
-                    dataset,
-                    fields,
-                    source=CaseSource.SYNTHETIC,
-                    authorship=await self._generated_from(ctx, case),
-                    source_document_id=case.source_document_id,
-                    source_run_id=case.source_run_id,
-                    source_conversation_id=case.source_conversation_id,
-                    source_message_id=case.source_message_id,
-                )
+            revision = self._revision(
+                ctx,
+                dataset,
+                fields,
+                source=CaseSource.SYNTHETIC,
+                authorship=await self._generated_from(ctx, case),
+                source_document_id=case.source_document_id,
+                source_run_id=case.source_run_id,
+                source_conversation_id=case.source_conversation_id,
+                source_message_id=case.source_message_id,
             )
+            revision.generated_room_ids = list(case.source_room_ids) or None
+            revision.from_room = bool(case.source_room_ids)
+            revisions.append(revision)
         version = await self._mint(
             ctx,
             dataset,
@@ -1413,6 +1463,8 @@ class DatasetService:
             **provenance,
         )
         revision.from_conversation = revision.from_conversation or current.from_conversation
+        revision.from_room = current.from_room
+        revision.generated_room_ids = current.generated_room_ids
         if data.input is None:
             # Still the placeholder an erasure left, so still not worth asking.
             revision.anonymised_at = current.anonymised_at
@@ -1536,6 +1588,7 @@ class DatasetService:
         The source is checked like any read of a transcript: it must be in the
         caller's organization, and the caller must hold `runs:view` (which reads
         every run in it, as Activity does) or be able to open the conversation.
+        Copying an answer from a room always requires membership in the room.
 
         Raises:
             NotFoundError: For a message that is not there, is in another
@@ -1576,43 +1629,50 @@ class DatasetService:
         message = await conversation_repo.get_message_by_id(self.db, message_id)
         if message is None:
             raise missing
-        reads_every_run = ctx.scope_for(Perm.RUNS_VIEW) >= Scope.ALL
-        try:
-            conversation = await ConversationService(self.db).get_conversation(
-                message.conversation_id,
-                organization_id=ctx.organization_id,
-                user_id=None if reads_every_run else ctx.subject_id,
-                include_favourite=False,
-                ctx=ctx,
-            )
-        except NotFoundError:
-            # One answer for a message that is not there and one the caller may
-            # not reach, so the refusal cannot tell them which.
-            raise missing from None
+        conversation = await self._case_conversation(
+            ctx, message, reads_runs=PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) >= Scope.ALL
+        )
+        if conversation is None:
+            raise missing
         if message.role != "assistant":
             raise refused_field("message_id", "Only an agent's answer can be added to a dataset")
-        before = await conversation_repo.get_messages_before(
-            self.db,
-            conversation.id,
-            organization_id=ctx.organization_id,
-            ordinal=message.ordinal,
-            limit=MAX_HISTORY_TURNS + _MAX_REPLY_STEPS + 1,
-        )
-        after = await conversation_repo.get_messages_following(
-            self.db,
-            conversation.id,
-            organization_id=ctx.organization_id,
-            ordinal=message.ordinal,
-            limit=_MAX_REPLY_STEPS,
-        )
-        asking = len(before)
-        while asking > 0 and before[asking - 1].role == "assistant":
-            asking -= 1
-        reply = [
-            *before[asking:],
-            message,
-            *takewhile(lambda turn: turn.role == "assistant", after),
-        ]
+        if conversation.kind == "room":
+            if message.run_id is None:
+                raise refused_field("message_id", "This room answer has no recorded run")
+            before, reply = await room_repo.case_messages(
+                self.db,
+                room_id=conversation.id,
+                run_id=message.run_id,
+                root_id=message.reply_to_message_id,
+                history_limit=MAX_HISTORY_TURNS if with_history else 0,
+                reply_limit=_MAX_REPLY_STEPS,
+            )
+            if not any(step.id == message.id for step in reply):
+                raise refused_field("message_id", "The matching room question or answer is missing")
+            asking = len(before)
+        else:
+            before = await conversation_repo.get_messages_before(
+                self.db,
+                conversation.id,
+                organization_id=ctx.organization_id,
+                ordinal=message.ordinal,
+                limit=MAX_HISTORY_TURNS + _MAX_REPLY_STEPS + 1,
+            )
+            after = await conversation_repo.get_messages_following(
+                self.db,
+                conversation.id,
+                organization_id=ctx.organization_id,
+                ordinal=message.ordinal,
+                limit=_MAX_REPLY_STEPS,
+            )
+            asking = len(before)
+            while asking > 0 and before[asking - 1].role == "assistant":
+                asking -= 1
+            reply = [
+                *before[asking:],
+                message,
+                *takewhile(lambda turn: turn.role == "assistant", after),
+            ]
         last = reply[-1]
         answer = "\n\n".join(turn.content.strip() for turn in reply if turn.content.strip())
         keeps_good = answer_as == "reference_answer"

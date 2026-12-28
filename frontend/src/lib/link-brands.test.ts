@@ -5,7 +5,14 @@ import {
 } from "@/components/icons/product-icons";
 import { describe, expect, it } from "vitest";
 
-import { brandForUrl, consolePageIcon, hostOf, isAppLink, offsiteUrl } from "./link-brands";
+import {
+  brandForUrl,
+  consolePageIcon,
+  hostOf,
+  isAppLink,
+  offsiteUrl,
+  publishedAppPath,
+} from "./link-brands";
 
 const ORIGIN = "https://agents.example.com";
 
@@ -48,6 +55,27 @@ describe("the service behind a link", () => {
 describe("an app's link", () => {
   const origin = "http://localhost:3000";
   const id = "866b63c3-92b5-4ac7-82b9-8e97b6f09b9f";
+
+  it("keeps the query and fragment of a loopback app published in this turn", () => {
+    const path = `/apps/${id}?org=abc#review`;
+    for (const host of [origin, "https://127.0.0.1", "http://[::1]:8000"]) {
+      expect(publishedAppPath(host + path, [{ artifactId: id }])).toBe(path);
+      expect(publishedAppPath(host + path, [])).toBe(host + path);
+    }
+  });
+
+  it("leaves unrelated addresses and credentials untouched even with a matching app id", () => {
+    for (const href of [
+      "http://[bad",
+      `https://user@localhost/apps/${id}`,
+      `https://:pass@localhost/apps/${id}`,
+      `http://localhost.example/apps/${id}`,
+      `ftp://localhost/apps/${id}`,
+      `${origin}/apps/${id}/other`,
+    ]) {
+      expect(publishedAppPath(href, [{ artifactId: id }])).toBe(href);
+    }
+  });
 
   it("is an app's page on this console, absolute or not, with its query", () => {
     expect(isAppLink(`${origin}/apps/${id}?org=abc`, origin)).toBe(true);

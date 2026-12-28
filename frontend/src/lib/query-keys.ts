@@ -12,6 +12,18 @@ import type { SharingResourceType } from "@/types/sharing";
 import type { FillMode } from "@/types/tables";
 
 export const qk = {
+  presence: {
+    /** One person's presence in one organization, whoever reads it: what their arrival marks stale. */
+    of: (organizationId: string | null, userId: string | null) =>
+      ["presence", organizationId, userId] as const,
+    person: (organizationId: string | null, userId: string, subjectId: string | null) =>
+      ["presence", organizationId, userId, subjectId] as const,
+  },
+  people: {
+    /** A member's card, as one reader in one organization sees it. */
+    card: (organizationId: string | null, userId: string, subjectId: string | null) =>
+      ["people", organizationId, userId, subjectId] as const,
+  },
   currencies: {
     all: () => ["currencies"] as const,
     current: (org: string | null) => ["currencies", org, "current"] as const,
@@ -31,7 +43,7 @@ export const qk = {
     exportPreview: (
       org: string | null,
       user: string | null,
-      kind: "agent" | "workflow",
+      kind: "agent" | "workflow" | "project",
       id: string,
     ) => ["portability", org, user, kind, id, "export-preview"] as const,
     destinations: (
@@ -172,6 +184,11 @@ export const qk = {
     ) => ["memory", orgId, "merge-candidates", library, id, q, cursor] as const,
     noteRevisions: (orgId: string, noteId: string, skip: number) =>
       ["memory", orgId, "note-revisions", noteId, skip] as const,
+    /** What one of the caller's own notes matches, as saved. */
+    noteScan: (orgId: string, noteId: string) => ["memory", orgId, "note-scan", noteId] as const,
+    /** One claim with its ancestry, read from a library. */
+    claimDetail: (orgId: string, library: string, claimId: string) =>
+      ["memory", orgId, "detail", library, claimId] as const,
     /** The claims recorded about the caller; history adds what they replaced. */
     claims: (
       orgId: string,
@@ -186,7 +203,10 @@ export const qk = {
     detail: (orgId: string) => ["organizations", orgId, "detail"] as const,
     members: (orgId: string) => ["organizations", orgId, "members"] as const,
     permissions: (orgId: string) => ["organizations", orgId, "permissions"] as const,
-    roleCatalog: () => ["organizations", "role-catalog"] as const,
+    roleCatalog: (orgId?: string) =>
+      orgId === undefined
+        ? (["organizations", "role-catalog"] as const)
+        : (["organizations", "role-catalog", orgId] as const),
     audit: (orgId: string) => ["organizations", orgId, "audit"] as const,
     retention: (orgId: string) => ["organizations", orgId, "retention"] as const,
     housekeeping: (orgId: string) => ["organizations", orgId, "housekeeping"] as const,
@@ -332,11 +352,12 @@ export const qk = {
     // A workflow's runs, and one run's state, steps and graph. Under the workflow
     // so starting a run from its page refreshes the list beside it.
     runs: (id: string) => ["workflows", id, "runs"] as const,
+    allRuns: () => ["workflows", "all-runs"] as const,
     // A filtered page of runs: one workflow's, under it, or every workflow's.
     runHistory: (query: RunHistoryQuery) =>
       [
         ...(query.workflowId === undefined
-          ? ["workflows", "all-runs"]
+          ? qk.workflows.allRuns()
           : ["workflows", query.workflowId, "runs"]),
         "history",
         query,
@@ -380,7 +401,10 @@ export const qk = {
       ["channel-bots", "teams-conversations", agentId] as const,
     // Outside the list's prefix on purpose: the servers are read from Discord on
     // every fetch, and renaming a bot is no reason to ask Discord again (#2569).
-    discordRoleMappings: (botId: string) => ["discord-role-mappings", botId] as const,
+    discordRoleMappings: (botId?: string) =>
+      botId === undefined
+        ? (["discord-role-mappings"] as const)
+        : (["discord-role-mappings", botId] as const),
     discordServers: (botId: string) => ["discord-servers", botId] as const,
     /** The templates Meta lists for one WhatsApp bot's account (#2076). */
     whatsappTemplates: (botId: string) => ["channel-bots", botId, "whatsapp-templates"] as const,
@@ -689,6 +713,10 @@ export const qk = {
       ["skills", skillId, "version", versionId] as const,
     forks: (skillId: string) => ["skills", skillId, "forks"] as const,
     archivedForks: (skillId: string) => ["skills", skillId, "forks", "archived"] as const,
+    github: (skillId: string) => ["skills", skillId, "github"] as const,
+    githubAttention: () => ["skills", "github-attention"] as const,
+    githubFile: (skillId: string, commitSha: string, name: string) =>
+      ["skills", skillId, "github", commitSha, name] as const,
     agents: (skillId: string) => ["skills", skillId, "agents"] as const,
     improvements: (skillId: string, forkId: string | null) =>
       ["skills", skillId, "improvements", forkId ?? "main"] as const,
@@ -724,6 +752,35 @@ export const qk = {
     recent: (limit: number) => ["visuals", "recent", limit] as const,
   },
   artifacts: {
+    file: (
+      id: string | null,
+      org: string | null,
+      generation: number,
+      src: string,
+      cover: boolean,
+    ) => ["artifacts", id, "file", org, generation, src, cover] as const,
+    publishedSource: (
+      id: string | undefined,
+      org: string | null,
+      generation: number,
+      version: string | undefined,
+    ) => ["artifacts", id, "published-source", org, generation, version] as const,
+    discussion: (id: string, org: string | null, generation: number, version: string | null) =>
+      ["artifacts", id, "discussion", org, generation, version] as const,
+    resumedProposal: (id: string, org: string | null, generation: number, runId: string | null) =>
+      ["artifacts", "resumed-proposal", org, generation, id, runId] as const,
+    proposals: (id: string, org: string | null, generation: number) =>
+      ["artifacts", "proposals", org, generation, id] as const,
+    history: (id: string, org: string | null, generation: number, revision: number) =>
+      ["artifacts", id, "history", org, generation, revision] as const,
+    changes: (
+      id: string,
+      org: string | null,
+      generation: number,
+      open: number | null,
+      previous?: number,
+    ) => ["artifacts", id, "changes", org, generation, open, previous] as const,
+    explore: (scope: string | null) => ["artifacts", "explore", scope] as const,
     all: () => ["artifacts"] as const,
     list: (query: {
       search: string;
@@ -871,6 +928,7 @@ export const qk = {
   conversations: {
     search: (term: string) => ["conversations", "search", term] as const,
     waitingQuestions: () => ["conversations", "waiting-questions"] as const,
+    unreadCount: (org: string | null) => ["conversations", "unread-count", org] as const,
     all: () => ["conversations"] as const,
     /**
      * One page of the sidebar, under the filters it was fetched with.
@@ -884,6 +942,12 @@ export const qk = {
      * belongs to, and the ones not on screen are the ones that would otherwise
      * still be holding it when somebody switches tab.
      */
+    widget: (
+      org: string | null,
+      user: string | undefined,
+      generation: number,
+      muted: readonly string[],
+    ) => ["conversations", "list", "widget", org, user, generation, muted] as const,
     list: (params?: string) =>
       params ? (["conversations", "list", params] as const) : (["conversations", "list"] as const),
     /**
@@ -903,7 +967,24 @@ export const qk = {
     boardColumn: (column: string, orgId: string | null) =>
       ["conversations", "board", column, orgId] as const,
   },
+  rooms: {
+    all: () => ["rooms"] as const,
+    list: (orgId: string | null) => ["rooms", "joined", orgId] as const,
+    directory: (orgId: string | null, page: number) => ["rooms", "directory", orgId, page] as const,
+    members: (roomId: string, orgId: string | null) => ["rooms", "members", roomId, orgId] as const,
+    /** Outside `rooms`: a message read in a room refreshes the list, not what the room keeps. */
+    activity: (roomId: string, orgId: string | null) => ["room-activity", roomId, orgId] as const,
+    /** Under every organization, for the socket's news of one room. */
+    activityOf: (roomId: string) => ["room-activity", roomId] as const,
+    search: (roomId: string, orgId: string | null, query: string) =>
+      ["room-search", roomId, orgId, query] as const,
+    searchesOf: (roomId: string) => ["room-search", roomId] as const,
+    catchUpsOf: (roomId: string) => ["room-catch-up", roomId] as const,
+    catchUp: (roomId: string, orgId: string | null, since: string | null) =>
+      ["room-catch-up", roomId, orgId, since] as const,
+  },
   conversationShares: {
+    accessAll: () => ["conversation-shares", "access"] as const,
     all: () => ["conversation-shares"] as const,
     list: (conversationId: string) => ["conversation-shares", conversationId] as const,
     sharedLists: () => ["conversation-shares", "shared-with-me"] as const,
@@ -926,6 +1007,10 @@ export const qk = {
     detail: (id: string) => ["kb", id] as const,
     archiveImpact: (id: string) => ["kb", id, "archive-impact"] as const,
     documents: (id: string) => ["kb", id, "documents"] as const,
+    // Which files are versions of one document, and what waits for a decision.
+    editions: (id: string, query?: object) =>
+      ["kb", id, "editions", ...(query ? [query] : [])] as const,
+    documentSearch: (id: string, text: string) => ["kb", id, "document-search", text] as const,
     // One numbered page of the documents list, beside the per-document keys
     // under the same prefix; `isDocumentsPage` tells the two apart.
     documentsPage: (id: string, page: number, query = "") =>
@@ -1071,7 +1156,7 @@ export const qk = {
     // The same file's bytes, keyed apart from its text: two different bodies, and
     // a viewer showing a PDF must not read a cached string for it.
     bytes: (conversationId: string, path: string) =>
-      ["conversation-workspace", "bytes", conversationId, path] as const,
+      ["conversation-workspace", conversationId, path, "bytes"] as const,
   },
   sandboxWorkspaces: {
     all: () => ["sandbox-workspaces"] as const,
@@ -1098,6 +1183,8 @@ export const qk = {
     // Keyed by filter: the reviewer's list is the pending ones, and a page
     // showing every decided proposal must not overwrite it in the cache.
     list: (status: string) => ["skill-changes", "list", status] as const,
+    // A run rewrites a waiting change in place, so one change is read per revision.
+    detail: (id: string, revision: number) => ["skill-changes", "detail", id, revision] as const,
   },
   serviceConnections: {
     all: () => ["service-connections"] as const,
@@ -1291,6 +1378,12 @@ export const qk = {
     notice: () => ["branding", "notice"] as const,
   },
   tables: {
+    linkedRecord: (org: string | null, generation: number, table?: string, record?: string) =>
+      ["tables", "app-record", org, generation, table, record] as const,
+    linkedName: (org: string | null, generation: number, table?: string) =>
+      ["tables", "app-name", org, generation, table] as const,
+    linkOptions: (org: string | null, generation: number, table: string, search: string) =>
+      ["tables", "app-link", org, generation, table, search] as const,
     assignees: (id: string) => ["tables", id, "assignees"] as const,
     all: () => ["tables"] as const,
     pages: (search: string) => ["tables", "pages", search] as const,
@@ -1311,6 +1404,8 @@ export const qk = {
     lists: () => ["tables", "list"] as const,
     catalog: () => ["tables", "list", "catalog"] as const,
     detail: (id: string) => ["tables", id] as const,
+    /** Who has the table open (#3902): under the table, so it goes with it. */
+    viewers: (id: string) => ["tables", id, "viewers"] as const,
     schemaVersions: (id: string) => ["tables", id, "schema-versions"] as const,
     // The workflows a table runs when a record is added, and what each record led to.
     triggers: (id: string) => ["tables", id, "triggers"] as const,

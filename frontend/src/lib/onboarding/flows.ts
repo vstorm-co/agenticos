@@ -1,6 +1,8 @@
 import { ROUTES } from "@/lib/constants";
+import { canSetUpTracker } from "@/lib/project-tracking-eligibility";
 import {
   AGENT_BUILDER,
+  ARTIFACT_DETAIL,
   DATASET_DETAIL,
   SKILL_DETAIL,
   EVAL_RUN,
@@ -43,9 +45,11 @@ export type FlowId =
   | "create-mcp"
   | "create-org"
   | "create-group"
+  | "import-project"
   | "create-project-tracker"
   | "create-routine"
   | "create-dataset"
+  | "create-app"
   | "create-table"
   | "create-event-source"
   | "create-memory"
@@ -147,6 +151,8 @@ export interface OrgState {
   hasOrgMcp: boolean;
   hasPublishedAgent: boolean;
   hasRunnableAgent: boolean;
+  /** The current project may have a board-specific grant. */
+  canEditTaskBoard?: boolean | null;
   /** Below the organization's agent limit, or no limit: New agent is enabled. */
   hasRoomForAgent: boolean;
 }
@@ -348,7 +354,7 @@ function skillDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-skill-field-name",
       page,
       target: "skill-dialog-name",
-      permission: Perm.skillsEdit,
+      permission: Perm.skillsCreate,
       inOverlay: true,
       blockSubmit: "skill-dialog-create",
       requires,
@@ -357,7 +363,7 @@ function skillDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-skill-field-description",
       page,
       target: "skill-dialog-description",
-      permission: Perm.skillsEdit,
+      permission: Perm.skillsCreate,
       inOverlay: true,
       blockSubmit: "skill-dialog-create",
       requires,
@@ -366,7 +372,7 @@ function skillDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-skill-field-source",
       page,
       target: "skill-dialog-editor",
-      permission: Perm.skillsEdit,
+      permission: Perm.skillsCreate,
       inOverlay: true,
       blockSubmit: "skill-dialog-create",
       requires,
@@ -375,7 +381,7 @@ function skillDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-skill-field-create",
       page,
       target: "skill-dialog-create",
-      permission: Perm.skillsEdit,
+      permission: Perm.skillsCreate,
       inOverlay: true,
       signal: { kind: "created", resource: "skill" },
       requires,
@@ -389,7 +395,7 @@ function kbDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-kb-field-name",
       page,
       target: "kb-dialog-name",
-      permission: Perm.collectionsEdit,
+      permission: Perm.collectionsCreate,
       inOverlay: true,
       blockSubmit: "kb-dialog-create",
       requires,
@@ -398,7 +404,7 @@ function kbDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-kb-field-scope",
       page,
       target: "kb-dialog-scope",
-      permission: Perm.collectionsEdit,
+      permission: Perm.collectionsCreate,
       inOverlay: true,
       blockSubmit: "kb-dialog-create",
       requires,
@@ -407,7 +413,7 @@ function kbDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-kb-field-embeddings",
       page,
       target: "kb-dialog-embeddings",
-      permission: Perm.collectionsEdit,
+      permission: Perm.collectionsCreate,
       inOverlay: true,
       blockSubmit: "kb-dialog-create",
       requires,
@@ -416,7 +422,7 @@ function kbDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-kb-field-create",
       page,
       target: "kb-dialog-create",
-      permission: Perm.collectionsEdit,
+      permission: Perm.collectionsCreate,
       inOverlay: true,
       signal: { kind: "created", resource: "kb" },
       requires,
@@ -502,13 +508,13 @@ function testable(state: OrgState, can: (permission: Permission) => boolean): bo
 export const FLOWS: Record<FlowId, CreationFlow> = {
   "create-agent": {
     id: "create-agent",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
     steps: [
       {
         id: "flow-agent-create",
         page: ROUTES.AGENTS,
         target: "agents-new",
-        permission: Perm.agentsEdit,
+        permission: Perm.agentsCreate,
         signal: { kind: "created", resource: "agent" },
       },
       {
@@ -526,10 +532,10 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         target: "agent-model-picker",
         activate: "agent-tab-build",
         // Adding a model writes a `/providers/model-profiles`, which is
-        // `connections:manage`, not `agents:view` — the same gate the picker's
+        // `models:manage`, not `agents:view` — the same gate the picker's
         // "add" control carries. A caller with `agents:edit` but not that would
         // otherwise be walked to a control the server hides from them.
-        permission: Perm.connectionsManage,
+        permission: Perm.modelsManage,
         // The *stored draft* gaining a model, not the profile list growing. Adding
         // a profile selects it on the builder's local spec, which is written back
         // behind a 1.2s debounce - and the step after this one crosses to Knowledge,
@@ -544,10 +550,8 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         page: AGENT_BUILDER,
         target: "agent-model-picker",
         activate: "agent-tab-build",
-        // Selecting an existing model is part of editing the agent, which the
-        // flow's own `agents:edit` gate already implies; it needs no
-        // `connections:manage`.
-        permission: Perm.agentsView,
+        // Selecting an existing model changes the newly created draft.
+        permission: Perm.agentsEdit,
         include: (state) => state.hasRunnableModel,
         // The step will not pass until a model is on the draft: an agent with none
         // cannot be published, so letting the reader skip here is the leak that
@@ -567,7 +571,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         target: "agent-model-picker",
         activate: "agent-tab-build",
         permission: Perm.agentsView,
-        include: (state, can) => !state.hasRunnableModel && !can(Perm.connectionsManage),
+        include: (state, can) => !state.hasRunnableModel && !can(Perm.modelsManage),
       },
       // Knowledge, with a knowledge base already: just show where it attaches.
       {
@@ -579,7 +583,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         include: (state) => state.hasKnowledgeBase,
       },
       // Knowledge, with none: ask, and only to a caller who could create one —
-      // pointing someone without `collections:edit` at a create they cannot do is
+      // pointing someone without `collections:create` at a create they cannot do is
       // the 403-as-tutorial this gate exists to avoid, and there is nothing to
       // attach either, so the section drops for them entirely.
       {
@@ -588,7 +592,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         // it first so the question ("create one?") lands where the answer happens,
         // and a yes is already where the New button is.
         page: ROUTES.RAG,
-        permission: Perm.collectionsEdit,
+        permission: Perm.collectionsCreate,
         include: (state) => !state.hasKnowledgeBase,
         question: true,
       },
@@ -596,7 +600,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         id: "flow-agent-knowledge-create",
         page: ROUTES.RAG,
         target: "knowledge-new",
-        permission: Perm.collectionsEdit,
+        permission: Perm.collectionsCreate,
         signal: { kind: "opened" },
         requires: "flow-agent-knowledge-ask",
       },
@@ -638,7 +642,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         id: "flow-agent-skills-ask",
         // Same as knowledge: cross to the Skills screen, then ask there.
         page: ROUTES.SKILLS,
-        permission: Perm.skillsEdit,
+        permission: Perm.skillsCreate,
         include: (state) => !state.hasSkill,
         question: true,
       },
@@ -646,7 +650,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         id: "flow-agent-skills-create",
         page: ROUTES.SKILLS,
         target: "skills-new",
-        permission: Perm.skillsEdit,
+        permission: Perm.skillsCreate,
         signal: { kind: "opened" },
         requires: "flow-agent-skills-ask",
       },
@@ -801,13 +805,13 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
   },
   "create-skill": {
     id: "create-skill",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
     steps: [
       {
         id: "flow-skill-create",
         page: ROUTES.SKILLS,
         target: "skills-new",
-        permission: Perm.skillsEdit,
+        permission: Perm.skillsCreate,
         signal: { kind: "opened" },
       },
       ...skillDialogSteps(ROUTES.SKILLS),
@@ -815,13 +819,13 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
   },
   "create-kb": {
     id: "create-kb",
-    permission: Perm.collectionsEdit,
+    permission: Perm.collectionsCreate,
     steps: [
       {
         id: "flow-kb-create",
         page: ROUTES.RAG,
         target: "knowledge-new",
-        permission: Perm.collectionsEdit,
+        permission: Perm.collectionsCreate,
         signal: { kind: "opened" },
       },
       ...kbDialogSteps(ROUTES.RAG),
@@ -860,24 +864,52 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
       ...mcpDialogSteps(ROUTES.MCP_SERVERS),
     ],
   },
+  "create-app": {
+    id: "create-app",
+    permission: Perm.artifactsCreate,
+    steps: [
+      {
+        id: "flow-app-open",
+        page: ROUTES.ARTIFACTS,
+        target: "app-create",
+        permission: Perm.artifactsCreate,
+        signal: { kind: "opened" },
+      },
+      {
+        id: "flow-app-format",
+        page: ROUTES.ARTIFACTS,
+        target: "app-create-fields",
+        permission: Perm.artifactsCreate,
+        inOverlay: true,
+        blockSubmit: "app-create-submit",
+      },
+      {
+        id: "flow-app-submit",
+        target: "app-create-submit",
+        permission: Perm.artifactsCreate,
+        inOverlay: true,
+        signal: { kind: "arrived", page: ARTIFACT_DETAIL },
+      },
+    ],
+  },
   // The walk goes on past the empty dataset into its first case: an empty dataset
   // is the part nobody needs help with.
   "create-dataset": {
     id: "create-dataset",
-    permission: Perm.datasetsEdit,
+    permission: Perm.datasetsCreate,
     steps: [
       {
         id: "flow-dataset-create",
         page: ROUTES.DATASETS,
         target: "datasets-new",
-        permission: Perm.datasetsEdit,
+        permission: Perm.datasetsCreate,
         signal: { kind: "opened" },
       },
       {
         id: "flow-dataset-field-name",
         page: ROUTES.DATASETS,
         target: "datasets-dialog-name",
-        permission: Perm.datasetsEdit,
+        permission: Perm.datasetsCreate,
         inOverlay: true,
         blockSubmit: "datasets-create-submit",
       },
@@ -885,7 +917,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         id: "flow-dataset-field-create",
         page: ROUTES.DATASETS,
         target: "datasets-create-submit",
-        permission: Perm.datasetsEdit,
+        permission: Perm.datasetsCreate,
         inOverlay: true,
         signal: { kind: "created", resource: "dataset" },
       },
@@ -939,9 +971,27 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
   // that picked one for the reader would teach the wrong half. So it points at the
   // pair, says what each is for, and ends when a routine appears in the list,
   // whichever door it came through.
+  "import-project": {
+    id: "import-project",
+    permission: Perm.projectsCreate,
+    steps: [
+      {
+        id: "projects-import",
+        page: ROUTES.PROJECTS,
+        target: "projects-import",
+        signal: { kind: "opened" },
+      },
+      {
+        id: "flow-project-import-review",
+        page: ROUTES.PROJECTS,
+        target: "project-import-dialog",
+        inOverlay: true,
+      },
+    ],
+  },
   "create-project-tracker": {
     id: "create-project-tracker",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
     steps: [
       {
         id: "flow-project-tracker-create",
@@ -950,8 +1000,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         include: (state, can) =>
           state.hasRunnableAgent &&
           state.hasRoomForAgent &&
-          can(Perm.agentsPublish) &&
-          can(Perm.tablesCreate),
+          canSetUpTracker(can, state.canEditTaskBoard),
         signal: { kind: "created", resource: "routine" },
       },
     ],
@@ -1008,13 +1057,13 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
   // owns and needs no new creatable-resource count in the coach's snapshot.
   "create-event-source": {
     id: "create-event-source",
-    permission: Perm.eventSourcesEdit,
+    permission: Perm.eventSourcesCreate,
     steps: [
       {
         id: "flow-event-source-create",
         page: ROUTES.EVENT_SOURCES,
         target: "event-sources-create",
-        permission: Perm.eventSourcesEdit,
+        permission: Perm.eventSourcesCreate,
         signal: { kind: "opened" },
       },
     ],
@@ -1311,8 +1360,8 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
       {
         id: "flow-chat-needs-agent",
         page: ROUTES.CHAT,
-        permission: Perm.agentsEdit,
-        // Publish as well as edit, through `include` because a step carries one
+        permission: Perm.agentsCreate,
+        // Publish as well as create, through `include` because a step carries one
         // `permission`. `create-agent`'s publish step and the whole chat tail after
         // it are gated on `agents:publish`, which the built-in Member role does not
         // hold - so a Member accepting this hand-off built a draft, lost the tail to
@@ -1329,6 +1378,13 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
       { id: "flow-chat-agent", page: ROUTES.CHAT, target: "chat-agent-picker" },
       { id: "flow-chat-controls", page: ROUTES.CHAT, target: "chat-model-open" },
       { id: "flow-chat-composer", page: ROUTES.CHAT, target: "chat-composer" },
+      {
+        id: "flow-chat-room",
+        page: ROUTES.ROOM,
+        permission: Perm.roomsCreate,
+        target: "chat-room-create",
+        optional: true,
+      },
     ],
   },
 };
@@ -1371,6 +1427,8 @@ export function flowForPage(pageId: string, systemAgent = false): FlowId | null 
       return "create-table";
     case ROUTES.MCP_SERVERS:
       return "create-mcp";
+    case ROUTES.PROJECTS:
+      return "import-project";
     case PROJECT_DETAIL:
       return "create-project-tracker";
     case ROUTES.SETTINGS_MEMORY:
@@ -1379,6 +1437,8 @@ export function flowForPage(pageId: string, systemAgent = false): FlowId | null 
       return "create-event-source";
     case ROUTES.ROUTINES:
       return "create-routine";
+    case ROUTES.ARTIFACTS:
+      return "create-app";
     case ROUTES.DATASETS:
     case DATASET_DETAIL:
       return "create-dataset";

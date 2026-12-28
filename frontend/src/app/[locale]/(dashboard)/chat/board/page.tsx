@@ -18,7 +18,7 @@ export default function ChatBoardPage() {
         title={t("title")}
         actions={
           <Button variant="outline" size="icon" asChild>
-            <Link href={ROUTES.CHAT} aria-label={t("list")} title={t("list")}>
+            <Link data-phone-back href={ROUTES.CHAT} aria-label={t("list")} title={t("list")}>
               <MessageSquare className="size-4" aria-hidden />
             </Link>
           </Button>

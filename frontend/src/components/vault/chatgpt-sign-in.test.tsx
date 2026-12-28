@@ -148,7 +148,7 @@ function refusedPaste(message: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.restoreAllMocks();
-  held.permissions = [Perm.secretsEdit];
+  held.permissions = [Perm.secretsEdit, Perm.secretsCreate];
   api.post.mockImplementation(async (path: string) =>
     path === "/secrets/openai-codex/sign-in" ? { authorization_url: AUTHORIZE } : STORED,
   );

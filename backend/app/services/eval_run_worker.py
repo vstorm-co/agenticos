@@ -87,7 +87,7 @@ from app.schemas.scoring import DatasetScoring
 from app.services.access import AGENT, DATASET, resolve_access
 from app.services.agent_registry import Candidate, PublishedCandidate, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
-from app.services.api_key import job_context
+from app.services.authz import PrincipalService
 from app.services.eval_comparison import Flip, classify, family_flipped
 from app.services.eval_run import (
     EvalRunService,
@@ -100,6 +100,7 @@ from app.services.improvement_states import affordable
 from app.services.message_history import HistoryMessage, build_message_history
 from app.services.notifications import NotificationService
 from app.services.rag.overlay import KnowledgeOverlay, OverlayDocument
+from app.services.room import hidden_room_sources
 from app.services.scorers import ScoredAnswer, every_call_kept, scored_calls
 from app.services.scoring import ScoringService
 from app.services.transcript import RecordedToolCall
@@ -409,8 +410,7 @@ class EvalRunWorker:
             if run is None or EvalRunStatus(run.status).terminal:
                 return None
             try:
-                ctx = await job_context(
-                    db,
+                ctx = await PrincipalService(db).for_job(
                     organization_id=run.organization_id,
                     user_id=run.created_by_user_id,
                     api_key_id=run.created_by_api_key_id,
@@ -448,6 +448,8 @@ class EvalRunWorker:
         lost, or a key narrowed, in between must not leave the run spending on
         what its starter could no longer start.
         """
+        if await hidden_room_sources(db, ctx, run.source_room_ids):
+            return False
         if run.proposal_check is not None:
             record = ProposalCheckRecord.model_validate(run.proposal_check)
             if record.knowledge is not None:
@@ -486,7 +488,7 @@ class EvalRunWorker:
         agent = await agent_repo.get(db, run.agent_id, organization_id=org)
         dataset = await dataset_repo.get(db, run.dataset_id, organization_id=org)
         return (
-            ctx.has(Perm.RUNS_VIEW)
+            PrincipalService.holds(ctx, Perm.RUNS_VIEW)
             and agent is not None
             and dataset is not None
             and await resolve_access(db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
@@ -578,8 +580,7 @@ class EvalRunWorker:
             # Each cascades to the attempt, so the attempt existing means they do.
             assert arm is not None and revision is not None and dataset is not None
             try:
-                fresh = await job_context(
-                    db,
+                fresh = await PrincipalService(db).for_job(
                     organization_id=org,
                     user_id=run.created_by_user_id,
                     api_key_id=run.created_by_api_key_id,
@@ -613,6 +614,9 @@ class EvalRunWorker:
                 else ProposalCheckRecord.model_validate(run.proposal_check)
             )
             isolation = RunIsolation(
+                source_room_ids=tuple(
+                    dict.fromkeys((*(run.source_room_ids or ()), *revision.source_room_ids))
+                ),
                 recording=await self._recording(db, ctx, run, revision),
                 live_reads=run.live_reads,
                 improvement_run_id=None if record is None else record.improvement_run_id,
@@ -771,6 +775,7 @@ class EvalRunWorker:
                     ctx,
                     dataset=dataset,
                     case=revision,
+                    candidate_rooms=run.source_room_ids or (),
                     answer=answer,
                     scoring=DatasetScoring.model_validate(run.scoring),
                     eval_run_id=run.id,
@@ -914,8 +919,7 @@ class EvalRunWorker:
             )
             if record is not None and record.knowledge is not None:
                 try:
-                    ctx = await job_context(
-                        db,
+                    ctx = await PrincipalService(db).for_job(
                         organization_id=run.organization_id,
                         user_id=run.created_by_user_id,
                         api_key_id=run.created_by_api_key_id,
@@ -1350,8 +1354,7 @@ class EvalRunWorker:
     async def _reader(self, db: AsyncSession, run: EvalRun) -> AuthContext | None:
         """The starter's context as it stands, or `None` when it no longer holds."""
         try:
-            return await job_context(
-                db,
+            return await PrincipalService(db).for_job(
                 organization_id=run.organization_id,
                 user_id=run.created_by_user_id,
                 api_key_id=run.created_by_api_key_id,

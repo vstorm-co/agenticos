@@ -16,7 +16,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, JsonValue, ValidationError
 from pydantic_ai import ModelRetry, RunContext
-from pydantic_ai.capabilities import ValidatedToolArgs
+from pydantic_ai.capabilities import AbstractCapability, ValidatedToolArgs
 from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import AgentDepsT, ToolDefinition
 from pydantic_ai.toolsets import FunctionToolset
@@ -26,6 +26,7 @@ from pydantic_ai_skills import SkillsCapability
 
 from app.agents.capabilities._tool_text import ToolText
 from app.agents.capabilities.skills._log import SkillUseLog
+from app.agents.instruction_authority import InstructionSource, Lowered
 from app.core.skill_files import ResourceEncoding
 from app.db.models.skill import Skill
 
@@ -223,6 +224,13 @@ class Skills(SkillsCapability[AgentDepsT]):
         if isinstance(toolset, FunctionToolset):
             _describe(toolset)
 
+    def lowered(self) -> Lowered:
+        """Every skill's body sent as the user's when it is read: a member wrote it."""
+        skills = self.visit_and_replace(_as_the_users)
+        # Each leaf is a skill, replaced and never removed.
+        assert skills is not None
+        return Lowered((skills,), (InstructionSource("skills", "user"),))
+
     async def after_tool_execute(
         self,
         ctx: RunContext[AgentDepsT],
@@ -242,6 +250,10 @@ class Skills(SkillsCapability[AgentDepsT]):
         if self._log is not None:
             self._log.observe(tool_def.name, call.args_as_dict(raise_if_invalid=False))
         return result
+
+
+def _as_the_users(skill: AbstractCapability[Any]) -> AbstractCapability[Any]:
+    return skill.with_authority("user")
 
 
 def _describe(toolset: FunctionToolset[Any]) -> None:

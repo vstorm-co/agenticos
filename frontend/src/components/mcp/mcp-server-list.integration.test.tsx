@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { McpServerList } from "./mcp-server-list";
 import McpServersPage from "@/app/[locale]/(dashboard)/mcp-servers/page";
-import { Perm, type Permission } from "@/types/permissions";
+import { Perm, type Permission, type PermissionScope } from "@/types/permissions";
 import { qk } from "@/lib/query-keys";
 import { apiClient } from "@/lib/api-client";
 import { useOrgStore } from "@/stores";
@@ -40,7 +40,10 @@ function wrapper({ children }: { children: ReactNode }) {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   client.setQueryData(qk.organizations.permissions("current"), {
-    permissions: permissions.map((permission) => ({ permission, scope: "all" })),
+    permissions: permissions.map((permission) => ({
+      permission,
+      scope: permission === Perm.mcpManage ? mcpScope : "all",
+    })),
     role: "member",
     is_app_admin: false,
   });
@@ -135,6 +138,7 @@ function registryEntry(overrides: Partial<McpCatalogEntry> = {}): McpCatalogEntr
 }
 
 /** Route each GET to the list it is asking for, so the two owners stay distinct. */
+let mcpScope: PermissionScope = "all";
 let permissions: Permission[] = [Perm.mcpManage, Perm.connectionsManage];
 /** A member's archived accounts, which only the Archived view reads. */
 let archivedOwn: McpConnectionRecord[] = [];
@@ -151,7 +155,10 @@ function serve(org: OrgMcpConnectionRecord[], own: McpConnectionRecord[]) {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
     if (path === "/me/permissions")
       return {
-        permissions: permissions.map((permission) => ({ permission, scope: "all" })),
+        permissions: permissions.map((permission) => ({
+          permission,
+          scope: permission === Perm.mcpManage ? mcpScope : "all",
+        })),
         role: "member",
         is_app_admin: false,
       };
@@ -284,6 +291,7 @@ async function mount({
 // Opening a server writes `?server=` into jsdom's one URL, which every test
 // shares; the next would start with that server's accounts open over the page.
 beforeEach(() => {
+  mcpScope = "all";
   permissions = [Perm.mcpManage, Perm.connectionsManage];
   window.history.replaceState({}, "", "/mcp-servers");
   catalogEntries = CATALOG.items;
@@ -295,6 +303,19 @@ beforeEach(() => {
 });
 
 describe("McpServerList", () => {
+  it("keeps the organization template editor out of an own-only connection manager's view", async () => {
+    mcpScope = "own";
+    await mount();
+    expect(screen.queryByTitle("Personal servers")).toBeNull();
+    expect(screen.getByTitle("Add a custom server")).toBeInTheDocument();
+  });
+
+  it("offers shared templates to a Builder with shared MCP scope", async () => {
+    mcpScope = "shared";
+    await mount();
+    expect(screen.getByTitle("Personal servers")).toBeInTheDocument();
+  });
+
   it("counts built-in cards in the first page without skipping or repeating external servers", async () => {
     builtInNames.current = ["Google", "Microsoft", "Slack", "IMAP", "Odoo"];
     catalogEntries = Array.from({ length: 97 }, (_, index) =>
@@ -1460,6 +1481,73 @@ describe("naming a connection something a person can read", () => {
     expect(body).not.toHaveProperty("label");
   });
 
+  it("keeps a shared bearer account editable after personal fields are added", async () => {
+    catalogEntries = [
+      {
+        ...CATALOG.items[0]!,
+        field_revision: "a".repeat(64),
+        personal_fields: [
+          {
+            name: "KEY",
+            label: "API key",
+            type: "password",
+            sensitive: true,
+            required: true,
+            header: "X-Service-Key",
+            description: "",
+          },
+        ],
+      },
+    ];
+    const shared = connection({ label: "Shared GitHub" });
+    await mount({ org: [shared] });
+    const dialog = await openConnections();
+    await userEvent.click(dialog.getByRole("button", { name: "More for Shared GitHub" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+    expect(screen.queryByLabelText(/API key/)).toBeNull();
+    vi.mocked(apiClient.patch).mockResolvedValue(shared);
+    await userEvent.type(screen.getByLabelText("Access token"), "synthetic-replacement");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith(
+        "/mcp-connections/o1",
+        expect.objectContaining({ auth_token: "synthetic-replacement" }),
+      ),
+    );
+  });
+
+  it.each([
+    { enabled: false, moved: false },
+    { enabled: true, moved: false },
+    { enabled: true, moved: true },
+  ])(
+    "saves member identity consent (enabled $enabled, moved $moved)",
+    async ({ enabled, moved }) => {
+      await mount({ org: [connection({ send_identity: enabled })] });
+      const dialog = await openConnections();
+      await userEvent.click(dialog.getByRole("button", { name: /^More for / }));
+      await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+      const toggle = screen.getByRole("switch", { name: "Tell the server who is asking" });
+      expect(toggle).toHaveAttribute("aria-checked", String(enabled));
+      const url = "https://api.githubcopilot.com/other/mcp/";
+      if (moved) {
+        const field = screen.getByLabelText("Server URL");
+        await userEvent.clear(field);
+        await userEvent.type(field, url);
+        expect(toggle).toHaveAttribute("aria-checked", "false");
+      }
+      await userEvent.click(toggle);
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() =>
+        expect(apiClient.patch).toHaveBeenCalledWith("/mcp-connections/o1", {
+          ...(moved ? { url } : {}),
+          send_identity: moved || !enabled,
+          send_identity_endpoint: moved ? url : "https://api.githubcopilot.com/mcp/",
+        }),
+      );
+    },
+  );
+
   it("clears a label by emptying the field, rather than leaving it alone", async () => {
     // `""` is what removes one. Treating an emptied field as "nothing to say"
     // would make a label impossible to take back.
@@ -1494,6 +1582,7 @@ describe("naming a connection something a person can read", () => {
 
     const form = within(await screen.findByRole("dialog"));
     expect(form.getByLabelText("Name")).toHaveValue("Marketing workspace");
+    expect(form.queryByRole("switch", { name: "Tell the server who is asking" })).toBeNull();
   });
   it("finds a registry server in the same list as the catalog", async () => {
     // The point of one list: a server the curated hundred has never heard of is

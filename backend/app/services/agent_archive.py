@@ -57,6 +57,7 @@ from app.schemas.agent_archive import (
     ArchiveStopRead,
 )
 from app.services.access import AGENT, resolve_access
+from app.services.personal_policy import in_person_for
 from app.services.task_columns import from_cells
 
 logger = logging.getLogger(__name__)
@@ -127,7 +128,7 @@ def _mine(ctx: AuthContext, item: _Item) -> bool:
     """
     if not isinstance(item.row, Watch):
         return True
-    return item.row.user_id == ctx.user_id and ctx.acts_in_person
+    return item.row.user_id == ctx.user_id and in_person_for(ctx)
 
 
 class AgentArchiveService:

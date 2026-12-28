@@ -51,6 +51,7 @@ from app.core.exceptions import ConfigurationError, ExternalServiceError
 from app.repositories.conversation import ToolCallArgs
 from app.services import artifact_render, visual_render
 from app.services.visual import MAX_IMAGES, VisualKind, VisualSummary
+from tests.test_compaction_capability import _compaction
 
 pytestmark = pytest.mark.anyio
 
@@ -832,12 +833,12 @@ async def test_list_and_read_after_same_run_compaction(
     history.extend(
         ModelRequest(parts=[UserPromptPart(content="Keep going. " * 20)]) for _ in range(5)
     )
-    strategy = build_strategy(
-        CompactionConfig(
-            strategy="sliding_window", keep_messages=1, max_fraction=0.05, context_window=1_000
-        )
+    strategy = build_strategy(CompactionConfig(strategy="sliding_window", keep_messages=1))
+    compaction = await strategy.compact_history(
+        _ctx(ctx.deps, messages=history), _compaction(history)
     )
-    compacted = await strategy.compact(history, _ctx(ctx.deps, messages=history))
+    assert compaction is not None
+    compacted = compaction.messages
     assert all(
         not isinstance(part, (ToolCallPart, ToolReturnPart))
         for message in compacted

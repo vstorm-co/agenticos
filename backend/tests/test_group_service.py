@@ -7,6 +7,7 @@ anything is written, and the savepoint turning a lost race into a 409.
 """
 
 import uuid
+from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -16,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.exceptions import AlreadyExistsError, AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.directory_mapping import DirectoryGroupMapping
+from app.db.models.discord_role_mapping import DiscordRoleMapping
 from app.db.models.group import Group, GroupMember
 from app.db.models.resource_grant import ResourceGrant
 from app.schemas.directory import DirectoryLogin, DirectoryMappingCreate
@@ -56,12 +58,17 @@ def _race() -> IntegrityError:
 class TestGroupServiceRefusals:
     @pytest.mark.security
     async def test_an_outsider_is_told_the_organization_does_not_exist(self):
+        ctx = AuthContext(
+            user_id=CALLER,
+            organization_id=ORG,
+            role="member",
+            key_scopes=frozenset(),
+        )
         with (
-            patch("app.services.group.member_repo.get", new=AsyncMock(return_value=None)),
             patch("app.services.group.group_repo") as groups,
             pytest.raises(NotFoundError) as refused,
         ):
-            await GroupService(_db()).list_groups(ORG, CALLER)
+            await GroupService(_db()).list_groups(ctx)
 
         assert refused.value.message == "Organization not found"
         groups.list_for_org.assert_not_called()
@@ -76,7 +83,10 @@ class TestGroupServiceRefusals:
             patch("app.services.group.group_repo") as groups,
             pytest.raises(AuthorizationError),
         ):
-            await GroupService(_db()).create(ORG, CALLER, GroupCreate(name="Finance"))
+            await GroupService(_db()).create(
+                AuthContext(user_id=CALLER, organization_id=ORG, role=role),
+                GroupCreate(name="Finance"),
+            )
 
         groups.create.assert_not_called()
 
@@ -100,20 +110,22 @@ class TestGroupServiceRefusals:
         ):
             service = GroupService(_db())
             membership_key = frozenset({Perm.MEMBERS_MANAGE})
+            ctx = AuthContext(
+                user_id=CALLER,
+                organization_id=ORG,
+                role="owner",
+                key_scopes=membership_key,
+            )
             if sets_cap == "create":
                 await service.create(
-                    ORG,
-                    CALLER,
+                    ctx,
                     GroupCreate(name="Finance", monthly_budget_usd=Decimal("10")),
-                    key_scopes=membership_key,
                 )
             else:
                 await service.update(
-                    ORG,
+                    ctx,
                     uuid.uuid4(),
-                    CALLER,
                     GroupUpdate(monthly_budget_usd=None),
-                    key_scopes=membership_key,
                 )
 
         groups.create.assert_not_called()
@@ -122,16 +134,63 @@ class TestGroupServiceRefusals:
     @pytest.mark.security
     async def test_a_role_without_members_manage_deletes_no_group(self):
         with (
-            patch(
-                "app.services.group.member_repo.get",
-                new=AsyncMock(return_value=_membership("builder")),
-            ),
             patch("app.services.group.group_repo") as groups,
             pytest.raises(AuthorizationError),
         ):
-            await GroupService(_db()).delete(OWNER, uuid.uuid4())
+            await GroupService(_db()).delete(
+                AuthContext(user_id=CALLER, organization_id=ORG, role="builder"),
+                uuid.uuid4(),
+            )
 
         groups.delete_group.assert_not_called()
+
+    @pytest.mark.security
+    async def test_an_app_admin_viewer_may_create_and_delete(self):
+        """F-208: manage follows the path-org context, not the stored viewer role."""
+        ctx = AuthContext(user_id=CALLER, organization_id=ORG, role="viewer", is_app_admin=True)
+        group = MagicMock(id=uuid.uuid4(), name="Finance")
+        with (
+            patch("app.services.group.group_repo") as groups,
+            patch(
+                "app.services.group.directory_mapping_repo.list_for_group",
+                new=AsyncMock(return_value=[]),
+            ),
+            patch(
+                "app.services.group.discord_role_mapping_repo.list_for_group",
+                new=AsyncMock(return_value=[]),
+            ),
+            patch("app.services.group.MonetaryService") as money,
+            patch("app.services.group.set_monetary_terms", new=AsyncMock()),
+            patch("app.services.group.record_audit", new=AsyncMock()),
+            patch("app.services.tasks.TaskService") as tasks,
+        ):
+            money.return_value.terms = AsyncMock(return_value={})
+            groups.get_by_name = AsyncMock(return_value=None)
+            groups.create = AsyncMock(return_value=group)
+            groups.get = AsyncMock(return_value=group)
+            groups.delete_group = AsyncMock()
+            tasks.return_value.purge_scope = AsyncMock()
+            created = await GroupService(_db()).create(ctx, GroupCreate(name="Finance"))
+            await GroupService(_db()).delete(ctx, group.id)
+        assert created is group
+        groups.delete_group.assert_awaited_once()
+
+    @pytest.mark.security
+    async def test_a_non_member_app_admin_may_create(self):
+        """F-208: no membership row is required when the context holds members:manage."""
+        ctx = AuthContext(user_id=CALLER, organization_id=ORG, role="", is_app_admin=True)
+        group = MagicMock(id=uuid.uuid4(), name="Finance")
+        with (
+            patch("app.services.group.member_repo.get", new=AsyncMock(return_value=None)),
+            patch("app.services.group.group_repo") as groups,
+            patch("app.services.group.MonetaryService") as money,
+            patch("app.services.group.set_monetary_terms", new=AsyncMock()),
+            patch("app.services.group.record_audit", new=AsyncMock()),
+        ):
+            money.return_value.terms = AsyncMock(return_value={})
+            groups.get_by_name = AsyncMock(return_value=None)
+            groups.create = AsyncMock(return_value=group)
+            assert await GroupService(_db()).create(ctx, GroupCreate(name="Finance")) is group
 
     async def test_a_group_of_another_organization_is_not_found(self):
         with (
@@ -155,7 +214,7 @@ class TestGroupServiceRefusals:
         ):
             groups.get_by_name = AsyncMock(return_value=None)
             groups.create = AsyncMock(side_effect=_race())
-            await GroupService(_db()).create(ORG, CALLER, GroupCreate(name="Finance"))
+            await GroupService(_db()).create(OWNER, GroupCreate(name="Finance"))
 
     async def test_a_lost_rename_race_is_a_conflict(self):
         group = MagicMock(id=uuid.uuid4(), name="Ops", description=None)
@@ -170,7 +229,7 @@ class TestGroupServiceRefusals:
             groups.get = AsyncMock(return_value=group)
             groups.get_by_name = AsyncMock(return_value=None)
             groups.update = AsyncMock(side_effect=_race())
-            await GroupService(_db()).update(ORG, group.id, CALLER, GroupUpdate(name="Finance"))
+            await GroupService(_db()).update(OWNER, group.id, GroupUpdate(name="Finance"))
 
     async def test_a_lost_add_race_is_a_conflict(self):
         group = MagicMock(id=uuid.uuid4())
@@ -260,27 +319,129 @@ async def test_a_key_without_members_manage_cannot_change_a_group_even_for_its_l
         await GroupService(_db()).add_member(ORG, uuid.uuid4(), uuid.uuid4(), key)
 
 
-class TestDirectoryMappingRefusals:
-    @pytest.mark.security
-    async def test_an_outsider_is_told_the_organization_does_not_exist(self):
-        with (
-            patch(
-                "app.services.directory.mappings.member_repo.get", new=AsyncMock(return_value=None)
-            ),
-            pytest.raises(NotFoundError),
-        ):
-            await DirectoryMappingService(_db()).list_mappings(ORG, CALLER)
+@pytest.mark.security
+@pytest.mark.parametrize("role", ["owner", "admin"])
+@pytest.mark.parametrize("offered", ["member", "builder", "operator"])
+async def test_directory_mapping_key_checks_the_assigners_membership(
+    role: str, offered: str
+) -> None:
+    ctx = AuthContext(
+        user_id=CALLER,
+        organization_id=ORG,
+        role=role,
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset({Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE}),
+    )
+    mapping = DirectoryGroupMapping(
+        id=uuid.uuid4(), organization_id=ORG, external_group="g", role=offered
+    )
+    service = DirectoryMappingService(_db())
+    with (
+        patch("app.services.directory.mappings.directory_mapping_repo") as mappings,
+        patch(
+            "app.services.directory.mappings.organization_repo.get_by_id",
+            new=AsyncMock(return_value=MagicMock(is_personal=False)),
+        ),
+        patch("app.services.directory.mappings.record_audit", new=AsyncMock()),
+    ):
+        mappings.get_by_external_group = AsyncMock(return_value=None)
+        mappings.create = AsyncMock(return_value=mapping)
+        mappings.get = AsyncMock(return_value=mapping)
+        mappings.delete_mapping = AsyncMock()
+        await service.create(ctx, DirectoryMappingCreate(external_group="g", role=offered))
+        assert mappings.create.await_args.kwargs["role"] == offered
+        await service.delete(ctx, mapping.id)
+        mappings.delete_mapping.assert_awaited_once_with(service.db, mapping)
 
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("scopes", "offered"),
+    [
+        ({Perm.MEMBERS_MANAGE}, "member"),
+        ({Perm.ROLES_MANAGE}, "member"),
+        ({Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE}, "admin"),
+    ],
+)
+async def test_directory_key_needs_both_scopes_and_a_lower_role(
+    scopes: set[Perm], offered: str
+) -> None:
+    ctx = AuthContext(
+        user_id=CALLER,
+        organization_id=ORG,
+        role="admin",
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset(scopes),
+    )
+    service = DirectoryMappingService(_db())
+    with patch("app.services.directory.mappings.directory_mapping_repo") as mappings:
+        mappings.get = AsyncMock(return_value=DirectoryGroupMapping(role=offered))
+        with pytest.raises(AuthorizationError):
+            await service.create(ctx, DirectoryMappingCreate(external_group="g", role=offered))
+        with pytest.raises(AuthorizationError):
+            await service.delete(ctx, uuid.uuid4())
+        mappings.create.assert_not_called()
+        mappings.delete_mapping.assert_not_called()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("role", ["owner", "admin"])
+@pytest.mark.parametrize("offered", ["member", "builder", "operator"])
+@pytest.mark.parametrize("discord", [False, True])
+async def test_group_removal_compares_mapped_roles_to_membership_not_key_scopes(
+    role: str, offered: str, discord: bool
+) -> None:
+    scopes = {Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE}
+    if discord:
+        scopes.add(Perm.CHANNELS_MANAGE)
+    ctx = AuthContext(
+        user_id=CALLER,
+        organization_id=ORG,
+        role=role,
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset(scopes),
+    )
+    group = Group(id=uuid.uuid4(), name="Finance", organization_id=ORG)
+    directory = [] if discord else [DirectoryGroupMapping(role=offered)]
+    channels = [DiscordRoleMapping(role=offered)] if discord else []
+    service = GroupService(_db())
+    with (
+        patch("app.services.group.group_repo.get", new=AsyncMock(return_value=group)),
+        patch(
+            "app.services.group.directory_mapping_repo.list_for_group",
+            new=AsyncMock(return_value=directory),
+        ),
+        patch(
+            "app.services.group.discord_role_mapping_repo.list_for_group",
+            new=AsyncMock(return_value=channels),
+        ),
+        patch("app.services.group.group_repo.delete_group", new=AsyncMock()) as delete,
+        patch("app.services.tasks.TaskService.purge_scope", new=AsyncMock()) as purge,
+        patch("app.services.group.record_audit", new=AsyncMock()),
+    ):
+        for missing in scopes:
+            with pytest.raises(AuthorizationError):
+                await service.delete(
+                    replace(ctx, key_scopes=frozenset(scopes - {missing})), group.id
+                )
+        delete.assert_not_awaited()
+        purge.assert_not_awaited()
+        await service.delete(ctx, group.id)
+        delete.assert_awaited_once_with(service.db, group)
+
+
+class TestDirectoryMappingRefusals:
     @pytest.mark.security
     async def test_reading_the_mappings_takes_members_manage(self):
         with (
-            patch(
-                "app.services.directory.mappings.member_repo.get",
-                new=AsyncMock(return_value=_membership("builder")),
-            ),
             pytest.raises(AuthorizationError),
+            patch("app.services.directory.mappings.directory_mapping_repo") as mappings,
         ):
-            await DirectoryMappingService(_db()).list_mappings(ORG, CALLER)
+            await DirectoryMappingService(_db()).list_mappings(
+                AuthContext(user_id=CALLER, organization_id=ORG, role="builder")
+            )
+
+        mappings.list_for_org.assert_not_called()
 
     @pytest.mark.security
     async def test_changing_them_takes_roles_manage_as_well(self, monkeypatch):
@@ -288,19 +449,16 @@ class TestDirectoryMappingRefusals:
         from app.core.permissions import ROLE_PERMS, Perm, Scope
 
         monkeypatch.setitem(ROLE_PERMS, "test:members-only", {Perm.MEMBERS_MANAGE: Scope.ALL})
+        ctx = AuthContext(user_id=CALLER, organization_id=ORG, role="test:members-only")
         with (
-            patch(
-                "app.services.directory.mappings.member_repo.get",
-                new=AsyncMock(return_value=_membership("test:members-only")),
-            ),
             patch("app.services.directory.mappings.directory_mapping_repo") as mappings,
+            pytest.raises(AuthorizationError),
         ):
-            with pytest.raises(AuthorizationError):
-                await DirectoryMappingService(_db()).create(
-                    ORG, CALLER, DirectoryMappingCreate(external_group="g", role="viewer")
-                )
-            with pytest.raises(AuthorizationError):
-                await DirectoryMappingService(_db()).delete(ORG, uuid.uuid4(), CALLER)
+            await DirectoryMappingService(_db()).create(
+                ctx, DirectoryMappingCreate(external_group="g", role="viewer")
+            )
+        with pytest.raises(AuthorizationError):
+            await DirectoryMappingService(_db()).delete(ctx, uuid.uuid4())
 
         mappings.create.assert_not_called()
         mappings.delete_mapping.assert_not_called()
@@ -308,23 +466,15 @@ class TestDirectoryMappingRefusals:
     async def test_deleting_a_mapping_that_is_not_here_is_not_found(self):
         with (
             patch(
-                "app.services.directory.mappings.member_repo.get",
-                new=AsyncMock(return_value=_membership("owner")),
-            ),
-            patch(
                 "app.services.directory.mappings.directory_mapping_repo.get",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(NotFoundError),
         ):
-            await DirectoryMappingService(_db()).delete(ORG, uuid.uuid4(), CALLER)
+            await DirectoryMappingService(_db()).delete(OWNER, uuid.uuid4())
 
     async def test_a_lost_create_race_is_a_conflict(self):
         with (
-            patch(
-                "app.services.directory.mappings.member_repo.get",
-                new=AsyncMock(return_value=_membership("owner")),
-            ),
             patch(
                 "app.services.directory.mappings.organization_repo.get_by_id",
                 new=AsyncMock(return_value=MagicMock(is_personal=False)),
@@ -335,7 +485,7 @@ class TestDirectoryMappingRefusals:
             mappings.get_by_external_group = AsyncMock(return_value=None)
             mappings.create = AsyncMock(side_effect=_race())
             await DirectoryMappingService(_db()).create(
-                ORG, CALLER, DirectoryMappingCreate(external_group="g", role="viewer")
+                OWNER, DirectoryMappingCreate(external_group="g", role="viewer")
             )
 
 
@@ -380,3 +530,94 @@ class TestSmallContracts:
     @pytest.mark.parametrize("raw", [None, b"\xff\xfe\xfd", b"   "])
     def test_an_identifier_that_cannot_be_read_is_none(self, raw):
         assert _subject(raw) is None
+
+
+async def test_group_contents_require_member_visibility_even_for_a_known_group() -> None:
+    ctx = AuthContext(
+        user_id=CALLER,
+        organization_id=ORG,
+        role="owner",
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset({Perm.AGENTS_VIEW}),
+    )
+    db = _db()
+    service = GroupService(db)
+    for read in (service.list_members, service.resources):
+        with pytest.raises(NotFoundError, match="Organization not found"):
+            await read(ctx, uuid.uuid4())
+    db.execute.assert_not_called()
+
+
+async def test_a_former_lead_with_no_membership_cannot_manage_the_group() -> None:
+    ctx = AuthContext(user_id=CALLER, organization_id=ORG, role="member")
+    with (
+        patch("app.services.group.member_repo.get", new=AsyncMock(return_value=None)),
+        pytest.raises(NotFoundError, match="Organization not found"),
+    ):
+        await GroupService(_db())._require_member_manager(ORG, uuid.uuid4(), ctx)
+
+
+async def test_a_key_cannot_give_a_custom_role_through_a_directory_or_discord_mapping() -> None:
+
+    from app.schemas.discord_role_mapping import DiscordRoleMappingCreate
+    from app.services.custom_role import RoleChoice
+    from app.services.discord_role_mapping import DiscordRoleMappingService
+
+    ctx = replace(
+        OWNER,
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset({Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE}),
+    )
+    custom_id = uuid.uuid4()
+    choice = RoleChoice("custom", custom_id, {}, "Reviewer")
+    with (
+        patch("app.services.directory.mappings.resolve_choice", new=AsyncMock(return_value=choice)),
+        pytest.raises(AuthorizationError, match="signed-in person"),
+    ):
+        await DirectoryMappingService(_db()).create(
+            ctx,
+            DirectoryMappingCreate(
+                external_group="Reviewers", role="custom", custom_role_id=custom_id
+            ),
+        )
+    service = DiscordRoleMappingService(_db())
+    with (
+        patch.object(service, "_bot", new=AsyncMock()),
+        patch(
+            "app.services.discord_role_mapping.resolve_choice", new=AsyncMock(return_value=choice)
+        ),
+        pytest.raises(AuthorizationError, match="signed-in person"),
+    ):
+        await service.create(
+            ctx,
+            uuid.uuid4(),
+            DiscordRoleMappingCreate(
+                guild_id="12",
+                discord_role_id="34",
+                group_id=uuid.uuid4(),
+                role="custom",
+                custom_role_id=custom_id,
+            ),
+        )
+
+
+async def test_discord_refuses_a_missing_role_or_a_missing_role_manager() -> None:
+
+    from app.core.exceptions import BadRequestError
+    from app.schemas.discord_role_mapping import DiscordRoleMappingCreate
+    from app.services.discord_role_mapping import DiscordRoleMappingService
+
+    service = DiscordRoleMappingService(_db())
+    data = DiscordRoleMappingCreate(
+        guild_id="12", discord_role_id="34", group_id=uuid.uuid4(), custom_role_id=uuid.uuid4()
+    )
+    manager = replace(OWNER, api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.MEMBERS_MANAGE}))
+    with patch.object(service, "_bot", new=AsyncMock()):
+        with pytest.raises(BadRequestError):
+            await service.create(OWNER, uuid.uuid4(), data)
+        with pytest.raises(AuthorizationError, match="cannot assign roles"):
+            await service.create(
+                manager,
+                uuid.uuid4(),
+                data.model_copy(update={"role": "viewer", "custom_role_id": None}),
+            )

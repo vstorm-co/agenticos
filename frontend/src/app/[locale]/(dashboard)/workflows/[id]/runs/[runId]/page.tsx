@@ -275,6 +275,26 @@ export default function WorkflowRunPage({ params }: PageProps) {
   }
   const reusedCount = [...summaries.values()].filter((step) => step.standIn === "reused").length;
   const stepsRun = listed.filter((node) => node.status === "succeeded").length;
+  const stepsOnCancelledRun = run.status === "cancelled" ? nodes : [];
+  const uncertain = stepsOnCancelledRun.some((node) => node.last_attempt_status === "uncertain");
+  const unresolvedSteps = new Set(
+    stepsOnCancelledRun
+      .filter(
+        (node) =>
+          node.last_attempt_status === "in_flight" || node.last_attempt_status === "uncertain",
+      )
+      .map((node) => node.node_instance_id),
+  );
+  const cancelledSandbox = stepsOnCancelledRun.some((step) => {
+    if (step.status !== "cancelled" || step.started_at === null) return false;
+    // A child action row shares its parent's node instance, so resolve the bound action.
+    const definition = runStepInstance(
+      graph?.nodes.find((node) => node.id === step.node_instance_id),
+      step,
+    )?.definition_id;
+    return definition === "code.python.sandbox" || definition === "code.javascript.sandbox";
+  });
+
   const resolvingNode = nodes.find((node) => node.id === resolving) ?? null;
   const resolvingInstance = graph?.nodes.find(
     (entry) => entry.id === resolvingNode?.node_instance_id,
@@ -452,6 +472,24 @@ export default function WorkflowRunPage({ params }: PageProps) {
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>{problem.code}</AlertTitle>
           <AlertDescription>{problem.message}</AlertDescription>
+        </Alert>
+      )}
+
+      {(unresolvedSteps.size > 0 || cancelledSandbox) && (
+        <Alert role="status">
+          {unresolvedSteps.size > 0 && !uncertain && (
+            <AlertTitle>{t("runAttemptsDraining")}</AlertTitle>
+          )}
+          {(uncertain || cancelledSandbox) && (
+            <AlertDescription>{t("runExternalWorkMayContinue")}</AlertDescription>
+          )}
+          {unresolvedSteps.size > 0 && (
+            <ul className="list-inside list-disc text-sm">
+              {[...unresolvedSteps].map((id) => (
+                <li key={id}>{nameOf(id)}</li>
+              ))}
+            </ul>
+          )}
         </Alert>
       )}
 

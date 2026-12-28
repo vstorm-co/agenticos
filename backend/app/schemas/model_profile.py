@@ -46,7 +46,8 @@ class ProviderInfo(BaseSchema):
     apis: list[ModelApi] = Field(
         description=(
             "The APIs a profile on this provider chooses between - `responses` and `chat` "
-            "for the providers that serve both of OpenAI's, empty for every other"
+            "for the providers that serve both of OpenAI's, `chat` and `interactions` for "
+            "Google's Gemini API, plus `decisions` where a decision endpoint is served"
         )
     )
     native_api: ModelApi | None = Field(
@@ -121,11 +122,12 @@ class ModelProfileCreate(BaseSchema):
     api: ModelApi | None = Field(
         default=None,
         description=(
-            "Which API the requests go to: `responses` or `chat`. Accepted only for a "
-            "provider whose catalog entry lists `apis`, and stored for every profile on "
-            "one. Omitted, it is `native_api` without a `base_url` and `chat` with one - "
-            "set it for an endpoint that serves the other, such as a regional OpenAI "
-            "endpoint, which serves Responses."
+            "Which API the requests go to: `responses` or `chat`, or `interactions` for "
+            "Google's stateless Interactions API. Accepted only for a provider whose "
+            "catalog entry lists it in `apis`, and stored for every profile on one. "
+            "Omitted, it is `native_api` without a `base_url` and `chat` with one - set it "
+            "for an endpoint that serves the other, such as a regional OpenAI endpoint, "
+            "which serves Responses."
         ),
     )
     region: ModelRegion | None = Field(
@@ -186,7 +188,8 @@ class ModelProfileUpdate(BaseSchema):
     api: ModelApi | None = Field(
         default=None,
         description=(
-            "`responses` or `chat`, for a provider whose catalog entry lists `apis`. "
+            "`responses`, `chat` or `interactions`, for a provider whose catalog entry "
+            "lists it in `apis`. "
             "`null` stores the default for the endpoint. Omitted, the stored choice "
             "stays, unless it was the old endpoint's default and `base_url` changes - "
             "then it moves to the new endpoint's default, as on creation."

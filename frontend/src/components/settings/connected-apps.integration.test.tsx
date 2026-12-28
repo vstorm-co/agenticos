@@ -3,7 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConnectedApps } from "./connected-apps";
+import { useAuthStore } from "@/stores";
 import type { ConnectedApp } from "@/types/mcp-oauth";
+
+// The signed-in person owns the keys and applications whose `user_id` is "u1".
+beforeEach(() => {
+  useAuthStore.setState({ user: { id: "u1" } as never });
+});
 
 const useConnectedAppsMock = vi.fn();
 let held: string[] = [];
@@ -56,7 +62,7 @@ describe("ConnectedApps", () => {
   });
 
   it("names who connected each app for somebody managing keys, and dismissing does nothing", async () => {
-    held = ["api_keys:manage"];
+    held = ["api_keys:view", "api_keys:revoke"];
     const current = state();
     useConnectedAppsMock.mockReturnValue(current);
     render(<ConnectedApps />);

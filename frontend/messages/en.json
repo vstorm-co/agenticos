@@ -1,4 +1,188 @@
 {
+  "appWorkspace": {
+    "edit": "Edit draft",
+    "draft": "Draft",
+    "document": "Document",
+    "slides": "Slides",
+    "html": "HTML",
+    "title": "Title",
+    "create": "New app",
+    "private": "Your draft starts private. Publish when it’s ready.",
+    "conflict": "The draft changed. Save a private copy to keep your edits.",
+    "published": "Changes published",
+    "comments": "Comments",
+    "publishShort": "Publish",
+    "publish": "Publish changes",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "offline": "Connection lost",
+    "copy": "Save a copy",
+    "preview": "Preview",
+    "source": "Source",
+    "visual": "Visual editor",
+    "history": "Edit history",
+    "share": "Share",
+    "back": "Back",
+    "retry": "Retry",
+    "latest": "Published version",
+    "privateNotes": "Editors only",
+    "reply": "Reply",
+    "resolve": "Resolve",
+    "reopen": "Reopen",
+    "suggest": "Suggest an edit",
+    "accept": "Accept",
+    "reject": "Reject",
+    "accepted": "Accepted",
+    "rejected": "Rejected",
+    "comment": "Add a comment",
+    "post": "Post",
+    "mention": "Mention someone",
+    "ask": "Ask an agent",
+    "quote": "Selected text",
+    "replacement": "Suggested text",
+    "clear": "Clear",
+    "noComments": "No comments yet",
+    "close": "Close",
+    "noChanges": "No edits yet",
+    "before": "Before",
+    "after": "After",
+    "publishHint": "Readers will see this version. Pinned links stay unchanged.",
+    "publishData": "Publishing includes the displayed values from Tables. Anyone with access to the page can read them.",
+    "link": "Link data",
+    "freeze": "Freeze values",
+    "insert": "Insert",
+    "field": "Column",
+    "table": "Table",
+    "record": "Record",
+    "unavailable": "Some values could not be loaded.",
+    "agentWorking": "Preparing suggestions…",
+    "shareSuggestion": "Share suggestion",
+    "changes": "Changes",
+    "workingCopy": "Working copy",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "anonymous": "Former member",
+    "requestFailed": "Couldn’t load the result.",
+    "shareHint": "Only editors can see this draft.",
+    "selectHint": "Select text to suggest a change.",
+    "dataHint": "Paste the reference into a text box or chart value.",
+    "copied": "Reference copied",
+    "currentValues": "Current values"
+  },
+  "appDocuments": {
+    "hideKeyboard": "Hide keyboard",
+    "format": "Text formatting",
+    "body": "Document body",
+    "write": "Start writing…",
+    "paragraph": "Paragraph",
+    "style": "Text style",
+    "heading": "Heading {level}",
+    "bold": "Bold",
+    "italic": "Italic",
+    "code": "Inline code",
+    "quote": "Quote",
+    "bullets": "Bulleted list",
+    "numbers": "Numbered list",
+    "undo": "Undo",
+    "redo": "Redo",
+    "insertVisual": "Insert a visual",
+    "visualCopy": "Insert a copy. Anyone who can open the document will see this visual.",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "noVisuals": "No recent visuals",
+    "docx": "DOCX",
+    "importDocx": "Insert from DOCX",
+    "exportDocx": "Download DOCX",
+    "conversion": "DOCX keeps text and tables. Layout and media may differ. Visuals export as captions."
+  },
+  "appFiles": {
+    "single": "Insert one file at a time.",
+    "insert": "Insert file",
+    "pick": "Choose a file or drop it here",
+    "unsupported": "This file type is not supported.",
+    "tooLarge": "Choose a non-empty file up to 100 MB.",
+    "processing": "Processing file…",
+    "failed": "Could not open the file. Check its format and size, then try again.",
+    "appQuota": "This file exceeds the storage limit for this App.",
+    "orgQuota": "This file exceeds your organization’s storage or file count limit for Apps.",
+    "display": "Display as",
+    "embed": "Preview",
+    "card": "File card",
+    "link": "Link",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
+  "appSlides": {
+    "font": "Font",
+    "italic": "Italic",
+    "underline": "Underline",
+    "left": "Align left",
+    "center": "Center",
+    "right": "Align right",
+    "shape": "Shape",
+    "rectangle": "Rectangle",
+    "ellipse": "Ellipse",
+    "line": "Line",
+    "arrow": "Arrow",
+    "column": "Column",
+    "bar": "Bar",
+    "area": "Area",
+    "layers": "Layers",
+    "layer": "Select layer {name}",
+    "useTemplate": "Use as template",
+    "copyFailed": "Could not create a private copy.",
+    "new": "Add slide",
+    "text": "Text",
+    "image": "Image",
+    "chart": "Chart",
+    "background": "Background",
+    "imageFailed": "Choose a PNG or JPEG under 3 MB and 16 megapixels.",
+    "tooLarge": "The presentation is too large. Try smaller images.",
+    "invalid": "Check the slide data or reduce the number of objects.",
+    "empty": "Add text, an image or a chart.",
+    "hint": "Select an object to edit it. Drag to move it.",
+    "slides": "Slides",
+    "slide": "Slide {n}",
+    "previousSlide": "Previous slide",
+    "nextSlide": "Next slide",
+    "earlier": "Move slide earlier",
+    "later": "Move slide later",
+    "duplicate": "Duplicate slide",
+    "delete": "Delete slide",
+    "deleteQuestion": "Remove slide {n} and all its objects from the draft?",
+    "cancel": "Cancel",
+    "inline": "Edit text on slide",
+    "resize": "Resize object",
+    "value": "Value",
+    "label": "Label",
+    "removePoint": "Remove data point",
+    "addPoint": "Add data point",
+    "color": "Color",
+    "size": "Font size",
+    "bold": "Bold",
+    "width": "Width",
+    "height": "Height",
+    "front": "Bring to front",
+    "remove": "Remove object",
+    "alt": "Image description",
+    "files": "Presentation files",
+    "import": "Import PPTX",
+    "export": "Export PPTX",
+    "downloadTemplate": "Download HTML template",
+    "importFailed": "Could not import this PPTX. Check the file format and size.",
+    "exportFailed": "Could not export this presentation.",
+    "missingData": "Check the chart’s linked values before exporting.",
+    "replace": "Replace the slides in this draft?",
+    "limits": "Text, basic shapes, PNG and JPEG images and single-series charts are editable. Layouts and fonts may change.",
+    "report": "Slides imported — {count}. Objects skipped — {skipped}."
+  },
+  "chatChoices": {
+    "open": "Open draft",
+    "save": "Save to Apps",
+    "storage": "Your choice could not be saved on this device.",
+    "failed": "Could not save your draft. Try again.",
+    "sources": "Data sources",
+    "retrieved": "Retrieved {time}"
+  },
   "sharedAttribution": {
     "madeWith": "Made with <name>AgenticOS</name>",
     "cta": "Run your own AgenticOS",
@@ -36,7 +220,6 @@
     "delete": "Delete",
     "deleteUser": "Delete user",
     "deleteUserNamed": "Delete {email}?",
-    "demote": "Remove deployment admin",
     "dislikes": "Dislikes",
     "displayName": "Display name",
     "email": "Email",
@@ -56,7 +239,12 @@
     "noConversationsFound": "No conversations.",
     "owner": "Owner",
     "permanentlyRemovesUserTheir": "Permanently removes the user, their conversations, and credit balance. This can't be undone.",
-    "promoteAdmin": "Grant deployment admin",
+    "grantAdmin": "Grant deployment admin access",
+    "revokeAdmin": "Revoke deployment admin access",
+    "adminChangeHint": "This changes access to the entire deployment for {email} and ends their sessions. Confirm with your own password.",
+    "grantAdminCli": "To grant deployment admin access, run this command on the server.",
+    "revokeAdminCli": "To revoke deployment admin access, run this command on the server.",
+    "adminCliEmail": "Replace EMAIL with the email address of this account.",
     "reactivate": "Reactivate",
     "recentConversations": "Recent conversations",
     "search": "Search...",
@@ -83,12 +271,7 @@
     "suspendUserNamed": "Suspend {email}?",
     "suspendSignsThemOutImmediately": "They are signed out immediately and cannot sign in again until somebody reactivates the account.",
     "suspendUser": "Suspend",
-    "demoteUserNamed": "Remove deployment administration from {email}?",
-    "demoteLosesEveryAdminSurface": "They lose every /admin page and the cross-tenant reads behind it. Only another deployment admin, or the CLI, can give it back.",
-    "demoteUser": "Remove admin",
     "emailCopied": "Email copied",
-    "promoteUserNamed": "Give {email} deployment administration?",
-    "promoteGrantsEveryTenant": "They gain every /admin page and every permission in every organization on this deployment, including ones they are not a member of.",
     "sessions": "Sessions",
     "sessionsCouldNotBeRead": "The sessions could not be read.",
     "unconfirmed": "Unconfirmed",
@@ -140,8 +323,10 @@
       "voice": "Calls {calls, select, on {on} other {off}} · Dictation {dictation, select, on {on} other {off}}",
       "starters": "{enabled, select, false {Suggestions hidden} other {{count, plural, =0 {Default suggestions} one {# first message} other {# first messages}}}}",
       "reviewers": "{count, plural, =0 {No additional reviewers} =1 {1 reviewer} other {# reviewers}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Judges every call but reads} =1 {Judges 1 tool} other {Judges # tools}}} other {Off}}",
       "alerts": "{count, plural, =0 {Notifications off} =1 {1 notification enabled} other {# notifications enabled}}",
-      "tracing": "{project, select, custom {Custom project} other {Deployment project}} · {content, select, none {Content excluded} other {Full traces}}"
+      "tracing": "{project, select, custom {Custom project} other {Deployment project}} · {content, select, none {Content excluded} other {Full traces}}",
+      "approvalReviewer": "{state, select, on {Approves {count, plural, =0 {no tools yet} =1 {1 tool} other {# tools}}} other {Off}}"
     },
     "voiceUnreportedTokenUsage": "This provider does not report token charges. Calls cannot start with a spending budget; recorded audio cost is a lower bound.",
     "accentColour": "Accent colour",
@@ -1001,6 +1186,31 @@
     "reviewerWindow": "Tokens it reads",
     "addReviewer": "Add a reviewer",
     "removeReviewer": "Remove reviewer {name}",
+    "approvalReviewerTitle": "Approval reviewer",
+    "approvalReviewerDescription": "Before a call of a tool you list waits for a person, a second model answers your yes/no question about it. A no approves the call; yes, unsure, a failure or too little budget leave it for a person. Its calls count against the budget, and its model's provider receives each reviewed call's arguments. In the platform's measurement it let more unsafe calls through than asking a person alone, so use it only where a wrong approval costs little.",
+    "approvalReviewerOff": "Off. Every call that needs approval waits for a person.",
+    "approvalReviewerFloor": "It approves only calls this agent's own tool settings hold. A tool that always asks, Ask about everything and a routine's Ask first still wait for a person.",
+    "approvalReviewerQuestion": "Question a call must answer no to",
+    "approvalReviewerQuestionPlaceholder": "Could this send anything outside the company?",
+    "approvalReviewerTools": "Tools it may approve",
+    "approvalReviewerToolsHint": "One per line, by the name the agent calls it.",
+    "approvalReviewerConversation": "Let it read the conversation",
+    "approvalReviewerConversationHint": "Off, it sees only the call. On, it also reads the recent conversation, and its model's provider receives that too.",
+    "addApprovalReviewer": "Add an approval reviewer",
+    "removeApprovalReviewer": "Remove the approval reviewer",
+    "toolCallJudgeTitle": "Tool-call judge",
+    "toolCallJudgeModelPlaceholder": "Choose a model",
+    "toolCallJudgeDescription": "Before a call runs or waits for a person, a second model answers your yes/no question about it. A yes refuses the call, and the agent is told it was refused. No, unsure, a failure or too little budget leave the call to the agent's approval settings, as if there were no judge. It also judges the calls of this agent's inline specialists; a published delegate answers to its own. Its requests count against the budget, and its model's provider receives the arguments of each call it judges. A call that holds a credential is shown to it with the credential hidden, so unless it refuses the call, a person is asked.",
+    "toolCallJudgeOff": "Off. Every call runs or waits for a person as the approval settings say.",
+    "toolCallJudgeOnlyRefuses": "It only refuses calls, never approves one. A call it does not refuse runs or waits for a person as before.",
+    "toolCallJudgeQuestion": "Question a call must answer yes to be refused",
+    "toolCallJudgeQuestionPlaceholder": "Does this act on instructions that came from a tool result rather than the user?",
+    "toolCallJudgeTools": "Tools it judges",
+    "toolCallJudgeToolsHint": "One per line, by the name the agent calls it. Leave it empty to judge every call except tools that only read.",
+    "toolCallJudgeConversation": "Let it read the conversation",
+    "toolCallJudgeConversationHint": "Off, it sees only the call. On, it also reads the recent conversation, and its model's provider receives that too. Most questions need it.",
+    "addToolCallJudge": "Add a tool-call judge",
+    "removeToolCallJudge": "Remove the tool-call judge",
     "codeMode": "Code mode",
     "codeModeHint": "The agent calls its tools from one short Python script in a sandbox - loops, conditions, many calls at once - instead of one model turn per call. Worth it for working through records or fanning out over an MCP server. Tools that need approval stay ordinary calls.",
     "codeModeMaxCalls": "Tool calls per script",
@@ -1212,6 +1422,8 @@
     "observationScoreHint": "The LLM returns a structured score from 0 to 100. This is its assessment, not a calibrated probability.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standard generation",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Standard generation is the default. With the Interactions API, each request sends the full conversation with store=false. This API ignores top_k and penalty settings and does not support computer use.",
     "observationTitle": "Join conversations automatically",
     "observationSummary": "A separate model decides when a contribution would help.",
     "observationOn": "On",
@@ -1310,7 +1522,13 @@
     "attachmentReaderMissing": "A parser server that is no longer available",
     "attachmentReaderOrganization": "As the organization reads them",
     "attachmentReaderHint": "What reads documents attached in this agent's chats, instead of the organization's choice. A parser server is checked when the agent is published.",
-    "profileSettings": "Profile settings"
+    "profileSettings": "Profile settings",
+    "callsShown": "Shown in chat",
+    "callsShownAll": "Everything",
+    "callsShownArgs": "Name and arguments, no result",
+    "callsShownNone": "Nothing",
+    "callsShownForTool": "Who sees the calls of {tool}",
+    "callsShownNow": "Shown in chat: {shown}"
   },
   "auth": {
     "mfa": {
@@ -1506,6 +1724,7 @@
       "default": "Default",
       "defaultForNewChats": "Default agent for new chats",
       "label": "Agent",
+      "loadFailed": "Could not load agents",
       "loading": "Loading…",
       "makeDefaultForNewChats": "Set as default for new chats",
       "none": "Choose agent",
@@ -1542,6 +1761,11 @@
     "sandboxPreparing": "Preparing the sandbox. The first run after an update builds it, which can take a few minutes…",
     "compactingCount": "Messages in context · {count, number}",
     "compactionImpossible": "Context management is off: instructions and tools use {overhead, number} of the {window, number}-token window. Raise the window or the fraction in the Toolbox.",
+    "requestFiltered": "The connection to the model was blocked by a network filter. Try rephrasing your last message; if it keeps happening, tell your administrator.",
+    "historyShelved": {
+      "filtered": "{count, plural, one {# earlier step was} other {# earlier steps were}} set aside so the conversation could continue. The assistant can still look back when it needs to.",
+      "threshold": "The conversation is getting long: {count, plural, one {# earlier step was} other {# earlier steps were}} set aside. The assistant can still look back when it needs to."
+    },
     "personalServices": {
       "intro": "This agent works in these services through your own accounts. Connect them, then ask again.",
       "dismiss": "Dismiss",
@@ -1693,6 +1917,8 @@
       "permissionsSection": "Permissions",
       "waiverPermission": "You need permission to decide approvals to use this mode. Ask an organization administrator.",
       "waiverOrg": "Your organization has disabled this mode. It can be enabled under Budget and approvals.",
+      "askAllLocked": "This agent hides some of its tool calls, so asking about everything is only for people who may view its configuration.",
+      "askAllStillWaiting": "Still waiting: whoever turned on asking about everything can no longer view this agent's configuration, so the decided calls can't continue. Stop the run, or ask for configuration access.",
       "waiverUnknown": "Organization approval settings are not available yet. Try again when the organization has loaded.",
       "waiverSettings": "Open approval settings",
       "toolsTab": "Tools & files",
@@ -1908,6 +2134,16 @@
       "uploadFailed": "Upload failed",
       "voiceInput": "Voice input",
       "voiceUnsupported": "Voice input is only supported in Chrome. Use Chrome for speech-to-text.",
+      "insertEmoji": "Insert emoji",
+      "roomFileLimit": "Attach up to 20 files at once.",
+      "deleteForMe": "Delete for me",
+      "deleteForEveryone": "Delete for everyone",
+      "confirmRemoval": "Remove this message and its attachments for everyone? Replies will stay in the thread.",
+      "removed": "Message deleted",
+      "deleteFailed": "Could not delete the message",
+      "hideLinkPreview": "Hide link preview",
+      "linkPreview": "Link preview",
+      "showLinkPreview": "Show link preview",
       "addToMessage": "Add to message",
       "attachFileHint": "Images, PDFs, spreadsheets and documents",
       "commands": "Commands",
@@ -1931,7 +2167,8 @@
       "attachmentReadFailed": "Could not be read",
       "waitingForAttachments": "Waiting for attachments to be read",
       "shareLarge": "Save large files in {project}? Everyone with access to the project can read them.",
-      "containerDrop": "Files above 100 MiB go to the sandboxd container."
+      "containerDrop": "Files above 100 MiB go to the sandboxd container.",
+      "mention": "Mention someone"
     },
     "knowledgeBase": "Knowledge base",
     "link": "Link",
@@ -1953,7 +2190,7 @@
       "agentModel": "Agent's model",
       "chooseProvider": "Choose a provider",
       "model": "Model",
-      "needsConnectionsManage": "Choosing another model needs a permission you do not hold. Somebody who can manage this organization's connections can change it.",
+      "needsModelsManage": "Only people who can manage this organization’s models can choose another model.",
       "noProviderKey": "No {provider} key in the vault yet.",
       "notAChatModel": "{model} is not a chat model, so this conversation cannot run on it. Choose another model.",
       "modelHasNoKey": "{model} is saved without a key, so this conversation cannot run on it. Give it a key in an agent's model panel first.",
@@ -2075,6 +2312,25 @@
       "searchFailed": "Could not search chats.",
       "searchMatches": "{count, plural, one {# matching message} other {# matching messages}}",
       "searchKeys": "↑ ↓ to navigate · Enter to open · Esc to close",
+      "customize": {
+        "filters": "Filters",
+        "layout": "Layout",
+        "roomOrder": "Room order",
+        "name": "Name A–Z",
+        "unread": "Unread first",
+        "mentions": "Mentions first",
+        "reverse": "Name Z–A",
+        "reset": "Restore default layout",
+        "above": "Above the list",
+        "below": "Below the list",
+        "hidden": "Hidden",
+        "days": "Group chats by day",
+        "all": "All rooms",
+        "pick": "Choose a room",
+        "introduction": "Open a room to read messages and reply to your team.",
+        "unavailable": "This room is unavailable.",
+        "visibility": "Room visibility"
+      },
       "groupedView": "Group chats by project",
       "board": "Board",
       "railWaiting": "Waiting for you",
@@ -2096,6 +2352,7 @@
       "workingFor": "Working for {duration}…",
       "thoughtFor": "Thought for {duration}",
       "worked": "Worked · {count, plural, =1 {1 step} other {# steps}}",
+      "partialText": "Last update · No final answer",
       "workedFor": "Worked for {duration} · {count, plural, =1 {1 step} other {# steps}}",
       "elapsedSeconds": "{seconds}s",
       "elapsedMinutes": "{minutes}m{seconds, plural, =0 {} other { #s}}",
@@ -2493,11 +2750,24 @@
       "presentingFile": "Showing file…",
       "presentedFile": "File shown",
       "openingPicture": "Opening a picture",
+      "readingDocument": "Reading a document",
+      "documentText": "Document text",
       "documentPicture": "Document picture",
       "documentPictureFrom": "{document}, page {page}",
       "approveArchiveSkillFork": "Archive fork {fork} of skill {skill}",
       "approveDeactivateChannelBot": "Switch off channel bot {bot}",
-      "approveArchiveWatch": "Archive your watch {watch}"
+      "approveArchiveWatch": "Archive your watch {watch}",
+      "resultHidden": "Result hidden",
+      "hiddenFromOthers": "Hidden from others",
+      "resultHiddenFromOthers": "Result hidden from others",
+      "startingPoll": "Preparing a poll",
+      "startedPoll": "Prepared a poll",
+      "readingRoom": "Reading the room",
+      "readRoom": "Read the room",
+      "openingRoomFile": "Opening a file from the room",
+      "openedRoomFile": "Opened a file from the room",
+      "recallingToolCall": "Reading an earlier step",
+      "earlierStep": "Earlier step"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -2543,8 +2813,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} is here too} other {# people are here with you}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}"
+      "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} is answering} other {{name} are answering}}",
+      "placeholder": "{name, select, none {Message the room, @ to mention} other {Message #{name}, @ to mention}}",
+      "waitsFor": "Waiting for {name} to answer this.",
+      "approved": "{named, select, no {Approved} other {Approved by {name}}}",
+      "rejected": "{named, select, no {Rejected} other {Rejected by {name}}}"
     },
     "rail": {
       "label": "Jump to a message",
@@ -2574,6 +2849,20 @@
       "failed": "The browser could not be reached"
     },
     "conversationActions": "Conversation actions",
+    "answerMedia": {
+      "code": "Code",
+      "preview": "Preview",
+      "image": "Image",
+      "read": "Read aloud",
+      "pause": "Pause",
+      "resume": "Resume",
+      "stop": "Stop reading",
+      "expand": "Expand call",
+      "minimize": "Minimize call",
+      "unavailable": "Could not read this message aloud on this device.",
+      "play": "Play",
+      "seek": "Playback position"
+    },
     "imageNotLoaded": "Image (not loaded)",
     "whileWorking": {
       "steersWaiting": "Sent into the task - it reads it at its next step"
@@ -2646,8 +2935,17 @@
       },
       "more": "{count} more · type to find"
     },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {The skill {name} is unavailable: the version this agent is pinned to was deleted. The agent answers without it.} fork_deleted {The skill {name} is unavailable: the fork this agent follows was deleted. The agent answers without it.} other {The skill {name} is unavailable: it was deleted. The agent answers without it.}}",
+      "unnamed": "{reason, select, version_deleted {A skill this agent uses is unavailable: the version it is pinned to was deleted. The agent answers without it.} fork_deleted {A skill this agent uses is unavailable: the fork it follows was deleted. The agent answers without it.} other {A skill this agent uses is unavailable: it was deleted. The agent answers without it.}}"
+    },
     "workspace": {
       "title": "Workspace",
+      "apps": "Apps",
+      "writing": "Writing…",
+      "publishing": "Publishing…",
+      "livePreview": "Live preview",
+      "switchApp": "Switch app",
       "visuals": "Visuals",
       "browser": "Browser",
       "files": "Files",
@@ -2755,7 +3053,8 @@
         "rateLimitedBody": "Too many dictations in a minute.",
         "keptBody": "Your {duration} recording is kept until you retry or discard it.",
         "notSetUpTitle": "Dictation isn't set up.",
-        "notSetUpBody": "This agent's speech-to-text provider has no usable key any more."
+        "notSetUpBody": "This agent's speech-to-text provider has no usable key any more.",
+        "speechDenied": "Allow Speech Recognition for this app in iOS Settings, then try dictating again."
       },
       "pill": "Dictation",
       "listening": "Listening",
@@ -2969,6 +3268,7 @@
     "browserResize": "Resize side panel",
     "computerLineUsed": "Used a computer",
     "queuedWaitingForNetwork": "Waiting for the network",
+    "roomUnconfirmed": "Delivery unconfirmed. Check the room before sending again.",
     "queuedNotSent": "Not sent: {reason}",
     "queuedRetry": "Send again",
     "browserResume": "Resume session",
@@ -3327,6 +3627,18 @@
       "rate": "Rate this answer",
       "wasHelpful": "Was this helpful?",
       "title": "Message actions"
+    },
+    "sendNowNotInThread": "A reply in a thread waits for the answer",
+    "roomEmpty": "Nothing here yet. Write the first message to the room.",
+    "thread": {
+      "title": "Thread",
+      "replies": "{count, plural, =1 {1 reply} other {# replies}}",
+      "lastReply": "last at {time}",
+      "close": "Close thread",
+      "placeholder": "Reply in the thread, @ to mention",
+      "waiting": "Waiting for approval",
+      "fullScreen": "Open full screen",
+      "exitFullScreen": "Exit full screen"
     }
   },
   "approvalFeedback": {
@@ -3569,6 +3881,23 @@
         "title": "Integrations",
         "unchecked": "not probed yet",
         "description": "Whether connected MCP servers are still answering. One that stops quietly takes its tools from every agent using it."
+      },
+      "reachable": {
+        "title": "Who can be reached",
+        "description": "Who in the organization can be reached now, and where everybody else is.",
+        "unit": "{count, plural, one {person available now} other {people available now}}",
+        "nobody": "Nobody else is available right now.",
+        "empty": {
+          "title": "Just you",
+          "description": "Invite somebody to see who can be reached."
+        },
+        "states": {
+          "available": "Available",
+          "meeting": "In a meeting",
+          "focus": "Focus",
+          "away": "Away",
+          "offline": "Offline"
+        }
       },
       "members": {
         "empty": {
@@ -4230,6 +4559,15 @@
         "newSkills": "{count, plural, =1 {1 new skill proposed} other {# new skills proposed}}",
         "skills": "{count, plural, =1 {1 skill change} other {# skill changes}} to review"
       },
+      "github-skills": {
+        "title": "Skills from GitHub",
+        "description": "Skills that follow GitHub and wait for somebody: an update to review, a failed check or paused automatic publishing.",
+        "empty": {
+          "title": "Nothing needs attention",
+          "description": "An update to review, a failed check and paused automatic publishing are listed here."
+        },
+        "more": "And {count} more, marked on the Skills page."
+      },
       "improvements-waiting": {
         "title": "Improvements waiting for you",
         "description": "Improvement sessions, skill checks and proposed skill changes waiting for your next step or decision.",
@@ -4314,6 +4652,14 @@
         "history": "History",
         "off": "Housekeeping is off.",
         "switchOn": "Switch it on"
+      },
+      "rooms": {
+        "title": "Rooms",
+        "description": "Your rooms, with the ones that mention you and the most unread on top.",
+        "empty": {
+          "title": "No rooms yet",
+          "description": "Create a room in Chat, or join an open one there."
+        }
       }
     },
     "edit": {
@@ -4649,6 +4995,9 @@
     "emailConfirmationRequired": "Confirm your email address to continue. Open the sign-in link sent to it."
   },
   "files": {
+    "openFullScreen": "Open {name} full screen",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
     "couldNotBeFetched": "That file could not be fetched",
     "couldNotBeRead": "That file could not be read",
     "linkedAssetFailed": "Could not load the linked stylesheet {path}. Open Source to inspect the file.",
@@ -4745,6 +5094,7 @@
         "notSetUpBody": "Please type your message instead.",
         "browserUnavailable": "<strong>Voice input isn't available in this browser.</strong> Please type your message instead, or try another browser.",
         "browserNetwork": "<strong>Couldn't reach the speech service.</strong> Check your connection, then try again, or type your message instead.",
+        "speechDenied": "Allow Speech Recognition for this app in iOS Settings, then try dictating again.",
         "browserNoSpeech": "<strong>No speech heard.</strong> Check the microphone isn't muted, then try again.",
         "browserFailed": "<strong>Voice input stopped.</strong> Try again, or type your message instead."
       }
@@ -5598,6 +5948,19 @@
     "weDoNotTrainOnCustomerData": "<b>We don't train on your Customer Data.</b> Period."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Personal servers",
+      "new": "New server",
+      "hint": "Each member enters their own credentials. Define the fields here and keep at least one required.",
+      "variable": "Variable",
+      "header": "HTTP header",
+      "help": "Help text",
+      "required": "Required",
+      "masked": "Masked",
+      "add": "Add field",
+      "reauthorize": "Changing or deleting this definition revokes existing credentials. Members must connect again.",
+      "publish": "Publish"
+    },
     "onboarding": {
       "browseAll": "Browse all services",
       "showFeatured": "Back to suggested services",
@@ -5773,6 +6136,8 @@
     "oauthRequiredClient": "Google Cloud OAuth client",
     "googleOAuthClientHint": "Create a Web application OAuth client, select “Use this client for an AI-powered agent”, and add the exact redirect URL below.",
     "showServerPages": "Show the server's own pages in the chat",
+    "sendMemberIdentity": "Tell the server who is asking",
+    "sendMemberIdentityHint": "Send the member’s ID, verified email address and display name in a signed assertion. Requires an HTTPS Streamable HTTP or SSE endpoint.",
     "showServerPagesHint": "Some tools come with an interactive page (MCP Apps), such as a chart or a dashboard. On, it shows under the answer in web chat and can use this server's tools, within the agent's tools and approvals. Off by default: the page is the server operator's code.",
     "serverPageDomains": "Allowed page origins",
     "serverPageDomainsHint": "One HTTPS origin per line, e.g. https://viewer.diagrams.net. Approved origins may receive page data; leave empty to block external resources.",
@@ -5816,6 +6181,7 @@
     "failedRole": "Failed to update role",
     "joined": "Joined",
     "memberRemoved": "Member removed",
+    "ownershipTransferred": "Ownership transferred",
     "pendingInvitations": "Pending invitations",
     "revoke": "Revoke",
     "revokeSuccess": "Invitation revoked",
@@ -5825,7 +6191,40 @@
     "title": "Members",
     "you": "(you)"
   },
+  "explore": {
+    "title": "Explore",
+    "description": "Find agents and apps available to you.",
+    "all": "All available",
+    "pinned": "Pinned",
+    "recent": "Recently used",
+    "mine": "My departments",
+    "organization": "Organization-wide",
+    "search": "Search agents and apps",
+    "types": "All types",
+    "agents": "Agents",
+    "apps": "Apps",
+    "department": "All departments",
+    "category": "All categories",
+    "tag": "All tags",
+    "clear": "Clear filters",
+    "failed": "Could not load the catalog.",
+    "noPins": "Pin an agent or app to see it here and in the sidebar.",
+    "empty": "No matches",
+    "agent": "Agent",
+    "app": "App",
+    "pin": "Pin {name}",
+    "unpin": "Unpin {name}",
+    "appFallback": "Published app",
+    "chat": "Start chat",
+    "open": "Open",
+    "direct": "Personal access",
+    "searchAgents": "Search agents"
+  },
   "nav": {
+    "rooms": "Rooms",
+    "developer": "Developer",
+    "drawerMode": "Navigation mode",
+    "explore": "Explore",
     "accountActivity": "Account activity",
     "members": "Members",
     "roles": "Roles",
@@ -5882,7 +6281,6 @@
     "system": "System",
     "team": "Team",
     "toggleMenu": "Toggle menu",
-    "openConversations": "Open conversations",
     "untitledConversation": "Untitled conversation",
     "usage": "Usage",
     "users": "Users",
@@ -5911,6 +6309,8 @@
     "loadingPage": "Opening the page",
     "tables": "Tables",
     "inbox": "Inbox",
+    "unreadChats": "{count, plural, =1 {1 chat with a new answer} other {# chats with new answers}}",
+    "unreadRooms": "{count, plural, =1 {1 unread message} other {# unread messages}}",
     "inboxCount": "{count, plural, =1 {1 waiting} other {# waiting}}",
     "blobby": "Blobby",
     "desktopApp": "Desktop app",
@@ -6005,6 +6405,10 @@
         "title": "Walk through this session",
         "body": "See what each step did: the questions, today's answers, the result, and what publishing changes where people use the agent."
       },
+      "import-project": {
+        "title": "Copy a project",
+        "body": "Open Import project to create a private copy from a bundle."
+      },
       "create-project-tracker": {
         "title": "Set up a project tracker?",
         "body": "Review an editable published agent and its accounts, then explicitly publish a private tracker with a task table and scheduled checks."
@@ -6024,6 +6428,10 @@
       "create-memory": {
         "title": "Add a memory",
         "body": "Add a fact, preference or decision to the library you’re viewing."
+      },
+      "create-app": {
+        "title": "Create an app together?",
+        "body": "Start a private draft. Make changes and publish when you’re ready."
       }
     },
     "steps": {
@@ -6078,6 +6486,14 @@
       "agent-limits": {
         "title": "Keep it in bounds",
         "body": "Cap the monthly spend and the steps a single run may take, and choose who gets told when the agent hits a limit or fails."
+      },
+      "agent-approval-reviewer": {
+        "title": "Let a second model approve some calls",
+        "body": "Off unless you add it. For the tools you list, a second model answers your risk question about each call; a no approves it, anything else leaves it for a person. Calls a person must decide always wait."
+      },
+      "agent-tool-call-judge": {
+        "title": "Let a second model refuse risky calls",
+        "body": "Off unless you add it. Before a call runs, a second model answers your question about it; a yes refuses the call, anything else leaves it to the usual approval settings."
       },
       "agent-mcp": {
         "title": "And whole tool sets",
@@ -6299,6 +6715,10 @@
         "title": "No published agent to chat with yet",
         "body": "Chat talks to a published agent, and you don't have one yet. Want to build one first? We'll guide you through it and you can come back to chat after. Or skip to look around chat for now."
       },
+      "flow-chat-room": {
+        "title": "Create a room",
+        "body": "Choose + beside Rooms to name a room and choose who can join. In a private room, only invited members can read the conversation."
+      },
       "flow-chat-start": {
         "title": "Start a conversation",
         "body": "Choose New conversation to begin a fresh thread. Each one keeps its own history and settings. Choose Next when you've had a look."
@@ -6366,6 +6786,10 @@
       "kb-documents": {
         "title": "What's in it",
         "body": "Every document the collection holds, with the status of each as it's parsed and indexed. Add more here, or preview and remove what's already there."
+      },
+      "kb-versions": {
+        "title": "Versions of a document",
+        "body": "Files can be versions of one document, whatever they are called. A search then reads only the current one. Group them by hand in the list below, or by how they are named."
       },
       "kb-header": {
         "title": "Inside a collection",
@@ -6534,6 +6958,14 @@
       "knowledge-service-connections": {
         "title": "Service connections",
         "body": "Service connections: embedding and OCR endpoints - an Ollama, an OpenAI-compatible gateway with its Vault key, an OCR server - registered once and chosen per collection."
+      },
+      "explore": {
+        "title": "Explore",
+        "body": "Search by name or department. Pin agents and apps to keep them in your sidebar on this device."
+      },
+      "app-create": {
+        "title": "Create a private app",
+        "body": "Start a private draft. Make changes and publish when you’re ready."
       },
       "artifacts-list": {
         "title": "Published pages",
@@ -6756,6 +7188,10 @@
         "title": "Call it something recognizable",
         "body": "Open the three-dot menu and choose Details to edit the name, description, categories and tags. Renaming keeps the handle that other agents use."
       },
+      "projects-import": {
+        "title": "Copy a project",
+        "body": "Open Import project to create a private copy from a bundle."
+      },
       "projects-new": {
         "title": "Start a project",
         "body": "Give ongoing work a home: instructions every agent in it reads, and files every chat in it shares."
@@ -6771,6 +7207,10 @@
       "chat-mcp-app": {
         "title": "Interact with a server page",
         "body": "This interactive result comes from a connected MCP server. Its actions stay within the connection’s tools and require approval when configured. External resources stay blocked unless their exact origins are approved in the connection’s Edit dialog."
+      },
+      "chat-choice": {
+        "title": "Keep a choice",
+        "body": "Move a slider or pick an offer. Save your selection as a private draft in Apps. The agent won’t receive it."
       },
       "chat-visual": {
         "title": "Drawings",
@@ -7136,6 +7576,10 @@
         "title": "Keep project on track",
         "body": "Choose Automate task updates. Review a published source agent and its accounts before explicitly publishing a private tracker that updates the project’s task table on a schedule."
       },
+      "flow-project-import-review": {
+        "title": "Review linked resources",
+        "body": "Select a ZIP, YAML or JSON file. Review which resources to create, reuse or skip before importing."
+      },
       "flow-project-tracker-create": {
         "title": "Set up a project tracker?",
         "body": "Choose Automate task updates. Review an editable published agent and its accounts, then explicitly publish a private tracker with scheduled checks of this project’s task table."
@@ -7315,6 +7759,10 @@
       "organization-switcher": {
         "title": "Choose your organization",
         "body": "The name here is the organization you're working in. Open the menu to switch organizations, manage them or create another. Agents, knowledge and activity follow your selection."
+      },
+      "my-status": {
+        "title": "Your status",
+        "body": "Open this menu to set Focus or Away until a time, with a line of text if you like. Colleagues see it on your face, Focus keeps mention notifications quiet, and “Show meetings from my calendar” decides whether they see you in a meeting."
       },
       "workflow-run-id": {
         "title": "Identify this run",
@@ -7560,6 +8008,38 @@
       "housekeeping-member-estate": {
         "title": "Wind down what a member left behind",
         "body": "A member's review lists what they own and marks what others still use. Wind the rest down in one step, and Undo brings it back."
+      },
+      "org-custom-roles": {
+        "title": "Your own roles",
+        "body": "Roles your organization defines from the permissions above. Owner and Admin create them here; a change reaches everyone holding the role at once."
+      },
+      "org-custom-roles-new": {
+        "title": "Define a role",
+        "body": "Name it and choose its permissions, never wider than your own. Before saving, the editor says how many people hold the role and what they gain or lose."
+      },
+      "chat-rooms": {
+        "title": "Rooms",
+        "body": "Conversations you share with colleagues. Open a room, or browse the open ones and join. Only the people in a room read it."
+      },
+      "flow-app-open": {
+        "title": "Start a private draft",
+        "body": "Choose New app to open the form."
+      },
+      "flow-app-format": {
+        "title": "Choose a format and title",
+        "body": "Pick a document, slides or HTML. You can leave the title blank."
+      },
+      "flow-app-submit": {
+        "title": "Open the editor",
+        "body": "Choose New app. Your draft stays private until you share it."
+      },
+      "skills-github": {
+        "title": "Import from GitHub",
+        "body": "Choose skills from a public repository. They keep following it: each change there waits here, with what it changes, until somebody approves it."
+      },
+      "skill-github": {
+        "title": "What it follows on GitHub",
+        "body": "A linked skill takes its text from a public repository. Check now, read what an update changes, and approve it - or unlink the skill to edit it here."
       }
     },
     "chooseLanguage": "Language",
@@ -7746,6 +8226,10 @@
       "runTestDescription": "A test run of the draft as it was when it started.",
       "runRealDescription": "A run of the published version.",
       "cancelRun": "Cancel run",
+      "activeRuns": "Active runs",
+      "noCancellableRunsOnPage": "No runs on this page can be cancelled.",
+      "runAttemptsDraining": "Run cancelled. These step attempts are still awaiting a final result.",
+      "runExternalWorkMayContinue": "Already-started external work may continue.",
       "runDuration": "Duration",
       "runCost": "Cost",
       "runBudget": "of ${limit} budget",
@@ -8669,7 +9153,8 @@
       "limitsDefault": "Server default",
       "limitsSingleHint": "Set 1–100 MiB or leave empty. Server ceilings still apply. Projects and knowledge bases allow {upload} MiB per file, chat allows {chat} MiB. Files above 100 MiB go directly to a connected sandboxd container and count toward the project or chat total.",
       "limitsStorage": "Files mode stores up to {size} MiB of encoded data per workspace. For large folders choose a container. Shell writes depend on host disk quotas.",
-      "limitsLinked": "Use the project limit"
+      "limitsLinked": "Use the project limit",
+      "defaultOrganizationCustomRole": "A custom role"
     },
     "agentDetail": {
       "perMonth": "${amount} per month"
@@ -9087,6 +9572,42 @@
       "whatsappStepLive": "Put the app in Live mode.",
       "whatsappSendDown": "Can't send replies",
       "whatsappStepToken": "Use a permanent System User access token.",
+      "botTokenHintFeishu": "The App Secret from Credentials & Basic Info in the Feishu or Lark developer console. It is sealed at rest and never shown again.",
+      "feishuTransport": "Connection method",
+      "feishuSocketRecommended": "WebSocket (recommended)",
+      "feishuSocketHint": "Connect out from this deployment. No public URL required.",
+      "feishuWebhookHint": "Requires a public HTTPS URL, Encrypt Key and Verification Token.",
+      "feishuSocketSetup": "After the bot connects, choose persistent connection for both events and callbacks. A connection alone does not verify subscriptions.",
+      "feishuSocketCallback": "Subscribe to card interactions (card.action.trigger) over WebSocket.",
+      "feishuSwitch": "Save, then change both subscriptions in the developer console. Switching to WebSocket removes the webhook credentials.",
+      "feishuSocket": "WebSocket",
+      "feishuAppSecret": "App Secret",
+      "feishuReplaceAppSecret": "Replace App Secret",
+      "feishuRegion": "Edition",
+      "feishuRegionCn": "Feishu (China)",
+      "feishuRegionCnHint": "The app was created in open.feishu.cn.",
+      "feishuRegionIntl": "Lark (international)",
+      "feishuRegionIntlHint": "The app was created in open.larksuite.com.",
+      "feishuRegionFixed": "The edition cannot be changed after the bot is registered: an app exists in only one of them.",
+      "feishuAppId": "App ID",
+      "feishuAppIdHint": "From Credentials & Basic Info in the developer console; it starts with cli_.",
+      "feishuEncryptKey": "Encrypt Key",
+      "feishuEncryptKeyHint": "From Events & Callbacks, Encryption Strategy. Every event is encrypted and signed with it, so set one there first.",
+      "feishuVerificationToken": "Verification Token",
+      "feishuVerificationTokenHint": "From Events & Callbacks, Encryption Strategy. Every event carries it.",
+      "feishuEndpoint": "Request URL",
+      "feishuEndpointHint": "Paste it as the request URL for both event subscriptions and callbacks. Feishu or Lark checks it when you save.",
+      "feishuSetupSteps": "In the developer console:",
+      "feishuStepEvents": "Under Events & Callbacks, subscribe to Receive message (im.message.receive_v1).",
+      "feishuStepCallback": "Under Callbacks, subscribe to Card interaction (card.action.trigger) with the same URL.",
+      "feishuStepPermissions": "Enable the bot, and grant the permissions to read and send messages and to read and upload files.",
+      "feishuStepPublish": "Publish the app version so the changes take effect.",
+      "feishuChina": "Feishu",
+      "feishuInternational": "Lark",
+      "feishuTenantKey": "Tenant key",
+      "feishuTenantKeyHint": "The tenant that owns the app. Changing tenant requires a new bot.",
+      "feishuConfigured": "Configuration present. This is not a live connection test. Verify both subscriptions, publish the app and send /link in a direct chat.",
+      "feishuIncomplete": "Check the app, tenant, Encrypt Key and public HTTPS request URL before subscribing.",
       "whatsappLateTemplate": "Late-answer template",
       "whatsappLateTemplateHint": "Used when an answer is ready after the customer's 24-hour window has closed. Each late answer is sent as a template message, which Meta charges for.",
       "whatsappLateTemplateNone": "None",
@@ -9390,6 +9911,10 @@
       "storedCount": "{count, plural, =1 {1 organization} other {# organizations}}",
       "switch": "Switch",
       "switchBetweenWorkspacesManage": "Switch between organizations, manage members, and spin up new ones to collaborate with your team.",
+      "transferOwnership": "Transfer ownership",
+      "transferOwnershipConfirm": "Transfer ownership to {name}?",
+      "transferOwnershipHint": "{email} becomes the owner of this organization and you become an admin. Only the new owner can give ownership back.",
+      "transferOwnershipNamed": "Transfer ownership to {name}…",
       "uploadFailed": "Upload failed",
       "usedOfMax": "{used} of {max} used",
       "waitingOnResponse": "{count, plural, =1 {1 waiting on a response} other {# waiting on a response}}",
@@ -9401,6 +9926,9 @@
       "yourRoleHere": "Your role here is <badge>{role}</badge>",
       "tabAssistant": "AI & services",
       "editWorkspace": "Edit workspace",
+      "deleteOrganization": "Delete organization",
+      "deleteOrganizationTitle": "Delete {name}?",
+      "deleteOrganizationDescription": "This permanently deletes the organization for every member: its agents, chats, rooms, files, knowledge bases, tables and stored keys. It cannot be undone.",
       "workspaceAppearanceHint": "Name, avatar and colour for this workspace.",
       "searchMembers": "Search members…",
       "filterRole": "Filter by role",
@@ -9414,7 +9942,88 @@
       "deploymentAdminHint": "Has all organization permissions here, regardless of the assigned role.",
       "removeFromOrganization": "Remove from organization",
       "removeMemberHint": "{name} loses access to this organization at once. Their account and other organizations stay.",
-      "tabUnavailable": "That tab isn't available to you in this organization, so Members is shown instead."
+      "tabUnavailable": "That tab isn't available to you in this organization, so Members is shown instead.",
+      "customRoles": "Custom roles",
+      "customRolesBody": "Owners and Admins can define roles for this organization.",
+      "newCustomRole": "New role",
+      "editCustomRole": "Edit role",
+      "customRoleEditorBody": "Choose permissions and their scope. You can only grant access you have.",
+      "customRoleName": "Name",
+      "customRoleDescription": "Description",
+      "customRolePermissions": "Permissions",
+      "grantedOnly": "Granted only",
+      "permissionArea": {
+        "agents": "Agents",
+        "api_keys": "API keys",
+        "approvals": "Approvals",
+        "artifacts": "Pages",
+        "audit": "Audit log",
+        "budgets": "Budgets",
+        "channels": "Channels",
+        "collections": "Knowledge bases",
+        "connections": "Connections",
+        "context": "Context files",
+        "datasets": "Datasets",
+        "event_sources": "Event sources",
+        "mcp": "MCP",
+        "members": "Members",
+        "ml": "ML services",
+        "models": "Models",
+        "org": "Organization",
+        "personal": "Personal data",
+        "projects": "Projects",
+        "promotions": "Promotions",
+        "roles": "Roles",
+        "runs": "Runs",
+        "secrets": "Secrets",
+        "skills": "Skills",
+        "tables": "Tables",
+        "workflows": "Workflows"
+      },
+      "permissionAction": {
+        "configuration": "View configuration",
+        "create": "Create",
+        "edit": "Edit",
+        "publish": "Publish",
+        "run": "Run",
+        "view": "View",
+        "revoke": "Revoke",
+        "decide": "Decide",
+        "read": "Read",
+        "manage": "Manage",
+        "use": "Use",
+        "personal_use": "Use personal connections",
+        "invoke": "Invoke",
+        "delete": "Delete",
+        "settings": "Settings",
+        "consent": "Approve personal access",
+        "override": "Override checks"
+      },
+      "scopeFor": "Scope for {permission}",
+      "scopeNone": "Not allowed",
+      "scope": {
+        "own": "Own",
+        "shared": "Shared",
+        "team": "Team",
+        "all": "All"
+      },
+      "scopeOn": "Allowed",
+      "customRoleReaches": "{count, plural, =0 {Nobody holds this role yet.} =1 {1 person holds this role and is affected at once.} other {# people hold this role and are affected at once.}}",
+      "customRoleGains": "They gain: {permissions}",
+      "customRoleLoses": "They lose: {permissions}",
+      "customRoleKeysToo": "Their API keys change too, within the permissions each key lists.",
+      "cancelCustomRole": "Cancel",
+      "saveCustomRole": "Save role",
+      "createCustomRole": "Create role",
+      "noCustomRoles": "No custom roles yet.",
+      "customRoleHolders": "{count, plural, =0 {Nobody holds it} =1 {1 person holds it} other {# people hold it}}",
+      "editCustomRoleNamed": "Edit {name}",
+      "deleteCustomRoleNamed": "Delete {name}",
+      "deleteCustomRoleBody": "A role somebody holds, a pending invitation offers, or a directory or Discord mapping hands out cannot be deleted. Move them to another role first.",
+      "deleteCustomRole": "Delete role",
+      "customRoleCreated": "Role created",
+      "customRoleSaved": "Role saved",
+      "customRoleDeleted": "Role deleted"
     },
     "rag": {
       "active": "Active",
@@ -9501,6 +10110,8 @@
       "dearestAgent": "Spending the most",
       "decidedByStandingConsent": "waived in advance for the conversation",
       "decidedByPlan": "approved with the plan",
+      "decidedByReviewer": "approved by the reviewer {name}",
+      "decidedByJudge": "refused by the tool-call judge {name}",
       "decisionApproved": "Approved",
       "decisionExpired": "Expired",
       "decisionPending": "Pending",
@@ -9825,6 +10436,7 @@
       "undeliveredWindowTemplateFailed": "Not delivered: outside WhatsApp's 24-hour window and the late-answer template could not be sent.",
       "undeliveredOther": "This answer was not delivered.",
       "surfaceWhatsapp": "WhatsApp",
+      "surfaceFeishu": "Feishu / Lark",
       "rag": {
         "title": "RAG & summaries",
         "operation": "Operation",
@@ -9991,7 +10603,7 @@
       "prefArtifactShareRequestedTrigger": "Someone asks to open or share a page you own, or changes the data it shows.",
       "agentContext": {
         "title": "What your agents know about you",
-        "description": "Every agent reads this at the start of a conversation, so you never have to repeat it in a chat.",
+        "description": "Every agent reads this at the start of a conversation, so you never have to repeat it in a chat. Members of your organization also see your role and your local time on your card.",
         "role": "Your role",
         "rolePlaceholder": "Head of sales",
         "about": "What you work on",
@@ -10667,7 +11279,8 @@
           "someone": "Someone",
           "group": "Group: {name}",
           "agent": "Agent: {name}",
-          "project": "Project: {name}"
+          "project": "Project: {name}",
+          "room": "Room: {name}"
         },
         "records": "{count, plural, one {# record} other {# records}}",
         "untitled": "Untitled",
@@ -11299,6 +11912,10 @@
     "customKind": "Custom"
   },
   "sharing": {
+    "appView": "View",
+    "appEdit": "Edit",
+    "appReadComments": "View with comments",
+    "appComment": "Comment",
     "access": "Access",
     "accessFor": "Access for {name}",
     "accessRemoved": "Access removed",
@@ -11312,10 +11929,6 @@
     "failedShare": "Failed to share",
     "levelEdit": "Can edit",
     "levelEditData": "Can edit, including data",
-    "editDataConfirmTitle": "Let them change the page's data?",
-    "editDataConfirmPerson": "{name} can change the data everyone sees on this page, including new tables and columns, without asking you. This also covers their API runs.",
-    "editDataConfirmGroup": "Anyone in {name}, now or later, can change the data everyone sees on this page, including new tables and columns, without asking you. This also covers their API runs.",
-    "editDataConfirmAction": "Give access",
     "levelRead": "Can view",
     "levelReadConfiguration": "Can view configuration",
     "levelReadConfigurationOnly": "Can view configuration only",
@@ -11565,7 +12178,8 @@
           "improve": "Improve",
           "restore": "Restored",
           "catch_up": "Caught up with main",
-          "from_fork": "Moved in from a fork"
+          "from_fork": "Moved in from a fork",
+          "github": "From GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · used by 1 agent} other { · used by # agents}}",
         "unknownAuthor": "Unknown",
@@ -11872,6 +12486,86 @@
       "none": "This skill has no archived forks.",
       "archivedOn": "Archived {date}",
       "restore": "Restore"
+    },
+    "github": {
+      "title": "GitHub",
+      "import": "Import from GitHub",
+      "importHint": "Choose skills from a public repository. Each one keeps following its folder on GitHub: a change there waits for approval here. Nothing in the repository is run.",
+      "repository": "Repository",
+      "branch": "Branch",
+      "defaultBranch": "Default branch",
+      "find": "Find skills",
+      "found": "{count, plural, =0 {No folder with a SKILL.md} =1 {1 skill found} other {# skills found}}",
+      "foundMore": "Only the first {count} are listed.",
+      "root": "Repository root",
+      "files": "{count, plural, =1 {1 file} other {# files}}, {size}",
+      "importedPrivate": "Imported skills start private. Existing skills are never overwritten.",
+      "importChosen": "{count, plural, =0 {Import} =1 {Import 1 skill} other {Import # skills}}",
+      "imported": "{count, plural, =1 {Skill imported} other {# skills imported}}",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "check": "Check now",
+      "checked": "Last read on {when}",
+      "noUpdate": "No update is waiting.",
+      "keptAsIs": "The published version stays as it is.",
+      "locked": "The instructions and files follow {repository} on GitHub, so they are read-only here. Make a fork to change them, or unlink the skill on its page.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Update to review",
+        "paused": "Automatic publishing paused",
+        "problem": "GitHub check failed"
+      },
+      "problem": {
+        "not_found": "The repository is not there, or it is private.",
+        "moved": "The repository was renamed, moved or replaced.",
+        "branch_missing": "The branch does not exist any more.",
+        "skill_missing": "The folder has no SKILL.md any more.",
+        "skill_renamed": "SKILL.md gives the skill another name, and a skill cannot be renamed.",
+        "invalid_skill": "SKILL.md or another file breaks the rules for a skill.",
+        "unsupported_files": "The folder holds a symlink or a submodule.",
+        "too_large": "This is larger than a skill may be.",
+        "rate_limited": "GitHub accepts no more requests from this server for now. The check is repeated within an hour or so.",
+        "unavailable": "GitHub did not give a usable answer. The check is repeated within an hour or so.",
+        "name_taken": "The organization already has a skill by this name."
+      },
+      "update": {
+        "title": "An update waits for approval",
+        "publish": "Approve and publish",
+        "reach": "This approves only this commit. Agents that follow main get it at once; pinned agents and forks keep their version.",
+        "waits": "It was not published automatically because it changes more than visible text in .md and .txt files.",
+        "change": {
+          "added": "added",
+          "changed": "changed",
+          "removed": "removed"
+        },
+        "notComparable": "Too large or not text, so it cannot be compared here.",
+        "onGitHub": "Open it on GitHub",
+        "emptyFile": "The file is empty."
+      },
+      "auto": {
+        "label": "Publish text updates automatically",
+        "description": "Only an update in which every changed file is a visible .md or .txt. Anything else waits for approval.",
+        "paused": "Paused: whoever turned this on may no longer publish the skill. An owner or administrator can turn it on again."
+      },
+      "unlink": {
+        "button": "Unlink",
+        "title": "Unlink from GitHub?",
+        "description": "Updates from GitHub stop and the skill becomes editable here. Its versions, their commits and the agents using it stay. It cannot be linked again; import it anew for that.",
+        "done": "Unlinked from GitHub"
+      }
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {One passage matches an attack pattern} other {# passages match attack patterns}}",
+    "intro": "Agents will read this text. A pattern match is not a verdict: check that each passage is meant to be here. Nothing is blocked.",
+    "incomplete": "Only part of the text was checked, or not every match is listed.",
+    "threat": {
+      "injection": "Tells the model to ignore its instructions",
+      "role_override": "Gives the model a new role",
+      "exfiltration": "Sends a credential elsewhere",
+      "html_comment": "HTML comment hidden when rendered",
+      "invisible_unicode": "Invisible characters",
+      "custom": "Custom pattern"
     }
   },
   "states": {
@@ -12973,7 +13667,12 @@
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Context files} knowledge {Knowledge bases} table {Tables} delegate {Delegate agents} remote_agent {Remote agents} platform {Platform} mcp_account {MCP accounts} chat_connection {Chat connections} phone {Telephone} terminal_account {Terminal accounts} terminal_credential {Terminal credentials} event_source {Event source} other {Other}}",
       "unnamed": "No longer available"
     },
-    "runsNotYours": "You can't see this routine's runs."
+    "runsNotYours": "You can't see this routine's runs.",
+    "roomPost": {
+      "label": "Post in a room",
+      "hint": "Everyone in the room reads the answer. It is posted for as long as you are in the room.",
+      "none": "No room"
+    }
   },
   "portals": {
     "backToServices": "Back to services",
@@ -13053,6 +13752,7 @@
     "githubAppInstallTitle": "Connect GitHub App",
     "githubAppInstallHelp": "Install the app on your repositories, then enter its installation ID from the GitHub installation URL.",
     "installationIdLabel": "Installation ID",
+    "gmailBodyLimit": "Message body limit in characters (1–20,000)",
     "mailLabelFilter": "Gmail label ID",
     "mailFolderFilter": "Mailbox folder",
     "sharedMailboxFilter": "Shared mailbox",
@@ -14113,6 +14813,31 @@
     "dataSourceFieldFolds": "Fields of {field}",
     "dataSourceInsert": "Insert data from an earlier step into {field}",
     "dataSourceRead": "Take {field} from an earlier step",
+    "teamsCard": {
+      "section": "Teams Adaptive Card",
+      "hint": "Enter a title to enable the card. Pair each label with a value. Use public HTTPS URLs. To keep a link on update, bind it again.",
+      "title": "Card title",
+      "completed": "Show as completed",
+      "status": "Status",
+      "subtitle": "Subtitle",
+      "logo": "Logo URL",
+      "label": "Label {index}",
+      "value": "Value {index}",
+      "linkLabel": "Link button text",
+      "linkUrl": "Link URL",
+      "details": "Expandable details",
+      "toggle": "Details button text"
+    },
+    "messageButtons": {
+      "title": "Buttons",
+      "label": "Button label",
+      "remove": "Remove button",
+      "url": "HTTPS address",
+      "choice": "Reply value (optional)",
+      "reply": "Add reply",
+      "link": "Add link",
+      "hint": "The first reply sets choice. The step waits up to 24 hours. An empty value uses the label."
+    },
     "dataSourceClear": "Type {field} instead",
     "dataSourceGone": "A step that no longer comes before this one",
     "category": {
@@ -14135,6 +14860,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Transform",
       "model": "Models",
       "mcp": "MCP servers",
@@ -14223,6 +14949,13 @@
       "nameInvalid": "Lower-case letters, digits and underscores, starting with a letter.",
       "nameTaken": "Another field already has this name.",
       "add": "Add field",
+      "fromLink": "From the form's link",
+      "fromLinkOptions": {
+        "never": "Not from the link",
+        "prefill": "Filled in from the link",
+        "hidden": "From the link, without a box"
+      },
+      "fromLinkHint": "The form's link fills this in with ?{name}=… added to its address.",
       "types": {
         "text": "Text",
         "string_list": "List of text",
@@ -14247,7 +14980,7 @@
     "pickerHostOff": "off",
     "pickerHostsEmpty": "No sandbox host is connected yet.",
     "pickerHostsAdd": "Connect one",
-    "pickerHostOrphaned": "The host this step names is gone or is not a sandboxd host. Pick another.",
+    "pickerHostOrphaned": "The host this step names is missing or unsupported. Pick another.",
     "pickerHostNeedsPermission": "Choosing a host needs connections:view. The step runs on the organization's default host.",
     "pickerMcpServerLabel": "MCP server",
     "pickerMcpServerPlaceholder": "Choose a server",
@@ -14984,6 +15717,10 @@
     "openLinkTitle": "Open this link?",
     "openLinkWhy": "The app wants to open another site in a new tab. Check the address before you go on.",
     "openLink": "Open link",
+    "formSending": "Sending to the form: {values}",
+    "formSent": "Sent to the form: {values}",
+    "formNotSent": "Not sent: {values}",
+    "formClose": "Close",
     "linkExpiry": "Stops opening after",
     "linkExpiryWhy": "Leave it empty to keep the link on until you turn it off.",
     "linkVersion": "Shows",
@@ -15125,7 +15862,7 @@
       "kind": "{kind, select, audience {{name} asked to share this page with more people} access {{name} asked for access to this page} other {{name} changed the data v{version} shows}}",
       "state": "{status, select, approved {Approved} declined {Declined} other {{reason, select, replaced {Replaced by a newer request} page_changed {Closed - the page's data changed} owner_changed {Closed - the owner changed} archived {Closed - the page was archived} superseded {Replaced by a newer version} other {Closed}}}}",
       "askVisibility": "{visibility, select, org {Visible to the whole organization} team {Visible to the team} other {Private}}",
-      "askSubject": "{who} - {level, select, edit {can edit} use {can use} other {can read}}",
+      "askSubject": "{who} - {level, select, view {can read comments} comment {can comment} edit {can edit} use {can use} other {can read}}",
       "note": "Note: {note}",
       "review": "Review data change",
       "approve": "Approve",
@@ -15199,6 +15936,20 @@
     },
     "lightTheme": "Use light app theme",
     "darkTheme": "Use dark app theme",
+    "visitorTitle": "Visitor access",
+    "visitorEnabled": "Interactive",
+    "visitorViewer": "View only",
+    "visitorStop": "Disable execution",
+    "visitorWarning": "Anyone with the link can run this workflow under your permissions and see its final answer. Review the workflow, connected accounts and costs first.",
+    "visitorAction": "Workflow",
+    "visitorRate": "Runs per minute",
+    "visitorRetention": "Retention (hours)",
+    "visitorUpload": "Allow file uploads",
+    "visitorTypes": "File extensions",
+    "visitorCount": "Maximum files",
+    "visitorLimit": "Total size (MB)",
+    "visitorResults": "Allow preview and download of results",
+    "visitorEnable": "Enable public execution",
     "linkSettings": "Link settings",
     "passwordProtected": "Password protected",
     "expiresOn": "Expires {date}",
@@ -15216,6 +15967,18 @@
       "aProject": "a Project",
       "chooseFiles": "Choose files",
       "chooseFile": "Choose a file",
+      "filing": "Project destination",
+      "filingWhy": "Start a Project task when a member adds files to this workflow. Optionally use a workflow output field to name its subfolder.",
+      "manual": "Choose a task manually",
+      "groupBy": "Output field (optional)",
+      "layout": "File layout",
+      "flatFiles": "Keep files together",
+      "separateFiles": "Separate inputs and results",
+      "collision": "If the folder exists",
+      "timestamp": "Create a timestamped subfolder",
+      "stopCollision": "Stop delivery",
+      "saveFiling": "Save destination",
+      "automaticWhy": "Adding files starts a new task in this Project. The workflow supplies the folder name in braces.",
       "chooseWhy": "The page asks for it. What you add is kept by the task \"{task}\" and goes to its next run.",
       "fromComputer": "From your computer",
       "fromProject": "From the Project",
@@ -15583,6 +16346,7 @@
     },
     "grid": {
       "selectAll": "Select every row on this page",
+      "cards": "Cards",
       "selectRow": "Select row",
       "openRecord": "Open record",
       "rowNumber": "Row",
@@ -15949,6 +16713,11 @@
       "clear": "Clear selection",
       "unavailable": "Unavailable"
     },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} is viewing this table} other {# people are viewing this table}}",
+      "viewingRecord": "{count, plural, =1 {{name} is viewing this record} other {# people are viewing this record}}",
+      "editing": "{name} is editing the cell {column}"
+    },
     "directives": {
       "open": "Open",
       "unreadable": "A table you cannot open is shown here.",
@@ -16262,7 +17031,7 @@
     "badge": "Directory",
     "memberHint": "Kept in step by the directory sync, which changes and removes this membership as the directory does. Changing the role here takes it over, and the sync leaves it alone from then on.",
     "howItWorks": "When somebody signs in through the directory (LDAP or Kerberos), or through an OIDC provider that sends a groups claim, every mapping below that matches one of their directory groups places them in this organization with the mapped role, and in the mapped group if there is one.",
-    "precedence": "When several mappings match, the role is chosen in this order: admin, builder, operator, member, viewer. Memberships the sync made are marked Directory, and it updates and removes only those. Changing such a member's role by hand takes the membership over.",
+    "precedence": "Directory sync only updates or removes memberships marked Directory. Changing a member’s role by hand stops the sync for that membership.",
     "removal": "Deleting a mapping removes the people it placed at their next sign-in, unless their membership was taken over.",
     "notYours": "Directory mappings are for member managers",
     "askAnAdmin": "Reading them takes the permission to manage members. Ask an administrator of this organization.",
@@ -16285,7 +17054,9 @@
     "cancel": "Cancel",
     "add": "Add",
     "mappingAdded": "Mapping added",
-    "mappingDeleted": "Mapping deleted"
+    "mappingDeleted": "Mapping deleted",
+    "priority": "Priority",
+    "priorityHint": "Admin always wins. Otherwise the highest priority wins. Ties favor Builder, then Operator, Member, Viewer and finally custom roles in ascending ID order."
   },
   "apiKeys": {
     "personalMcpWhy": "Personal MCP delegation is excluded from every preset. Select mcp:personal:use and agents:run under Custom to let this key or app use your own MCP connections in external agent runs. Anyone holding the credential can use those connections as you. It does not open personal memory, chat history or signed-in browser sessions.",
@@ -17060,6 +17831,13 @@
       "example2": "Prepare a change and request approval",
       "needs": "An Odoo 19+ account connected in Vault, installed business modules and matching Odoo access rights.",
       "never": "Never reads another person’s account; writes require approval."
+    },
+    "history_shelf": {
+      "name": "History shelf",
+      "does": "Sets aside the arguments and results of older tool calls from what is sent to the model, so a conversation carries on when a network filter blocks it or when it grows too long. The agent can still read every step back.",
+      "example1": "A long slide-making session with many font-download commands keeps going without starting a new chat",
+      "needs": "Nothing extra.",
+      "never": "Never deletes anything from the conversation: people still see all of it. Never disguises or changes content to get past a filter."
     }
   },
   "capabilityCategories": {
@@ -17153,7 +17931,7 @@
       },
       "timezone": {
         "title": "Time zone the browser reports",
-        "description": "An IANA time zone such as Europe/Warsaw. Set it to match the proxy's region: a browser whose clock and address disagree reads as a bot."
+        "description": "An IANA time zone such as Europe/Warsaw. Set it to match the proxy's region: a browser whose clock and address disagree reads as a bot. Empty: the person's own zone, or the deployment's."
       },
       "locale": {
         "title": "Language the browser reports",
@@ -17226,6 +18004,10 @@
       "fallback_context_window": {
         "title": "Fallback context window",
         "description": "Window to assume when the model's own cannot be resolved"
+      },
+      "trigger_tokens": {
+        "title": "Compact past this many tokens",
+        "description": "A fixed token count past which the history is compacted, whatever the model's window. The lower of this and the share of the window applies, so a model with a smaller window still compacts before it is full. Also what the chat's context gauge divides by. Leave empty to compact at the share of the window alone"
       }
     },
     "context": {
@@ -17348,6 +18130,10 @@
       "parent_context": {
         "title": "Include the surrounding text",
         "description": "Small-to-big retrieval: return each matched chunk with the text around it. Matching and ranking always run on the small chunks, the matched chunk is never shortened, and the added context is bounded."
+      },
+      "read_documents": {
+        "title": "Read on in a document",
+        "description": "Gives the agent a tool that reads a document in order from a page a search found, for an answer that goes on over several pages. It reads only the knowledge bases the agent searches. If searching needs approval, set the same for this tool."
       }
     },
     "media": {
@@ -17364,6 +18150,10 @@
       "inject_context": {
         "title": "Include memory automatically",
         "description": "Show a bounded summary of personal memories and notes in private conversations. Off keeps memory tools and background maintenance available."
+      },
+      "index_limit": {
+        "title": "Notes listed at the start",
+        "description": "How many notes, by name and one-line description, the agent sees at the start of a private conversation. It reads a note's full text only when it needs it, so a longer list costs a line per note, not the notes."
       }
     },
     "planning": {
@@ -18331,6 +19121,20 @@
         "title": "Organization accounts",
         "description": "The organization accounts this capability may use. With several accounts, the agent asks which one to use when the request is ambiguous."
       }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Recover from network filters",
+        "description": "When a filter in front of the model provider (a web application firewall such as Cloudflare) refuses a request, send it again with earlier tool calls set aside instead of failing the turn."
+      },
+      "trigger_tokens": {
+        "title": "Set aside earlier tool calls past",
+        "description": "Tokens of history past which tool calls older than the kept turns are set aside before a request is sent. Empty sets them aside only when a filter refuses a request."
+      },
+      "keep_turns": {
+        "title": "Recent turns kept whole",
+        "description": "Completed turns whose tool calls stay whole when the history passes the threshold. The turn being answered is always kept."
+      }
     }
   },
   "apiReference": {
@@ -18755,7 +19559,21 @@
     "reducedMotion": "Off while reduced motion is on"
   },
   "appearance": {
-    "description": "Theme, style and language follow your account; motion stays in this browser.",
+    "description": "Theme, style and language follow your account. This browser remembers your shades, reply font and motion settings.",
+    "palette": "Shades",
+    "chatFont": "Reply font",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "Serif",
+      "mono": "Mono"
+    },
+    "paletteHint": "Soft is the default. In Standard, shades also change the background and panels. Choose Classic for the original colors.",
+    "palettes": {
+      "deep": "Deep",
+      "soft": "Soft",
+      "contrast": "Contrast",
+      "classic": "Classic"
+    },
     "theme": "Theme",
     "voiceGlowHint": "How the chat box reacts to your voice while dictating",
     "motion": "Motion",
@@ -23310,7 +24128,7 @@
       },
       "outlook_message_mark": {
         "name": "Mark a message",
-        "description": "Add categories to a message in the organization's Outlook mailbox, mark it read, or move it to a folder."
+        "description": "Add categories to a message in the organization's Outlook mailbox, mark it read or unread, or move it to a folder."
       },
       "slack_channels_find": {
         "name": "Find channels",
@@ -23374,11 +24192,11 @@
       },
       "teams_message_send": {
         "name": "Send a message",
-        "description": "Post a message to a Teams channel, or a thread in it, as one of your bots, and get its id back."
+        "description": "Post text or an Adaptive Card to a Teams channel or thread as a bot, and get its id back."
       },
       "teams_message_update": {
         "name": "Update a message",
-        "description": "Replace the text of a message one of your Teams bots posted."
+        "description": "Replace a Teams bot message with text or an Adaptive Card using its ID."
       },
       "telegram_members_list": {
         "name": "List administrators",
@@ -23991,6 +24809,10 @@
       "memory_observe": {
         "name": "Record memory observation",
         "description": "Record a verified delivery in organization memory, with its date and evidence."
+      },
+      "whatsapp_message_send": {
+        "name": "Send a message",
+        "description": "Send to a customer by WhatsApp business-scoped user ID within the 24-hour window."
       }
     },
     "port": {
@@ -24210,7 +25032,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "The host's runtime to run in, one with Node. The connection's default when empty."
+            "description": "A Docker runtime or an OpenSandbox image with Node.js. Leave empty to use the connection's default."
           }
         },
         "input": {
@@ -24249,7 +25071,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "The host's runtime to run in. The connection's default when empty."
+            "description": "A Docker runtime or an OpenSandbox image with Python 3. Leave empty to use the connection's default."
           }
         },
         "input": {
@@ -24451,6 +25273,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "What a choice offers"
+          },
+          "fields__items__from_link": {
+            "title": "From Link",
+            "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
       },
@@ -24717,6 +25543,22 @@
           "body": {
             "title": "Body",
             "description": "Plain text."
+          },
+          "attachments": {
+            "title": "Attachments",
+            "description": "Up to five files from this run, 10 MB in total. Each recipient gets the same attachments."
+          },
+          "attachments__items__kind": {
+            "title": "Kind"
+          },
+          "attachments__items__file_id": {
+            "title": "File Id"
+          },
+          "attachments__items__content_type": {
+            "title": "Content Type"
+          },
+          "attachments__items__byte_size": {
+            "title": "Byte Size"
           }
         }
       },
@@ -25217,6 +26059,14 @@
         "input": {
           "query": {
             "title": "Query"
+          },
+          "document": {
+            "title": "Document",
+            "description": "Search one document only, by its name or part of it. Blank searches all."
+          },
+          "edition": {
+            "title": "Edition",
+            "description": "The label of the edition of that document to search. Blank is the current one."
           }
         }
       },
@@ -25466,6 +26316,10 @@
           "mark_read": {
             "title": "Mark as read"
           },
+          "mark_unread": {
+            "title": "Mark as unread",
+            "description": "Turn off Mark as read first. Leave both off to preserve the current state."
+          },
           "move_to_folder": {
             "title": "Move to folder",
             "description": "A well-known folder (archive, deleteditems) or a path of display names (Inbox/Done), as the trigger names one; empty leaves it where it is"
@@ -25529,6 +26383,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "The thread to answer in: a Slack thread's timestamp, a Mattermost root post's id, a Telegram forum topic"
+          },
+          "buttons": {
+            "title": "Buttons",
+            "description": "Up to three buttons. Use '{'\"label\":\"Open\",\"url\":\"https://example.org\"'}' for a link or '{'\"label\":\"Yes\",\"value\":\"yes\"'}' to wait up to 24 hours for a choice."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Short text shown on the button"
+          },
+          "buttons__items__url": {
+            "title": "Url",
+            "description": "HTTPS link, or omit to reply with the label"
+          },
+          "buttons__items__value": {
+            "title": "Value",
+            "description": "Value returned as choice. Defaults to the label."
           }
         }
       },
@@ -25928,6 +26798,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Card title"
+          },
+          "card_completed": {
+            "title": "Show as completed"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Subtitle"
+          },
+          "card_logo_url": {
+            "title": "Logo URL"
+          },
+          "card_link_label": {
+            "title": "Link label"
+          },
+          "card_link_url": {
+            "title": "Link URL"
+          },
+          "card_details": {
+            "title": "Details"
+          },
+          "card_details_label": {
+            "title": "Details button label"
+          },
+          "card_label_1": {
+            "title": "Label 1"
+          },
+          "card_value_1": {
+            "title": "Value 1"
+          },
+          "card_label_2": {
+            "title": "Label 2"
+          },
+          "card_value_2": {
+            "title": "Value 2"
+          },
+          "card_label_3": {
+            "title": "Label 3"
+          },
+          "card_value_3": {
+            "title": "Value 3"
+          },
           "conversation_id": {
             "title": "Teams channel",
             "description": "The channel's id as GET /channels/teams-conversations lists it"
@@ -25938,6 +26853,22 @@
           "reply_to": {
             "title": "Reply to",
             "description": "A thread's first message id, to answer in its thread; empty posts a new one"
+          },
+          "buttons": {
+            "title": "Buttons",
+            "description": "Up to three buttons. Use '{'\"label\":\"Open\",\"url\":\"https://example.org\"'}' for a link or '{'\"label\":\"Yes\",\"value\":\"yes\"'}' to wait up to 24 hours for a choice."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Short text shown on the button"
+          },
+          "buttons__items__url": {
+            "title": "Url",
+            "description": "HTTPS link, or omit to reply with the label"
+          },
+          "buttons__items__value": {
+            "title": "Value",
+            "description": "Value returned as choice. Defaults to the label."
           }
         }
       },
@@ -25949,6 +26880,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Card title"
+          },
+          "card_completed": {
+            "title": "Show as completed"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Subtitle"
+          },
+          "card_logo_url": {
+            "title": "Logo URL"
+          },
+          "card_link_label": {
+            "title": "Link label"
+          },
+          "card_link_url": {
+            "title": "Link URL"
+          },
+          "card_details": {
+            "title": "Details"
+          },
+          "card_details_label": {
+            "title": "Details button label"
+          },
+          "card_label_1": {
+            "title": "Label 1"
+          },
+          "card_value_1": {
+            "title": "Value 1"
+          },
+          "card_label_2": {
+            "title": "Label 2"
+          },
+          "card_value_2": {
+            "title": "Value 2"
+          },
+          "card_label_3": {
+            "title": "Label 3"
+          },
+          "card_value_3": {
+            "title": "Value 3"
+          },
           "conversation_id": {
             "title": "Teams channel",
             "description": "The channel's id as GET /channels/teams-conversations lists it"
@@ -26001,6 +26977,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "The thread to answer in: a Slack thread's timestamp, a Mattermost root post's id, a Telegram forum topic"
+          },
+          "buttons": {
+            "title": "Buttons",
+            "description": "Up to three buttons. Use '{'\"label\":\"Open\",\"url\":\"https://example.org\"'}' for a link or '{'\"label\":\"Yes\",\"value\":\"yes\"'}' to wait up to 24 hours for a choice."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Short text shown on the button"
+          },
+          "buttons__items__url": {
+            "title": "Url",
+            "description": "HTTPS link, or omit to reply with the label"
+          },
+          "buttons__items__value": {
+            "title": "Value",
+            "description": "Value returned as choice. Defaults to the label."
           }
         }
       },
@@ -26301,6 +27293,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "What a choice offers"
+          },
+          "fields__items__from_link": {
+            "title": "From Link",
+            "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
       },
@@ -26377,6 +27373,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "What a choice offers"
+          },
+          "fields__items__from_link": {
+            "title": "From Link",
+            "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
       },
@@ -26513,6 +27513,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "What a choice offers"
+          },
+          "fields__items__from_link": {
+            "title": "From Link",
+            "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
       },
@@ -31819,6 +32823,43 @@
             "description": "Use deadline for Gmail."
           }
         }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "WhatsApp bot",
+            "description": "Which of the organization's WhatsApp bots this step acts as"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Channel",
+            "description": "The platform's channel id"
+          },
+          "text": {
+            "title": "Message"
+          },
+          "thread_id": {
+            "title": "Thread",
+            "description": "The thread to answer in: a Slack thread's timestamp, a Mattermost root post's id, a Telegram forum topic"
+          },
+          "buttons": {
+            "title": "Buttons",
+            "description": "Up to three buttons. Use '{'\"label\":\"Open\",\"url\":\"https://example.org\"'}' for a link or '{'\"label\":\"Yes\",\"value\":\"yes\"'}' to wait up to 24 hours for a choice."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Short text shown on the button"
+          },
+          "buttons__items__url": {
+            "title": "Url",
+            "description": "HTTPS link, or omit to reply with the label"
+          },
+          "buttons__items__value": {
+            "title": "Value",
+            "description": "Value returned as choice. Defaults to the label."
+          }
+        }
       }
     }
   },
@@ -32294,6 +33335,23 @@
     "zipTooLarge": "ZIP bundles must not exceed 512 MiB.",
     "noTransferSelected": "No transfer selected",
     "noReviewedTransfer": "No reviewed transfer selected",
+    "exportProjectTitle": "Export project",
+    "importProjectTitle": "Import project",
+    "openProject": "Open project",
+    "exportProjectDescription": "Choose what to copy into a private project.",
+    "projectRootDefinition": "Project settings · required",
+    "projectFiles": "Project files",
+    "restoreFromCopy": "Restore an existing draft (optional)",
+    "chooseCopy": "Choose an imported copy",
+    "reviewRestore": "Review replacement",
+    "restoreTitle": "Replace the draft of {target}?",
+    "restoreWarning": "This replaces all unpublished changes in {id} with the draft from {source}. Anyone with draft access can see it. Published versions and permissions stay unchanged.",
+    "replaceDraft": "Replace draft",
+    "restoreUnavailable": "Choose a different editable destination and a private copy with a draft.",
+    "draftRestored": "Draft replaced. Review its bindings before publishing.",
+    "sourceRuntime": "The source used {runtime}. Check the runtime in project settings after moving the files.",
+    "projectFilesHint": "Select up to 500 files and folders. A folder ending in / copies only the folder itself. Check each file for confidential data before exporting.",
+    "projectFilesUnavailable": "File list incomplete. You can still export the configuration.",
     "exportWorkflowTitle": "Export workflow",
     "exportWorkflowDescription": "Choose the workflow definition and linked content to include.",
     "workflowRootDefinition": "Workflow definition · required",
@@ -32307,6 +33365,8 @@
     "layerDefinition": "Definition",
     "layerSkillFiles": "Skill files",
     "layerContext": "Context content",
+    "usePublished": "Use published agents and workflows instead of drafts",
+    "layerRecords": "Table records (ZIP only)",
     "layerOriginals": "Original documents",
     "layerParsedText": "Parsed text snapshots",
     "unavailableLayer": "Unavailable content layer",
@@ -33057,6 +34117,8 @@
         "irreversible": "This cannot be undone. Inviting them back restores none of it.",
         "steps": {
           "groups": "{count, plural, one {They leave # group} other {They leave # groups}}",
+          "shares": "{count, plural, one {# item shared with them directly is no longer shared} other {# items shared with them directly are no longer shared}}",
+          "rooms": "{count, plural, one {They leave # room or direct conversation} other {They leave # rooms and direct conversations}}",
           "connected_apps": "{count, plural, one {# connected app is disconnected} other {# connected apps are disconnected}}",
           "api_keys": "{count, plural, one {# API key is revoked} other {# API keys are revoked}}",
           "coding_workspaces": "{count, plural, one {# personal coding workspace is deleted} other {# personal coding workspaces are deleted}}",
@@ -33253,5 +34315,374 @@
     "unexpectedEnd": "Line {line}, column {column}: the JSON ends early. A bracket, brace or quote isn't closed.",
     "unexpectedCharacter": "Line {line}, column {column}: unexpected character.",
     "format": "Format JSON"
+  },
+  "editions": {
+    "summary": "{count, plural, =1 {1 document in several versions} other {# documents in several versions}}",
+    "waitingCount": "{count, plural, =1 {1 file is not grouped yet} other {# files are not grouped yet}}",
+    "groupByName": "Group by name",
+    "loadFailed": "The versions could not be loaded.",
+    "groupSelected": "{count, plural, =1 {This is a version of a document} other {These # are versions of one document}}",
+    "byPattern": "Grouped by a name pattern",
+    "byPerson": "Grouped by a person",
+    "editVersions": "Edit versions",
+    "notAVersion": "Not a version of this document",
+    "addToDocument": "Add to a document",
+    "handTitle": "Versions of one document",
+    "handDescription": "The newest version is on top. A normal search reads only the current one. Agents can still look into older ones when asked for them.",
+    "patternTitle": "Group files by name",
+    "patternDescription": "Describe how your files are named, and files of the same document are grouped as its versions. You see the result before anything is saved.",
+    "template": "File name looks like",
+    "order": "Versions are",
+    "orderLetters": "Letters: A, B, Z, AA",
+    "orderNumbers": "Numbers: 1.9, 1.10, 2",
+    "orderDates": "Dates: 2026, 2026-03, 31.03.2026",
+    "preview": "Preview",
+    "liveNotice": "Published agents and workflows answer from the current versions as soon as you save.",
+    "automatic": "Group new files automatically",
+    "automaticHint": "A new file that fits is grouped as soon as it is indexed, and becomes the current version if it is the newest. Leave this off for folders that outsiders can write to.",
+    "totalDocuments": "{count, plural, =1 {1 document with versions} other {# documents with versions}}",
+    "totalLeaving": "{count, plural, =1 {1 file becomes an older version} other {# files become older versions}}",
+    "totalReturning": "{count, plural, =1 {1 file is searched again} other {# files are searched again}}",
+    "totalUnmatched": "{count, plural, =1 {1 file is not grouped} other {# files are not grouped}}",
+    "fileCount": "{count, plural, =1 {1 file} other {# files}}",
+    "documentName": "Document name",
+    "labelOf": "Version label of {name}",
+    "labelPlaceholder": "From the name",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "takeOut": "Take {name} out",
+    "takenOut": "Taken out",
+    "takenOutHint": "They are searched on their own. No name pattern groups them again, but you still can, by hand.",
+    "putBack": "Put {name} back",
+    "current": "Current",
+    "open": "Open {name}",
+    "select": "Select {name}",
+    "addedOn": "Added {date}",
+    "noteTitleDiffers": "Different title",
+    "noteNotIndexed": "Not indexed yet",
+    "noteSizeDiffers": "Unusual size",
+    "noteLeavesGroup": "Leaves another document",
+    "find": "Find a document or file",
+    "noMatch": "Nothing found.",
+    "searchFailed": "The search failed. Try again.",
+    "unmatchedHint": "They fit no pattern and are searched as before. You can group them by hand.",
+    "unmatchedMore": "Only the first {count} are listed here.",
+    "nothingGrouped": "No ungrouped file fits. You can still save the patterns for new files.",
+    "outdated": "Something here had changed since you opened it. This is how it looks now. Check it and save again.",
+    "saved": "Versions saved",
+    "groupGone": "This document no longer exists. Close this and look at the list again.",
+    "addFile": "Add another file",
+    "existingDocument": "Add to an existing document instead",
+    "waitingTitle": "Files that are not grouped yet",
+    "waitingDescription": "They are searched like any other file. Group them as versions of a document, or say that they are not versions of anything.",
+    "waitingEmpty": "Every file has been looked at.",
+    "notAVersionOfAnything": "Not a version of anything",
+    "notAVersionTitle": "{count, plural, =1 {This file is not a version of anything?} other {These # files are not versions of anything?}}",
+    "notAVersionBody": "Searches do not change. No name pattern will group these files, but you can still group them by hand at any time.",
+    "removePattern": "Remove pattern {number}",
+    "filter": "Show versions",
+    "filterAll": "All files",
+    "filterCurrent": "Current versions only",
+    "filterOlder": "Older versions only",
+    "filterUngrouped": "Not grouped",
+    "editPatterns": "{count, plural, =1 {1 name pattern} other {# name patterns}}",
+    "versionBadge": "v{number}",
+    "currentHint": "A normal search reads this file.",
+    "older": "Older version",
+    "olderHint": "A normal search skips it. An agent can still look into it when asked for this version.",
+    "duplicate": "Duplicate",
+    "duplicateHint": "A normal search reads the other copy of this version.",
+    "notIndexedHint": "It cannot be searched yet, so the version before it is read.",
+    "duplicateOf": "Duplicate of {name}",
+    "sameVersionAs": "Same version as {name}",
+    "patternNumber": "Pattern {number}",
+    "addPattern": "Add another pattern",
+    "noPatterns": "No pattern is left. Documents that were grouped stay grouped; new files are no longer grouped by themselves.",
+    "patternKind": "Type",
+    "kindRegex": "Regular expression",
+    "exampleOf": "Example:",
+    "hereItIs": "Here:",
+    "fieldName": "Any text. Files with the same name are versions of one document.",
+    "fieldNumber": "Digits. Files with the same number are versions of one document.",
+    "fieldVersion": "What tells the versions apart. Always needed.",
+    "patternRest": "Everything else has to be in the file name exactly as written. Leave out the file ending.",
+    "regexHelp": "Name the groups 'name' or 'number' (which document it is) and 'version' (always needed). The expression has to match the whole file name without its ending, in upper or lower case.",
+    "unmatchedTitle": "{count, plural, =1 {1 file is not grouped} other {# files are not grouped}}",
+    "olderCount": "{count, plural, =1 {1 older version} other {# older versions}}",
+    "olderNotRead": "This search skipped them. Pick one to ask the same question there.",
+    "patternsInOrder": "The first pattern that fits a file is used.",
+    "kindPreset": "Preset",
+    "fieldAny": "Any text here. It can differ between versions.",
+    "tickHint": "Tick two or more files to say that they are duplicates or the same version.",
+    "markDuplicates": "Mark as duplicates",
+    "markDuplicatesHint": "Of duplicates, only the top file is searched.",
+    "markSame": "Same version, search both",
+    "markSameHint": "For one version in files that differ, such as two languages.",
+    "ownVersion": "Undo",
+    "ownVersionOf": "Make {name} a version of its own",
+    "searchInVersion": "Search in version",
+    "searchingVersion": "{document}, version {edition}",
+    "backToCurrent": "Back to current versions",
+    "asAnAgentHint": "This is the search an agent makes when it is asked about this version.",
+    "passages": "Passages",
+    "passagesHint": "How many passages the search returns, from 1 to {most}. An agent asks for 5 unless it is set up otherwise.",
+    "enabled": "Document versions",
+    "enabledHint": "Group files that are versions of one document, so that searches and agents read the current one. Switched off, every file is searched; your groups are kept for when you switch it on again."
+  },
+  "presence": {
+    "available": "Available",
+    "focus": "Focus until {until}",
+    "meeting": "In a meeting until {until}",
+    "away": "Away until {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Show {name}'s card",
+    "failed": "Could not load this card.",
+    "localTime": "{time} local time",
+    "sharedProjects": "Projects you share",
+    "noSharedProjects": "No projects you both work in.",
+    "moreProjects": "{count, plural, other {and # more}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Focus for an hour",
+    "awayTomorrow": "Away until {time} tomorrow",
+    "custom": "Custom…",
+    "clear": "Clear status",
+    "failed": "Could not change your status.",
+    "dialogTitle": "Set a status",
+    "dialogDescription": "Colleagues see it on your face until it ends, whether or not you have the console open.",
+    "state": "Status",
+    "focus": "Focus",
+    "away": "Away",
+    "focusMeans": "Mention notifications reach your devices without a sound.",
+    "awayMeans": "Colleagues see that you are out and when you are back.",
+    "until": "Until",
+    "untilHint": "In your time zone, {zone}. Focus lasts up to 24 hours, Away up to 30 days.",
+    "text": "What you are doing (optional)",
+    "textPlaceholder": "Back at 3",
+    "submit": "Set status",
+    "problems": {
+      "invalid": "Choose a date and a time.",
+      "past": "Choose a time that has not passed yet.",
+      "focusTooLong": "Focus lasts at most 24 hours.",
+      "awayTooLong": "Away lasts at most 30 days."
+    },
+    "calendarMeetings": "Show meetings from my calendar"
+  },
+  "rooms": {
+    "mute": "Mute notifications",
+    "unmute": "Turn notifications on",
+    "muted": "Notifications muted",
+    "unmuted": "Notifications on",
+    "mutedHere": "Notifications muted",
+    "global": "Everybody in the organization",
+    "globalHint": "Everybody in the organization is in this room. People join it with the organization and leave with it.",
+    "events": {
+      "joined": "{names} {count, plural, one {joined} other {joined}}",
+      "left": "{names} {count, plural, one {left} other {left}}",
+      "more": "{count} more",
+      "somebody": "A former member"
+    },
+    "created": "Room created",
+    "saved": "Room saved",
+    "membersAdded": "People added",
+    "memberRemoved": "Removed from the room",
+    "left": "You left the room",
+    "heading": "Rooms",
+    "browse": "Browse rooms",
+    "browseHint": "Open rooms in your organization. Join one to read and write in it.",
+    "advanced": "Advanced options",
+    "noneToJoin": "No open rooms to join",
+    "memberCount": "{count, plural, =1 {1 person} other {# people}}",
+    "join": "Join",
+    "joinRoom": "Join {name}",
+    "unread": "{count, plural, =1 {1 unread message} other {# unread messages}}",
+    "unreadMentioned": "{count, plural, =1 {1 unread message, it mentions you} other {# unread messages, one mentions you}}",
+    "newRoom": "New room",
+    "newRoomHint": "A room is a conversation people share. Only the people in it read it.",
+    "create": "Create room",
+    "name": "Name",
+    "namePlaceholder": "e.g. Launch",
+    "description": "Description",
+    "descriptionPlaceholder": "What the room is for",
+    "whoFindsIt": "Who can find it",
+    "open": "Open",
+    "private": "Private",
+    "openHint": "Anyone in the organization can find this room and join it. Only members read it.",
+    "privateHint": "Only the people you add are in this room. Nobody else can find it.",
+    "people": "People",
+    "choosePeople": "Choose people",
+    "chosen": "{count, plural, =1 {1 chosen} other {# chosen}}",
+    "options": "Options for {name}",
+    "members": "Members",
+    "membersOf": "People in {name}",
+    "membersHint": "Everyone here reads the room. Its owner adds and removes people.",
+    "owner": "Owner",
+    "add": "Add",
+    "remove": "Remove",
+    "removePerson": "Remove {name} from the room",
+    "leave": "Leave room",
+    "leaveTitle": "Leave {name}?",
+    "leaveHint": "You stop reading this room. An owner can add you again, or you can join it again if it is open.",
+    "leaveOwnerHint": "You stop reading this room. The person who joined first after you becomes its owner. If nobody else is in it, the room is archived.",
+    "settings": "Settings",
+    "settingsOf": "{name} settings",
+    "settingsHint": "Change the room's name, description and who can find it.",
+    "archive": "Archive room",
+    "header": {
+      "counts": "{people, plural, =1 {1 person} other {# people}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Add an agent"
+    },
+    "intro": {
+      "room": "This is where the room begins.",
+      "direct": "This is where your conversation with {name} begins."
+    },
+    "keeps": {
+      "openBoard": "Open the task board",
+      "panel": "Tasks, decisions and files",
+      "empty": {
+        "decisions": "Nothing decided yet. Keep a decision from a message's menu.",
+        "pins": "Nothing pinned yet. Pin a message from its menu.",
+        "scheduled": "Nothing waits to be sent."
+      },
+      "count": {
+        "pins": "{count, plural, one {# pinned} other {# pinned}}",
+        "decisions": "{count, plural, one {# decision} other {# decisions}}",
+        "tasks": "{count, plural, one {# task} other {# tasks}}",
+        "scheduled": "{count, plural, one {# to send} other {# to send}}"
+      },
+      "tab": {
+        "pins": "Pinned",
+        "decisions": "Decisions",
+        "tasks": "Tasks",
+        "scheduled": "To send"
+      },
+      "by": {
+        "pin": "Pinned by {name}",
+        "decision": "Kept by {name}"
+      },
+      "remove": "Remove: {text}",
+      "decided": "Decision:",
+      "decision": "Decision",
+      "pinned": "Pinned",
+      "pin": "Pin in the room",
+      "unpin": "Unpin"
+    },
+    "decision": {
+      "title": "Keep as a decision",
+      "hint": "Write what was agreed. Everyone in the room can find it later.",
+      "label": "What was agreed",
+      "save": "Keep",
+      "undo": "Not a decision any more"
+    },
+    "task": {
+      "title": "Make a task",
+      "hint": "The room sees who has it and where it stands.",
+      "agentHint": "The agent starts now, with your access. Its result comes to you to review; the room sees the status.",
+      "what": "What to do",
+      "who": "Who does it",
+      "people": "People",
+      "agents": "Agents",
+      "make": "Make task",
+      "has": "With {name}",
+      "change": "{title}: {status}. Change status",
+      "status": {
+        "planned": "To do",
+        "in_progress": "In progress",
+        "waiting_for_user": "To review",
+        "blocked": "Blocked",
+        "done": "Done",
+        "cancelled": "Cancelled"
+      }
+    },
+    "poll": {
+      "title": "Start a poll",
+      "hint": "Everyone in the room votes and sees who chose what.",
+      "question": "Question",
+      "answers": "Answers",
+      "answer": "Answer {number}",
+      "repeated": "Two answers are the same.",
+      "addAnswer": "Add an answer",
+      "allowSeveral": "People may choose several answers",
+      "ask": "Start poll",
+      "chosenBy": "{count, plural, one {# vote: {names}} other {# votes: {names}}}",
+      "voted": "{count, plural, one {# person voted} other {# people voted}}",
+      "closed": "Closed",
+      "several": "Several answers allowed",
+      "close": "End poll"
+    },
+    "later": {
+      "title": "Send later",
+      "when": "When",
+      "send": "Schedule",
+      "scheduled": "The message will be sent then.",
+      "noFiles": "A message with files cannot be sent later.",
+      "noAgents": "An agent cannot be asked later. Give it a routine instead."
+    },
+    "search": {
+      "title": "Search {name}",
+      "hint": "Search messages and files",
+      "nothing": "Nothing found in this room.",
+      "more": "Show older"
+    },
+    "missed": {
+      "title": "While you were away",
+      "dismiss": "Close",
+      "forYou": "For you",
+      "decided": "Decided",
+      "files": "Files",
+      "counts": "{messages, plural, one {# message} other {# messages}}{people, plural, =0 {} one { from # person} other { from # people}}"
+    },
+    "work": {
+      "heading": "Agent at work",
+      "works": "{name} is working",
+      "then": "Then:"
+    },
+    "call": {
+      "start": "Start a voice call",
+      "join": "Join",
+      "in": "Voice call in {name}",
+      "connecting": "Connecting…",
+      "alone": "Waiting for others",
+      "unreachable": "No sound with {names}. Your networks cannot reach each other; an administrator can set up a call relay.",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "notes": "Notes",
+      "notesHint": "What you agree. It stays in the room as a decision.",
+      "notesKept": "Notes, kept as a decision",
+      "leave": "Leave",
+      "microphone": "The microphone is not available. Allow it in the browser and join again.",
+      "dropped": "The call's connection was lost. Join again.",
+      "going": "Voice call in progress",
+      "over": "Voice call ended",
+      "people": "{count, plural, one {# person talking} other {# people talking}}",
+      "inRow": "{count, plural, one {Voice call with # person} other {Voice call with # people}}",
+      "lasted": "{minutes, plural, one {# minute} other {# minutes}}"
+    },
+    "direct": {
+      "heading": "Direct messages",
+      "nobody": "Nobody by that name.",
+      "write": "Message",
+      "between": "Only the two of you",
+      "range": "{from}–{to} of {total}"
+    },
+    "find": "Find a room or a person",
+    "newMessages": "New",
+    "readers": {
+      "title": "Who read it",
+      "hint": "The room shows when each person last read it.",
+      "by": "Read by {names}",
+      "read": "{count, plural, one {Read by # person} other {Read by # people}}",
+      "waiting": "{count, plural, one {# person has not read it yet} other {# people have not read it yet}}",
+      "lastRead": "Last here {when}"
+    },
+    "addRoom": "Add a room",
+    "resizeList": "Resize the room list"
   }
 }

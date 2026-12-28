@@ -1,7 +1,7 @@
 .shell {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  block-size: var(--app-height, 100dvh);
+  block-size: calc(var(--app-height, 100dvh) - var(--shell-inset-top, 0px));
   min-inline-size: 0;
   background: var(--color-background);
   color: var(--color-foreground);
@@ -15,7 +15,8 @@
   padding-inline: max(1.25rem, calc((100% - 68rem) / 2));
 }
 .topbar {
-  padding-block: max(1.5rem, env(safe-area-inset-top, 0px)) 1.5rem;
+  padding-block: max(1.5rem, calc(env(safe-area-inset-top, 0px) - var(--shell-inset-top, 0px)))
+    1.5rem;
 }
 .brand,
 .openApp {

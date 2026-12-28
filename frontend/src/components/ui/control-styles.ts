@@ -53,7 +53,7 @@ export const FLOATING_PANEL =
 
 /** Geometry and states shared by menu actions, choices and command results. */
 export const MENU_ROW =
-  "touch:min-h-10 relative flex min-h-9 cursor-default touch-manipulation items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] outline-none select-none transition-colors duration-[var(--duration-fast)] [&[data-disabled]:not([data-disabled=false])]:pointer-events-none [&[data-disabled]:not([data-disabled=false])]:opacity-50 [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0";
+  "touch:min-h-11 relative flex min-h-9 cursor-default touch-manipulation items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] outline-none select-none transition-colors duration-[var(--duration-fast)] [&[data-disabled]:not([data-disabled=false])]:pointer-events-none [&[data-disabled]:not([data-disabled=false])]:opacity-50 [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0";
 
 export const MENU_LABEL = "text-muted-foreground px-2.5 py-2 text-xs font-medium";
 export const MENU_SEPARATOR = "bg-border mx-1 my-1 h-px";
@@ -82,4 +82,4 @@ export const SIDEBAR_NAV_LINK = `${CONTROL_FOCUS} sidebar-nav-link touch:min-h-1
  * draw the controls over their content. A group shares one pill of them.
  */
 export const ROUND_CHROME =
-  "bg-background/80 text-foreground pointer-events-auto inline-flex size-11 items-center justify-center rounded-full border border-foreground/[0.06] shadow-sm backdrop-blur-md [&_svg]:size-5";
+  "pressable-icon bg-background/80 text-foreground pointer-events-auto inline-flex size-11 items-center justify-center rounded-full border border-foreground/[0.06] shadow-sm backdrop-blur-md [&_svg]:size-5";

@@ -91,7 +91,9 @@ import { useRemoteDraft } from "@/hooks/use-remote-draft";
 import { AssistantStrip } from "@/components/authoring/assistant-strip";
 import { AlertsPanel } from "@/components/agents/alerts-panel";
 import { LoopGuardFields } from "@/components/agents/loop-guard-fields";
+import { ApprovalReviewerCard } from "@/components/agents/approval-reviewer-card";
 import { ReviewersCard } from "@/components/agents/reviewers-card";
+import { ToolCallJudgeCard } from "@/components/agents/tool-call-judge-card";
 import { CodeModeField } from "@/components/agents/code-mode-field";
 import { UnattendedApprovalField } from "@/components/agents/unattended-approval-field";
 import { CapabilityWorkbench } from "@/components/agents/capability-workbench";
@@ -376,7 +378,7 @@ function AgentBuilderPage({ params }: PageProps) {
   const { base: draftBase } = useDraftBase(id);
   const { version: served } = useAgentVersion(id, agent?.current_version_id ?? null);
   const { can, isLoaded: permissionsLoaded } = usePermissions();
-  const unusedModels = useUnusedModels(can(Perm.connectionsManage)).findings;
+  const unusedModels = useUnusedModels(can(Perm.modelsManage)).findings;
   // The organization's servers, never the author's own: a personal connection
   // is refused at publish, so offering one would be offering a choice that
   // cannot be published. `useMcpCatalog` only supplies the names and logos -
@@ -540,7 +542,7 @@ function AgentBuilderPage({ params }: PageProps) {
   const canPublish = agent?.can_publish === true && ownedByWorkflow === null;
   // Duplicating creates an agent, which only the role allows - a grant on this
   // one never does.
-  const canDuplicate = can(Perm.agentsEdit);
+  const canDuplicate = can(Perm.agentsCreate) && agent?.can_view_configuration === true;
   const duplicate = () =>
     clone.mutate(id, { onSuccess: (created) => router.push(ROUTES.AGENT_DETAIL(created.id)) });
   // Only the platform runs a system agent - nobody chats with it, gives it tools
@@ -607,8 +609,8 @@ function AgentBuilderPage({ params }: PageProps) {
   const canTestDraft = canStartEvals && canEdit;
   const [testingDraft, setTestingDraft] = useState(false);
   const resourceCreation = useResourceCreation({
-    mayCreateSkill: canEdit && can(Perm.skillsEdit),
-    mayCreateContext: canEdit && can(Perm.contextEdit),
+    mayCreateSkill: canEdit && can(Perm.skillsCreate),
+    mayCreateContext: canEdit && can(Perm.contextCreate),
     setSpec,
   });
   useTestShortcut(canEdit && !isSystem, () => toggleTesting(!testing));
@@ -645,7 +647,7 @@ function AgentBuilderPage({ params }: PageProps) {
     profilesStatus === "loaded" &&
     !profiles.some(spec?.model_credential_mode === "personal" ? runsAgents : usableForAgents) &&
     permissionsLoaded &&
-    !can(Perm.connectionsManage);
+    !can(Perm.modelsManage);
 
   // A draft differs from what is live the moment anything is edited. Showing
   // that difference is what stops someone testing a change that never shipped.
@@ -1302,6 +1304,7 @@ function AgentBuilderPage({ params }: PageProps) {
           />
         )}
         <PageHeader
+          className="agent-editor-heading"
           icon={
             <StatusRing
               tone={AGENT_RING[agent.status]}
@@ -1314,6 +1317,7 @@ function AgentBuilderPage({ params }: PageProps) {
                 hasAvatar={agent.has_avatar}
                 colorSlot={agent.avatar_color}
                 size="lg"
+                className="max-md:size-11"
                 version={avatarVersion}
               />
               {canEdit && (
@@ -1332,7 +1336,7 @@ function AgentBuilderPage({ params }: PageProps) {
           }
           access={access}
           title={
-            <span className="truncate" title={agent.name}>
+            <span className="max-md:line-clamp-2 md:truncate" title={agent.name}>
               {agent.name}
             </span>
           }
@@ -1535,9 +1539,10 @@ function AgentBuilderPage({ params }: PageProps) {
                 onClick={handlePublish}
                 disabled={publish.isPending || storing || draftConflict || !spec?.name.trim()}
                 data-tour="agent-publish"
+                className="max-[440px]:size-11 max-[440px]:p-0 max-md:rounded-full"
               >
                 <Upload className="h-4 w-4" />
-                {t("publish")}
+                <span className="max-[440px]:sr-only">{t("publish")}</span>
               </Button>
             )
           }
@@ -1641,7 +1646,13 @@ function AgentBuilderPage({ params }: PageProps) {
         </Dialog>
 
         <Dialog open={mapOpen} onOpenChange={setMapOpen}>
-          <DialogContent className={cn(DIALOG_SCROLL, DIALOG_CANVAS)}>
+          <DialogContent
+            className={cn(
+              DIALOG_SCROLL,
+              DIALOG_CANVAS,
+              "max-md:h-[var(--dialog-available-height)] max-md:grid-rows-[auto_minmax(14rem,1fr)]",
+            )}
+          >
             <DialogHeader>
               <DialogTitle>{t("visualMap")}</DialogTitle>
               <DialogDescription>{t("draftAsStandsWhat")}</DialogDescription>
@@ -1917,7 +1928,7 @@ function AgentBuilderPage({ params }: PageProps) {
               draftProfileId={spec.model_profile_id ?? null}
               servedProfileId={served?.spec.model_profile_id ?? null}
               profiles={profiles}
-              canAddModel={can(Perm.connectionsManage)}
+              canAddModel={can(Perm.modelsManage)}
               canCompare={canViewRuns && couldStartEvals}
               hasDataset={runsADataset}
               onSwitch={(model_profile_id) => update({ model_profile_id })}
@@ -2081,16 +2092,16 @@ function AgentBuilderPage({ params }: PageProps) {
                 <div className="space-y-2">
                   <div className="space-y-2" data-tour="agent-model-picker">
                     <ModelProfilePicker
-                      // A model profile is `connections:manage`, which somebody who
+                      // A model profile is `models:manage`, which somebody who
                       // may edit this agent need not hold - and both halves of this
                       // panel write one: the form posts `/providers/model-profiles`
                       // and the bin deletes one from under every agent pointed at
                       // it. Ungated, they were a 403 dressed as a control, the same
                       // way Connect server below would be without its own gate.
-                      allowAdd={can(Perm.connectionsManage)}
+                      allowAdd={can(Perm.modelsManage)}
                       // The Builder is where an organization's models are managed,
                       // so it is the one panel that also takes one away.
-                      allowRemove={can(Perm.connectionsManage)}
+                      allowRemove={can(Perm.modelsManage)}
                       findings={unusedModels}
                       requireOrganizationKey={spec.model_credential_mode !== "personal"}
                       profiles={profiles}
@@ -2487,6 +2498,18 @@ function AgentBuilderPage({ params }: PageProps) {
                 onChange={(reviewers) => update({ reviewers })}
                 disabled={!canEdit}
               />
+              {canEdit && (
+                <ApprovalReviewerCard
+                  value={spec.approval_reviewer}
+                  onChange={(approval_reviewer) => update({ approval_reviewer })}
+                />
+              )}
+              {canEdit && (
+                <ToolCallJudgeCard
+                  value={spec.tool_call_judge}
+                  onChange={(tool_call_judge) => update({ tool_call_judge })}
+                />
+              )}
               <AlertsPanel
                 value={spec.notifications}
                 onChange={(notifications) => update({ notifications })}

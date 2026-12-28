@@ -14,9 +14,10 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency import ReportingQuote
-from app.core.permissions import AuthContext, OrgRoleName, Perm, role_has
+from app.core.permissions import OrgRoleName, Perm, RoleGrants, role_has
 from app.db.models.housekeeping import HousekeepingFinding
 from app.db.models.notification import NotificationEventType
+from app.db.models.organization import custom_role_grants
 from app.repositories import housekeeping_repo, member_repo, notification_repo
 from app.repositories.member import MemberZone
 from app.schemas.housekeeping import (
@@ -25,6 +26,7 @@ from app.schemas.housekeeping import (
     HousekeepingDigestOrganization,
     HousekeepingDigestType,
 )
+from app.services.authz import PrincipalService
 from app.services.currency import CurrencyService
 from app.services.housekeeping.describe import Description, describe
 from app.services.housekeeping.digest_i18n import locale_of, phrase, reason, type_line
@@ -81,13 +83,19 @@ def item_path(resource_type: str, resource_id: UUID) -> str:
     return f"{OVERVIEW_PATH}?item={resource_type}:{resource_id}"
 
 
-def landing(role: str, top: list[HousekeepingFinding], organization_id: UUID) -> str:
+def landing(
+    role: str,
+    top: list[HousekeepingFinding],
+    organization_id: UUID,
+    *,
+    grants: RoleGrants | None = None,
+) -> str:
     """Where the digest leads its reader: the Housekeeping page, or their first list.
 
     The page leads those who may read runs; anyone else lands on the list holding
     the suggestion worth looking at first.
     """
-    if role_has(role, Perm.RUNS_VIEW) or not top:
+    if role_has(role, Perm.RUNS_VIEW, grants) or not top:
         return OVERVIEW_PATH
     return type_path(top[0].resource_type, organization_id)
 
@@ -251,11 +259,14 @@ class Digest:
     async def _for(
         self, member: MemberZone, organization: HousekeepingDigestOrganization | None
     ) -> HousekeepingDigest | None:
-        ctx = AuthContext(
+        grants = custom_role_grants(member.role, member.custom_role)
+        ctx = PrincipalService(self.db).for_membership_role(
             user_id=member.user_id,
             organization_id=self.organization_id,
             role=member.role,
-            is_app_admin=member.is_app_admin,
+            role_perms=grants,
+            custom_role_id=member.custom_role.id if member.custom_role else None,
+            account_is_app_admin=member.is_app_admin,
         )
         money = may_see_money(ctx)
         locale = locale_of(member.locale)
@@ -276,7 +287,7 @@ class Digest:
             locale=locale,
             organization_name=member.organization_name,
             as_of=self.now.astimezone(zone_of(member.time_zone)),
-            path=landing(member.role, top, self.organization_id),
+            path=landing(member.role, top, self.organization_id, grants=grants),
             count=len(resources),
             estimated_monthly_usd=_total(resources) if money else None,
             estimated_monthly_reported=_reported(resources, self._quote) if money else None,

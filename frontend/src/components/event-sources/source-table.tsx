@@ -1,6 +1,20 @@
 "use client";
 
-import { Ellipsis, KeyRound, Pause, Pencil, Play, Radio, Trash2, Webhook } from "lucide-react";
+import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-resource-details";
+
+import {
+  Building2,
+  Lock,
+  Ellipsis,
+  KeyRound,
+  Pause,
+  Pencil,
+  Play,
+  Radio,
+  Trash2,
+  Webhook,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { CopyButton } from "@/components/chat/copy-button";
@@ -159,12 +173,34 @@ export function SourceTable({
   return (
     <DataTable
       columns={columns}
+      phoneRow={(source) => (
+        <PhoneResourceDetails
+          name={source.name}
+          avatar={
+            <PhoneResourceIcon>
+              {source.provider === "webhook" ? (
+                <Webhook />
+              ) : (
+                <ProviderIcon provider={source.provider} brand={source.provider} />
+              )}
+            </PhoneResourceIcon>
+          }
+          access={
+            source.visibility === "private"
+              ? { icon: Lock, label: t("private") }
+              : { icon: Building2, label: t("organization") }
+          }
+          subtitle={source.is_active ? t(`providers.${source.provider}`) : t("paused")}
+        >
+          <PhoneTableDetails row={source} columns={columns} />
+        </PhoneResourceDetails>
+      )}
       rows={rows}
       loading={loading}
       getRowKey={(source) => source.id}
       empty={empty}
       error={error}
-      className="@md/table:[&_table]:min-w-[48rem] @md/table:[&_table]:table-fixed"
+      className="max-md:rounded-none max-md:border-0 max-md:bg-transparent @md/table:[&_table]:min-w-[48rem] @md/table:[&_table]:table-fixed"
       stackOnNarrow
       fillHeight
     />
@@ -209,7 +245,7 @@ function SourceActions({ source, onEdit }: { source: EventSource; onEdit: () => 
             <Ellipsis className="size-4" aria-hidden />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" data-phone-actions>
           <SourceActionItems
             source={source}
             writes={writes}

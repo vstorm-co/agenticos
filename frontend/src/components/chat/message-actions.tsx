@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { ReaderContext } from "./answer-reader";
+import { useContext, useState, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
+  CheckCheck,
+  Check,
   Copy,
   CornerUpLeft,
   DatabaseZap,
@@ -10,8 +13,11 @@ import {
   MoreHorizontal,
   Pin,
   PinOff,
+  EyeOff,
+  Trash2,
   RefreshCw,
   ThumbsUp,
+  Volume2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -28,10 +34,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
-import { FULLSCREEN_SAFE_PADDED } from "@/lib/safe-area";
+
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { removeRoomMessage } from "@/lib/rooms-api";
+import { removeFromRoom } from "@/lib/room-removal";
 import { cn } from "@/lib/utils";
-import { useChatStore } from "@/stores";
+import { useChatStore, useConversationStore } from "@/stores";
 import type { ChatMessage, ChatPerson, TurnUsage } from "@/types";
 import type { Agent } from "@/types/agents";
 
@@ -41,6 +51,7 @@ import { RoundedCost } from "./message-cost";
 import { ReactionPicker, ReactionStrip } from "./reaction-strip";
 import { useReportAction } from "./report-message";
 import { replyExcerpt } from "./reply-quote";
+import { useRoomThreads } from "./room-threads";
 import { useSkillShortcut } from "./skill-shortcut";
 import { TURN_ACTION } from "./turn-action";
 import { useTurnShortcuts } from "./turn-shortcuts";
@@ -87,13 +98,15 @@ export function useMessageActions({
 }: MessageActionsInput): {
   actions: MessageAction[];
   dialogs: ReactNode;
+  copyInline: () => void;
   reply: (() => void) | null;
 } {
   const t = useTranslations("chat");
   const tCommon = useTranslations("common");
+  const tRooms = useTranslations("rooms");
   const tDatasets = useTranslations("datasets");
   const setReplyTo = useChatStore((state) => state.setReplyTo);
-  const { copy } = useCopyToClipboard();
+  const { copy, copied } = useCopyToClipboard();
   const canAddToDataset = useCanAddToDataset();
   const [addingToDataset, setAddingToDataset] = useState(false);
   const saved = !message.isTemporaryId;
@@ -119,17 +132,27 @@ export function useMessageActions({
       : null,
   );
 
+  // After a menu closes there is no button left to confirm the copy.
+  const copyAnswer = async (inline: boolean) => {
+    if (!(await copy(copyText))) toast.error(tCommon("copyFailed"));
+    else if (!inline) toast.success(t("copy.copiedToClipboard"));
+  };
   const actions: MessageAction[] = [];
   if (copyText) {
     actions.push({
       id: "copy",
-      label: t("copy.copy"),
-      icon: Copy,
-      onSelect: () => {
-        void copy(copyText).then((done) =>
-          done ? toast.success(t("copy.copiedToClipboard")) : toast.error(tCommon("copyFailed")),
-        );
-      },
+      label: t(copied ? "copy.copied" : "copy.copy"),
+      icon: copied ? Check : Copy,
+      onSelect: () => void copyAnswer(false),
+    });
+  }
+  const reader = useContext(ReaderContext);
+  if (reader && !isUser && !message.isStreaming && message.content.trim()) {
+    actions.push({
+      id: "listen",
+      label: t("answerMedia.read"),
+      icon: Volume2,
+      onSelect: () => reader.current?.read(message.content),
     });
   }
   if (!isUser && onRegenerate) {
@@ -179,25 +202,104 @@ export function useMessageActions({
   if (report.action) actions.push({ ...report.action, destructive: true });
 
   // Stored messages only: a reply names the row it answers, and a message still
-  // on this tab's own id has none yet.
-  const reply =
-    saved && !message.isStreaming && message.content
-      ? () =>
-          setReplyTo({
-            messageId: message.id,
-            role: message.role,
-            excerpt: replyExcerpt(message.content),
-            sender: isUser ? message.sender : undefined,
-            agentId: isUser ? undefined : agent?.id,
-            agentName: isUser ? undefined : agent?.name,
-          })
-      : null;
+  // on this tab's own id has none yet. In a room a reply is written in the
+  // message's thread rather than quoted (#3902); inside the thread its own
+  // composer is the reply.
+  const threads = useRoomThreads();
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const chatApi = useChatStore.useApi();
+  const conversationApi = useConversationStore.useApi();
+  const roomId = threads?.roomId;
+  async function remove(everyone: boolean) {
+    if (!roomId || removing) return;
+    setRemoving(true);
+    try {
+      const removed = await removeRoomMessage(roomId, message.id, everyone);
+      removeFromRoom(chatApi.getState(), conversationApi.getState(), removed);
+      threads?.forgetQuotes?.();
+      setConfirmRemoval(false);
+    } catch {
+      toast.error(t("input.deleteFailed"));
+    } finally {
+      setRemoving(false);
+    }
+  }
+  if (roomId && saved && !message.isStreaming) {
+    actions.push({
+      id: "hide",
+      icon: EyeOff,
+      label: t("input.deleteForMe"),
+      disabled: removing,
+      onSelect: () => void remove(false),
+    });
+    if (
+      threads?.canModerate ||
+      (isUser && threads?.myId && threads.myId === message.sender?.user_id)
+    )
+      actions.push({
+        id: "delete",
+        icon: Trash2,
+        label: t("input.deleteForEveryone"),
+        destructive: true,
+        disabled: removing,
+        onSelect: () => setConfirmRemoval(true),
+      });
+  }
+
+  // Before what hides or deletes the message, which stay last.
+  if (saved && !message.isStreaming) {
+    const last = actions.findIndex((action) => action.id === "hide");
+    const kept = threads?.keep?.({ id: message.id, content: message.content }) ?? [];
+    const onReaders = threads?.onReaders;
+    if (onReaders)
+      kept.push({
+        id: "room-readers",
+        icon: CheckCheck,
+        label: tRooms("readers.title"),
+        onSelect: () => onReaders(message),
+      });
+    actions.splice(last < 0 ? actions.length : last, 0, ...kept);
+  }
+
+  const openThread = threads?.open;
+  const replyable = saved && !message.isStreaming && (!!message.content || !!message.files?.length);
+  let reply: (() => void) | null = null;
+  if (replyable && openThread) reply = () => openThread(message.replyTo?.messageId ?? message.id);
+  else if (replyable) {
+    // In a chat the message is quoted over the composer; in a room's open thread,
+    // over the thread's.
+    const quote = threads === null ? setReplyTo : threads.answer;
+    if (quote)
+      reply = () =>
+        quote({
+          messageId: message.id,
+          role: message.role,
+          excerpt: replyExcerpt(message.content),
+          sender: isUser ? message.sender : undefined,
+          agentId: isUser ? undefined : (agent?.id ?? message.agentId),
+          agentName: isUser ? undefined : agent?.name,
+        });
+  }
 
   return {
     actions,
     reply,
+    copyInline: () => void copyAnswer(window.matchMedia?.(PHONE_QUERY).matches === true),
     dialogs: (
       <>
+        {confirmRemoval && (
+          <ConfirmDialog
+            open
+            destructive
+            onOpenChange={setConfirmRemoval}
+            title={t("input.deleteForEveryone")}
+            description={t("input.confirmRemoval")}
+            confirmLabel={t("input.deleteForEveryone")}
+            loading={removing}
+            onConfirm={() => remove(true)}
+          />
+        )}
         {shortcuts.dialog}
         {report.dialog}
         {addingToDataset && (
@@ -261,6 +363,8 @@ interface MessageToolbarProps {
   meta: ReactNode;
   /** The gap the message's row puts between its parts, which the row's anchor takes back. */
   compact?: boolean;
+  /** A room follow-up has no author line to hold the toolbar. */
+  floating?: boolean;
   /** A message on the transcript's right, whose row hangs from the other side. */
   own?: boolean;
   /**
@@ -274,6 +378,7 @@ interface MessageToolbarProps {
    * the menu - the row at the top has scrolled out of view by then.
    */
   end?: boolean;
+  copyInline?: () => void;
 }
 
 /**
@@ -293,9 +398,11 @@ export function MessageToolbar({
   mine,
   meta,
   compact = false,
+  floating = false,
   own = false,
   inline = false,
   end = false,
+  copyInline,
 }: MessageToolbarProps) {
   const t = useTranslations("chat");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -305,7 +412,8 @@ export function MessageToolbar({
   // where what it opens would run leftwards over the chat list.
   const align = (own && !inline) || end ? "start" : "end";
   const copy = end ? actions.find((action) => action.id === "copy") : undefined;
-  const menu = copy ? actions.filter((action) => action !== copy) : actions;
+  const listen = end ? actions.find((action) => action.id === "listen") : undefined;
+  const menu = actions.filter((action) => action !== copy && action !== listen);
   const row = (
     <div
       data-message-toolbar
@@ -315,7 +423,9 @@ export function MessageToolbar({
           ? "touch:hidden -ms-1.5"
           : inline
             ? "touch:hidden -my-1 me-1"
-            : cn("absolute top-0", own ? "left-0" : "right-0"),
+            : floating
+              ? "bg-popover absolute -top-3.5 right-3 z-10 rounded-full border px-0.5 shadow-sm"
+              : cn("absolute top-0", own ? "left-0" : "right-0"),
         // Unseen rather than `hidden` until the pointer rests on the message, so Tab
         // still reaches its buttons and focusing one shows the row.
         menuOpen || picking
@@ -326,12 +436,23 @@ export function MessageToolbar({
       {copy && (
         <button
           type="button"
-          onClick={copy.onSelect}
+          onClick={copyInline ?? copy.onSelect}
+          aria-live="polite"
           title={copy.label}
           aria-label={copy.label}
           className={cn(TURN_ACTION, "rounded-full")}
         >
-          <copy.icon />
+          <copy.icon className={copy.icon === Check ? "max-md:text-success" : undefined} />
+        </button>
+      )}
+      {listen && (
+        <button
+          type="button"
+          onClick={listen.onSelect}
+          aria-label={listen.label}
+          className={cn(TURN_ACTION, "rounded-full")}
+        >
+          <listen.icon />
         </button>
       )}
       {react && (
@@ -387,7 +508,7 @@ export function MessageToolbar({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {end && meta && <span className="ms-2">{meta}</span>}
+      {end && meta && <span className="ms-2 hidden md:inline-flex">{meta}</span>}
     </div>
   );
   if (inline || end) return row;
@@ -395,7 +516,7 @@ export function MessageToolbar({
     <div
       className={cn(
         "touch:hidden pointer-events-none relative z-20 h-0 self-stretch",
-        compact ? "-mb-1.5" : "-mb-2",
+        floating ? "-mb-0.5" : compact ? "-mb-1.5" : "-mb-2",
       )}
     >
       {row}
@@ -417,8 +538,7 @@ interface MessageSheetProps {
 }
 
 /**
- * What a long press opens on a phone: the chat blurs, the message lifts, the
- * reactions sit over it and the actions under it, the time and the cost last.
+ * Reactions and actions slide up together below a compact preview.
  * Anything chosen closes it first, so a dialog an action opens is not under it.
  */
 export function MessageSheet({
@@ -440,29 +560,36 @@ export function MessageSheet({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="bg-background/55 data-[state=open]:animate-in data-[state=open]:fade-in-0 fixed inset-0 z-50 backdrop-blur-md" />
+        <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 fixed inset-0 z-50 bg-black/40" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           onClick={(event) => {
             if (event.target === event.currentTarget) onOpenChange(false);
           }}
-          className={cn(
-            "fixed inset-0 z-50 flex flex-col justify-end gap-3 overflow-y-auto",
-            // Clear of the status bar, a side notch and the home indicator.
-            FULLSCREEN_SAFE_PADDED,
-            end ? "items-end" : "items-start",
-          )}
+          className="chat-action-tray fixed inset-x-0 bottom-0 z-50 mx-auto flex max-w-lg flex-col gap-3"
         >
           <DialogPrimitive.Title className="sr-only">{t("actions.title")}</DialogPrimitive.Title>
+          <div
+            className={cn(
+              "mx-4 max-h-[22dvh] max-w-full overflow-hidden rounded-2xl shadow-md",
+              end ? "self-end" : "self-start",
+            )}
+          >
+            {preview}
+          </div>
           {react && (
-            <div className="bg-popover rounded-full border p-1 shadow-lg">
+            <div
+              data-reactions
+              className="bg-popover mx-3 flex shrink-0 justify-center overflow-x-auto rounded-full border p-1 shadow-lg"
+            >
               <ReactionStrip onPick={(emoji) => run(() => react(emoji))()} mine={mine} large />
             </div>
           )}
-          <div className="data-[state=open]:animate-in data-[state=open]:zoom-in-95 max-h-[40dvh] w-fit max-w-full overflow-hidden">
-            {preview}
-          </div>
-          <div className="w-full max-w-sm self-center">
+          <div className="bg-card max-h-[50dvh] min-h-0 overflow-y-auto overscroll-contain rounded-t-[28px] px-2 pb-[calc(0.75rem+var(--safe-bottom,0px))] shadow-xl">
+            <div
+              aria-hidden
+              className="bg-muted-foreground/40 mx-auto my-2.5 h-1 w-9 rounded-full"
+            />
             <ActionSheetGroup>
               {reply && (
                 <ActionSheetButton

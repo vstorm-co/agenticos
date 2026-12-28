@@ -172,6 +172,28 @@ describe("ContextEditor", () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ description: null }));
   });
 
+  it("warns its editor of flagged text without holding back the body", () => {
+    mount({
+      file: {
+        ...FILE,
+        scan: {
+          findings: [
+            {
+              location: "content",
+              threat: "html_comment",
+              pattern: "html_comment",
+              excerpt: "<!-- reviewer note -->",
+            },
+          ],
+          complete: true,
+        },
+      },
+    });
+    expect(screen.getByText("One passage matches an attack pattern")).toBeVisible();
+    expect(screen.getByText("<!-- reviewer note -->")).toBeVisible();
+    expect(screen.getAllByText("SLA: service level agreement.").length).toBeGreaterThan(0);
+  });
+
   it("cancels without saving", async () => {
     const { onSave, onCancel } = mount();
 
@@ -222,16 +244,20 @@ it("folds context details without losing the description draft", async () => {
   expect(screen.getByLabelText("Description")).toHaveValue("terms revised");
 });
 
-it("discards both edited fields before allowing navigation", async () => {
-  const { onSave } = mount();
-  await userEvent.clear(screen.getByLabelText("Description"));
-  await userEvent.type(screen.getByLabelText("Description"), "Changed");
-  await userEvent.type(body(), " extra");
-  const proceed = vi.fn();
-  act(() => useUnsavedChangesStore.getState().leave(proceed));
-  await act(() => useUnsavedChangesStore.getState().answer("discard"));
-  expect(proceed).toHaveBeenCalledOnce();
-  expect(body()).toHaveValue(FILE.content);
-  expect(screen.getByLabelText("Description")).toHaveValue(FILE.description);
-  expect(onSave).not.toHaveBeenCalled();
-});
+it.each([FILE.description, null])(
+  "restores description %s and body before leaving",
+  async (description) => {
+    const { onSave } = mount({ file: { ...FILE, description } });
+    await userEvent.clear(screen.getByLabelText("Description"));
+    await userEvent.type(screen.getByLabelText("Description"), "Changed");
+    await userEvent.type(body(), " extra");
+    const proceed = vi.fn();
+    act(() => useUnsavedChangesStore.getState().leave(proceed));
+    await act(() => useUnsavedChangesStore.getState().answer("discard"));
+    expect(proceed).toHaveBeenCalledOnce();
+    expect(body()).toHaveValue(FILE.content);
+    expect(screen.getByLabelText("Description")).toHaveValue(description ?? "");
+    expect(save()).toBeDisabled();
+    expect(onSave).not.toHaveBeenCalled();
+  },
+);

@@ -16,6 +16,7 @@ from app.db.models.task_board import TaskBoard, TaskLink
 from app.db.models.user import User
 from app.schemas.task import BoardEnsure, TaskCopy, TaskCreate, TaskUpdate
 from app.schemas.virtual_table import ColumnInput, RecordUpdate, SchemaUpdate, TableUpdate
+from app.services.authz import PrincipalService
 from app.services.task_execution import TaskExecution
 from app.services.tasks import TaskLifecycle, TaskService
 from app.services.virtual_tables import VirtualTableService
@@ -754,7 +755,9 @@ async def test_project_use_does_not_grant_operator_table_edits(db: AsyncSession)
     operator = AuthContext(
         user_id=data.users[1].id, organization_id=data.org.id, role=OrgRoleName.OPERATOR
     )
-    assert operator.has(Perm.PROJECTS_USE) and not operator.has(Perm.TABLES_EDIT)
+    assert PrincipalService.holds(operator, Perm.PROJECTS_USE) and not PrincipalService.holds(
+        operator, Perm.TABLES_EDIT
+    )
     assert (await service.get(operator, task.id)).id == task.id
     table = await db.get(TaskBoard, task.board_id)
     tables = VirtualTableService(db)
@@ -1439,7 +1442,7 @@ async def test_assignee_picker_reads_every_page_and_refuses_a_noneditable_manage
 ):
     from unittest.mock import AsyncMock, MagicMock
 
-    from app.services import access, tasks
+    from app.services import tasks
 
     data = await world(db)
     ctx = data.contexts[0]
@@ -1451,7 +1454,7 @@ async def test_assignee_picker_reads_every_page_and_refuses_a_noneditable_manage
     ]
     listing = AsyncMock(side_effect=[members[:100], members[100:]])
     monkeypatch.setattr(tasks.member_repo, "list_for_org", listing)
-    monkeypatch.setattr(access, "member_context", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_member", AsyncMock(return_value=ctx))
     assert len(await service.assignee_options(ctx, board.table_id)) == 101
     assert listing.await_args.kwargs["skip"] == 100
     monkeypatch.setattr(tasks, "board_allows", AsyncMock(return_value=False))

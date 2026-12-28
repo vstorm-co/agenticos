@@ -23,6 +23,7 @@ from app.schemas.skill import SkillUpdate
 from app.schemas.skill_usage import SkillUseRecord
 from app.schemas.token_pricing import TokenPricing
 from app.services.authoring import AuthoringService
+from app.services.authz import PrincipalService
 from app.services.improvement_states import criterion_owners
 from app.services.skills import SKILL_BODY_CHARS, SkillService
 from tests.integration.test_authoring import (
@@ -416,12 +417,12 @@ async def test_a_reader_who_may_not_see_a_skill_reads_nothing_the_improver_drew_
 
 def _with_runs_view():
     """The caller's role, plus `runs:view` - so only a skill's own access can hide it."""
-    held = AuthContext.has
+    held = PrincipalService.holds
 
-    def has(ctx: AuthContext, perm: Perm) -> bool:
-        return perm == Perm.RUNS_VIEW or held(ctx, perm)
+    def holds(ctx: AuthContext, perm: Perm, **kwargs: object) -> bool:
+        return perm == Perm.RUNS_VIEW or held(ctx, perm, **kwargs)
 
-    return patch.object(AuthContext, "has", has)
+    return patch.object(PrincipalService, "holds", holds)
 
 
 async def test_the_improver_reads_no_skill_the_person_who_started_it_may_not_see(

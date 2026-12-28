@@ -1,5 +1,5 @@
 ---
-source_sha: "f14ec8432592"
+source_sha: "075cd6c98ef2"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -707,6 +707,8 @@ dentro de su propia base. Una que comparte el nombre con otra de distinto
 buscarse así, de modo que publicar rechaza el paso y un run lo hace fallar con
 `COLLECTIONS_SHARE_STORAGE`; búscalas en pasos separados.
 
+Un documento guardado en varias [ediciones](../file-processing.md#editions-of-one-document) se busca en la actual, y `older_editions` en la salida nombra las demás. Vincula el `document` opcional para buscar en un documento por su nombre o parte de él, y `edition` para otra de sus ediciones; un valor en blanco cuenta como ausente. Un nombre que encaja con varios documentos hace fallar el paso con `DOCUMENT_AMBIGUOUS`, y uno que no encaja con ninguno, o una edición inexistente, con `DOCUMENT_NOT_FOUND`. Ninguno se reintenta, y `details.names` enumera los nombres que funcionan.
+
 ::: app.workflows.nodes.knowledge_search._handler.KnowledgeSearchConfig
 
 ::: app.workflows.contracts.io.SourceRef
@@ -842,6 +844,16 @@ Cuando Teams publica el mensaje pero no devuelve su id, el paso falla con
 `CHANNEL_SENT_WITHOUT_ID`; cuando Teams deja de responder después de enviar el
 mensaje, falla con `CHANNEL_SEND_UNCERTAIN`. Revisa el canal antes de ejecutarlo otra
 vez.
+
+En **Enviar un mensaje** para Teams, Slack, Telegram o WhatsApp, añade hasta tres botones. Un enlace abre una dirección HTTPS. Si hay botones de respuesta, el paso espera a la primera selección en el chat. Usa `choice` en el paso siguiente para leer el valor o la etiqueta si lo dejaste vacío. Cualquiera en el chat puede responder. Para autorizar una acción, usa un paso de aprobación.
+
+Si solo hay enlaces, el flujo continúa de inmediato. Tras 24 horas sin respuesta, el paso falla con `CHANNEL_CHOICE_TIMEOUT`. En `whatsapp.message.send`, indica en `channel_id` el identificador de usuario del cliente para la empresa y deja el hilo vacío. Sin una ventana de 24 horas abierta, el paso falla con `CHANNEL_WINDOW_CLOSED`. Cada enlace llega por separado.
+
+**Tarjetas adaptables de Teams.** En cualquiera de los dos pasos de Teams, indica `card_title` para mostrar el campo obligatorio `text` en una tarjeta. Puedes vincular `card_status`, `card_subtitle`, `card_logo_url` y hasta tres pares desde `card_label_1` y `card_value_1` hasta `card_label_3` y `card_value_3`. Por ejemplo, compara *Previsto* (12 unidades) con *Recuento* (15 unidades). Teams determina el estilo. Usa direcciones HTTPS públicas sin credenciales. Teams carga el logotipo.
+
+Usa `card_details` para el texto adicional y, si quieres, `card_details_label` para la etiqueta del botón. Todos los destinatarios reciben también el texto oculto. Al desplegarlo o abrir un enlace, el flujo sigue esperando una respuesta. Deja lo esencial en `text` para los clientes sin esta función.
+
+Tras la selección, vincula los tres identificadores del envío al paso de actualización. Para una confirmación compacta, activa `card_completed`, escribe un título y un texto breves y omite la comparación. La actualización reemplaza todo el mensaje y muestra ✅ junto al título. Vuelve a vincular `card_link_label` y `card_link_url` para conservar un enlace. La actualización no admite botones de respuesta. Una tarjeta que supere los 24 000 bytes serializados falla con `CHANNEL_CARD_TOO_LARGE` antes del envío.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
@@ -1108,6 +1120,13 @@ los alcanza [notification.send](#notification-send) según sus preferencias.
 anteriores, y `reply_to` manda las respuestas a otro sitio que la dirección de
 respuesta del despliegue.
 
+`attachments` toma hasta cinco archivos del run, como un PDF que generó un paso
+anterior o un archivo que recibió un formulario, y los envía con cada copia, como
+mucho 10 MB en total. Se leen antes de reservar o enviar nada, con la misma
+comprobación que cualquier paso de archivos: un archivo que el run no puede leer
+falla con `FILE_NOT_FOUND`, más de lo que el paso lleva con `FILE_TOO_LARGE`, y no
+se envía correo a nadie.
+
 La salida lista las direcciones que el proveedor aceptó. `delivered` es false
 cuando el proveedor solo registra el correo, lo predeterminado en desarrollo, así
 que un run nunca afirma haber llegado a alguien a quien no llegó. Una copia que el
@@ -1125,10 +1144,14 @@ vuelve a enviar.
 
 **Marcar un mensaje** da a un mensaje del buzón de Outlook de la organización un
 estado que las personas ven en Outlook y por el que pueden filtrar. Añade
-`categories`, opcionalmente marca el mensaje como leído y opcionalmente lo mueve a
+`categories`, opcionalmente marca el mensaje como leído o no leído y puede moverlo a
 `move_to_folder`. Vincula `message_id` y `mailbox` a la salida de
 [trigger.outlook](#trigger-outlook). La carpeta se escribe como la del trigger: un
 nombre conocido o una ruta de nombres para mostrar.
+
+Activa `mark_read` o `mark_unread`. Desactiva ambas opciones para conservar el
+estado de lectura. Si activas ambas, la validación falla al ejecutar el paso,
+antes de contactar con Outlook.
 
 El paso lee primero las categorías del mensaje y añade solo las que faltan, sin
 distinguir mayúsculas. Una categoría que alguien puso a mano se mantiene, y un
@@ -1162,7 +1185,7 @@ con `OUTLOOK_MARK_NOT_ALLOWED`. Un mensaje borrado o movido falla con
 5xx, el paso falla con `OUTLOOK_UNREACHABLE` y se reintenta. Un fallo lleva el estado y
 los códigos de error de Graph, nunca su texto de error. Cuando el movimiento falla
 después de cambiar las categorías o el estado de lectura, `applied` en el fallo nombra
-esos cambios (`categories`, `read`).
+esos cambios (`categories`, `read`, `unread`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 
@@ -1641,7 +1664,8 @@ claves del `args` vinculado ofrecidas al escribir `args["` o, en JavaScript,
 lo que entregaron los pasos anteriores.
 
 `code.python.sandbox` ejecuta Python completo con paquetes y los archivos del run en
-la conexión `sandboxd` de la organización, y requiere `sandbox:execute`. El script
+una conexión Docker (`sandboxd`) u OpenSandbox de la organización. Requiere
+`sandbox:execute`. El script
 encuentra sus archivos de entrada en `inputs`, escribe archivos en `outputs` y fija
 `result`. Es un trabajo duradero: el primer despacho lo inicia en segundo plano, y
 cada uno posterior lo comprueba en la misma sesión, así que un worker reiniciado se
@@ -1650,15 +1674,24 @@ nunca al sandbox, y lo que el script alcanza más allá de sus archivos es la pr
 configuración del runtime del host - elige un runtime sin red para trabajo que no es
 de confianza.
 
+Para OpenSandbox, deja **Runtime** vacío para usar la imagen predeterminada
+de la conexión o escribe un nombre de imagen. La imagen necesita `python3`,
+un shell POSIX y herramientas estándar como `tail`, `nohup`, `find`, `wc`,
+`awk` y `stat`. El usuario del sandbox necesita permiso de escritura en `/workspace`.
+OpenSandbox dispone de hasta 120 segundos para estar listo. Un reintento solo
+puede crear una sesión si el intento anterior registró que no envió ninguna
+solicitud de creación. Si se pudo haber enviado una solicitud de creación,
+los reintentos solo buscan la sesión original.
+
 | Qué pasó | Resultado |
 |---|---|
 | El resultado no es JSON | `PYTHON_OUTPUT_NOT_JSON` |
 | El script lanzó una excepción o superó un límite | `PYTHON_ERROR` |
 | El trabajo superó `timeout_seconds` | `PYTHON_SANDBOX_TIMEOUT`, la sesión purgada |
-| No hay una conexión `sandboxd` utilizable | `SANDBOX_UNAVAILABLE` |
+| No hay una conexión Docker u OpenSandbox utilizable | `SANDBOX_UNAVAILABLE` |
 | Escribió más de 20 archivos o 100 MB, o imprimió más de 10 MB | `PYTHON_OUTPUT_TOO_LARGE`, medido en la sandbox antes de traer nada, y la sesión purgada |
-| El host respondió pero no pudo iniciar el sandbox: un directorio de workspace en el que no puede escribir, una imagen que no se pudo construir | `SANDBOX_START_FAILED` con un diagnóstico seguro; la salida sin procesar queda en los registros del host, se reintenta |
-| No se pudo alcanzar el host | `SANDBOX_UNREACHABLE`, se reintenta |
+| El host Docker respondió pero no pudo iniciar el sandbox: un directorio de workspace en el que no puede escribir, una imagen que no se pudo construir | `SANDBOX_START_FAILED` con un diagnóstico seguro; la salida sin procesar queda en los registros del host, se reintenta |
+| No se pudo alcanzar el host o recuperar la sesión de OpenSandbox | `SANDBOX_UNREACHABLE`, se reintenta |
 
 ::: app.workflows.nodes.code_python_simple._handler.PythonSimpleConfig
 
@@ -1669,12 +1702,15 @@ de confianza.
 ## JavaScript { #javascript }
 
 `code.javascript.sandbox` ejecuta JavaScript en Node como el mismo trabajo
-duradero, en la misma conexión `sandboxd`, y necesita `sandbox:execute`. El
+duradero, en una conexión Docker u OpenSandbox de la organización. Necesita
+`sandbox:execute`. El
 script es el cuerpo de una función asíncrona: lee los valores vinculados como
 `args`, sus archivos de entrada en `inputs`, escribe archivos en `outputs`, puede
 usar `await`, y lo que devuelve con `return` es el `result` del paso - `null`
 cuando no devuelve nada. `require` carga los módulos propios de Node y lo que el
-runtime tenga instalado. Elige un runtime con Node.
+runtime tenga instalado. En OpenSandbox, usa la imagen predeterminada de la
+conexión o elige una imagen con Node.js (`node`). Se necesitan las mismas
+herramientas POSIX y permiso de escritura en `/workspace`.
 
 Sus fallos son los del sandbox de Python, con nombre de JavaScript: un error
 lanzado es `JAVASCRIPT_ERROR`, un resultado que no es un valor JSON - una

@@ -15,6 +15,7 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.core.secret_kinds import OpenAICodexSecret, SecretKind, seal_secret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.models.resource_grant import Visibility
+from app.repositories import member_repo
 from app.services import openai_codex
 from app.services.openai_codex import OpenAICodexService, VaultCodexCredentials
 
@@ -164,7 +165,11 @@ class TestTakingBackWhatATaskRotated:
 
         with (
             patch.object(openai_codex, "get_db_context", _session),
-            patch.object(openai_codex.member_repo, "get", AsyncMock(return_value=member)),
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                AsyncMock(return_value=MagicMock(is_app_admin=False)),
+            ),
+            patch.object(member_repo, "get_active", AsyncMock(return_value=member)),
             patch.object(
                 openai_codex.organization_secret_repo, "get", AsyncMock(return_value=MagicMock())
             ),
@@ -178,14 +183,22 @@ class TestTakingBackWhatATaskRotated:
         source = VaultCodexCredentials(organization_id=uuid.uuid4(), secret_id=uuid.uuid4())
         with (
             patch.object(openai_codex, "get_db_context", _session),
-            patch.object(openai_codex.member_repo, "get", AsyncMock(return_value=None)),
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                AsyncMock(return_value=MagicMock(is_app_admin=False)),
+            ),
+            patch.object(member_repo, "get_active", AsyncMock(return_value=None)),
         ):
             assert await source.visible_to(uuid.uuid4()) is False
         with (
             patch.object(openai_codex, "get_db_context", _session),
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                AsyncMock(return_value=MagicMock(is_app_admin=False)),
+            ),
             patch.object(
-                openai_codex.member_repo,
-                "get",
+                member_repo,
+                "get_active",
                 AsyncMock(return_value=MagicMock(role=OrgRoleName.OWNER)),
             ),
             patch.object(

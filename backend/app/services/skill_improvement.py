@@ -150,9 +150,9 @@ from app.schemas.skill_version import PersonRef, ReturnToMain
 from app.services import authoring_hunks
 from app.services import improvement_states as rules
 from app.services.access import AGENT, DATASET, SKILL, accessible_ids, resolve_access
-from app.services.api_key import job_context
 from app.services.authoring import AuthoringService
 from app.services.authoring_evidence import EvidencePack
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dataset import redact_credentials
 from app.services.improvement_data import quotes_a_question
@@ -161,10 +161,12 @@ from app.services.improvement_search import (
     MAX_VARIANT_CHARS,
     MIN_TRAIN_QUESTIONS,
     check_grading_model,
+    may_read_variants,
     search_settings,
 )
 from app.services.improvement_skills import SkillSeed
 from app.services.monetary import MonetaryService
+from app.services.room import hidden_room_sources
 from app.services.skill_agents import SkillAgentService
 from app.services.skill_catch_up import MergeSides, SkillCatchUpService
 from app.services.skill_check import SkillCheckService, result_hash
@@ -229,6 +231,7 @@ class LearnedFrom:
     conversations: list[UUID]
     run_ids: list[UUID]
     input_hashes: list[str]
+    source_room_ids: list[UUID | None]
 
 
 @dataclass(frozen=True)
@@ -470,6 +473,8 @@ class SkillImprovementService:
         line = await self._line(ctx, skill_id, fork_id, Perm.SKILLS_EDIT)
         if line.archived:
             raise refused_field("fork_id", "An archived fork cannot be improved")
+        if line.fork is None:
+            await self.versions.refuse_linked(line.skill)
         pack = await self._evidence(
             ctx, line, target.window_days, handed_from=None if seed is None else target.from_run
         )
@@ -787,6 +792,8 @@ class SkillImprovementService:
         source = SessionLine(skill, fork)
         if source.archived:
             raise refused_field("fork_id", "An archived fork cannot be merged")
+        if purpose is Purpose.TO_MAIN:
+            await self.versions.refuse_linked(skill)
         sides = await self.merges.merge_sides(ctx, skill=skill, fork=fork, kind=purpose)
         target = source if purpose is Purpose.CATCH_UP else SessionLine(skill, None)
         priced = (
@@ -1828,8 +1835,7 @@ class SkillImprovementService:
             return
         stage = None if run.stage is None else Stage(run.stage)
         try:
-            ctx = await job_context(
-                self.db,
+            ctx = await PrincipalService(self.db).for_job(
                 organization_id=organization_id,
                 user_id=run.actor_user_id or run.created_by_user_id,
                 api_key_id=run.actor_api_key_id if run.actor_user_id else run.created_by_api_key_id,
@@ -1847,7 +1853,7 @@ class SkillImprovementService:
             edits_skill=await resolve_access(
                 self.db, ctx, line.skill, Perm.SKILLS_EDIT, resource_type=SKILL
             ),
-            views_runs=ctx.has(Perm.RUNS_VIEW),
+            views_runs=PrincipalService.holds(ctx, Perm.RUNS_VIEW),
         )
         moved = rules.checked(
             stage,
@@ -2210,7 +2216,11 @@ class SkillImprovementService:
             )
         offered = (await self.search.winners(run, iteration))[: rules.SEARCH_CHOICES]
         variant = next((item for item in offered if item.id == data.variant_id), None)
-        if variant is None or variant.status != SearchVariantStatus.SCORED:
+        if (
+            variant is None
+            or variant.status != SearchVariantStatus.SCORED
+            or not await may_read_variants(self.db, ctx, offered)
+        ):
             raise NotFoundError(
                 message="That variant is not one of the search's best",
                 details={"variant_id": data.variant_id},
@@ -2264,6 +2274,7 @@ class SkillImprovementService:
             run.skill_id,
             await self._check_start(ctx, run, line, iteration, mode, base=base),
             source=CheckSource.SESSION,
+            source_room_ids=learned.source_room_ids,
             exclude_conversations=learned.conversations,
             evidence_run_ids=learned.run_ids,
             evidence_input_hashes=learned.input_hashes,
@@ -2313,7 +2324,9 @@ class SkillImprovementService:
             mode=mode or CheckMode.QUICK,
         )
 
-    async def _evidence_conversations(self, iteration: SkillImprovementIteration) -> list[UUID]:
+    async def _evidence_conversations(
+        self, iteration: SkillImprovementIteration
+    ) -> tuple[list[UUID], list[UUID | None]]:
         """The conversations the attempt's edits were written from, which its check never asks:
         those its proposal and the session's analysis read, and those of the runs an agent's
         Improve handed over. A change is not measured on the answers it was fitted to."""
@@ -2337,7 +2350,7 @@ class SkillImprovementService:
                 await agent_run_repo.conversations_of_runs(self.db, seeded, organization_id=org)
             )
         )
-        return list(found)
+        return list(found), batch.source_room_ids or []
 
     async def _require_text(
         self, ctx: AuthContext, skill: Skill, iteration: SkillImprovementIteration
@@ -2356,10 +2369,18 @@ class SkillImprovementService:
                 details={"permissions": [Perm.AGENTS_RUN.value, Perm.DATASETS_RUN.value]},
             )
 
+        if iteration.batch_id is not None:
+            batch = await authoring_repo.get_batch(
+                self.db, iteration.batch_id, organization_id=ctx.organization_id
+            )
+            if batch is None or await hidden_room_sources(self.db, ctx, batch.source_room_ids):
+                raise AuthorizationError(message="This attempt requires access to its source rooms")
+
     async def _learned(self, iteration: SkillImprovementIteration) -> LearnedFrom:
-        conversations = await self._evidence_conversations(iteration)
+        conversations, rooms = await self._evidence_conversations(iteration)
         trained = await self.search.trained_on(iteration)
         return LearnedFrom(
+            source_room_ids=rooms,
             conversations=list(dict.fromkeys([*conversations, *trained.conversations])),
             run_ids=trained.run_ids,
             input_hashes=trained.input_hashes,
@@ -2992,12 +3013,16 @@ class SkillImprovementService:
             if row.search is not None
         ]
         for attempt, row in searched:
-            readable = await may_read_text(self.db, ctx, line.skill, source_of(row.search))
+            attempt.variant_search, readable = await self.search.read(
+                ctx,
+                run,
+                row,
+                variants_text=await may_read_text(self.db, ctx, line.skill, source_of(row.search)),
+            )
             attempt.text_hidden = not readable
             # What a person may do next acts on the current attempt alone.
             if row.number == run.iteration:
                 result.text_hidden = not readable
-            attempt.variant_search = await self.search.read(ctx, run, row, variants_text=readable)
         result.spent_usd = await skill_improvement_repo.spent(
             self.db, run.id, organization_id=ctx.organization_id
         )
@@ -3089,7 +3114,7 @@ class SkillImprovementService:
         }
         people = (
             await user_repo.get_many(self.db, list(set(actors.values())))
-            if ctx.has(Perm.MEMBERS_VIEW)
+            if PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
             else {}
         )
         timeline: list[ImprovementEvent] = []
@@ -3132,7 +3157,7 @@ class SkillImprovementService:
         An eval answer quotes a dataset's question, and a run does not record which
         dataset it answered.
         """
-        if ctx.scope_for(Perm.DATASETS_VIEW) is Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW) is Scope.ALL:
             return run_ids
         return run_ids - await agent_run_repo.eval_answers(
             self.db, list(run_ids), organization_id=ctx.organization_id
@@ -3433,11 +3458,13 @@ class SkillImprovementService:
 
     @staticmethod
     def _may_discard(ctx: AuthContext, run: SkillImprovementRun) -> bool:
-        return ctx.user_id == run.created_by_user_id or ctx.has(Perm.ORG_SETTINGS)
+        return ctx.user_id == run.created_by_user_id or PrincipalService.holds(
+            ctx, Perm.ORG_SETTINGS
+        )
 
     @staticmethod
     def _require_runs_view(ctx: AuthContext) -> None:
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="A skill session reads runs, which needs runs:view",
                 details={"permission": Perm.RUNS_VIEW.value},

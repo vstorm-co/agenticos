@@ -22,7 +22,7 @@ storage:
   encryption: none
 extraEnv:
   WORKER_INGEST_CHILDREN: "1"
-  WORKER_INGEST_MEMORY_MB: "512"
+  WORKER_INGEST_MEMORY_MB: "640"
   OUTBOUND_PRIVATE_ALLOWLIST: '["model-fixture.agenticos-smoke-deps.svc.cluster.local"]'
 worker:
   resources:

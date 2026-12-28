@@ -32,6 +32,7 @@ from app.db.models.user import User
 from app.repositories import agent_run_repo, channel_prompt_repo
 from app.services.agent_runner import AgentRunnerService
 from app.services.approvals import ApprovalService
+from app.services.authz import PrincipalService
 from app.services.channels.continuation import continue_in_chat
 from app.services.channels.router import Admission
 from app.services.parked_runs import ParkedRunService
@@ -318,8 +319,9 @@ async def test_a_continuation_that_finds_the_browser_already_resumed_says_nothin
         router = MagicMock(admission=AsyncMock(return_value=Admission("admitted", "member")))
         with (
             patch(f"{module}.get_db_context", new=lambda: _context_on(engine)),
-            patch(
-                f"{module}.decider_context",
+            patch.object(
+                PrincipalService,
+                "for_continuation",
                 new=AsyncMock(
                     return_value=AuthContext(
                         user_id=chat.owner.id, organization_id=chat.org.id, role=OrgRoleName.OWNER
@@ -386,8 +388,9 @@ async def test_a_continuation_that_finds_the_run_re_parked_on_a_question_says_no
         router = MagicMock(admission=AsyncMock(return_value=Admission("refused", "access_policy")))
         with (
             patch(f"{module}.get_db_context", new=lambda: _context_on(engine)),
-            patch(
-                f"{module}.decider_context",
+            patch.object(
+                PrincipalService,
+                "for_continuation",
                 new=AsyncMock(
                     return_value=AuthContext(
                         user_id=chat.owner.id, organization_id=chat.org.id, role=OrgRoleName.OWNER

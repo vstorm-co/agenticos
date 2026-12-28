@@ -32,7 +32,13 @@ export const RESOURCE_CARD_TRIGGER =
   "resource-card-trigger flex w-full flex-1 flex-col rounded-[inherit] text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-ring";
 
 export function ResourceCardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("relative flex items-start gap-3", className)} {...props} />;
+  return (
+    <div
+      data-slot="resource-header"
+      className={cn("relative flex items-start gap-3", className)}
+      {...props}
+    />
+  );
 }
 
 export function ResourceCardDescription({
@@ -41,6 +47,7 @@ export function ResourceCardDescription({
 }: HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
+      data-slot="resource-description"
       className={cn(
         "text-muted-foreground relative my-5 line-clamp-3 flex-1 text-sm leading-relaxed break-words",
         className,
@@ -53,6 +60,7 @@ export function ResourceCardDescription({
 export function ResourceCardFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
+      data-slot="resource-footer"
       className={cn("relative mt-auto flex flex-wrap items-center gap-2 border-t pt-4", className)}
       {...props}
     />

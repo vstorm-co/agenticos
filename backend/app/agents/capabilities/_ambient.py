@@ -27,6 +27,7 @@ from typing import Any, cast
 
 from pydantic_ai import Agent
 from pydantic_ai.models import Model
+from pydantic_ai.output import OutputSpec
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import RunContext
 
@@ -74,7 +75,7 @@ def run_model_settings(ctx: RunContext[Any]) -> ModelSettings | None:
 async def run_ambient_agent[OutputT](
     ctx: RunContext[Any],
     *,
-    output_type: type[OutputT],
+    output_type: OutputSpec[OutputT],
     user_prompt: str,
     instructions: str | None = None,
     model: Model | None = None,
@@ -103,12 +104,10 @@ async def run_ambient_agent[OutputT](
     """
     if not await can_afford_ambient_call():
         raise AmbientCallSkipped("The run has reached a budget cap")
-    chosen = auxiliary_model(ctx, model)
+    chosen = auxiliary_model(ctx, model, beneath=MeteredModel)
     if not isinstance(chosen, Model):
         raise TypeError(f"{type(ctx.model).__name__} cannot run an auxiliary agent")
-    agent = Agent[None, OutputT](
-        MeteredModel(chosen), instructions=instructions, output_type=output_type
-    )
+    agent = Agent[None, OutputT](chosen, instructions=instructions, output_type=output_type)
     # RunUsage aggregation drops request-specific billing metadata. The model
     # wrapper books each response, including those before a later request fails.
     with metered_nested_run(ctx.usage, None) as usage:

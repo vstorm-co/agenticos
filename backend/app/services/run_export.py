@@ -54,11 +54,13 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from app.agents.failures import recorded_failure
 from app.core.audit import record_audit
 from app.core.permissions import Perm, Scope
 from app.repositories import agent_run_repo
 from app.repositories.agent_run import ApprovalFilters, RunFilters
 from app.services.approvals import ApprovalService
+from app.services.authz import PrincipalService
 from app.services.exporting import (
     MAX_EXPORT_ROWS,
     ExportResult,
@@ -159,7 +161,7 @@ class RunExportService:
         id otherwise, which pins every row to runs they ran. The route has already
         refused a caller who holds `runs:view` at no scope at all.
         """
-        if ctx.scope_for(Perm.RUNS_VIEW) >= Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) >= Scope.ALL:
             return None
         return ctx.subject_id
 
@@ -226,8 +228,8 @@ class RunExportService:
     ) -> ExportResult:
         """The approvals record as CSV, over exactly the rows `GET /approvals` lists.
 
-        Gated on `approvals:decide` at the route, which is organization-wide, so
-        there is no `Scope.OWN` floor to apply - an approver sees the whole queue.
+        The route checks organization-wide approval rights. Room calls also
+        require current membership, just as on the queue.
         The two emails are kept because the queue already resolves them on screen. A
         chat stranger's call leaves them empty and fills the `asked_in_chat_*`
         columns instead: the publisher the run ran as did not ask.
@@ -237,6 +239,7 @@ class RunExportService:
         items, total = await agent_run_repo.list_approvals(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             filters=filters,
             oldest_first=oldest_first,
             skip=0,
@@ -344,7 +347,7 @@ def _run_row(run: AgentRun) -> list[object]:
         run.cost_is_partial,
         run.started_at,
         run.ended_at,
-        run.error,
+        recorded_failure(run.status, run.error),
         run.partial_reason,
     ]
 

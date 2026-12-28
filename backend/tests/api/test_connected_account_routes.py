@@ -48,6 +48,7 @@ def service() -> MagicMock:
     stub.account_needs_reconnect = AsyncMock(return_value=False)
     stub.account_credentials_source.return_value = "own"
     stub.list_accounts = AsyncMock(return_value=[_account()])
+    stub.manageable_connection_ids = AsyncMock(return_value=set())
     stub.account_start = AsyncMock(return_value="https://accounts.google.com/o/oauth2/v2/auth?x=1")
     stub.delete_account = AsyncMock(return_value=None)
     stub.oauth_callback = AsyncMock(return_value=_account())
@@ -82,6 +83,22 @@ def viewer(service: MagicMock, mock_redis: MagicMock) -> Iterator[Any]:
 
 def _url(tail: str) -> str:
     return f"{settings.API_V1_STR}{tail}"
+
+
+@pytest.mark.security
+async def test_org_list_marks_only_accounts_the_caller_can_manage(
+    owner, service: MagicMock
+) -> None:
+    mine, another = _account(), _account()
+    for account in (mine, another):
+        account.scope = "org"
+        account.user_id = None
+    service.list_accounts.return_value = [mine, another]
+    service.manageable_connection_ids.return_value = {mine.id}
+    async with owner() as client:
+        response = await client.get(_url("/connected-accounts"))
+    assert response.status_code == 200
+    assert [item["can_manage"] for item in response.json()["items"]] == [True, False]
 
 
 @pytest.mark.parametrize("prefix", ["/me/connected-accounts", "/connected-accounts"])

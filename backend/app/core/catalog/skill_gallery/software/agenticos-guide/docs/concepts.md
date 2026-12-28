@@ -640,6 +640,10 @@ A third kind sits below the inline one: a **dynamic specialist**, invented by th
 model at run time under
 [`allow_dynamic`](https://vstorm-co.github.io/agenticos/reference/capabilities/#delegation).
 
+The brief the model writes for it reaches the specialist as the user's request,
+below the platform's own instructions, never as its system prompt
+([instruction authority](https://vstorm-co.github.io/agenticos/security/#instruction-authority)).
+
 It is a specialist that is not even written down in a parent's spec, and it is
 persisted nowhere — keeping one would mean publishing an agent, and publishing is a
 person's action.
@@ -710,7 +714,7 @@ delegate to what.
 
 Evaluation uses code-defined helpers for grading, generating cases and proposing improvements. They are configured with the dataset, and do not appear as agents to create or edit in the agent catalog. Architect and AgenticOS assistants remain ordinary product agents.
 
-A dataset's **Grading** tab chooses the grading model, instructions, criteria and pass mark. **Settings** chooses the model and instructions for case generation and agent improvement, using the same model picker and Markdown editor as Agent Builder. Instructions initially come from the code-defined defaults. Changes require `datasets:edit`; adding a model also requires `connections:manage`.
+A dataset's **Grading** tab chooses the grading model, instructions, criteria and pass mark. **Settings** chooses the model and instructions for case generation and agent improvement, using the same model picker and Markdown editor as Agent Builder. Instructions initially come from the code-defined defaults. Changes require `datasets:edit`; adding a model also requires `models:manage`.
 
 Queued generations, authoring requests and improvement sessions keep their admitted model and instructions. Editing settings affects later work. Historical helper identities and published versions remain in storage for run attribution, budgets and old pins; they do not consume the deployment's user-agent allowance.
 

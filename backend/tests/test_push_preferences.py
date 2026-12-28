@@ -13,6 +13,16 @@ from app.services.push import PushService
 from app.services.web_push import PushMessage, filtered_message
 
 pytestmark = pytest.mark.anyio
+
+
+def test_a_quiet_message_stays_quiet_when_its_preview_is_hidden() -> None:
+    quiet = PushMessage("Acme", "Anna mentioned you", "/runs", "n", silent=True)
+    hidden = filtered_message(quiet, {"hide_previews": True}, now=datetime.now(UTC))
+    assert hidden is not None
+    assert hidden.silent
+    assert "Anna" not in hidden.body
+
+
 NOW = datetime.now(UTC)
 CONVERSATION = uuid4()
 MESSAGE = PushMessage("Acme", "Private agent answer", f"/chat?id={CONVERSATION}", "notice")

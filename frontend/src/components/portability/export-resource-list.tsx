@@ -4,6 +4,8 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Bot,
+  FolderKanban,
+  AppWindow,
   BookOpen,
   Database,
   FileText,
@@ -54,16 +56,21 @@ function ResourceMark({ item, identity }: { item: BundleResource; identity?: Age
   const provider = item.definition?.provider;
   if (identity) return <AgentAvatar {...identity} size="md" />;
   const group = groupOf(item, false);
-  const Icon = {
-    agents: Bot,
-    workflows: Workflow,
-    skills: Puzzle,
-    context: FileText,
-    knowledge: BookOpen,
-    connections: Plug,
-    other: Database,
-    root: Layers,
-  }[group];
+  const Icon =
+    item.kind === "project"
+      ? FolderKanban
+      : item.kind === "app"
+        ? AppWindow
+        : {
+            agents: Bot,
+            workflows: Workflow,
+            skills: Puzzle,
+            context: FileText,
+            knowledge: BookOpen,
+            connections: Plug,
+            other: Database,
+            root: Layers,
+          }[group];
   return (
     <span
       className="bg-muted text-muted-foreground grid size-9 shrink-0 place-items-center rounded-xl"
@@ -154,9 +161,11 @@ export function ExportResourceList({
                         <span className="text-muted-foreground line-clamp-2 text-xs font-normal">
                           {root
                             ? t(
-                                item.kind === "workflow"
-                                  ? "workflowRootDefinition"
-                                  : "rootDefinition",
+                                item.kind === "project"
+                                  ? "projectRootDefinition"
+                                  : item.kind === "workflow"
+                                    ? "workflowRootDefinition"
+                                    : "rootDefinition",
                               )
                             : !included
                               ? t("referenceOnly")
@@ -170,7 +179,7 @@ export function ExportResourceList({
                     </div>
                     {included && !excluded.has(item.key) && (
                       <ExportLayers
-                        layers={layers}
+                        layers={layers.filter((layer) => layer !== "project_files")}
                         selected={layersByKey[item.key] ?? ["definition"]}
                         format={format}
                         disabled={busy}

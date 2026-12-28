@@ -2,6 +2,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
+import * as layout from "@/hooks/use-phone-layout";
 import { SkillCard } from "./skill-card";
 import type { SkillSummary } from "@/types/providers";
 
@@ -28,6 +29,19 @@ function renderCard(props: Partial<React.ComponentProps<typeof SkillCard>> = {})
 }
 
 describe("SkillCard", () => {
+  it("links straight to the skill with company and department access on phones", ({
+    onTestFinished,
+  }) => {
+    const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
+    onTestFinished(() => phone.mockRestore());
+    renderCard({ skill: { ...SKILL, shared_groups: ["Support"] }, onOpen: vi.fn() });
+    const row = screen.getByRole("link", { name: SKILL.name });
+    expect(row).toHaveAttribute("href", "/skills/skill-1");
+    expect(row).toHaveAccessibleDescription(/Everyone · Support/);
+    expect(screen.queryByRole("button", { name: /refund-policy/ })).toBeNull();
+    expect(screen.queryByText(SKILL.description)).toBeNull();
+  });
+
   it("opens a modal through the catalog action without navigating away", async () => {
     const onOpen = vi.fn();
     renderCard({ onOpen });

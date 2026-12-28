@@ -13,6 +13,7 @@ from app.agents.platform_describers import platform_describer
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
 from app.schemas.resource_usage import AgentUsage
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -44,7 +45,7 @@ def services(monkeypatch: pytest.MonkeyPatch) -> dict[str, set[uuid.UUID]]:
         return set(ids) & acting["ids"]
 
     monkeypatch.setattr("app.agents.platform_describers.get_db_context", context)
-    monkeypatch.setattr("app.agents.platform_describers.acting_member", member)
+    monkeypatch.setattr(PrincipalService, "for_agent_tool", member)
     monkeypatch.setattr("app.services.housekeeping.visibility.actionable_ids", actionable)
     monkeypatch.setattr(
         "app.repositories.housekeeping.resources",
@@ -204,7 +205,7 @@ async def test_a_personal_connection_needs_a_person(monkeypatch: pytest.MonkeyPa
     async def nobody(_db: object, organization_id: object, user_id: str | None) -> AuthContext:
         return AuthContext(user_id=None, organization_id=ORG, role="builder")
 
-    monkeypatch.setattr("app.agents.platform_describers.acting_member", nobody)
+    monkeypatch.setattr(PrincipalService, "for_agent_tool", nobody)
     impact = AsyncMock()
     monkeypatch.setattr("app.services.mcp_connection.McpConnectionService.archive_impact", impact)
 

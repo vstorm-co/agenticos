@@ -1,8 +1,10 @@
 """Tests for the agent chart tool and the surfaces that render what it emits."""
 
 import json
+from inspect import signature
 
 import pytest
+from pydantic import ValidationError
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
@@ -10,8 +12,10 @@ from pydantic_ai.usage import RunUsage
 from app.agents.capabilities.charts import ChartsToolset
 from app.agents.capabilities.charts._spec import (
     ChartSeries,
+    ChartSource,
     ChartSpec,
     ChartStyle,
+    ChartType,
     parse_chart_spec,
 )
 from app.agents.capabilities.charts._toolset import ChartSeriesInput
@@ -31,7 +35,7 @@ class TestCreateChart:
     """The tool emits a valid JSON ChartSpec, or a retry the model can act on."""
 
     @pytest.mark.parametrize("chart_type", ["line", "bar", "pie", "area", "scatter"])
-    def test_create_chart_each_type_returns_valid_spec(self, chart_type: str):
+    def test_create_chart_each_type_returns_valid_spec(self, chart_type: ChartType) -> None:
         result = _charts.create_chart(
             _tool_ctx(),
             chart_type=chart_type,
@@ -43,6 +47,7 @@ class TestCreateChart:
         assert payload["kind"] == "chart"
         assert payload["chart_type"] == chart_type
         assert payload["title"] == "Demo"
+        assert "sources" not in payload["series"][0]
 
     def test_columns_become_one_row_per_x_value(self):
         """The wire format is rows, and every surface renders rows.
@@ -95,6 +100,39 @@ class TestCreateChart:
         assert payload["style"]["grid"] is False
         assert payload["style"]["stacked"] is True
         assert payload["style"]["palette"] == ["#abcdef"]
+
+    def test_chart_sources_follow_each_series_including_points_without_a_source(self) -> None:
+        source = ChartSource.model_validate(
+            {"name": "Q1 report", "retrieved_at": "2026-04-03T11:00:00Z"}
+        )
+        result = _charts.create_chart(
+            _tool_ctx(),
+            chart_type="line",
+            title="Orders",
+            x_values=["A", "B"],
+            series=[
+                ChartSeriesInput(key="orders", values=[5, 8], sources=[source, None]),
+                ChartSeriesInput(key="target", values=[6, 6], sources=[ChartSource(name="Plan")]),
+            ],
+        )
+        spec = parse_chart_spec(result)
+        assert spec is not None
+        assert spec.series[0].sources == [source, None]
+        assert spec.series[1].sources == [ChartSource(name="Plan")]
+
+    def test_misaligned_sources_get_a_retry_and_unknown_origins_are_omitted(self) -> None:
+        with pytest.raises(ModelRetry, match="one source or 3 entries"):
+            _charts.create_chart(
+                _tool_ctx(),
+                chart_type="line",
+                title="Orders",
+                x_values=["A", "B", "C"],
+                series=[ChartSeriesInput(key="orders", values=[5, 8, 3], sources=[None, None])],
+            )
+        with pytest.raises(ValidationError):
+            ChartSource.model_validate({"name": "Q1", "retrieved_at": "2026-04-03T11:00:00"})
+        with pytest.raises(ValidationError):
+            ChartSource(name="  ")
 
     def test_a_scatter_series_may_carry_its_own_x_values(self):
         """Two groups of points at different x positions cannot share an axis.
@@ -188,7 +226,7 @@ class TestCreateChart:
         numbers arrive as `values`, and a missing one is a refusal naming it.
         """
         with pytest.raises(TypeError, match="data"):
-            _charts.create_chart(  # ty: ignore[unknown-argument]
+            signature(_charts.create_chart).bind_partial(
                 _tool_ctx(),
                 chart_type="line",
                 title="Trend sprzedazy i kosztow",

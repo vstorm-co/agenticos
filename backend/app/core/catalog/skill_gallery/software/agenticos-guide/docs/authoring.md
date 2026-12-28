@@ -31,6 +31,12 @@ In Agent Builder, **Build** contains the configuration and **Test** opens the in
 
 ## What it reads { #what-it-reads }
 
+An assistant can draw on several [rooms](https://vstorm-co.github.io/agenticos/console/#rooms) in one request. To read a stored report or decide on a suggestion, you need to belong to every room it used, including rooms the suggestion does not quote. This also applies to skills and context files. Leaving a room removes access to these results.
+
+If a search uses training examples from a room, the same rule covers the variants it generates, their explanations and any edits you select. People outside the room can still see scores and progress.
+
+When you test a suggested change, its instructions stay private even if the questions are public. To open the evaluation, you need to belong to every room used to prepare the change. To see the answer and how it was judged, you also need access to the rooms the question came from.
+
 What the assistant reads is gathered for it, from the last 30
 days of the agent's runs:
 
@@ -635,7 +641,7 @@ skill](skills.md#searching-variants-of-a-skill).
 
 The assistant can propose **Worth creating a skill** when a reusable procedure appears in at least three distinct evidence answers. Each supporting passage must occur in the answer itself; reader comments alone do not establish a repeated procedure. The card shows its name, description, full body, rationale and verified evidence. A check binds a temporary skill to the candidate only: no skill row or published version is created.
 
-**Accept** creates the private skill and binds it to the agent's draft in the same transaction. It requires `skills:edit` as well as edit access to the agent. Without creation permission the proposal remains readable and testable, but Accept explains why it is disabled. **Dismiss** creates nothing. **Undo** removes the binding and keeps the independent skill; accepting again reuses it only while its name and body still match. Skills contain written know-how and grant no tools. Additional tool access needs separate policy-checked proposals, with writing tools requiring approval.
+**Accept** creates the private skill and binds it to the agent's draft in the same transaction. It requires `skills:create` as well as edit access to the agent. Without creation permission the proposal remains readable and testable, but Accept explains why it is disabled. **Dismiss** creates nothing. **Undo** removes the binding and keeps the independent skill; accepting again reuses it only while its name and body still match. Skills contain written know-how and grant no tools. Additional tool access needs separate policy-checked proposals, with writing tools requiring approval.
 
 A procedure drawn from fewer than three distinct answers is not proposed as a suggestion. It waits in **To review**, under New skills, with its full text. **Dismiss** moves it to **Decided**, and Undo brings it back. **Create skill** opens a preview: the name, description and body can be edited, and a warning says how many answers it is based on. **Create skill** in the preview creates the skill in the library and binds it to the agent's draft, never to a published version. It needs the same permissions as Accept and makes no model call. A second click returns the skill already created.
 

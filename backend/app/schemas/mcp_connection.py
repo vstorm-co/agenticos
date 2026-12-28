@@ -1,10 +1,17 @@
 """Schemas for user-configured MCP server connections."""
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import (
+    ConfigDict,
+    Field,
+    SecretStr,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.core.secret_kinds import CredentialStr
 from app.db.models.mcp_connection import McpConnection
@@ -16,6 +23,8 @@ from app.schemas.resource_usage import AgentUsage
 # Slug-style names: lowercase letters, digits, hyphens. The name doubles as
 # the tool prefix in the agent (sanitized to snake_case), so keep it tight.
 NAME_PATTERN = r"^[a-z0-9][a-z0-9-]{0,31}$"
+
+PERSONAL_HEADER_PATTERN = r"^[Xx]-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+$"
 
 MAX_ALLOWED_TOOLS = 100
 
@@ -35,7 +44,77 @@ class McpToolRead(BaseSchema):
     )
 
 
-class McpConnectionCreate(BaseSchema):
+class McpPersonalField(BaseSchema):
+    """Public catalog metadata. Only these application-specific headers may be mapped."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(pattern=r"^[A-Z][A-Z0-9_]{0,47}$")
+    label: str = Field(min_length=1, max_length=80)
+    description: str = Field(default="", max_length=240)
+    type: Literal["text", "password"] = "password"
+    sensitive: bool = True
+    required: bool = True
+    header: Annotated[
+        str,
+        StringConstraints(strip_whitespace=False, max_length=80, pattern=PERSONAL_HEADER_PATTERN),
+    ]
+
+    @field_validator("header", mode="before")
+    @classmethod
+    def strip_header_spaces(cls, header: object) -> object:
+        # Keep legacy space padding without stripping control characters before validation.
+        return header.strip(" ") if isinstance(header, str) else header
+
+    @field_validator("header")
+    @classmethod
+    def reject_reserved_header(cls, header: str) -> str:
+        name = header.lower()
+        if name in {"x-real-ip", "x-method-override"} or name.startswith(
+            (
+                "x-forwarded-",
+                "x-original-",
+                "x-rewrite-",
+                "x-http-method",
+                "x-accel-",
+                "x-envoy-",
+                # The platform's own, such as the signed member assertion (#4267): a
+                # value a member typed must never arrive under that name.
+                "x-agenticos-",
+            )
+        ):
+            raise ValueError("Routing, request-control and platform headers cannot be mapped")
+        return header
+
+
+class McpFieldTemplate(BaseSchema):
+    """Public metadata only. Each person provides the values in their connection."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field(default="", max_length=240)
+    url: str = Field(max_length=2048, pattern=r"^https://[^?#@]+$")
+    personal_fields: tuple[McpPersonalField, ...] = Field(min_length=1, max_length=12)
+
+
+class StoredMcpTemplate(McpFieldTemplate):
+    grant: UUID
+
+
+class McpFieldTemplateRead(McpFieldTemplate):
+    key: str
+    field_revision: str
+
+
+class McpPersonalValues(BaseSchema):
+    """Replace the entire set atomically, against the definition the member inspected."""
+
+    field_revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    auth_fields: dict[str, SecretStr] | None = Field(default=None, max_length=12, repr=False)
+
+
+class McpConnectionCreate(McpPersonalValues):
     name: str = Field(..., min_length=1, max_length=32, pattern=NAME_PATTERN)
     url: str = Field(..., min_length=1, max_length=2048)
     # Sent as "Authorization: Bearer <token>" to the MCP server.
@@ -64,7 +143,7 @@ class McpConnectionCreate(BaseSchema):
     )
 
 
-class McpConnectionUpdate(BaseSchema):
+class McpConnectionUpdate(McpPersonalValues):
     name: str | None = Field(default=None, min_length=1, max_length=32, pattern=NAME_PATTERN)
     url: str | None = Field(default=None, min_length=1, max_length=2048)
     # None = leave unchanged; "" = clear the stored token.
@@ -124,6 +203,7 @@ class McpConnectionRead(TimestampSchema, BaseSchema):
     is_enabled: bool
     include_instructions: bool = False
     mcp_apps: bool = False
+    send_identity: bool = False
     mcp_app_domains: list[str] = Field(default_factory=list)
     # "bearer" or "oauth".
     auth_type: str
@@ -185,6 +265,7 @@ class McpConnectionRead(TimestampSchema, BaseSchema):
             is_enabled=connection.is_enabled,
             include_instructions=connection.include_instructions,
             mcp_apps=connection.mcp_apps,
+            send_identity=bool(connection.send_identity),
             mcp_app_domains=connection.mcp_app_domains,
             auth_type=connection.auth_type,
             oauth_authorized=oauth_authorized,
@@ -355,6 +436,20 @@ class OrgMcpConnectionUpdate(BaseSchema):
             "Show the page a tool of this server comes with (MCP Apps) under the answer "
             "in web chat, and let it call the server's tools through the console. Off "
             "by default: the page is the server operator's code."
+        ),
+    )
+    send_identity: bool | None = Field(
+        default=None,
+        description="Send a signed member assertion to this HTTPS Streamable HTTP or SSE server.",
+    )
+    send_identity_endpoint: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=2048,
+        description=(
+            "The endpoint the administrator reviewed when changing member identity "
+            "sharing. Required with `send_identity`; the change is refused with a "
+            "conflict when the connection's endpoint (after this patch) differs."
         ),
     )
     label: str | None = Field(

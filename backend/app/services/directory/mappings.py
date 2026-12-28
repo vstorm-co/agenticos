@@ -3,7 +3,7 @@
 A mapping admits people and hands them a role, so it takes both authorities
 that doing those things by hand takes: `members:manage` to add people and
 `roles:manage` to give them a role. The role is bounded the way an invitation's
-is - only one the requester's own strictly outranks (`assignable_roles`) - so a
+is - only one the requester's own strictly outranks (`outranks`) - so a
 mapping is never a way to hand out more than the person who wrote it could.
 
 Reading the mappings takes `members:manage`: they say which directory groups
@@ -23,11 +23,13 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import Perm, assignable_roles, role_has
+from app.core.permissions import AuthContext, Perm
 from app.db.models.directory_mapping import DirectoryGroupMapping
-from app.db.models.organization import OrganizationMember
-from app.repositories import directory_mapping_repo, group_repo, member_repo, organization_repo
+from app.repositories import directory_mapping_repo, group_repo, organization_repo
 from app.schemas.directory import DirectoryMappingCreate
+from app.services.authz import PrincipalService
+from app.services.custom_role import ctx_role_perms, may_assign, resolve_choice
+from app.services.personal_policy import as_themselves
 
 
 class DirectoryMappingService:
@@ -36,27 +38,23 @@ class DirectoryMappingService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def _requester(self, organization_id: UUID, requester_id: UUID) -> OrganizationMember:
-        membership = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
-        )
-        if membership is None:
-            raise NotFoundError(
-                message="Organization not found", details={"org_id": str(organization_id)}
-            )
-        if not role_has(membership.role, Perm.MEMBERS_MANAGE):
+    def _require_members_manage(self, ctx: AuthContext) -> None:
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="You cannot manage directory mappings here")
-        return membership
+
+    def _require_roles_manage(self, ctx: AuthContext) -> None:
+        if not PrincipalService.holds(ctx, Perm.ROLES_MANAGE):
+            raise AuthorizationError(message="You cannot assign roles in this organization")
 
     async def list_mappings(
-        self, organization_id: UUID, requester_id: UUID
+        self, ctx: AuthContext
     ) -> list[tuple[DirectoryGroupMapping, str | None]]:
         """Every mapping with the name of the group it places people in."""
-        await self._requester(organization_id, requester_id)
-        mappings = await directory_mapping_repo.list_for_org(self.db, organization_id)
+        self._require_members_manage(ctx)
+        mappings = await directory_mapping_repo.list_for_org(self.db, ctx.organization_id)
         names = await group_repo.get_names(
             self.db,
-            organization_id=organization_id,
+            organization_id=ctx.organization_id,
             group_ids=[mapping.group_id for mapping in mappings if mapping.group_id],
         )
         return [
@@ -65,7 +63,7 @@ class DirectoryMappingService:
         ]
 
     async def create(
-        self, organization_id: UUID, requester_id: UUID, data: DirectoryMappingCreate
+        self, ctx: AuthContext, data: DirectoryMappingCreate
     ) -> tuple[DirectoryGroupMapping, str | None]:
         """Map a directory group to a role, and optionally a group, here.
 
@@ -76,21 +74,31 @@ class DirectoryMappingService:
                 one of its own.
             AlreadyExistsError: The directory group is already mapped here.
         """
-        requester = await self._requester(organization_id, requester_id)
-        if not role_has(requester.role, Perm.ROLES_MANAGE):
-            raise AuthorizationError(message="You cannot assign roles in this organization")
-        if data.role not in assignable_roles(requester.role):
+        self._require_members_manage(ctx)
+        self._require_roles_manage(ctx)
+        choice = await resolve_choice(
+            self.db,
+            organization_id=ctx.organization_id,
+            role=data.role,
+            custom_role_id=data.custom_role_id,
+        )
+        if choice.custom_role_id is not None and not as_themselves(ctx):
+            raise AuthorizationError(
+                message="Custom roles are given by a signed-in person in their own name",
+                details={"authentication": "session_required"},
+            )
+        if not may_assign(ctx_role_perms(ctx), choice):
             raise AuthorizationError(
                 message="You cannot map a directory group to a role your own does not outrank",
-                details={"role": data.role},
+                details={"role": choice.label},
             )
-        organization = await organization_repo.get_by_id(self.db, organization_id)
+        organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         if organization is not None and organization.is_personal:
             raise BadRequestError(message="A personal organization cannot take directory members")
         group_name: str | None = None
         if data.group_id is not None:
             group = await group_repo.get(
-                self.db, organization_id=organization_id, group_id=data.group_id
+                self.db, organization_id=ctx.organization_id, group_id=data.group_id
             )
             if group is None:
                 raise BadRequestError(
@@ -99,7 +107,7 @@ class DirectoryMappingService:
                 )
             group_name = group.name
         if await directory_mapping_repo.get_by_external_group(
-            self.db, organization_id=organization_id, external_group=data.external_group
+            self.db, organization_id=ctx.organization_id, external_group=data.external_group
         ):
             raise AlreadyExistsError(
                 message="That directory group is already mapped here",
@@ -109,11 +117,13 @@ class DirectoryMappingService:
             async with self.db.begin_nested():
                 mapping = await directory_mapping_repo.create(
                     self.db,
-                    organization_id=organization_id,
+                    organization_id=ctx.organization_id,
                     external_group=data.external_group,
-                    role=data.role,
+                    role=choice.role,
+                    custom_role_id=choice.custom_role_id,
+                    priority=data.priority,
                     group_id=data.group_id,
-                    created_by_user_id=requester_id,
+                    created_by_user_id=ctx.subject_id,
                 )
         except IntegrityError as exc:
             raise AlreadyExistsError(
@@ -122,30 +132,31 @@ class DirectoryMappingService:
             ) from exc
         await record_audit(
             self.db,
-            actor_user_id=requester_id,
-            organization_id=organization_id,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
             action="directory.mapping_created",
             target_type="directory_mapping",
             target_id=str(mapping.id),
             details={
                 "external_group": mapping.external_group,
-                "role": mapping.role,
+                "role": choice.label,
+                "custom_role_id": str(choice.custom_role_id) if choice.custom_role_id else None,
+                "priority": mapping.priority,
                 "group_id": str(mapping.group_id) if mapping.group_id else None,
             },
         )
         return mapping, group_name
 
-    async def delete(self, organization_id: UUID, mapping_id: UUID, requester_id: UUID) -> None:
+    async def delete(self, ctx: AuthContext, mapping_id: UUID) -> None:
         """Delete a mapping.
 
         The people it placed keep their membership until their next sign-in,
         which removes the directory-managed ones no other mapping still names.
         """
-        requester = await self._requester(organization_id, requester_id)
-        if not role_has(requester.role, Perm.ROLES_MANAGE):
-            raise AuthorizationError(message="You cannot assign roles in this organization")
+        self._require_members_manage(ctx)
+        self._require_roles_manage(ctx)
         mapping = await directory_mapping_repo.get(
-            self.db, organization_id=organization_id, mapping_id=mapping_id
+            self.db, organization_id=ctx.organization_id, mapping_id=mapping_id
         )
         if mapping is None:
             raise NotFoundError(
@@ -154,17 +165,23 @@ class DirectoryMappingService:
         # Deleting a mapping demotes everybody it placed, at their next sign-in,
         # so it takes the same ceiling as creating it: an Admin cannot remove the
         # mapping that makes their peers Admins, as they could not demote one.
-        if mapping.role not in assignable_roles(requester.role):
+        handed_out = await resolve_choice(
+            self.db,
+            organization_id=ctx.organization_id,
+            role=mapping.role,
+            custom_role_id=mapping.custom_role_id,
+        )
+        if not may_assign(ctx_role_perms(ctx), handed_out):
             raise AuthorizationError(
                 message="You cannot remove a mapping to a role your own does not outrank",
-                details={"role": mapping.role},
+                details={"role": handed_out.label},
             )
         external_group = mapping.external_group
         await directory_mapping_repo.delete_mapping(self.db, mapping)
         await record_audit(
             self.db,
-            actor_user_id=requester_id,
-            organization_id=organization_id,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
             action="directory.mapping_deleted",
             target_type="directory_mapping",
             target_id=str(mapping_id),

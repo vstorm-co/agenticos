@@ -36,8 +36,6 @@ from app.db.models.agent_run import RunSurface
 from app.db.models.conversation import Conversation
 from app.db.models.project import Project
 from app.repositories import agent_run as environment_runs
-from app.repositories import member as member_repo
-from app.repositories import user as user_repo
 from app.schemas.conversation_environment import (
     ConversationEnvironmentKind,
     ConversationEnvironmentRefusal,
@@ -100,16 +98,12 @@ type EnvironmentSettings = BrowserEnvironmentSettings | DesktopEnvironmentSettin
 
 async def current_actor(db: AsyncSession, organization_id: UUID, user_id: UUID) -> AuthContext:
     """Re-establish the signed-in owner; an API key never inherits their manual session."""
-    member = await member_repo.get_active(db, organization_id=organization_id, user_id=user_id)
-    user = await user_repo.get_by_id(db, user_id)
-    if member is None or user is None or not user.is_active:
+    from app.services.authz import PrincipalService
+
+    ctx = await PrincipalService(db).for_member(organization_id=organization_id, user_id=user_id)
+    if ctx is None:
         raise AuthenticationError(message="The environment owner no longer has access")
-    return AuthContext(
-        user_id=user_id,
-        organization_id=organization_id,
-        role=member.role,
-        is_app_admin=user.is_app_admin,
-    )
+    return ctx
 
 
 async def authority(

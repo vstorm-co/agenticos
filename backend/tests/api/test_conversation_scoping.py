@@ -28,22 +28,12 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
+from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.console_experience import ChatCostRead
 from app.services.chat_cost_visibility import ChatCostVisibilityService
 
 pytestmark = pytest.mark.anyio
-
-
-def _stub_context() -> MagicMock:
-    """A stand-in AuthContext for the override below.
-
-    A named callable rather than `MagicMock` itself: FastAPI reads a dependency
-    override's signature to resolve it, so the bare class is taken for a provider
-    with parameters to fill instead of being called for a value, and every read
-    then 500s.
-    """
-    return MagicMock()
 
 
 @asynccontextmanager
@@ -69,7 +59,9 @@ async def _client(
     # The read routes now carry the caller's context too, so a trigger's run-log
     # can resolve against its agent. Stubbed: these tests assert on what the
     # service is asked for, and the context is passed straight through to it.
-    app.dependency_overrides[deps.get_auth_context] = _stub_context
+    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+        user_id=user_id, organization_id=organization.id, role="member", is_app_admin=True
+    )
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             yield client

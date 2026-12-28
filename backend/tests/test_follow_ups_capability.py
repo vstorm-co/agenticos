@@ -74,3 +74,52 @@ class TestProposingSetup:
     def test_a_kind_the_console_cannot_draw_is_refused_by_the_schema(self):
         with pytest.raises(ValidationError):
             _proposal("webinar")
+
+
+def test_channel_can_offer_explicit_buttons_without_the_background_writer():
+    from types import SimpleNamespace
+
+    from app.agents.capabilities.follow_ups._buttons import MessageButton
+
+    directory = SimpleNamespace(adapter=SimpleNamespace(platform="slack"))
+    [capability] = build(
+        [CapabilityBinding(capability_id=FOLLOW_UPS_CAPABILITY_ID)],
+        resources={"channel_directory": directory},
+    )
+    assert isinstance(capability, FollowUps)
+    tools = capability.get_toolset()
+    assert "offer_buttons" in tools.tools
+    result = tools.offer_buttons(
+        _ctx(),
+        [
+            MessageButton(label=" Yes ", url=None),
+            MessageButton(label="Open", url="https://example.org"),
+        ],
+    )
+    assert json.loads(result) == [
+        {"label": "Yes", "url": None},
+        {"label": "Open", "url": "https://example.org"},
+    ]
+    with pytest.raises(ModelRetry):
+        tools.offer_buttons(_ctx(), [])
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "data",
+    [
+        [{"label": "click", "url": "javascript:alert(1)"}],
+        [{"label": "click", "url": "https://secret@example.org"}],
+        [{"label": "one\ntwo"}],
+        [{"label": "Yes"}, {"label": "yes"}],
+        [{"label": "Yes", "value": "different text"}],
+        [{"label": str(i)} for i in range(4)],
+    ],
+)
+def test_invalid_or_misleading_buttons_are_rejected(data):
+    from pydantic import TypeAdapter
+
+    from app.agents.capabilities.follow_ups._buttons import MessageButtons
+
+    with pytest.raises(ValidationError):
+        TypeAdapter(MessageButtons).validate_python(data)

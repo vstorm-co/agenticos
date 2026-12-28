@@ -45,10 +45,12 @@ export type WidgetId =
   | "mcp-health"
   | "knowledge-freshness"
   | "members"
+  | "reachable"
   | "org-ratings"
   | "department-quality"
   | "my-agents"
   | "conversations"
+  | "rooms"
   | "my-activity"
   | "my-summary"
   | "my-top-agents"
@@ -78,6 +80,7 @@ export type WidgetId =
   | "needs-attention"
   | "housekeeping"
   | "improvements-waiting"
+  | "github-skills"
   | "tables"
   | "workflows"
   | "approval-outcomes"
@@ -604,6 +607,14 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r2",
     category: "attention",
   },
+  "github-skills": {
+    id: "github-skills",
+    gate: holds(Perm.skillsView),
+    defaultSpan: "s4",
+    defaultRows: "r3",
+    category: "attention",
+    seeAll: ROUTES.SKILLS,
+  },
   // `runs:view`, not `collections:view`: a topic is made of people's questions,
   // which `GET /knowledge-gaps` shows only to a member who reads every run.
   "knowledge-gaps": {
@@ -622,6 +633,15 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     category: "people",
     options: { styles: ["meter", "bars"] },
     seeAll: ROUTES.ORGS,
+  },
+  // `members:view`, what `GET /presence` asks: whoever may see a colleague's
+  // face may see whether they can be reached (#3902).
+  reachable: {
+    id: "reachable",
+    gate: holds(Perm.membersView),
+    defaultSpan: "s6",
+    defaultRows: "r3",
+    category: "people",
   },
   "org-ratings": {
     id: "org-ratings",
@@ -656,6 +676,16 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r3",
     category: "workspace",
     seeAll: ROUTES.CHAT,
+  },
+  // The reader's rooms with what is new in them (#3902). `GET /rooms` asks for
+  // nothing beyond being in the organization, and a room is read by its members.
+  rooms: {
+    id: "rooms",
+    gate: everyone,
+    defaultSpan: "s4",
+    defaultRows: "r3",
+    category: "workspace",
+    seeAll: ROUTES.ROOM,
   },
   // The person's briefing (#2301): what their watches found and the nightly look
   // proposed - their own, so anybody who may talk to an agent may see it.

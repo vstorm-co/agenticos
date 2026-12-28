@@ -30,6 +30,8 @@ class ConnectedAccountRead(BaseSchema):
     """Its grant expired, was revoked, or lost its source credential and must be reconnected."""
     auth_type: str = "oauth"
     credentials_source: Literal["own", "agenticos"] = "own"
+    can_manage: bool | None = None
+    """On the organization account list, whether this caller may reconnect or disconnect it."""
     polling_failed: bool = False
     created_at: datetime
 
@@ -39,10 +41,12 @@ class ConnectedAccountRead(BaseSchema):
         account: McpConnection,
         *,
         needs_reconnect: bool = False,
+        can_manage: bool | None = None,
         credentials_source: Literal["own", "agenticos"] = "own",
     ) -> ConnectedAccountRead:
         return cls(
             id=account.id,
+            can_manage=can_manage,
             credentials_source=credentials_source,
             auth_type=account.auth_type or "oauth",
             polling_failed=account.last_status == "error",

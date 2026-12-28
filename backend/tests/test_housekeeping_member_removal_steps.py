@@ -16,7 +16,11 @@ def _awaited_calls() -> list[str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Await) and isinstance(node.value, ast.Call):
             func = node.value.func
-            names.append(func.attr if isinstance(func, ast.Attribute) else ast.unparse(func))
+            if isinstance(func, ast.Attribute):
+                owner = func.value.func if isinstance(func.value, ast.Call) else func.value
+                names.append(f"{ast.unparse(owner)}.{func.attr}")
+            else:
+                names.append(ast.unparse(func))
     return names
 
 

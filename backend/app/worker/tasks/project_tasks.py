@@ -38,7 +38,8 @@ async def settle_project_copies(payload: MoveProjectWorkspacePayload, _why: str)
             db, payload.project_id, organization_id=payload.organization_id, for_update=True
         )
         service = SandboxWorkspaceService(db)
-        ctx = AuthContext(user_id=None, organization_id=payload.organization_id, role="owner")
+        # Tenant-only teardown: no manufactured owner principal (M4/M6).
+        ctx = AuthContext.anonymous(payload.organization_id)
         for attempt in range(1, MOVE_PROJECT_WORKSPACE.max_attempts + 1):
             generation = project_move_generation(payload.transfer_id, attempt)
             if project is not None and project.workspace_generation == generation:

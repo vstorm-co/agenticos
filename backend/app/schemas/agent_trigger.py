@@ -234,6 +234,14 @@ class GmailTriggerConfig(BaseSchema):
     sender_contains: str | None = Field(default=None, max_length=255)
     label: str | None = Field(default=None, max_length=128)
     authenticated_only: bool | None = None
+    body_limit: int = Field(
+        default=2000,
+        strict=True,
+        ge=1,
+        le=20_000,
+        description="Maximum characters of the polled message in the standard event context.",
+        exclude_if=lambda limit: limit == 2000,
+    )
 
 
 class OutlookTriggerConfig(BaseSchema):
@@ -582,7 +590,8 @@ class TriggerCreate(MonetaryInputSchema):
         description=(
             "Where each fire's answer goes to the person, beside the run log that always "
             "records it: `primary` is their own conversation with this agent, `conversation` "
-            "is one of their chats (`delivery_conversation_id`), `run_log` only the log (#2575)"
+            "is one of their chats or rooms (`delivery_conversation_id`), `run_log` only the log "
+            "(#2575)"
         ),
     )
     notification_channels: list[ExternalNotificationChannel] | None = Field(
@@ -590,7 +599,7 @@ class TriggerCreate(MonetaryInputSchema):
     )
     delivery_conversation_id: UUID | None = Field(
         default=None,
-        description="With `answer_to` = `conversation`: one of the caller's own chats",
+        description="With `answer_to` = `conversation`: one of the caller's own chats, or a room they are in",
     )
     ends_at: AwareDatetime | None = Field(
         default=None,
@@ -870,7 +879,7 @@ class TriggerUpdate(MonetaryInputSchema):
     )
     delivery_conversation_id: UUID | None = Field(
         default=None,
-        description="With `answer_to` = `conversation`: one of the caller's own chats; null clears it",
+        description="With `answer_to` = `conversation`: one of the caller's own chats, or a room they are in; null clears it",
     )
     ends_at: AwareDatetime | None = Field(
         default=None, description="When a schedule stops by itself; null runs until stopped"

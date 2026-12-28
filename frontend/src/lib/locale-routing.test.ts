@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { LOCALE_COOKIE_NAME, localePrefixOf, pickedLocale, routing } from "@/lib/locale-routing";
+import {
+  LOCALE_COOKIE_NAME,
+  localePrefixOf,
+  pathInCurrentLocale,
+  pickedLocale,
+  routing,
+} from "@/lib/locale-routing";
 
 describe("localePrefixOf", () => {
   it("names the locale a prefixed path carries", () => {
@@ -10,6 +16,10 @@ describe("localePrefixOf", () => {
     expect(localePrefixOf("/tr/login")).toBe("tr");
     expect(localePrefixOf("/uk/login")).toBe("uk");
     expect(localePrefixOf("/VI/login")).toBe("vi");
+    expect(localePrefixOf("/zh-hans/login")).toBe("zh-hans");
+    expect(localePrefixOf("/ZH-Hans/login")).toBe("zh-hans");
+    expect(localePrefixOf("/zh-hant/login")).toBe("zh-hant");
+    expect(localePrefixOf("/ZH-Hant/login")).toBe("zh-hant");
   });
 
   it("answers null for a path that carries none", () => {
@@ -38,6 +48,8 @@ describe("pickedLocale", () => {
     expect(pickedLocale("tr")).toBe("tr");
     expect(pickedLocale("uk")).toBe("uk");
     expect(pickedLocale("vi")).toBe("vi");
+    expect(pickedLocale("zh-hans")).toBe("zh-hans");
+    expect(pickedLocale("zh-hant")).toBe("zh-hant");
   });
 
   it("answers null for the default, which needs no prefix", () => {
@@ -66,4 +78,13 @@ describe("routing", () => {
     expect(routing.localeDetection).toBe(false);
     expect(routing.localePrefix).toBe("as-needed");
   });
+});
+
+it.each([
+  ["/pl/chat", "/pl/room"],
+  ["/PL/chat", "/pl/room"],
+  ["/chat", "/room"],
+  ["/en/chat", "/room"],
+])("links from %s to %s", (from, to) => {
+  expect(pathInCurrentLocale(from, "/room")).toBe(to);
 });

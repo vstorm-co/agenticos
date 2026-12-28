@@ -38,9 +38,15 @@ export function CasesToolbar({
   const { upload } = useDatasetFiles(datasetId, null);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2" data-tour="datasets-case-tools">
-      <Button data-tour="datasets-add-case" size="sm" disabled={disabled} onClick={onAdd}>
+      <Button
+        data-phone-create
+        data-tour="datasets-add-case"
+        size="sm"
+        disabled={disabled}
+        onClick={onAdd}
+      >
         <Plus className="size-4" />
-        {t("addCase")}
+        <span className="max-md:sr-only">{t("addCase")}</span>
       </Button>
       <Button
         size="sm"

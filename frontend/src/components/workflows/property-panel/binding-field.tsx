@@ -39,6 +39,7 @@ import {
 } from "./schema-model";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 import { ExpressionInput, expressionPath } from "./expression-input";
+import { MessageButtons, editableButtons } from "./message-buttons";
 import { TextValueField } from "./text-value-field";
 
 export interface BindingFieldProps {
@@ -134,6 +135,7 @@ export function BindingField({
   );
   const idPrefix = `bind-${targetField.replace(/[^a-zA-Z0-9]+/g, "-")}`;
 
+  const literalValue = literalValueOf(binding);
   const current = candidateForBinding(candidates, binding);
   const bindTo = (candidate: SourceCandidate, extraPath: readonly string[]) =>
     onUpsert(
@@ -374,6 +376,20 @@ export function BindingField({
         )}
       </div>
     );
+  } else if (own["x-widget"] === "message-buttons" && editableButtons(literalValue)) {
+    control = (
+      <MessageButtons
+        items={literalValue}
+        disabled={disabled}
+        actions={disabled ? undefined : menu}
+        error={error}
+        onChange={(items) =>
+          items.length
+            ? onUpsert(literalBinding(targetNodeId, targetField, items))
+            : onRemove(targetNodeId, targetField)
+        }
+      />
+    );
   } else if (textual) {
     control = (
       <TextValueField
@@ -400,7 +416,6 @@ export function BindingField({
       />
     );
   } else {
-    const literalValue = literalValueOf(binding);
     control =
       isDynamic(own) || takesJson(schema) ? (
         <JsonLiteral

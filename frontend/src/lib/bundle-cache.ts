@@ -9,6 +9,7 @@ export async function invalidateImportedResources(
 ): Promise<void> {
   const catalogs: Record<string, readonly (readonly unknown[])[]> = {
     agent: [qk.agents.all()],
+    project: [qk.projects.all()],
     workflow: [qk.workflows.all()],
     context: [qk.context.all()],
     skill: [qk.skills.all()],

@@ -21,6 +21,15 @@ const offered = vi.fn(() => ({
   isLoading: false,
   isError: false,
 }));
+// Presence reads the server through the query layer, which this test does not mount;
+// what each dot shows is covered in `components/presence/presence.test.tsx`.
+vi.mock("@/components/presence/presence", () => ({
+  Presence: ({ children }: { children: React.ReactNode }) => children,
+}));
+vi.mock("@/hooks/use-presence", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-presence")>()),
+  usePeoplePresence: () => new Map(),
+}));
 vi.mock("@/hooks/use-mentionables", () => ({
   useMentionables: (agentId: string | null) =>
     agentId === null ? { items: [], isLoading: false, isError: false } : offered(),
@@ -213,6 +222,39 @@ describe("@-mentions in the composer", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
+  it("keeps a partial room mention in the composer until suggestions arrive", () => {
+    const { box, marked, onSend, view } = composer({
+      agentId: null,
+      roomMentions: true,
+      loadingPeople: true,
+    });
+    setText(box, "@Mar");
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(onSend).not.toHaveBeenCalled();
+    expect(box).toHaveTextContent("@Mar");
+    expect(screen.getByRole("listbox", { name: "Mention someone" })).toHaveTextContent("Loading");
+    view.rerender(
+      <ChatInput
+        onSend={onSend}
+        agentId={null}
+        roomMentions
+        people={[{ kind: "member", id: "m", name: "Maria Nowak", detail: null }]}
+      />,
+    );
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(marked()).toEqual(["@Maria Nowak"]);
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it("allows literal text after dismissing a loading mention menu", () => {
+    const { box, onSend } = composer({ roomMentions: true, loadingPeople: true });
+    setText(box, "@Mar");
+    fireEvent.keyDown(box, { key: "Escape" });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(onSend).toHaveBeenCalledOnce();
+    expect(onSend.mock.calls[0]?.[0]).toBe("@Mar");
+  });
+
   it("says it is loading, says when the list failed, and picks with the mouse", async () => {
     offered.mockReturnValue({ items: [], isLoading: true, isError: false });
     const { box, marked } = composer();
@@ -296,6 +338,22 @@ describe("a person from @", () => {
     expect(messageOf(box)).toBe("");
     expect(onSend).toHaveBeenCalledTimes(1);
     expect(box).toHaveAttribute("contenteditable", "true");
+  });
+
+  // People are ordered by who is reachable, and a presence update can reorder them
+  // while the menu is open: the highlight goes with the person (Codex on #3945).
+  it("keeps the highlighted person when the list reorders under the menu", async () => {
+    const KOWALSKA: Mentionable = { kind: "member", id: "u-k", name: "Ola Kowalska", detail: null };
+    const NOWAK: Mentionable = { kind: "member", id: "u-n", name: "Ola Nowak", detail: null };
+    const { box, view, marked } = composer({ people: [KOWALSKA, NOWAK] });
+    await userEvent.type(box, "for @ola");
+    await userEvent.keyboard("{ArrowDown}");
+
+    view.rerender(<ChatInput onSend={vi.fn()} agentId="a-chat" people={[NOWAK, KOWALSKA]} />);
+    expect(screen.getByRole("option", { selected: true })).toHaveTextContent("Ola Nowak");
+    await userEvent.keyboard("{Enter}");
+
+    expect(marked()).toEqual(["@Ola Nowak"]);
   });
 
   it("keeps the message in the box when the author goes back to it", async () => {

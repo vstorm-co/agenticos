@@ -37,6 +37,27 @@ end
 return 0
 """
 
+# The hash holds total usage and one field per active transfer. The latter
+# expires with its window, so a late disconnect cannot credit a new window.
+_RESERVE_BYTES = """
+if redis.call("HEXISTS", KEYS[1], ARGV[1]) == 1 then return 1 end
+local used = tonumber(redis.call("HGET", KEYS[1], "used") or "0")
+if used + tonumber(ARGV[2]) > tonumber(ARGV[3]) then return 0 end
+redis.call("HINCRBY", KEYS[1], "used", ARGV[2])
+redis.call("HSET", KEYS[1], ARGV[1], ARGV[2])
+redis.call("EXPIRE", KEYS[1], ARGV[4], "NX")
+return 1
+"""
+
+_SETTLE_BYTES = """
+local reserved = redis.call("HGET", KEYS[1], ARGV[1])
+if reserved then
+  redis.call("HDEL", KEYS[1], ARGV[1])
+  redis.call("HINCRBY", KEYS[1], "used", tonumber(ARGV[2]) - tonumber(reserved))
+end
+return 1
+"""
+
 _RESERVE_NUMBERS = """
 local now = tonumber(redis.call('TIME')[1])
 local count = tonumber(ARGV[1])
@@ -242,6 +263,16 @@ class RedisClient:
         pipe.expire(key, ttl, nx=True)
         used, _expired = await pipe.execute()
         return int(used)
+
+    async def reserve_bytes(
+        self, key: str, transfer: str, *, amount: int, maximum: int, ttl: int
+    ) -> bool:
+        """Reserve a range atomically, without charging rejected or retried requests."""
+        return bool(await self.raw.eval(_RESERVE_BYTES, 1, key, transfer, amount, maximum, ttl))
+
+    async def settle_bytes(self, key: str, transfer: str, *, sent: int) -> None:
+        """Return the unused part once, only while the original window still exists."""
+        await self.raw.eval(_SETTLE_BYTES, 1, key, transfer, sent)
 
     async def expire(self, key: str, ttl: int) -> bool:
         """Set a key's lifetime to `ttl` seconds. False when there is no such key."""

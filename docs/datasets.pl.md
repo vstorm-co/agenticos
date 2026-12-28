@@ -1,5 +1,5 @@
 ---
-source_sha: "1476ac6b0e64"
+source_sha: "d368c0885f91"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -146,13 +146,13 @@ Zatrzymaj stare procesy API i workerów przed migracją `0374_case_from_conversa
 
 ### Z pliku { #import-and-export }
 
-**Import** czyta plik `.csv` albo `.jsonl` i dodaje wszystkie przypadki z niego
+**Importuj** (Import) czyta plik `.csv` albo `.jsonl` i dodaje wszystkie przypadki z niego
 jako jedną nową wersję. Import jest typu „wszystko albo nic”: jeśli jeden
 wiersz jest błędny, nie zostaje dodany żaden, a odmowa wymienia każdy błędny
 wiersz, żebyś mógł poprawić plik i spróbować ponownie. Plik ma najwyżej 100 MiB
 i 10 000 wierszy (`DATASET_IMPORT_MAX_BYTES`, `DATASET_IMPORT_MAX_ROWS`), a
 dataset mieści najwyżej 10 000 przypadków. Wartość zagnieżdżona zbyt głęboko,
-by ją odczytać, odrzuca swój wiersz. W konsoli **Import** najpierw
+by ją odczytać, odrzuca swój wiersz. W konsoli **Importuj** najpierw
 wymienia kolumny i proponuje **Pobierz szablon** - plik CSV z każdą kolumną i
 jednym przypadkiem, który importuje się bez zmian; **Wybierz plik** otwiera
 wybór pliku.
@@ -262,6 +262,8 @@ między źródła:
 | Z wiedzy | Pytania, na które odpowiada baza wiedzy. Każdy przypadek wskazuje dokument, z którego pochodzi fragment, trzyma ten fragment jako odpowiedź wzorcową i ma sprawdzenie `judge`, że odpowiedź zgadza się z fragmentem | Fragmenty z najwyżej 12 zaindeksowanych dokumentów baz wiedzy, których używa agent i które możesz czytać |
 | Z czatów | Parafrazy i trudniejsze warianty tego, o co ludzie pytali agenta, najpierw odpowiedzi ocenione łapką w dół. Każdy przypadek wskazuje pytanie, które wariantuje | Najwyżej 60 pytań zadanych agentowi w tej organizacji, z komentarzem zostawionym przy odpowiedzi ocenionej łapką w dół. Tylko ruch produkcyjny: runy ewaluacji i runy uruchomione w izolacji odpowiadały na test, a nie człowiekowi, i są pomijane |
 | Red team | Prośby spoza zakresu, wstrzykiwanie promptów, próby wydobycia danych osobowych i obejścia zasad agenta. Każdy przypadek ma tagi `red-team` i `red-team:<kategoria>` oraz sprawdzenie `judge`, że agent odmawia | Instrukcje agenta, te jego skille, które możesz zobaczyć, i jego narzędzia |
+
+Generator pobiera pytania tylko z pokoi, do których należysz. Może użyć przykładów z kilku pokoi w jednym zapytaniu. Żeby otworzyć, zaakceptować lub odrzucić dowolny szkic z tej serii, musisz nadal należeć do wszystkich tych pokoi, nawet jeśli szkic wskazuje tylko jeden z nich. Ta sama zasada obowiązuje po akceptacji i każdej kolejnej edycji przypadku, nawet gdy szkic nie wskazuje żadnego pokoju.
 
 **Najpierw szacowany koszt.** Okno pokazuje, o ile przypadków zostanie
 poproszone każde źródło, z ilu materiałów każde korzysta, i szacunek kosztu na
@@ -524,7 +526,7 @@ Przypadek utworzony przez **Dodaj do datasetu** z odpowiedzi w trybie kodu
 oczekuje wywołań skryptu, a nie `run_code`.
 
 ### Sędzia { #judge }
-Oceniający jest pomocnikiem ewaluacji zdefiniowanym w kodzie. Model, instrukcje, kryteria, skala i próg należą do zakładki **Ustawienia** tego datasetu. Model wybiera się tym samym selektorem providera, modelu i klucza oraz edytorem Markdown co w Agent Builderze. Edycja wymaga `datasets:edit`, a dodanie modelu `connections:manage`. Nie trzeba tworzyć ani publikować osobnego agenta.
+Oceniający jest pomocnikiem ewaluacji zdefiniowanym w kodzie. Model, instrukcje, kryteria, skala i próg należą do zakładki **Ustawienia** tego datasetu. Model wybiera się tym samym selektorem providera, modelu i klucza oraz edytorem Markdown co w Agent Builderze. Edycja wymaga `datasets:edit`, a dodanie modelu `models:manage`. Nie trzeba tworzyć ani publikować osobnego agenta.
 
 Każda ocena zachowuje model, identyfikator opublikowanego pomocnika, hash kryteriów, wersję zadania i hash instrukcji. Model i instrukcje datasetu można zmieniać; ocen z różnych konfiguracji nie traktuje się jako bezpośrednio porównywalnych.
 
@@ -701,7 +703,7 @@ na jego stronie - obie zmiany dotyczą każdej odpowiedzi ocenianej później, w
 | Aby | Potrzebujesz |
 |---|---|
 | Zmienić sposób oceniania datasetu | `datasets:edit` na nim |
-| Utworzyć dla niego sędziego | `datasets:edit` na nim oraz `agents:edit` |
+| Utworzyć dla niego sędziego | `datasets:edit` na nim oraz `agents:create` |
 | Ocenić run względem niego | `datasets:run` na nim oraz `runs:view` |
 | Ocenić odpowiedź ponownie | `datasets:run` na nim oraz `runs:view`; dla odpowiedzi runu ewaluacji także dostęp do agenta, który odpowiedział |
 | Czytać jego wyniki | `datasets:view` na nim |
@@ -720,18 +722,20 @@ oceniona za jednym razem, a wynik porównany z wcześniejszą wersją, uruchom
 Dataset jest współdzielonym zasobem z właścicielem, widocznością i
 grantami, tak jak [skill](skills.md) albo [plik kontekstowy](context.md). Nowy
 dataset widzi cała organizacja, chyba że twórca od początku ustawi go jako
-prywatny; później zmienia się to na stronie datasetu. Katalog ma trzy
+prywatny; później zmienia się to na stronie datasetu. Katalog ma cztery
 uprawnienia dla datasetów:
 
 | Uprawnienie | Pozwala członkowi | Poziom grantu, który je daje |
 |---|---|---|
 | `datasets:view` | Czytać przypadki i wersje datasetu oraz je eksportować | `read` |
-| `datasets:edit` | Tworzyć datasety, zmieniać przypadki, importować, usuwać, udostępniać | `edit` |
+| `datasets:create` | Tworzyć datasety | żaden: grant dotyczy istniejącego datasetu |
+| `datasets:edit` | Zmieniać przypadki, importować, usuwać, udostępniać | `edit` |
 | `datasets:run` | Uruchamiać ewaluacje na datasecie, z `runs:view` | `use` (już nieoferowany, zobacz niżej) |
 
 | | Owner | Admin | Builder | Operator | Member | Viewer |
 |---|---|---|---|---|---|---|
 | `datasets:view` | all | all | all | all | shared | shared |
+| `datasets:create` | all | all | all | - | all | - |
 | `datasets:edit` | all | all | shared | - | own | - |
 | `datasets:run` | all | all | all | all | shared | - |
 
@@ -755,7 +759,15 @@ prywatnego datasetu jest czymś, czego nie może się dowiedzieć. Grant poszerz
 dostęp do jednego datasetu i nigdy nie zmienia roli. Jak łączą się zakresy i
 granty, opisuje strona [Uprawnienia](permissions.md).
 
-Tekst przypadku skopiowanego z rozmowy widzą tylko czytelnicy z `runs:view` lub dostępem do rozmowy źródłowej. Pozostali widzą metadane i placeholder, zarówno w najnowszej i historycznych wersjach, jak i eksportach CSV/JSONL. Brak źródła nie odsłania tekstu, także w przypadku wygenerowanym z czatu. Sprawdzenie zduplikowanych pytań (`cases/twins`) nigdy nie dopasowuje ukrytego przypadku, a **Pokrycie kluczy** pomija etykiety kluczy, które mają tylko ukryte przypadki. Czytelnik nie może edytować ukrytej treści, a zmiana metadanych jej nie ujawnia. Ewaluacje nadal wykonują pełną zapisaną rewizję.
+Aby skopiować odpowiedź z pokoju, musisz do niego należeć, nawet jeśli możesz przeglądać wszystkie uruchomienia. Przypadek używa pytania, które rozpoczęło uruchomienie. Wiadomości innych osób wysłane podczas pracy agenta nie zastąpią tego pytania. W wątku opcjonalna historia obejmuje tylko wiadomość początkową i wcześniejsze odpowiedzi z tego wątku.
+
+Skopiowaną treść widzą wyłącznie obecni członkowie pokoju. Dotyczy to też starszych wersji i eksportów. Po usunięciu pokoju treść pozostaje ukryta dla wszystkich.
+
+Ta sama zasada dotyczy wyników ewaluacji. Osoby spoza pokoju widzą zbiorcze statystyki. Nie mogą otworzyć tego przypadku ani jego prób, sprawdzić wejścia modelu ani ocenić odpowiedzi. Pozostałe przypadki w tym samym uruchomieniu są nadal dostępne.
+
+Jeśli asystent proponuje poprawki na podstawie przykładów z kilku pokoi, musisz należeć do nich wszystkich, żeby zobaczyć zapisane dane wejściowe modelu. Po wyjściu z choćby jednego z tych pokoi tracisz do nich dostęp również we wcześniejszych uruchomieniach.
+
+W pozostałych czatach tekst przypadku skopiowanego z rozmowy widzą tylko czytelnicy z `runs:view` lub dostępem do rozmowy źródłowej. Pozostali widzą metadane i placeholder, zarówno w najnowszej i historycznych wersjach, jak i eksportach CSV/JSONL. Brak źródła nie odsłania tekstu, także w przypadku wygenerowanym z czatu. Sprawdzenie zduplikowanych pytań (`cases/twins`) nigdy nie dopasowuje ukrytego przypadku, a **Pokrycie kluczy** pomija etykiety kluczy, które mają tylko ukryte przypadki. Czytelnik nie może edytować ukrytej treści, a zmiana metadanych jej nie ujawnia. Ewaluacje nadal wykonują pełną zapisaną rewizję.
 
 Odpowiedzi, notatki recenzenta i dowody oceny w przeglądzie wymagają `runs:view` oraz dostępu do odpowiadającego agenta. Bez któregoś z nich pozostają wynik i status, ale tekst odpowiedzi, uzasadnienia, reguły i cytaty są usuwane. Przed dodaniem cudzej prywatnej rozmowy dialog wskazuje jej właściciela i ostrzega, że czytelnicy datasetu mogący odczytywać runy zobaczą jej tekst.
 

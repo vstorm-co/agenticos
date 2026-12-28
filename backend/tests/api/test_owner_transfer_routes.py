@@ -13,6 +13,7 @@ from app.db.models.skill import Skill
 from app.main import app
 from app.services import ownership, sharing
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz import PrincipalService
 from app.services.eval_suite import EvalSuiteService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -55,8 +56,8 @@ async def test_the_owner_hands_a_skill_over_and_is_told_the_new_state(
     ctx, row = owned_skill
     taker = uuid4()
     monkeypatch.setattr(
-        ownership,
-        "member_context",
+        PrincipalService,
+        "for_member",
         AsyncMock(
             return_value=AuthContext(
                 user_id=taker, organization_id=ctx.organization_id, role=OrgRoleName.BUILDER
@@ -84,7 +85,7 @@ async def test_a_recipient_who_is_no_member_is_refused_on_the_field(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ctx, row = owned_skill
-    monkeypatch.setattr(ownership, "member_context", AsyncMock(return_value=None))
+    monkeypatch.setattr(PrincipalService, "for_member", AsyncMock(return_value=None))
 
     response = await client.put(f"/api/v1/skills/{row.id}/owner", json={"user_id": str(uuid4())})
 

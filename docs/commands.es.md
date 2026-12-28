@@ -1,5 +1,5 @@
 ---
-source_sha: "ece416bbd1db"
+source_sha: "af33ebf1a1e5"
 ---
 
 # Comandos { #commands }
@@ -28,6 +28,7 @@ Ejecútalos desde el directorio raíz del proyecto.
 | `make routes` | Muestra todas las rutas de la API registradas |
 | `make test` | La suite del backend más la barrera del 100% sobre la capa de plataforma. Se ejecuta repartida entre procesos worker (`-n auto --maxprocesses 4`); `pytest-cov` combina sus datos, así que la barrera no cambia |
 | `make test-cov` | Ejecuta los tests con informe de cobertura (HTML + terminal). Se reparte entre procesos worker igual que `make test` |
+| `make test-agent-frameworks` | Solo los contratos con Pydantic AI, su grafo, Harness y Skills: Code Mode y sus checkpoints, guardrails y revisores, Skills, delegación anidada. Sin base de datos, en menos de un minuto. `.github/workflows/agent-frameworks.yml` lo ejecuta contra la tupla del lock y contra la más reciente que el lock permite; consulta [Actualizaciones de dependencias](branching.md#dependency-updates) |
 | `make format` | Formatea el código automáticamente: ruff en el backend, prettier en el frontend |
 | `make lint` | Todas las comprobaciones estáticas: ruff, ruff format, ty, vulture, deptry, eslint, prettier, tsc, los scripts guardianes (backticks, i18n, rutas, comentarios de banner), la comprobación de dependencias de knip y codespell sobre todo el árbol |
 | `make lint-backend` / `make lint-frontend` | Una mitad de lo anterior. CI los ejecuta en dos jobs distintos, así que cualquiera puede ejecutarse por su cuenta |
@@ -554,6 +555,13 @@ uv run agenticos cmd channel-add-bot \
     --whatsapp-phone-number-id <id> --whatsapp-account-id <id> \
     --whatsapp-verify-token <verify-token> --webhook-secret <app-secret>
 
+# Feishu (cn) o Lark (intl). WebSocket solicita el App Secret.
+# --feishu-transport webhook también solicita el Encrypt Key y el Verification Token.
+uv run agenticos cmd channel-add-bot \
+    --platform feishu --name "Support" --feishu-region cn --feishu-transport websocket \
+    --feishu-app-id cli_example --feishu-tenant-key TENANT_KEY
+uv run agenticos cmd channel-feishu-check --bot-id UUID
+
 uv run agenticos cmd channel-list-bots
 uv run agenticos cmd channel-list-bots --platform telegram
 
@@ -570,6 +578,11 @@ uv run agenticos cmd channel-whatsapp-health --bot-id <uuid>
 uv run agenticos cmd channel-webhook-register --bot-id <uuid>
 uv run agenticos cmd channel-webhook-delete --bot-id <uuid>
 ```
+
+Para un bot de Feishu o Lark con webhook, `channel-webhook-register` muestra la URL
+HTTPS de ambas suscripciones. Configúralas o elimínalas en la consola de desarrollo
+y publica el cambio. `channel-webhook-delete` no puede eliminarlas. Ninguno de los
+comandos cambia el modo de conexión. Para WebSocket, usa `channel-feishu-check`.
 
 En WhatsApp, una prueba correcta significa que Meta aceptó la solicitud.
 Comprueba la entrega en el dispositivo del destinatario. Si un webhook firmado

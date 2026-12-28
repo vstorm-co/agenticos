@@ -21,7 +21,9 @@ class Workflow(EnvironmentScope):
     jobs: dict[str, Job]
 
 
-@pytest.mark.parametrize("filename", ["ci.yml", "load.yml", "dependency-freshness.yml"])
+@pytest.mark.parametrize(
+    "filename", ["ci.yml", "load.yml", "dependency-freshness.yml", "agent-frameworks.yml"]
+)
 def test_test_workflows_disable_live_diagnostics_at_every_environment_scope(filename: str) -> None:
     workflow = Workflow.model_validate(yaml.safe_load((WORKFLOWS / filename).read_text()))
     assert workflow.env.get("DIAGNOSTICS_ENABLED") == "false"

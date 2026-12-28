@@ -70,6 +70,18 @@ describe("what the card says before anything happens", () => {
     expect(card).toHaveTextContent("Your role: Builder");
   });
 
+  it("shows a custom invitation without changing capitalization", () => {
+    render(
+      <InvitationAcceptCard
+        accept={vi.fn()}
+        flow={FLOW}
+        invitation={{ organization_name: "Acme", role: "custom", custom_role_name: "QA Lead" }}
+      />,
+    );
+
+    expect(screen.getByRole("cell", { name: /QA Lead/ })).toBeInTheDocument();
+  });
+
   it("shows a role it has no name for as the role itself", () => {
     render(
       <InvitationAcceptCard

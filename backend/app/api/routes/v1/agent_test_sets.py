@@ -1,7 +1,7 @@
 """An agent's test set - its rated answers as questions, more written for it, graded.
 
 Per-agent routes, so no role gate: `AgentTestSetService` resolves the agent
-through its grants and refuses a caller whose role may not edit datasets.
+and any editable test set through their grants. A new set also requires creation access.
 """
 
 from typing import Any

@@ -16,7 +16,7 @@ import type {
 } from "@/types/api-keys";
 
 /**
- * The caller's organization API keys - or every key, with `api_keys:manage` -
+ * The caller's organization API keys - or every key, with `api_keys:view` -
  * and the two things done to them.
  *
  * `create` resolves with the key itself, which no other response carries: the

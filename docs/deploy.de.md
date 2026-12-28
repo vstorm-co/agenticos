@@ -1,5 +1,5 @@
 ---
-source_sha: "dc5347c2b4fb"
+source_sha: "bc9888ca51e9"
 ---
 
 # Auf einem Server deployen { #deploy-to-a-server }
@@ -865,6 +865,7 @@ Vorbeigehen niemand liest.
 | **Code** | Den vorherigen Commit deployen: `workflow_dispatch` mit seinem SHA, oder `scripts/deploy.sh`. Die Images liegen noch in der Registry, das ist also ein Pull und kein Build. Ein Commit ohne `sha-<short>`-Images - älter als `images.yml`, oder sein Lauf ging verloren - wird zuerst mit `gh workflow run images.yml --ref main -f sha=<commit>` veröffentlicht; der Deploy nennt dieses Kommando, wenn er das Warten aufgibt |
 | **Schema** | `agenticos db downgrade --revision=-1`, dann den passenden Code deployen |
 | **Daten** | Den Dump per `pg_restore` einspielen, dann die Migration prüfen, die der Code erwartet |
+| **Sandbox-Dienst** | Kommt mit dem Code zurück: Die Compose-Dateien des vorherigen Releases nennen dessen `sandboxd`, also von diesem Tag deployen, wie es `scripts/deploy.sh` tut. Aufbewahrte Workspaces und Browser-Profile bleiben in `SANDBOX_WORKSPACE_ROOT`. Ein Host mit dem Updater folgt dessen [Betriebsanleitung](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#returning-to-the-previous-sandboxd) |
 
 Code **über eine Migration hinweg** zurückzurollen **ist eine Entscheidung, kein
 Kommando**. Der alte Code trifft auf ein Schema, das er nie gesehen hat; ob das

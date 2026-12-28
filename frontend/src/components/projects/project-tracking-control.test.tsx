@@ -3,12 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { trackingProject as project } from "@/test-utils/project-tracking";
 import type { ProjectTracking, ProjectTrackingCreate } from "@/lib/project-tracking-api";
+import { Perm, type Permission } from "@/types/permissions";
 import { ProjectTrackingControl } from "./project-tracking-control";
 const state = vi.hoisted(() => ({
   loading: false,
   error: null as Error | null,
   data: null as ProjectTracking | null,
   allowed: true,
+  editTables: true,
   save: vi.fn(),
   retry: vi.fn(),
 }));
@@ -22,7 +24,9 @@ vi.mock("@/hooks/use-project-tracking", () => ({
   }),
 }));
 vi.mock("@/hooks/use-permissions", () => ({
-  usePermissions: () => ({ can: () => state.allowed }),
+  usePermissions: () => ({
+    can: (p: Permission) => state.allowed && (p !== Perm.tablesEdit || state.editTables),
+  }),
 }));
 vi.mock("./project-tracking-dialog", () => ({
   ProjectTrackingDialog: ({
@@ -58,6 +62,7 @@ beforeEach(() => {
   state.error = null;
   state.data = null;
   state.allowed = true;
+  state.editTables = true;
   state.save.mockReset();
   state.retry.mockReset();
 });
@@ -127,3 +132,17 @@ it.each(["error", "stale tracker"])(
     expect(screen.getByRole("button", { name: "Confirm setup" })).toBeInTheDocument();
   },
 );
+
+it("needs board edit access and closes setup when the project grant is lost", async () => {
+  state.editTables = false;
+  const setup = { name: "Automate task updates" };
+  const view = render(<ProjectTrackingControl project={project} />);
+  expect(screen.queryByRole("button", setup)).toBeNull();
+  view.rerender(<ProjectTrackingControl project={{ ...project, can_edit_task_board: true }} />);
+  await userEvent.click(screen.getByRole("button", setup));
+  expect(screen.getByRole("button", { name: "Confirm setup" })).toBeVisible();
+  view.rerender(<ProjectTrackingControl project={{ ...project, can_edit_task_board: false }} />);
+  expect(screen.queryByRole("button", setup)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Confirm setup" })).toBeNull();
+  expect(state.save).not.toHaveBeenCalled();
+});

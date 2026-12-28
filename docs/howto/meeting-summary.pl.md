@@ -66,7 +66,7 @@ Kryterium: dwie decyzje (usunąć krok z ankietą; najpierw wypuścić przepływ
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
 2. Zostaw Toolbox pusty. Nic tu nie wymaga narzędzia.
 3. Ustaw budżet i limit kroków na czas próby.
-4. Wpisz poniższe instrukcje, a potem **Publish**.
+4. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You turn a pasted meeting transcript into three sections: Decisions,

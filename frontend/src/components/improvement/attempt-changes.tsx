@@ -173,7 +173,7 @@ function Rewording({
       </div>
     );
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 max-md:[&_textarea]:min-h-[32dvh] max-md:[&_textarea]:text-base">
       <MarkdownEditor
         label={t("wording", { number })}
         value={draft}
@@ -181,7 +181,7 @@ function Rewording({
         rows={6}
         inertImages
       />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-md:[&>button]:min-h-11 max-md:[&>button]:flex-1">
         <Button
           size="sm"
           disabled={busy || !draft.trim()}

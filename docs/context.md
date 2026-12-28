@@ -39,10 +39,14 @@ body.
 
 Each attached context file has a mode in the agent’s **Context** capability settings. The same shared file can be injected for one agent, linked for another, or switched off for a third.
 
+In rooms, the agent and its delegates can use bound context files only on demand. Even files set to `inject` stay out of the initial prompt. Listing names and descriptions and reading a file each require separate approval from a room member with approval rights. If the agent’s read tool is off, these files are unavailable in rooms.
+
 === "`inject` — always there"
 
-    The body is spliced into the agent's instructions verbatim. The model
-    always knows it, without deciding to look and without a tool call.
+    The body goes to the model on every turn, without a tool call. It goes at
+    `user` authority, below the agent's own instructions: the agent follows it
+    where it does not conflict with them
+    ([instruction authority](security.md#instruction-authority)).
 
     Use it for things the agent must never get wrong: what your products are
     called, who to escalate to, how to refer to the company.
@@ -128,6 +132,10 @@ that as everywhere else.
 Anything genuinely secret does not go in one — a context file is text an agent
 reads out loud when asked the right question. Credentials belong in
 [the vault](secrets.md).
+
+A file's editors see the text in it that matches a known attack pattern, in the
+file's editor and on a waiting change to it. The warning blocks nothing. See
+[pattern warnings](security.md#pattern-warnings).
 
 ## Recap
 

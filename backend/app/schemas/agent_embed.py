@@ -391,8 +391,15 @@ class EmbedRead(BaseSchema, TimestampSchema):
     page_url: str | None
 
 
+class EmbedSummary(BaseSchema):
+    """Publication status for readers without access to agent configuration."""
+
+    kind: EmbedKind
+    is_active: bool
+
+
 class EmbedList(BaseSchema):
-    items: list[EmbedRead]
+    items: list[EmbedRead | EmbedSummary]
     total: int
 
 

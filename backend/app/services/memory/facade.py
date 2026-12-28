@@ -62,6 +62,7 @@ from app.repositories import (
     personal_data_repo,
 )
 from app.repositories import workflow as workflow_repo
+from app.schemas.artifact_scan import ArtifactScanRead
 from app.schemas.dataset import DatasetCaseContent, DatasetCaseRead
 from app.schemas.decision_episode import DecisionEpisode, ImproveCaseReview
 from app.schemas.memory import (
@@ -107,11 +108,15 @@ from app.schemas.memory import (
     SharedMemoryNoteRead,
 )
 from app.services.access import AGENT, resolve_access
+from app.services.artifact_scan import ScannedPart, scan_off_loop
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.memory import _claims
 from app.services.memory._native import person_still_exists
+from app.services.memory_access import shared_memory_keys
 from app.services.memory_inbox_policy import queue_inbox_change
+from app.services.personal_policy import in_person_for
 from app.worker.jobs import BACKFILL_MEMORY_OBJECTS, BackfillMemoryObjects
 
 logger = logging.getLogger(__name__)
@@ -233,15 +238,12 @@ class MemoryService:
             raise AuthorizationError(message="The memory library requires a member session")
         if library == "personal":
             return [person_owner_key(ctx.subject_id)]
-        if not ctx.has(Perm.CONTEXT_VIEW):
-            raise AuthorizationError(message="Reading shared memory requires context:view")
-        memberships = await group_repo.list_memberships_in_org(
-            self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
-        )
-        return [
-            organization_owner_key(ctx.organization_id),
-            *(group_owner_key(membership.group_id) for membership in memberships),
-        ]
+        keys = await shared_memory_keys(self.db, ctx)
+        if not keys:
+            raise AuthorizationError(
+                message="Reading shared memory requires context:view at shared scope or higher"
+            )
+        return keys
 
     async def objects(
         self,
@@ -341,7 +343,8 @@ class MemoryService:
     async def _object_edit_keys(self, ctx: AuthContext, library: MemoryLibrary) -> list[str]:
         keys = await self._library_keys(ctx, library)
         if current_impersonator() is not None or (
-            library == "organization" and ctx.scope_for(Perm.CONTEXT_EDIT) != Scope.ALL
+            library == "organization"
+            and PrincipalService.scope_for(ctx, Perm.CONTEXT_EDIT) != Scope.ALL
         ):
             raise AuthorizationError(message="Editing shared memory objects requires context:edit")
         return keys
@@ -437,7 +440,7 @@ class MemoryService:
     def _require_memory_owner(ctx: AuthContext) -> None:
         if (
             ctx.role != OrgRoleName.OWNER
-            or not ctx.acts_in_person
+            or not in_person_for(ctx)
             or ctx.key_scopes is not None
             or ctx.subject_is_publisher_fallback
             or current_impersonator() is not None
@@ -720,7 +723,7 @@ class MemoryService:
 
     @staticmethod
     def _require_shared_edit(ctx: AuthContext) -> None:
-        if ctx.scope_for(Perm.CONTEXT_EDIT) != Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.CONTEXT_EDIT) != Scope.ALL:
             raise AuthorizationError(message="Editing shared memory requires context:edit")
 
     async def create_claim(
@@ -936,7 +939,7 @@ class MemoryService:
     async def resolve_shared_conflict(
         self, ctx: AuthContext, claim_id: UUID, data: MemoryConflictResolve
     ) -> MemoryClaimRead:
-        if ctx.scope_for(Perm.CONTEXT_EDIT) != Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.CONTEXT_EDIT) != Scope.ALL:
             raise AuthorizationError(message="Resolving shared memory requires context:edit")
         claim = await self._shared_claim(ctx, claim_id)
         await _claims._hold_scope(
@@ -1025,6 +1028,7 @@ class MemoryService:
             sources=[_claim_read(item, names) for item in found.sources],
             withheld=found.withheld,
             superseded=_claim_read(found.superseded, names) if found.superseded else None,
+            scan=await scan_off_loop([ScannedPart("statement", row.statement)]),
         )
 
     async def improve_case(
@@ -1184,7 +1188,7 @@ class MemoryService:
         - and no content, because an audit entry holding what it looked at is a
         second copy of the thing being protected.
         """
-        if not ctx.is_app_admin:
+        if not PrincipalService.app_admin_bypass_for(ctx):
             raise AuthorizationError(
                 message="Only a deployment administrator may read another person's memory"
             )
@@ -1335,6 +1339,16 @@ class MemoryService:
                 details={"enabled": data.enabled},
             )
         return await self._note_read(row)
+
+    async def note_scan(self, ctx: AuthContext, file_id: UUID) -> ArtifactScanRead:
+        """What one of the caller's own notes matches, as saved, before they publish it."""
+        note = await self._own_note(ctx, file_id)
+        return await scan_off_loop(
+            [
+                ScannedPart("description", note.description or ""),
+                ScannedPart("content", note.content),
+            ]
+        )
 
     async def note_revisions(
         self, ctx: AuthContext, file_id: UUID, *, skip: int, limit: int
@@ -1544,14 +1558,35 @@ class MemoryService:
     async def forget_person(self, ctx: AuthContext, user_id: UUID) -> MemoryErasureResult:
         """Delete everything every agent in this organization remembers about one person.
 
-        A person may always erase themselves; erasing somebody else is
-        `MEMBERS_MANAGE`, the permission that already governs acting on another
-        member. Deliberately not an agent permission: this is about a human, and
-        somebody who may edit one agent should not thereby be able to reach into
-        what every other agent learned about a colleague.
+        A person may erase themselves in person: signed in, or through a key they
+        issued for `personal:consent` (:func:`in_person_for`). A key issued for
+        anything else carries its issuer for audit, not this irreversible decision.
+        Erasing anybody is `MEMBERS_MANAGE`, the permission that already governs
+        acting on another member. Deliberately not an agent permission: this is
+        about a human, and somebody who may edit one agent should not thereby be
+        able to reach into what every other agent learned about a colleague.
+
+        A run credential key is refused whoever the target is, even in the
+        person's own private chat and even when it inherited `MEMBERS_MANAGE`
+        from an admin: it is an agent, which may be following text nobody vetted.
         """
-        if ctx.user_id != user_id and not ctx.has(Perm.MEMBERS_MANAGE):
-            raise AuthorizationError(message="You may only erase your own memory")
+        if ctx.key_internal:
+            raise AuthorizationError(
+                message="An agent's run credential may not erase memory",
+                details={"user_id": user_id},
+            )
+        own = ctx.user_id == user_id
+        if not (own and in_person_for(ctx)) and not PrincipalService.holds(
+            ctx, Perm.MEMBERS_MANAGE
+        ):
+            raise AuthorizationError(
+                message=(
+                    "Erasing your own memory needs you signed in, or a key issued for personal consent"
+                    if own
+                    else "You may only erase your own memory"
+                ),
+                details={"user_id": user_id},
+            )
         await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, user_id)
         owner_key = person_owner_key(user_id)
         notes = await memory_repo.delete_for_person(

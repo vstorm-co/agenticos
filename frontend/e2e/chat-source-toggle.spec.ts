@@ -1,6 +1,6 @@
 import type { WebSocketRoute } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, SEEDED_AGENT_NAME } from "./helpers";
+import { AUTH_STATE, seededChatAgent } from "./helpers";
 
 test.use({ storageState: AUTH_STATE, reducedMotion: "reduce" });
 
@@ -8,9 +8,7 @@ for (const width of [1440, 390]) {
   test(`answer sources toggle and switch ownership at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/chat?answerer=agenticos");
-    await expect(
-      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-    ).toBeVisible();
+    await expect(seededChatAgent(page)).toBeVisible();
     const created = await page.request.post("/api/conversations", {
       data: { title: `Source panel toggle ${width}` },
     });

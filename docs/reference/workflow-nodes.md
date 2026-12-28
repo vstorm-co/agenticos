@@ -672,6 +672,8 @@ app-wide collection and an organization's - cannot be, so publishing refuses
 the step and a run fails it with `COLLECTIONS_SHARE_STORAGE`; search them in
 separate steps.
 
+A document kept in several [editions](../file-processing.md#editions-of-one-document) is searched in its current one, and `older_editions` in the output names the others. Bind the optional `document` to search one document by its name or part of it, and `edition` for another edition of it; a blank value counts as absent. A name that fits several documents fails the step with `DOCUMENT_AMBIGUOUS`, and one that fits none, or a missing edition, with `DOCUMENT_NOT_FOUND`. Neither is retried, and `details.names` lists the names that work.
+
 ::: app.workflows.nodes.knowledge_search._handler.KnowledgeSearchConfig
 
 ::: app.workflows.contracts.io.SourceRef
@@ -798,6 +800,16 @@ A send is never retried, because a second try posts a second message. When Teams
 posts the message but returns no id for it, the step fails with
 `CHANNEL_SENT_WITHOUT_ID`; when Teams stops answering after the message was sent, it
 fails with `CHANNEL_SEND_UNCERTAIN`. Check the channel before you run either again.
+
+In **Send a message** for Teams, Slack, Telegram or WhatsApp, add up to three **Buttons**. A link opens an HTTPS address. A reply pauses this step until the first person in the chat picks an option. Bind `choice` in the next step to read the value, or the label if you left the value blank. Anyone in the chat can answer. Use an approval step for authorization.
+
+Links alone continue immediately. Waiting 24 hours without a reply fails with `CHANNEL_CHOICE_TIMEOUT`. In `whatsapp.message.send`, set `channel_id` to the customer’s business-scoped user ID and leave the thread empty. The bot needs an open 24-hour messaging window or the step fails with `CHANNEL_WINDOW_CLOSED`. Each link arrives separately.
+
+**Teams Adaptive Cards.** In either Teams step, enter `card_title` to put the required `text` in a card. You can bind `card_status`, `card_subtitle`, `card_logo_url` and up to three pairs from `card_label_1` and `card_value_1` through `card_label_3` and `card_value_3`. For example, compare *Planned* (12 units) with *Counted* (15 units). Teams controls the styling. Use public HTTPS addresses without credentials. Teams loads the logo.
+
+Set `card_details` for extra text and optionally `card_details_label` for the toggle. Everyone who receives the card also receives the hidden text. Expanding it or opening a link leaves the workflow waiting for any reply buttons. Keep essential information in `text` for clients without the toggle.
+
+After a choice, bind the three IDs from Send to Update. For a compact receipt, set `card_completed` to true, supply a short title and text, and omit the comparison. Update replaces the whole message and shows ✅ beside the title. Bind both `card_link_label` and `card_link_url` again to keep a link. Update accepts no reply buttons. A card over 24,000 serialized bytes fails with `CHANNEL_CARD_TOO_LARGE` before delivery.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
@@ -1058,6 +1070,13 @@ lead or a customer: members are reached through
 and the plain-text `body` are typed in or bound from earlier steps, and
 `reply_to` sends replies somewhere other than the deployment's reply address.
 
+`attachments` takes up to five files of the run, such as a PDF an earlier step
+rendered or a file a form received, and sends them with every copy, at most
+10 MB together. They are read before anything is reserved or sent, with the same
+check as every file step: a file the run may not read fails with
+`FILE_NOT_FOUND`, more than the step carries with `FILE_TOO_LARGE`, and nobody
+is mailed.
+
 The output lists the addresses the provider accepted. `delivered` is false when
 the provider only logs mail, which is the development default, so a run never
 claims it reached anyone it did not. A copy the provider refuses fails the step
@@ -1073,10 +1092,14 @@ key, so a retried step sends again.
 ## outlook.message.mark { #outlook-message-mark }
 
 **Mark a message** gives a message in the organization's Outlook mailbox a status
-people can see and filter on in Outlook. It adds `categories`, optionally marks the
-message read, and optionally moves it into `move_to_folder`. Bind `message_id` and
+people can see and filter on in Outlook. It adds `categories`, can mark the
+message as read or unread, and optionally moves it into `move_to_folder`. Bind `message_id` and
 `mailbox` to the output of [trigger.outlook](#trigger-outlook). The folder is written
 as the trigger's folder: a well-known name or a path of display names.
+
+Enable either `mark_read` or `mark_unread`. Leave both off to preserve the current
+read state. If both are on, the step fails validation at run time before
+contacting Outlook.
 
 The step reads the message's categories first and adds only the missing ones, case
 ignored. A category that somebody set by hand stays, and a retry adds nothing twice.
@@ -1109,7 +1132,7 @@ The run's principal must also hold `mcp:manage`, or the step fails with
 with a 5xx status, the step fails with `OUTLOOK_UNREACHABLE` and is retried. A
 failure carries Graph's status and error codes, never its error text. When the move
 fails after the categories or the read state changed, the failure's `applied` names
-those changes (`categories`, `read`).
+those changes (`categories`, `read`, `unread`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 
@@ -1566,23 +1589,32 @@ Tab, leaves the editor. **Test step** runs the script alone on what the steps
 before it handed on.
 
 `code.python.sandbox` runs full Python with packages and the run's files on the
-organization's `sandboxd` connection, and needs `sandbox:execute`. The script finds
-its input files in `inputs`, writes files to `outputs` and sets `result`. It is a
+organization's Docker (`sandboxd`) or OpenSandbox connection. It needs
+`sandbox:execute`. The script finds its input files in `inputs`, writes files
+to `outputs` and sets `result`. It is a
 durable job: the first dispatch starts it in the background, and every later one
 checks on it in the same session, so a restarted worker reconnects instead of
 starting it again. No platform credential is ever staged into the sandbox, and
 what the script can reach beyond its files is the host runtime's own
 configuration - choose a runtime without network for untrusted work.
 
+For OpenSandbox, leave **Runtime** empty to use the connection's default image,
+or set it to an image name. The image needs `python3`, a POSIX shell and
+standard tools such as `tail`, `nohup`, `find`, `wc`, `awk` and `stat`. The sandbox
+user needs write access to `/workspace`. OpenSandbox gets up to 120 seconds
+to become ready. A retry can create a session only if the previous attempt
+recorded that it never submitted a create request. If creation may have been
+submitted, retries only look up the original session.
+
 | What happened | Result |
 |---|---|
 | The result is not JSON | `PYTHON_OUTPUT_NOT_JSON` |
 | The script raised or ran past a limit | `PYTHON_ERROR` |
 | The job ran past `timeout_seconds` | `PYTHON_SANDBOX_TIMEOUT`, the session purged |
-| No usable `sandboxd` connection | `SANDBOX_UNAVAILABLE` |
+| No usable Docker or OpenSandbox connection | `SANDBOX_UNAVAILABLE` |
 | It wrote more than 20 files or 100 MB, or printed more than 10 MB | `PYTHON_OUTPUT_TOO_LARGE`, measured in the sandbox before anything is fetched, and the session purged |
-| The host answered but could not start the sandbox - a workspace directory it cannot write, an image that would not build | `SANDBOX_START_FAILED` with a safe diagnosis; raw host output stays in the host's logs, retried |
-| The host could not be reached | `SANDBOX_UNREACHABLE`, retried |
+| The Docker host answered but could not start the sandbox - a workspace directory it cannot write, an image that would not build | `SANDBOX_START_FAILED` with a safe diagnosis; raw host output stays in the host's logs, retried |
+| The host could not be reached or the OpenSandbox session could not be recovered | `SANDBOX_UNREACHABLE`, retried |
 
 ::: app.workflows.nodes.code_python_simple._handler.PythonSimpleConfig
 
@@ -1593,11 +1625,14 @@ configuration - choose a runtime without network for untrusted work.
 ## JavaScript { #javascript }
 
 `code.javascript.sandbox` runs JavaScript on Node as the same durable job, on the
-same `sandboxd` connection, and needs `sandbox:execute`. The script is the body of
-an async function: it reads the bound values as `args`, its input files in
+organization's Docker or OpenSandbox connection. It needs `sandbox:execute`.
+The script is the body of an async function. It reads the bound values as
+`args`, its input files in
 `inputs`, writes files to `outputs`, may `await`, and what it `return`s is the
 step's `result` - `null` when it returns nothing. `require` loads Node's own
-modules and whatever the runtime has installed. Choose a runtime with Node.
+modules and whatever the runtime has installed. For OpenSandbox, use the
+connection's default image or select an image with Node.js (`node`). The
+same POSIX tools and writable `/workspace` are required.
 
 Its failures are the Python sandbox's, named for JavaScript: a thrown error is
 `JAVASCRIPT_ERROR`, a result that is no JSON value - a function, a `BigInt` -

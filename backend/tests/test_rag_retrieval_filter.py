@@ -64,7 +64,7 @@ class TestTheLegacyFilterShim:
 
 class TestThreadingScopeAndFiltersToTheStore:
     async def test_scope_and_filters_reach_the_store_typed(self):
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(return_value=[SearchResult(content="chunk", score=0.5)])
         org = uuid4()
 
@@ -81,7 +81,7 @@ class TestThreadingScopeAndFiltersToTheStore:
         assert query_filter.filters.source == ["upload"]
 
     async def test_no_filters_still_carries_the_scope(self):
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(return_value=[])
 
         await _retrieval_over(store).retrieve(
@@ -98,7 +98,7 @@ class TestThreadingScopeAndFiltersToTheStore:
         # In hybrid mode the BM25 leg reranks the vector store's own candidates,
         # so the same restricted query_filter must reach its store.search call -
         # otherwise fusion could reintroduce an out-of-scope row.
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(return_value=[SearchResult(content="chunk", score=0.5)])
         org = uuid4()
 
@@ -116,7 +116,7 @@ class TestThreadingScopeAndFiltersToTheStore:
         assert not store.get_documents.called
 
     async def test_a_hybrid_result_keeps_the_vector_similarity_of_its_chunk(self):
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(
             return_value=[
                 SearchResult(content="term here", score=0.37, similarity=0.37),
@@ -135,7 +135,7 @@ class TestThreadingScopeAndFiltersToTheStore:
         assert results[0].similarity == 0.37
 
     async def test_retrieve_multi_carries_scope_to_every_collection(self):
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(return_value=[])
         org = uuid4()
 
@@ -166,7 +166,7 @@ class TestResolvingScopePerCollection:
 
     async def test_resolve_scope_maps_a_resolved_tenant_to_tenant_scope(self):
         resolved, kb = uuid.uuid4(), uuid.uuid4()
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.resolve_scope = AsyncMock(
             return_value=VectorScope(tenant=resolved, knowledge_base_id=kb)
         )
@@ -180,7 +180,7 @@ class TestResolvingScopePerCollection:
         """The disclosure case: the resolved base is app-scoped, so its tenant is
         `None`; the scope must read the untagged rows, not one that matches
         nothing."""
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.resolve_scope = AsyncMock(
             return_value=VectorScope(tenant=None, operator_unfiled_only=True)
         )
@@ -193,7 +193,7 @@ class TestResolvingScopePerCollection:
         """A personal base outside any organization resolves to `AppScope` - its
         tenant is `None` - but must not read the app scope's unfiled rows (#2537)."""
         kb = uuid.uuid4()
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.resolve_scope = AsyncMock(
             return_value=VectorScope(tenant=None, knowledge_base_id=kb, takes_unfiled=False)
         )
@@ -208,7 +208,7 @@ class TestResolvingScopePerCollection:
         map, so a search spanning an org base and an app-scoped one reads each
         under the scope that matches its own rows rather than one shared scope."""
         org_scope, app_scope = TenantScope(organization_id=uuid.uuid4()), AppScope()
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(return_value=[])
 
         await _retrieval_over(store).retrieve_multi(
@@ -229,7 +229,7 @@ class TestResolvingScopePerCollection:
         under a *different* collection's tenant - the one mistake the map exists
         to prevent. Both in-tree callers build it from the same bases they build
         the name list from, so a gap is a bug in a caller, not a caller's input."""
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(return_value=[])
 
         with pytest.raises(AssertionError, match="b"):
@@ -259,7 +259,7 @@ async def test_retrieval_stops_before_another_embedding_once_the_ambient_budget_
         record_ambient_cost,
     )
 
-    store = MagicMock()
+    store = MagicMock(older_editions=AsyncMock(return_value=()))
 
     async def search(**_kwargs):
         record_ambient_cost("embedding", Decimal("0.02"))
@@ -277,3 +277,34 @@ async def test_retrieval_stops_before_another_embedding_once_the_ambient_budget_
         )
     assert store.search.await_count == 1
     assert ledger.total_usd == Decimal("0.02")
+
+
+class TestOneFileStoredTwice:
+    @staticmethod
+    def _hit(
+        content: str, stored_as: str, page: int, *, name: str = "rules.pdf", chunk: int = 0
+    ) -> SearchResult:
+        return SearchResult(
+            content=content,
+            score=0.5,
+            parent_doc_id=stored_as,
+            metadata={"filename": name, "page_num": page, "chunk_num": chunk},
+        )
+
+    async def test_its_passages_are_returned_once(self):
+        first, again = self._hit("Quiet at ten.", "one", 1), self._hit("Quiet at ten.", "two", 1)
+        kept = [
+            first,
+            # The same words are kept on another page, under another name, or changed.
+            self._hit("Quiet at ten.", "one", 7),
+            self._hit("Quiet at ten.", "three", 1, name="terms.pdf"),
+            self._hit("Quiet at eleven.", "two", 1, chunk=1),
+        ]
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
+        store.search = AsyncMock(return_value=[first, again, *kept[1:]])
+        results = await _retrieval_over(store).retrieve(
+            query="quiet", collection_name="handbook", scope=TenantScope(organization_id=uuid4())
+        )
+        assert [(r.content, r.parent_doc_id) for r in results] == [
+            (r.content, r.parent_doc_id) for r in kept
+        ]

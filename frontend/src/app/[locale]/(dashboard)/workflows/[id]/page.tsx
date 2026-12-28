@@ -25,7 +25,8 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { FindingActions, FindingBadge, UsageCard } from "@/components/housekeeping";
 import { visibilityAccess } from "@/components/sharing/audience-chip";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
-import { LiveRun, LiveRunStop, WorkflowCanvas } from "@/components/workflows/canvas";
+import { LiveRun, WorkflowCanvas } from "@/components/workflows/canvas";
+import { EditorRunControls } from "@/components/workflows/runs/editor-run-controls";
 import {
   ConflictBanner,
   DebugRun,
@@ -298,22 +299,23 @@ export default function WorkflowEditorPage({ params }: PageProps) {
         access={visibilityAccess(workflow.visibility, (key) => t(`visibility.${key}`))}
         badges={statusBadge}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <ActiveSwitch
-              workflow={workflow}
-              canEdit={editing}
-              pending={actions.setActive.isPending}
-              onChange={(active) => actions.setActive.mutate({ id: workflow.id, active })}
-            />
+          <div className="contents">
+            <div data-workflow-controls className="flex flex-wrap items-center gap-2 md:contents">
+              <ActiveSwitch
+                workflow={workflow}
+                canEdit={editing}
+                pending={actions.setActive.isPending}
+                onChange={(active) => actions.setActive.mutate({ id: workflow.id, active })}
+              />
 
-            {/* The run Run started, while it goes: one click stops it. */}
-            {editing && liveRunId !== null && <LiveRunStop runId={liveRunId} />}
-            {editing && (
-              <RunButton workflowId={workflow.id} catalog={nodes} onStarted={startedRun} />
-            )}
-            {editing && (
-              <PublishDialog workflow={workflow} catalog={nodes} publish={publish.mutateAsync} />
-            )}
+              <EditorRunControls key={workflow.id} workflowId={workflow.id} />
+              {editing && (
+                <RunButton workflowId={workflow.id} catalog={nodes} onStarted={startedRun} />
+              )}
+              {editing && (
+                <PublishDialog workflow={workflow} catalog={nodes} publish={publish.mutateAsync} />
+              )}
+            </div>
             {/* Looked at now and then, not on every visit: kept one click away, last
                 in the row like every page's menu. */}
             <DropdownMenu>
@@ -322,7 +324,7 @@ export default function WorkflowEditorPage({ params }: PageProps) {
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent data-phone-actions align="end">
                 <DropdownMenuItem asChild>
                   <Link href={ROUTES.WORKFLOW_RUNS(workflow.id)}>
                     <Activity className="h-4 w-4" />

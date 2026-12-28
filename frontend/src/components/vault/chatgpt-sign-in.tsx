@@ -295,7 +295,7 @@ interface InlineChatGPTSignInProps {
  * picker filtering keys by provider finds it without being told.
  *
  * Stored private: it is somebody's own subscription, and an organization-wide
- * sign-in would let every agent here spend it. Checks `secrets:edit` itself for
+ * sign-in would let every agent here spend it. Checks `secrets:create` itself for
  * the reason `InlineSecret` does - the permission belongs to the write.
  */
 export function InlineChatGPTSignIn({
@@ -317,7 +317,7 @@ export function InlineChatGPTSignIn({
   const person = user?.full_name || user?.email;
   const name = person ? t("chatgptNameOf", { name: suggestedName, person }) : suggestedName;
 
-  if (!can(Perm.secretsEdit)) {
+  if (!can(Perm.secretsCreate)) {
     return <p className="text-muted-foreground text-xs">{t("storingNeedsPermission")}</p>;
   }
 

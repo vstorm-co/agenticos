@@ -104,7 +104,7 @@ def _button(choice: ChannelChoice, index: int) -> dict[str, Any]:
         "type": "button",
         "action_id": f"aos_{index}",
         "text": {"type": "plain_text", "text": choice.label[:_BUTTON_LABEL]},
-        "value": choice.value,
+        **({"url": choice.url} if choice.url else {"value": choice.value}),
     }
     if choice.style is not None:
         button["style"] = choice.style

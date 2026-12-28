@@ -43,7 +43,18 @@ async def execute(
         }
     )
     parsed_url = httpx.URL(url)
-    query = {**dict(parsed_url.params), **query}
+    params = httpx.QueryParams({**dict(parsed_url.params), **query})
+    if "metadataHeaders" in operation.query:
+        if query.get("format", "full") not in {"minimal", "metadata", "full"}:
+            raise BadRequestError(message="Use minimal, metadata or full for the Gmail format")
+        if "metadataHeaders" in query:
+            # Tools and workflow inputs use strings. Gmail expects one query pair per header.
+            names = [name.strip() for name in query["metadataHeaders"].split(",")]
+            if query.get("format") != "metadata" or not all(names):
+                raise BadRequestError(
+                    message="Use metadataHeaders with format=metadata and nonempty header names"
+                )
+            params = params.merge({"metadataHeaders": names})
     url = str(parsed_url.copy_with(query=None))
     content_body: bytes | None = None
     headers = {"Authorization": f"Bearer {token.get_secret_value()}", "Accept": "application/json"}
@@ -86,7 +97,7 @@ async def execute(
             client.stream(
                 operation.method,
                 url,
-                params=query,
+                params=params,
                 json=body,
                 content=content_body,
                 headers=headers,

@@ -1,4 +1,5 @@
 import type { McpAppData } from "./mcp-apps-api";
+import { settleText } from "./turn-timeline";
 import { storedUsage } from "./message-usage";
 import type { MentionKind, Mentionable } from "@/types/mention";
 import type {
@@ -9,6 +10,7 @@ import type {
   MessageReply,
   ReactionGroup,
   ToolCall,
+  ToolUIVisibilityStamp,
   TurnFileSource,
 } from "@/types";
 
@@ -21,6 +23,7 @@ export interface RawToolCall {
   tool_name: string;
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  ui_visibility?: ToolUIVisibilityStamp | null;
   args: Record<string, unknown>;
   result?: unknown;
   status: string;
@@ -42,7 +45,8 @@ export interface RawMessagePart {
     | "mention"
     | "workflow_run"
     | "phone_call"
-    | "model_setup";
+    | "model_setup"
+    | "room_event";
   file_source?: TurnFileSource | null;
   text?: string | null;
   /** For a `mention` entry on a user turn (#2189). */
@@ -61,6 +65,7 @@ export interface RawMessagePart {
 }
 
 export interface RawMessage {
+  room_removed?: boolean;
   client_message_id?: string | null;
   id: string;
   conversation_id: string;
@@ -74,6 +79,7 @@ export interface RawMessage {
   run_step_names?: string[];
   run_status?: string | null;
   run_error?: string | null;
+  run_waiting_reason?: string | null;
   run_duration_ms?: number | null;
   run_started_at?: string | null;
   /** The version number of the frozen spec that produced it. */
@@ -174,7 +180,7 @@ export function replayStoredParts(
       return;
     }
     // A user turn's mention is its own chip, never a block of the timeline.
-    if (!entry.text || entry.type === "mention") return;
+    if (!entry.text || entry.type === "mention" || entry.type === "room_event") return;
     // Indexed, because a turn has more than one block of each kind - that is the
     // whole point of storing the order - and `${msgId}-text` twice is one React
     // key for two rows.
@@ -236,6 +242,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     name: tc.tool_name,
     tool_id: tc.tool_id,
     presentation_kind: tc.presentation_kind,
+    ui_visibility: tc.ui_visibility ?? null,
     args: tc.args,
     result: tc.result,
     status: replayedStatus(tc.status, msg.run_status),
@@ -259,9 +266,14 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
       : [],
   );
 
+  const said = msg.parts?.find((part) => part.type === "room_event")?.status;
+  const event = said === "joined" || said === "left" ? said : undefined;
+
   return {
     id: msg.id,
     clientMessageId: msg.client_message_id ?? undefined,
+    ...(msg.room_removed && { roomRemoved: true }),
+    ...(event && { roomEvent: event }),
     role: msg.role,
     content: msg.content,
     thinking: msg.thinking ?? undefined,
@@ -274,6 +286,14 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     agentId: msg.agent_id ?? undefined,
     agentVersion: msg.agent_version ?? undefined,
     runId: msg.run_id ?? undefined,
+    runFinished: [
+      "completed",
+      "failed",
+      "cancelled",
+      "guardrail_blocked",
+      "budget_exceeded",
+      "loop_stopped",
+    ].includes(msg.run_status ?? ""),
     runStartedAt: msg.run_started_at ? new Date(msg.run_started_at) : undefined,
     runWaitingFor:
       msg.run_status === "awaiting_approval"
@@ -289,12 +309,17 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     ),
     runStepNames: msg.run_step_names?.length ? msg.run_step_names : undefined,
     runError: msg.run_status === "failed" ? (msg.run_error ?? undefined) : undefined,
+    runWaitingReason:
+      msg.run_status === "awaiting_approval" ? (msg.run_waiting_reason ?? undefined) : undefined,
     turnId: msg.turn_id ?? undefined,
     interrupted: msg.interrupted === true || undefined,
     runDurationMs: msg.run_duration_ms ?? undefined,
     usage: storedUsage(msg) ?? undefined,
     toolCalls,
-    parts,
+    parts:
+      parts && msg.run_status === "completed" && !msg.interrupted
+        ? settleText(parts, msg.content, "completed", msg.id)
+        : parts,
     user_rating: msg.user_rating ?? undefined,
     rating_count: msg.rating_count ?? undefined,
     reactions: msg.reactions?.length ? msg.reactions : undefined,
@@ -315,6 +340,7 @@ export interface WireReply {
   excerpt: string;
   sender?: ChatPerson | null;
   agent_id?: string | null;
+  quoted?: WireReply | null;
 }
 
 /** The quote a turn carries, or nothing for a turn that answers no message. */
@@ -326,6 +352,7 @@ export function replyFromWire(reply: WireReply | null | undefined): MessageReply
         excerpt: reply.excerpt,
         sender: reply.sender ?? undefined,
         agentId: reply.agent_id ?? undefined,
+        quoted: replyFromWire(reply.quoted),
       }
     : undefined;
 }

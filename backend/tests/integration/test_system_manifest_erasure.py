@@ -19,7 +19,7 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.run_manifest import RunManifest
 from app.db.models.system_agent_profile import DAILY_BRIEFING, MEMORY_MAINTENANCE
 from app.db.models.user import User
-from app.services.access import member_context
+from app.services.authz import PrincipalService
 from app.services.memory import MemoryService
 from app.services.personal_data import PersonalDataService
 
@@ -94,7 +94,7 @@ async def test_forget_me_trims_the_persons_system_manifests_in_that_organization
     colleagues = await _manifest(db, org, agent, colleague, role=role)
     other_org = await _manifest(db, elsewhere, other_agent, person, role=role)
     own_chat = await _manifest(db, org, agent, person, role=None)
-    ctx = await member_context(db, organization_id=org.id, user_id=person.id)
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=person.id)
     assert ctx is not None
 
     await MemoryService(db).forget_person(ctx, person.id)
@@ -154,7 +154,7 @@ async def test_a_manifest_written_after_an_erasure_mid_call_keeps_only_the_spec(
     await db.flush()
     await db.refresh(run)
     if erased == "forgotten":
-        ctx = await member_context(db, organization_id=org.id, user_id=person.id)
+        ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=person.id)
         assert ctx is not None
         await MemoryService(db).forget_person(ctx, person.id)
     elif erased == "account gone":
@@ -190,7 +190,7 @@ async def test_an_erasure_before_the_run_but_after_its_material_still_trims_it(
     person, colleague = await _user(db), await _user(db)
     org, agent = await _org(db, colleague, person)
     read_from = datetime.now(UTC) - timedelta(hours=2)
-    ctx = await member_context(db, organization_id=org.id, user_id=person.id)
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=person.id)
     assert ctx is not None
     await MemoryService(db).forget_person(ctx, person.id)
     await db.commit()
@@ -224,7 +224,7 @@ async def test_a_look_admitted_while_an_erasure_commits_is_still_trimmed(
     org_id, agent_id, person_id = org.id, agent.id, person.id
 
     async with AsyncSession(engine) as erasing:
-        ctx = await member_context(erasing, organization_id=org_id, user_id=person_id)
+        ctx = await PrincipalService(erasing).for_member(organization_id=org_id, user_id=person_id)
         assert ctx is not None
         await MemoryService(erasing).forget_person(ctx, person_id)
         async with AsyncSession(engine) as admitting:

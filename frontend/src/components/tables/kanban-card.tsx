@@ -3,7 +3,7 @@
 import type { HTMLAttributes } from "react";
 import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, CalendarDays, Check, MoreHorizontal } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, GripVertical, MoreHorizontal } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { PresenceBadge } from "@/components/agents/presence-badge";
@@ -344,9 +344,18 @@ export function KanbanCard({
       <div
         {...dragProps}
         className={KANBAN_CARD}
-        style={{ ...dragProps.style, touchAction: canEdit ? "pan-y" : undefined }}
+        data-touch-drag-handle={dragProps.onPointerDown ? true : undefined}
       >
         <div className="flex items-start justify-between gap-2">
+          {dragProps.onPointerDown && (
+            <span
+              aria-hidden
+              data-kanban-handle
+              className="text-muted-foreground touch:flex relative z-10 -my-2 -ms-3 -me-1 hidden h-11 w-9 shrink-0 touch-none items-center justify-center select-none max-sm:flex"
+            >
+              <GripVertical className="size-4" />
+            </span>
+          )}
           <div className="min-w-0 flex-1">
             {key && (
               <p className="text-muted-foreground mb-1 font-mono text-[11px] leading-4 tracking-wide">

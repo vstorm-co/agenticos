@@ -359,6 +359,7 @@ async def list_runs(
     organization_id: UUID,
     workflow_id: UUID | None = None,
     visible_to_user_id: UUID | None = None,
+    view_scope: Scope = Scope.SHARED,
     shared_workflow_ids: list[UUID] | None = None,
     filters: WorkflowRunFilters | None = None,
     public_only: bool = False,
@@ -403,7 +404,9 @@ async def list_runs(
         visible = select(Workflow.id).where(
             Workflow.organization_id == organization_id,
             workflow_repo.visible_to(
-                user_id=visible_to_user_id, shared_ids=shared_workflow_ids or []
+                user_id=visible_to_user_id,
+                view_scope=view_scope,
+                shared_ids=shared_workflow_ids or [],
             ),
         )
         where.append(WorkflowRun.workflow_id.in_(visible))
@@ -742,12 +745,12 @@ async def step_figures(
 
 
 def _visible_workflows(
-    *, organization_id: UUID, user_id: UUID, see_all: bool, shared_ids: list[UUID]
+    *, organization_id: UUID, user_id: UUID, view_scope: Scope, shared_ids: list[UUID]
 ) -> Select[UUID]:
     query = select(Workflow.id).where(Workflow.organization_id == organization_id)
-    if not see_all:
-        query = query.where(workflow_repo.visible_to(user_id=user_id, shared_ids=shared_ids))
-    return query
+    return query.where(
+        workflow_repo.visible_to(user_id=user_id, view_scope=view_scope, shared_ids=shared_ids)
+    )
 
 
 class WorkflowRunSummary(NamedTuple):
@@ -763,14 +766,17 @@ async def runs_by_workflow(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     since: datetime,
     until: datetime,
 ) -> list[WorkflowRunSummary]:
     """Every visible workflow's real runs in `[since, until)`, grouped in SQL."""
     visible = _visible_workflows(
-        organization_id=organization_id, user_id=user_id, see_all=see_all, shared_ids=shared_ids
+        organization_id=organization_id,
+        user_id=user_id,
+        view_scope=view_scope,
+        shared_ids=shared_ids,
     )
     result = await db.execute(
         select(
@@ -797,7 +803,12 @@ async def runs_by_workflow(
 
 
 async def count_waiting_on_people(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID, see_all: bool, shared_ids: list[UUID]
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    view_scope: Scope,
+    shared_ids: list[UUID],
 ) -> int:
     """All visible workflows' real runs currently waiting for a person.
 
@@ -805,7 +816,10 @@ async def count_waiting_on_people(
     wait beside a branch that is still running is one run waiting for approval.
     """
     visible = _visible_workflows(
-        organization_id=organization_id, user_id=user_id, see_all=see_all, shared_ids=shared_ids
+        organization_id=organization_id,
+        user_id=user_id,
+        view_scope=view_scope,
+        shared_ids=shared_ids,
     )
     count = await db.scalar(
         select(func.count()).where(
@@ -2125,6 +2139,49 @@ async def cancel_live_outbox_for_node_runs(
     return result.scalars().all()
 
 
+async def active_button_attempt(
+    db: AsyncSession, *, node_run_id: UUID, organization_id: UUID, for_update: bool
+) -> tuple[NodeRun, NodeAttempt] | None:
+    """Read the step and latest attempt together, including during send settlement."""
+    ended = [status.value for status in WorkflowRunStatus if status.is_terminal]
+    query = (
+        select(NodeRun, NodeAttempt)
+        .join_from(NodeRun, WorkflowRun, WorkflowRun.id == NodeRun.workflow_run_id)
+        .join_from(NodeRun, NodeAttempt, NodeAttempt.node_run_id == NodeRun.id)
+        .where(
+            NodeRun.id == node_run_id,
+            NodeRun.organization_id == organization_id,
+            WorkflowRun.organization_id == organization_id,
+            WorkflowRun.status.not_in(ended),
+            NodeRun.status.in_([NodeRunStatus.WAITING.value, NodeRunStatus.RUNNING.value]),
+        )
+        .order_by(NodeAttempt.attempt_no.desc())
+        .limit(1)
+        .execution_options(populate_existing=True)
+    )
+    if for_update:
+        query = query.with_for_update(of=NodeRun)
+    row = (await db.execute(query)).one_or_none()
+    return None if row is None else (row[0], row[1])
+
+
+async def button_press_index(
+    db: AsyncSession, *, node_run_id: UUID, kind: str, attempt_no: int, card: str
+) -> int | None:
+    """Read the first signed reply to this attempt's card."""
+    return await db.scalar(
+        select(WorkflowEvent.payload["index"].as_integer())
+        .where(
+            WorkflowEvent.node_run_id == node_run_id,
+            WorkflowEvent.kind == kind,
+            WorkflowEvent.payload["attempt_no"].as_integer() == attempt_no,
+            WorkflowEvent.payload["card"].as_string() == card,
+        )
+        .order_by(WorkflowEvent.seq)
+        .limit(1)
+    )
+
+
 async def first_event_since(
     db: AsyncSession, *, node_run_id: UUID, kind: str, after_kind: str
 ) -> datetime | None:
@@ -2219,10 +2276,71 @@ async def create_resource_ref(
     return resource_ref
 
 
+async def _expired_visitor_tree(db: AsyncSession, *, now: datetime, limit: int) -> list[UUID]:
+    """Take a complete expired task, including files passed in either direction.
+
+    An ordinary sweep waits for child runs and retained imports. A child can
+    reference its caller's inputs while the caller references its result. Only
+    remove these together, and keep an externally referenced tree intact.
+    """
+    child = aliased(WorkflowRun)
+    candidates = await db.execute(
+        select(WorkflowRun.id, WorkflowRun.organization_id)
+        .where(
+            WorkflowRun.visitor_hours.is_not(None),
+            WorkflowRun.ended_at
+            < literal(now) - func.make_interval(0, 0, 0, 0, WorkflowRun.visitor_hours),
+            exists().where(child.root_run_id == WorkflowRun.id, child.id != WorkflowRun.id),
+            ~exists().where(child.root_run_id == WorkflowRun.id, child.ended_at.is_(None)),
+        )
+        .order_by(WorkflowRun.ended_at)
+        .limit(limit)
+    )
+    for root, org in sorted(candidates.all(), key=lambda row: row[1]):
+        await hold_subject(db, LockScope.WORKFLOW_FILE_BYTES, org)
+        rows = (
+            await db.execute(
+                select(WorkflowRun.id, WorkflowRun.workflow_id, WorkflowRun.ended_at)
+                .where(WorkflowRun.root_run_id == root, WorkflowRun.organization_id == org)
+                .order_by(WorkflowRun.id)
+                .with_for_update()
+            )
+        ).all()
+        if not rows or any(row.ended_at is None for row in rows):
+            continue
+        ids = [row.id for row in rows]
+        if (
+            await db.scalar(
+                select(WorkflowRun.id)
+                .where(
+                    WorkflowRun.retry_of_run_id.in_(ids),
+                    WorkflowRun.root_run_id != root,
+                    WorkflowRun.status != WorkflowRunStatus.SUCCEEDED.value,
+                )
+                .limit(1)
+            )
+            is not None
+        ):
+            continue
+        for row in rows:
+            if await workflow_file_repo.files_are_referenced(
+                db,
+                organization_id=org,
+                workflow_id=row.workflow_id,
+                run_id=row.id,
+                include_same_workflow=True,
+                deleting_tree_id=root,
+            ):
+                break
+        else:
+            return ids
+    return []
+
+
 async def take_expired_runs(
     db: AsyncSession, *, now: datetime, limit: int
 ) -> list[tuple[UUID, list[str]]]:
-    """Remove up to `limit` ended runs their workflow's settings no longer keep, and
+    """Remove one expired visitor task or up to `limit` ordinary ended runs and
     answer each one's id with the storage paths of the files it made.
 
     A run past `run_retention_days` since it ended, or one that succeeded more
@@ -2233,6 +2351,9 @@ async def take_expired_runs(
     and files imported by other retained runs stay too. The files' rows go with the run; the stored bytes are
     the caller's to unlink once this commits.
     """
+    tree = await _expired_visitor_tree(db, now=now, limit=limit)
+    if tree:
+        return await _archive_expired(db, tree, visitor_tree=True)
     days = Workflow.settings["run_retention_days"].as_integer()
     keeps_succeeded = Workflow.settings["keep_succeeded_runs"].as_boolean()
     descendant = aliased(WorkflowRun)
@@ -2258,6 +2379,11 @@ async def take_expired_runs(
         .where(
             WorkflowRun.ended_at.is_not(None),
             or_(
+                and_(
+                    WorkflowRun.visitor_hours.is_not(None),
+                    WorkflowRun.ended_at
+                    < literal(now) - func.make_interval(0, 0, 0, 0, WorkflowRun.visitor_hours),
+                ),
                 and_(
                     days.is_not(None),
                     WorkflowRun.ended_at < literal(now) - func.make_interval(0, 0, 0, days),
@@ -2317,6 +2443,12 @@ async def take_expired_runs(
     )
     if not run_ids:
         return []
+    return await _archive_expired(db, run_ids, visitor_tree=False)
+
+
+async def _archive_expired(
+    db: AsyncSession, run_ids: list[UUID], *, visitor_tree: bool
+) -> list[tuple[UUID, list[str]]]:
     files = await db.execute(
         select(WorkflowFile.workflow_run_id, WorkflowFile.storage_path).where(
             WorkflowFile.workflow_run_id.in_(run_ids)
@@ -2326,7 +2458,7 @@ async def take_expired_runs(
     for run_id, storage_path in files.all():
         paths[run_id].append(storage_path)
     with_files = [identifier for identifier, stored in paths.items() if stored]
-    if with_files:
+    if with_files and not visitor_tree:
         metadata = await db.execute(
             select(WorkflowRun.id, WorkflowRun.organization_id, WorkflowRun.workflow_id).where(
                 WorkflowRun.id.in_(with_files)

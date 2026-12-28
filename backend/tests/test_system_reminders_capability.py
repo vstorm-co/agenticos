@@ -36,6 +36,7 @@ from pydantic_ai.providers.bedrock import BedrockProvider
 from pydantic_ai.usage import RequestUsage, RunUsage, UsageLimits
 
 from app.agents.capabilities import CapabilityBinding, build, get
+from app.agents.capabilities._metered import MeteredModel
 from app.agents.capabilities.budget import (
     BudgetGuard,
     BudgetScope,
@@ -60,10 +61,10 @@ from app.agents.capabilities.system_reminders._capability import (
     _prompt_text,
     _recent_texts,
     _should_fire,
-    _wrap,
     goal_reanchor_producer,
     llm_reminder_producer,
     static_producer,
+    wrap_reminder,
 )
 
 pytestmark = pytest.mark.anyio
@@ -372,7 +373,8 @@ class TestLlmReminder:
         )
         with patch("app.agents.capabilities._ambient.Agent", _FakeAgent):
             assert await reminder(ctx) == "focus"
-        assert isinstance(captured["model"].wrapped, InstrumentedModel)
+        assert isinstance(captured["model"], InstrumentedModel)
+        assert isinstance(captured["model"].wrapped, MeteredModel)
         assert captured["model_settings"] == {"temperature": 0.5}
 
     @pytest.mark.security
@@ -428,10 +430,10 @@ class TestShouldFire:
 
 class TestWrap:
     def test_a_tag_wraps_the_text(self):
-        assert _wrap("hi", "system-reminder") == "<system-reminder>\nhi\n</system-reminder>"
+        assert wrap_reminder("hi", "system-reminder") == "<system-reminder>\nhi\n</system-reminder>"
 
     def test_no_tag_returns_the_raw_text(self):
-        assert _wrap("hi", None) == "hi"
+        assert wrap_reminder("hi", None) == "hi"
 
 
 class TestHasUserContent:
@@ -563,19 +565,14 @@ class TestProducers:
 
 
 class TestARemindersSurvivesCompaction:
-    """Since pydantic-ai 2.54 a compaction strategy rebuilds the request from the
-    run's history inside the same before-chain this capability injects in, so the
-    reminder has to be appended after it, and must still stay out of history."""
+    """A request that compacts still carries the reminder, and the reminder still
+    stays out of history."""
 
     async def test_a_compacted_request_still_carries_the_reminder(self):
         from pydantic_ai import Agent
         from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-        from app.agents.capabilities.compaction import (
-            CompactionConfig,
-            MeteredCompaction,
-            build_strategy,
-        )
+        from app.agents.capabilities import CapabilityBinding, build
 
         seen: list[bool] = []
 
@@ -590,15 +587,18 @@ class TestARemindersSurvivesCompaction:
             )
             return ModelResponse(parts=[TextPart("ok")])
 
-        compaction = MeteredCompaction(
-            wrapped=build_strategy(
-                CompactionConfig(
-                    strategy="sliding_window",
-                    keep_messages=1,
-                    max_fraction=0.05,
-                    context_window=1_000,
+        [compaction] = build(
+            [
+                CapabilityBinding(
+                    capability_id="compaction",
+                    config={
+                        "strategy": "sliding_window",
+                        "keep_messages": 1,
+                        "max_fraction": 0.05,
+                        "context_window": 1_000,
+                    },
                 )
-            )
+            ]
         )
         reminders = _reminders(reminders=[{"content": "stay focused"}])
         agent = Agent(FunctionModel(respond), capabilities=[compaction, reminders])

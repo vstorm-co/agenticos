@@ -8,8 +8,9 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.schemas.base import BaseSchema, TimestampSchema
+from app.schemas.mfa import Code, MfaPassword
 
-ConsoleLocale = Literal["en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi"]
+ConsoleLocale = Literal["en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant"]
 """The languages the console is translated into - `frontend/src/lib/locales.ts`."""
 
 ConsoleTheme = Literal["light", "dark", "system"]
@@ -84,6 +85,15 @@ class UserCreate(UserBase):
     """
 
 
+class DeploymentAdminChange(MfaPassword):
+    """Separate from UserUpdate, which also serves profile edits."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+
+    enabled: bool = Field(strict=True)
+    code: Code | None = None
+
+
 class UserUpdate(BaseSchema):
     """Schema for updating a user."""
 
@@ -122,10 +132,15 @@ class UserUpdate(BaseSchema):
     time_zone: str | None = Field(
         default=None,
         max_length=64,
-        description="My IANA time zone, e.g. Europe/Warsaw - what agents read my times in.",
+        description=(
+            "My IANA time zone, e.g. Europe/Warsaw - what agents read my times in, and"
+            " my local time on the card members of my organizations open."
+        ),
     )
     job_title: str | None = Field(
-        default=None, max_length=120, description="My role, as every agent is told it."
+        default=None,
+        max_length=120,
+        description="My role, as every agent is told it and my card shows it to my organizations.",
     )
     about: str | None = Field(
         default=None, max_length=500, description="What I work on, as every agent is told it."
@@ -157,6 +172,18 @@ class UserUpdate(BaseSchema):
         except ZoneInfoNotFoundError, ValueError:
             raise ValueError("Not an IANA time zone, such as Europe/Warsaw") from None
         return value
+
+
+class CurrentUserUpdate(UserUpdate):
+    """Only the account holder can consent to calendar sharing."""
+
+    calendar_presence: bool | None = Field(
+        default=None,
+        description=(
+            "Show me as in a meeting, and until when, while my connected calendar says I"
+            " am busy. Never the meeting's title or who is invited."
+        ),
+    )
 
 
 class UserRead(UserBase, TimestampSchema):
@@ -194,6 +221,7 @@ class UserRead(UserBase, TimestampSchema):
             "until they revoke it or dismiss the review"
         ),
     )
+    calendar_presence: bool = False
 
 
 class UserAgentContext(BaseSchema):

@@ -6,7 +6,9 @@ import { expectTouchTarget } from "./touch-hit";
 
 test.use({ storageState: AUTH_STATE, hasTouch: true });
 
-test("source forms scroll their fields without moving the primary action", async ({ page }) => {
+test("source forms pin actions on taller screens and scroll the whole sheet on short phones", async ({
+  page,
+}) => {
   const name = `Viewport source ${randomUUID()}`;
   const created = await page.request.post("/api/event-sources", {
     data: {
@@ -23,32 +25,64 @@ test("source forms scroll their fields without moving the primary action", async
     await expect(page.getByRole("heading", { name })).toBeVisible();
     for (const viewport of [
       { width: 1100, height: 540 },
+      { width: 390, height: 540 },
       { width: 390, height: 480 },
     ]) {
       await page.setViewportSize(viewport);
-      if (viewport.width === 390) {
-        await expectTouchTarget(page.getByRole("button", { name: `Edit ${name}`, exact: true }));
+      const phone = viewport.width === 390;
+      const scrollsAsSheet = viewport.height === 480;
+      const details = page.getByRole("dialog", { name: `Details — ${name}`, exact: true });
+      const edit = (phone ? details : page).getByRole("button", {
+        name: `Edit ${name}`,
+        exact: true,
+      });
+      if (phone) {
+        const row = page.getByRole("main").getByRole("button", { name, exact: true });
+        await expectTouchTarget(row);
+        await row.tap();
+        await expectTouchTarget(edit);
         await expectTouchTarget(
-          page.getByRole("button", { name: `More actions for ${name}`, exact: true }),
+          details.getByRole("button", { name: `More actions for ${name}`, exact: true }),
         );
       }
-      for (const [trigger, action] of [
-        [`Edit ${name}`, "Save"],
-        ["Create new source", "Create source"],
-      ]) {
-        await page.getByRole("button", { name: trigger, exact: true }).click();
-        const dialog = page.getByRole("dialog");
+      const create = page
+        .getByRole("main")
+        .getByRole("button", { name: "Create new source", exact: true });
+      for (const [trigger, titleText, action] of [
+        [edit, `Edit ${name}`, "Save"],
+        [create, "Create new source", "Create source"],
+      ] as const) {
+        await trigger.click();
+        const dialog = page.getByRole("dialog", { name: titleText, exact: true });
         const title = dialog.getByRole("heading");
         const submit = dialog.getByRole("button", { name: action, exact: true });
+        const cancel = dialog.getByRole("button", { name: "Cancel", exact: true });
         await expect(title).toBeInViewport({ ratio: 1 });
-        await expect(submit).toBeInViewport({ ratio: 1 });
+        if (scrollsAsSheet) {
+          await expect(dialog).toHaveCSS("overflow-y", "auto");
+          await expect(submit).not.toBeInViewport();
+        } else {
+          await expect(submit).toBeInViewport({ ratio: 1 });
+        }
 
         const deliveryId = dialog.getByRole("textbox", { name: /Delivery ID header/ });
         await deliveryId.scrollIntoViewIfNeeded();
         await expect(deliveryId).toBeInViewport({ ratio: 1 });
-        await expect(title).toBeInViewport({ ratio: 1 });
+        if (scrollsAsSheet) {
+          await expect(title).not.toBeInViewport();
+          await submit.scrollIntoViewIfNeeded();
+          await expect(deliveryId).toBeInViewport({ ratio: 1 });
+        } else {
+          await expect(title).toBeInViewport({ ratio: 1 });
+        }
         await expect(submit).toBeInViewport({ ratio: 1 });
-        await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+        await expect(cancel).toBeInViewport({ ratio: 1 });
+        await cancel.click();
+        await expect(dialog).toBeHidden();
+        if (phone && trigger === edit) {
+          await details.getByRole("button", { name: "Close", exact: true }).tap();
+          await expect(details).toBeHidden();
+        }
       }
     }
   } finally {

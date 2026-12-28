@@ -12,6 +12,7 @@ from app.db.models.notification import NotificationChannel, NotificationEventTyp
 from app.repositories import member as member_repo
 from app.repositories import memory_claim
 from app.schemas.memory import MemoryInboxContext, MemoryInboxShadowResult
+from app.services.authz import PrincipalService
 from app.services.memory_inbox_policy import (
     POLICY_VERSION,
     authorized_inbox_source,
@@ -180,7 +181,7 @@ async def _model_input(
         )
         if transition.claim.scope_key in scopes:
             return (
-                AuthContext(
+                PrincipalService(db).for_membership_role(
                     user_id=owner.user_id, organization_id=payload.organization_id, role="owner"
                 ),
                 transition,

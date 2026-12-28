@@ -27,6 +27,7 @@ import {
 } from "@/hooks/use-connected-accounts";
 import { useSecrets } from "@/hooks/use-secrets";
 import { usePermissions } from "@/hooks/use-permissions";
+import { Perm } from "@/types/permissions";
 import { getErrorMessage } from "@/lib/api-error";
 import { ConnectedAccountDialog } from "./connected-account-dialog";
 
@@ -56,7 +57,9 @@ export function IntegrationSetupDialog({
   const { can } = usePermissions();
   const allowApplication =
     owner === "organization" || reconnectAccount?.auth_type === "application";
-  const secrets = useSecrets({ enabled: allowApplication });
+  const canCreate = can(Perm.secretsCreate);
+  const canList = allowApplication && can(Perm.secretsView);
+  const secrets = useSecrets({ enabled: canList, kindsEnabled: allowApplication && canCreate });
   const [providerSetup, setProviderSetup] = useState(false);
   const [adding, setAdding] = useState(false);
   const [products, setProducts] = useState<string[]>(initialProducts);
@@ -73,6 +76,10 @@ export function IntegrationSetupDialog({
       : "",
   );
   const applicationKind = provider === "google" ? "gcp_service_account" : "entra_app";
+  // Delegating an application identity requires edit access to that credential.
+  const credentials = canList
+    ? secrets.secrets.filter((entry) => entry.kind === applicationKind && entry.can_edit)
+    : [];
   const pathname = usePathname();
   const returnTo = oauthReturnTo ?? pathname;
   const info = setup.data;
@@ -107,7 +114,7 @@ export function IntegrationSetupDialog({
         isConnecting ||
         connectApplication.isPending ||
         (method === "application" &&
-          (!credentialId ||
+          (!credentials.some((entry) => entry.id === credentialId) ||
             info.products.some((p) => products.includes(p.id) && !p.application_supported)))
       }
       onClick={() =>
@@ -165,7 +172,7 @@ export function IntegrationSetupDialog({
               info.oauth_client_status !== "ready" && (
                 <div className="space-y-2 rounded-lg border p-3">
                   <p className="text-sm">{t("organizationSetupRequired")}</p>
-                  {can("secrets:edit") ? (
+                  {canCreate ? (
                     <Button size="sm" variant="outline" onClick={() => setProviderSetup(true)}>
                       {t("configureProvider", { provider: t(`provider.${provider}`) })}
                     </Button>
@@ -205,13 +212,11 @@ export function IntegrationSetupDialog({
                         <SelectValue placeholder={t("chooseCredential")} />
                       </SelectTrigger>
                       <SelectContent>
-                        {secrets.secrets
-                          .filter((entry) => entry.kind === applicationKind)
-                          .map((entry) => (
-                            <SelectItem key={entry.id} value={entry.id}>
-                              {entry.name}
-                            </SelectItem>
-                          ))}
+                        {credentials.map((entry) => (
+                          <SelectItem key={entry.id} value={entry.id}>
+                            {entry.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <Label htmlFor="integration-subject">{t("subject")}</Label>
@@ -225,7 +230,7 @@ export function IntegrationSetupDialog({
               </div>
             )}
 
-            {method === "application" && can("secrets:edit") && (
+            {method === "application" && canCreate && (
               <Button variant="outline" onClick={() => setAdding(true)}>
                 {t("saveCredential")}
               </Button>
@@ -328,10 +333,10 @@ export function IntegrationSetupDialog({
           </div>
         )}
       </ConnectedAccountDialog>
-      {providerSetup && (
+      {canCreate && providerSetup && (
         <IntegrationProviderSetup provider={provider} onClose={() => setProviderSetup(false)} />
       )}
-      {adding && info && (
+      {canCreate && adding && info && (
         <AddSecretDialog
           open
           onOpenChange={setAdding}
@@ -340,7 +345,7 @@ export function IntegrationSetupDialog({
           isPending={secrets.create.isPending}
           onSubmit={async (data) => {
             const saved = await secrets.create.mutateAsync({ ...data, visibility: "org" });
-            if (method === "application") setCredentialId(saved.id);
+            if (canList && method === "application") setCredentialId(saved.id);
             setAdding(false);
           }}
         />

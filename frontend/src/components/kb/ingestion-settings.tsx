@@ -969,9 +969,9 @@ export function ModelReadingSettings({
               to define the model that reads it and the key that pays for it,
               not to delete a model every agent may point at. And only for
               somebody who may create one - a model profile is
-              `connections:manage`, which a collection editor need not hold. */}
+              `models:manage`, which a collection editor need not hold. */}
           <ModelProfilePicker
-            allowAdd={can(Perm.connectionsManage)}
+            allowAdd={can(Perm.modelsManage)}
             profiles={profiles}
             profilesStatus={profilesStatus}
             value={value.image_description.model_profile_id}

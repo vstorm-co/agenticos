@@ -133,7 +133,32 @@ beforeEach(() => {
   alerts.props.mockReset();
 });
 
+const viewport = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => viewport.phone }));
 describe("WorkflowLogs", () => {
+  it("keeps the run link and folds each message independently on phones", async () => {
+    viewport.phone = true;
+    try {
+      logs.entries = [
+        entry(),
+        entry({ id: "e2", message: "Second message" }),
+        entry({ id: "e3", message: "" }),
+      ];
+      logs.total = 3;
+      renderRaw(<WorkflowLogs workflowId="wf" />);
+      expect(screen.getByText("Message", { selector: "summary span:first-child" })).toBeVisible();
+      expect(screen.getAllByRole("link")[0]).toHaveAttribute("href", "/workflows/wf/runs/r1");
+      await userEvent.click(screen.getByText("Fetched 3 leads", { selector: "summary span" }));
+      expect(
+        screen.getByText("Fetched 3 leads", { selector: "pre" }).closest("details"),
+      ).toHaveAttribute("open");
+      expect(
+        screen.getByText("Second message", { selector: "pre" }).closest("details"),
+      ).not.toHaveAttribute("open");
+    } finally {
+      viewport.phone = false;
+    }
+  });
   it("lists the lines with their step, outcome and message, and opens the run that wrote one", async () => {
     logs.entries = [
       entry(),
@@ -640,11 +665,15 @@ describe("WorkflowLogs", () => {
   });
 
   it("clears a filter when its Any choice is made again", async () => {
-    url.values = { outcome: "out" };
+    url.values = { outcome: "out", step: "n1" };
     render(<WorkflowLogs workflowId="wf" />);
     await userEvent.click(screen.getByRole("combobox", { name: "Outcome" }));
     await userEvent.click(await screen.findByRole("option", { name: "Any outcome" }));
     expect(url.set).toHaveBeenCalledWith("outcome", null);
+    await userEvent.click(screen.getByRole("combobox", { name: "Step" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Any step" }));
+    expect(url.set).toHaveBeenCalledWith("step", null);
+    expect(url.set).toHaveBeenLastCalledWith("page", null);
   });
 
   it("turns test runs back on from the switch, leaving the address clean", async () => {

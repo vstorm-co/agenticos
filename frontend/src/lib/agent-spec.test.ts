@@ -63,6 +63,24 @@ function spec(overrides: Partial<AgentSpec> = {}): AgentSpec {
 }
 
 describe("withCapability", () => {
+  it.each([KNOWLEDGE_ID, "conversation_search"])(
+    "starts %s without prompting but preserves explicit policy",
+    (id) => {
+      const preview = unboundBinding(id);
+      expect(preview.approval).toBe("never");
+      expect(withCapability([], id, true)).toEqual([{ ...preview, enabled: true }]);
+      const configured = binding(id, { approval: "required" });
+      expect(withCapability([configured], id, true)).toEqual([configured]);
+    },
+  );
+
+  it("uses the same default when attaching a knowledge base", () => {
+    const added = withResource(spec(), { kind: "collection", id: "kb" });
+    expect(added.capabilities).toContainEqual(
+      expect.objectContaining({ id: KNOWLEDGE_ID, approval: "never" }),
+    );
+  });
+
   it("adds a binding that publishing will accept", () => {
     const [added] = withCapability([], "charts", true);
 

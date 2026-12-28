@@ -66,6 +66,7 @@ describe("NavigationProgress", () => {
     act(() => vi.advanceTimersByTime(SHOW_AFTER_MS));
     expect(bar()).toHaveAttribute("data-phase", "pending");
 
+    expect(bar()?.querySelector("[data-phone-loading]")).toBeInTheDocument();
     place.path = "/dashboard";
     rerender(<NavigationProgress />);
     expect(bar()).toHaveAttribute("data-phase", "done");

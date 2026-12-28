@@ -52,7 +52,7 @@ export function AppTaskFileDialog({ request, onDone }: Props) {
     <Dialog open={request !== null} onOpenChange={(open) => !open && onDone(null)}>
       {request !== null && (
         <FileDialogContent
-          key={`${request.task.id}-${request.field}`}
+          key={`${request.task ? request.task.id : request.requestId}-${request.field}`}
           request={request}
           onDone={onDone}
         />
@@ -72,7 +72,7 @@ function FileDialogContent({
   const tErrors = useTranslations("errors");
   const tui = useTranslations("ui");
   const { upload, choose } = useAppTaskActions();
-  const projectId = request.task.project_id;
+  const projectId = request.task ? request.task.project_id : request.destination.project_id;
   const [tab, setTab] = useState<"computer" | "project">("computer");
   const [local, setLocal] = useState<File[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
@@ -100,15 +100,15 @@ function FileDialogContent({
     setBusy(true);
     const added: AppTaskFile[] = [];
     try {
+      const task = request.task ?? (await request.start());
+      if (task === null) return; // The frame reloaded while creating the task.
       if (tab === "computer") {
         for (const file of local) {
-          added.push(await upload.mutateAsync({ task: request.task, field: request.field, file }));
+          added.push(await upload.mutateAsync({ task, field: request.field, file }));
         }
       } else if (projectId !== null) {
         for (const path of picked) {
-          added.push(
-            await choose.mutateAsync({ task: request.task, field: request.field, projectId, path }),
-          );
+          added.push(await choose.mutateAsync({ task, field: request.field, projectId, path }));
         }
       }
       onDone(added);
@@ -125,7 +125,27 @@ function FileDialogContent({
     <DialogContent className={`${DIALOG_FORM} ${DIALOG_COLUMN}`}>
       <DialogHeader>
         <DialogTitle>{request.multiple ? t("chooseFiles") : t("chooseFile")}</DialogTitle>
-        <DialogDescription>{t("chooseWhy", { task: request.task.title })}</DialogDescription>
+        <DialogDescription>
+          {request.task ? t("chooseWhy", { task: request.task.title }) : t("automaticWhy")}
+        </DialogDescription>
+        {!request.task && (
+          <div className="bg-muted/40 space-y-1 rounded-xl border px-3 py-2.5 text-left text-sm">
+            <div className="flex items-center gap-2 font-medium">
+              <FolderOpen className="size-4 shrink-0" aria-hidden />
+              {request.projectName}
+            </div>
+            <div className="font-mono text-xs break-all">
+              {request.destination.root}
+              {request.destination.group_by && (
+                <span className="text-muted-foreground">{`/{${request.destination.group_by}}`}</span>
+              )}
+            </div>
+            <div className="text-muted-foreground text-xs">
+              {request.destination.layout === "flat" ? t("flatFiles") : t("separateFiles")} ·{" "}
+              {request.destination.collision === "timestamp" ? t("timestamp") : t("stopCollision")}
+            </div>
+          </div>
+        )}
       </DialogHeader>
       <Tabs
         value={tab}

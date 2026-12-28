@@ -15,6 +15,7 @@ from app.repositories import deployment_settings_repo, member_repo, organization
 from app.schemas.agent import AgentRunResult
 from app.schemas.console_experience import ChatCostRead, resolve_chat_costs
 from app.schemas.conversation import ConversationReadWithMessages, MessageList, MessageRead
+from app.services.authz import PrincipalService
 
 _FRAME = TypeAdapter(dict[str, JsonValue])
 _FINANCIAL_FIELDS = frozenset(
@@ -123,11 +124,8 @@ class ChatCostVisibilityService:
         )
         if member is None and not user.is_app_admin:
             return False
-        ctx = AuthContext(
-            user_id=user.id,
-            organization_id=organization_id,
-            role=member.role if member else "",
-            is_app_admin=user.is_app_admin,
+        ctx = PrincipalService(self.db).from_request(
+            user=user, membership=member, organization_id=organization_id
         )
         return (await self._resolve(ctx, member)).effective
 
@@ -143,7 +141,8 @@ class ChatCostVisibilityService:
             eligible=(
                 not ctx.is_anonymous
                 and not ctx.subject_is_publisher_fallback
-                and (member is not None or ctx.is_app_admin)
+                and (member is not None or PrincipalService.app_admin_bypass_for(ctx))
             ),
-            spend_privileged=ctx.has(Perm.BUDGETS_MANAGE) or ctx.has(Perm.RUNS_VIEW),
+            spend_privileged=PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE)
+            or PrincipalService.holds(ctx, Perm.RUNS_VIEW),
         )

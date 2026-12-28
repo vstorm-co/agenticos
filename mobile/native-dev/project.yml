@@ -1,0 +1,87 @@
+name: AgenticOSDev
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEV_APP_ID: co.vstorm.agenticos.devsim
+    CURRENT_PROJECT_VERSION: "8"
+    MARKETING_VERSION: 0.1.5
+    CODE_SIGN_STYLE: Automatic
+    ARCHS: arm64
+    TARGETED_DEVICE_FAMILY: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  AgenticOSDev:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - ../src-tauri/gen/apple/Assets.xcassets
+    settings:
+      base:
+        PRODUCT_NAME: AgenticOSDev
+        PRODUCT_BUNDLE_IDENTIFIER: "$(DEV_APP_ID)"
+        CODE_SIGN_ENTITLEMENTS: WidgetData.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LIBRARY_SEARCH_PATHS: "$(inherited) $(PROJECT_DIR)/Libs/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME) $(SDKROOT)/usr/lib/swift"
+        OTHER_LDFLAGS: ["$(inherited)", "-lagenticos_mobile", "-lc++"]
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: AgenticOS Dev
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        WidgetDataGroup: "$(AppIdentifierPrefix)$(DEV_APP_ID).widget-data"
+        ActivityScheme: agenticos-dev
+        CADisableMinimumFrameDurationOnPhone: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSCameraUsageDescription: Scan a pairing code or add a photo to a message.
+        NSMicrophoneUsageDescription: Dictate a message or talk to an agent.
+        NSPhotoLibraryUsageDescription: Select a photo for a message.
+        NSFaceIDUsageDescription: Unlock AgenticOS Dev.
+        NSSpeechRecognitionUsageDescription: Transcribe your message. Audio may be sent to Apple if local recognition is unavailable.
+        CFBundleURLTypes:
+          - CFBundleURLName: "$(PRODUCT_BUNDLE_IDENTIFIER)"
+            CFBundleURLSchemes: [agenticos-dev]
+        NSLocalNetworkUsageDescription: "Connect to the AgenticOS server you selected."
+    dependencies:
+      - sdk: WebKit.framework
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: Security.framework
+      - sdk: QuartzCore.framework
+      - sdk: UIKit.framework
+      - sdk: CoreGraphics.framework
+      - target: DevWidgets
+        embed: true
+  DevWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.1"
+    sources:
+      - path: ../src-tauri/gen/apple/Widgets
+        excludes: [Info.plist, Widgets.entitlements]
+      - path: ../src-tauri/ios/Sources/AgenticOSNative/Shared/Shared.swift
+    info:
+      path: Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: AgenticOS Dev
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        WidgetDataGroup: "$(AppIdentifierPrefix)$(DEV_APP_ID).widget-data"
+        ActivityScheme: agenticos-dev
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "$(DEV_APP_ID).widgets"
+        CODE_SIGN_ENTITLEMENTS: WidgetData.entitlements
+        SKIP_INSTALL: true
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework
+      - sdk: Security.framework

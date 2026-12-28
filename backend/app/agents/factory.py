@@ -33,6 +33,7 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.usage import UsageLimits
+from pydantic_ai_harness.ask_user import TOOL_NAME as ASK_USER_TOOL
 from pydantic_ai_harness.guardrails import GuardrailResult
 
 from app.agents.audience import RunAudience
@@ -50,7 +51,10 @@ from app.agents.capabilities.approval import (
     approval_tool_ids,
     refuse_ungateable_approvals,
 )
+from app.agents.capabilities.approval._judge import PreGateJudge
+from app.agents.capabilities.approval._reviewer import ChannelApprovalReviewer
 from app.agents.capabilities.artifacts import ARTIFACTS_CAPABILITY_ID
+from app.agents.capabilities.ask_user import ASK_USER_CAPABILITY_ID
 from app.agents.capabilities.browser_use import BROWSER_CAPABILITY_ID, WebBrowser
 from app.agents.capabilities.budget import (
     BudgetGuard,
@@ -59,12 +63,16 @@ from app.agents.capabilities.budget import (
     SpendLedger,
     SpendLimit,
 )
+from app.agents.capabilities.channel_actions._contract import (
+    CAPABILITY_ID as CHANNEL_ACTIONS_CAPABILITY_ID,
+)
 from app.agents.capabilities.compaction import (
     CONTEXT_GAUGE_RESOURCE,
     MODEL_CONTEXT_WINDOW_RESOURCE,
     ContextGauge,
     build_gauge,
 )
+from app.agents.capabilities.context import CONTEXT_LINKS_ONLY_RESOURCE
 from app.agents.capabilities.conversation_search import CONVERSATION_SEARCH_CAPABILITY_ID
 from app.agents.capabilities.drafts._spec import draft_tool_names
 from app.agents.capabilities.guardrails import (
@@ -80,6 +88,7 @@ from app.agents.capabilities.media import (
     ORGANIZATION_RESOURCE as MEDIA_ORGANIZATION_RESOURCE,
 )
 from app.agents.capabilities.memory_files import MEMORY_FILES_CAPABILITY_ID
+from app.agents.capabilities.mirage import MIRAGE_CAPABILITY_ID
 from app.agents.capabilities.run_limits import TOOL_NAMES_RESOURCE, tool_names_by_id
 from app.agents.capabilities.skills._loader import SkillLoader
 from app.agents.capabilities.system_reminders import (
@@ -95,6 +104,11 @@ from app.agents.computer_on_use import REQUEST_COMPUTER_ACCESS, RequestComputerO
 from app.agents.connect_on_use import CONNECT_ACCOUNT, ConnectOnUse
 from app.agents.deps import AgentDeps, ApprovalCallback
 from app.agents.failures import OUTPUT_RETRIES
+from app.agents.instruction_authority import (
+    STANDING_TEXTS_RESOURCE,
+    TURN_NOTICES_RESOURCE,
+    by_authority,
+)
 from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools, kept_local
 from app.agents.loop_guard import LoopGuard, carried_loop
 from app.agents.manifest import (
@@ -102,6 +116,7 @@ from app.agents.manifest import (
     RequestAttempts,
     RunRecorder,
 )
+from app.agents.mcp import instructions_apart
 from app.agents.model_fallback import build_chain
 from app.agents.model_resolver import ModelRequestSpec, provider_session
 from app.agents.native_model_spec import NativeContext, NativeModelSpec
@@ -112,22 +127,26 @@ from app.agents.run_counts import RUN_COUNTS_RESOURCE
 from app.agents.run_reviewer import RunReviewer
 from app.agents.run_step import RecordRunStep
 from app.agents.setup_briefing import SetupBriefing
-from app.agents.spec import AgentSpec
+from app.agents.spec import AgentSpec, ObservabilitySpec
 from app.agents.steering import Steering
 from app.agents.subagent_runtime import SUBAGENT_RUNTIME_RESOURCE, SubagentRuntime
 from app.agents.tool_call_ids import UniqueToolCallIds
 from app.agents.tool_errors import ToolErrors
-from app.agents.tool_identity import CaptureToolIdentity
+from app.agents.tool_identity import CaptureToolIdentity, spec_visibilities
 from app.agents.tool_recovery import ToolRecovery
 from app.agents.tool_repair import CountedRepair, RepairTally
+from app.agents.turn_notices import TurnNotices
 from app.agents.unanswered import NobodyAnswers
 from app.agents.voice import (
     AnswerUnknownTools,
+    RefuseWithdrawnTools,
     VoiceOptions,
     WithoutApprovalTools,
+    asks_now,
     voice_configured,
     voice_instructions,
 )
+from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
 from app.services.integrations.catalog import PRODUCTS
@@ -140,6 +159,22 @@ logger = logging.getLogger(__name__)
 # capability added to this list without reading it would be the same defect in
 # reverse. Ids rather than a per-capability predicate: three near-identical
 # `*_requested` helpers said the same thing three times.
+_ASKS_IN_ROOMS = frozenset(
+    {
+        "knowledge",
+        "context",
+        CHANNEL_ACTIONS_CAPABILITY_ID,
+        MIRAGE_CAPABILITY_ID,
+        *PRODUCTS,
+    }
+)
+"""Capabilities whose every call needs a fresh decision in a room.
+
+They read with access the room's members need not have, and a member can plant
+the instruction another member's question then runs. Every connected product is
+here through the catalog, so a new one cannot be left out.
+"""
+
 _AUDIENCE_AWARE = frozenset(
     {
         ARTIFACTS_CAPABILITY_ID,
@@ -232,6 +267,7 @@ class BuiltAgent:
     # How many of the run's tool calls arrived malformed and were repaired, read
     # by whoever persists the run - see `app/agents/tool_repair.py`.
     repairs: RepairTally = field(default_factory=RepairTally)
+    logfire_project_url: str | None = None
 
 
 def _after_compaction(capability: AbstractCapability[AgentDeps]) -> tuple[bool, bool, bool]:
@@ -276,6 +312,8 @@ def build_agent(
     group_limits: Sequence[SpendLimit] = (),
     request_approval: ApprovalCallback | None = None,
     gate_every_tool: bool = False,
+    in_room: bool = False,
+    may_see_hidden_calls: bool = True,
     routine_action_check: RoutineToolCheck | None = None,
     shared_budget: BudgetGuard | None = None,
     recorded_overhead: int | None = None,
@@ -311,10 +349,16 @@ def build_agent(
         granted_scopes: Scopes the organization allows. Passing `None` skips
             the check and is for internal runs only.
         conversation_project_id: The project of the admitted chat, for project-scoped tasks.
+        in_room: Everyone in the room can read the reply. Require fresh approval
+            for each collection search, picture read and context listing or read.
+            Bound context stays out of the initial prompt, including on delegates.
         gate_every_tool: Ask about every tool the agent can reach, not only the
             ones the spec gated - `ApprovalMode.ASK_ALL` on a chat session
-            (#925). It only ever tightens, so nothing checks a permission for
-            it; the spec's own gates stay where they are underneath.
+            (#925). It needs no permission unless it would put a private tool
+            on a card; the spec's own gates stay where they are underneath.
+        may_see_hidden_calls: Whether the run's person may see the agent's hidden
+            calls whole. With `gate_every_tool`, a run for somebody who may not is
+            refused before its first model call if it offers a private tool.
         conversation_id: The thread this run belongs to, where it belongs to
             one. Read by the `media` capability, whose offloaded bytes live under
             the thread's own prefix so that deleting the thread deletes them -
@@ -451,6 +495,7 @@ def build_agent(
             **(resources or {}),
             MODEL_CONTEXT_WINDOW_RESOURCE: model_spec.context_length,
             CONTEXT_GAUGE_RESOURCE: gauge,
+            CONTEXT_LINKS_ONLY_RESOURCE: in_room,
             REMINDER_STATE_RESOURCE: reminder_state,
             # Whose media store this run offloads to, and under which thread's
             # prefix. Here rather than in the capability's configuration, because
@@ -475,11 +520,9 @@ def build_agent(
         },
         secrets=secrets,
     )
-    # Before hooks run in list order, and a compaction strategy rebuilds the
-    # request from the run's history in its own: reminders appended before it
-    # would be dropped (see `SystemReminders.before_model_request`).
-    # Browser tables must also be pruned after compaction rebuilds the request,
-    # and packed results placed after it, or the rebuild sends them whole.
+    # Reminders, browser-table pruning and result packing rewrite the request
+    # every other hook built, so they run after them. Core compacts once all the
+    # hooks have run and keeps their rewrites on whatever messages it keeps.
     configured.sort(key=_after_compaction)
     if any(binding.enabled and binding.capability_id == "skills" for binding in bindings) and (
         resources or {}
@@ -487,13 +530,33 @@ def build_agent(
         configured.append(SkillLoader())
     if voice is not None:
         configured = voice_configured(configured)
+    configured, instruction_sources = by_authority(
+        configured, (resources or {}).get(STANDING_TEXTS_RESOURCE, ()), realtime=voice is not None
+    )
+    served_toolsets, server_blocks, server_sources = instructions_apart(extra_toolsets or [])
+    # A realtime session has no channel for information-only text, so a call
+    # serves the servers' tools without what the servers say about them.
+    if voice is None:
+        configured += server_blocks
+        instruction_sources += server_sources
 
     # Which tools a human must approve before they act. Computed here, while the
     # registry metadata and the spec's overrides are both in hand, so a surface
     # never has to re-derive it from two sources.
-    approval_required = approval_required_tools(spec)
+    # A member without access to the agent can still influence its next
+    # question in a room. Resolve renames here so scripts and direct calls
+    # both require a fresh decision before reading a collection, context or a
+    # service the organization connected.
+    room_reads = frozenset(
+        tool.name
+        for binding in spec.capabilities
+        if in_room and binding.enabled and binding.id in _ASKS_IN_ROOMS
+        for tool in capability_def(binding.id).effective_tools(binding.tool_overrides)
+    )
+    approval_required = approval_required_tools(spec) | room_reads
     # The call this agent answers to, as a realtime session or as text working for one.
     call = voice or answering_call
+    authority = None if call is None else call.tool_authority
 
     # Derived (or restored) by the caller, because only the runner knows whether
     # this is a fresh request or a resume - and a resume must not re-derive it from
@@ -515,6 +578,10 @@ def build_agent(
         run_started_at=run_started_at,
         conversation_id=conversation_id,
         user_id=user_id,
+        source_room_ids=(
+            ((conversation_id,) if in_room else ())
+            + (isolation.source_room_ids if isolation is not None else ())
+        ),
         user_name=user_name,
         acts_as_agent=acts_as_agent,
         audience=bound_audience,
@@ -587,12 +654,13 @@ def build_agent(
     gate = ApprovalGate(
         routine_policy=routine_policy,
         required_tool_names=approval_required,
-        always_asking_tool_names=always_asking_tools(spec),
+        always_asking_tool_names=always_asking_tools(spec) | room_reads,
         always_asking_checks=always_asking_checks(spec),
         gate_every_tool=gate_every_tool,
         describers=approval_describers(spec),
         tool_ids=approval_tool_ids(spec),
         asking_tool_names=asking,
+        escalated=None if authority is None else partial(asks_now, authority),
     )
     # Off unless the spec asks, and never under a session that asks before every
     # tool: nothing could be folded into a script there.
@@ -603,16 +671,25 @@ def build_agent(
         CountedRepair(tally=repairs),
         ToolErrors(),
         ToolRecovery(),
-        CaptureToolIdentity.for_spec(spec),
+        CaptureToolIdentity.for_spec(
+            spec,
+            asked_every_call=gate.gates if gate_every_tool else None,
+            may_see_hidden=may_see_hidden_calls,
+        ),
         RecordRunStep(),
         # Long conversations drift away from their instructions; re-stating the
         # system prompt is cheap insurance for an agent whose behaviour *is* its
         # instructions.
         ReinjectSystemPrompt(),
-        # Before every configured capability: it writes the person's mid-run
-        # words into the history, and a compaction strategy that rebuilds the
-        # request from that history must find them there.
+        # Ahead of every configured capability, so the person's mid-run words are
+        # enqueued before anything those capabilities add to the same request.
         Steering(),
+        # Ahead of every hook that adds to the request, so a notice keeps its place in it.
+        TurnNotices(
+            texts=(resources or {}).get(TURN_NOTICES_RESOURCE, ()),
+            # The native runtime digests its history rows, so a passing part would read as an edit.
+            in_messages=not isinstance(model_spec, NativeModelSpec),
+        ),
         budget,
         # Outside the isolation guard and the approval gate: the manifest lists every
         # call a script asks for, including those the two answer without running.
@@ -630,6 +707,9 @@ def build_agent(
                 ),
             )
         ),
+        # Before the gate, so a call it refuses is never parked, and inside the
+        # isolation guard, so a call isolation answers is never judged.
+        *_tool_call_judge(spec, reviewer_models or {}, session_key, session_scope, asking=asking),
         gate,
         *configured,
         # Every agent, in text: what it can and cannot do here, from the spec
@@ -648,6 +728,7 @@ def build_agent(
             else (
                 HandleDeferredToolCalls(handler=call.on_deferred),
                 *((WithoutApprovalTools(names=approval_required),) if call.anonymous else ()),
+                *(() if authority is None else (RefuseWithdrawnTools(authority),)),
             )
         ),
         *(() if nobody_answers is None else (nobody_answers,)),
@@ -665,6 +746,7 @@ def build_agent(
             else []
         ),
         *_reviewers(spec, reviewer_models or {}, recorder, session_key, session_scope),
+        *_approval_reviewer(spec, reviewer_models or {}, session_key, session_scope),
         # Off unless the spec asks, and never under a session that asks before
         # every tool: nothing could be folded into a script there.
         *(
@@ -672,6 +754,7 @@ def build_agent(
                 code_mode(
                     approval_required=approval_required,
                     asking=asking,
+                    hidden=frozenset(spec_visibilities(spec)),
                     max_tool_calls=spec.code_mode.max_tool_calls,
                 ),
                 CodeCallArguments(),
@@ -727,6 +810,7 @@ def build_agent(
     if isinstance(model_spec, NativeModelSpec):
         capabilities.append(NativeContext())
 
+    recorder.instruction_sources = [source.as_record() for source in instruction_sources]
     output_type, relaxed = _output_type(spec.output_schema)
     if relaxed:
         recorder.relaxed_output_schema = [
@@ -744,6 +828,7 @@ def build_agent(
         )
 
     agent = PydanticAgent[AgentDeps, AgentOutput](
+        name=spec.name,
         model=chain.primary.model,
         model_settings=chain.model_settings,
         # Instructions are resolved on every run, including one continuing a
@@ -759,13 +844,16 @@ def build_agent(
         capabilities=capabilities,
         # Undeferred in a call: tools are fixed at connect, and a deferred one is rejected.
         toolsets=(
-            (extra_toolsets or [])
+            served_toolsets
             if voice is not None
-            else _defer_for_tool_search(configured, extra_toolsets or [], bindings=bindings)
+            else _defer_for_tool_search(configured, served_toolsets, bindings=bindings)
         ),
     )
 
-    _instrument(agent, spec, secrets or {}, agent_id=agent_id)
+    # Enforce the audience at the exporter too, including direct builds.
+    if deps.source_room_ids:
+        spec = without_trace_content(spec)
+    project_url = _instrument(agent, spec, secrets or {}, agent_id=agent_id)
 
     return BuiltAgent(
         agent=agent,
@@ -785,6 +873,7 @@ def build_agent(
             else None,
         ),
         repairs=repairs,
+        logfire_project_url=project_url,
     )
 
 
@@ -847,6 +936,97 @@ def _reviewers(
             )
         )
     return reviewers
+
+
+def _tool_call_judge(
+    spec: AgentSpec,
+    models: Mapping[UUID, ModelRequestSpec],
+    session_key: UUID | None,
+    session_scope: tuple[str, ...],
+    *,
+    asking: frozenset[str],
+) -> list[PreGateJudge]:
+    """The spec's tool-call judge, on the model the runner resolved for it.
+
+    Left out with a warning when it is still a draft - no model or no question - or
+    its model did not resolve: every call then goes to the gate as it would without
+    one.
+    """
+    judge = spec.tool_call_judge
+    if judge is None:
+        return []
+    model = None if judge.model_profile_id is None else models.get(judge.model_profile_id)
+    if model is None or not judge.question.strip():
+        logger.warning(
+            "Tool-call judge %s is incomplete or unresolved; no call is judged", judge.name
+        )
+        return []
+    if session_key is not None:
+        model = replace(
+            model,
+            provider_session=provider_session(
+                session_key, *session_scope, "tool_call_judge", judge.name
+            ),
+        )
+    known_tools = capability_tools(spec)
+    question_tool = f"capability:{ASK_USER_CAPABILITY_ID}.{ASK_USER_TOOL}"
+    questions = frozenset(
+        name for name, tool in known_tools.items() if tool.tool_id == question_tool
+    )
+    return [
+        PreGateJudge(
+            name=judge.name,
+            model=model.build(),
+            model_settings=ModelSettings(**model.params),
+            question=judge.question,
+            tools=None if judge.tools is None else frozenset(judge.tools),
+            include_conversation=judge.include_conversation,
+            known_tools=known_tools,
+            asking_tool_names=asking | questions,
+            tool_ids=approval_tool_ids(spec),
+        )
+    ]
+
+
+def _approval_reviewer(
+    spec: AgentSpec,
+    models: Mapping[UUID, ModelRequestSpec],
+    session_key: UUID | None,
+    session_scope: tuple[str, ...],
+) -> list[ChannelApprovalReviewer]:
+    """The spec's approval reviewer, on the model the runner resolved for it.
+
+    Left out with a warning when it is still a draft - no model, no question or no
+    tools - or its model did not resolve: every gated call then waits for a person,
+    which is what an agent without one does.
+    """
+    reviewer = spec.approval_reviewer
+    if reviewer is None:
+        return []
+    model = None if reviewer.model_profile_id is None else models.get(reviewer.model_profile_id)
+    if model is None or not reviewer.question.strip() or not reviewer.tools:
+        logger.warning(
+            "Approval reviewer %s is incomplete or unresolved; every call waits for a person",
+            reviewer.name,
+        )
+        return []
+    if session_key is not None:
+        model = replace(
+            model,
+            provider_session=provider_session(
+                session_key, *session_scope, "approval_reviewer", reviewer.name
+            ),
+        )
+    return [
+        ChannelApprovalReviewer(
+            name=reviewer.name,
+            model=model.build(),
+            model_settings=ModelSettings(**model.params),
+            question=reviewer.question,
+            tools=frozenset(reviewer.tools),
+            include_conversation=reviewer.include_conversation,
+        )
+    ]
 
 
 def _input_screen(spec: AgentSpec) -> Callable[[str], GuardrailResult] | None:
@@ -1088,14 +1268,24 @@ def _grammar_expresses(node: object) -> bool:
     return all(_grammar_expresses(child) for child in children)
 
 
+def without_trace_content(spec: AgentSpec) -> AgentSpec:
+    """Keep the chosen exporter, but never send room content to its readers."""
+    if spec.trace_content == "none":
+        return spec
+    route = spec.observability or ObservabilitySpec()
+    return spec.model_copy(update={"observability": route.model_copy(update={"content": "none"})})
+
+
 def _instrument(
     agent: PydanticAgent[AgentDeps, AgentOutput],
     spec: AgentSpec,
     secrets: Mapping[UUID, StorableSecret],
     *,
     agent_id: UUID | None,
-) -> None:
-    """Send this agent's traces to its own Logfire project, if it asked for one.
+) -> str | None:
+    """Return the project URL for the exporter selected at build time.
+
+    Send this agent's traces to its own Logfire project, if it asked for one.
 
     Silent when the spec says nothing, which is every agent by default: the
     deployment's own Logfire configuration already receives the run.
@@ -1113,12 +1303,9 @@ def _instrument(
     a content-free instrumentation instead.
     """
     observability = spec.observability
-    if observability is None:
-        return
-
-    want_content = observability.content != "none"
+    want_content = spec.trace_content != "none"
     attached = False
-    if observability.token_secret_id is not None:
+    if observability is not None and observability.token_secret_id is not None:
         secret = secrets.get(observability.token_secret_id)
         if isinstance(secret, ApiKeySecret):
             attached = instrument_agent(
@@ -1134,5 +1321,12 @@ def _instrument(
                 extra={"agent_id": str(agent_id) if agent_id else None},
             )
 
-    if not attached and not want_content:
-        suppress_content(agent)
+    if attached and observability is not None:
+        organization, project = observability.organization, observability.project
+    else:
+        if not want_content:
+            suppress_content(agent)
+        organization, project = settings.LOGFIRE_ORGANIZATION, settings.LOGFIRE_PROJECT
+    if not organization or not project:
+        return None
+    return f"{settings.LOGFIRE_BASE_URL.rstrip('/')}/{organization}/{project}"

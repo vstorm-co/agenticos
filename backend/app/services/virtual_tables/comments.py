@@ -34,7 +34,8 @@ from app.schemas.virtual_table import (
     RecordCommentWrite,
     RecordSource,
 )
-from app.services.access import TABLE, member_context, resolve_access
+from app.services.access import TABLE, resolve_access
+from app.services.authz import PrincipalService
 from app.services.notifications import NotificationService
 from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations
@@ -166,8 +167,8 @@ class CommentOperations(Operations):
         for person in named:
             if person.id == ctx.user_id:
                 continue
-            reader = await member_context(
-                self.db, organization_id=ctx.organization_id, user_id=person.id
+            reader = await PrincipalService(self.db).for_tool_member(
+                organization_id=ctx.organization_id, user_id=person.id
             )
             if reader is None or not await resolve_access(
                 self.db, reader, table, Perm.TABLES_VIEW, resource_type=TABLE

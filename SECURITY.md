@@ -36,11 +36,14 @@ the images ship and their licences are [Licences](docs/licenses.md).
 - [ ] Set `DEBUG=false` and `ENVIRONMENT=production`.
 - [ ] Restrict `CORS_ORIGINS` to your domain(s).
 - [ ] Tune `RATE_LIMIT_RUN_PER_MINUTE` / `RATE_LIMIT_EMBED_PER_MINUTE` in `.env`.
-- [ ] Review the rate limits on every public surface — the embed widget's
-      messages-per-visitor limit and each channel bot's per-sender
-      `rate_limit_rpm`. The console's own routes are not metered, except writes to
-      Virtual Tables, which count against `RATE_LIMIT_TABLE_WRITES_PER_MINUTE`, and
-      record comments and memory claims and notes, held to 20 and 30 a minute per member.
+- [ ] Review the widget's messages per visitor and each bot's `rate_limit_rpm`.
+      In the console, check `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` and allow for
+      20 record comments and 30 memory writes per member per minute.
+- [ ] Review the room quotas `ROOMS_MAX_PER_MEMBER` and `ROOMS_MAX_PER_ORGANIZATION`. Both include archived rooms.
+- [ ] Review `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` and the chat limits.
+      Each person can open eight chat sockets and send ten room messages per
+      ten seconds. An organization can open 256 sockets and send 100 messages
+      per ten seconds. Keep Redis available to enforce these across workers.
 - [ ] Review the Virtual Tables limits (`TABLES_MAX_PER_ORGANIZATION`,
       `TABLES_MAX_RECORDS_PER_TABLE`, `TABLES_MAX_RECORD_BYTES`) and the retention of
       their receipts, outbox and history (`TABLES_RECEIPT_TTL_HOURS`,

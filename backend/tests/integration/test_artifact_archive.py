@@ -341,7 +341,7 @@ class TestArchiving:
                 db,
                 organization_id=organization.id,
                 user_id=owner.id,
-                see_all=True,
+                view_scope=Scope.ALL,
                 shared_ids=[],
                 include_archived=True,
                 edit_scope=scope,

@@ -27,6 +27,7 @@ const agentCardSchema = z.object({
   tags: z.array(z.string()),
   can_run: z.boolean(),
   can_view_configuration: z.boolean(),
+  hides_tool_calls: z.boolean().optional(),
   starters: z.array(z.string()),
 });
 

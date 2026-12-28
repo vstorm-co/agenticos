@@ -31,6 +31,7 @@ so it has to follow the largest of them or the highest one becomes unreachable.
 """
 
 import logging
+import re
 
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -44,6 +45,11 @@ logger = logging.getLogger(__name__)
 # per-part headers, and any other fields the form carries. Generous, because the
 # failure of being too tight is refusing a legitimate upload at its documented size.
 _ENVELOPE_ALLOWANCE = 5 * 1024 * 1024
+
+# Grouping a knowledge base's files names each file once, by its id and a short label.
+# Read whole and parsed before any of it is checked, so it does not get a file's room.
+_GROUPING_PATH = re.compile(r"/api/v1/kb/[^/]+/editions(?:/preview)?")
+_GROUPING_MB = 10
 
 
 def max_body_bytes() -> int:
@@ -94,6 +100,9 @@ class BodySizeLimitMiddleware:
         path = str(scope.get("path", ""))
         bundle_upload = path.startswith("/api/v1/portability/") and path.endswith("/upload")
         limit = 512 * 1024 * 1024 if bundle_upload else max_body_bytes()
+        limit_mb = 512 if bundle_upload else settings.MAX_UPLOAD_SIZE_MB
+        if _GROUPING_PATH.fullmatch(path):
+            limit, limit_mb = _GROUPING_MB * 1024 * 1024, _GROUPING_MB
         if declared is not None and declared > limit:
             logger.warning(
                 "request_body_too_large",
@@ -105,9 +114,7 @@ class BodySizeLimitMiddleware:
                     "error": {
                         "code": "REQUEST_TOO_LARGE",
                         "message": "That request is too large.",
-                        "details": {
-                            "limit_mb": 512 if bundle_upload else settings.MAX_UPLOAD_SIZE_MB
-                        },
+                        "details": {"limit_mb": limit_mb},
                     }
                 },
                 headers=_widget_cors(scope, path),

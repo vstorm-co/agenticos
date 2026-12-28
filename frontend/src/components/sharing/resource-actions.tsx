@@ -32,7 +32,7 @@ export function ResourceActions({
           <MoreHorizontal className="size-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
+      <DropdownMenuContent data-phone-actions align="start">
         <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive">
           <Trash2 className="size-4" />
           {t("deleteNamed", { name })}

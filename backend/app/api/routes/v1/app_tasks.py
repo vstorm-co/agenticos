@@ -20,7 +20,9 @@ from app.schemas.app_task import (
     AppTaskList,
     AppTaskProjectFile,
     AppTaskRead,
+    AppTaskRedelivery,
     AppTaskStateSave,
+    AutomaticAppTaskCreate,
 )
 from app.schemas.workspace import WorkspaceFileRead, WorkspaceListing
 
@@ -31,12 +33,19 @@ router = APIRouter(dependencies=[PUBLIC])
     "/apps/{artifact_id}/tasks", response_model=AppTaskRead, status_code=status.HTTP_201_CREATED
 )
 async def create_app_task(
-    artifact_id: UUID, data: AppTaskCreate, apps: ArtifactSvc, service: AppTaskSvc, ctx: Auth
+    artifact_id: UUID,
+    data: AppTaskCreate | AutomaticAppTaskCreate,
+    apps: ArtifactSvc,
+    service: AppTaskSvc,
+    ctx: Auth,
 ) -> Any:
     """Start a task in an App: in a folder of a Project the caller may use, or as their own.
 
+    A configured workflow may also start one task per confirmed request ID.
     A personal task is never assumed - `destination.kind` says `personal`.
     """
+    if isinstance(data, AutomaticAppTaskCreate):
+        return await apps.automatic_task(ctx, artifact_id, data)
     return await service.create(ctx, await apps.get(ctx, artifact_id), data)
 
 
@@ -143,7 +152,11 @@ async def delete_app_task_deliverable(
 
 @router.post("/app-tasks/{task_id}/runs/{run_id}/deliver", response_model=AppTaskRead)
 async def redeliver_app_task_run(
-    task_id: UUID, run_id: UUID, service: AppTaskSvc, ctx: Auth
+    task_id: UUID,
+    run_id: UUID,
+    service: AppTaskSvc,
+    ctx: Auth,
+    data: AppTaskRedelivery | None = None,
 ) -> Any:
     """Save a run's results again, as the caller, after saving them failed.
 
@@ -151,6 +164,8 @@ async def redeliver_app_task_run(
     before the failure is not copied twice. Refused once the run's own files are
     gone (409 when there is nothing to save again, 400 when the files are gone).
     """
+    if data is not None:
+        return await service.redeliver(ctx, task_id, run_id, group_name=data.group_name)
     return await service.redeliver(ctx, task_id, run_id)
 
 

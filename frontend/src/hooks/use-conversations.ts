@@ -11,6 +11,7 @@ import { apiClient } from "@/lib/api-client";
 import { invalidateSoon } from "@/lib/coalesced-invalidation";
 import { readConversation, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
+import type { MobilePushPreferences } from "@/lib/mobile/notifications";
 import { setUrlParam } from "@/lib/utils";
 import {
   useAgentSelectionStore,
@@ -161,6 +162,47 @@ function listParams(query: ConversationQuery): string {
 
 /** What a transcript read answers when the conversation is gone, not the caller's, or no id at all. */
 const UNREADABLE: ReadonlySet<number> = new Set([403, 404, 422]);
+
+/** A sidebar page can contain nothing but archived threads, API runs or older favourites. */
+export function useWidgetConversations(
+  userId: string | undefined,
+  prefs: MobilePushPreferences | undefined,
+) {
+  const org = useOrgStore((s) => s.activeOrgId);
+  const generation = useAuthStore((s) => s.sessionGeneration);
+  const enabled = !!userId && prefs?.hide_previews === false;
+  const muted = prefs?.muted_conversations ?? [];
+  const { data, isError } = useQuery<ConversationListResponse>({
+    queryKey: qk.conversations.widget(org, userId, generation, muted),
+    enabled,
+    gcTime: 0,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const params = listParams({
+        ...DEFAULT_QUERY,
+        view: "active",
+        hideApi: true,
+        favouritesFirst: false,
+      });
+      const hidden = new Set(muted);
+      const items: Conversation[] = [];
+      // Only a page full of muted rows warrants another read. Bound the total
+      // work by the preference list, even if the server repeats a page.
+      let skip = 0;
+      do {
+        const page = await apiClient.get<ConversationListResponse>(
+          `/conversations?${params}&skip=${skip}`,
+          { signal, organizationId: org },
+        );
+        items.push(...page.items.filter((row) => !hidden.has(row.id)));
+        skip += page.items.length;
+        if (page.items.length < PAGE_SIZE || skip >= page.total) break;
+      } while (items.length < 2 && skip < hidden.size + 2);
+      return { items, total: items.length };
+    },
+  });
+  return enabled && !isError ? data?.items : undefined;
+}
 
 export function useConversations(query: Partial<ConversationQuery> = {}, enabled = true) {
   const tErrors = useTranslations("errors");
@@ -598,6 +640,13 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       const first = previous.currentMessages[0];
       const keepsEarlier =
         first !== undefined && !page.items.some((message) => message.id === first.id);
+      // More came than one page holds: beside the old rows it would hide a gap that
+      // no paging back fills, so the newest page stands alone and pages back itself.
+      const known = new Set(previous.currentMessages.map((message) => message.id));
+      if (keepsEarlier && page.hasEarlier && !page.items.some((message) => known.has(message.id))) {
+        setCurrentMessages(page.items, response.cost, true);
+        return true;
+      }
       const merged = [
         ...new Map(
           [...previous.currentMessages, ...page.items].map((message) => [message.id, message]),
@@ -766,9 +815,10 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
     [queryClient],
   );
 
-  /** Mark the open thread read without letting an older list or failed write revive its badge. */
+  /** Mark the open thread read without letting an older list or failed write revive its badge.
+   * `through` are the last messages shown, so one that lands meanwhile stays unread. */
   const markRead = useCallback(
-    async (id: string) => {
+    async (id: string, through?: string[]) => {
       const ticket = (readTickets.current.get(id) ?? 0) + 1;
       readTickets.current.set(id, ticket);
       const account = useAuthStore.getState().user?.id;
@@ -784,7 +834,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       });
       patchUnread(id, false);
       try {
-        await apiClient.post(`/conversations/${id}/read`, {});
+        await apiClient.post(`/conversations/${id}/read`, through?.length ? { through } : {});
         // A refresh can start while the write is pending and still see the old
         // read marker. Discard it once the committed marker is acknowledged.
         if (
@@ -794,6 +844,10 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
         )
           return;
         invalidateSoon(queryClient, qk.projects.all());
+        // A room's unread count lives on the rooms list, not this one (#3902).
+        const org = useOrgStore.getState().activeOrgId;
+        invalidateSoon(queryClient, qk.rooms.list(org));
+        invalidateSoon(queryClient, qk.conversations.unreadCount(org));
         await queryClient.cancelQueries({
           predicate: (query) =>
             isConversationList(query.queryKey) && query.state.data !== undefined,
@@ -918,7 +972,11 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
         }
         toast.success(t("conversationDeleted"));
       } catch (err) {
-        const message = getErrorMessage(err, tErrors, t("failedDeleteConversation"));
+        const fallback = t("failedDeleteConversation");
+        const message =
+          err instanceof ApiError && err.status === 404
+            ? fallback
+            : getErrorMessage(err, tErrors, fallback);
         setError(message);
         toast.error(message);
       }
@@ -990,6 +1048,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
     currentConversationId,
     currentMessages,
     isLoading,
+    isListLoading: listLoading,
     error,
     fetchConversations,
     /**

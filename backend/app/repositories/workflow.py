@@ -9,13 +9,14 @@ fact rather than a convention every caller has to remember.
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, false, func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
+from app.core.permissions import Scope
 from app.core.resource_icons import ResourceIconName
-from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
+from app.repositories._visibility import reached_by_scope
 
 
 async def get(db: AsyncSession, workflow_id: UUID, *, organization_id: UUID) -> Workflow | None:
@@ -84,17 +85,15 @@ async def slugs_with_prefix(db: AsyncSession, prefix: str, *, organization_id: U
     return set(result.scalars().all())
 
 
-def visible_to(*, user_id: UUID, shared_ids: list[UUID]) -> ColumnElement[bool]:
-    """The workflows a caller whose role does not reach them all may see.
-
-    Their own, the organization-visible ones, and those shared with them - the
-    one definition `list_visible` and the run listing both filter by, so the
-    two cannot disagree about which workflows a caller can see.
-    """
-    return or_(
-        Workflow.owner_user_id == user_id,
-        Workflow.visibility == Visibility.ORG.value,
-        Workflow.id.in_(shared_ids) if shared_ids else false(),
+def visible_to(*, user_id: UUID, view_scope: Scope, shared_ids: list[UUID]) -> ColumnElement[bool]:
+    """Restrict workflow lists, logs, approvals and run summaries to the same rows."""
+    return reached_by_scope(
+        Workflow.owner_user_id,
+        Workflow.visibility,
+        Workflow.id,
+        scope=view_scope,
+        user_id=user_id,
+        granted_ids=shared_ids,
     )
 
 
@@ -103,7 +102,7 @@ async def list_visible(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     only_ids: list[UUID] | None = None,
     skip: int,
@@ -111,14 +110,10 @@ async def list_visible(
 ) -> tuple[list[Workflow], int]:
     """The workflows this caller may see: their own, org-visible ones and those shared.
 
-    `see_all=True` when the role scope already reaches every workflow, in
-    which case `shared_ids` is not consulted - the same contract
-    `app.services.access.visible_resource_ids` documents for every other
-    resource type.
+    Match the role scope and explicit grants before taking a page.
     """
     where = [Workflow.organization_id == organization_id]
-    if not see_all:
-        where.append(visible_to(user_id=user_id, shared_ids=shared_ids))
+    where.append(visible_to(user_id=user_id, view_scope=view_scope, shared_ids=shared_ids))
     if only_ids is not None:
         where.append(Workflow.id.in_(only_ids))
     total = await db.scalar(select(func.count()).select_from(Workflow).where(*where)) or 0

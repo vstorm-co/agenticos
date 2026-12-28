@@ -18,6 +18,8 @@ export interface ChatMessageFile {
   mime_type: string;
   /** "image" | "pdf" | "docx" | "text" - derived from MIME on upload. */
   file_type: string;
+  /** The message it came with, where a list shows it apart from that message. */
+  sent?: { by?: string; at: Date };
 }
 
 /**
@@ -41,8 +43,23 @@ export interface QueuedMessage {
    * held, marked, until the person sends it again or drops it.
    */
   refused?: string;
+  /** A dropped room post needs an echo or an explicit retry with the same id. */
+  roomUnconfirmed?: boolean;
   /** Stop holds follow-ups, including a sealed native outbox, until Resume queue. */
   paused?: boolean;
+  /** The room's thread it was written in, kept while it waits. */
+  thread?: RoomThread;
+}
+
+/**
+ * A thread in a room: the replies under its first message, read in a side panel
+ * (#3902). Under an agent's message every reply is a question to that agent.
+ */
+export interface RoomThread {
+  /** The thread's first message, as a reply names it. */
+  root: MessageReply;
+  /** The agent that wrote it, which answers the thread without being named. */
+  agentId?: string;
 }
 
 /** The earlier message a turn answers, quoted above it. */
@@ -57,6 +74,8 @@ export interface MessageReply {
   agentId?: string;
   /** Its name, where the reply was chosen on screen and the name was at hand. */
   agentName?: string;
+  /** In a room's thread, the reply this one answers; the rest names the thread. */
+  quoted?: MessageReply;
 }
 
 /** The workspace selected for a turn, retained after Work on changes. */
@@ -65,6 +84,9 @@ export type TurnFileSource =
   | { readonly kind: "conversation"; readonly id: string };
 
 export interface ChatMessage {
+  roomRemoved?: boolean;
+  /** The room says its sender joined or left; nobody wrote this. */
+  roomEvent?: "joined" | "left";
   /** A synthetic HTTP resume segment, replaced by its persisted run transcript. */
   isLocalContinuation?: boolean;
   /** Submission correlation, retained when the persistence frame was lost. */
@@ -87,11 +109,15 @@ export interface ChatMessage {
   animateSetupReply?: boolean;
   /** Run-level pause, including gated delegate tools absent from this message. */
   runWaitingFor?: "approval" | "answer";
+  /** A terminal run status confirmed by the saved transcript, independent of live frames. */
+  runFinished?: boolean;
   runStartedAt?: Date;
   runFailed?: boolean;
   runStepNames?: string[];
   /** Safe run failure explanation, shown separately from the assistant's words. */
   runError?: string;
+  /** Code for why a run did not continue once its calls were decided. */
+  runWaitingReason?: string;
   /** Group ID for related messages in a multi-agent chain. */
   groupId?: string;
   /** IDs of attached files - kept for sending. Use `files` for rendering. */
@@ -183,9 +209,17 @@ export interface ChatMessage {
   usage?: TurnUsage;
 }
 
+/** How a hidden call is shown: name and arguments only, or not at all to most readers. */
+export type ToolUIVisibilityStamp = "redacted" | "private";
+
+/** What a redacted call carries instead of its result for a reader who may not see it. */
+export const REDACTED_RESULT = "[REDACTED]";
+
 export interface ToolCall {
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  /** Set when the agent hides this call from people who may not configure it. */
+  ui_visibility?: ToolUIVisibilityStamp | null;
   id: string;
   name: string;
   args: Record<string, unknown>;
@@ -198,7 +232,7 @@ export interface ToolCall {
    */
   approval_id?: string | null;
   /** How that approval was given: a click on the call, standing consent, or a plan. */
-  decided_via?: "click" | "standing" | "plan" | null;
+  decided_via?: "click" | "standing" | "plan" | "reviewer" | null;
   /** The plan's own approval, for a call a plan let run. */
   plan_approval_id?: string | null;
   status:
@@ -251,6 +285,8 @@ export interface MessagePart {
   setupAgentId?: string;
   id: string;
   type: MessagePartType;
+  /** Derived for display. Only a settled output can identify the answer. */
+  phase?: "progress" | "final" | "partial";
   /** Text for "thinking"/"text" parts, and what the person added for a "steer" (#2087). */
   content?: string;
   /** Tool invocation for "tool" parts. */
@@ -271,8 +307,14 @@ export interface MessagePart {
 
 export type ChartType = "line" | "bar" | "pie" | "area" | "scatter";
 
+export interface ChartSource {
+  name: string;
+  retrieved_at?: string | null;
+}
+
 export interface ChartSeries {
   key: string;
+  sources?: Array<ChartSource | null> | null;
   label?: string | null;
   color?: string | null;
 }
@@ -347,7 +389,9 @@ export type WSEventType =
   | "compaction_started"
   | "compaction_finished"
   | "compaction_impossible"
+  | "history_shelved"
   | "personal_services_unavailable"
+  | "skills_unavailable"
   // The run's sandbox is still being opened - usually its runtime image being built
   // after an update (#2222) - and then that it is open, or failed to open.
   | "sandbox_preparing"
@@ -360,7 +404,16 @@ export type WSEventType =
   | "turn_prompt"
   // Another agent answers the same message next (`agent_session._answer`).
   | "turn_passed"
+  | "room_activity"
+  | "room_listening"
+  | "room_read"
   | "presence"
+  // A person's message in a room, saved and sent to its members (`agent_session._post_in_room`).
+  | "room_message"
+  | "room_reactions"
+  | "room_removed"
+  // An agent's waiting call in a room was answered, and by whom (`chat_room.approval_decided`).
+  | "approval_decided"
   | "typing"
   | "turn_followed_to_end"
   // Sent on every turn and deliberately unread, because each only announces a step
@@ -580,6 +633,8 @@ export interface ActionRequest {
   may_decide?: boolean;
   /** Whether an approval from this person would be accepted. */
   may_approve?: boolean;
+  /** The one person whose answer the call waits for, when nobody else's will do. */
+  waits_for?: ChatPerson | null;
 }
 
 export interface ReviewConfig {
@@ -588,6 +643,13 @@ export interface ReviewConfig {
   allow_edit?: boolean;
   /** Maximum time to wait for decision (seconds) */
   timeout?: number;
+}
+
+/** A room's waiting call answered, as everybody in the room is told (#3902). */
+export interface RoomDecision {
+  status: "approved" | "rejected";
+  /** Who answered it; null when they could not be named. */
+  decidedBy: ChatPerson | null;
 }
 
 export interface PendingApproval {
@@ -809,15 +871,26 @@ export interface SubagentCompleteFrame extends SubagentFrameBase {
  * would be a spinner that appeared and vanished within a frame.
  */
 export interface Compaction {
-  kind: "compaction_started" | "compaction_finished" | "compaction_impossible";
+  kind: "compaction_started" | "compaction_finished" | "compaction_impossible" | "history_shelved";
   /** How many messages the history held when it started. */
   messages_before: number | null;
   /** How many it holds now. Null while it is running, and null if it failed. */
   messages_after: number | null;
+  /**
+   * Why it is compacting: `threshold` at the trigger, `context_overflow` when the
+   * provider refused a request as too long and it is sent again. Not rendered.
+   */
+  reason?: string | null;
   /** On `compaction_impossible`: what every request carries before any message. */
   overhead_tokens?: number | null;
   /** On `compaction_impossible`: the window the trigger was measured against. */
   window_tokens?: number | null;
+  /**
+   * On `history_shelved`: how many earlier tool calls were set aside, with
+   * `reason` `request_filtered` (a network filter refused the history) or
+   * `threshold`. The agent can still read each one back.
+   */
+  calls_shelved?: number | null;
 }
 
 /** What a whole conversation has cost, as `GET /conversations/{id}/messages` totals it. */
@@ -924,6 +997,16 @@ export interface PersonalServiceGap {
   /** As the catalog names it; the key where the catalog no longer holds it. */
   name: string;
   gap: PersonalServiceGapKind;
+}
+
+/**
+ * One of the agent's bound skills this turn could not load, sent once per turn as
+ * `skills_unavailable`. `name` is null where the skill is gone or the person may
+ * not view it.
+ */
+export interface UnavailableSkill {
+  name: string | null;
+  reason: "deleted" | "version_deleted" | "fork_deleted";
 }
 
 /**

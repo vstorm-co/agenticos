@@ -335,13 +335,15 @@ def test_attempt_is_required_and_generations_are_isolated():
 @pytest.mark.parametrize("missing", ["member", "user", "inactive", "none"])
 async def test_worker_reestablishes_person_authority(transfer, monkeypatch, missing):
     monkeypatch.setattr(
-        module.member_repo,
-        "get_active",
-        AsyncMock(return_value=None if missing == "member" else SimpleNamespace(role="owner")),
+        "app.services.authz.principals.member_repo.get_active",
+        AsyncMock(
+            return_value=None
+            if missing == "member"
+            else SimpleNamespace(role="owner", role_perms=None)
+        ),
     )
     monkeypatch.setattr(
-        module.user_repo,
-        "get_by_id",
+        "app.services.authz.principals.user_repo.get_by_id",
         AsyncMock(
             return_value=None
             if missing == "user"

@@ -1,5 +1,8 @@
 "use client";
 
+import { PermissionLabel, usePermissionRows } from "@/components/orgs/permission-label";
+import { CustomRolesCard } from "@/components/orgs/custom-roles-card";
+import { roleKey, heldRoleKey } from "@/lib/assignable-roles";
 import { useId, useState } from "react";
 import { Search } from "lucide-react";
 
@@ -44,9 +47,12 @@ export default function RolesPage() {
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string | null>(null);
   const { catalog, isLoading } = useRoleCatalog();
-  const { role: myRole, isAppAdmin } = usePermissions();
+  const { role, customRoleId, customRoleName, isAppAdmin } = usePermissions();
+  const myRole = customRoleName ?? role.charAt(0).toUpperCase() + role.slice(1);
+  const currentKey = heldRoleKey({ role, custom_role_id: customRoleId });
   const catalogRoles = catalog?.roles;
-  const focusedRole = catalogRoles?.find((role) => role.name === (roleFilter ?? myRole));
+  const shown = usePermissionRows(catalog?.all_permissions ?? [], query);
+  const focusedRole = catalogRoles?.find((role) => roleKey(role) === (roleFilter ?? currentKey));
   const visibleRoles = focusedRole ? [focusedRole] : (catalogRoles ?? []);
 
   const toolbar = (
@@ -57,14 +63,31 @@ export default function RolesPage() {
         placeholder={t("searchPermissions")}
         className="w-full sm:w-64"
       />
-      <Select value={focusedRole?.name ?? "all"} onValueChange={setRoleFilter} disabled={isLoading}>
-        <SelectTrigger className="w-auto min-w-36 capitalize" aria-label={t("filterRole")}>
+      <Select
+        value={focusedRole ? roleKey(focusedRole) : "all"}
+        onValueChange={setRoleFilter}
+        disabled={isLoading}
+      >
+        <SelectTrigger
+          className={cn(
+            "w-auto max-w-full min-w-36",
+            focusedRole && !focusedRole.custom_role_id && "capitalize",
+          )}
+          aria-label={t("filterRole")}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">{t("allRoles")}</SelectItem>
           {catalogRoles?.map((role) => (
-            <SelectItem key={role.name} value={role.name} className="capitalize">
+            <SelectItem
+              key={roleKey(role)}
+              value={roleKey(role)}
+              className={cn(
+                "[overflow-wrap:anywhere] whitespace-normal",
+                !role.custom_role_id && "capitalize",
+              )}
+            >
               {role.name}
             </SelectItem>
           ))}
@@ -110,10 +133,6 @@ export default function RolesPage() {
     team: t("team"),
     all: t("all"),
   };
-  const shown = catalog.all_permissions.filter((permission) =>
-    permission.toLowerCase().includes(query.trim().toLowerCase()),
-  );
-
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       {/* What a role means in a sentence first; the permission ids are for whoever checks one. */}
@@ -121,22 +140,36 @@ export default function RolesPage() {
         framed
         tour="org-roles"
         title={tr("title")}
-        description={myRole ? tr("yours", { role: myRole }) : tr("description")}
+        description={
+          myRole ? (
+            <span className="[overflow-wrap:anywhere]">{tr("yours", { role: myRole })}</span>
+          ) : (
+            tr("description")
+          )
+        }
       >
         <ul className="divide-border divide-y">
-          {catalog.roles.map((role) => (
-            <li key={role.name} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
-              <span className="flex items-center gap-2 text-sm font-medium capitalize">
-                {role.name}
-                {role.name === myRole && <Badge variant="secondary">{tr("you")}</Badge>}
-              </span>
-              {ROLE_SUMMARY.has(role.name) && (
-                <span className="text-muted-foreground text-[13px] leading-5">{tr(role.name)}</span>
-              )}
-            </li>
-          ))}
+          {catalog.roles
+            .filter((role) => !role.custom_role_id)
+            .map((role) => (
+              <li
+                key={roleKey(role)}
+                className="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-4"
+              >
+                <span className="flex items-center gap-2 text-sm font-medium capitalize">
+                  {role.name}
+                  {roleKey(role) === currentKey && <Badge variant="secondary">{tr("you")}</Badge>}
+                </span>
+                {ROLE_SUMMARY.has(role.name) && (
+                  <span className="text-muted-foreground text-[13px] leading-5">
+                    {tr(role.name)}
+                  </span>
+                )}
+              </li>
+            ))}
         </ul>
       </SectionCard>
+      <CustomRolesCard catalog={catalog} currentRoleId={customRoleId} />
       <SettingsFold
         title={tr("matrixTitle")}
         summary={tr("matrixSummary", { count: catalog.all_permissions.length })}
@@ -157,7 +190,10 @@ export default function RolesPage() {
                     {t.rich("yourRoleHere", {
                       role: myRole,
                       badge: (chunks) => (
-                        <Badge variant="secondary" className="capitalize">
+                        <Badge
+                          variant="secondary"
+                          className="max-w-full [overflow-wrap:anywhere] whitespace-normal"
+                        >
                           {chunks}
                         </Badge>
                       ),
@@ -194,9 +230,12 @@ export default function RolesPage() {
                     </th>
                     {visibleRoles.map((role) => (
                       <th
-                        key={role.name}
+                        key={roleKey(role)}
                         scope="col"
-                        className="bg-card text-muted-foreground border-b px-3 py-3 text-start text-xs font-medium capitalize"
+                        className={cn(
+                          "bg-card text-muted-foreground max-w-60 border-b px-3 py-3 text-start text-xs font-medium [overflow-wrap:anywhere]",
+                          !role.custom_role_id && "capitalize",
+                        )}
                       >
                         {role.name}
                       </th>
@@ -204,16 +243,17 @@ export default function RolesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map((permission) => (
+                  {shown.map(({ permission, label }) => (
                     <tr key={permission} className="border-b last:border-0">
                       <th
                         scope="row"
-                        className="bg-card sticky start-0 z-10 border-b px-4 py-3 text-start font-mono text-xs font-normal [overflow-wrap:anywhere] shadow-[1px_0_0_var(--border)] sm:px-5"
+                        className="bg-card sticky start-0 z-10 min-w-36 border-b px-4 py-2.5 text-start font-normal [overflow-wrap:anywhere] shadow-[1px_0_0_var(--border)] sm:px-5"
                       >
-                        {permission}
-                        {resourcePerms.has(permission) ? (
-                          <span className="text-muted-foreground"> {t("scoped")}</span>
-                        ) : null}
+                        <PermissionLabel
+                          permission={permission}
+                          label={label}
+                          scopeHint={resourcePerms.has(permission) ? t("scoped") : undefined}
+                        />
                       </th>
                       {visibleRoles.map((role) => {
                         const scope =
@@ -221,7 +261,7 @@ export default function RolesPage() {
                             ?.scope ?? "none";
                         const isResource = resourcePerms.has(permission);
                         return (
-                          <td key={role.name} className="border-b px-3 py-3">
+                          <td key={roleKey(role)} className="border-b px-3 py-3">
                             {scope === "none" ? (
                               <span className="text-muted-foreground">
                                 <span aria-hidden>—</span>

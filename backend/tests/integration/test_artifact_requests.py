@@ -9,6 +9,7 @@ page's lock, requests voided by what changes under them, and who is told.
 """
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import patch
@@ -30,7 +31,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.permissions import AuthContext
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.db.models.artifact import Artifact
 from app.db.models.artifact_share_request import (
     ArtifactShareRequest,
@@ -676,6 +677,34 @@ class TestApprovingAnAudienceRequest:
         [request] = await _pending(world, ShareRequestKind.AUDIENCE)
         return request
 
+    @pytest.mark.security
+    async def test_without_directory_access_the_request_keeps_ids_and_omits_names(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world = await _world(db)
+        await world.publish("<p>v1</p>")
+        await world.confirm(world.olga, 1)
+        bea = await world.member(page=GrantLevel.EDIT, reads_table=True)
+        ann = await world.member()
+        await self._asked(world, bea, ann)
+        owner = replace(
+            world.olga,
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid.uuid4(),
+            role_perms=((Perm.ARTIFACTS_VIEW, Scope.OWN), (Perm.ARTIFACTS_EDIT, Scope.OWN)),
+        )
+        with (
+            patch("app.services.artifact_request_service.names_of") as names,
+            patch("app.repositories.member.get_emails_for_users") as emails,
+        ):
+            [request] = (await _requests(world).list_requests(owner, world.page_id)).items
+        assert request.requester_user_id == bea.user_id
+        assert request.requester_name is None
+        assert request.can_decide
+        assert [(s.user_id, s.email) for s in request.requested_subjects] == [(ann.user_id, None)]
+        names.assert_not_awaited()
+        emails.assert_not_awaited()
+
     async def test_the_owner_applies_what_was_asked(
         self, db: AsyncSession, storage: LocalFileStorage
     ) -> None:
@@ -714,6 +743,61 @@ class TestApprovingAnAudienceRequest:
             )
             is GrantLevel.READ
         )
+
+    async def test_app_readers_and_groups_receive_the_discussion_rights_the_owner_reviewed(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world = await _world(db)
+        await world.publish("<p>v1</p>")
+        await world.confirm(world.olga, 1)
+        page = await _page(world)
+        bea = await world.member(page=GrantLevel.EDIT, reads_table=True)
+        ann = await world.member(page=GrantLevel.READ)
+        assert ann.user_id is not None
+        group = Group(organization_id=world.org.id, name="Sales")
+        db.add(group)
+        await db.flush()
+        sharing = SharingService(db)
+        person_request = await sharing.share(
+            bea,
+            page,
+            resource_type=ARTIFACT,
+            subject_user_id=ann.user_id,
+            level=GrantLevel.READ,
+            discussion="comment",
+        )
+        group_request = await sharing.share_with_group(
+            bea,
+            page,
+            resource_type=ARTIFACT,
+            group_id=group.id,
+            level=GrantLevel.READ,
+            discussion="view",
+        )
+        assert isinstance(person_request, Deferred) and isinstance(group_request, Deferred)
+        assert not await resource_grant_repo.discussion_access(
+            db, world.org.id, ann.user_id, page.id
+        )
+        [request] = (await _requests(world).list_requests(world.olga, page.id)).items
+        assert [
+            (s.user_id, s.group_id, s.level, s.discussion) for s in request.requested_subjects
+        ] == [
+            (ann.user_id, None, "read", "comment"),
+            (None, group.id, "read", "view"),
+        ]
+
+        decided = await _requests(world).approve(world.olga, page.id, request.id)
+
+        assert decided.status is ShareRequestStatus.APPROVED
+        assert await resource_grant_repo.discussion_access(
+            db, world.org.id, ann.user_id, page.id
+        ) == {"comment"}
+        grants = await resource_grant_repo.list_for_resource(
+            db, organization_id=world.org.id, resource_type=ARTIFACT.key, resource_id=page.id
+        )
+        assert [(g.level, g.discussion) for g in grants if g.subject_group_id == group.id] == [
+            ("read", "view")
+        ]
 
     async def test_what_the_owner_already_shared_is_not_narrowed_by_an_older_request(
         self, db: AsyncSession, storage: LocalFileStorage

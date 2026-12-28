@@ -63,7 +63,7 @@ export function PanePicker({
       <PopoverContent
         side="right"
         align="start"
-        className="w-[22rem] p-0"
+        className="w-[22rem] p-0 max-md:flex max-md:flex-col"
         // Focus goes to the step just added, not back to the canvas behind.
         onCloseAutoFocus={(event) => event.preventDefault()}
       >

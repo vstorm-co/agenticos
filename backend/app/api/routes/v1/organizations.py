@@ -99,10 +99,15 @@ async def update_organization(
             requester_id=ctx.subject_id,
             key_scopes=ctx.key_scopes,
             mfa_verified=getattr(request.state, "mfa_verified", False),
+            authority=ctx,
         )
     else:
         org = await service.update(
-            org_id, data, requester_id=ctx.subject_id, key_scopes=ctx.key_scopes
+            org_id,
+            data,
+            requester_id=ctx.subject_id,
+            key_scopes=ctx.key_scopes,
+            authority=ctx,
         )
     return await service.read_for_user(org.id, ctx.subject_id)
 
@@ -119,7 +124,7 @@ async def get_organization_retention(
     what the deployment allows - a page showing only the last cannot explain why
     the number it displays is not the number somebody typed.
     """
-    return await service.read(org_id, requester_id=ctx.subject_id)
+    return await service.read(org_id, requester_id=ctx.subject_id, authority=ctx)
 
 
 @router.put("/{org_id}/retention", response_model=RetentionRead, dependencies=[PUBLIC, _SETTINGS])
@@ -130,7 +135,7 @@ async def set_organization_retention(
     ctx: PathOrgAuth,
 ) -> Any:
     """Set what this organization keeps. Requires Admin or Owner role."""
-    return await service.update(org_id, data, actor_user_id=ctx.subject_id)
+    return await service.update(org_id, data, actor_user_id=ctx.subject_id, authority=ctx)
 
 
 @router.delete(

@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.agents.capabilities.sandbox._capped import CappedStateBackend
 from app.agents.spec import SkillBindingSpec
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.skill_files import decode_skill_file
 from app.db.models.skill import Skill
 from app.db.models.skill_version import SkillFile, SkillVersion
@@ -90,6 +90,31 @@ async def test_package_bytes_metadata_pins_and_restore_share_real_versions(
         assert decode_skill_file(restored_file.content, restored_file.encoding) == RAW
         assert await db.scalar(select(func.count()).select_from(SkillFile)) == 3
         await db.commit()
+
+
+async def test_package_create_permission_includes_files_only_for_the_first_version(
+    db: AsyncSession,
+) -> None:
+    member = await _member(db, await _owner(db), OrgRoleName.MEMBER)
+    creator = AuthContext(
+        organization_id=member.organization_id,
+        user_id=member.user_id,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid4(),
+        role_perms=((Perm.SKILLS_CREATE, Scope.ALL),),
+    )
+    packages = SkillPackageService(db)
+    preview = await packages.preview(creator, FILES, archive=False)
+    result = await packages.apply(
+        creator, FILES, archive=False, expected_fingerprint=preview.fingerprint
+    )
+    version = await skill_version_repo.get_version(
+        db, result.version_id, organization_id=creator.organization_id, skill_id=result.skill_id
+    )
+    assert version is not None and version.number == 1
+    assert version.resources["assets/template.xlsx"]["sha256"] == hashlib.sha256(RAW).hexdigest()
+    with pytest.raises(NotFoundError):
+        await SkillService(db).put_resources(creator, result.skill_id, [("other.txt", b"new")])
 
 
 async def test_stale_preview_and_rollback_leave_no_partial_skill_files(engine: AsyncEngine) -> None:

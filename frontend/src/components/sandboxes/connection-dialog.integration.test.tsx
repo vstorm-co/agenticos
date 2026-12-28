@@ -52,7 +52,7 @@ function mount() {
 beforeEach(() => {
   vi.clearAllMocks();
   state.local = null;
-  state.permissions = [Perm.connectionsManage, Perm.secretsEdit];
+  state.permissions = [Perm.connectionsManage, Perm.secretsEdit, Perm.secretsCreate];
   state.create = { mutate: vi.fn(), isPending: false };
   state.secrets = [];
   state.probe = vi.fn().mockResolvedValue({ runtimes: [] });

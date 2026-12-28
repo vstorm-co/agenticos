@@ -28,3 +28,11 @@ permission, stops the step with `CHANNEL_NOT_USABLE`.
 | `CHANNEL_UNSUPPORTED` | The platform does not let a bot do this |
 | `CHANNEL_TARGET_INVALID` | The channel or thread id is not one the platform can address; nothing sent |
 | `CHANNEL_CALL_FAILED` | The platform did not answer; retried when the step allows it |
+
+## Buttons
+
+In **Send a message** for Teams, Slack, Telegram or WhatsApp, add up to three **Buttons**. A link opens an HTTPS address. A reply pauses this step until the first person in the chat picks an option. Bind `choice` in the next step to read the value, or the label if you left the value blank. Anyone in the chat can answer. Use an approval step for authorization.
+
+Links alone continue immediately. Waiting 24 hours without a reply fails with `CHANNEL_CHOICE_TIMEOUT`. In `whatsapp.message.send`, set `channel_id` to the customer’s business-scoped user ID and leave the thread empty. The bot needs an open 24-hour messaging window or the step fails with `CHANNEL_WINDOW_CLOSED`. Each link arrives separately.
+
+Use at most 3000 characters on Slack or 4096 on Telegram with buttons. Longer messages fail with `CHANNEL_TEXT_TOO_LONG`. Sending is never retried automatically.

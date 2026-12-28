@@ -30,16 +30,14 @@ class PinShortcutPlugin: Plugin {
       invoke.reject("The agent's face is not an image.")
       return
     }
-    guard let defaults = AppGroup.defaults, let faces = AppGroup.faces else {
-      invoke.reject("The app group is missing from this build.")
-      return
-    }
-    do {
+    // Dev shares just the pin's id and name. The regular app keeps the full face in its App Group.
+    if WidgetStore.devGroup == nil {
+      guard let faces = AppGroup.faces else {
+        invoke.reject("The app group is missing from this build.")
+        return
+      }
       try FileManager.default.createDirectory(at: faces, withIntermediateDirectories: true)
       try face.write(to: faces.appendingPathComponent("\(args.id).png"), options: .atomic)
-    } catch {
-      invoke.reject("The agent's face could not be kept: \(error.localizedDescription)")
-      return
     }
     var pinned = PinnedAgent.all().filter { $0.id != args.id }
     pinned.insert(PinnedAgent(id: args.id, name: args.name), at: 0)
@@ -47,7 +45,7 @@ class PinShortcutPlugin: Plugin {
       if let url = dropped.faceURL { try? FileManager.default.removeItem(at: url) }
     }
     pinned = Array(pinned.prefix(maxPinned))
-    defaults.set(try JSONEncoder().encode(pinned), forKey: AppGroup.pinnedAgents)
+    try WidgetStore.write(.pinned, pinned)
     WidgetCenter.shared.reloadAllTimelines()
     DispatchQueue.main.async { Self.showQuickActions(pinned) }
     invoke.resolve(["pinned": false])

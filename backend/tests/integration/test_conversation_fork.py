@@ -366,6 +366,32 @@ async def test_copied_tools_keep_their_stable_identity_and_presentation(db: Asyn
     assert copied.presentation_kind == "draft"
 
 
+@pytest.mark.parametrize("visibility", ["redacted", "private"])
+async def test_a_copied_hidden_call_stays_hidden(db: AsyncSession, visibility: str) -> None:
+    source = await _source(db)
+    answer = await _turn(db, source, "assistant", "Checked")
+    db.add(
+        ToolCall(
+            message_id=answer.id,
+            tool_call_id="hidden-1",
+            tool_name="run_python",
+            args={"code": "secret"},
+            result="secret",
+            status="completed",
+            started_at=datetime.now(UTC),
+            ui_visibility=visibility,
+        )
+    )
+    await db.flush()
+    fork = await conversation_repo.fork_conversation(
+        db, source=source, through=answer, copy_bytes=0
+    )
+    copied = (
+        await db.scalars(select(ToolCall).join(Message).where(Message.conversation_id == fork.id))
+    ).one()
+    assert copied.ui_visibility == visibility
+
+
 @pytest.mark.parametrize(
     "field",
     ["content", "thinking", "attachment_context", "parts", "tool_args", "tool_result", "summary"],

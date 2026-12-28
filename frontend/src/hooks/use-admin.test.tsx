@@ -127,7 +127,7 @@ describe("useAdminUsers", () => {
     expect(result.current.error).toBeNull();
   });
 
-  it("patches an edited user into the page it is showing", async () => {
+  it("sends only the active flag and shows the updated account", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       items: [{ id: "u-1", is_active: true }],
       total: 1,
@@ -136,7 +136,8 @@ describe("useAdminUsers", () => {
     const { result } = renderHook(() => useAdminUsers());
     await act(() => result.current.fetchUsers());
 
-    await act(() => result.current.updateUser("u-1", { is_active: false }));
+    const row = { is_active: false, is_app_admin: true };
+    await act(() => result.current.updateUser("u-1", row));
 
     expect(apiClient.patch).toHaveBeenCalledWith("/admin/users/u-1", { is_active: false });
     expect(result.current.users[0]).toMatchObject({ is_active: false });

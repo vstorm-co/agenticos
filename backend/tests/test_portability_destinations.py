@@ -9,6 +9,7 @@ import pytest
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.schemas.resource_bundle import BundleDestinationQuery, BundleResourceKind
+from app.services.authz import PrincipalService
 from app.services.portability.destinations import BundleDestinations
 from app.services.portability.facade import PortabilityService
 
@@ -22,6 +23,7 @@ def actor() -> AuthContext:
 @pytest.mark.parametrize(
     "kind,path,shape",
     [
+        ("app", "ArtifactService.list_readable", "items"),
         ("context", "ContextService.list_context", "page"),
         ("skill", "SkillService.list_skills", "page"),
         ("agent", "AgentRegistryService.list_agents", "page"),
@@ -43,6 +45,7 @@ async def test_names_are_listed_under_destination_authority_without_loading_defi
     row = SimpleNamespace(
         id=uuid4(),
         name="Policy",
+        title="Policy",
         label="Provider",
         version=2,
         number=3,
@@ -71,6 +74,7 @@ async def test_names_are_listed_under_destination_authority_without_loading_defi
         else "Policy"
     )
     assert "NEVER RETURN THIS" not in data.model_dump_json()
+    assert listing.await_args is not None
     assert listing.await_args.args[0] == ctx
     if kind == "connected_account":
         assert listing.await_args.kwargs == {"for_organization": True, "provider": None}
@@ -146,7 +150,7 @@ async def test_unavailable_name_filter_is_not_silently_ignored(
 async def test_catalog_permission_refusal_precedes_the_lookup(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
-    monkeypatch.setattr(AuthContext, "has", lambda self, permission: False)
+    monkeypatch.setattr(PrincipalService, "holds", staticmethod(lambda ctx, perm, **kwargs: False))
     with pytest.raises(AuthorizationError):
         await BundleDestinations(mock_db_session).list(
             actor(), BundleDestinationQuery(kind=BundleResourceKind(kind))
@@ -168,7 +172,7 @@ async def test_revocation_or_cross_tenant_failure_is_not_presented_as_an_empty_p
         )
     with pytest.raises(BadRequestError, match="owning editor"):
         await BundleDestinations(mock_db_session).list(
-            actor(), BundleDestinationQuery(kind=BundleResourceKind.APP)
+            actor(), BundleDestinationQuery(kind=BundleResourceKind.CHANNEL_BOT)
         )
 
 

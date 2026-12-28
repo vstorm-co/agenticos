@@ -59,6 +59,8 @@ test("tapping highlighted Python places the caret at that character on a phone",
   const step = await openStep(page);
   await expect(step.getByRole("button", { name: "Full view", exact: true })).toHaveCount(0);
   const code = step.getByRole("textbox", { name: "Code", exact: true });
+  // Measure only once the sheet has stopped moving and the textarea is in view.
+  await code.tap({ trial: true });
   const offset = 16;
   const point = await caretPoint(step.locator("pre.hljs"), offset);
   const bounds = await code.boundingBox();

@@ -3,7 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { usePermissions } from "./use-permissions";
+import { usePermissions, useRoleCatalog } from "./use-permissions";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { Perm } from "@/types/permissions";
 
@@ -106,4 +106,28 @@ describe("usePermissions", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.isAppAdmin).toBe(true);
   });
+});
+
+it("refreshes the catalog on remount after a role changed in another client", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const provider = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  vi.mocked(apiClient.get)
+    .mockReset()
+    .mockResolvedValueOnce({ roles: [], can_manage_roles: true })
+    .mockResolvedValueOnce({ roles: [], can_manage_roles: false });
+  const first = renderHook(useRoleCatalog, { wrapper: provider });
+  await waitFor(() => expect(first.result.current.catalog?.can_manage_roles).toBe(true));
+  first.unmount();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
+  try {
+    const next = renderHook(useRoleCatalog, { wrapper: provider });
+    await waitFor(() => expect(next.result.current.catalog?.can_manage_roles).toBe(false));
+    expect(apiClient.get).toHaveBeenLastCalledWith("/roles/catalog");
+    next.unmount();
+  } finally {
+    clock.mockRestore();
+    client.clear();
+  }
 });

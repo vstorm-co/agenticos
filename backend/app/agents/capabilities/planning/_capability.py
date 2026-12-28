@@ -41,7 +41,7 @@ does them; a second copy here would be one more thing to keep in step.
 
 from dataclasses import replace
 from html import escape
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities.abstract import ValidatedToolArgs
@@ -292,7 +292,6 @@ class IdentifiedPlanning[DepsT](Planning[DepsT]):
 def build_planning(
     *,
     enable_subtasks: bool,
-    cache_ttl: Literal["5m", "1h"],
     store: PlanStore | None,
 ) -> Planning:
     """Assemble the library capability from this binding's configuration.
@@ -310,7 +309,6 @@ def build_planning(
     """
     return IdentifiedPlanning(
         enable_subtasks=enable_subtasks,
-        cache_ttl=cache_ttl,
         store=store,
         descriptions={
             name: _TEXTS[name].render() for name in _offered_names(subtasks=enable_subtasks)

@@ -44,10 +44,12 @@ from app.schemas.conversation import (
     ConversationRead,
     ConversationReadWithMessages,
     ConversationSearchList,
+    ConversationSeen,
     ConversationUpdate,
     MessageCreate,
     MessageList,
     MessageRead,
+    UnreadChats,
     WaitingChatQuestionList,
     WorkStatusFilter,
 )
@@ -108,6 +110,12 @@ async def search_conversation_messages(
             query=query, organization_id=active_org.id, user_id=current_user.id, limit=limit
         )
     }
+
+
+@router.get("/unread-count", response_model=UnreadChats, openapi_extra=INTERNAL)
+async def count_unread_chats(service: ConversationSvc, ctx: Auth) -> Any:
+    """How many of your own chats hold an answer you have not seen."""
+    return await service.unread_chats(ctx)
 
 
 @router.get("/waiting-questions", response_model=WaitingChatQuestionList, openapi_extra=INTERNAL)
@@ -363,7 +371,7 @@ async def get_conversation(
 
     if not include_messages:
         return ConversationRead.model_validate(conversation)
-    return await costs.conversation(ctx, ConversationReadWithMessages.model_validate(conversation))
+    return await costs.conversation(ctx, await conversation_service.as_read(conversation, ctx))
 
 
 @router.post(
@@ -440,7 +448,6 @@ async def get_conversation_metadata(
     "/{conversation_id}/visuals/{visual_id}/publish",
     response_model=VisualPublished,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.ARTIFACTS_EDIT))],
 )
 async def publish_visual(
     conversation_id: UUID, visual_id: str, data: VisualPublish, service: VisualSvc, ctx: Auth
@@ -448,7 +455,8 @@ async def publish_visual(
     """Save a visual from this conversation as an app, or as a new version of one.
 
     The visual is rebuilt from the transcript - revisions applied - and published
-    under the agent whose turn drew it, owned by the caller.
+    under the agent whose turn drew it. The locked target determines whether
+    this needs permission to create an app or edit an existing one.
     """
     return await service.publish(ctx, conversation_id, visual_id, data)
 
@@ -562,8 +570,11 @@ async def mark_conversation_read(
     current_user: CurrentUser,
     active_org: ActiveOrg,
     ctx: Auth,
+    data: ConversationSeen | None = None,
 ) -> None:
     """Record that the caller has the conversation open, which clears its unread mark.
+
+    With `through`, only up to the newest message named there.
 
     The caller's own: a shared thread opened by one reader stays unread for the
     others. Authorized as a read, as a favourite is.
@@ -573,6 +584,7 @@ async def mark_conversation_read(
         organization_id=active_org.id,
         user_id=current_user.id,
         ctx=ctx,
+        through=data.through if data else (),
     )
 
 

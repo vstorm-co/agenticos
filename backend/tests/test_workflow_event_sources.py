@@ -13,6 +13,7 @@ from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundErr
 from app.core.permissions import AuthContext
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.db.models.workflow_exposure import WorkflowExposure
+from app.repositories import member_repo
 from app.schemas.workflow import WorkflowPublish
 from app.schemas.workflow_exposure import WebhookAdmitted, WebhookSkipped, WorkflowExposureUpdate
 from app.services import workflow_exposure as module
@@ -336,7 +337,7 @@ async def test_source_work_with_a_deleted_publisher_has_no_execution_identity(
     ctx, _, _, exposure = publisher
     exposure.execution_principal_user_id = None
     lookup = AsyncMock()
-    monkeypatch.setattr(module.member_repo, "get_active", lookup)
+    monkeypatch.setattr(member_repo, "get_active", lookup)
     with pytest.raises(AuthorizationError, match="can no longer run"):
         await WorkflowExposureService(MagicMock()).receive_source_delivery(
             exposure.id,
@@ -357,7 +358,9 @@ async def test_queued_source_delivery_cannot_run_a_missing_or_unrelated_pinned_v
     ctx, workflow, version, exposure = publisher
     version.workflow_id = uuid4()
     monkeypatch.setattr(
-        module.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role="owner"))
+        member_repo,
+        "get_active",
+        AsyncMock(return_value=SimpleNamespace(role="owner", role_perms=None)),
     )
     monkeypatch.setattr(
         module.user_repo,

@@ -18,7 +18,7 @@ from app.core.audit import record_audit
 from app.core.currency import ReportingQuote
 from app.core.exceptions import AlreadyExistsError, AppException, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm, assignable_roles
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
@@ -97,6 +97,7 @@ from app.schemas.housekeeping import (
 from app.schemas.workflow import StoredWorkflowSettings
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.currency import CurrencyService
 from app.services.housekeeping.activity import (
@@ -140,6 +141,7 @@ from app.services.housekeeping.routine_rules import ACTIVE_ONLY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, Rule, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, keepable_ids, may_see_money
 from app.services.member import MemberService
+from app.services.membership_policy import outranks_role
 from app.services.notifications import NotificationService
 from app.services.resource_usage import agents_binding, agents_binding_mcp
 from app.services.usage import UsageService
@@ -231,7 +233,8 @@ def _removal_refusal(
         return "An Owner is never removed from Housekeeping"
     if member.source != MembershipSource.MANUAL.value:
         return "The member's membership follows the directory or Discord"
-    if member.role not in assignable_roles(ctx.role):
+    grants = member.role_perms if member.role == CUSTOM_ROLE else None
+    if not outranks_role(ctx.role, member.role, grants):
         return "You cannot remove a member your own role does not outrank"
     if _acted_since(review, member.last_active_at):
         return "The member has acted here again since the review opened"
@@ -1750,7 +1753,7 @@ class HousekeepingService:
         refusal = _removal_refusal(ctx, locked, review, settings, now or datetime.now(UTC))
         if refusal is not None:
             raise BadRequestError(message=refusal, details={"membership_id": membership_id})
-        await MemberService(self.db).remove(ctx.organization_id, member.user_id, ctx.subject_id)
+        await MemberService(self.db).remove(ctx.organization_id, member.user_id, ctx)
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -2111,7 +2114,10 @@ class HousekeepingService:
         if changed is not None:
             # History shows a member only their own entries, so somebody else's edit
             # keeps its date here but not who made it.
-            readable = ctx.has(Perm.ORG_SETTINGS) or changed.actor_user_id == ctx.user_id
+            readable = (
+                PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
+                or changed.actor_user_id == ctx.user_id
+            )
             events.append(
                 HousekeepingTimelineEvent(
                     kind="last_changed",
@@ -2382,7 +2388,7 @@ class HousekeepingService:
                 self.db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
             ):
                 existing.add((resource_type, row.id))
-        settings = ctx.has(Perm.ORG_SETTINGS)
+        settings = PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
         muted = await self._mutes(ctx)
         gone = [
             finding

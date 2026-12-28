@@ -31,17 +31,21 @@ const MEMBER: OrganizationMember = {
 };
 
 const onRemove = vi.fn();
+const onClose = vi.fn();
 
-function open(canManage: boolean) {
+const onRoleChange = vi.fn().mockResolvedValue(undefined);
+
+function open(canManage: boolean, member: OrganizationMember = MEMBER) {
   render(
     <MemberDetails
-      member={MEMBER}
+      member={member}
       self={false}
       canManage={canManage}
       showMfa={false}
-      roles={["admin", "member"]}
-      onClose={vi.fn()}
-      onRoleChange={vi.fn()}
+      roles={["admin", "member", "custom:editor"]}
+      roleLabel={(role) => role}
+      onClose={onClose}
+      onRoleChange={onRoleChange}
       onRemove={onRemove}
     />,
   );
@@ -61,6 +65,50 @@ describe("MemberDetails", () => {
     await userEvent.click(screen.getByRole("button", { name: /removeFromOrganization/ }));
 
     expect(onRemove).toHaveBeenCalledOnce();
+  });
+
+  it("shows the current custom role even when it cannot be assigned again", async () => {
+    open(true, {
+      ...MEMBER,
+      full_name: null,
+      role: "custom",
+      custom_role_id: "reader",
+      custom_role_name: "Auditor",
+      last_action_at: MEMBER.joined_at,
+    });
+    expect(screen.queryByText("noRecordedAction")).toBeNull();
+    const select = screen.getByRole("combobox");
+    expect(select).toHaveTextContent("Auditor");
+    await userEvent.click(select);
+    expect(screen.getByRole("option", { name: "Auditor" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await userEvent.click(screen.getByRole("option", { name: "custom:editor" }));
+    expect(onRoleChange).toHaveBeenCalledWith("custom:editor");
+  });
+
+  it.each(["directory", "discord"] as const)(
+    "confirms an override of a %s role",
+    async (source) => {
+      open(true, { ...MEMBER, source });
+      await userEvent.click(screen.getByRole("combobox"));
+      await userEvent.click(screen.getByRole("option", { name: "admin" }));
+      expect(onRoleChange).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: "save" }));
+      expect(onRoleChange).toHaveBeenCalledWith("admin");
+    },
+  );
+
+  it("cancels a directory override and leaves the original role untouched", async () => {
+    open(true, { ...MEMBER, source: "directory" });
+    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.click(screen.getByRole("option", { name: "admin" }));
+    await userEvent.click(screen.getByRole("button", { name: "cancel" }));
+    expect(onRoleChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("combobox")).toHaveTextContent("member");
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("shows no actions tab to somebody who cannot manage members", () => {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CalendarRange, Check, ChevronDown } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import {
   Button,
@@ -23,6 +23,9 @@ import {
   type Period,
   type PeriodPreset,
 } from "@/lib/dashboard/period";
+import { ActionSheetHeader } from "@/components/ui/action-sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { MENU_ROW, CONTROL_FOCUS } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
 
@@ -133,36 +136,138 @@ function CustomRange({ period, onChange }: { period: Period; onChange: (period: 
   );
 }
 
+function shortPeriod(period: Period, locale: string) {
+  if (period.preset === "tm" || period.preset === "lm") {
+    return new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(
+      new Date(period.from),
+    );
+  }
+  if (period.preset === "custom") {
+    return new Intl.DateTimeFormat(locale, {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).formatRange(new Date(period.from), new Date(period.to));
+  }
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: "day",
+    unitDisplay: "narrow",
+  }).format(parseInt(period.preset, 10));
+}
+
 /** The window as one button; the presets and the calendar open from it. */
 function PeriodMenu({ period, onChange }: { period: Period; onChange: (period: Period) => void }) {
   const t = useTranslations("dashboard");
+  const common = useTranslations("common");
+  const locale = useLocale();
+  const phone = usePhoneLayout();
+  const [page, setPage] = useState<"presets" | "calendar">("presets");
   const [open, setOpen] = useState(false);
-  const [picking, setPicking] = useState(false);
+  const picking = page === "calendar";
+  const changeOpen = (next: boolean) => {
+    // Keep the calendar in place through its exit animation.
+    if (next) setPage("presets");
+    setOpen(next);
+  };
+  const choose = (next: Period) => {
+    onChange(next);
+    setOpen(false);
+  };
   const label =
     period.preset === "custom" ? `${period.from} – ${period.to}` : t(`period.${period.preset}`);
 
+  const content = picking ? (
+    <DateRangePicker
+      className={phone ? "px-1" : "p-3"}
+      singleMonth={phone}
+      value={period.preset === "custom" ? period : null}
+      onChange={({ from, to }) => choose(customPeriod(from, to))}
+    />
+  ) : (
+    <div role="group" aria-label={t("period.label")} className="flex min-w-44 flex-col">
+      {[...PERIOD_PRESETS, "custom" as const].map((preset) => (
+        <button
+          key={preset}
+          type="button"
+          aria-pressed={period.preset === preset}
+          onClick={() =>
+            preset === "custom" ? setPage("calendar") : choose(resolvePreset(preset))
+          }
+          className={cn(
+            CONTROL_FOCUS,
+            MENU_ROW,
+            "hover:bg-accent justify-between text-left",
+            phone && "aria-pressed:bg-control min-h-11 px-3 text-sm",
+          )}
+        >
+          {t(`period.${preset}`)}
+          {period.preset === preset && <Check className="size-3.5" aria-hidden />}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (phone) {
+    return (
+      <>
+        <Button
+          variant="outline"
+          size="sm"
+          className="bg-control h-12 max-w-full gap-2 rounded-full px-4 tabular-nums shadow-md"
+          aria-label={t("period.label")}
+          aria-description={label}
+          title={label}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          onClick={() => changeOpen(true)}
+        >
+          <CalendarRange className="size-4" aria-hidden />
+          <span className="truncate">
+            {period.preset === "1d" ? label : shortPeriod(period, locale)}
+          </span>
+        </Button>
+        <Sheet open={open} onOpenChange={changeOpen}>
+          <SheetContent
+            side="bottom"
+            focusContent
+            className="bg-background overflow-hidden rounded-t-3xl"
+            onEscapeKeyDown={(event) => {
+              if (picking) {
+                event.preventDefault();
+                setPage("presets");
+              }
+            }}
+          >
+            <ActionSheetHeader
+              title={t(picking ? "period.custom" : "period.label")}
+              closeLabel={common(picking ? "back" : "close")}
+              onClose={picking ? () => setPage("presets") : () => setOpen(false)}
+              back={picking}
+            />
+            <div key={page} className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-4">
+              {content}
+            </div>
+          </SheetContent>
+        </Sheet>
+      </>
+    );
+  }
+
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) setPicking(false);
-      }}
-    >
+    <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
           size="sm"
-          // A calendar alone on a phone, where the label put the control on a
-          // row of its own; the name still carries the chosen window.
-          className="group/period h-9 gap-1.5 max-sm:w-9 max-sm:px-0"
+          className="group/period h-9 gap-1.5"
           aria-label={t("period.label")}
           title={label}
         >
           <CalendarRange className="size-3.5" aria-hidden />
-          <span className="max-sm:hidden">{label}</span>
+          <span className="truncate">{label}</span>
           <ChevronDown
-            className="text-muted-foreground size-3.5 transition-transform duration-[var(--duration-fast)] group-data-[state=open]/period:rotate-180 motion-reduce:transition-none max-sm:hidden"
+            className="text-muted-foreground size-3.5 transition-transform duration-[var(--duration-fast)] group-data-[state=open]/period:rotate-180 motion-reduce:transition-none"
             aria-hidden
           />
         </Button>
@@ -172,40 +277,7 @@ function PeriodMenu({ period, onChange }: { period: Period; onChange: (period: P
         collisionPadding={8}
         className="max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto p-1"
       >
-        {picking ? (
-          <div className="p-3">
-            <DateRangePicker
-              value={period.preset === "custom" ? { from: period.from, to: period.to } : null}
-              onChange={(range) => {
-                onChange(customPeriod(range.from, range.to));
-                setOpen(false);
-                setPicking(false);
-              }}
-            />
-          </div>
-        ) : (
-          <div role="group" aria-label={t("period.label")} className="flex min-w-44 flex-col">
-            {[...PERIOD_PRESETS, "custom" as const].map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                aria-pressed={period.preset === preset}
-                onClick={() => {
-                  if (preset === "custom") {
-                    setPicking(true);
-                    return;
-                  }
-                  onChange(resolvePreset(preset));
-                  setOpen(false);
-                }}
-                className={cn(CONTROL_FOCUS, MENU_ROW, "hover:bg-accent justify-between text-left")}
-              >
-                {t(`period.${preset}`)}
-                {period.preset === preset && <Check className="size-3.5" aria-hidden />}
-              </button>
-            ))}
-          </div>
-        )}
+        {content}
       </PopoverContent>
     </Popover>
   );

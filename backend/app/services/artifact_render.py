@@ -637,6 +637,10 @@ class _Render:
                     "Content-Type": media_type,
                     "X-Content-Type-Options": "nosniff",
                     "Cross-Origin-Resource-Policy": "cross-origin",
+                    # As on the real route (`library_response`): a module script
+                    # is fetched in CORS mode from the page's opaque origin, so
+                    # without it three.js is refused and the scene never draws.
+                    "Access-Control-Allow-Origin": "*",
                 },
             )
         return None

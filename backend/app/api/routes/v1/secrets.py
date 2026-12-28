@@ -31,6 +31,7 @@ from app.api.deps import (
     OpenAICodexSvc,
     SecretSvc,
     require,
+    require_any,
 )
 from app.api.public_api import ASSISTANT
 from app.core.permissions import Perm
@@ -92,7 +93,7 @@ async def list_secret_references(service: SecretSvc, ctx: Auth) -> Any:
 @router.get(
     "/kinds",
     response_model=SecretKindList,
-    dependencies=[Depends(require(Perm.SECRETS_VIEW))],
+    dependencies=[Depends(require_any(Perm.SECRETS_VIEW, Perm.SECRETS_CREATE))],
 )
 async def list_secret_kinds() -> Any:
     """The shapes a secret can have, and the JSON Schema each form is built from."""
@@ -103,7 +104,7 @@ async def list_secret_kinds() -> Any:
 @router.get(
     "/purposes",
     response_model=SecretPurposeList,
-    dependencies=[Depends(require(Perm.SECRETS_VIEW))],
+    dependencies=[Depends(require_any(Perm.SECRETS_VIEW, Perm.SECRETS_CREATE))],
 )
 async def list_secret_purposes() -> Any:
     """What a secret can be for - model providers, services, and `custom`.
@@ -147,7 +148,7 @@ async def list_secrets(
     "",
     response_model=SecretRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+    dependencies=[Depends(require(Perm.SECRETS_CREATE))],
 )
 async def create_secret(data: SecretCreate, service: SecretSvc, ctx: Auth) -> Any:
     """Store a secret, sealed for this organization."""
@@ -194,7 +195,7 @@ async def poll_openai_codex_device_sign_in(state: str, service: OpenAICodexSvc, 
 @router.get(
     "/dropbox/redirect-uri",
     response_model=DropboxRedirectUri,
-    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+    dependencies=[Depends(require(Perm.SECRETS_CREATE))],
 )
 async def dropbox_redirect_uri(service: DropboxAuthorizationSvc) -> Any:
     """The address to register on the Dropbox app before authorizing it from here."""
@@ -207,7 +208,7 @@ async def dropbox_redirect_uri(service: DropboxAuthorizationSvc) -> Any:
 @router.post(
     "/dropbox/authorize",
     response_model=DropboxAuthorizationStart,
-    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+    dependencies=[Depends(require(Perm.SECRETS_CREATE))],
 )
 async def start_dropbox_authorization(
     data: DropboxAuthorizeCreate, service: DropboxAuthorizationSvc, ctx: Auth
@@ -266,7 +267,7 @@ async def read_held_dropbox_authorization(
     "/dropbox/held",
     response_model=SecretRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+    dependencies=[Depends(require(Perm.SECRETS_CREATE))],
 )
 async def save_held_dropbox_authorization(
     data: DropboxHeldSave, service: DropboxAuthorizationSvc, ctx: Auth
@@ -311,7 +312,7 @@ async def start_dropbox_reauthorization(
     "/openai-codex",
     response_model=SecretRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+    dependencies=[Depends(require(Perm.SECRETS_CREATE))],
 )
 async def create_openai_codex_secret(
     data: OpenAICodexSecretCreate, service: OpenAICodexSvc, ctx: Auth
@@ -347,7 +348,7 @@ async def start_official_chatgpt_sign_in(service: ChatGPTPlanSvc, ctx: Auth) -> 
     "/openai-chatgpt",
     response_model=ChatGPTPlanComplete,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+    dependencies=[Depends(require(Perm.SECRETS_CREATE))],
 )
 async def complete_official_chatgpt_sign_in(
     data: ChatGPTPlanCreate, service: ChatGPTPlanSvc, ctx: Auth

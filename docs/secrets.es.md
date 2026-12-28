@@ -1,5 +1,5 @@
 ---
-source_sha: "d91771b00ae4"
+source_sha: "691864d0f4d3"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -216,7 +216,7 @@ muestra la redirect URI que hay que registrar en la app. **Authorize with Dropbo
 lleva el navegador a Dropbox, que pide a la cuenta que permita a la app leer los
 metadatos de los archivos, su contenido y la información de la cuenta
 (`files.metadata.read`, `files.content.read`, `account_info.read`). Añadir una
-necesita `secrets:edit`. La app tiene que existir antes: [Configurar
+necesita `secrets:create`. La app tiene que existir antes: [Configurar
 Dropbox](howto/configure-sync-sources.md#dropbox-setup) explica cómo crearla.
 
 Cuando Dropbox devuelve el navegador, todavía no se ha guardado nada. El diálogo
@@ -376,7 +376,7 @@ cuenta y los scopes concedidos, nunca un token.
 del bot bajo una misma `key_version`: el token del bot, el signing secret y el app
 token de una app de Slack, y el secreto compartido contra el que se autentica un
 webhook entrante — el `X-Telegram-Bot-Api-Secret-Token` de Telegram, el token de
-un webhook saliente de Mattermost, y el app secret y el verify token de un bot de WhatsApp. Mira [Canales](channels.md).
+un webhook saliente de Mattermost, el app secret y el verify token de un bot de WhatsApp, y el App Secret de un bot de Feishu o Lark y, solo para webhooks, el Verification Token sellado con él y el Encrypt Key por separado. Mira [Canales](channels.md).
 
 **Triggers de eventos.** El secreto contra el que se verifica el webhook entrante
 de un trigger de evento - la clave HMAC de GitHub, o el signing secret que envía
@@ -458,9 +458,11 @@ el vault o en una conexión.
 | Permiso | Concede |
 |---|---|
 | `secrets:view` | Ver que un secreto existe, su kind, su etiqueta |
-| `secrets:edit` | Crear, rotar, borrar |
+| `secrets:create` | Guardar un secreto nuevo |
+| `secrets:edit` | Rotar, borrar |
 | `mcp:manage` | Las conexiones MCP de la organización y sus credenciales |
-| `connections:manage` | Credenciales de toda la organización: conexiones a providers de modelos e integraciones de fuentes de sincronización |
+| `connections:manage` | Credenciales de toda la organización: integraciones de fuentes de sincronización y hosts de sandbox |
+| `models:manage` | Perfiles de modelo: su provider, endpoint y clave |
 
 Los scopes difieren según el rol — un Owner edita cualquier secreto de la
 organización, un Member solo los suyos. Un secreto también se puede compartir con

@@ -740,6 +740,20 @@ def _indexed(paths: list[Path], root: Path) -> dict[str, str]:
 
 
 class TestIndexing:
+    @pytest.fixture(autouse=True)
+    def _no_database(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Dropping holds the name in Postgres; `test_retrieval_eval_locks.py` covers that."""
+
+        @asynccontextmanager
+        async def held(_collections: list[str]) -> AsyncGenerator[None]:
+            yield
+
+        async def unclaimed(_collections: list[str]) -> None:
+            return
+
+        monkeypatch.setattr(run, "names_held", held)
+        monkeypatch.setattr(run, "refuse_held_names", unclaimed)
+
     async def test_a_collection_holding_exactly_the_pages_is_reused(self, tmp_path: Path):
         pages = _pages(tmp_path)
         store = _Store(_indexed(pages, tmp_path))
@@ -1010,6 +1024,16 @@ class TestModelPreparation:
     def isolated_measure(self, monkeypatch: pytest.MonkeyPatch) -> list[str]:
         events: list[str] = []
         active = False
+        named = False
+
+        @asynccontextmanager
+        async def names(_collections: list[str]) -> AsyncGenerator[None]:
+            nonlocal named
+            named = True
+            try:
+                yield
+            finally:
+                named = False
 
         @asynccontextmanager
         async def locks(_collections: list[str]) -> AsyncGenerator[None]:
@@ -1026,15 +1050,17 @@ class TestModelPreparation:
             assert active
 
         async def ingest(*_args: object, **_kwargs: object) -> None:
-            assert active
+            # A page's write takes the name itself, so the run must not be holding it.
+            assert active and not named
             events.append("index")
 
         async def evaluate(*_args: object) -> list[object]:
-            assert active
+            assert active and named
             events.append("measure")
             raise RuntimeError("measurement reached")
 
         monkeypatch.setattr(run, "collection_locks", locks)
+        monkeypatch.setattr(run, "names_held", names)
         monkeypatch.setattr(run, "refuse_held_names", ownership)
         monkeypatch.setattr(run, "ingest", ingest)
         monkeypatch.setattr(run, "evaluate", evaluate)

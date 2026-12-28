@@ -26,23 +26,25 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.channel_bot import ChannelBot
 from app.db.session import get_worker_db_context
 from app.repositories import channel_bot as channel_bot_repo
+from app.services.authz import PrincipalService
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
 from app.services.channels.base import ChannelAdapter
 from app.services.channels.teams import teams_adapter
+from app.services.channels.whatsapp import whatsapp_adapter
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Failed, NodeResult, WorkflowError
 
 logger = logging.getLogger(__name__)
 
-# Discord has no workflow steps, and WhatsApp has none yet (#2076).
-type Platform = Literal["slack", "mattermost", "telegram", "teams"]
+type Platform = Literal["slack", "mattermost", "telegram", "teams", "whatsapp"]
 
 PLATFORM_NAMES: dict[Platform, str] = {
     "slack": "Slack",
     "mattermost": "Mattermost",
     "telegram": "Telegram",
     "teams": "Teams",
+    "whatsapp": "WhatsApp",
 }
 
 # The platforms a workflow can listen and answer on; a Teams bot's turns are not
@@ -91,7 +93,7 @@ async def _usable_bot(
     db: AsyncSession, auth: AuthContext, bot_id: UUID, platform: Platform | None
 ) -> ChannelBot | None:
     """The bot, if `auth` may act as it and it is on and on `platform` - any, for `None`."""
-    if not auth.has(Perm.CHANNELS_MANAGE):
+    if not PrincipalService.holds(auth, Perm.CHANNELS_MANAGE):
         return None
     bot = await channel_bot_repo.get_for_org(db, bot_id, organization_id=auth.organization_id)
     usable = bot is not None and bot.is_active and (platform is None or bot.platform == platform)
@@ -147,7 +149,7 @@ async def check_listening_bot(
         return [
             (
                 "bot_id",
-                "A workflow cannot listen to a Teams bot - choose a Slack, Mattermost "
+                f"A workflow cannot listen to a {PLATFORM_NAMES.get(bot.platform, bot.platform)} bot - choose a Slack, Mattermost "
                 "or Telegram bot",
             )
         ]
@@ -176,8 +178,19 @@ async def with_bot(config: ChannelBotConfig, platform: Platform, call: BotCall) 
             f"The {PLATFORM_NAMES[platform]} bot this step acts as is gone, switched off, "
             "or no longer yours to use",
         )
-    # The job worker never registers the Teams adapter; `teams_adapter` registers it on first use.
-    adapter = teams_adapter() if bot.platform == "teams" else get_adapter(bot.platform)
+    # Workers can reach a send without having handled any inbound traffic.
+    if bot.platform == "teams":
+        adapter = teams_adapter()
+    elif bot.platform == "whatsapp":
+        adapter = whatsapp_adapter()
+    else:
+        try:
+            adapter = get_adapter(bot.platform)
+        except KeyError:
+            from app.services.channels.handback import ensure_channel_adapters
+
+            ensure_channel_adapters()
+            adapter = get_adapter(bot.platform)
     try:
         return await call(adapter, unseal_bot_token(bot), bot.api_base_url)
     except ChannelDirectoryUnsupported as exc:

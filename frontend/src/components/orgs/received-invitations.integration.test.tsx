@@ -383,3 +383,9 @@ describe("a session that has not proved its address", () => {
     expect(view.container).toBeEmptyDOMElement();
   });
 });
+
+it("shows the offered custom role with its original spelling", async () => {
+  env.items = env.items.map((row) => ({ ...row, role: "custom", custom_role_name: "QA Lead" }));
+  mount();
+  expect(await screen.findByText("Your role: QA Lead")).toBeVisible();
+});

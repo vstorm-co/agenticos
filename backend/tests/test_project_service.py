@@ -18,7 +18,7 @@ from pydantic_ai_backends.workspaces import StateWorkspaceBackend
 
 from app.agents.capabilities.sandbox._capped import CappedStateBackend
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.project import Project
 from app.db.models.resource_grant import Visibility
 from app.schemas.project import ProjectCreate, ProjectUpdate
@@ -405,7 +405,7 @@ class TestListing:
         ):
             page = await service.list_projects(_ctx(), search="lau")
 
-        assert listed.await_args.kwargs["see_all"] is True
+        assert listed.await_args.kwargs["view_scope"] is Scope.ALL
         first, second, third = page.items
         assert first.has_unread_chats and not second.has_unread_chats
         assert (third.default_agent_id, third.default_agent_name) == (None, None)
@@ -414,10 +414,12 @@ class TestListing:
         assert (second.default_agent_id, second.default_agent_name) == (None, None)
         # Runnable, not merely visible: a new chat starts with it.
         assert accessible.await_args_list[2].args[3] is Perm.AGENTS_RUN
+        assert first.can_edit_task_board is None
         assert first.shared_groups == ["Finance"]
         assert (second.chat_count, second.can_use, second.default_agent_name) == (0, False, None)
 
-    async def test_one_project_reads_the_same_way(self) -> None:
+    @pytest.mark.parametrize("usable", [False, True])
+    async def test_one_project_reads_the_same_way(self, usable: bool) -> None:
         project = _project(sandbox_connection_id=uuid.uuid4())
         service = _service(None)
         with (
@@ -427,13 +429,22 @@ class TestListing:
                 AsyncMock(return_value={project.sandbox_connection_id: "Local sandbox"}),
             ),
             patch.object(module.project_repo, "chat_activity", AsyncMock(return_value={})),
+            patch.object(
+                module, "may_edit_board_table", AsyncMock(return_value=True)
+            ) as edit_board,
             patch.object(module, "groups_sharing", AsyncMock(return_value={project.id: []})),
-            patch.object(module, "accessible_ids", AsyncMock(side_effect=[set(), set(), set()])),
+            patch.object(
+                module,
+                "accessible_ids",
+                AsyncMock(side_effect=[{project.id} if usable else set(), set(), set()]),
+            ),
             patch.object(module.agent_repo, "get_many", AsyncMock(return_value={})),
         ):
             read = await service.read(_ctx(), project)
         assert (read.name, read.chat_count, read.can_edit) == ("Launch", 0, False)
 
+        assert read.can_edit_task_board is usable
+        assert edit_board.await_count == int(usable)
         assert read.sandbox_connection_name == "Local sandbox"
 
 
@@ -794,6 +805,37 @@ class TestFileManagement:
                 _ctx(), self.project.id, path="missing", content="new", revision=original.revision
             )
 
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("path", "threats"), [("notes/a.md", ["html_comment"]), ("page.html", [])]
+    )
+    async def test_a_member_who_may_edit_the_file_is_warned_of_flagged_text(
+        self, path: str, threats: list[str]
+    ) -> None:
+        """A comment is hidden only where Markdown renders; a template shows it as source."""
+        flagged = "# Plan\n<!-- reviewer note -->\n"
+        await self.workspace.write_bytes(path, flagged.encode())
+        self.service.workspaces.project_bytes = AsyncMock(return_value=flagged.encode())
+
+        opened = await self.service.editable_file(_ctx(), self.project.id, path=path)
+        saved = await self.service.edit_file(
+            _ctx(), self.project.id, path=path, content=flagged + "more\n", revision=opened.revision
+        )
+
+        assert opened.content == flagged
+        for read in (opened, saved):
+            assert read.scan is not None
+            assert [found.threat for found in read.scan.findings] == threats
+            assert all(found.location == path for found in read.scan.findings)
+        assert await self.workspace.read_bytes(path) == (flagged + "more\n").encode()
+
+    @pytest.mark.security
+    async def test_a_person_without_access_reads_no_file_and_no_warning(self) -> None:
+        service = _service(self.project)
+        with pytest.raises(NotFoundError):
+            await service.editable_file(_ctx(), self.project.id, path="notes/a.md")
+        service.workspaces.project_bytes.assert_not_awaited()
+
     @pytest.mark.parametrize(
         "data",
         [b"\x00binary", b"\xff", b"x" * 1_048_577],
@@ -953,12 +995,9 @@ async def test_project_sandbox_selection_refuses_inactive_unavailable_and_unauth
             )
         with pytest.raises(BadRequestError):
             await service.create(_ctx(), ProjectCreate(name="Build", backend="service"))
-        with (
-            patch.object(module.AuthContext, "has", return_value=False),
-            pytest.raises(AuthorizationError),
-        ):
+        with pytest.raises(AuthorizationError):
             await service.create(
-                _ctx(),
+                _ctx(OrgRoleName.VIEWER),
                 ProjectCreate(name="Build", backend="service", sandbox_connection_id=host.id),
             )
 

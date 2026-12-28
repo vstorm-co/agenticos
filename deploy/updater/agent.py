@@ -55,6 +55,18 @@ VERSION = re.compile(r"^1\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$")
 ID = re.compile(r"^[a-f0-9]{32}$")
 # Releases version sandboxd together with the backend's sandbox client.
 SANDBOXD = re.compile(r"^ghcr\.io/vstorm-co/sandboxd:[0-9]+\.[0-9]+\.[0-9]+$")
+SANDBOX_CLIENT = re.compile(
+    r'^\[\[package\]\]\nname = "pydantic-ai-backend"\nversion = "([0-9]+\.[0-9]+\.[0-9]+)"$',
+    re.MULTILINE,
+)
+# Where sandboxd keeps workspaces, desktop homes and browser profiles, and who owns them.
+SANDBOXD_STATE = ("volumes", "ports", "user")
+# `scripts/deploy.sh` writes the same overlay; it travels with the helper because
+# releases before the checkout's `docker-compose.project-filesystem.yml` support it.
+PROJECT_FILESYSTEM = {
+    "services": {"sandboxd": {"networks": ["projectfs_gateway"]}},
+    "networks": {"projectfs_gateway": {"driver": "bridge", "internal": False}},
+}
 
 
 class Refused(Exception):
@@ -279,6 +291,8 @@ class Compose:
         ]
         for filename in files:
             args += ["-f", str(checkout / filename)]
+        if not frontend and (overlay := self.project_filesystem(values)) is not None:
+            args += ["-f", str(overlay)]
         if override is not None:
             args += ["-f", str(override)]
         if not frontend:
@@ -292,6 +306,21 @@ class Compose:
             if values.get("BROWSER_SIGN_IN_CDP_URL", "").rstrip("/") == "http://browser:9222":
                 args += ["--profile", "browser"]
         return args
+
+    def project_filesystem(self, values: dict[str, str]) -> Path | None:
+        """The live project mount overlay, when the host configures both of its settings."""
+        configured = [
+            bool(values.get(name))
+            for name in ("SANDBOXD_FILESYSTEM_GATEWAY_URL", "SANDBOXD_FILESYSTEM_EXPORT_IMAGE")
+        ]
+        if not any(configured):
+            return None
+        if not all(configured):
+            raise Refused("unsupported_configuration")
+        path = self.config.state_dir / "project-filesystem.json"
+        if not path.exists() or json_object(path.read_bytes()) != PROJECT_FILESYSTEM:
+            atomic_json(path, PROJECT_FILESYSTEM)
+        return path
 
     def run(
         self,
@@ -599,6 +628,8 @@ class Updater:
         if not (checkout / "docker-compose-prod.updater.yml").exists():
             raise Refused("unsupported_release")
         tag = "sha-" + operation.commit[:7]
+        lock = checkout / "backend/uv.lock"
+        client = SANDBOX_CLIENT.search(lock.read_text()) if lock.exists() else None
         for frontend in (False, True):
             before, after = (
                 self.compose.services(frontend=frontend),
@@ -610,12 +641,14 @@ class Updater:
                 if not isinstance(service, dict):
                     raise Refused("unsupported_configuration")
                 image = text(service.get("image", ""))
-                if not image.startswith("ghcr.io/vstorm-co/agenticos-"):
+                sandbox = not frontend and name == "sandboxd"
+                if sandbox or not image.startswith("ghcr.io/vstorm-co/agenticos-"):
                     previous = before.get(name)
-                    bump = not frontend and name == "sandboxd" and SANDBOXD.fullmatch(image)
-                    if not isinstance(previous, dict) or (
-                        previous.get("image") != image and not bump
-                    ):
+                    if not isinstance(previous, dict):
+                        raise Refused("infrastructure_change_requires_pipeline")
+                    if sandbox:
+                        self.check_sandboxd(previous, service, client)
+                    elif previous.get("image") != image:
                         raise Refused("infrastructure_change_requires_pipeline")
             self.compose.run(["pull", "--quiet"], frontend=frontend, checkout=checkout, release=tag)
             pinned: dict[str, object] = {}
@@ -623,7 +656,8 @@ class Updater:
                 if not isinstance(service, dict):
                     raise Refused("unsupported_configuration")
                 image = text(service.get("image", ""))
-                if image.startswith("ghcr.io/vstorm-co/agenticos-"):
+                sandbox = not frontend and name == "sandboxd"
+                if sandbox or image.startswith("ghcr.io/vstorm-co/agenticos-"):
                     digest = self.commands.run(
                         [
                             "docker",
@@ -635,12 +669,18 @@ class Updater:
                         ],
                         cwd=self.config.app_dir,
                     )
+                    repository = image.rsplit(":", 1)[0]
                     if not re.fullmatch(
-                        r"ghcr.io/vstorm-co/agenticos-[a-z]+@sha256:[a-f0-9]{64}", digest
-                    ):
+                        r"ghcr\.io/vstorm-co/(?:agenticos-[a-z]+|sandboxd)", repository
+                    ) or not re.fullmatch(re.escape(repository) + r"@sha256:[a-f0-9]{64}", digest):
                         raise Refused("invalid_image")
                     operation.images[name] = digest
-                    pinned[name] = {"image": digest}
+                    override: dict[str, object] = {"image": digest}
+                    # The exporter starts later from inside sandboxd. Keep both
+                    # on the prepared image even if the registry tag moves.
+                    if sandbox and self.compose.values().get("SANDBOXD_FILESYSTEM_EXPORT_IMAGE"):
+                        override["environment"] = {"SANDBOXD_FILESYSTEM_EXPORT_IMAGE": digest}
+                    pinned[name] = override
             atomic_json(
                 self.config.state_dir
                 / f"{operation.id}-{'frontend' if frontend else 'backend'}.json",
@@ -649,6 +689,26 @@ class Updater:
         self.check_space(copies=2)
         self.backup(operation, final=False)
         self.update("ready")
+
+    def check_sandboxd(
+        self, before: dict[str, object], after: dict[str, object], client: re.Match[str] | None
+    ) -> None:
+        """Refuse a sandboxd the release's own client cannot speak to, or that moves its state.
+
+        Its image may change only to the exact version of `pydantic-ai-backend` in the
+        release's lock, and the live project exporter must run that same image.
+        """
+        image = text(after.get("image", ""))
+        if (
+            not SANDBOXD.fullmatch(image)
+            or client is None
+            or image.rpartition(":")[2] != client[1]
+            or any(before.get(key) != after.get(key) for key in SANDBOXD_STATE)
+        ):
+            raise Refused("infrastructure_change_requires_pipeline")
+        exporter = self.compose.values().get("SANDBOXD_FILESYSTEM_EXPORT_IMAGE")
+        if exporter and exporter != image:
+            raise Refused("infrastructure_change_requires_pipeline")
 
     def drain(self, *, on: bool) -> None:
         if self.operation is not None:
@@ -711,6 +771,15 @@ class Updater:
             "status", "--porcelain", "--untracked-files=no"
         ):
             raise Refused("checkout_changed")
+        # Compose reads the live, git-ignored file. A scheduled update must
+        # still use the exporter and mounts validated during preparation.
+        path = self.config.app_dir / "backend/.env"
+        prepared = (self.config.state_dir / operation.id / "checkout/backend/.env").read_bytes()
+        if path.read_bytes() != prepared:
+            raise Refused("checkout_changed")
+        # A scheduled operation can outlive the helper that prepared it.
+        if self.compose.values().get("SANDBOXD_TOKEN") and "sandboxd" not in operation.images:
+            raise Refused("checkout_changed")
         self.update("draining")
         self.drain(on=True)
         deadline, quiet = time.monotonic() + self.config.drain_seconds, 0
@@ -726,9 +795,12 @@ class Updater:
         self.update("backing_up")
         self.compose.run(["stop", "--timeout", "40", "app", "worker"])
         self.backup(operation, final=True)
+        # During draining and backup the operator may still change settings.
+        # Refuse while the previous checkout can be restarted without migration.
+        if path.read_bytes() != prepared:
+            raise Refused("checkout_changed")
         self.update("applying")
         self.git("checkout", "--detach", operation.commit)
-        path = self.config.app_dir / "backend/.env"
         owner = path.stat()
         env = path.read_text()
         env = re.sub(r"^AGENTICOS_VERSION=.*\n?", "", env, flags=re.MULTILINE)

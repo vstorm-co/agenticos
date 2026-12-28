@@ -9,7 +9,7 @@ import pytest
 
 from app.core import background
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Scope
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.vector_tables import VectorScope
@@ -233,6 +233,7 @@ def _readable_kb(collection_name: str) -> KnowledgeBase:
         scope=KBScope.ORG.value,
         collection_name=collection_name,
         is_default=False,
+        editions_enabled=True,
         visibility=Visibility.ORG.value,
         ingestion_config=deployment_defaults().model_dump(mode="json"),
         embedding_model="text-embedding-3-small",
@@ -1429,7 +1430,7 @@ class TestKBAccessControl:
             _, kwargs = mock_list.call_args
             assert kwargs.get("user_id") == ctx.user_id
             assert kwargs.get("organization_id") == ctx.organization_id
-            assert kwargs.get("see_all_org") is True
+            assert kwargs.get("org_scope") is Scope.ALL
 
     @pytest.mark.anyio
     async def test_list_accessible_narrows_for_a_member_and_carries_their_grants(self, mock_db):
@@ -1450,7 +1451,7 @@ class TestKBAccessControl:
             await svc.list_accessible(ctx)
 
             _, kwargs = mock_list.call_args
-            assert kwargs.get("see_all_org") is False
+            assert kwargs.get("org_scope") is Scope.SHARED
             assert list(kwargs.get("shared_org_ids")) == [granted]
 
 

@@ -1,0 +1,82 @@
+/* Keep the same table, switches and actions at both sizes. Place by column
+   key so optional cells cannot push the controls onto the next record. */
+@container table (width < 28rem) {
+  :is(.commands, .subscriptions) tr:has(> [data-column]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem 0.625rem;
+    padding-block: 0.875rem;
+  }
+  :is(.commands, .subscriptions) [data-column] {
+    min-width: 0;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  /* The column names still describe the cells for assistive technology. */
+  :is(.commands, .subscriptions) [data-column] [data-slot="stacked-column-label"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .commands tr:has(> [data-column]) {
+    padding-inline: var(--card-pad);
+    grid-template-areas: "name enabled" "prompt enabled" "kind actions";
+  }
+  .commands [data-column="name"] {
+    grid-area: name;
+    font-weight: 600;
+  }
+  .commands [data-column="prompt"] {
+    grid-area: prompt;
+  }
+  .commands [data-column="kind"] {
+    grid-area: kind;
+  }
+  .commands [data-column="enabled"] {
+    grid-area: enabled;
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  .commands [data-column="actions"] {
+    grid-area: actions;
+  }
+  .commands [data-column="actions"] button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .subscriptions tr:has(> [data-column]) {
+    grid-template-areas: "provider status" "account account" "usage usage" "actions actions";
+  }
+  .subscriptions [data-column="provider"] {
+    grid-area: provider;
+  }
+  .subscriptions [data-column="account"] {
+    grid-area: account;
+  }
+  .subscriptions [data-column="status"] {
+    grid-area: status;
+  }
+  .subscriptions [data-column="usage"] {
+    grid-area: usage;
+  }
+  .subscriptions [data-column="actions"] {
+    grid-area: actions;
+  }
+  .subscriptions [data-column="actions"] > div {
+    flex-wrap: wrap;
+  }
+  .subscriptions tr:has([data-no-account]) {
+    grid-template-areas: "provider actions" "account actions";
+  }
+  .subscriptions tr:has([data-no-account]) :is([data-column="status"], [data-column="usage"]) {
+    display: none;
+  }
+}

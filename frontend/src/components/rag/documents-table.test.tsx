@@ -103,6 +103,18 @@ describe("stored knowledge content", () => {
     await waitFor(() => expect(index).toBeEnabled());
   });
 
+  it("opens the preview from either line of the document without changing its accessible name", async () => {
+    const doc = { ...stored, status: "done" as const, chunk_count: 1 };
+    const { onPreview } = show({ documents: [doc] });
+    const preview = screen.getByRole("button", { name: doc.filename });
+    expect(preview).toHaveAccessibleDescription("pdf · 100 B · 1 chunk");
+    const user = userEvent.setup();
+    await user.click(within(preview).getByText("pdf · 100 B · 1 chunk"));
+    await user.click(within(preview).getByText(doc.filename));
+    expect(onPreview).toHaveBeenCalledTimes(2);
+    expect(onPreview).toHaveBeenCalledWith(doc);
+  });
+
   it("previews a parsed-only snapshot without offering a missing original or indexing", async () => {
     const props = show({ documents: [{ ...stored, has_file: false }] });
     await userEvent.click(screen.getByRole("button", { name: "handbook.pdf" }));
@@ -121,14 +133,41 @@ describe("stored knowledge content", () => {
 
   it("uses the same download and remove actions from the compact menu", async () => {
     download.mockClear();
-    const { onRemove } = show();
+    const { onRemove, onPreview } = show();
     const menu = screen.getByRole("button", { name: "More actions for handbook.pdf" });
+    await userEvent.click(menu);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Preview file" }));
+    expect(onPreview).toHaveBeenCalledExactlyOnceWith(stored);
     await userEvent.click(menu);
     await userEvent.click(screen.getByRole("menuitem", { name: "Download file" }));
     expect(download).toHaveBeenCalledOnce();
     await userEvent.click(menu);
     await userEvent.click(screen.getByRole("menuitem", { name: "Remove document" }));
     expect(onRemove).toHaveBeenCalledExactlyOnceWith(stored);
+  });
+
+  it("allows another download after the first request was refused", async () => {
+    download.mockClear().mockRejectedValueOnce(new ApiError(403, "Download refused"));
+    show();
+    const user = userEvent.setup();
+    const menu = screen.getByRole("button", { name: "More actions for handbook.pdf" });
+    const request = async () => {
+      await user.click(menu);
+      await user.click(screen.getByRole("menuitem", { name: "Download file" }));
+    };
+    await request();
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Download refused"));
+    await request();
+    expect(download).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers no actions to a viewer when both the file and preview are unavailable", () => {
+    show({
+      mayEdit: false,
+      documents: [{ ...stored, has_file: false, has_parsed_content: false }],
+    });
+    expect(screen.getByText(stored.filename)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /handbook.pdf/ })).toBeNull();
   });
 
   it("only offers download in the compact menu for a viewer", async () => {
@@ -350,5 +389,86 @@ describe("document column menus", () => {
     show({ onQuery, query: { status: "error" }, documents: [], documentsTotal: 0 });
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(onQuery).toHaveBeenCalledWith({});
+  });
+});
+
+describe("files that are versions of one document", () => {
+  const indexed: KBDocument = { ...stored, status: "done", vector_document_id: "v-1" };
+  const edition = {
+    group_id: "g",
+    document: "House rules",
+    label: "2025",
+    number: 1,
+    count: 2,
+    searched: false,
+    duplicate: false,
+    decided_by: "pattern" as const,
+  };
+  const old: KBDocument = { ...indexed, id: "old", filename: "rules 2025.pdf", edition };
+  const current: KBDocument = {
+    ...indexed,
+    id: "new",
+    filename: "rules 2026.pdf",
+    edition: { ...edition, label: "rules 2026", number: 2, searched: true, decided_by: "person" },
+  };
+  const menu = async (at: number) => {
+    const [, ...rows] = screen.getAllByRole("row");
+    const row = rows[at];
+    if (!row) throw new Error("no such row");
+    await userEvent.click(within(row).getAllByRole("button").at(-1) ?? row);
+  };
+
+  it("marks which version a file is, of which document, and whether it is searched", () => {
+    const twin = { ...old, id: "twin", edition: { ...edition, duplicate: true } };
+    const late = { ...old, id: "late", vector_document_id: null };
+    show({ documents: [old, current, twin, late] });
+    const [, first, second, third, fourth] = screen.getAllByRole("row");
+    if (!first || !second || !third || !fourth) throw new Error("four rows expected");
+    expect(within(first).getByText("2025")).toBeInTheDocument();
+    expect(first).not.toHaveTextContent("v1");
+    expect(first).toHaveTextContent("Older version");
+    expect(first).toHaveTextContent("House rules");
+    expect(within(first).getByTitle("Grouped by a name pattern")).toBeInTheDocument();
+    // A label that is only the file's own name says nothing the row does not.
+    expect(within(second).getByText("v2")).toBeInTheDocument();
+    expect(second).toHaveTextContent("Current");
+    expect(within(second).getByTitle("Grouped by a person")).toBeInTheDocument();
+    expect(third).toHaveTextContent("Duplicate");
+    expect(fourth).toHaveTextContent("Not indexed yet");
+  });
+
+  it("groups the selected files, whether or not they are indexed", async () => {
+    const onGroup = vi.fn();
+    show({ onGroup, documents: [stored, indexed, old].map((d, at) => ({ ...d, id: `${at}` })) });
+    const boxes = screen.getAllByRole("checkbox", { name: /^Select (handbook|rules)/ });
+    expect(boxes).toHaveLength(3);
+    for (const box of boxes.slice(1)) await userEvent.click(box);
+    await userEvent.click(
+      screen.getByRole("button", { name: "These 2 are versions of one document" }),
+    );
+    expect(onGroup.mock.calls[0]?.[0].map((doc: KBDocument) => doc.id)).toEqual(["1", "2"]);
+  });
+
+  it("changes a wrong placement from the file's own menu", async () => {
+    const asked = { onGroup: vi.fn(), onEditVersions: vi.fn(), onNotAVersion: vi.fn() };
+    show({ ...asked, documents: [old, indexed] });
+    await menu(0);
+    expect(screen.queryByRole("menuitem", { name: "Add to a document" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit versions" }));
+    expect(asked.onEditVersions).toHaveBeenCalledWith(old);
+    await menu(0);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Not a version of this document" }));
+    expect(asked.onNotAVersion).toHaveBeenCalledWith(old);
+    await menu(1);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Add to a document" }));
+    expect(asked.onGroup).toHaveBeenCalledWith([indexed]);
+  });
+
+  it("only shows the versions to somebody without write access", async () => {
+    show({ mayEdit: false, onGroup: vi.fn(), onEditVersions: vi.fn(), documents: [old] });
+    expect(screen.getByText("2025")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    await menu(0);
+    expect(screen.queryByRole("menuitem", { name: "Edit versions" })).not.toBeInTheDocument();
   });
 });

@@ -92,6 +92,10 @@ function report(what: string, error: unknown): void {
 
 /** Bumped by every wipe: a write that set out before one belongs to what was wiped. */
 let generation = 0;
+// A transfer invalidates permissions alone. Keep the outbox and other reads in flight.
+let permissionsRevision = 0;
+// shortcut: a failed delete blocks fallback in this window only, revisit for cross-window invalidation.
+let permissionsStale = false;
 let opened: { owner: string; store: Promise<SealedStore<OfflineRecords>> } | null = null;
 /** The last wipe; a store opens after it, or it would open the database being deleted. */
 let wiping: Promise<void> = Promise.resolve();
@@ -116,6 +120,7 @@ function storeFor(owner: string): Promise<SealedStore<OfflineRecords>> {
 interface Ticket {
   owner: string;
   generation: number;
+  permissionsRevision?: number;
 }
 
 function ticket(): Ticket | null {
@@ -125,7 +130,27 @@ function ticket(): Ticket | null {
 }
 
 function current(asked: Ticket): boolean {
-  return asked.generation === generation && useAuthStore.getState().user?.id === asked.owner;
+  return (
+    asked.generation === generation &&
+    useAuthStore.getState().user?.id === asked.owner &&
+    (asked.permissionsRevision === undefined || asked.permissionsRevision === permissionsRevision)
+  );
+}
+
+/** Capture the tenant before the POST so a late success cannot clear another session. */
+export function permissionsInvalidator() {
+  const asked = ticket();
+  return async () => {
+    if (!asked || !current(asked)) return;
+    permissionsRevision += 1;
+    permissionsStale = true;
+    try {
+      const store = await storeFor(asked.owner);
+      if (current(asked)) await store.delete("permissions");
+    } catch (error) {
+      report("forget permissions", error);
+    }
+  };
 }
 
 async function keep<K extends RecordName>(
@@ -141,7 +166,8 @@ async function keep<K extends RecordName>(
   try {
     const store = await storeFor(asked.owner);
     if (!current(asked)) return;
-    await store.put(name, value);
+    await store.put(name, value, () => current(asked));
+    if (name === "permissions" && current(asked)) permissionsStale = false;
     await then?.(store, value, () => current(asked));
   } catch (error) {
     // i18n-exempt: a developer's log label, never shown
@@ -164,6 +190,7 @@ export async function readThrough<K extends RecordName>(
   ) => Promise<void>,
 ): Promise<OfflineRecords[K]> {
   const asked = ticket();
+  if (asked && name === "permissions") asked.permissionsRevision = permissionsRevision;
   try {
     const value = await fetch();
     if (asked) {
@@ -182,7 +209,7 @@ export async function readThrough<K extends RecordName>(
       report(`read ${name}`, readError);
       throw error;
     }
-    if (!kept || !current(asked)) throw error;
+    if (!kept || !current(asked) || (name === "permissions" && permissionsStale)) throw error;
     useOfflineStore.getState().servedFromDevice(kept.savedAt);
     return kept.value;
   }
@@ -356,6 +383,7 @@ export async function keepConsoleCode(): Promise<void> {
  */
 export function wipeDeviceCache(): void {
   generation += 1;
+  permissionsStale = false;
   useOfflineStore.getState().reset();
   const was = opened;
   opened = null;

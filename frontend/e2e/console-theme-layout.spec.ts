@@ -1,7 +1,24 @@
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, readAppearanceAs } from "./helpers";
+import { AUTH_STATE, readAppearanceAs, seededChatAgent } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
+
+test("dark Soft gives the sidebar and composer distinct surfaces by default", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await readAppearanceAs(page, "dark");
+  await page.goto("/chat?answerer=agenticos");
+  await expect(seededChatAgent(page)).toBeVisible();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "soft");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(25, 25, 25)");
+  await expect(page.locator("[data-app-sidebar]")).toHaveCSS("background-color", "rgb(32, 32, 32)");
+  await expect(page.locator(".composer-box:visible")).toHaveCSS(
+    "background-color",
+    "rgb(48, 48, 48)",
+  );
+  await page.unrouteAll({ behavior: "wait" });
+});
+
 const catalogs = [
   ["/agents", "Agents", "/api/agents"],
   ["/workflows", "Workflows", "/api/workflows"],

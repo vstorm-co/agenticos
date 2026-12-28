@@ -12,7 +12,16 @@ from app.worker.jobs import CollectAppTaskRun
 async def collect_run(payload: CollectAppTaskRun) -> int:
     """Deliver the files of a run that ended to its task, as the run's own principal."""
     async with get_worker_db_context() as db:
-        return await AppTaskService(db).collect(payload.organization_id, payload.run_id)
+        delivered = await AppTaskService(db).collect(
+            payload.organization_id, payload.run_id, pause_after_reservation=True
+        )
+    if delivered is not None:
+        return delivered
+    # Keep the selected folder across worker crashes, including for external workspaces.
+    async with get_worker_db_context() as db:
+        delivered = await AppTaskService(db).collect(payload.organization_id, payload.run_id)
+        assert delivered is not None
+        return delivered
 
 
 async def settle_lost_collect(payload: CollectAppTaskRun, _reason: str) -> None:

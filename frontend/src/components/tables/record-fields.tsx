@@ -274,11 +274,12 @@ export function RecordFieldList({
                 ))}
               <div
                 className={cn(
+                  "min-w-0 [overflow-wrap:anywhere] [&_input]:max-w-full [&_input]:min-w-0 [&>*]:min-w-0",
                   column.type === "rich_text"
                     ? cn("space-y-2 border-t pt-6", properties && "mt-5")
                     : properties
                       ? cn(PROPERTY_ROW, QUIET_FIELDS)
-                      : "grid gap-3 space-y-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start",
+                      : "grid grid-cols-1 gap-3 space-y-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start",
                 )}
               >
                 <Label

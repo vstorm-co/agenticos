@@ -22,6 +22,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.failures import recorded_failure
 from app.agents.untrusted_text import fence
 from app.core.permissions import AuthContext, Perm
 from app.db.models.conversation import Message
@@ -43,6 +44,7 @@ from app.schemas.authoring import (
 )
 from app.schemas.scoring import ScorerResult
 from app.services.access import AGENT, DATASET, accessible_ids
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.dataset import redact_credentials
 from app.services.eval_comparison import Attempt, Outcome
@@ -131,6 +133,7 @@ class PackedRun:
     masked: bool = False
     uncovered_keys: tuple[str, ...] = ()
     knowledge_only: bool = False
+    source_room_ids: tuple[UUID | None, ...] = ()
 
     @property
     def grade_lines(self) -> list[str]:
@@ -348,6 +351,7 @@ class EvidenceService:
         rows = await authoring_repo.evidence_runs(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             agent_id=agent_id,
             excluded_message_ids=excluded_message_ids,
             since=self._since(window_days, at),
@@ -392,7 +396,7 @@ class EvidenceService:
         from app.repositories import improvement_repo
         from app.services.dataset import DatasetService
 
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading improvement evidence needs runs:view",
                 details={"permission": Perm.RUNS_VIEW.value},
@@ -448,6 +452,7 @@ class EvidenceService:
         rows = await authoring_repo.train_answers(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             agent_id=agent_id,
             dataset_ids=sorted(allowed),
             dataset_version=dataset_version,
@@ -555,6 +560,7 @@ class EvidenceService:
                 PackedRun(
                     run_id=row.run.id,
                     conversation_id=None,
+                    source_room_ids=row.case.source_room_ids,
                     uncovered_keys=unheld[:MAX_MISSING_NAMED],
                     knowledge_only=bool(failed)
                     and len(unheld) == len(missing) > 0
@@ -637,6 +643,7 @@ class EvidenceService:
         rows = await authoring_repo.evidence_runs(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             skill_id=skill_id,
             skill_versions=versions,
             skill_readers=readers,
@@ -666,7 +673,7 @@ class EvidenceService:
             shown = (
                 run.conversation_id in readable
                 if run.conversation_id is not None
-                else ctx.has(Perm.RUNS_VIEW)
+                else PrincipalService.holds(ctx, Perm.RUNS_VIEW)
             )
             marked.append(run if shown else _masked(run))
         return EvidencePack(
@@ -736,6 +743,7 @@ class EvidenceService:
         rows = await authoring_repo.evidence_runs(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             agent_ids=agents,
             since=self._since(window_days),
             limit=MAX_EVIDENCE_RUNS,
@@ -774,13 +782,21 @@ class EvidenceService:
                 PackedRun(
                     run_id=row.run.id,
                     conversation_id=row.run.conversation_id,
+                    source_room_ids=(
+                        *((row.run.conversation_id,) if row.run.was_in_room else ()),
+                        *(row.run.source_room_ids or ()),
+                    ),
                     status=row.run.status,
                     rating=row.rating,
                     comments=[_shown(comment, _TURN_CHARS) for comment in row.comments],
                     prompt=_shown(asked, _TURN_CHARS),
                     answer=_shown(answered, _TURN_CHARS),
                     calls=_calls(messages),
-                    error=None if row.run.error is None else _shown(row.run.error, _TURN_CHARS),
+                    error=(
+                        None
+                        if (failure := recorded_failure(row.run.status, row.run.error)) is None
+                        else _shown(failure, _TURN_CHARS)
+                    ),
                     people=frozenset(
                         [
                             *row.commenters,

@@ -169,7 +169,10 @@ describe("promoting a specialist the model invented", () => {
         organization_id: "o1",
         role: "operator",
         is_app_admin: false,
-        permissions: [{ permission: "agents:edit", scope: "all" }],
+        permissions: [
+          { permission: "agents:edit", scope: "all" },
+          { permission: "agents:create", scope: "all" },
+        ],
       });
       client.setQueryData(qk.providers.modelProfiles(), {
         items: profiles,
@@ -186,7 +189,7 @@ describe("promoting a specialist the model invented", () => {
 
   it("offers to keep a dynamic specialist to a caller who may create an agent", async () => {
     render(<DelegationPanels delegations={[finished({ specialist: invented, runId: null })]} />, {
-      wrapper: wrapperGranting("agents:edit"),
+      wrapper: wrapperGranting("agents:edit", "agents:create"),
     });
     await openPanel();
 
@@ -214,7 +217,7 @@ describe("promoting a specialist the model invented", () => {
       <DelegationPanels
         delegations={[finished({ subagent: "research topics", specialist: invented, runId: null })]}
       />,
-      { wrapper: wrapperGranting("agents:edit") },
+      { wrapper: wrapperGranting("agents:edit", "agents:create") },
     );
     (await screen.findByRole("button", { name: /Research topics/ })).click();
 
@@ -230,7 +233,7 @@ describe("promoting a specialist the model invented", () => {
     // No definition on the frame - a configured delegate or an inline specialist,
     // both of which are kept already. Nothing to promote even with the permission.
     render(<DelegationPanels delegations={[finished({ specialist: null })]} />, {
-      wrapper: wrapperGranting("agents:edit"),
+      wrapper: wrapperGranting("agents:edit", "agents:create"),
     });
     await openPanel();
 

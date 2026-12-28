@@ -68,6 +68,7 @@ export type ToolRenderer =
   | "document-picture"
   | "web-search"
   | "rag"
+  | "document-text"
   | "run-python"
   | "coding-agent"
   | "loaded-skill"
@@ -1173,6 +1174,12 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
     captionKey: "searchingDocuments",
     displayNameKey: "knowledgeBaseSearch",
   },
+  read_document: {
+    kind: "knowledge",
+    render: "document-text",
+    captionKey: "readingDocument",
+    displayNameKey: "documentText",
+  },
   // A picture from a document, opened to look at and to show: the picture is the answer.
   view_picture: {
     kind: "image",
@@ -1219,6 +1226,13 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   },
 
   // follow_ups - next steps, drawn as buttons under the answer (#2301).
+  offer_buttons: {
+    kind: "tool",
+    render: "generic",
+    captionKey: "suggestingNextSteps",
+    displayNameKey: "nextSteps",
+    hidden: true,
+  },
   suggest_next_steps: {
     kind: "tool",
     render: "generic",
@@ -1464,6 +1478,15 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
     captionKey: "readingToolResult",
     displayNameKey: "toolResult",
   },
+
+  // history_shelf - reads back an earlier tool call that was set aside from the
+  // history, its arguments and its result, a page at a time.
+  recall_tool_call: {
+    kind: "read",
+    render: "generic",
+    captionKey: "recallingToolCall",
+    displayNameKey: "earlierStep",
+  },
 };
 
 /**
@@ -1531,6 +1554,24 @@ export const CHAT_TOOLS: Record<string, ToolEntry> = {
     render: "generic",
     captionKey: "passingTheTurn",
     displayNameKey: "passedTheTurn",
+  },
+  start_poll: {
+    kind: "chart",
+    render: "generic",
+    captionKey: "startingPoll",
+    displayNameKey: "startedPoll",
+  },
+  read_room: {
+    kind: "read",
+    render: "generic",
+    captionKey: "readingRoom",
+    displayNameKey: "readRoom",
+  },
+  open_room_file: {
+    kind: "read",
+    render: "generic",
+    captionKey: "openingRoomFile",
+    displayNameKey: "openedRoomFile",
   },
 };
 

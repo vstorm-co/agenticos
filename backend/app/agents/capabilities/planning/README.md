@@ -14,10 +14,10 @@ leaves to its caller.
 
 ## Why the plan is a reminder, not the system prompt
 
-The plan-changing tools return the current plan in a `<plan_reminder>` frame,
-with metadata the harness uses to find it. If the latest visible plan differs from
-the store, such as after compaction or at the start of a run, the harness records
-it as user-channel content in the run history. It never becomes a system prompt.
+The plan-changing tools return the current plan, with metadata the harness uses
+to find it. If the latest visible plan differs from the store, such as after
+compaction or at the start of a run, the harness records it as user-channel content
+in a `<pyai:data kind="planning.plan_reminder">` frame in the run history. It never becomes a system prompt.
 Model settings control prompt caching; the legacy `cache_ttl` remains accepted
 for existing specs but has no effect. For a one-hour cache, set `cache: "1h"`
 in the agent's or model profile's model settings.

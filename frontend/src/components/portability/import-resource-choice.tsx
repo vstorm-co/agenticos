@@ -39,6 +39,9 @@ export function ImportResourceChoice({
   return (
     <fieldset className="border-border min-w-0 space-y-3 rounded-xl border p-3">
       <legend className="max-w-full px-1 text-sm font-medium break-words">{resource.name}</legend>
+      {resource.kind === "table" && resource.included.includes("table_rows") && (
+        <p className="text-muted-foreground text-xs">{t("layerRecords")}</p>
+      )}
       <Label className="sr-only" htmlFor={`${id}-action-item`}>
         {t("actionFor", { name: resource.name })}
       </Label>

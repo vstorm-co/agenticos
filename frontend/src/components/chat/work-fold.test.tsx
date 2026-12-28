@@ -2,6 +2,7 @@ import { act, fireEvent, render, renderHook, screen } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MainChatContext } from "./main-chat-context";
 import { reasoningHeadline, StartingLine, useTurnElapsed, WorkFold } from "./work-fold";
 
 describe("useTurnElapsed", () => {
@@ -281,15 +282,18 @@ describe("WorkFold on a phone", () => {
 
   it("opens the steps in a sheet titled with the summary, on a timeline", async () => {
     render(
-      <WorkFold steps={2} durationMs={12_000}>
-        <p>Searched the web</p>
-      </WorkFold>,
+      <MainChatContext.Provider value={true}>
+        <WorkFold steps={2} durationMs={12_000}>
+          <p>Searched the web</p>
+        </WorkFold>
+      </MainChatContext.Provider>,
     );
     const line = screen.getByRole("button", { name: /Worked for 12s/ });
     expect(line).toHaveAttribute("aria-haspopup", "dialog");
     await userEvent.click(line);
 
     const sheet = screen.getByRole("dialog", { name: /Worked for 12s/ });
+    expect(sheet).toHaveClass("chat-agent-steps-sheet");
     expect(sheet.querySelector("[data-work-timeline]")).toHaveTextContent("Searched the web");
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();

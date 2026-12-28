@@ -1,5 +1,5 @@
 ---
-source_sha: "c35fdcbc5c91"
+source_sha: "ac6b08351946"
 ---
 
 # Glosario { #glossary }
@@ -33,6 +33,7 @@ tal como se ven en pantalla.
 | Ponerse al día | Llevar un agent fijado o un fork a la versión más nueva de main; solo a petición y tras comprobarlo | `/skills/behind-main` |
 | Context file | Conocimiento fijo que un agent siempre tiene, como un glosario o una política | `context` |
 | Knowledge base | Documentos que un agent busca y cita | `collection` |
+| Version (de un documento) | Uno de varios archivos que son el mismo documento en momentos distintos. Una búsqueda lee la actual | `edition`, `document_group` |
 | Knowledge gap | Un tema de preguntas que una knowledge base no pudo responder, agrupadas por significado; Improve las cuenta como **Missing from the knowledge base** | `knowledge_gap_topic` |
 | App | Una página que publica un agent, como un informe o un pequeño panel | `artifact` |
 | Architect | El asistente opcional en la esquina de cada página, desactivado por defecto, que puede construir agents contigo | `platform-assistant` |
@@ -49,6 +50,8 @@ tal como se ven en pantalla.
 |---|---|---|
 | Chat | La conversación web con un agent | `conversation` |
 | Channel | Slack, Telegram, Mattermost, Teams, Discord, Matrix o WhatsApp, donde las personas hablan con un agent | `channel_bot` |
+| Sala | Una conversación que las personas comparten por pertenencia, abierta o privada; un agent responde en ella cuando alguien lo nombra con `@`. No es un channel: un channel es otro producto donde las personas hablan con un agent | `conversation` con `kind: room`, `/rooms` |
+| Hilo | Las respuestas a un mensaje de una sala, leídas en una columna junto a ella | `reply_to_message_id` |
 | Routine | Un agent que se ejecuta solo, con un horario o un evento | `trigger` |
 | Archivada (base de conocimiento) | Una base de conocimiento apartada sin borrar nada: de solo lectura, con sus sincronizaciones programadas detenidas y omitida por los agents que la vinculan; **Restaurar** la devuelve tal como estaba | `archived_at` |
 | Archivado (skill) | Un skill apartado sin borrar nada: de solo lectura, sin cargarse en los agents que lo vinculan y con sus sesiones de mejora y comprobaciones abiertas canceladas; **Restaurar** lo devuelve tal como estaba | `archived_at` |
@@ -171,6 +174,7 @@ se describe en [Capabilities](capabilities.md).
 | Coding agent | `coding_agent` |
 | Agente ACP externo | `external_acp` |
 | Long conversations | `compaction` |
+| History shelf | `history_shelf` |
 | Computer use | `computer_use` |
 | Context | `context` |
 | Past conversations | `conversation_search` |

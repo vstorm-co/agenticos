@@ -2,6 +2,8 @@
 
 import uuid
 
+import pytest
+
 from app.agents.spec import AgentSpec
 from app.db.models.eval_suite import EvalSuite, EvalSuiteResult
 from app.services.eval_suite import binds
@@ -35,3 +37,14 @@ def test_rows_say_what_they_are() -> None:
 
     assert "Nightly" in repr(suite)
     assert "schedule" in repr(result) and "passed" in repr(result)
+
+
+@pytest.mark.anyio
+async def test_an_eval_without_a_creator_has_no_worker_authority() -> None:
+    from unittest.mock import AsyncMock
+
+    from app.services.eval_suite import EvalSuiteService
+
+    db = AsyncMock()
+    assert await EvalSuiteService(db)._person(uuid.uuid4(), None) is None
+    db.execute.assert_not_awaited()

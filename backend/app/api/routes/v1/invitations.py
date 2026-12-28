@@ -75,13 +75,15 @@ async def create_invitation(
     nobody (#1484).
     """
     invite, delivered = await service.invite(
-        org_id, data.email, data.role, requester_id=ctx.subject_id
+        org_id, data.email, data.role, ctx, custom_role_id=data.custom_role_id
     )
     return InvitationCreated(
         id=invite.id,
         organization_id=invite.organization_id,
         email=invite.email,
         role=invite.role,
+        custom_role_id=invite.custom_role_id,
+        custom_role_name=invite.custom_role.name if invite.custom_role else None,
         status=invite.status,
         invitation_token=invite.token,
         email_delivered=delivered,
@@ -116,7 +118,8 @@ async def create_invite_link(
     invite = await service.create_link(
         org_id,
         data.role,
-        requester_id=ctx.subject_id,
+        ctx,
+        custom_role_id=data.custom_role_id,
         max_uses=data.max_uses,
         email_domain=data.email_domain,
     )
@@ -125,6 +128,8 @@ async def create_invite_link(
         organization_id=invite.organization_id,
         email=None,
         role=invite.role,
+        custom_role_id=invite.custom_role_id,
+        custom_role_name=invite.custom_role.name if invite.custom_role else None,
         status=invite.status,
         max_uses=invite.max_uses,
         used_count=invite.used_count,
@@ -152,15 +157,15 @@ async def list_invitations(
 
     Without the tokens. Revoking from this list goes through the id below.
     """
-    invites = await service.list_for_org(
-        org_id, ctx.subject_id, status=status_filter, skip=skip, limit=limit
-    )
+    invites = await service.list_for_org(org_id, ctx, status=status_filter, skip=skip, limit=limit)
     items = [
         InvitationRead(
             id=inv.id,
             organization_id=inv.organization_id,
             email=inv.email,
             role=inv.role,
+            custom_role_id=inv.custom_role_id,
+            custom_role_name=inv.custom_role.name if inv.custom_role else None,
             status=inv.status,
             max_uses=inv.max_uses,
             used_count=inv.used_count,
@@ -192,7 +197,7 @@ async def revoke_invitation_by_id(
     reason to put a live credential in a URL, where it reaches server logs and
     browser history. An invitation belonging to another organization answers 404.
     """
-    await service.revoke_by_id(org_id, invitation_id, requester_id=ctx.subject_id)
+    await service.revoke_by_id(org_id, invitation_id, ctx)
 
 
 @token_router.get("/invitations/received", response_model=list[ReceivedInvitation])

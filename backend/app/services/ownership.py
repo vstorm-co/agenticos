@@ -37,8 +37,8 @@ from app.services.access import (
     WORKFLOW,
     OwnedResource,
     ResourceType,
-    member_context,
 )
+from app.services.authz import PrincipalService
 from app.services.notifications import NotificationService, OwnedKind
 
 TRANSFERABLE: frozenset[str] = frozenset(
@@ -63,9 +63,13 @@ def may_transfer(ctx: AuthContext, *, owner_user_id: UUID | None, edit: Perm) ->
     A role-scope check, not `resolve_access`: a grant to edit the row does not pass. A
     session somebody is impersonating never passes, nor a key not issued for `edit`.
     """
-    if ctx.user_id is None or current_impersonator() is not None or not ctx.key_allows(edit):
+    if (
+        ctx.user_id is None
+        or current_impersonator() is not None
+        or not PrincipalService.key_allows(ctx, edit)
+    ):
         return False
-    return ctx.user_id == owner_user_id or ctx.scope_for(edit) is Scope.ALL
+    return ctx.user_id == owner_user_id or PrincipalService.scope_for(ctx, edit) is Scope.ALL
 
 
 def require_may_transfer(
@@ -98,12 +102,14 @@ async def recipient_context(
     """
     if user_id == current_owner_id:
         raise refused_field("user_id", "That member already owns this.")
-    recipient = await member_context(db, organization_id=organization_id, user_id=user_id)
+    recipient = await PrincipalService(db).for_member(
+        organization_id=organization_id, user_id=user_id
+    )
     if recipient is None:
         raise refused_field(
             "user_id", "The new owner must be an active member of this organization."
         )
-    if not recipient.has(edit):
+    if not PrincipalService.holds(recipient, edit):
         raise refused_field("user_id", "Their role can't manage this kind of thing.")
     return recipient
 

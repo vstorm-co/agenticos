@@ -21,6 +21,7 @@ it("exposes the exact service title as a heading and disclosure, with its switch
     </ServiceCard>,
   );
   const heading = screen.getByRole("button", { name: "Memory" });
+  expect(heading).toHaveAttribute("data-press-feedback", "quiet");
   expect(screen.getByRole("heading", { name: "Memory" })).toContainElement(heading);
   expect(heading).not.toContainElement(screen.getByRole("switch"));
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();

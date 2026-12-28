@@ -1,5 +1,5 @@
 ---
-source_sha: "a4628182905e"
+source_sha: "89e67bed493b"
 ---
 
 # Begriffe { #concepts }
@@ -63,7 +63,7 @@ Der Spec hält zwei Regeln ein, und sie sind es, die ihn nützlich machen.
 
 !!! info "Eine Antwort kann Daten sein"
 
-    Standardmäßig antwortet ein Agent in Text. Stellen Sie **Answer format** auf
+    Standardmäßig antwortet ein Agent in Text. Stellen Sie **Antwortformat** (Answer format) auf
     strukturierte Daten oder `output_schema` im Spec, und er antwortet stattdessen
     mit einem Objekt benannter Felder: Das Modell wird um diese Form gebeten, und
     eine Antwort, die sie verletzt, geht zum Korrigieren zurück, bevor der Run
@@ -81,7 +81,7 @@ Der Spec hält zwei Regeln ein, und sie sind es, die ihn nützlich machen.
 
 !!! note "Categories und Tags stehen neben dem Spec, nicht in ihm"
 
-    Eine Agent-Zeile trägt außerdem editierbare **Categories** und **Tags** —
+    Eine Agent-Zeile trägt außerdem editierbare **Kategorien** (Categories) und **Tags** —
     organisationslokale Labels zum Finden und Filtern von Agents. Wie ein Avatar
     ändern sie weder, was der Agent ausführt, noch was sein exportiertes YAML
     bedeutet, sodass ein Neu-Taggen keine Veröffentlichung und keine neue Version
@@ -146,7 +146,7 @@ des Agenten bleiben synchron. Neue Runs können während der Validierung starten
 
 ### Environments { #environments }
 
-**Environments** sind benannte Zeiger auf Versionen, und jedes sagt, ob eine
+**Umgebungen** (Environments) sind benannte Zeiger auf Versionen, und jedes sagt, ob eine
 Veröffentlichung es verschieben darf.
 
 !!! important "Veröffentlichen prägt eine Version. Sie irgendwohin zu stellen, ist eine eigene Entscheidung"
@@ -417,7 +417,7 @@ hinweg gemeinsam aufgelistet, jeweils gefiltert auf die, die Sie ausführen dür
 
 !!! tip "Im Produkt heißen sie Routines"
 
-    Beide Familien zusammen sind **Routines**: ein Dachbegriff, den die
+    Beide Familien zusammen sind **Routinen** (Routines): ein Dachbegriff, den die
     Navigation, die Chat-Seitenleiste, das Onboarding und die polnische Fassung
     (*Rutyny*) gleichermaßen verwenden, sodass eine Person überall, wo das
     Feature auftaucht, einem Wort begegnet.
@@ -459,7 +459,7 @@ seine Antwort ist nicht alles, was verlangt wurde. Die Gründe, nach Vorrang:
 | `goal_unmet` | die [Abschlussprüfung](reference/capabilities.md#completion-check) nahm die Antwort nie an |
 | `unverified` | die Antwort ist ungeprüft: die Änderungen wurden nicht getestet oder der Judge konnte nicht laufen |
 
-Die Konsole zeigt es als Badge **Partial**. Es ist eine Markierung auf einem
+Die Konsole zeigt es als Badge **Teilweise** (Partial). Es ist eine Markierung auf einem
 abgeschlossenen Run, kein eigener Status.
 
 Ein Run, der _innerhalb einer Delegation_ parkt, speichert eine Ebene je Agent,
@@ -709,6 +709,10 @@ Unterhalb des Inline-Spezialisten sitzt eine dritte Art: ein **dynamischer
 Spezialist**, zur Laufzeit vom Model erfunden unter
 [`allow_dynamic`](reference/capabilities.md#delegation).
 
+Der Auftrag, den das Modell für ihn schreibt, erreicht den Spezialisten als Bitte des
+Nutzers, unterhalb der eigenen Anweisungen der Plattform, nie als sein System-Prompt
+([Autorität von Anweisungen](security.md#instruction-authority)).
+
 Er ist ein Spezialist, der nicht einmal im Spec eines Elternteils steht, und er
 wird nirgends persistiert — einen aufzubewahren hieße, einen Agent zu
 veröffentlichen, und das Veröffentlichen ist die Handlung einer Person.
@@ -785,7 +789,7 @@ wer an was delegieren darf.
 
 Bewertung, Testfallgenerierung und Verbesserung verwenden im Code definierte Helfer. Ihre Konfiguration gehört zum Dataset; sie erscheinen nicht als erstellbare oder bearbeitbare Agenten im Katalog. Architect und AgenticOS-Assistenten bleiben gewöhnliche Produktagenten.
 
-**Bewertung** wählt Modell, Anweisungen, Kriterien und Bestehensgrenze. **Einstellungen** wählt Modelle und Anweisungen für Generierung und Verbesserung, mit derselben Modellauswahl und demselben Markdown-Editor wie Agent Builder. Die anfänglichen Anweisungen stammen aus dem Code. Änderungen benötigen `datasets:edit`, das Hinzufügen eines Modells auch `connections:manage`.
+**Bewertung** wählt Modell, Anweisungen, Kriterien und Bestehensgrenze. **Einstellungen** wählt Modelle und Anweisungen für Generierung und Verbesserung, mit derselben Modellauswahl und demselben Markdown-Editor wie Agent Builder. Die anfänglichen Anweisungen stammen aus dem Code. Änderungen benötigen `datasets:edit`, das Hinzufügen eines Modells auch `models:manage`.
 
 Generierungen, Autorenanfragen und Verbesserungssitzungen behalten Modell und Anweisungen ihres Starts. Änderungen gelten für spätere Aufgaben. Historische Helferidentitäten und veröffentlichte Versionen bleiben für Run-Zuordnung, Budgets und alte Pins gespeichert; sie belegen keine Benutzeragentenplätze.
 

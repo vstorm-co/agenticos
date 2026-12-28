@@ -65,6 +65,8 @@ Run history fills the available page area by default, without an expansion contr
 
 Run history keeps pagination at the bottom of its panel. A run detail uses a compact summary, a canvas that fills the workspace and one side panel with Steps, Output and available files. Click a step to inspect its recorded data. File and pasted-JSON imports have separate tabs; pasted JSON has a code field and a format action that reports invalid JSON without discarding it.
 
+Use **Cancel run** on an active row in either run history. A workflow editor can cancel any of its runs. The person who started the run can cancel it while they still have permission to run the workflow. In the editor, open **Active runs** to see each eligible run’s ID and source before choosing **Cancel run**. This works for runs started outside the editor and after you close the canvas overlay.
+
 **Export workflow**, under **More**, opens a selectable resource bundle. Choose linked definitions, then use ZIP to include selected knowledge-base originals or parsed text. The workflow list's **Import** reviews those dependencies before creating private drafts. Missing bindings are shown before import and in its receipt; published delegate versions must be chosen under their destination agent.
 
 **Export an older workflow file** keeps the `.workflow.json` format: resource IDs, pinned test output and the error workflow are left out. **Import an older workflow file** keeps its original flow, listing resources to choose again before publication. Unsupported step types are refused without creating a workflow.
@@ -968,8 +970,11 @@ took, iteration by iteration, sit alongside.
 The list holds the steps that started, in the order they started. Failures remain
 visible even if a step failed before starting. Other steps that never started stay
 on the canvas; skipped steps appear faded. Clicking a loop step's row shows its
-input and output in that iteration. A run still going
-refreshes itself every couple of seconds, and **Cancel run** stops it, and withdraws the timers its waiting steps had queued. Its **Files** list what its steps stored - a download, a rendered page, a script's output - each one downloadable.
+input and output in that iteration.
+
+A run in progress refreshes every few seconds. **Cancel run** prevents further steps from being dispatched and withdraws queued work such as timers. Already-started external work may continue, including sandbox jobs. The cancelled run lists steps with outstanding attempts and refreshes while any attempt is in progress. It keeps the steps visible if their outcome is uncertain.
+
+Use **Files** to download what the run stored, such as a rendered page or a script's output.
 
 When a workflow agent asks you a question, open **Answer** from
 [Inbox](https://vstorm-co.github.io/agenticos/console/#the-inbox) under **All** or **Urgent**. The link opens the run
@@ -1265,6 +1270,19 @@ and start nothing, a hidden box catches scripts, and each form takes at most
 `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` answers a minute. See
 [trigger.form](https://vstorm-co.github.io/agenticos/reference/workflow-nodes/#trigger-form).
 
+On a Form trigger, use **From the form's link** to read the query parameter with
+the field's name. **Filled in from the link** lets the visitor edit the value.
+**From the link, without a box** submits it without showing the field. A hidden
+field must be optional. The form omits invalid hidden values.
+
+For example, `/f/<link>?offer=review&utm_source=newsletter` passes an offer
+and a campaign tag. Anyone can edit a link. Treat these values like any other
+answer from a visitor.
+
+A [published page](https://vstorm-co.github.io/agenticos/artifacts/#public-form) can declare the form and send to it from its
+public link or an embed. Its values pass the same checks and count against the same
+allowance, the run starts as the same member, and its `source` names the page.
+
 ### From GitHub { #from-github }
 
 A **GitHub** trigger starts the workflow when something happens in one repository:
@@ -1298,7 +1316,7 @@ member who published the workflow.
 15, 30 or 60 minutes). It is a setting of the mailbox and applies to every trigger on
 it.
 
-**Use another account**, in the same block, connects the mailbox again with a different account, after a confirmation. Use it when the connected account cannot open the mailbox the triggers read, for example a guest account. The new account replaces the old one for every trigger and step on that portal. It takes the permission to manage connections.
+**Use another account**, in the same block, connects the mailbox again with a different account, after a confirmation. Use it when the connected account cannot open the mailbox the triggers read, for example a guest account. The new account replaces the old one for every trigger and step on that portal. It takes the permission to manage connections. Google asks you to choose an account even if you are signed in to only one.
 
 **Sender contains** reads the sender's address, never the display name: `@acme.com`
 matches that domain exactly and not its subdomains, a full address matches that
@@ -1467,6 +1485,13 @@ The runs page says such a run was started by **A page**, and **Started by** filt
 on it; over the API its `triggered_by` is `app`. The run also records the page and the
 version the member was looking at, and a retry keeps them. The page reads back only the
 run's status, its answer and the first line of an error.
+
+The steps read that page as `source`, beside `payload` in the trigger's output:
+`{"kind": "page", "page_id": "...", "version": 3}`, so a step names it as
+`{{Manual.source.page_id}}`. The server writes it from what the run recorded, never from
+the page's input, so a page cannot pass for another one. A run that no page started has
+no `source` (`null`). A run a [public page sent to its form](https://vstorm-co.github.io/agenticos/artifacts/#public-form)
+records its page the same way.
 
 ### When another workflow fails { #when-another-workflow-fails }
 

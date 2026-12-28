@@ -43,6 +43,12 @@ class TestInstructions:
 
         assert today in _instruction(Clock())
 
+    def test_the_model_gets_the_weekday_alongside_the_date(self):
+        started = datetime(2026, 12, 17, 8, 42, 30, tzinfo=UTC)
+        line = Clock().get_instructions()(_platform_context("run", started))
+
+        assert "Thursday, 2026-12-17 08:42:30 +0000 (UTC)" in line
+
     def test_the_zone_is_named_so_the_offset_is_not_a_guess(self):
         assert "(UTC)" in _instruction(Clock())
 
@@ -171,7 +177,7 @@ class TestPerRun:
         started = datetime(2026, 7, 27, 22, 30, tzinfo=UTC)
         line = Clock(timezone="Europe/Warsaw").get_instructions()(_platform_context("run", started))
 
-        assert "2026-07-28 00:30:00 +0200" in line
+        assert "Tuesday, 2026-07-28 00:30:00 +0200" in line
 
     def test_the_module_reads_a_real_clock(self):
         """Guards the substitution the test above relies on being a substitution."""

@@ -14,6 +14,7 @@ import * as adminSettings from "./admin/settings/[[...path]]/route";
 import * as adminStats from "./admin/stats/route";
 import * as adminSystem from "./admin/system/route";
 import * as adminUserPasswordReset from "./admin/users/[userId]/password-reset/route";
+import * as adminUserDeploymentAdmin from "./admin/users/[userId]/deployment-admin/route";
 import * as adminUserEmailConfirmation from "./admin/users/[userId]/email-confirmation/route";
 import * as adminUserDetail from "./admin/users/[userId]/detail/route";
 import * as adminUser from "./admin/users/[userId]/route";
@@ -81,6 +82,7 @@ import * as orgInvitations from "./orgs/[id]/invitations/route";
 import * as orgInvitation from "./orgs/[id]/invitations/[invitationId]/route";
 import * as orgMembers from "./orgs/[id]/members/route";
 import * as orgMember from "./orgs/[id]/members/[userId]/route";
+import * as orgTransferOwnership from "./orgs/[id]/transfer-ownership/route";
 import * as orgRetention from "./orgs/[id]/retention/route";
 import * as orgGroups from "./orgs/[id]/groups/route";
 import * as orgGroup from "./orgs/[id]/groups/[groupId]/route";
@@ -112,6 +114,7 @@ import * as contextChanges from "./context-changes/[[...path]]/route";
 import * as skills from "./skills/[[...path]]/route";
 import * as spend from "./spend/[[...path]]/route";
 import * as stats from "./stats/[[...path]]/route";
+import * as rooms from "./rooms/[[...path]]/route";
 import * as tables from "./tables/[[...path]]/route";
 import * as tasks from "./tasks/[[...path]]/route";
 import * as triggerPortals from "./trigger-portals/[[...path]]/route";
@@ -119,6 +122,9 @@ import * as triggers from "./triggers/[[...path]]/route";
 import * as users from "./users/[userId]/route";
 import * as workflowApprovals from "./workflow-approvals/[[...path]]/route";
 import * as workflowLogs from "./workflow-logs/[[...path]]/route";
+import * as presence from "./presence/route";
+import * as person from "./people/[userId]/route";
+import * as myStatus from "./me/status/route";
 import * as workflowRuns from "./workflow-runs/[[...path]]/route";
 import * as workflows from "./workflows/[[...path]]/route";
 import * as userLocale from "./users/me/locale/route";
@@ -233,6 +239,7 @@ const MOUNTED: [string, Record<string, unknown>][] = [
   ["skills", skills],
   ["spend", spend],
   ["stats", stats],
+  ["rooms", rooms],
   ["tables", tables],
   ["tasks", tasks],
   ["trigger-portals", triggerPortals],
@@ -269,6 +276,16 @@ describe("the proxied route mounts", () => {
     );
     expect(response.status).toBe(401);
   });
+  it("mounts deployment access as a session-authenticated PUT only", async () => {
+    const { NextRequest } = await import("next/server");
+    expect(Object.keys(adminUserDeploymentAdmin)).toEqual(["PUT"]);
+    const response = await adminUserDeploymentAdmin.PUT(
+      new NextRequest("http://localhost/api/admin/users/user-1/deployment-admin", {
+        method: "PUT",
+      }),
+    );
+    expect(response.status).toBe(401);
+  });
   it("mounts the address confirmation override as a session-authenticated write only", async () => {
     const { NextRequest } = await import("next/server");
     expect(Object.keys(adminUserEmailConfirmation)).toEqual(["PUT"]);
@@ -293,6 +310,37 @@ describe("the proxied route mounts", () => {
       new NextRequest("http://localhost/api/orgs/o1/currency"),
     );
     expect(response.status).toBe(401);
+  });
+
+  it("forwards an ownership transfer as a session-authenticated write only", async () => {
+    const { NextRequest } = await import("next/server");
+    const { ACCESS_TOKEN_COOKIE } = await import("@/lib/session-cookie");
+    expect(Object.keys(orgTransferOwnership)).toEqual(["POST"]);
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    try {
+      const body = JSON.stringify({ new_owner_user_id: "u-2" });
+      const request = new NextRequest("http://localhost/api/orgs/o1/transfer-ownership", {
+        method: "POST",
+        body,
+      });
+      expect((await orgTransferOwnership.POST(request)).status).toBe(401);
+      expect(fetch).not.toHaveBeenCalled();
+
+      const signedIn = new NextRequest("http://localhost/api/orgs/o1/transfer-ownership", {
+        method: "POST",
+        body,
+      });
+      signedIn.cookies.set(ACCESS_TOKEN_COOKIE, "own-session");
+      expect((await orgTransferOwnership.POST(signedIn)).status).toBe(204);
+      expect(fetch).toHaveBeenCalledExactlyOnceWith(
+        expect.stringMatching(/\/api\/v1\/orgs\/o1\/transfer-ownership$/),
+        expect.objectContaining({ method: "POST" }),
+      );
+    } finally {
+      fetch.mockRestore();
+    }
   });
 
   it("limits received invitations to session-authenticated reads and acceptance", async () => {
@@ -336,6 +384,17 @@ describe("the proxied route mounts", () => {
     expect(response.status).toBe(401);
   });
 
+  it("mounts presence as a read-only forwarder that refuses an unauthenticated request", async () => {
+    const { NextRequest } = await import("next/server");
+
+    expect(Object.keys(presence)).toEqual(["GET"]);
+    const response = await presence.GET(
+      new NextRequest("http://localhost:3000/api/presence?user_ids=u1"),
+    );
+
+    expect(response.status).toBe(401);
+  });
+
   it("mounts a queued run's outcome as a read-only forwarder that refuses an unauthenticated request", async () => {
     const { NextRequest } = await import("next/server");
 
@@ -345,6 +404,30 @@ describe("the proxied route mounts", () => {
     );
 
     expect(response.status).toBe(401);
+  });
+
+  it("mounts a person's card as a read-only forwarder that refuses an unauthenticated request", async () => {
+    const { NextRequest } = await import("next/server");
+
+    expect(Object.keys(person)).toEqual(["GET"]);
+    const response = await person.GET(new NextRequest("http://localhost:3000/api/people/u1"));
+
+    expect(response.status).toBe(401);
+  });
+
+  it("requires authentication to read, set or clear the caller's status", async () => {
+    const { NextRequest } = await import("next/server");
+
+    expect(Object.keys(myStatus).sort()).toEqual(["DELETE", "GET", "PUT"]);
+    for (const [method, handler] of Object.entries(myStatus)) {
+      const response = await handler(
+        new NextRequest("http://localhost:3000/api/me/status", {
+          method,
+          body: method === "PUT" ? "{}" : undefined,
+        }),
+      );
+      expect(response.status).toBe(401);
+    }
   });
 
   it("mounts one forwarder per file rather than sharing an instance", () => {

@@ -51,6 +51,19 @@ class _SubagentFrame(BaseModel):
             "run's own agent called; 1 is one that specialist called."
         ),
     )
+    delegation_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "How the delegating agent's author hid the call that opened this "
+            "delegation; absent for a public one."
+        ),
+    )
+    delegation_agent_id: str | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="The agent whose configuration access shows a hidden delegation whole.",
+    )
 
 
 class SpecialistDefinition(BaseModel):
@@ -161,6 +174,16 @@ class SubagentToolCall(_SubagentFrame):
     kind: Literal["subagent_tool_call"] = "subagent_tool_call"
     tool_name: str
     tool_call_id: str
+    ui_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="How the delegate's author hid this tool; absent for a public one.",
+    )
+    agent_id: str | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="The agent whose configuration access shows a hidden call; absent when public.",
+    )
     title: str | None = Field(
         default=None,
         description=(
@@ -178,6 +201,16 @@ class SubagentToolResult(_SubagentFrame):
     tool_name: str
     tool_call_id: str
     ok: bool = Field(description="False when the tool raised, so a surface can mark it")
+    ui_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="How the delegate's author hid this tool; absent for a public one.",
+    )
+    agent_id: str | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="The agent whose configuration access shows a hidden call; absent when public.",
+    )
 
 
 class SubagentAwaitingApproval(_SubagentFrame):

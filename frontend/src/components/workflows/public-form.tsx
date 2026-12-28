@@ -13,6 +13,8 @@ import {
   type FormValue,
   type InputField,
   initialValues,
+  type LinkQuery,
+  linkedValues,
   runInputFrom,
   serverFieldProblems,
 } from "@/lib/workflows/input-fields";
@@ -53,7 +55,11 @@ async function detailsOf(response: Response): Promise<Record<string, unknown>> {
   }
 }
 
-type PublicFormProps = { page: PublicFormPage } & (
+type PublicFormProps = {
+  page: PublicFormPage;
+  /** The query of the address the visitor opened, for fields filled from the link. */
+  query?: LinkQuery;
+} & (
   | { token: string; onSubmitValues?: never; preview?: false }
   | {
       token?: never;
@@ -70,10 +76,22 @@ type PublicFormProps = { page: PublicFormPage } & (
  * named before anything is sent; the API checks again and starts the run. The
  * `website` box is out of sight and out of the tab order: a person leaves it
  * empty, and the API thanks a submission that fills it in without starting anything.
+ *
+ * A field the form fills from its link starts with the link's value; a hidden one
+ * has no box and is sent as the link gave it.
  */
-export function PublicForm({ page, token, onSubmitValues, preview = false }: PublicFormProps) {
+export function PublicForm({
+  page,
+  query = {},
+  token,
+  onSubmitValues,
+  preview = false,
+}: PublicFormProps) {
   const t = useTranslations("publicForm");
-  const [values, setValues] = useState<Record<string, FormValue>>(() => initialValues(page.fields));
+  const [values, setValues] = useState<Record<string, FormValue>>(() => ({
+    ...initialValues(page.fields),
+    ...linkedValues(page.fields, query),
+  }));
   const [website, setWebsite] = useState("");
   const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false);
@@ -147,22 +165,24 @@ export function PublicForm({ page, token, onSubmitValues, preview = false }: Pub
         )}
       </header>
       <fieldset disabled={preview || sending} className="min-w-0 space-y-6">
-        {page.fields.map((field) => (
-          <RunField
-            key={field.name}
-            field={field}
-            idPrefix={preview ? "form-preview" : "run-field"}
-            value={values[field.name]}
-            problem={problems[field.name] ?? serverProblems[field.name]}
-            onChange={(value) => {
-              setValues({ ...values, [field.name]: value });
-              if (field.name in serverProblems) {
-                const { [field.name]: _cleared, ...rest } = serverProblems;
-                setServerProblems(rest);
-              }
-            }}
-          />
-        ))}
+        {page.fields
+          .filter((field) => field.from_link !== "hidden")
+          .map((field) => (
+            <RunField
+              key={field.name}
+              field={field}
+              idPrefix={preview ? "form-preview" : "run-field"}
+              value={values[field.name]}
+              problem={problems[field.name] ?? serverProblems[field.name]}
+              onChange={(value) => {
+                setValues({ ...values, [field.name]: value });
+                if (field.name in serverProblems) {
+                  const { [field.name]: _cleared, ...rest } = serverProblems;
+                  setServerProblems(rest);
+                }
+              }}
+            />
+          ))}
       </fieldset>
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <Label htmlFor="form-website">{t("trapLabel")}</Label>

@@ -15,7 +15,11 @@ async def group_approvers(
     members = await group_repo.audience_members(
         db, organization_id=organization_id, group_ids=group_ids
     )
-    return {user_id for user_id, role in members if role_has(role, Perm.APPROVALS_DECIDE)}
+    return {
+        member.user_id
+        for member in members
+        if role_has(member.role, Perm.APPROVALS_DECIDE, member.role_perms)
+    }
 
 
 async def groups_deciding_through(

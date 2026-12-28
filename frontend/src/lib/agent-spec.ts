@@ -88,7 +88,10 @@ export function unboundBinding(capabilityId: string): CapabilityBindingSpec {
   return {
     id: capabilityId,
     config: initialCapabilityConfig(capabilityId),
-    approval: "required",
+    approval:
+      capabilityId === KNOWLEDGE_ID || capabilityId === "conversation_search"
+        ? "never"
+        : "required",
     tool_approval: {},
     tool_overrides: {},
     secret_id: null,
@@ -163,21 +166,7 @@ export function withCapability(
       capabilityId,
     );
   if (bindings.some((binding) => binding.id === capabilityId)) return bindings;
-  return [
-    ...bindings,
-    {
-      id: capabilityId,
-      config: initialCapabilityConfig(capabilityId),
-      approval: "required",
-      tool_approval: {},
-      tool_overrides: {},
-      // Nothing chosen yet, which is what the settings say out loud for a
-      // capability that needs one: it is the state publishing refuses, and it
-      // is reached by switching the capability on.
-      secret_id: null,
-      enabled: true,
-    },
-  ];
+  return [...bindings, { ...unboundBinding(capabilityId), enabled: true }];
 }
 
 /** Replace a capability's settings without moving or adding a binding. */

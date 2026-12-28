@@ -234,6 +234,16 @@ describe("parked chat questions", () => {
     },
   );
 
+  it("shows all pending items in the chat sheet without inheriting the host filter", () => {
+    state.filter = "done";
+    state.open = [item("new")];
+    render(<InboxPage preview />);
+    expect(screen.getByRole("link", { name: /Open chat: Delivery/ })).toBeVisible();
+    expect(state.shown).toEqual(state.open);
+    expect(screen.queryByRole("heading", { name: "Inbox" })).toBeNull();
+    expect(state.push).not.toHaveBeenCalled();
+  });
+
   it("does not show parked questions under the routine-results filter", () => {
     state.filter = "watches";
     render(<InboxPage />);
@@ -357,6 +367,7 @@ describe("InboxPage", () => {
     render(<InboxPage />);
 
     const filter = screen.getByRole("combobox", { name: "Show" });
+    expect(screen.queryByText("2 waiting")).not.toBeInTheDocument();
     await userEvent.click(filter);
     await userEvent.click(screen.getByRole("option", { name: "Urgent" }));
     expect(filter).toHaveTextContent("Urgent");

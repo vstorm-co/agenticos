@@ -111,7 +111,7 @@ export function VisualSaveDialog({
               id="visual-app-title"
               value={title}
               maxLength={200}
-              autoFocus
+              data-initial-focus
               onChange={(event) => {
                 setTitle(event.target.value);
                 setErrors({});

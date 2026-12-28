@@ -40,7 +40,6 @@ from app.repositories import (
     channel_identity_repo,
     channel_link_request_repo,
     channel_session_repo,
-    member_repo,
     message_rating_repo,
     oidc_username_repo,
     user_repo,
@@ -48,6 +47,7 @@ from app.repositories import (
 )
 from app.schemas.channel_bot import LinkedAgent, LinkedPlace
 from app.services.access import AGENT, resolve_access
+from app.services.authz import PrincipalService
 from app.services.channels.base import IncomingMessage
 from app.services.channels.discord_roles import PLATFORM as DISCORD_PLATFORM
 from app.services.channels.discord_roles import DiscordRoleSync
@@ -509,12 +509,9 @@ class ChannelLinkService:
         reaches whichever organizations they belong to - not the one whose
         header happened to be on the request.
         """
-        membership = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=user_id
+        return await PrincipalService(self.db).for_member(
+            organization_id=organization_id, user_id=user_id
         )
-        if membership is None:
-            return None
-        return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
 
     async def _visible_agents(self, ctx: AuthContext, bot_id: UUID) -> list[LinkedAgent]:
         """What answers on this bot, as far as this reader is concerned."""

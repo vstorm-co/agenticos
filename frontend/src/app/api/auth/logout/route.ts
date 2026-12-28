@@ -19,7 +19,7 @@ import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, secureCookies } from "@/lib/
  * the browser's only copy of the token, so the request keeps running in this
  * process; aborted, a slow backend would leave a copied token valid until expiry.
  */
-export const BACKEND_LOGOUT_DEADLINE_MS = 5_000;
+const BACKEND_LOGOUT_DEADLINE_MS = 5_000;
 
 const LATE = Symbol("late");
 

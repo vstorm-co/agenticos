@@ -29,7 +29,7 @@ async def list_external_agents(service: ExternalAgentSvc, ctx: Auth) -> Any:
     "",
     response_model=ExternalAgentRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.AGENTS_EDIT))],
+    dependencies=[Depends(require(Perm.AGENTS_CREATE))],
 )
 async def register_external_agent(
     data: ExternalAgentCreate, service: ExternalAgentSvc, ctx: Auth

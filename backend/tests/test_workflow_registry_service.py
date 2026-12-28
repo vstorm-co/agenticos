@@ -15,7 +15,7 @@ import pytest
 
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.workflow import WorkflowStatus
 from app.schemas.workflow import (
@@ -769,7 +769,7 @@ class TestListAndVersions:
         ):
             result = await WorkflowRegistryService(_db()).list(ctx, skip=0, limit=10)
         assert result.total == 0
-        assert list_visible.call_args.kwargs["see_all"] is True
+        assert list_visible.call_args.kwargs["view_scope"] is Scope.ALL
 
     async def test_list_versions_returns_every_published_version(self):
         ctx = _ctx(OrgRoleName.OWNER.value)

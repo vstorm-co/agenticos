@@ -26,7 +26,9 @@ from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
 from app.repositories import housekeeping_repo
 from app.services.access import AGENT, MCP_CONNECTION, SECRET, SKILL, WORKFLOW, accessible_ids
+from app.services.authz import PrincipalService
 from app.services.collection_access import writable_kb
+from app.services.personal_policy import consenting_for
 
 
 async def actionable_ids(
@@ -67,9 +69,13 @@ async def actionable_ids(
     if resource_type == "skill_fork":
         return await _editable_forks(db, ctx, [row for row in rows if isinstance(row, SkillFork)])
     if resource_type == "channel_bot":
-        return {row.id for row in rows} if ctx.has(Perm.CHANNELS_MANAGE) else set()
+        return (
+            {row.id for row in rows} if PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE) else set()
+        )
     if resource_type == "model_profile":
-        return {row.id for row in rows} if ctx.has(Perm.CONNECTIONS_MANAGE) else set()
+        return (
+            {row.id for row in rows} if PrincipalService.holds(ctx, Perm.MODELS_MANAGE) else set()
+        )
     if resource_type == "member":
         return _reviewable_members(
             ctx, [row for row in rows if isinstance(row, OrganizationMember)]
@@ -87,11 +93,13 @@ async def keepable_ids(
 ) -> set[UUID]:
     """Which of these resources the caller may see housekeeping's planned action on, and keep.
 
-    Whoever may act on a resource, and for an API key also whoever manages the
-    organization's keys: they may revoke anyone's key, so they are told before the
+    Whoever may act on a resource, and for an API key also whoever holds
+    `api_keys:revoke`: they may revoke anyone's key, so they are told before the
     policy revokes one, while its suggestion stays its owner's.
     """
-    if resource_type != "api_key" or not (_manages_keys(ctx) and ctx.has(Perm.API_KEYS_MANAGE)):
+    if resource_type != "api_key" or not (
+        _manages_keys(ctx) and PrincipalService.holds(ctx, Perm.API_KEYS_REVOKE)
+    ):
         return await actionable_ids(db, ctx, resource_type, ids)
     rows = await housekeeping_repo.resources(
         db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
@@ -101,7 +109,7 @@ async def keepable_ids(
 
 def _reviewable_members(ctx: AuthContext, members: list[OrganizationMember]) -> set[UUID]:
     """The members page's own rule, `members:manage`, and never the member about themselves."""
-    if not ctx.has(Perm.MEMBERS_MANAGE):
+    if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
         return set()
     return {member.id for member in members if member.user_id != ctx.user_id}
 
@@ -113,14 +121,14 @@ def _manages_keys(ctx: AuthContext) -> bool:
 
 def _decides_for_their_watches(ctx: AuthContext) -> bool:
     """The watch pages' own rule: a key issued for `agents:run`, and the person in person."""
-    return ctx.key_allows(Perm.AGENTS_RUN) and ctx.acts_in_person and current_impersonator() is None
+    return PrincipalService.key_allows(ctx, Perm.AGENTS_RUN) and consenting_for(ctx)
 
 
 def _own_connections(ctx: AuthContext, connections: list[McpConnection]) -> set[UUID]:
     """The caller's own connections, to the caller deciding in person: signed in, in
     their own private chat or through a key issued for `personal:consent`. Any other
     key, and an administrator acting as them, is not shown what only the person decides."""
-    if not ctx.acts_in_person or current_impersonator() is not None:
+    if not consenting_for(ctx):
         return set()
     return {
         connection.id
@@ -154,7 +162,7 @@ async def _manageable_servers(
 ) -> set[UUID]:
     """The servers page's own rule: `mcp:manage`, and a server narrowed to groups only
     for whoever its grants reach."""
-    if not ctx.has(Perm.MCP_MANAGE):
+    if not PrincipalService.holds(ctx, Perm.MCP_MANAGE):
         return set()
     organization = [server for server in servers if server.scope == "org"]
     narrowed = [server for server in organization if server.visibility != Visibility.ORG.value]
@@ -202,7 +210,7 @@ async def _editable_suites(
     """
     if ctx.api_key_id is not None or current_impersonator() is not None:
         return set()
-    if not ctx.has(Perm.RUNS_VIEW):
+    if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
         return set()
     rows = await housekeeping_repo.resources(
         db,
@@ -217,4 +225,6 @@ async def _editable_suites(
 
 
 def may_see_money(ctx: AuthContext) -> bool:
-    return ctx.has(Perm.RUNS_VIEW) or ctx.has(Perm.BUDGETS_MANAGE)
+    return PrincipalService.holds(ctx, Perm.RUNS_VIEW) or PrincipalService.holds(
+        ctx, Perm.BUDGETS_MANAGE
+    )

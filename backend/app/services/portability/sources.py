@@ -9,24 +9,32 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext, Perm
+from app.db.models.project_resource import ProjectResourceKind
 from app.schemas.resource_bundle import BundleResource, BundleResourceKind
 from app.services.agent_registry import AgentRegistryService
+from app.services.artifact import ArtifactService
+from app.services.authz import PrincipalService
 from app.services.context import ContextService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.mcp_connection import McpConnectionService
 from app.services.model_profile import ModelProfileService
 from app.services.organization_secret import OrganizationSecretService
+from app.services.portability.apps import export_app
 from app.services.portability.content import (
     ContextContent,
     KnowledgeBaseContent,
     McpContent,
     ModelContent,
+    ProjectContent,
     SkillContent,
     SkillFileContent,
     SkillSnapshotContent,
     portable_connection_settings,
 )
+from app.services.portability.tables import table_content
 from app.services.portability.workflows import WorkflowBundleSettings, WorkflowContent
+from app.services.project import ProjectService
+from app.services.project_resources import ProjectResourceService
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.service_connection import ServiceConnectionService
 from app.services.skill_versions import SkillVersionService
@@ -67,8 +75,9 @@ class SourceDefinition:
 class BundleSources:
     """A source ID is a lookup candidate, never authority to read a dependency."""
 
-    def __init__(self, db: AsyncSession) -> None:
+    def __init__(self, db: AsyncSession, *, published: bool = False) -> None:
         self.db = db
+        self.published = published
 
     async def read(
         self, ctx: AuthContext, resource: BundleResource, *, with_content: bool = True
@@ -88,16 +97,75 @@ class BundleSources:
             )
         if identity is None:
             raise BadRequestError(message="This dependency does not identify a source resource")
+        if kind == BundleResourceKind.PROJECT:
+            project = await ProjectService(self.db).get(ctx, identity, perm=Perm.PROJECTS_EDIT)
+            if not with_content:
+                return SourceDefinition(project.id, project.name)
+            links = await ProjectResourceService(self.db).list_resources(ctx, identity)
+            if links.total >= 500:
+                raise BadRequestError(message="Export at most 500 linked resources at once")
+
+            def linked(kind: ProjectResourceKind) -> tuple[UUID, ...]:
+                return tuple(item.resource_id for item in links.items if item.kind == kind)
+
+            visible = await ProjectService(self.db).read(ctx, project)
+            # A sandbox mapping is only a suggestion for a separate, post-import move.
+            may_map = PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW)
+            return SourceDefinition(
+                project.id,
+                project.name,
+                ProjectContent(
+                    name=project.name,
+                    description=project.description,
+                    instructions=project.instructions,
+                    default_agent_id=visible.default_agent_id,
+                    sandbox_connection_id=visible.sandbox_connection_id if may_map else None,
+                    source_runtime=visible.runtime if may_map else None,
+                    main_workflow_id=next(
+                        (link.resource_id for link in links.items if link.is_entrypoint), None
+                    ),
+                    agents=linked(ProjectResourceKind.AGENT),
+                    workflows=linked(ProjectResourceKind.WORKFLOW),
+                    apps=linked(ProjectResourceKind.APP),
+                    tables=linked(ProjectResourceKind.TABLE),
+                ),
+            )
+        if kind == BundleResourceKind.APP:
+            app = await ArtifactService(self.db).get(
+                ctx, identity, perm=Perm.ARTIFACTS_EDIT if with_content else Perm.ARTIFACTS_VIEW
+            )
+            if not with_content:
+                return SourceDefinition(app.id, app.title)
+            content = await export_app(self.db, ctx, app)
+            return SourceDefinition(app.id, app.title, content, copyable=content is not None)
         if kind == BundleResourceKind.TABLE:
             row = await VirtualTableService(self.db).describe_table(ctx, identity)
+            if with_content and resource.definition is not None and not row.can_manage:
+                raise AuthorizationError(
+                    message="Table management access is required to copy its schema"
+                )
+            content = table_content(row) if with_content else None
             return SourceDefinition(
-                row.id, row.name, version_number=row.schema_version, copyable=False
+                row.id,
+                row.name,
+                content,
+                version_number=row.schema_version,
+                copyable=content is not None,
             )
         if kind == BundleResourceKind.WORKFLOW:
             row = await WorkflowRegistryService(self.db).get(ctx, identity)
             if not with_content:
                 return SourceDefinition(row.id, row.name)
             graph = row.draft_graph
+            revision = None
+            if self.published:
+                if row.current_version_id is None:
+                    return SourceDefinition(row.id, row.name, copyable=False)
+                published_workflow = await WorkflowRegistryService(self.db).get_version(
+                    ctx, identity, row.current_version_id
+                )
+                graph = published_workflow.graph
+                revision = published_workflow.version
             omitted = []
             if graph is not None:
                 bindings = []
@@ -130,9 +198,22 @@ class BundleSources:
                     graph=graph,
                     omitted=tuple(omitted),
                 ),
+                version_number=revision,
             )
         if kind == BundleResourceKind.AGENT:
             row = await AgentRegistryService(self.db).get(ctx, identity)
+            if self.published and with_content:
+                if row.current_version_id is None:
+                    return SourceDefinition(row.id, row.name, copyable=False)
+                published_agent = await AgentRegistryService(self.db).get_version(
+                    ctx, identity, row.current_version_id
+                )
+                return SourceDefinition(
+                    row.id,
+                    row.name,
+                    agent_spec_from_source(published_agent.spec),
+                    version_number=published_agent.version,
+                )
             return SourceDefinition(
                 row.id, row.name, agent_spec_from_source(row.draft_spec) if with_content else None
             )
@@ -258,7 +339,7 @@ class BundleSources:
 
     @staticmethod
     def _require(ctx: AuthContext, permission: Perm) -> None:
-        if not ctx.has(permission):
+        if not PrincipalService.holds(ctx, permission):
             raise AuthorizationError(
                 message="You may not read this resource configuration",
                 details={"permission": permission.value},

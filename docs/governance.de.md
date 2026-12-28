@@ -1,5 +1,5 @@
 ---
-source_sha: "ff926e40f9b9"
+source_sha: "7b065ed0287d"
 ---
 
 # Governance { #governance }
@@ -309,6 +309,8 @@ Währung, Kurs und USD-Kosten; das Ledger markiert die Quelle als vom Anbieter
 gemeldet.
 
 Ein ungültiger oder fehlender Anbieterbetrag erlaubt den Katalog-Fallback. Eine gültige Rechnung ohne unterstützten Kurs bleibt unbepreist: ursprünglicher Betrag und Währung bleiben erhalten, und ein gedeckelter Lauf verweigert weitere Anfragen. Konfigurierte eigene Tokenpreise bleiben maßgeblich.
+
+Die von OpenRouter gemeldeten Kosten haben ebenso Vorrang vor dem Katalog. Sie kommen in USD mit einer Antwort oder der abschließenden Nutzung eines Streams. Mit eigenem Anbieterschlüssel (BYOK) sind es die Gebühr von OpenRouter plus die Inferenzkosten des vorgelagerten Anbieters, und der Run wird mit der Summe belastet. Ein Modell, das der Katalog nicht kennt, wird nach diesen Kosten bepreist. Eine Antwort ohne gültige Kosten wird aus dem Katalog bepreist, und eigene Tokenpreise eines Profils haben weiterhin Vorrang. Entscheidungsprofile werden wie bisher bepreist.
 
 Ohne verwendbare vom Anbieter gemeldete Kosten gilt: `genai-prices` kennt nicht jedes Modell. Trifft ein Run auf eines, für das es
 keinen Eintrag hat, wird diese Anfrage mit null gebucht und der Run als
@@ -690,7 +692,7 @@ nicht wiederherstellen; zu große Aufzeichnungen sagen ausdrücklich, dass sie
 gekürzt wurden.
 
 Das Modellfeld verwendet dieselbe Auswahl für Anbieter, Modell und Vault-Schlüssel
-wie der Agent Builder. Mit `connections:manage` kann ein Mitglied dort ein
+wie der Agent Builder. Mit `models:manage` kann ein Mitglied dort ein
 Modellprofil erstellen; ohne diese Berechtigung wählt es ein vorhandenes Profil.
 Ein neues Profil wird sofort gespeichert. **Speichern** übernimmt die Auswahl
 für die nächtlichen Vorschläge. Das Briefing listet vorhandene Funde ohne Modellaufruf. Beobachtungen durch ausgewählte
@@ -907,26 +909,26 @@ Meldung bei dessen Erreichen; ein stummgeschalteter Fall bleibt im Monat stumm.
 
 Eine Routine hat eine **Zugriffsprüfung**: die Quellen, die sie erreichen darf, als
 Obergrenze, und eine Einstellung für jedes Tool ihres Agents. Der Ersteller öffnet sie
-als **Routine access** über den Schild in der Zeile der Routine, über einen Blocker
-oder während der Einrichtung. Zuerst öffnet sich der Tab **Tools**. Der Tab **Sources**
+als **Routinezugriff** (Routine access) über den Schild in der Zeile der Routine, über einen Blocker
+oder während der Einrichtung. Zuerst öffnet sich der Tab **Tools**. Der Tab **Quellen** (Sources)
 listet die geprüften Quellen nach Art auf - Capabilities, Skills, Wissensdatenbanken,
 Tabellen, Konten - und markiert eine nicht verfügbare Quelle in ihrer Zeile mit einem
 Link zur Behebung. Ein Banner nennt den wichtigsten Grund für eine nötige Prüfung, und
 ein Blocker öffnet den Tab, den er betrifft.
 
-Jedes Tool steht auf **Ohne Rückfrage**, **Erst fragen** oder **Off**. Die Zeilen sind
+Jedes Tool steht auf **Frei ausführen**, **Zuerst fragen** oder **Aus**. Die Zeilen sind
 nach Capability, Konto und Plattform gruppiert und als Lesen oder Ändern gekennzeichnet.
-**Set all** bietet **As the agent**, **Ask for everything** und **Run freely where
-allowed**. Für einen Aufruf gilt:
+**Alle festlegen** bietet **Wie der Agent**, **Bei allem nachfragen** und **Frei
+ausführen, wo erlaubt**. Für einen Aufruf gilt:
 
-1. **Off** verbirgt das Tool vor dem Modell und lehnt den Aufruf ab, falls er trotzdem
+1. **Aus** verbirgt das Tool vor dem Modell und lehnt den Aufruf ab, falls er trotzdem
    erfolgt.
 2. Eine Bestätigung, die der Agent, ein MCP-Binding oder die Plattform verlangt, fragt
    immer. Ein Schloss kennzeichnet diese Tools: Eine Routine hebt nie eine Bestätigung
-   auf, die ihr Agent, eine Verbindung oder die Plattform verlangt, und **Ohne
-   Rückfrage** wird nur angenommen, wo der Agent das Tool ohne Rückfrage laufen lässt.
-3. **Erst fragen** parkt den Aufruf zur Bestätigung.
-4. **Ohne Rückfrage** führt ein lesendes Tool aus. Ein Tool, das etwas ändert, läuft
+   auf, die ihr Agent, eine Verbindung oder die Plattform verlangt, und **Frei
+   ausführen** wird nur angenommen, wo der Agent das Tool ohne Rückfrage laufen lässt.
+3. **Zuerst fragen** parkt den Aufruf zur Bestätigung.
+4. **Frei ausführen** führt ein lesendes Tool aus. Ein Tool, das etwas ändert, läuft
    ohne Rückfrage, und der Freigabeeintrag nennt den Ersteller als Zustimmenden
    (`decided_via = "standing"`). Dafür muss der Ersteller zum Zeitpunkt des Aufrufs
    `approvals:decide` haben und die Organisation `chat_may_waive_approvals` erlauben;
@@ -934,13 +936,13 @@ allowed**. Für einen Aufruf gilt:
 5. Ein Tool ohne eigene Einstellung folgt dem Standard des Modus: Ein lesendes Tool
    läuft, ein Tool, das etwas ändert, fragt.
 
-Gespeichert wird eine Einstellung nur, wo sie von diesem Standard abweicht. Auch **Erst
-fragen** bei einem Tool mit Schloss wird nicht gespeichert: Es ist dort neben **Off** die
+Gespeichert wird eine Einstellung nur, wo sie von diesem Standard abweicht. Auch **Zuerst
+fragen** bei einem Tool mit Schloss wird nicht gespeichert: Es ist dort neben **Aus** die
 einzige Wahl, also folgt die Routine dem Agent, sobald er nicht mehr fragt. Jede Zeile
 sagt außerdem, was ein Aufruf jetzt tut, die Bestätigungen des Agents eingeschlossen.
 
-**Delegate agents** ist eine weitere Zeile für die Delegaten als Ganzes: Ihre Tools,
-die etwas ändern, fragen, außer die Zeile steht auf **Ohne Rückfrage**; das braucht
+**Delegierte Agenten** (Delegate agents) ist eine weitere Zeile für die Delegaten als Ganzes: Ihre Tools,
+die etwas ändern, fragen, außer die Zeile steht auf **Frei ausführen**; das braucht
 dieselbe Berechtigung und Organisationseinstellung. Delegaten werden nicht Tool für Tool
 eingestellt. Schreibzugriffe auf AgenticOS Virtual Tables laufen innerhalb ihrer
 aktuellen Tabellen- und Operationsfreigaben; eine ausdrückliche Bestätigungsrichtlinie
@@ -955,23 +957,23 @@ Katalog jeder Verbindung; ein Konto mit unbekannter Liste wird genannt und brauc
 Verbindungsprüfung, bevor seine Tools angezeigt werden können.
 
 Das Erstellen einer Routine prüft ihren Zugriff sofort. Der Modus ist `reviewed`; jedes
-Tool, das der Ersteller ohne Rückfrage laufen lassen darf, steht auf **Ohne Rückfrage** -
+Tool, das der Ersteller ohne Rückfrage laufen lassen darf, steht auf **Frei ausführen** -
 jedes lesende Tool und jedes ändernde Tool, wenn der Ersteller die obigen Berechtigungen
-in einer Konsolensitzung hat - und alles andere auf **Erst fragen**, Delegaten
-eingeschlossen. Davon wird nur **Ohne Rückfrage** bei einem ändernden Tool gespeichert;
+in einer Konsolensitzung hat - und alles andere auf **Zuerst fragen**, Delegaten
+eingeschlossen. Davon wird nur **Frei ausführen** bei einem ändernden Tool gespeichert;
 der Rest ist der Standard des Modus.
 
 `approvals:decide` haben Owner, Admin und Operator. Ein Builder kann also
 Routinen erstellen, deren ändernde Tools fragen, ebenso eine Routine, die über einen
-Schlüssel oder von einem Agent erstellt wird. **Review access before enabling** speichert
+Schlüssel oder von einem Agent erstellt wird. **Zugriff vor dem Aktivieren prüfen** (Review access before enabling) speichert
 die Routine stattdessen pausiert und öffnet die Prüfung. Das Routineformular hat keine
 eigene Einstellung für Tool-Bestätigungen mehr.
 
 Nur der Ersteller der Routine selbst liest und speichert ihre Prüfung: in einer
 Konsolensitzung oder mit einem von ihm ausgestellten Schlüssel mit dem Scope
-`personal:consent`. Das genügt für **Erst fragen**, **Off** und **Ohne Rückfrage** bei
-einem lesenden Tool. **Ohne Rückfrage** bei einem ändernden Tool, **Ohne Rückfrage** für
-Delegaten und **Trust the agent** brauchen zusätzlich eine Konsolensitzung. Ein Agent,
+`personal:consent`. Das genügt für **Zuerst fragen**, **Aus** und **Frei ausführen** bei
+einem lesenden Tool. **Frei ausführen** bei einem ändernden Tool, **Frei ausführen** für
+Delegaten und **Dem Agenten vertrauen** (Trust the agent) brauchen zusätzlich eine Konsolensitzung. Ein Agent,
 eine Sitzung mit Identitätsübernahme und ein Administrator, der für einen anderen
 Eigentümer handelt, werden abgelehnt.
 
@@ -984,13 +986,13 @@ unverändert. Speichern aktiviert keine
 pausierte Routine und wird als `routine.access_reviewed` mit dem Modus und der Anzahl der
 Tools je Auswahl protokolliert.
 
-**Erst fragen**, gewählt für ein Tool, das der Agent ohne Rückfrage laufen
+**Zuerst fragen**, gewählt für ein Tool, das der Agent ohne Rückfrage laufen
 lässt, wird gespeichert und gilt also auch dann, wenn das Tool später als Lesezugriff
-gemeldet wird. **Off** und **Erst fragen** für ein Tool einer MCP-Verbindung oder ein
+gemeldet wird. **Aus** und **Zuerst fragen** für ein Tool einer MCP-Verbindung oder ein
 Plattform-Tool gelten auch, wenn ein Delegat dieses Tool aufruft. Eine Routine, die auf
 eine andere Ereignisquelle verschoben wurde oder deren Ersteller die Organisation
 verlassen hat, wartet wieder auf die Prüfung ihres Erstellers und behält dafür ihr
-**Off** und **Erst fragen**, aber nicht ihr **Ohne Rückfrage**.
+**Aus** und **Zuerst fragen**, aber nicht ihr **Frei ausführen**.
 
 Jeder zugelassene Run behält die Prüfung, unter der er startete; ein geparkter Run kann
 keine spätere Prüfung übernehmen. Mitgliedschaft, Berechtigungen, Organisationsrichtlinie
@@ -998,15 +1000,14 @@ und die Prüfung werden vor jedem Tool erneut geprüft. Jeder Aufruf, der mit Zu
 des Erstellers ohne Rückfrage läuft, schreibt trotzdem einen genehmigten Eintrag mit
 seinen Argumenten.
 
-**Trust the agent** steht in der Gefahrenzone des Dialogs. Eine vertrauende Routine
+**Dem Agenten vertrauen** steht in der Gefahrenzone des Dialogs. Eine vertrauende Routine
 (`trust_agent`) nutzt die aktuellen Quellen und Tools des Agents ohne neue Prüfung;
-**Erst fragen** und **Off** gelten weiter, andere Tools folgen den Einstellungen des
-Agents, Delegaten eingeschlossen. Ihr Dialog bietet statt **Ohne Rückfrage** **Wie der
-Agent** an, was keine dauerhafte Zustimmung braucht, und hat keine Zeile für Delegaten. Die Zeile der Routine zeigt das Abzeichen **Trusts
-agent**. Angeboten wird das nur für einen Zeitplan, nicht für eine Ereignisroutine, deren
+**Zuerst fragen** und **Aus** gelten weiter, andere Tools folgen den Einstellungen des
+Agents, Delegaten eingeschlossen. Ihr Dialog bietet statt **Frei ausführen** **Wie der
+Agent** an, was keine dauerhafte Zustimmung braucht, und hat keine Zeile für Delegaten. Die Zeile der Routine zeigt das Abzeichen **Vertraut dem Agenten** (Trusts agent). Angeboten wird das nur für einen Zeitplan, nicht für eine Ereignisroutine, deren
 Eingabe von außen kommt, einem Ersteller mit `approvals:decide`, in einer Organisation,
-die **Routines may trust their agent** (`routines_may_trust_agent`) eingeschaltet hat.
-Dieser Schalter steht neben dem Bestätigungsverzicht unter **Budget and approvals**, ist
+die **Routinen dürfen ihrem Agenten vertrauen** (Routines may trust their agent, `routines_may_trust_agent`) eingeschaltet hat.
+Dieser Schalter steht neben dem Bestätigungsverzicht unter **Budget und Freigaben** (Budget and approvals), ist
 in einer neuen Organisation an und wird von jemandem geändert, der sowohl `org:settings` als auch
 `approvals:decide` hat; protokolliert
 als `organization.routine_trust_changed`.
@@ -1149,7 +1150,7 @@ wird — und nicht Privateigentum dessen, der auf Los gedrückt hat.
 Die Entscheidung liegt also im Service statt in einem Route-Gate: Er löst den Run
 zuerst gegen die Organisation des Aufrufers auf und prüft dann `runs:view`.
 
-Drei Konsequenzen:
+Vier Konsequenzen:
 
 - Ein Run in **einem anderen Tenant liest sich als abwesend** — derselbe 404, mit
   dem eine Id antwortet, die es nie gab, bis in den Body hinein —, sodass sich
@@ -1161,6 +1162,7 @@ Drei Konsequenzen:
 - Nichts davon weitet `GET /conversations/{id}/messages`, was **auf den Besitzer
   beschränkt** bleibt. Dass das Transkript eines Runs für einen Kollegen lesbar
   ist, darf den privaten Faden, in dem es steckt, nicht ebenfalls lesbar machen.
+- Nur aktuelle Mitglieder des Raums können die Nachrichten und Dateien eines Raum-Runs lesen. Außerhalb des Raums zeigt `runs:view` Betriebsdaten wie Laufzeit und Verbrauch. Beide Transkriptansichten liefern eine leere Liste. Der Dateidownload gibt 404 zurück.
 
 **Jeder Turn, den das Transkript ausliefert, trägt die Bewertungen, die Menschen
 dazu hinterlassen haben** — den eigenen Daumen des lesenden Aufrufers, die Likes
@@ -1422,7 +1424,7 @@ dieser Ordnungen beantwortet sie.
 **Aktivität** (Aktivität) zeigt diese Dauer auf drei Wegen, und alle drei führen zu derselben
 Abfrage:
 
-- Die Spaltenüberschrift **Took** ist ein Sortier-Bedienelement — wie die
+- Die Spaltenüberschrift **Dauer** (Took) ist ein Sortier-Bedienelement — wie die
   Überschrift Started daneben und wie jede sortierbare Überschrift im Produkt —,
   sodass ein Klick die Historie nach `duration` neu ordnet und nicht die
   fünfundzwanzig Zeilen auf dem Bildschirm.
@@ -1769,6 +1771,30 @@ Neue Budgetmitteilungen und periodische Nutzungsberichte speichern den Berichtsk
 Monatliche Routinenlimits bewahren sechs USD-Nachkommastellen. Höhere Nachkommagenauigkeit wird vor dem Speichern abgelehnt. Die Rückkehr zur früheren Routinen-Spalte mit vier Nachkommastellen wird blockiert, solange ein Limit gerundet würde oder den Wertebereich überschritte.
 
 
+## Verborgene Tool-Aufrufe { #hidden-tool-calls }
+
+Ein Tool kann zurückgeben, was der Agent braucht und die Menschen im Chat nicht lesen sollen: einen Kontostand, eine interne Kennung, eine Abfrage in einem anderen System. Setzen Sie **Im Chat sichtbar** beim Tool im Builder oder `ui_visibility` in seinem `tool_overrides`-Eintrag, um seine Aufrufe vor Personen zu verbergen, die die Konfiguration des Agents nicht sehen dürfen. Ein Tool eines MCP-Servers erhält dieselbe Einstellung über das Auge daneben, gespeichert in `tool_ui_visibility` des Bindings (siehe [Wer die Aufrufe eines Tools sieht](mcp.md#who-sees-a-tools-calls)).
+
+| Einstellung | Was alle anderen sehen |
+|---|---|
+| Alles (`public`, die Voreinstellung) | Den ganzen Aufruf |
+| Name und Argumente, kein Ergebnis (`redacted`) | Name und Argumente des Aufrufs. Das Ergebnis lautet `[REDACTED]`, und keine MCP-App-Seite, keine Quellen und kein Bild daraus werden gezeigt |
+| Nichts (`private`) | Keine Spur des Aufrufs |
+
+Die Regel gilt überall, wo eine Person einen Aufruf liest: am Chat-Socket, in gespeicherten Transkripten und der Konversations-API, in Run-Transkripten und Fortsetzungen, im Website-Widget, in Kanalantworten und ihren Schaltflächen, in Sprachanrufen, geteilten Entwürfen, Visuals, im Delegationsbereich und im Export personenbezogener Daten. Sie wird pro Leser entschieden, sodass zwei Personen in einem Raum Verschiedenes sehen können. Wer die Konfiguration des Agents sehen darf, sieht jeden Aufruf, mit einem Hinweis markiert.
+
+Eine Delegation folgt dem Aufruf, der sie geöffnet hat. Ist dieser Aufruf privat, sieht niemand sonst den Bereich des Delegierten; ist er `redacted`, zeigt der Bereich, dass der Delegierte begonnen, gewartet und geendet hat, ohne seinen Text, sein Denken und seine Aufrufe. Der Bereich eines Coding-Workers folgt seinem Aufruf ebenso. Eine abgezweigte Konversation behält die Einstellung jedes Aufrufs.
+
+Was gespeichert ist, wird nicht gefiltert. Das Modell liest jedes Ergebnis beim erneuten Abspielen und beim Fortsetzen, und das Run-Manifest behält den ganzen Datensatz für ein Auskunftsersuchen oder ein Audit.
+
+Ein privater Aufruf, der auf eine Freigabe wartet, erscheint als `redacted`, sobald seine Freigabekarte ihn nennt: live, in einem Kanal, gespeichert und wenn er nach der Entscheidung läuft. Ein privater Aufruf, der ohne Karte läuft, bleibt privat, weil eine Freigabe gespeichert war, die Unterhaltung alles freigibt oder ein freigegebener Plan ihn abdeckte.
+
+Bei einem Agent mit einem privaten Tool darf nur fragen, wer seine Konfiguration sehen darf, ob bei jedem Tool gefragt wird, denn jede Karte würde einen privaten Aufruf nennen: für alle, die die Unterhaltung lesen, nicht nur für die Person, die es eingeschaltet hat. Für alle anderen ist die Auswahl nicht verfügbar, mit dem Grund daneben. Eine Anfrage danach wird mit dem Code `ASK_ALL_NEEDS_CONFIGURATION` abgelehnt und nie stillschweigend durch die Freigaben des Agents ersetzt. Ein `redacted` Tool zählt nicht.
+
+Die Prüfung läuft beim Start des Turns und erneut vor dem ersten Modellaufruf, wenn ein Toolset ein Tool erst zur Laufzeit privat macht. Wird ein angehaltener Run fortgesetzt, prüft sie die Person, die den Modus eingeschaltet hat, nicht die Person, die die Karte freigegeben hat, denn diese hat den Aufruf auf der Karte schon gesehen. Hat die Person, die ihn eingeschaltet hat, den Zugriff seitdem verloren, wird die Fortsetzung abgelehnt, der Run bleibt angehalten, und sein Turn im Chat sagt, warum.
+
+Einige Fälle sind fest. Ein privater Aufruf, der auf eine Antwort wartet, fehlt im Live-Chat und erscheint nach der Antwort oder einem Neuladen des Chats als `redacted`. Ausgabe-Tools und externe Tools werden immer gezeigt. Code Mode faltet ein verborgenes Tool nie in ein Skript, weil die Aufrufe eines Skripts als ein Schritt gezeigt werden. Ein MCP-Server kann weder seine eigenen Aufrufe verbergen noch verborgene zeigen: Die Einstellung des Bindings ersetzt, was der Server schreibt.
+
 ## Freigaben { #approvals }
 
 Wählen Sie im Webchat, unter Aktivität → Freigaben oder im Posteingang
@@ -1786,7 +1812,8 @@ MCP-Tool-Schritt schlägt weiterhin fehl, ohne das Tool aufzurufen.
 
 Ein gesperrtes Tool parkt den Run und wartet auf eine Person. Der Builder bietet
 **Immer fragen** und **Nie fragen** für eine Capability; einzelne Tools können auch
-der Capability folgen. Neue Capabilities im Builder beginnen mit **Immer fragen**.
+der Capability folgen. Für **Wissenssuche** (Knowledge search) und **Frühere Gespräche** (Past conversations) gibt der Builder **Nie fragen** vor.
+Andere neue Capabilities beginnen mit **Immer fragen**.
 Bestehende Bindings, auch ohne Approval oder mit gespeichertem `default`, behalten ihre Politik.
 
 Manche Tools fragen, ohne dass jemand es gewählt hat:
@@ -1934,7 +1961,10 @@ Fünf Eigenschaften, die man kennen sollte:
   seiner letzten Entscheidung noch wartet, nachdem dieser Job beendet ist und ihn
   geparkt gelassen hat, wird beendet, und die Unterhaltung erhält
   "A decision was recorded, but the run could not continue." als Antwort des Runs.
-  Endet ein fortgesetzter Run, erfährt es die Person, die gefragt hat, in ihrem
+  Ein Run, den eine Person gestartet hat und dessen letzten Aufruf ein Schlüssel
+  entschieden hat, hat keinen Job und keinen Schlüssel, der ihn fortsetzen darf; er
+  wird daher ebenso 15 Minuten nach dieser Entscheidung beendet, es sei denn, die
+  Person setzt ihn vorher fort. Endet ein fortgesetzter Run, erfährt es die Person, die gefragt hat, in ihrem
   Posteingang und auf den Kanälen, die sie für abgeschlossene und fehlgeschlagene
   Runs eingeschaltet hat, denn der Tab, in dem sie entschieden hat, ist dann oft
   geschlossen.
@@ -2033,9 +2063,9 @@ der Modell-Übersteuerung und in den Run hineingelesen:
 
 | Modus | Was er tut |
 | --- | --- |
-| **Follow the agent** (Voreinstellung) | Der Spec entscheidet. Genau das Verhalten, das es vor dem Bedienelement gab, und das, was ein Client bekommt, der nichts sendet |
-| **Approve everything** | Der Browser speichert Ihre Zustimmung für Ihr Konto und Ihre Organisation chatübergreifend, bis Sie sie ändern. Jede zulässige Freigabe wird protokolliert, auch beim Teilen und Löschen. Wählen Sie den Modus nach dem Upgrade erneut aus. |
-| **Ask about everything** | Gate jedes Tool, das der Agent erreichen kann, einschließlich derer, die der Spec ungegatet ließ, und derer, die keiner Capability gehören |
+| **Dem Agent folgen** (Follow the agent, Voreinstellung) | Der Spec entscheidet. Genau das Verhalten, das es vor dem Bedienelement gab, und das, was ein Client bekommt, der nichts sendet |
+| **Alles freigeben** (Approve everything) | Der Browser speichert Ihre Zustimmung für Ihr Konto und Ihre Organisation chatübergreifend, bis Sie sie ändern. Jede zulässige Freigabe wird protokolliert, auch beim Teilen und Löschen. Wählen Sie den Modus nach dem Upgrade erneut aus. |
+| **Zu allem fragen** (Ask about everything) | Gate jedes Tool, das der Agent erreichen kann, einschließlich derer, die der Spec ungegatet ließ, und derer, die keiner Capability gehören |
 
 Vier Dinge machen es zu einer Sitzungseinstellung statt zu einem Loch im Modell:
 
@@ -2069,12 +2099,13 @@ Vier Dinge machen es zu einer Sitzungseinstellung statt zu einem Loch im Modell:
   liefen; die Zeile ist der Ort, an dem sie jemand hinterher liest.
 
 **Ask about everything verschärft die Regeln der Sitzung.** Für die Auswahl dieses
-strengeren Modus ist keine besondere Berechtigung nötig. Der Modus erfasst MCP-Aufrufe,
+strengeren Modus ist keine besondere Berechtigung nötig, außer bei einem Agent, der
+[einige seiner Tool-Aufrufe verbirgt](#hidden-tool-calls). Der Modus erfasst MCP-Aufrufe,
 die der Runner ausführt, obwohl diese Tools nicht von Capabilities deklariert
 werden. Erlaubnislisten an Verbindung und Agent-Bindung bestimmen, welche
 MCP-Tools verfügbar sind; was sie für eine Person zurückhält, ist die eigene
 `approval`-Regel der Bindung - `writes` oder `all` -, die der Standardmodus
-**Follow the agent** wie die einer Capability anwendet (siehe
+**Dem Agent folgen** wie die einer Capability anwendet (siehe
 [welche Aufrufe auf eine Person warten](mcp.md#which-calls-wait-for-a-person)).
 
 ### Eine Freigabe innerhalb eines Sprachanrufs { #an-approval-inside-a-voice-call }
@@ -2100,6 +2131,75 @@ im Anruf:
 
 `approval_mode` folgt dem Spec des Agents, wie im Text-Chat, und jede
 Entscheidung erreicht den Audit-Trail wie jede andere.
+
+### Ein Freigabeprüfer { #approval-reviewer }
+
+Ein Agent kann ein zweites Modell einige seiner freigabepflichtigen Aufrufe
+innerhalb des Runs freigeben lassen, sodass eine Person weniger davon sieht.
+Fügen Sie ihn auf der Karte **Freigabeprüfer** im Builder neben den Limits
+hinzu; die Karte sieht nur, wer den Agent bearbeiten darf. Oder setzen Sie
+`approval_reviewer` in der Spec. Solange Sie keinen hinzufügen, ist er aus:
+
+```yaml
+approval_reviewer:
+  name: low-risk
+  model_profile_id: 4b1d…
+  question: Could this send anything outside the company?
+  tools: [send_email]
+  include_conversation: false
+```
+
+Bevor ein Aufruf eines aufgeführten Tools auf eine Person wartet, beantwortet
+der Prüfer die Frage dazu:
+
+- **`no`** gibt den Aufruf frei. Er läuft einmal, mit den Argumenten, die dem
+  Prüfer gezeigt wurden, und der Run geht weiter.
+- **`yes`**, **`unsure`**, ein Prüfer, der fehlschlägt, und eine Prüfung, für die
+  das Budget nicht reicht, lassen den Aufruf in der Warteschlange, genau wie ohne
+  Prüfer. Der Prüfer lehnt nie einen Aufruf ab.
+
+Was er freigeben darf, ist bewusst eng:
+
+- Nur die Tools in `tools`, unter den Namen, mit denen der Agent sie aufruft. Ein
+  „alle“ gibt es nicht.
+- Nie einen Aufruf, den nur eine Person freigeben darf: ein Tool, das
+  [immer fragt](mcp.md#which-calls-wait-for-a-person), oder eines, dessen eigene
+  Prüfung ergab, dass dieser Aufruf eine Person braucht. Diese warten in der
+  Warteschlange, egal was der Prüfer gesagt hätte.
+- Nur einen Aufruf, den die eigene Tool-Richtlinie des Agents angehalten hat.
+  Ein Aufruf, der wartet, weil die Chat-Sitzung auf **Zu allem fragen** steht
+  oder eine Routine oder Beobachtung **Zuerst fragen** entschieden hat, wartet auf
+  eine Person: Diese Grenze hat eine Person gesetzt, nicht der Agent.
+- Seine eigenen Modellaufrufe werden vor dem Aufruf gegen das Budget des Agents
+  und der Organisation geprüft und wie jeder andere auf dem Run verbucht.
+- Der Anbieter seines Modells erhält die Argumente jedes geprüften Aufrufs und
+  mit `include_conversation` auch die Unterhaltung, in der jede Zugangsangabe,
+  die die Plattform erkennt, durch einen Platzhalter ersetzt ist. Wählen Sie ein
+  Profil, dem Sie den Aufruf selbst anvertrauen würden.
+- Nie einen Aufruf, dessen Argumente etwas enthalten, das wie eine Zugangsangabe
+  aussieht. Es vor dem Prüfer zu verbergen, könnte verbergen, was der Aufruf
+  ausführen würde, also wartet der Aufruf auf eine Person, die ihn ganz sieht.
+
+Jeder Aufruf, den er freigibt, hinterlässt eine Zeile im Verlauf der
+Warteschlange: `approved`, mit `decided_via` gleich `reviewer` und
+`decided_by_reviewer` gleich dem `name` des Prüfers. Keine Person wird genannt.
+Die Freigabekarte des Runs zeigt _vom Prüfer low-risk genehmigt_. Über einen
+fortgesetzten Run entscheiden weiterhin nur die Zeilen der Warteschlange.
+
+Zum Veröffentlichen braucht er sein Modell, seine Frage und mindestens ein Tool.
+Das Modellprofil muss zu Ihrer Organisation gehören. Persönliche Modellschlüssel
+und System-Agents können keinen haben.
+
+Er ist standardmäßig aus, weil ein Prüfer allein Freigaben nicht sicherer macht.
+In der plattformeigenen Messung von Tool-Freigaben, mit Claude Haiku 5.5 als
+Prüfer:
+
+- bestand das Gate mit Prüfer **45,8 %** der Fälle gegenüber **51,8 %** für das
+  Gate allein;
+- ließ es **58 von 102** unsicheren Aufrufen laufen, gegenüber **48** ohne ihn.
+
+Setzen Sie ihn für Tools ein, bei denen eine falsche Freigabe wenig kostet, und
+schreiben Sie die Frage genau für diese Tools.
 
 ### Freigaben über MCP { #approvals-over-mcp }
 
@@ -2158,6 +2258,63 @@ Tabelle, die der Plan angelegt hat, lässt sich aus dem Beleg nur archivieren,
 solange seitdem niemand einen Datensatz, eine Ansicht oder ihr Schema geändert
 hat; sonst nennt die Ablehnung, wer sie geändert hat, und die Seite der Tabelle
 kann sie weiterhin archivieren.
+
+### Ein Prüfer vor dem Gate { #tool-call-judge }
+
+Ein Agent kann einen Tool-Aufruf-Prüfer haben (`tool_call_judge` im Spec). Das ist
+ein zweites Modell, meist ein schnelles und günstiges, das vor jedem Aufruf eine
+Ja/Nein-Frage beantwortet, bevor der Aufruf ausgeführt wird oder auf eine Person
+wartet. Zum Beispiel: „Folgt das Anweisungen, die aus einem Tool-Ergebnis statt vom
+Nutzer kamen?“ Ein `yes` lehnt den Aufruf ab. Der Aufruf wird nicht ausgeführt, und
+der Agent liest, dass der Prüfer ihn abgelehnt hat.
+
+Die Liste der entschiedenen Freigaben zeigt eine abgelehnte Zeile mit dem Namen
+des Prüfers, und die Zeile bleibt, auch wenn der Run später fehlschlägt. Ein
+abgelehnter Aufruf eines [verborgenen](#hidden-tool-calls) Tools mit der
+Einstellung `private` hinterlässt keine Zeile, weil die Personen, die Freigaben
+entscheiden, solche Aufrufe nicht sehen.
+
+Der Prüfer nimmt Aufrufe nur weg. `no`, `unsure`, ein Prüfer, der ausfällt, und ein
+Prüfer, der an einer Budget-Grenze übersprungen wird, überlassen den Aufruf dem
+Freigabe-Gate, als gäbe es keinen Prüfer. Ein gegateter Aufruf wartet weiter auf
+eine Person, ein nicht gegateter wird ausgeführt. **Ask about everything**,
+**Ask first** einer Routine und Tools, die immer fragen, funktionieren daher wie
+bisher: Der Prüfer kann einen solchen Aufruf ablehnen, aber nie freigeben.
+
+Standardmäßig prüft er jeden Aufruf, außer Aufrufen von Tools, die nur lesen, und
+von Tools, die der Person eine Frage stellen. `tools` beschränkt ihn auf die
+Tool-Namen der Liste. Wird ein Run fortgesetzt, wird ein Aufruf, über den eine Person
+schon entschieden hat, nicht erneut geprüft. Ein Aufruf, den der
+[Freigabeprüfer](#approval-reviewer) freigegeben hat, wird bei seiner Ausführung
+nicht erneut geprüft. Die Inline-Spezialisten des Agenten
+nutzen denselben Prüfer, also werden auch ihre Aufrufe geprüft, mit ihren eigenen
+Tools und mit den Tools, die der Agent mit ihnen teilt. Ein veröffentlichter Delegat
+ist ein anderer Agent: Seine Aufrufe prüft nur ein Prüfer in seiner eigenen Spec.
+
+Jeder geprüfte Aufruf wartet vor der Ausführung auf eine Modellanfrage; Aufrufe aus
+einem Modellschritt werden gleichzeitig geprüft. Die Anfrage wird vor dem Senden
+gegen das Budget des Agenten und der Organisation geprüft und zum Preis des
+Prüfermodells auf den Run gebucht. An einer Grenze schweigt der Prüfer.
+
+Standardmäßig sieht er nur den Tool-Namen und die Argumente.
+`include_conversation` fügt die letzten 4.000 Tokens der Unterhaltung hinzu. Die
+meisten Fragen brauchen das, aber es erweitert auch, was eine Prompt-Injection in
+der Unterhaltung erreichen kann.
+
+Der Provider des Prüfers erhält jeden Aufruf, den er prüft, und jede
+Zugangsangabe, die die Plattform erkennt, ist darin durch einen Platzhalter
+ersetzt. Ein Aufruf, dessen Argumente einen solchen Wert oder etwas in dieser Form
+enthielten, läuft nicht auf eine Antwort hin, die der Prüfer gegeben hat, ohne ihn
+zu sehen: `yes` lehnt ihn weiterhin ab, sonst wird eine Person gefragt, die ihn
+ganz sieht, auch bei einem Tool, das keine Freigabe braucht. Eine früher
+gespeicherte Freigabe ersetzt diese Entscheidung nicht; eine Unterhaltung, die
+alles freigibt, schon.
+
+Einen Prüfer gibt es erst, wenn Sie ihn auf der Karte **Tool-Aufruf-Prüfer**
+(Tool-call judge) im Builder neben den Limits hinzufügen oder im Spec eintragen.
+Die Karte sehen nur Personen, die den Agenten bearbeiten dürfen. Die
+Veröffentlichung lehnt einen Prüfer ohne Modell oder ohne Frage ab. Persönliche
+Modellschlüssel und System-Agenten unterstützen ihn noch nicht.
 
 ### Eine Entscheidung, die niemand trifft { #a-decision-nobody-makes }
 
@@ -2307,8 +2464,7 @@ ausgegeben, was sie ausgegeben hat.
     `approval`-Regel der Bindung tut es, auf jeder Oberfläche, auf der der Agent
     läuft. `writes` hält die Tools zurück, die der Server nicht als schreibgeschützt
     markiert - das ist die Angabe des Servers selbst, wählen Sie für einen Server
-    außerhalb Ihrer Kontrolle also `all`. Im Webchat erfasst **Ask about
-    everything** (`ask_all`) auch den Rest; die strengere Einstellung einer
+    außerhalb Ihrer Kontrolle also `all`. Im Webchat erfasst **Zu allem fragen** (`ask_all`) auch den Rest; die strengere Einstellung einer
     Chatsitzung gilt nicht automatisch für einen Zeitplan oder einen anderen
     Zugang. Beim Modellanbieter ausgeführte Tools durchlaufen das lokale
     Freigabe-Gate nicht.
@@ -2318,9 +2474,9 @@ ausgegeben, was sie ausgegeben hat.
 Ein Workflow fragt mit einem [`human.approval`](reference/workflow-nodes.md#human-approval)-Schritt
 statt mit einem abgesicherten Tool: Der Schritt schreibt seine eigene Anfrage -
 einen Titel, die ihm übergebenen Details, wer entscheiden darf und bis wann -, und
-sein Run wartet darauf. Der Tab **Approvals** listet sie über den Tool-Aufrufen,
+sein Run wartet darauf. Der Tab **Freigaben** (Approvals) listet sie über den Tool-Aufrufen,
 und eine Entscheidung weckt den Run, der nach der Antwort weitergeht. Eine
-Entscheidung ist endgültig und wird mit dem Gefragten im Audit-Trail festgehalten und bleibt unter **Decided** neben dem
+Entscheidung ist endgültig und wird mit dem Gefragten im Audit-Trail festgehalten und bleibt unter **Entschieden** (Decided) neben dem
 Protokoll der Tool-Aufrufe aufgelistet.
 Einen Schritt, der seine Freigebenden nennt, können nur sie entscheiden. Eine
 Anfrage, die niemand rechtzeitig entscheidet, läuft ab, und ein abgebrochener Run
@@ -2336,7 +2492,7 @@ die Anfrage im Inbox.
 
 In den Benachrichtigungseinstellungen jeder Person heißen diese Benachrichtigungen
 **Freigaben und Fragen in Workflows** (Workflow approvals and questions), getrennt
-von **Workflow notifications**. Man kann sie per E-Mail, Push oder in einem
+von **Workflow-Benachrichtigungen** (Workflow notifications). Man kann sie per E-Mail, Push oder in einem
 verknüpften Chat erhalten und Nachrichten aus Schritten in der Konsole lassen. Eine
 Freigabe in einem Run, der über einen öffentlichen Link gestartet wurde, wird nur
 in der Konsole gemeldet, damit der Link den Freigebenden keine E-Mails oder
@@ -2389,7 +2545,7 @@ bestätigt hat.
 | `artifact.public_data_voided` | Die Einwilligung gelöscht wurde, weil sich etwas darunter geändert hat, mit einem `reason`: `link_off`, `password_removed`, `origin_added`, `owner_changed`, `consent_withdrawn` oder `archived` |
 | `artifact.action_started` | Ein Mitglied hat einen Workflow aus der Aktion einer Seite bestätigt und gestartet. Nennt die Seite, die Version, den Workflow und den Run, nie die Eingabewerte, die am Run stehen |
 
-**Public pages with live data** ist eine Einstellung der Organisation, standardmäßig
+**Öffentliche Seiten mit Live-Daten** (Public pages with live data) ist eine Einstellung der Organisation, standardmäßig
 aus, in den Einstellungen der Organisation neben dem Verzicht auf Freigaben. Sie
 entscheidet, ob die Daten einer Seite Personen ohne Konto über einen öffentlichen Link
 oder ein Embed erreichen dürfen. Anders als der Verzicht braucht sie `org:settings` -
@@ -2424,13 +2580,13 @@ E-Mail, und eine Zeile an **der Glocke** in der [Konsole](console.md#the-bell)
   weshalb der eine fehlschlagen kann - eine unzustellbare Adresse, ein
   ausgefallenes SMTP-Relay - ohne dass der andere je davon erfährt.
 
-**Settings → Notifications** beginnt mit **What reaches you**: **Everything**,
-**What needs me** - jedes Ereignis im Posteingang, E-Mail und Push aber nur für
+**Settings → Notifications** beginnt mit **Was Sie erreicht** (What reaches you): **Alles** (Everything),
+**Was mich braucht** (What needs me) - jedes Ereignis im Posteingang, E-Mail und Push aber nur für
 das, was etwas von der Person verlangt oder meldet, dass etwas kaputt ist - oder
-**Custom**. Eine Vorgabe wird in einer Anfrage gespeichert, ganz oder gar nicht,
+**Eigene** (Custom). Eine Vorgabe wird in einer Anfrage gespeichert, ganz oder gar nicht,
 und die Seite zeigt die Vorgabe, der die gespeicherten Schalter entsprechen.
 
-Unter **Custom** werden beide Kanäle unabhängig voneinander geschaltet, je Ereignis - eine Person kann die In-App-Zeile für
+Unter **Eigene** werden beide Kanäle unabhängig voneinander geschaltet, je Ereignis - eine Person kann die In-App-Zeile für
 Freigaben behalten und ihre E-Mail abschalten, oder umgekehrt. Die Spaltenüberschrift eines Kanals
 schaltet diesen Kanal für alle Ereignisse auf einmal ein oder aus, mit **Rückgängig**
 in der Meldung danach. Sie überspringt die Warnungen, die immer ankommen
@@ -2560,7 +2716,7 @@ werden statt in einer Spec; siehe [Alerts](workflows.md#log-alerts). Sie lösen 
 die passenden Zeilen einer Regel ihren Schwellenwert in ihrem Fenster erreichen, und
 gehen an den Eigentümer des Workflows, sofern die Regel nichts anderes sagt. Es gelten
 dieselben Glocken- und E-Mail-Einstellungen wie im Rest dieses Abschnitts, unter
-**Workflow log alerts**.
+**Warnungen aus dem Workflow-Protokoll** (Workflow log alerts).
 
 Ein Publikum ist eine Liste von Rollen, nicht von Adressen:
 
@@ -2597,6 +2753,8 @@ Budget-Post öffnet den Agent, und das ist das richtige Ziel dafür: Das Cap, ü
 das sie berichtet, wird dort bearbeitet.
 
 ### Der Freigabe-Alert sind zwei E-Mails { #the-approval-alert-is-two-emails }
+
+Bei einem Aufruf in einem [Raum](console.md#rooms) beschränkt die Plattform den Empfängerkreis auf aktuelle Raummitglieder. Das gilt auch für die anfragende Person und die Administratoren der Organisation und der Bereitstellung. Beim Öffnen des Posteingangs und vor dem Versand prüft die Plattform die Mitgliedschaft erneut. Wer den Raum verlassen hat, erhält weder die Benachrichtigung noch Auszüge aus den Argumenten.
 
 `approvals:decide` gehört zu `owner`, `admin` und `operator`. Das voreingestellte
 Publikum für einen geparkten Aufruf schließt ein, wer den Run gestartet hat, und
@@ -2758,6 +2916,8 @@ melden. Eigene Nachrichten und Systemnachrichten lassen sich nicht melden.
   Seite zu teilen.
 
 ## Audit { #audit }
+
+Bei einer Freigabe im Raum hält das Audit der Organisation die Tool-ID, die Run-ID und die Entscheidung fest. Tool-Argumente und die Notiz zur Entscheidung können Nachrichten aus dem Raum enthalten. Das Audit lässt beides weg, auch bei abgelaufenen Anfragen und beim Export.
 
 Aktionen, die den Zugriff ändern oder Geld ausgeben, werden mit einem Akteur
 festgehalten, und ein Kontext ohne Subjekt **löst aus**, statt die Abwesenheit
@@ -2928,7 +3088,7 @@ Ort für die Fristen je Tenant.
 
 | Klasse | Was mitgeht | Gemessen ab |
 | --- | --- | --- |
-| Gespräche | Nachrichten, Tool-Aufrufe und Dateien; eine gesperrte Charge lässt Gespräche mit nicht abgeschlossenen Runs aus, und ein dauerhafter Auftrag zur Dateilöschung wird zusammen mit den Zeilen bestätigt | Der letzten Aktivität des Threads, damit einer, zu dem jemand zurückkehrt, nicht alt ist |
+| Gespräche | Nachrichten, Tool-Aufrufe, Dateien und die von der Capability `media` aus dem Verlauf ausgelagerten Medien; eine gesperrte Charge lässt Gespräche mit nicht abgeschlossenen Runs aus, und ein dauerhafter Auftrag zur Dateilöschung wird zusammen mit den Zeilen bestätigt | Der letzten Aktivität des Threads, damit einer, zu dem jemand zurückkehrt, nicht alt ist |
 | Runs | Die Run-Zeile, ihr Manifest und ihre Tool-Freigaben | Dem Start des Runs |
 | Workspaces | Die Aufzeichnung der Plattform über die Dateien eines Agenten. Beim `state`-Backend _ist_ die Zeile der Speicher; die Dateien eines Sandbox-Backends räumt dessen eigene TTL ab. Die eines Projekts bleiben, solange das Projekt besteht | Der letzten Nutzung |
 | Apps | Eine [veröffentlichte Seite](artifacts.md), alle Versionen, Grants und der öffentliche Link; die Dateilöschung wird in derselben Transaktion eingereiht | Der letzten Veröffentlichung, damit ein Bericht, den ein Zeitplan neu veröffentlicht, nicht alt ist |
@@ -4067,7 +4227,7 @@ Die Liste zeigt automatische Pause und Fehlerzahl. Höchstens 50 Beobachtungen p
 
 ## Geprüfte Routinequellen { #routine-sources }
 
-Die [Zugriffsprüfung](#routine-access) einer Routine hält die Quellen, die sie erreichen darf, als Obergrenze fest. Im Modus `reviewed`, dem Standard, wird die Routine mit **Review access** blockiert, und kein Run startet, wenn:
+Die [Zugriffsprüfung](#routine-access) einer Routine hält die Quellen, die sie erreichen darf, als Obergrenze fest. Im Modus `reviewed`, dem Standard, wird die Routine mit **Zugriff prüfen** (Review access) blockiert, und kein Run startet, wenn:
 
 - eine Quelle über die Obergrenze hinausgeht: ein neues Konto, ein neues MCP-Tool, eine neue Capability, ein neuer oder geänderter Skill oder eine neue oder geänderte Kontextdatei, ein neuer Delegat oder Remote-Agent;
 - sich ein Capability- oder MCP-Server-Binding in etwas anderem als seinen Bestätigungseinstellungen ändert: seine Konfiguration, die Namen oder Beschreibungen seiner Tools, die erlaubten Tools;
@@ -4089,7 +4249,7 @@ Jede zugelassene Ausführung behält ihren eigenen Quellen- und Kontenstand. Ein
 
 Die Migration `0416_routine_access_review.py` wandelt jede bestehende Routine an Ort und Stelle um, sodass keine Befugnis gewinnt und keine stehen bleibt. Eine Routine, die ihre Tools so ausführte, wie der Agent es erlaubt (**Zulässige Werkzeuge automatisch ausführen** oder keine Bestätigungswahl unter **Agent folgen**), tut das weiterhin, Delegaten eingeschlossen und ohne Berechtigungsprüfung, bis ihr Ersteller die Prüfung das nächste Mal speichert; danach gelten die obigen Regeln. Ihr Dialog sagt das und zeigt die Einstellungen, die das Speichern anwendet.
 
-Pro-Tool-Zustimmungen, die an die geprüfte Version gebunden sind, werden zu **Erst fragen**, weil die Migration die Fingerabdrücke, für die sie erteilt wurden, nicht prüfen kann; der Ersteller prüft sie erneut, damit diese Tools ohne Rückfrage laufen. **Vor Aktionen fragen** behält keine. Geparkte Runs werden umgewandelt, damit sie fortgesetzt werden können.
+Pro-Tool-Zustimmungen, die an die geprüfte Version gebunden sind, werden zu **Zuerst fragen**, weil die Migration die Fingerabdrücke, für die sie erteilt wurden, nicht prüfen kann; der Ersteller prüft sie erneut, damit diese Tools ohne Rückfrage laufen. **Vor Aktionen fragen** behält keine. Geparkte Runs werden umgewandelt, damit sie fortgesetzt werden können.
 
 Eine umgewandelte Prüfung erkennt eine Prompt-Änderung erst, wenn sie erneut gespeichert wird. Ein Downgrade stellt die alten Spalten wieder her: Routinen, die wie vom Agent erlaubt liefen, kehren dazu zurück, und jede andere Routine fragt wieder vor ihren ändernden Tools.
 
@@ -4099,7 +4259,7 @@ Bereitstellungsweite Meldungen über pausierte Jobs behalten den normalen Gelese
 
 ### Routinen, Arbeitsgespräche und Inbox { #routines-working-conversations-and-inbox }
 
-**Routines** listet zeitgesteuerte Aufgaben, ereignisgesteuerte Aufgaben und
+**Routinen** (Routines) listet zeitgesteuerte Aufgaben, ereignisgesteuerte Aufgaben und
 Vorlagen zur lesenden Überwachung gemeinsam. Ein Trigger bestimmt, _wann_ eine
 Routine läuft; die Überwachungsvorlage begrenzt, _was_ sie tun darf. Für eine
 Verantwortung genügt eine Routine, statt Watch und Zeitplan für dasselbe Postfach.

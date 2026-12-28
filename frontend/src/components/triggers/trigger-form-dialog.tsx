@@ -67,6 +67,8 @@ import { VersionField } from "@/components/triggers/version-field";
 import { FailurePolicyField } from "@/components/triggers/failure-policy-field";
 import { NotificationChannelsField } from "@/components/triggers/notification-channels-field";
 import type { RoutineNotificationChannel } from "@/types/routines";
+import { useRooms } from "@/hooks/use-rooms";
+import { NO_ROOM, RoomPostField } from "./room-post-field";
 import { ChatModeField } from "@/components/triggers/chat-mode-field";
 import { BudgetField, parseBudget, raisesBudget } from "@/components/triggers/budget-field";
 import { OverlapField } from "@/components/triggers/overlap-field";
@@ -77,6 +79,7 @@ import { EventSourceMark } from "@/components/triggers/event-source-mark";
 import { TriggerTemplateSelector } from "@/components/triggers/trigger-template-picker";
 import { SecretRevealField } from "@/components/triggers/secret-reveal-field";
 import { usePermissions } from "@/hooks/use-permissions";
+import { coversOrganization, Perm } from "@/types/permissions";
 import { useAgentEnvironments, useAgents } from "@/hooks";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useAgentSelectionStore, useAuthStore } from "@/stores";
@@ -230,7 +233,8 @@ export function TriggerFormDialog({
   // the same cached query every agent surface reads, so on the surfaces that
   // already know whom they are scheduling this costs nothing new.
   const { agents } = useAgents();
-  const { can } = usePermissions();
+  const { scopeOf } = usePermissions();
+  const canManagePortals = coversOrganization(scopeOf(Perm.mcpManage));
   const defaultAgentId = useAgentSelectionStore((state) => state.defaultAgentId);
   const [sourceId, setSourceId] = useState<string | null>(trigger?.source_id ?? null);
   const publishedRunnable = agents.filter((agent) => agent.status === "published" && agent.can_run);
@@ -290,6 +294,13 @@ export function TriggerFormDialog({
   const [localTarget, setLocalTarget] = useState<LocalTarget | null>(trigger?.local_target ?? null);
   const [overlap, setOverlap] = useState<TriggerOverlap>(trigger?.overlap ?? "skip");
   const [teamsPost, setTeamsPost] = useState(trigger?.teams_conversation_id ?? NO_TEAMS_POST);
+  // Only a room is chosen here, though a routine made in a chat may answer in that chat.
+  const answersIn =
+    (trigger?.answer_to === "conversation" && trigger.delivery_conversation_id) || NO_ROOM;
+  const { rooms: joinedRooms } = useRooms();
+  const [chosenRoom, setChosenRoom] = useState<string | null>(null);
+  const roomPost =
+    chosenRoom ?? (joinedRooms.some((room) => room.id === answersIn) ? answersIn : NO_ROOM);
   const monetary = useMonetaryInputs(trigger?.id ?? "new");
   const [budget, setBudget] = useState(
     trigger?.monthly_budget_usd != null ? String(trigger.monthly_budget_usd) : "",
@@ -597,6 +608,9 @@ export function TriggerFormDialog({
       ...(reviewBeforeActivation ? { review_before_activation: true } : {}),
       ...(teamsPost !== NO_TEAMS_POST ? { teams_conversation_id: teamsPost } : {}),
       chat_mode: chatMode,
+      ...(roomPost !== NO_ROOM
+        ? { answer_to: "conversation" as const, delivery_conversation_id: roomPost }
+        : {}),
       ...(budgetLimit !== null && budgetLimit !== undefined
         ? { monthly_budget_usd: budget.trim() }
         : {}),
@@ -727,6 +741,12 @@ export function TriggerFormDialog({
             ? "shared"
             : "per_run");
         if (chatMode !== previousChatMode) patch.chat_mode = chatMode;
+        if (chosenRoom !== null && chosenRoom !== answersIn) {
+          patch.answer_to = chosenRoom === NO_ROOM ? "run_log" : "conversation";
+          if (chosenRoom !== NO_ROOM) patch.delivery_conversation_id = chosenRoom;
+          // Said with it: the server otherwise reads a new destination as a new chat mode.
+          patch.chat_mode = chatMode;
+        }
         if (endTouched && end !== undefined) patch.ends_at = end;
         if (
           JSON.stringify(notificationChannels) !==
@@ -1046,7 +1066,7 @@ export function TriggerFormDialog({
                       >
                         <Input
                           id="edit-filter-a"
-                          readOnly={filters[0] === "site_url" && !can("mcp:manage")}
+                          readOnly={filters[0] === "site_url" && !canManagePortals}
                           value={filterA}
                           onChange={(event) => setFilterA(event.target.value)}
                           placeholder={t("filterOptional")}
@@ -1073,7 +1093,7 @@ export function TriggerFormDialog({
                   source={eventSource}
                   config={extraConfig}
                   onChange={setExtraConfig}
-                  canManageConnections={can("mcp:manage")}
+                  canManageConnections={canManagePortals}
                 />
               )}
               {trigger.trigger_type === "event" &&
@@ -1089,6 +1109,9 @@ export function TriggerFormDialog({
               )}
 
               <ChatModeField value={chatMode} onChange={setChatMode} />
+              {resultMode === "report" && (
+                <RoomPostField value={roomPost} onChange={setChosenRoom} isCreator={isCreator} />
+              )}
               <RoutineOptions invalid={invalidEnd || !versionValid || budgetLimit === undefined}>
                 {(!canViewConfiguration || namedEnvironments.length > 0) && (
                   <EnvironmentField
@@ -1318,6 +1341,9 @@ export function TriggerFormDialog({
                 />
               )}
               <ChatModeField value={chatMode} onChange={setChatMode} />
+              {resultMode === "report" && (
+                <RoomPostField value={roomPost} onChange={setChosenRoom} isCreator={isCreator} />
+              )}
               <p role="note" className="text-muted-foreground text-sm">
                 {t(runsAsCreator ? "sourceConsents.runsAsYou" : "sourceConsents.agentIdentity")}
               </p>

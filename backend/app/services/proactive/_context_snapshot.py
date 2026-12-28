@@ -20,6 +20,7 @@ from app.repositories import memory_claim as claim_repo
 from app.repositories import personal_context as context_repo
 from app.schemas.personal_context import ContextPacket
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.project import ProjectService
 from app.services.tasks import TaskService
@@ -278,7 +279,9 @@ async def current_packet(
             }
         ),
         available_features=[
-            json_record({"id": key, "available": ctx.has(perm), "usage": "unknown"})
+            json_record(
+                {"id": key, "available": PrincipalService.holds(ctx, perm), "usage": "unknown"}
+            )
             for key, perm in (
                 ("projects", Perm.PROJECTS_VIEW),
                 ("tasks", Perm.TABLES_VIEW),

@@ -1,5 +1,5 @@
 ---
-source_sha: "933098590bc0"
+source_sha: "d663caf7b0c5"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -67,7 +67,7 @@ podczas zmiany czasu są pomijane.
 Termin harmonogramu może nadejść, gdy run odpalony poprzednim razem wciąż
 trwa - nocna synchronizacja, która trwa dłużej niż noc, albo run zaparkowany na
 zatwierdzeniu, którego nikt nie rozstrzygnął. O tym, co się wtedy dzieje,
-decyduje **If the previous run is still going** w formularzu harmonogramu,
+decyduje **Jeśli poprzedni run wciąż trwa** (If the previous run is still going) w formularzu harmonogramu,
 `overlap` w API:
 
 | Opcja                | `overlap`          | Co robi                                                                                                        |
@@ -86,7 +86,7 @@ Wszystko poniżej dotyczy przypadku zdarzeniowego.
 Każde uruchomienie jest zapisane w dzienniku uruchomień triggera. `answer_to` mówi, gdzie odpowiedź
 trafia dodatkowo do osoby, która go utworzyła (#2575): `primary`, domyślnie, to jej własna rozmowa z
 agentem, więc wszystko, co jej mówi, jest w jednym miejscu; `conversation` to jeden z jej innych czatów
-(`delivery_conversation_id`), dla rutyny utworzonej w tym czacie; `run_log` nie wysyła nigdzie indziej.
+(`delivery_conversation_id`), dla rutyny utworzonej w tym czacie, albo [pokój](console.md#room-work), w którym jest; `run_log` nie wysyła nigdzie indziej.
 
 Gdy rutyna utworzona w czacie prywatnym w komunikatorze otwiera nowy czat dla każdego
 uruchomienia (`chat_mode=per_run`), bot publikuje każdą odpowiedź także w tym czacie (zob.
@@ -113,7 +113,7 @@ miesiąc rutyny jest już wydany, kończy się jako `budget_exceeded` bez wywoł
 
 ## Gdzie żyją w produkcie i jak je nazywać { #where-they-live-in-the-product-and-what-to-call-them }
 
-**Routines** to parasol - nawigacja, strona, własny panel agenta, boczny pasek
+**Rutyny** (Routines) to parasol - nawigacja, strona, własny panel agenta, boczny pasek
 czatu i kafelek na dashboardzie używają tego jednego słowa, więc człowiek spotyka
 ten sam rzeczownik, gdziekolwiek trafi. Dwie rodziny pod tym parasolem pozostają
 rozróżnione, bo zachowują się inaczej: **harmonogram** odpala się z zegara,
@@ -125,13 +125,13 @@ Cztery powierzchnie, jedna lista:
 
 | Gdzie                                     | Do czego służy                                                                                                                                      |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Routines** (`/routines`)                | Każda rutyna w organizacji i dwa sposoby, żeby zacząć nową                                                                                          |
-| Zakładka **Availability** agenta          | Tylko rutyny tego agenta, obok miejsca, gdzie konfiguruje się jego ekspozycję                                                                       |
+| **Rutyny** (`/routines`)                | Każda rutyna w organizacji i dwa sposoby, żeby zacząć nową                                                                                          |
+| Zakładka **Dostępność** (Availability) agenta          | Tylko rutyny tego agenta, obok miejsca, gdzie konfiguruje się jego ekspozycję                                                                       |
 | Sekcja Routines w bocznym pasku **czatu** | To, co agent, z którym rozmawiasz, robi sam z siebie                                                                                                |
-| Kafelek **Routines** na dashboardzie      | Najbliższe na górze, wraz z tym, jak poszło ostatnie odpalenie - rutyna psująca się co godzinę jest niewidoczna gdziekolwiek indziej na tej stronie |
+| Kafelek **Rutyny** na dashboardzie      | Najbliższe na górze, wraz z tym, jak poszło ostatnie odpalenie - rutyna psująca się co godzinę jest niewidoczna gdziekolwiek indziej na tej stronie |
 
 Kafelek dashboardu można dodać z `Customize` i jest na domyślnym układzie pod
-**Needs attention**. Czyta tę samą listę obejmującą całą organizację, więc ten,
+**Wymaga uwagi** (Needs attention). Czyta tę samą listę obejmującą całą organizację, więc ten,
 kto może widzieć agentów, widzi ich rutyny; wynik i koszt w każdym wierszu
 wymagają `runs:view` i po prostu ich nie ma bez tego uprawnienia.
 
@@ -433,6 +433,8 @@ na inne źródło to nowy trigger: usuń ten, utwórz tamten.
 
 ## Gmail (~1 minuta i żadnego sekretu nigdzie) { #gmail-1-minute-and-no-secret-anywhere }
 
+Ustaw **Limit znaków w treści wiadomości** (`event_config.body_limit`) w zakresie od 1 do 20 000. Domyślnie agent dostaje 2000 znaków z wiadomości, która uruchomiła rutynę. Dłuższy tekst zużywa więcej budżetu. Pola wstawiane wprost do instrukcji mają osobne limity. Ze względu na zewnętrznego nadawcę rutyna zdarzeniowa nie może używać kont osobistych, nawet gdy działa jako twórca.
+
 Gmail jest odpytywany, więc konfiguracja to ekran zgody i nic poza tym.
 
 1. **Podłącz konto.** _Routines → New event trigger → Gmail → Connect account_.
@@ -448,7 +450,7 @@ Gmail jest odpytywany, więc konfiguracja to ekran zgody i nic poza tym.
 Nie ma URL-a do wklejenia ani sekretu do zapisania, bo nic do nas nie wysyła. Co
 warto wiedzieć o tym, jak to czyta:
 
-- **Co minutę albo tak często, jak ustawisz.** Heartbeat pyta Gmaila, co przyszło od ostatniego zajrzenia, więc najgorsze opóźnienie to ten odstęp - minuta, dopóki go nie zmienisz. **Check for new mail every** (1, 5, 15, 30 lub 60 minut) to ustawienie skrzynki, na jej karcie portalu i w kroku triggera Gmail, i dotyczy każdego triggera na tej skrzynce; zmiana wymaga `mcp:manage`. Odpytywanie jest celowe: alternatywa - `users.watch` do
+- **Co minutę albo tak często, jak ustawisz.** Heartbeat pyta Gmaila, co przyszło od ostatniego zajrzenia, więc najgorsze opóźnienie to ten odstęp - minuta, dopóki go nie zmienisz. **Sprawdzaj nowe wiadomości co** (Check for new mail every; 1, 5, 15, 30 lub 60 minut) to ustawienie skrzynki, na jej karcie portalu i w kroku triggera Gmail, i dotyczy każdego triggera na tej skrzynce; zmiana wymaga `mcp:manage`. Odpytywanie jest celowe: alternatywa - `users.watch` do
   tematu Google Cloud Pub/Sub - jest w czasie rzeczywistym i kosztuje temat oraz
   subskrypcję jako wymagania _deploymentu_, plus rejestrację, która wygasa co
   siedem dni i potrzebuje czegoś, co ją odnowi.
@@ -514,7 +516,7 @@ Gmail, więc konfiguracja to znowu ekran zgody.
 
 Czym różni się od Gmaila:
 
-- **Ten sam odstęp sprawdzania.** **Check for new mail every** dotyczy skrzynki
+- **Ten sam odstęp sprawdzania.** **Sprawdzaj nowe wiadomości co** dotyczy skrzynki
   Outlooka tak samo jak Gmaila: jedno ustawienie podłączonej skrzynki, wspólne dla
   każdego triggera na niej.
 - **Czyta foldery, nie skrzynkę.** Microsoft Graph zgłasza nową pocztę po jednym
@@ -783,7 +785,7 @@ wyniku nie jest powtarzany automatycznie.
 
 1. **Zarejestruj Appa** na [github.com/settings/apps](https://github.com/settings/apps)
    (albo w odpowiedniku twojej organizacji).
-   - **Webhook URL**: `https://<twoje wdrożenie>/api/v1/webhooks/github-app`. Jeden
+   - **Adres webhooka** (Webhook URL): `https://<twoje wdrożenie>/api/v1/webhooks/github-app`. Jeden
      URL dla wszystkich instalacji — i dlatego publiczny adres wdrożenia jest tu
      wymaganiem konfiguracji, a nie wartością czytaną w locie.
    - **Webhook secret**: wygeneruj. Podpisuje każdą dostawę z każdej instalacji
@@ -1057,7 +1059,7 @@ przekaźnika - nie widzą twojej maszyny. Dwa sposoby, żeby to obejść:
 - Odpowiedź sukcesu (`202`, dla Linear `200`) znaczy **przyjęte**, a nie zakończone. Przeczytaj run w Aktywności.
 - **Gmail jest odpytywany**, więc nie ma URL-a ani sekretu w ogóle — podłącz
   skrzynkę i to cała konfiguracja.
-- Na laptopie sięgnij po **Run now**, zanim sięgniesz po tunel.
+- Na laptopie sięgnij po **Uruchom teraz** (Run now), zanim sięgniesz po tunel.
 
 
 Wbudowane połączenia Google, Microsoft, Slack i IMAP również działają w tym obszarze. [Wbudowane integracje](integrations.md) opisują konfigurację, wybór konta, capabilities, operacje workflow, synchronizację wiedzy i trwałe kursory zmian.

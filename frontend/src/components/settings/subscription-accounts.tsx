@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import styles from "./settings-tables.module.css";
 import { Check, Copy, ExternalLink, MoreHorizontal } from "lucide-react";
 import {
   Badge,
@@ -110,6 +111,7 @@ export function SubscriptionAccounts() {
             "block text-xs [overflow-wrap:anywhere]",
             !row.account && "text-muted-foreground",
           )}
+          data-no-account={!row.account || undefined}
           title={row.name}
         >
           {row.account ? row.name : t("notConnected")}
@@ -224,7 +226,7 @@ export function SubscriptionAccounts() {
               ) : undefined
             }
             empty={<p className="text-muted-foreground p-5 text-sm">{t("noMatches")}</p>}
-            className="rounded-none border-0 bg-transparent"
+            className={`${styles.subscriptions} rounded-none border-0 bg-transparent`}
           />
         </>
       )}

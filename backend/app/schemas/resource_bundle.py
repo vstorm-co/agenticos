@@ -124,6 +124,7 @@ class BundleAsset(BaseSchema):
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     size_bytes: int = Field(ge=0)
     media_type: str = Field(min_length=1, max_length=255)
+    is_directory: bool = Field(False, strict=True, exclude_if=lambda value: not value)
 
     @field_validator("name")
     @classmethod
@@ -229,6 +230,9 @@ class ResourceBundle(BaseSchema):
 
     format: Literal["agenticos.bundle"] = "agenticos.bundle"
     format_version: Literal[1] = 1
+    agenticos_version: str | None = Field(
+        default=None, max_length=64, exclude_if=lambda value: value is None
+    )
     roots: tuple[BundleKey, ...] = Field(min_length=1, max_length=100)
     resources: tuple[BundleResource, ...] = Field(min_length=1, max_length=10_000)
     assets: tuple[BundleAsset, ...] = Field(default=(), max_length=100_000)
@@ -249,6 +253,10 @@ class ResourceBundle(BaseSchema):
             owner = by_key.get(asset.resource)
             if owner is None or asset.layer not in owner.included:
                 raise ValueError("Assets must belong to a resource's selected content layer")
+            if asset.is_directory and (
+                asset.layer != BundleContentLayer.PROJECT_FILES or asset.size_bytes != 0
+            ):
+                raise ValueError("Only empty project directory markers are allowed")
             identity = (asset.resource, asset.layer, asset.name)
             if identity in names:
                 raise ValueError("Logical resource asset names must be unique within a layer")
@@ -263,6 +271,11 @@ class BundleSelection(BaseSchema):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
 
+    published: bool = Field(
+        default=False,
+        exclude_if=lambda value: not value,
+        description="Use current published agent specifications and workflow graphs instead of drafts.",
+    )
     resources: dict[BundleKey, BundleLayers] = Field(max_length=10_000)
 
 

@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "sonner";
 
+import { apiClient } from "@/lib/api-client";
+import { RoomPreviewPreferences, RoomLinks } from "./room-link-preview";
 import * as workspaceUpload from "@/lib/workspace-upload";
 import { messageOf } from "./composer-editor";
 import { MainChatContext } from "./main-chat-context";
@@ -70,7 +72,109 @@ beforeEach(() => {
   vi.mocked(toast.info).mockClear();
 });
 
+describe("room composer", () => {
+  it("shares video without an invented question, and with nobody to name", async () => {
+    const sent = vi.fn();
+    const clip = uploaded({
+      filename: "demo.mp4",
+      file_type: "video",
+      mime_type: "video/mp4",
+      preview: null,
+    });
+    const upload = vi.spyOn(apiClient, "upload").mockResolvedValue(clip);
+    const { container } = render(<ChatInput onSend={sent} roomId="r" roomMentions />);
+    const movie = new File(["data"], "demo.mp4", { type: "video/mp4" });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    expect(input.accept).toContain(".mp4");
+    pick(input, movie);
+    await waitFor(() => expect(screen.getByText("demo.mp4")).toBeVisible());
+    expect(upload).toHaveBeenCalledWith("/rooms/r/files", movie);
+    fireEvent.submit(input.closest("form")!);
+    expect(sent).toHaveBeenCalledWith("", ["f-1"], [clip], undefined);
+  });
+  it("inserts an emoji into the same editor as @ and keeps it in the submitted text", async () => {
+    const sent = vi.fn();
+    render(<ChatInput roomId="r" roomMentions onSend={sent} />);
+    const box = screen.getByRole("textbox");
+    await userEvent.type(box, "Done ");
+    await userEvent.click(screen.getByRole("button", { name: "Insert emoji" }));
+    await userEvent.click(await screen.findByRole("button", { name: /🎉/ }));
+    expect(messageOf(box)).toBe("Done 🎉");
+    fireEvent.submit(box.closest("form")!);
+    expect(sent.mock.calls[0]?.[0]).toBe("Done 🎉");
+  });
+  it("draws a typed face, and gives the typing back on Backspace", async () => {
+    render(<ChatInput roomId="r" roomMentions onSend={vi.fn()} />);
+    const box = screen.getByRole("textbox");
+    await userEvent.type(box, "Thanks :)");
+    expect(messageOf(box)).toBe("Thanks 🙂");
+    await userEvent.type(box, "{Backspace}");
+    expect(messageOf(box)).toBe("Thanks :)");
+    await userEvent.type(box, " ok");
+    expect(messageOf(box)).toBe("Thanks :) ok");
+  });
+  it("leaves a typed face alone outside a room", async () => {
+    render(<ChatInput onSend={vi.fn()} />);
+    const box = screen.getByRole("textbox");
+    await userEvent.type(box, "Thanks :)");
+    expect(messageOf(box)).toBe("Thanks :)");
+  });
+  it("previews public links only on request, and keeps closed cards closed after send", async () => {
+    const request = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ title: "Release notes", description: "Highlights" });
+    const link = "https://example.org/release-notes#section";
+    const view = (draft: boolean) => (
+      <RoomPreviewPreferences scope="user/room">
+        <RoomLinks
+          roomId="r"
+          text={link + " " + link + " https://name:secret@example.com/path javascript:1"}
+          draft={draft}
+        />
+      </RoomPreviewPreferences>
+    );
+    const { rerender } = render(view(true));
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link")).toHaveAttribute("href", link);
+    expect(request).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Show link preview" }));
+    expect(request).toHaveBeenCalledWith("/rooms/r/link-preview", {
+      url: "https://example.org/release-notes",
+    });
+    expect(await screen.findByText("Highlights")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Hide link preview" }));
+    rerender(view(false));
+    expect(screen.queryByRole("group", { name: "Link preview" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Show link preview/ }));
+    expect(screen.getByRole("link")).toHaveAttribute("href", link);
+  });
+});
+
 describe("ChatInput replying", () => {
+  it("dismisses a touch keyboard on cancel and keeps the unsent draft", async () => {
+    const desk = window.matchMedia("");
+    const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...desk,
+      media: query,
+      matches: query === "(pointer: coarse)",
+    }));
+    try {
+      act(() =>
+        useChatStore.getState().setReplyTo({ messageId: "m", role: "assistant", excerpt: "Plan" }),
+      );
+      render(<ChatInput onSend={vi.fn()} />);
+      const editor = screen.getByRole("textbox");
+      await userEvent.type(editor, "Draft");
+      expect(editor).toHaveFocus();
+      fireEvent.click(screen.getByRole("button", { name: "Don't reply" }));
+      expect(editor).not.toHaveFocus();
+      expect(messageOf(editor)).toBe("Draft");
+      expect(useChatStore.getState().replyTo).toBeNull();
+    } finally {
+      media.mockRestore();
+    }
+  });
+
   it("says what the next turn answers, and lets it be taken back", async () => {
     act(() =>
       useChatStore
@@ -168,6 +272,77 @@ describe("ChatInput idle slot", () => {
 
     expect(screen.getByRole("button", { name: "Send message" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Start a call" })).toBeNull();
+  });
+});
+
+describe("ChatInput that takes words alone (#3902)", () => {
+  it("keeps a long paste as text and uploads nothing", async () => {
+    render(<ChatInput onSend={vi.fn()} textOnly />);
+    const box = screen.getByRole("textbox");
+
+    await userEvent.click(box);
+    await userEvent.paste(LONG);
+
+    expect(messageOf(box)).toBe(LONG);
+    expect(state.upload).not.toHaveBeenCalled();
+  });
+
+  it("does not take a file handed to it from outside", async () => {
+    const file = new File(["a"], "notes.txt", { type: "text/plain" });
+    render(<ChatInput onSend={vi.fn()} textOnly incoming={{ id: 1, files: [file] }} />);
+
+    await act(async () => {});
+    expect(state.upload).not.toHaveBeenCalled();
+    expect(screen.queryByText("notes.txt")).toBeNull();
+  });
+
+  it("takes no file dropped on the page, where sending it would lose it", async () => {
+    render(<ChatInput onSend={vi.fn()} textOnly />);
+    const file = new File(["a"], "notes.txt", { type: "text/plain" });
+    const drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, "dataTransfer", { value: { types: ["Files"], files: [file] } });
+
+    await act(async () => void window.dispatchEvent(drop));
+
+    expect(state.upload).not.toHaveBeenCalled();
+    expect(screen.queryByText("notes.txt")).toBeNull();
+  });
+
+  const legal = [{ kind: "participant" as const, id: "a-legal", name: "Legal", slug: "legal" }];
+
+  it("offers a room's agents once an @ is typed, with no button for it", async () => {
+    const onSend = vi.fn();
+    render(
+      <ChatInput onSend={onSend} agentId="agent-1" textOnly roomMentions participants={legal} />,
+    );
+    const box = screen.getByRole("textbox");
+
+    expect(screen.queryByRole("button", { name: "Mention someone" })).toBeNull();
+    await userEvent.type(box, "ask @");
+
+    expect(messageOf(box)).toBe("ask @");
+    expect(await screen.findByRole("option", { name: /Legal/ })).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    expect(messageOf(box)).toBe("ask @Legal ");
+  });
+
+  it("starts an @ when it is asked from outside", async () => {
+    const { rerender } = render(
+      <ChatInput onSend={vi.fn()} agentId="agent-1" textOnly participants={legal} />,
+    );
+
+    rerender(
+      <ChatInput
+        onSend={vi.fn()}
+        agentId="agent-1"
+        textOnly
+        participants={legal}
+        mentionRequest={1}
+      />,
+    );
+
+    expect(messageOf(screen.getByRole("textbox"))).toBe("@");
+    expect(await screen.findByRole("option", { name: /Legal/ })).toBeVisible();
   });
 });
 
@@ -385,8 +560,8 @@ describe("ChatInput attachments", () => {
       read_status: "pending",
     });
     state.upload.mockResolvedValueOnce(pdf);
-    state.info.mockResolvedValueOnce(pdf);
-    state.info.mockResolvedValue({ ...pdf, read_status: "ready", preview: "# Contract" });
+    const parsed = Promise.withResolvers<FileUploadResponse>();
+    state.info.mockResolvedValueOnce(pdf).mockReturnValue(parsed.promise);
     const { container } = render(<ChatInput onSend={vi.fn()} agentId="agent-1" />);
 
     await userEvent.upload(
@@ -394,16 +569,72 @@ describe("ChatInput attachments", () => {
       new File(["%PDF"], "contract.pdf", { type: "application/pdf" }),
     );
 
-    expect(await screen.findByText("Reading…")).toBeVisible();
+    // Queried inside the wait: a node held across Testing Library's async gap is
+    // not proof of what the composer shows when the assertion runs.
+    await waitFor(() => expect(screen.getByText("Reading…")).toBeVisible());
+    await waitFor(() => expect(state.info).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("Reading…")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Waiting for attachments to be read" }),
     ).toBeDisabled();
     // The agent decides which reader reads it.
     expect(state.upload).toHaveBeenCalledWith(expect.any(File), "agent-1", false);
 
+    parsed.resolve({ ...pdf, read_status: "ready", preview: "# Contract" });
     await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
     expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+    expect(screen.getByText("PDF · 48.8 KB")).toBeVisible();
     expect(state.info).toHaveBeenCalledWith("f-pdf");
+  });
+
+  it("keeps a slow poll alive while another upload completes and retries a missed read", async () => {
+    const first = uploaded({ id: "first", filename: "first.pdf", read_status: "pending" });
+    const second = uploaded({ id: "second", filename: "second.pdf", read_status: "pending" });
+    state.upload.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    const slow = Promise.withResolvers<FileUploadResponse>();
+    state.info.mockImplementation((id) => {
+      if (id === first.id) return slow.promise;
+      if (state.info.mock.calls.length === 2) return Promise.reject(new Error("offline"));
+      return Promise.resolve({ ...second, read_status: "failed" });
+    });
+    const { container } = render(<ChatInput onSend={vi.fn()} />);
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await userEvent.upload(input, new File(["a"], first.filename, { type: "application/pdf" }));
+    await waitFor(() => expect(state.info).toHaveBeenCalledWith(first.id));
+    await userEvent.upload(input, new File(["b"], second.filename, { type: "application/pdf" }));
+    expect(await screen.findByText("Could not be read")).toBeVisible();
+    expect(screen.getByText("Reading…")).toBeVisible();
+    expect(state.info.mock.calls.map(([id]) => id)).toEqual(["first", "second", "second"]);
+    slow.resolve({ ...first, read_status: "ready" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled());
+  });
+
+  it("checks straight away on reconnect and stops checking a removed file", async () => {
+    const file = uploaded({ filename: "brief.pdf", read_status: "pending" });
+    state.upload.mockResolvedValueOnce(file);
+    const slow = Promise.withResolvers<FileUploadResponse>();
+    state.info.mockResolvedValueOnce(file).mockReturnValue(slow.promise);
+    const { container } = render(<ChatInput onSend={vi.fn()} />);
+    await act(async () => {
+      pick(
+        container.querySelector<HTMLInputElement>('input[type="file"]')!,
+        new File(["a"], file.filename, { type: "application/pdf" }),
+      );
+    });
+    expect(state.info).toHaveBeenCalledTimes(1);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(state.info).toHaveBeenCalledTimes(1);
+    hidden.mockRestore();
+    fireEvent(document, new Event("visibilitychange"));
+    // The online event often follows tab activation before the first response.
+    fireEvent(window, new Event("online"));
+    expect(state.info).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: /remove.*brief.pdf/i }));
+    await act(async () => slow.resolve(file));
+    fireEvent(window, new Event("online"));
+    expect(state.info).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Reading…")).toBeNull();
   });
 
   it("says a file the parser could not read failed, with the reason on hover", async () => {
@@ -575,6 +806,19 @@ describe("ChatInput attachments", () => {
     await waitFor(() => expect(state.upload).toHaveBeenCalledTimes(2));
   });
 
+  it("takes a hand-off once, though another chat opens another composer", async () => {
+    const shot = new File(["png"], "browser-comment.png", { type: "image/png" });
+    const incoming = { id: 1, files: [shot], text: "This button" };
+    const { unmount } = render(<ChatInput onSend={vi.fn()} incoming={incoming} />);
+    await waitFor(() => expect(state.upload).toHaveBeenCalledOnce());
+    unmount();
+
+    render(<ChatInput onSend={vi.fn()} incoming={incoming} />);
+    await act(async () => {});
+    expect(state.upload).toHaveBeenCalledOnce();
+    expect(messageOf(screen.getByRole("textbox"))).toBe("");
+  });
+
   it("writes words handed in after what is already typed", async () => {
     // A comment pointed at the browser's page arrives with its note.
     const shot = new File(["png"], "browser-comment.png", { type: "image/png" });
@@ -611,16 +855,31 @@ describe("ChatInput attachments", () => {
     expect(onSend).toHaveBeenCalledOnce();
     unmount();
 
-    const desk = window.matchMedia;
-    window.matchMedia = ((query: string) => ({ matches: true, media: query })) as never;
-    onSend.mockClear();
-    render(<ChatInput onSend={onSend} />);
-    const touch = screen.getByRole("textbox");
-    expect(touch).toHaveAttribute("enterkeyhint", "enter");
-    await userEvent.type(touch, "one{Enter}two");
-    expect(onSend).not.toHaveBeenCalled();
-    expect(messageOf(touch)).toBe("one\ntwo");
-    window.matchMedia = desk;
+    const desk = window.matchMedia("");
+    const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...desk,
+      media: query,
+      matches: query === "(pointer: coarse)",
+    }));
+    try {
+      onSend.mockClear();
+      render(<ChatInput onSend={onSend} />);
+      const touch = screen.getByRole("textbox");
+      expect(touch).toHaveAttribute("enterkeyhint", "enter");
+      await userEvent.type(touch, "one{Enter}two");
+      expect(onSend).not.toHaveBeenCalled();
+      expect(messageOf(touch)).toBe("one\ntwo");
+    } finally {
+      media.mockRestore();
+    }
+  });
+
+  it("offers no regenerating in a room, where the last question may be another's", async () => {
+    const context = { clearChat: vi.fn(), openSettings: vi.fn() };
+    render(<ChatInput onSend={vi.fn()} slashContext={context} />);
+    await userEvent.type(screen.getByRole("textbox"), "/");
+    expect(await screen.findByText("/settings")).toBeVisible();
+    expect(screen.queryByText("/regen")).toBeNull();
   });
 
   it("offers no Commands row, and Voice input only where Send holds the microphone's place", async () => {
@@ -1423,4 +1682,59 @@ describe("the empty box", () => {
     render(<ChatInput onSend={vi.fn()} />);
     expect(screen.getByRole("textbox", { name: "Message your agent" })).toBeInTheDocument();
   });
+});
+
+describe("draft recovery", () => {
+  it("preserves an attached file while waiting for the picker and restores only text after send", async () => {
+    const file = uploaded({ filename: "notes.txt", size: 2 });
+    state.upload.mockResolvedValue(file);
+    const onSend = vi.fn();
+    const { container, rerender } = render(<ChatInput onSend={onSend} missingRecipient />);
+    pick(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["hi"], "notes.txt", { type: "text/plain" }),
+    );
+    await screen.findByText("notes.txt");
+    const editor = screen.getByRole("textbox");
+    await userEvent.type(editor, "first{Enter}");
+    expect(screen.getByText("notes.txt")).toBeVisible();
+    expect(onSend).not.toHaveBeenCalled();
+    rerender(<ChatInput onSend={onSend} agentId="a-1" />);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(onSend).toHaveBeenCalledWith("first", [file.id], [file], undefined);
+    fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+    expect(messageOf(editor)).toBe("first");
+    expect(screen.queryByText("notes.txt")).toBeNull();
+  });
+
+  it("keeps a list editable until a recipient is available", async () => {
+    const onSend = vi.fn();
+    const { rerender } = render(<ChatInput onSend={onSend} missingRecipient />);
+    const editor = screen.getByRole("textbox");
+    await userEvent.type(editor, "- one{Shift>}{Enter}{/Shift}two{Enter}");
+    expect(messageOf(editor)).toBe("- one\n- two");
+    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    expect(onSend).not.toHaveBeenCalled();
+    rerender(<ChatInput onSend={onSend} agentId="a-1" />);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(onSend.mock.calls[0]?.[0]).toBe("- one\n- two");
+    expect(messageOf(editor)).toBe("");
+  });
+
+  it.each([{ metaKey: true }, { ctrlKey: true }])(
+    "restores cleared text once in the same conversation with %j",
+    async (modifier) => {
+      const onSend = vi.fn();
+      const { rerender } = render(<ChatInput onSend={onSend} undoScope="c-1" />);
+      const editor = screen.getByRole("textbox");
+      await userEvent.type(editor, "first{Enter}");
+      fireEvent.keyDown(editor, { key: "z", ...modifier });
+      expect(messageOf(editor)).toBe("first");
+      expect(onSend).toHaveBeenCalledOnce();
+      fireEvent.keyDown(editor, { key: "Enter" });
+      rerender(<ChatInput onSend={onSend} undoScope="c-2" />);
+      fireEvent.keyDown(editor, { key: "z", ...modifier });
+      expect(messageOf(editor)).toBe("");
+    },
+  );
 });

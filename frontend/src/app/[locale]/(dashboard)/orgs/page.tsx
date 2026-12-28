@@ -1,5 +1,8 @@
 "use client";
 
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+
 import { useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -19,7 +22,8 @@ import {
   ResourceCard,
   ResourceCardHeader,
 } from "@/components/ui";
-import { useOrganizations, useOrganizationList } from "@/hooks";
+import { useOrganizations, useOrganizationList, usePermissions } from "@/hooks";
+import { Perm } from "@/types/permissions";
 import { ErrorState } from "@/components/states";
 import { ROUTES } from "@/lib/constants";
 import { useChanged } from "@/hooks/use-changed";
@@ -56,8 +60,10 @@ export default function OrgsPage() {
   const tc = useTranslations("common");
   const ui = useTranslations("ui");
   const [query, setQuery] = useState("");
+  const phone = usePhoneLayout();
   const { orgs, activeOrgId, switchOrg } = useOrganizations();
   const organizations = useOrganizationList();
+  const { can, isLoaded } = usePermissions();
   const isLoading = organizations.isPending;
   const [createOpen, setCreateOpen] = useState(false);
   const router = useRouter();
@@ -80,9 +86,9 @@ export default function OrgsPage() {
         title={t("organizations")}
         description={t("switchBetweenWorkspacesManage")}
         actions={
-          <Button data-tour="orgs-new" onClick={() => setCreateOpen(true)}>
+          <Button data-phone-create data-tour="orgs-new" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            {t("newOrganization")}
+            <span className="max-md:sr-only">{t("newOrganization")}</span>
           </Button>
         }
       />
@@ -90,7 +96,12 @@ export default function OrgsPage() {
       <WorkspacesCard
         count={isLoading || organizations.error ? null : filteredOrgs.length}
         controls={
-          <SearchInput value={query} onChange={setQuery} placeholder={t("searchOrganizations")} />
+          <SearchInput
+            phoneDock
+            value={query}
+            onChange={setQuery}
+            placeholder={t("searchOrganizations")}
+          />
         }
       >
         {organizations.error ? (
@@ -143,9 +154,46 @@ export default function OrgsPage() {
             onClearFilters={() => setQuery("")}
           />
         ) : (
-          <ul className="rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {filteredOrgs.map((org) => {
               const isActive = org.id === activeOrgId;
+              const avatar = (
+                <EntityAvatar
+                  seed={org.id}
+                  name={org.name}
+                  imageSrc={`/api/orgs/${org.id}/avatar?v=${org.updated_at ?? ""}`}
+                  hasImage={!!org.avatar_url}
+                  colorSlot={org.avatar_color}
+                  className="size-14 shrink-0 rounded-full text-base max-md:size-10"
+                />
+              );
+              const switchAction = (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="pointer-events-auto relative shrink-0 max-md:h-11"
+                  onClick={() => {
+                    switchOrg(org.id);
+                    router.push(ROUTES.DASHBOARD);
+                  }}
+                >
+                  <ArrowRightLeft className="size-3.5" aria-hidden />
+                  {t("switch")}
+                </Button>
+              );
+              if (phone)
+                return (
+                  <li key={org.id}>
+                    <PhoneResourceRow
+                      name={org.name}
+                      href={ROUTES.ORG_MEMBERS(org.id)}
+                      label={tc("openNamed", { name: org.name })}
+                      avatar={avatar}
+                      access={isActive ? { icon: Check, label: t("current") } : undefined}
+                      actions={isActive ? undefined : switchAction}
+                    />
+                  </li>
+                );
               return (
                 // The frame the agent and workflow galleries use, so a list of
                 // organizations reads as one more gallery of the console's.
@@ -155,21 +203,18 @@ export default function OrgsPage() {
                         it and handles its own click. Changing the avatar lives
                         on the detail page, not here. */}
                     <Link
-                      href={ROUTES.ORG_MEMBERS(org.id)}
+                      href={
+                        isActive && isLoaded && !can(Perm.membersView)
+                          ? ROUTES.ORG_ROLES(org.id)
+                          : ROUTES.ORG_MEMBERS(org.id)
+                      }
                       className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2"
                       aria-label={tc("openNamed", { name: org.name })}
                     />
                     <ResourceCardHeader className="pointer-events-none">
                       {/* The face the organization switcher shows for it - its
                           picture, or its initials in its colour. */}
-                      <EntityAvatar
-                        seed={org.id}
-                        name={org.name}
-                        imageSrc={`/api/orgs/${org.id}/avatar?v=${org.updated_at ?? ""}`}
-                        hasImage={!!org.avatar_url}
-                        colorSlot={org.avatar_color}
-                        className="size-14 shrink-0 rounded-full text-base max-sm:size-11"
-                      />
+                      {avatar}
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <h2 className="text-foreground line-clamp-2 font-semibold break-words">
                           {org.name}
@@ -200,18 +245,7 @@ export default function OrgsPage() {
                           {t("current")}
                         </span>
                       ) : (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="pointer-events-auto relative shrink-0"
-                          onClick={() => {
-                            switchOrg(org.id);
-                            router.push(ROUTES.DASHBOARD);
-                          }}
-                        >
-                          <ArrowRightLeft className="size-3.5" aria-hidden />
-                          {t("switch")}
-                        </Button>
+                        switchAction
                       )}
                     </div>
                   </ResourceCard>

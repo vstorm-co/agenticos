@@ -40,7 +40,9 @@ from app.schemas.knowledge_base import (
     KnowledgeBaseUpdate,
 )
 from app.schemas.rag_activity import RagCallDetail, RagCallList, RagCallRead, RagExchange
-from app.services.access import COLLECTION, SECRET, resolve_access, visible_resource_ids
+from app.services.access import COLLECTION, SECRET, resolve_access
+from app.services.authz import PrincipalService
+from app.services.authz.engine import AuthorizationService
 from app.services.collection_access import (
     CollectionAccessService,
     readable_kb,
@@ -270,11 +272,8 @@ class KnowledgeBaseService:
         shared with the caller - org-visible or explicitly granted, and not
         their own; personal and app-scope rows were never shared with anybody.
         """
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW
-        )
-        grant_ids = shared or []
-        if shared_with_me and shared is None:
+        org_scope, grant_ids = await AuthorizationService(self.db).listing_view_reach(ctx)
+        if shared_with_me and org_scope is Scope.ALL:
             # A role that reaches everything never looks its grants up - but
             # "shared with me" is a question about grants and visibility, not
             # reach, and without them the answer would degenerate into "the
@@ -289,10 +288,11 @@ class KnowledgeBaseService:
             self.db,
             user_id=ctx.subject_id,
             organization_id=ctx.organization_id,
-            see_all_org=shared is None,
+            org_scope=org_scope,
             shared_org_ids=grant_ids,
             shared_with_me=shared_with_me,
             include_archived=include_archived,
+            include_personal=PrincipalService.key_allows(ctx, Perm.COLLECTIONS_VIEW),
         )
 
     async def list_model_calls(
@@ -310,7 +310,9 @@ class KnowledgeBaseService:
             self.db,
             organization_id=ctx.organization_id,
             bases=[kb.id for kb in await self.list_accessible(ctx)],
-            own_run_user_id=None if ctx.scope_for(Perm.RUNS_VIEW) >= Scope.ALL else ctx.subject_id,
+            own_run_user_id=None
+            if PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) >= Scope.ALL
+            else ctx.subject_id,
             since=since,
             until=until,
             operation=operation,
@@ -367,7 +369,9 @@ class KnowledgeBaseService:
             organization_id=ctx.organization_id,
             call_id=call_id,
             bases=[kb.id for kb in await self.list_accessible(ctx)],
-            own_run_user_id=None if ctx.scope_for(Perm.RUNS_VIEW) >= Scope.ALL else ctx.subject_id,
+            own_run_user_id=None
+            if PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) >= Scope.ALL
+            else ctx.subject_id,
         )
         if row is None:
             raise NotFoundError(message="RAG call not found", details={"call_id": str(call_id)})
@@ -806,8 +810,8 @@ class KnowledgeBaseService:
         """
         if ctx.subject_id is None:
             raise AuthorizationError(message="Importing knowledge needs a signed-in owner")
-        if not ctx.has(Perm.COLLECTIONS_EDIT):
-            raise AuthorizationError(message="Importing knowledge requires collections:edit")
+        if not PrincipalService.holds(ctx, Perm.COLLECTIONS_CREATE):
+            raise AuthorizationError(message="Importing knowledge requires collections:create")
         self._check_create_permission(scope=KBScope.PERSONAL.value, ctx=ctx)
         if embedding_secret_id is not None and embedding_endpoint_id is not None:
             raise BadRequestError(message="Choose either a vault key or a local embedding endpoint")
@@ -830,7 +834,9 @@ class KnowledgeBaseService:
                 or endpoint.provider != embedding_provider
             ):
                 raise BadRequestError(message="Choose an embedding endpoint for this provider")
-            if endpoint.secret_id is not None and not ctx.has(Perm.CONNECTIONS_VIEW):
+            if endpoint.secret_id is not None and not PrincipalService.holds(
+                ctx, Perm.CONNECTIONS_VIEW
+            ):
                 raise BadRequestError(
                     message="Naming a keyed embedding connection requires connections:view"
                 )
@@ -849,7 +855,9 @@ class KnowledgeBaseService:
                 )
             ):
                 raise BadRequestError(message="Choose a document parser connection for this parser")
-            if parser.secret_id is not None and not ctx.has(Perm.CONNECTIONS_VIEW):
+            if parser.secret_id is not None and not PrincipalService.holds(
+                ctx, Perm.CONNECTIONS_VIEW
+            ):
                 raise refused_field(
                     "parser_connection_id",
                     "Naming a keyed document parser connection requires connections:view",
@@ -1098,7 +1106,7 @@ class KnowledgeBaseService:
         return held
 
     async def _embedding_url(self, ctx: AuthContext, provider: str, url: str | None) -> str | None:
-        if url is not None and not ctx.has(Perm.CONNECTIONS_MANAGE):
+        if url is not None and not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE):
             raise AuthorizationError(
                 message="Managing connections is required for a custom embedding endpoint"
             )
@@ -1214,7 +1222,7 @@ class KnowledgeBaseService:
         fields = data.model_fields_set
         target = (
             before
-            if fields and fields <= {"name", "description"}
+            if fields and fields <= {"name", "description", "editions_enabled"}
             else await self.plan_embedding(kb, data, ctx=ctx)
         )
         moved = target != before
@@ -1235,10 +1243,12 @@ class KnowledgeBaseService:
             helpers["gap_drafter_agent_id"] = data.gap_drafter_agent_id
         if "gap_classifier_agent_id" in data.model_fields_set:
             helpers["gap_classifier_agent_id"] = data.gap_classifier_agent_id
+        switched = data.editions_enabled not in (None, kb.editions_enabled)
         updated = await knowledge_base_repo.update(
             self.db,
             db_kb=kb,
             system_agents=helpers,
+            editions_enabled=data.editions_enabled,
             name=data.name,
             description=data.description,
             ingestion_config=None if config is None else config.model_dump(mode="json"),
@@ -1251,6 +1261,8 @@ class KnowledgeBaseService:
             set_embedding_base_url=target.base_url != kb.embedding_base_url,
             clear_embedding_secret=target.secret_id is None and kb.embedding_secret_id is not None,
         )
+        if switched:
+            await self._record_editions_switch(ctx, updated)
         if moved:
             await self._record_embedding_change(
                 ctx, kb, before, target, verified=not data.unverified
@@ -1288,7 +1300,7 @@ class KnowledgeBaseService:
             wanted_url = None
             url_named = True
         if url_named and wanted_url != kb.embedding_base_url:
-            if not ctx.has(Perm.CONNECTIONS_MANAGE):
+            if not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE):
                 raise AuthorizationError(
                     message="Managing connections is required to change an embedding endpoint"
                 )
@@ -1409,6 +1421,25 @@ class KnowledgeBaseService:
                         "knowledge base",
                     )
 
+    async def _record_editions_switch(self, ctx: AuthContext, kb: KnowledgeBase) -> None:
+        """Every search of the base answers from other files now: tell the eval suites that
+        check its agents, and leave a trail."""
+        from app.services.eval_suite import EvalSuiteService
+
+        if kb.organization_id is not None:
+            await EvalSuiteService(self.db).dependency_changed(
+                organization_id=kb.organization_id, kind="knowledge_base", resource_id=kb.id
+            )
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=kb.organization_id,
+            action="knowledge_base.editions_switched",
+            target_type="knowledge_base",
+            target_id=str(kb.id),
+            details={"enabled": kb.editions_enabled},
+        )
+
     async def _record_embedding_change(
         self,
         ctx: AuthContext,
@@ -1502,7 +1533,7 @@ class KnowledgeBaseService:
                 "embedding_endpoint_id",
                 f"'{row.name}' is turned off. Turn it on under Knowledge, or choose another.",
             )
-        if row.secret_id is not None and not ctx.has(Perm.CONNECTIONS_VIEW):
+        if row.secret_id is not None and not PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW):
             raise refused_field(
                 "embedding_endpoint_id",
                 f"'{row.name}' uses a Vault key, and naming it needs the connections permission. "
@@ -1607,7 +1638,9 @@ class KnowledgeBaseService:
             parser = await ServiceConnectionService(self.db).get_visible(
                 ctx, chosen.parser_connection_id
             )
-            if parser.secret_id is not None and not ctx.has(Perm.CONNECTIONS_VIEW):
+            if parser.secret_id is not None and not PrincipalService.holds(
+                ctx, Perm.CONNECTIONS_VIEW
+            ):
                 raise refused_field(
                     "parser_connection_id",
                     "Naming a keyed document parser connection requires connections:view",
@@ -1705,7 +1738,7 @@ class KnowledgeBaseService:
         )
 
     def _check_create_permission(self, *, scope: str, ctx: AuthContext) -> None:
-        if scope == KBScope.APP.value and not ctx.is_app_admin:
+        if scope == KBScope.APP.value and not PrincipalService.app_admin_bypass_for(ctx):
             raise AuthorizationError(
                 message="App admin required to create app-scoped knowledge base"
             )

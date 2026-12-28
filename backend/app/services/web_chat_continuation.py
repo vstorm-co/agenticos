@@ -22,16 +22,18 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
+from app.agents.tool_identity import ASK_ALL_NEEDS_CONFIGURATION
 from app.core.audit import set_impersonator
-from app.core.exceptions import RunExecutionError
+from app.core.exceptions import AuthorizationError, RunExecutionError
 from app.core.permissions import Perm
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus
 from app.db.session import get_db_context
 from app.repositories import agent_repo, agent_run_repo
 from app.services import chat_room
-from app.services.access import decider_context
 from app.services.agent_runner import AgentRunnerService, RunSegment
 from app.services.approvals import holds_approved_own_call, past_own_platform_call
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.notifications import NotificationService
 from app.worker.jobs import NOTIFY_WEB_CHAT_COMPLETION, NotifyWebChatCompletion
@@ -107,9 +109,11 @@ async def _attempt(
         # batch last continues it as them, or the replay would refuse it.
         set_impersonator(None)
         decider_user_id = run.user_id
-    decider = await decider_context(db, organization_id=organization_id, user_id=decider_user_id)
+    decider = await PrincipalService(db).for_continuation(
+        organization_id=organization_id, user_id=decider_user_id
+    )
     if decider is None or (
-        not decider.has(Perm.APPROVALS_DECIDE)
+        not PrincipalService.holds(decider, Perm.APPROVALS_DECIDE)
         and not await past_own_platform_call(db, decider, run)
     ):
         logger.info("web_chat_continuation_refused run_id=%s", run_id)
@@ -140,9 +144,19 @@ async def _attempt(
             idempotency_key=f"web-chat-completion:{run_id}",
         )
 
-    # A failed run is recorded terminal and committed already; the chat reads it there.
-    with contextlib.suppress(RunExecutionError):
-        await AgentRunnerService(db).resume(decider, run_id, on_segment=queue_notification)
+    try:
+        # A failed run is recorded terminal and committed already; the chat reads it there.
+        with contextlib.suppress(RunExecutionError):
+            await AgentRunnerService(db).resume(decider, run_id, on_segment=queue_notification)
+    except AuthorizationError as refused:
+        # Its owner may no longer ask about every tool; a retry would be refused alike.
+        if (refused.details or {}).get("code") != ASK_ALL_NEEDS_CONFIGURATION:
+            raise
+        assert claimed is not None
+        await agent_run_repo.note_still_waiting(
+            db, run=claimed, reason=ASK_ALL_OWNER_LOST_CONFIGURATION
+        )
+        logger.info("web_chat_continuation_refused run_id=%s", run_id)
 
 
 async def tell_chat_starter(db: AsyncSession, *, organization_id: UUID, run_id: UUID) -> None:

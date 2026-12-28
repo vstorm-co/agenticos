@@ -15,9 +15,17 @@ produced - can read the format without pulling a toolset in behind it.
 """
 
 import json
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    Field,
+    StringConstraints,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 ChartType = Literal["line", "bar", "pie", "area", "scatter"]
 
@@ -26,12 +34,25 @@ MAX_DATA_POINTS = 500
 MAX_SERIES = 12
 
 
+class ChartSource(BaseModel):
+    """What the agent knows about a value's origin, shown as text on demand."""
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+    retrieved_at: AwareDatetime | None = Field(
+        default=None, description="Actual retrieval time with UTC offset. Omit if unknown."
+    )
+
+
+ChartSources = Annotated[list[ChartSource | None], Field(min_length=1, max_length=MAX_DATA_POINTS)]
+
+
 class ChartSeries(BaseModel):
     """One plotted series - maps a key in each data row to a labelled line/bar."""
 
     key: str = Field(description="Field name in each data row to plot.")
     label: str | None = Field(default=None, description="Legend label (defaults to key).")
     color: str | None = Field(default=None, description="Hex color override, e.g. '#6366f1'.")
+    sources: ChartSources | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ChartStyle(BaseModel):

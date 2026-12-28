@@ -38,4 +38,14 @@ describe("startsAStretch", () => {
       true,
     ]);
   });
+
+  it("marks the days alone where no pause counts", () => {
+    const times = [at(12, 9), at(12, 15), at(13, 9)];
+
+    expect(times.map((_, index) => startsAStretch(times, index, undefined, Infinity))).toEqual([
+      true,
+      false,
+      true,
+    ]);
+  });
 });

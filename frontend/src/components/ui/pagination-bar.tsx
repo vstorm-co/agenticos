@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { cn } from "@/lib/utils";
 
 /** Leave equal room on both sides so the result count cannot move the controls off center. */
@@ -91,22 +92,52 @@ export function PageNavigation({
   onPage: (page: number) => void;
 }) {
   const t = useTranslations("ui");
+  const pageLabel = useTranslations("kb");
+  const phone = usePhoneLayout();
+  // Cursor-based lists can only move one page at a time.
+  const numbered = phone && pageCount !== undefined && page < pageCount;
+  const first = numbered ? Math.max(0, Math.min(page - 1, pageCount - 3)) : 0;
   return (
-    <div className="mx-auto flex w-fit items-center gap-1">
+    <div data-page-navigation className="mx-auto flex w-fit items-center gap-1">
       <Button
         type="button"
         variant="outline"
         size="sm"
-        className="size-8 p-0"
+        className="size-8 p-0 max-md:size-11 max-md:rounded-full"
         disabled={page <= 0 || isLoading}
         onClick={() => onPage(page - 1)}
         aria-label={t("previousPage")}
       >
         <ChevronLeft className="size-4" aria-hidden />
       </Button>
+      {numbered &&
+        Array.from({ length: Math.min(3, pageCount) }, (_, offset) => {
+          const target = first + offset;
+          return (
+            <Button
+              type="button"
+              key={target}
+              size="sm"
+              variant={target === page ? "default" : "ghost"}
+              aria-label={pageLabel("pageNumber", { number: target + 1 })}
+              aria-current={target === page ? "page" : undefined}
+              disabled={isLoading}
+              className="size-11 rounded-full p-0 tabular-nums"
+              onClick={() => {
+                if (target !== page) onPage(target);
+              }}
+            >
+              {target + 1}
+            </Button>
+          );
+        })}
       {pageCount !== undefined && (
         <span
-          className="text-foreground/80 min-w-12 px-2 text-center text-[13px] font-medium tabular-nums"
+          className={
+            numbered
+              ? "sr-only"
+              : "text-foreground/80 min-w-12 px-2 text-center text-[13px] font-medium tabular-nums"
+          }
           aria-live="polite"
           aria-atomic="true"
         >
@@ -117,7 +148,7 @@ export function PageNavigation({
         type="button"
         variant="outline"
         size="sm"
-        className="size-8 p-0"
+        className="size-8 p-0 max-md:size-11 max-md:rounded-full"
         disabled={!hasNext || isLoading}
         onClick={() => onPage(page + 1)}
         aria-label={t("nextPage")}

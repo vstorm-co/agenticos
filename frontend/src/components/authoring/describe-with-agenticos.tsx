@@ -17,6 +17,7 @@ export function DescribeWithAgenticOS({ onAsked }: { onAsked: () => void }) {
 
   return (
     <Button
+      data-dialog-alternative
       variant="ghost"
       onClick={() => {
         onAsked();

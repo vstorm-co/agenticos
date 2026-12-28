@@ -19,7 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConcurrentChangeError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
@@ -384,16 +384,24 @@ class TestTheAgentFilter:
         )
 
         agents = await artifact_repo.publishing_agents(
-            db, organization_id=organization.id, user_id=user.id, see_all=False, shared_ids=[]
+            db,
+            organization_id=organization.id,
+            user_id=user.id,
+            view_scope=Scope.SHARED,
+            shared_ids=[],
         )
         everyone = await artifact_repo.publishing_agents(
-            db, organization_id=organization.id, user_id=user.id, see_all=True, shared_ids=[]
+            db,
+            organization_id=organization.id,
+            user_id=user.id,
+            view_scope=Scope.ALL,
+            shared_ids=[],
         )
         only_theirs, total = await artifact_repo.list_visible(
             db,
             organization_id=organization.id,
             user_id=user.id,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[],
             agent_id=other.id,
         )

@@ -461,7 +461,7 @@ export function RunTable({
       // Wide enough for every column from the small breakpoint up; a phone
       // shows two columns and needs no floor.
       className={cn(
-        "rounded-none border-0 bg-transparent max-sm:[&_table]:table-fixed",
+        "rounded-none border-0 bg-transparent max-sm:[&_table]:table-fixed max-sm:[&_tbody_td]:py-3 max-sm:[&_tbody_td:last-child]:font-medium max-sm:[&_tbody_td:last-child]:tabular-nums",
         detailColumns === undefined && "sm:[&_table]:min-w-[46rem]",
       )}
     />

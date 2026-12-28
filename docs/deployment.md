@@ -591,23 +591,20 @@ injection surface.
     Recovery is `agenticos cmd create-app-admin <email>` from a shell — the
     email is a required argument.
 
-`is_active` is enforced on the next request and `is_app_admin` is what the admin
-pages read, so an app admin acting on **their own** row from `/admin/users` could
-sign themselves out, drop `/admin`, or delete the account.
-`UserService.admin_update` and
-`admin_delete` refuse the self-suspend and the self-delete, and the drawer does
-not offer Suspend, Demote or Impersonate on your own row (Delete stays, visible
-and refused, because "why can I not delete myself" has an answer worth showing).
-The API refuses acting as yourself too — nobody acting as anybody is not an
-impersonation.
+On your own row in `/admin/users`, the drawer hides Suspend and Impersonate.
+The API refuses both actions and explains why you cannot delete your own account.
 
-The deployment cannot be left with no app admin through the API at all: the one
-global privilege is granted only by CLI (`agenticos cmd create-app-admin`) and
-there is no request that clears it, so the set of app admins shrinks only by
-deletion — and deleting the *last* one is deleting yourself, which is refused.
-Removing an admin genuinely leaving is another admin's action, which is also what
-keeps the audit trail readable. Recovery, if it is ever needed, is still
-`create-app-admin` from a shell on the deployment.
+For another account, open **Account actions** and choose **Grant deployment admin access**
+or **Revoke deployment admin access**. Check the email address. Confirm every change
+with your own password and, if enrolled, an unused authenticator or recovery code.
+The change ends the other account's sessions and records an audit event.
+You cannot change your own access or promote a suspended account.
+
+An administrator needs a personal session and local password sign-in. If the deployment
+requires MFA, a provider login alone cannot confirm the change. Where fresh local proof
+is unavailable, run `agenticos cmd create-app-admin EMAIL` on the server, adding
+`--revoke` to remove access. Check that another active administrator can sign in first.
+The console locks the admin set and checks the caller again before changing it.
 
 That argument is about the *set*, and for a while the code was about one row.
 

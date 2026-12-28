@@ -5,6 +5,7 @@ import { FileText, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui";
+import { hostOf } from "@/lib/link-brands";
 import type { SourceItem } from "@/lib/chat-sources";
 import { cn } from "@/lib/utils";
 import { CollapsibleBlock } from "./collapsible-block";
@@ -145,6 +146,7 @@ export function CitationMark({
     },
     [],
   );
+  const domain = source?.type === "web" && source.url ? hostOf(source.url) : null;
   const button = (
     <button
       type="button"
@@ -158,10 +160,11 @@ export function CitationMark({
       onPointerLeave={source ? () => later(false, 150) : undefined}
       onFocus={source ? () => setOpen(true) : undefined}
       onBlur={source ? () => setOpen(false) : undefined}
-      className="bg-foreground/10 text-foreground/70 hover:bg-foreground/20 mx-0.5 inline-flex h-[1.1em] cursor-pointer items-center rounded px-1 align-middle font-mono text-[0.72em] font-semibold tabular-nums transition-colors"
+      className="bg-foreground/10 text-foreground/70 hover:bg-foreground/20 mx-0.5 inline-flex h-[1.1em] cursor-pointer items-center rounded px-1 align-middle text-[0.72em] font-semibold tabular-nums transition-colors"
       title={source ? undefined : title}
     >
       {children}
+      {domain && <span className="ml-1 max-w-36 truncate font-medium">{domain}</span>}
     </button>
   );
   if (!source) return button;

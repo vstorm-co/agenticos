@@ -28,6 +28,7 @@ import {
 } from "recharts";
 
 import type { ChartSpec } from "@/types";
+import { useChartSources } from "./chart-sources";
 
 // Neutral, brand-leaning defaults. The agent can override per-series colors
 // or the whole palette via spec.style.palette.
@@ -80,6 +81,7 @@ function compact(value: unknown): string {
 export const ChartMessage = memo(ChartMessageInner);
 
 function ChartMessageInner({ spec }: { spec: ChartSpec }) {
+  const sources = useChartSources(spec);
   const palette = useMemo(
     () =>
       spec.style?.palette && spec.style.palette.length > 0 ? spec.style.palette : DEFAULT_PALETTE,
@@ -185,7 +187,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
     switch (spec.chart_type) {
       case "bar":
         return (
-          <BarChart data={spec.data} margin={margin}>
+          <BarChart data={spec.data} margin={margin} onClick={sources.onAxisClick}>
             {grid}
             {xAxis}
             {yAxis}
@@ -206,7 +208,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
         );
       case "area":
         return (
-          <AreaChart data={spec.data} margin={margin}>
+          <AreaChart data={spec.data} margin={margin} onClick={sources.onAxisClick}>
             <defs>
               {spec.series.map((s, i) => (
                 <linearGradient key={s.key} id={`area-${i}`} x1="0" y1="0" x2="0" y2="1">
@@ -241,6 +243,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
             {tooltip({})}
             {legend}
             <Pie
+              onClick={sources.onSliceClick}
               data={spec.data}
               dataKey={valueKey}
               nameKey={spec.x_key}
@@ -330,6 +333,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
                   <Scatter
                     key={s.key}
                     data={pts}
+                    onClick={sources.onScatterClick?.(i)}
                     name={s.label ?? s.key}
                     fill={colorFor(i, s.color)}
                   />
@@ -387,7 +391,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
       case "line":
       default:
         return (
-          <LineChart data={spec.data} margin={margin}>
+          <LineChart data={spec.data} margin={margin} onClick={sources.onAxisClick}>
             {grid}
             {xAxis}
             {yAxis}
@@ -418,6 +422,7 @@ function ChartMessageInner({ spec }: { spec: ChartSpec }) {
           {renderChart()}
         </ResponsiveContainer>
       </div>
+      {sources.panel}
     </div>
   );
 }

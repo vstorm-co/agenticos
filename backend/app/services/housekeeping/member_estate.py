@@ -47,22 +47,25 @@ offered a pause."""
 
 END_MEMBERSHIP_STEPS: dict[str, RemovalStepKind | None] = {
     "hold_subject": None,
-    "delete_memberships_in_org": "groups",
-    "revoke_grants_for_member": "connected_apps",
-    "revoke_for_member": "api_keys",
-    "purge_personal_coding": "coding_workspaces",
-    "delete_for_member": "coding_accounts",
-    "delete_accounts_for_member": "account_connections",
-    "revoke_member_authority": "routines",
-    "delete_member_contact": "phone_contact",
+    "member_repo.get": None,
+    "group_repo.delete_memberships_in_org": "groups",
+    "resource_grant_repo.revoke_for_member": "shares",
+    "RoomService.leave_organization": "rooms",
+    "oauth_repo.revoke_grants_for_member": "connected_apps",
+    "api_key_repo.revoke_for_member": "api_keys",
+    "SandboxWorkspaceService.purge_personal_coding": "coding_workspaces",
+    "coding_account_repo.delete_for_member": "coding_accounts",
+    "mcp_connection_repo.delete_accounts_for_member": "account_connections",
+    "agent_trigger_repo.revoke_member_authority": "routines",
+    "telephony_repo.delete_member_contact": "phone_contact",
     "queue_wipe": "subscription_sign_ins",
-    "delete": None,
-    "lower_edit_data": "page_edit_consents",
-    "audit_member_removed": None,
+    "member_repo.delete": None,
+    "resource_grant_repo.lower_edit_data": "page_edit_consents",
+    "ApiKeyService.audit_member_removed": None,
 }
 """What each call `end_membership` awaits does to the member, as removal's summary names it.
 
-`None` is bookkeeping: the lock, the membership row itself and the audit of the keys.
+`None` is bookkeeping: the locks, the membership row itself and the audit of the keys.
 A test reads `end_membership` and fails when a call is missing here, or listed and gone.
 """
 

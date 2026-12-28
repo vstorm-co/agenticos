@@ -13,17 +13,18 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.audit import set_impersonator
 from app.core.exceptions import AlreadyExistsError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm
 from app.db.locks import LockScope, try_hold_subject
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_run import RunStatus
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.custom_role import CustomRole
 from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep, HousekeepingMute
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
@@ -77,6 +78,24 @@ class Tenant:
         self.db.add(OrganizationMember(organization_id=self.org.id, user_id=user.id, role=role))
         await self.db.flush()
         return AuthContext(user_id=user.id, organization_id=self.org.id, role=role)
+
+    async def give_custom_role(self, person: AuthContext, **permissions: str) -> None:
+        """Move `person` onto a new custom role holding `permissions`, e.g. `runs__view="all"`."""
+        role = CustomRole(
+            organization_id=self.org.id,
+            name=f"role-{uuid.uuid4().hex[:8]}",
+            permissions={key.replace("__", ":"): scope for key, scope in permissions.items()},
+        )
+        self.db.add(role)
+        await self.db.flush()
+        await self.db.execute(
+            update(OrganizationMember)
+            .where(
+                OrganizationMember.organization_id == self.org.id,
+                OrganizationMember.user_id == person.user_id,
+            )
+            .values(role=CUSTOM_ROLE, custom_role_id=role.id)
+        )
 
     async def agent(
         self,

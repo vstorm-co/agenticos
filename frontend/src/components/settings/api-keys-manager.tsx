@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { KeyRound, Plus, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useAuthStore } from "@/stores";
 
 import {
   type FindingAction,
@@ -32,7 +33,6 @@ import {
 import { useApiKeys, usePermissions } from "@/hooks";
 import { useHousekeepingFindings, usePlannedPauses } from "@/hooks/use-housekeeping-findings";
 import { useUrlState } from "@/hooks/use-url-state";
-import { useAuthStore } from "@/stores/auth-store";
 import { formatDate } from "@/lib/utils";
 import type { ApiKey } from "@/types/api-keys";
 import { Perm } from "@/types/permissions";
@@ -43,7 +43,8 @@ const API_KEY_TYPES = ["api_key"] as const;
 
 /**
  * The caller's organization API keys - every key in the organization for
- * somebody holding `api_keys:manage` - with the create and revoke controls.
+ * somebody holding `api_keys:view` - with the create and revoke controls. A key
+ * is revocable here when it is the caller's own, or with `api_keys:revoke`.
  *
  * Creating is gated on `api_keys:create` and not rendered without it. A key is
  * never shown here, only its prefix: the create dialog is the one place the key
@@ -55,7 +56,10 @@ export function ApiKeysManager() {
   const locale = useLocale();
   const { can } = usePermissions();
   const canCreate = can(Perm.apiKeysCreate);
-  const manages = can(Perm.apiKeysManage);
+  const manages = can(Perm.apiKeysView);
+  const userId = useAuthStore((state) => state.user?.id);
+  const revokesAll = can(Perm.apiKeysRevoke);
+  const mayRevoke = (key: ApiKey) => revokesAll || key.user_id === userId;
   const { keys, isLoading, error, refetch, catalog, catalogError, retryCatalog, create, revoke } =
     useApiKeys({ canCreate });
   const [creating, setCreating] = useState(false);
@@ -67,12 +71,11 @@ export function ApiKeysManager() {
   const findingOf = (key: ApiKey) =>
     key.status === "active" ? findingFor("api_key", key.id) : undefined;
   const revocationOf = usePlannedPauses("api_key");
-  const me = useAuthStore((state) => state.user?.id);
   // Whoever manages keys is told before the policy revokes one; the suggestion stays its owner's.
   const plannedOf = (key: ApiKey) => {
     const revocation =
       key.status === "active" && !findingOf(key) ? revocationOf(key.id) : undefined;
-    return revocation && { revocation, mine: key.user_id === me };
+    return revocation && { revocation, mine: key.user_id === userId };
   };
   const reviewActions = (key: ApiKey): FindingAction[] => [
     { key: "revoke", label: t("revoke"), destructive: true, onSelect: () => setRevoking(key) },
@@ -180,7 +183,7 @@ export function ApiKeysManager() {
       cell: (key) => {
         const finding = findingOf(key);
         if (finding) return <FindingActions finding={finding} actions={reviewActions(key)} />;
-        return key.status === "active" ? (
+        return key.status === "active" && mayRevoke(key) ? (
           <Button size="sm" variant="outline" onClick={() => setRevoking(key)}>
             {t("revoke")}
           </Button>
@@ -313,6 +316,7 @@ export function ApiKeysManager() {
                           key={key.id}
                           apiKey={key}
                           manages={manages}
+                          canRevoke={mayRevoke(key)}
                           onRevoke={setRevoking}
                           review={finding && { finding, actions: reviewActions(key) }}
                           planned={plannedOf(key)}

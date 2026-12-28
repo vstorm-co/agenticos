@@ -15,6 +15,7 @@ from app.repositories import agent_run_repo, conversation_repo
 from app.repositories import telephony as repo
 from app.schemas.telephony import PhoneCallCreate, PhoneCallRead
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.conversation import ConversationService
 from app.services.telephony.policy import PhonePolicyService, contact_fingerprint
@@ -303,7 +304,9 @@ class PhoneCallService:
 
     async def readable(self, ctx: AuthContext, call_id: UUID, *, lock: bool = False) -> PhoneCall:
         row = await repo.call(self.db, call_id, organization_id=ctx.organization_id, lock=lock)
-        if row is None or (row.user_id != ctx.user_id and not ctx.has(Perm.CHANNELS_MANAGE)):
+        if row is None or (
+            row.user_id != ctx.user_id and not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
+        ):
             raise NotFoundError(message="Telephone call not found")
         return row
 
@@ -330,6 +333,8 @@ class PhoneCallService:
             for row in await repo.recent_calls(
                 self.db,
                 organization_id=ctx.organization_id,
-                user_id=None if ctx.has(Perm.CHANNELS_MANAGE) else ctx.subject_id,
+                user_id=None
+                if PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
+                else ctx.subject_id,
             )
         ]

@@ -1,10 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { FileCard, FileViewer, PendingFileCard } from "@/components/files";
-import { attachmentAccess, getFileUrl, type FileUploadResponse } from "@/lib/file-api";
+import {
+  attachmentAccess,
+  getFileInfo,
+  getFileUrl,
+  READ_POLL_MS,
+  type FileUploadResponse,
+} from "@/lib/file-api";
 import { isRenderSafeImage, suffixOf } from "@/lib/file-kinds";
 
 /**
@@ -21,10 +27,52 @@ interface AttachmentCardProps {
   file: FileUploadResponse;
   /** A long paste, turned into a file. */
   pasted?: boolean;
+  onRead?: (id: string, info: FileUploadResponse) => void;
   onRemove: () => void;
 }
 
-export function AttachmentCard({ file, pasted, onRemove }: AttachmentCardProps) {
+// Each keyed chip owns one request at a time. Adding or removing another
+// attachment must never discard an answer already in flight.
+function useAttachmentRead(file: FileUploadResponse, onRead: AttachmentCardProps["onRead"]) {
+  const finish = useEffectEvent((info: FileUploadResponse) => onRead?.(file.id, info));
+  const pendingId = file.read_status === "pending" && onRead ? file.id : null;
+  useEffect(() => {
+    if (!pendingId) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    let active = false;
+    const check = async () => {
+      if (active || controller.signal.aborted) return;
+      clearTimeout(timer);
+      active = true;
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
+      // A transient failure leaves the read pending, just like a slow parser.
+      const info = await getFileInfo(pendingId, signal).catch(() => null);
+      if (controller.signal.aborted) return;
+      if (info && info.read_status !== "pending") {
+        finish(info);
+        return;
+      }
+      active = false;
+      timer = setTimeout(check, READ_POLL_MS);
+    };
+    const resume = () => {
+      if (!document.hidden) void check();
+    };
+    void check();
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [pendingId]);
+}
+
+export function AttachmentCard({ file, pasted, onRemove, onRead }: AttachmentCardProps) {
+  useAttachmentRead(file, onRead);
   const t = useTranslations("chat.input");
   const [previewOpen, setPreviewOpen] = useState(false);
   // A thumbnail only for a type the browser can actually draw inline: a TIFF is an

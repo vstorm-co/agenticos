@@ -8,14 +8,13 @@ import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 
 import type { NodeDefinition, WorkflowGraph } from "@/lib/workflows/types";
 
-import { LiveRun, LiveRunStop } from "./live-run";
+import { LiveRun } from "./live-run";
 import { useNodeRunState, useNodeRunSummary } from "./run-overlay";
 
 const watched = vi.hoisted(() => ({
   status: "running",
   mode: "test",
   testedStep: null as { node_id: string } | null,
-  cancel: { mutate: vi.fn(), isPending: false },
   start: { mutate: vi.fn(), isPending: false },
   graph: null as unknown,
   rows: [] as unknown[],
@@ -30,7 +29,6 @@ vi.mock("@/hooks", () => ({
     },
     nodes: watched.rows,
     graph: watched.graph,
-    cancel: watched.cancel,
   }),
   useWorkflowRuns: () => ({ start: watched.start }),
 }));
@@ -330,21 +328,6 @@ describe("Continue", () => {
     render(<LiveRun {...props()}>{null}</LiveRun>);
 
     expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
-  });
-});
-
-describe("LiveRunStop", () => {
-  it("stops the run Run started while it goes, and is gone once it ended", async () => {
-    watched.status = "running";
-    const { unmount } = render(<LiveRunStop runId="run-1" />);
-    await userEvent.click(screen.getByRole("button", { name: "Cancel run" }));
-    expect(watched.cancel.mutate).toHaveBeenCalledOnce();
-    unmount();
-
-    watched.status = "succeeded";
-    render(<LiveRunStop runId="run-1" />);
-    expect(screen.queryByRole("button", { name: "Cancel run" })).toBeNull();
-    watched.status = "running";
   });
 });
 

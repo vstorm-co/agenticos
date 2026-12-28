@@ -27,6 +27,7 @@ from app.repositories import (
 from app.schemas.eval_suite import DependencyKind
 from app.schemas.resource_usage import ReachedAgent
 from app.services.access import AGENT, accessible_ids
+from app.services.authz import PrincipalService
 
 
 @dataclass(frozen=True)
@@ -130,7 +131,7 @@ async def reached(
             sorted({suite for item in shown for suite in [*item.runs_now, *item.at_promotion]}),
             organization_id=ctx.organization_id,
         )
-        if ctx.has(Perm.RUNS_VIEW)
+        if PrincipalService.holds(ctx, Perm.RUNS_VIEW)
         else {}
     )
     return [

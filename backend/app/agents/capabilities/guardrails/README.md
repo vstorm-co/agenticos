@@ -7,6 +7,11 @@ made executable.
 
 ## What it does
 
+A screened parent message can carry only text. A user prompt can also
+carry attachments. The input check preserves that distinction when
+it replaces content so the same policy works with both supported
+Harness message contracts.
+
 Four edges, each configured independently:
 
 - **input** — the user's prompt, before the first model request. A prompt with a

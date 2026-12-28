@@ -82,7 +82,7 @@ or when used, rather than a required step before choosing a connection.
 
 When connecting the desktop app, you can paste the original invitation link instead of only a server address. The app connects to that link’s server and opens the invitation, preserving its destination through sign-in. It does not accept the invitation automatically or store its token in native settings. Optional connection review waits until the invitation is finished.
 
-The native start supports English, Polish, German, Turkish, Dutch, Brazilian Portuguese Ukrainian and Vietnamese. The console also supports
+The native start supports English, Polish, German, Turkish, Dutch, Brazilian Portuguese Ukrainian, Vietnamese, Simplified Chinese and Traditional Chinese. The console also supports
 French. Your native choice is carried to the console; an existing account's saved language
 still takes precedence. Local setup asks for one workspace name; a separate
 organization name is an advanced option. After connection review, **Get started**
@@ -299,7 +299,9 @@ leaving the corner free for card actions and native Blobby.
 Chat fills the content area from the top, without the reserved drag row or page
 padding. Drag the window from the chat-list header; its buttons remain clickable.
 
-**Appearance** in the account menu offers both the light/dark mode and Standard,
+In the account menu, open **Appearance → Shades**. **Soft** is the default in
+light and dark modes. Choose **Classic** for the original colors. The app
+remembers your choice on this device. The available styles are Standard,
 Glass, Graphite, Midnight and Paper, with previews. The trigger names the current
 style. These are the same choices as **Settings → Profile → Appearance**; changing
 a style keeps the color mode and survives restarting the app.
@@ -508,7 +510,8 @@ What happens, in order:
 2. The window then sees a navigation to the _deployment's_
    `/api/v1/oauth/<provider>/login`, hands it to the system browser with
    `client=desktop` and a freshly minted `desktop_nonce` appended, and does not
-   follow it.
+   follow it. The desktop app discovers the deployment's public API origin
+   from the console when the API and console use separate origins.
 3. You sign in there, in a real browser with your own passwords, your own
    extensions and whatever second factor you use.
 4. The deployment's callback sees that this attempt was a desktop one - recorded

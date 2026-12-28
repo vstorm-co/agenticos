@@ -40,7 +40,7 @@ def locale_of(value: str | None) -> ConsoleLocale:
 def plural_category(locale: str, count: int) -> str:
     """The CLDR plural category of a whole number, as `Intl.PluralRules` gives it."""
     n = abs(count)
-    if locale == "vi":
+    if locale in ("vi", "zh-hans", "zh-hant"):
         return "other"
     if locale in ("fr", "pt"):
         return "one" if n in (0, 1) else "other"
@@ -252,6 +252,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Inativo há {days, plural, one {# dia} other {# dias}}",
         "uk": "Неактивний {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
         "vi": "Không hoạt động {days, plural, other {# ngày}}",
+        "zh-hans": "{days, plural, other {# 天}}不活跃",
+        "zh-hant": "{days, plural, other {# 天}}不活躍",
     },
     "output_unread": {
         "en": "Nobody reads the output",
@@ -263,6 +265,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Ninguém lê os resultados",
         "uk": "Ніхто не читає результатів",
         "vi": "Không ai đọc kết quả",
+        "zh-hans": "无人阅读输出",
+        "zh-hant": "無人閱讀輸出",
     },
     "paused_long": {
         "en": "Paused {days, plural, one {# day} other {# days}}",
@@ -274,6 +278,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Pausada há {days, plural, one {# dia} other {# dias}}",
         "uk": "На паузі {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Đã tạm dừng {days, plural, other {# ngày}}",
+        "zh-hans": "已暂停 {days, plural, other {# 天}}",
+        "zh-hant": "已暫停 {days, plural, other {# 天}}",
     },
     "fires_more_than_read": {
         "en": "Runs more often than it is read",
@@ -285,6 +291,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Roda mais vezes do que é lida",
         "uk": "Запускається частіше, ніж його читають",
         "vi": "Chạy nhiều hơn số lần được đọc",
+        "zh-hans": "运行频率高于阅读频率",
+        "zh-hant": "執行頻率高於閱讀頻率",
     },
     "same_answer": {
         "en": "Same answer {runs} times",
@@ -296,6 +304,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Mesma resposta {runs} vezes",
         "uk": "Та сама відповідь {runs} разів",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Cùng một câu trả lời {runs} lần",
+        "zh-hans": "{runs} 次给出相同答案",
+        "zh-hant": "{runs} 次給出相同答案",
     },
     "archived_long": {
         "en": "Archived {days, plural, one {# day} other {# days}}",
@@ -307,6 +317,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Arquivada há {days, plural, one {# dia} other {# dias}}",
         "uk": "В архіві {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Đã lưu trữ {days, plural, other {# ngày}}",
+        "zh-hans": "已归档 {days, plural, other {# 天}}",
+        "zh-hant": "已封存 {days, plural, other {# 天}}",
     },
     "never_published": {
         "en": "Never published",
@@ -318,6 +330,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Nunca publicado",
         "uk": "Ніколи не опубліковано",
         "vi": "Chưa từng xuất bản",
+        "zh-hans": "从未发布",
+        "zh-hant": "從未發布",
     },
     "other": {
         "en": "To review",
@@ -329,6 +343,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Para revisar",
         "uk": "На перегляд",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Cần xem lại",
+        "zh-hans": "待查看",
+        "zh-hant": "待檢視",
     },
     "not_searched": {
         "en": "Not searched in {days, plural, one {# day} other {# days}}",
@@ -340,6 +356,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Sem pesquisas há {days, plural, one {# dia} other {# dias}}",
         "uk": "Без пошуку {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
         "vi": "Không được tìm kiếm {days, plural, other {# ngày}}",
+        "zh-hans": "{days, plural, other {# 天}}未被搜索",
+        "zh-hant": "{days, plural, other {# 天}}未被搜尋",
     },
     "synced_more_than_searched": {
         "en": "Synced more often than searched",
@@ -351,6 +369,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Sincronizada mais do que pesquisada",
         "uk": "Синхронізується частіше, ніж у ній шукають",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Đồng bộ nhiều hơn được tìm kiếm",
+        "zh-hans": "同步频率高于搜索频率",
+        "zh-hant": "同步頻率高於搜尋頻率",
     },
     "syncs_change_nothing": {
         "en": "Syncs change nothing",
@@ -362,6 +382,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "As sincronizações não mudam nada",
         "uk": "Синхронізації нічого не змінюють",
         "vi": "Các lần đồng bộ không thay đổi gì",
+        "zh-hans": "同步没有带来任何更改",
+        "zh-hant": "同步沒有帶來任何更改",
     },
     "no_real_run": {
         "en": "No real run in {days, plural, one {# day} other {# days}}",
@@ -373,6 +395,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Sem execução real há {days, plural, one {# dia} other {# dias}}",
         "uk": "Без справжнього запуску {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
         "vi": "Không có run thật trong {days, plural, other {# ngày}}",
+        "zh-hans": "{days, plural, other {# 天}}没有实际 run",
+        "zh-hant": "{days, plural, other {# 天}}沒有實際 run",
     },
     "not_loaded": {
         "en": "Not loaded in {days, plural, one {# day} other {# days}}",
@@ -384,6 +408,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Não carregado há {days, plural, one {# dia} other {# dias}}",
         "uk": "Не завантажувалась {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Không được tải trong {days, plural, other {# ngày}}",
+        "zh-hans": "{days, plural, other {# 天}}未被加载",
+        "zh-hant": "{days, plural, other {# 天}}未被載入",
     },
     "fork_unused": {
         "en": "Fork unused for {days, plural, one {# day} other {# days}}",
@@ -395,6 +421,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Fork sem uso há {days, plural, one {# dia} other {# dias}}",
         "uk": "Відгалуження не використовується {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
         "vi": "Fork không dùng trong {days, plural, other {# ngày}}",
+        "zh-hans": "分支已有 {days, plural, other {# 天}}未使用",
+        "zh-hant": "分支已有 {days, plural, other {# 天}}未使用",
     },
     "not_called": {
         "en": "Not called in {days, plural, one {# day} other {# days}}",
@@ -406,6 +434,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Não chamado há {days, plural, one {# dia} other {# dias}}",
         "uk": "Не викликався {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Không được gọi trong {days, plural, other {# ngày}}",
+        "zh-hans": "{days, plural, other {# 天}}未被调用",
+        "zh-hant": "{days, plural, other {# 天}}未被呼叫",
     },
     "personal_not_called": {
         "en": "Not called by you in {days, plural, one {# day} other {# days}}",
@@ -417,6 +447,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Não chamado por você há {days, plural, one {# dia} other {# dias}}",
         "uk": "Ви не викликали {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
         "vi": "Bạn chưa gọi trong {days, plural, other {# ngày}}",
+        "zh-hans": "你已有 {days, plural, other {# 天}}未调用",
+        "zh-hant": "你已有 {days, plural, other {# 天}}未呼叫",
     },
     "no_message": {
         "en": "No message in {days, plural, one {# day} other {# days}}",
@@ -428,6 +460,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Sem mensagens há {days, plural, one {# dia} other {# dias}}",
         "uk": "Без повідомлень {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
         "vi": "Không có tin nhắn trong {days, plural, other {# ngày}}",
+        "zh-hans": "{days, plural, other {# 天}}没有消息",
+        "zh-hant": "{days, plural, other {# 天}}沒有訊息",
     },
     "deactivated_long": {
         "en": "Paused {days, plural, one {# day} other {# days}}",
@@ -439,6 +473,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Pausado há {days, plural, one {# dia} other {# dias}}",
         "uk": "На паузі {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Đã tạm dừng {days, plural, other {# ngày}}",
+        "zh-hans": "已暂停 {days, plural, other {# 天}}",
+        "zh-hant": "已暫停 {days, plural, other {# 天}}",
     },
     "unused": {
         "en": "Unused for {days, plural, one {# day} other {# days}}",
@@ -450,6 +486,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Sem uso há {days, plural, one {# dia} other {# dias}}",
         "uk": "Не використовується {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Không dùng trong {days, plural, other {# ngày}}",
+        "zh-hans": "{days, plural, other {# 天}}未使用",
+        "zh-hant": "{days, plural, other {# 天}}未使用",
     },
     "never_used": {
         "en": "Never used in {days, plural, one {# day} other {# days}}",
@@ -461,6 +499,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Nunca usada em {days, plural, one {# dia} other {# dias}}",
         "uk": "Жодного разу не використано за {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
         "vi": "Chưa từng dùng trong {days, plural, other {# ngày}}",
+        "zh-hans": "{days, plural, other {# 天}}从未使用",
+        "zh-hant": "{days, plural, other {# 天}}從未使用",
     },
     "unreferenced": {
         "en": "Nothing uses it",
@@ -472,6 +512,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Nada a usa",
         "uk": "Ніщо його не використовує",
         "vi": "Không có gì dùng nó",
+        "zh-hans": "没有任何内容使用它",
+        "zh-hant": "沒有任何內容使用它",
     },
     "schedule_unchanged": {
         "en": "{runs, plural, one {Ran # time} other {Ran # times}}, {changed} after a change",
@@ -483,6 +525,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "{runs, plural, one {# execução} other {# execuções}}, {changed} após uma mudança",
         "uk": "{runs, plural, one {# запуск} few {# запуски} many {# запусків} other {# запуску}}, {changed} після змін",
         "vi": "{runs, plural, other {# run}}, {changed} sau một thay đổi",
+        "zh-hans": "{runs, plural, other {运行了 # 次}}，其中 {changed} 次在更改之后",  # noqa: RUF001 - Chinese punctuation
+        "zh-hant": "{runs, plural, other {執行了 # 次}}，其中 {changed} 次在更改之後",  # noqa: RUF001 - Chinese punctuation
     },
     "no_run": {
         "en": "No run in {days, plural, one {# day} other {# days}}",
@@ -494,6 +538,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Sem execução há {days, plural, one {# dia} other {# dias}}",
         "uk": "Без запуску {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
         "vi": "Không có run nào trong {days, plural, other {# ngày}}",
+        "zh-hans": "{days, plural, other {# 天}}没有 run",
+        "zh-hant": "{days, plural, other {# 天}}沒有 run",
     },
     "model_never_used": {
         "en": "Never used",
@@ -505,6 +551,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Nunca usado",
         "uk": "Ніколи не використовувалася",
         "vi": "Chưa từng dùng",
+        "zh-hans": "从未使用",
+        "zh-hant": "從未使用",
     },
     "expensive_model": {
         "en": "Costly model, {runs, plural, one {# run} other {# runs}} in 30 days",
@@ -516,6 +564,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Modelo caro, {runs, plural, one {# run} other {# runs}} em 30 dias",
         "uk": "Дорога модель, {runs, plural, one {# запуск} few {# запуски} many {# запусків} other {# запуску}} за 30 днів",
         "vi": "Mô hình đắt, {runs, plural, other {# run}} trong 30 ngày",
+        "zh-hans": "高成本模型，30 天内 {runs, plural, other {# 次 run}}",  # noqa: RUF001 - Chinese punctuation
+        "zh-hant": "高成本模型，30 天內 {runs, plural, other {# 次 run}}",  # noqa: RUF001 - Chinese punctuation
     },
     "archived_bindings": {
         "en": "{count, plural, one {# archived item still linked} other {# archived items still linked}}",
@@ -527,6 +577,8 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "{count, plural, one {# item arquivado ainda vinculado} other {# itens arquivados ainda vinculados}}",
         "uk": "{count, plural, one {# заархівований елемент досі під’єднано} few {# заархівовані елементи досі під’єднано} many {# заархівованих елементів досі під’єднано} other {# заархівованого елемента досі під’єднано}}",  # noqa: RUF001 - Ukrainian apostrophe
         "vi": "{count, plural, other {# mục đã lưu trữ vẫn được liên kết}}",
+        "zh-hans": "{count, plural, other {仍关联 # 个已归档项目}}",
+        "zh-hant": "{count, plural, other {仍關聯 # 個已封存項目}}",
     },
 }
 """Why a resource is suggested, as the console's `housekeeping.reasons` words it."""
@@ -542,6 +594,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Agents",
         "uk": "Агенти",
         "vi": "Agent",
+        "zh-hans": "Agent",
+        "zh-hant": "Agent",
     },
     "workflow": {
         "en": "Workflows",
@@ -553,6 +607,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Workflows",
         "uk": "Робочі процеси",
         "vi": "Workflow",
+        "zh-hans": "工作流",
+        "zh-hant": "工作流",
     },
     "routine": {
         "en": "Routines",
@@ -564,6 +620,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Rotinas",
         "uk": "Регулярні завдання",
         "vi": "Tác vụ định kỳ",
+        "zh-hans": "例行任务",
+        "zh-hant": "例行任務",
     },
     "watch": {
         "en": "Watches",
@@ -575,6 +633,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Monitoramentos",
         "uk": "Спостереження",
         "vi": "Theo dõi",
+        "zh-hans": "监视",
+        "zh-hant": "監視",
     },
     "knowledge_base": {
         "en": "Knowledge bases",
@@ -586,6 +646,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Bases de conhecimento",
         "uk": "Бази знань",
         "vi": "Kho tri thức",
+        "zh-hans": "知识库",
+        "zh-hant": "知識庫",
     },
     "skill": {
         "en": "Skills",
@@ -597,6 +659,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Skills",
         "uk": "Навички",
         "vi": "Skill",
+        "zh-hans": "Skill",
+        "zh-hant": "Skill",
     },
     "skill_fork": {
         "en": "Skill forks",
@@ -608,6 +672,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Forks de skills",
         "uk": "Відгалуження навичок",
         "vi": "Fork của skill",
+        "zh-hans": "Skill 分支",
+        "zh-hant": "Skill 分支",
     },
     "mcp_connection": {
         "en": "MCP servers",
@@ -619,6 +685,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Servidores MCP",
         "uk": "MCP-сервери",
         "vi": "Server MCP",
+        "zh-hans": "MCP 服务器",
+        "zh-hant": "MCP 伺服器",
     },
     "channel_bot": {
         "en": "Channel bots",
@@ -630,6 +698,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Bots de canal",
         "uk": "Боти каналів",
         "vi": "Bot kênh",
+        "zh-hans": "渠道机器人",
+        "zh-hant": "頻道機器人",
     },
     "api_key": {
         "en": "API keys",
@@ -641,6 +711,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Chaves de API",
         "uk": "Ключі API",
         "vi": "Khóa API",
+        "zh-hans": "API 密钥",
+        "zh-hant": "API 金鑰",
     },
     "secret": {
         "en": "Vault keys",
@@ -652,6 +724,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Chaves do cofre",
         "uk": "Ключі у сховищі секретів",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Khóa trong vault",
+        "zh-hans": "Vault 密钥",
+        "zh-hant": "Vault 金鑰",
     },
     "eval_suite": {
         "en": "Eval suites",
@@ -663,6 +737,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Suítes de avaliação",
         "uk": "Набори перевірок",
         "vi": "Bộ kiểm thử",
+        "zh-hans": "评估套件",
+        "zh-hant": "評估套件",
     },
     "model_profile": {
         "en": "Models",
@@ -674,6 +750,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Modelos",
         "uk": "Моделі",
         "vi": "Mô hình",
+        "zh-hans": "模型",
+        "zh-hant": "模型",
     },
     "member": {
         "en": "People",
@@ -685,6 +763,8 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Pessoas",
         "uk": "Люди",
         "vi": "Mọi người",
+        "zh-hans": "人员",
+        "zh-hant": "人員",
     },
 }
 """What the dashboard's Housekeeping card calls each type; the digest adds how many."""
@@ -700,6 +780,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "{org} - o que pode arrumar esta semana",
         "uk": "{org} - що можна прибрати цього тижня",
         "vi": "{org} - những gì bạn có thể dọn dẹp tuần này",
+        "zh-hans": "{org} - 本周可以清理的内容",
+        "zh-hant": "{org} - 本週可以清理的內容",
     },
     "heading": {
         "en": "What you could clean up",
@@ -711,6 +793,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "O que pode arrumar",
         "uk": "Що можна прибрати",
         "vi": "Những gì bạn có thể dọn dẹp",
+        "zh-hans": "可以清理的内容",
+        "zh-hant": "可以清理的內容",
     },
     "intro": {
         "en": "You have {count, plural, one {# thing} other {# things}} to review in {org}.",
@@ -722,6 +806,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Tem {count, plural, one {# item} other {# itens}} para rever em {org}.",
         "uk": "У вас {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в {org}.",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Bạn có {count, plural, other {# mục}} cần xem lại trong {org}.",
+        "zh-hans": "你在 {org} 中有 {count, plural, other {# 项}}待查看。",
+        "zh-hant": "你在 {org} 中有 {count, plural, other {# 項}}待檢視。",
     },
     "intro_saving": {
         "en": "You have {count, plural, one {# thing} other {# things}} to review in {org}, worth about {amount} a month.",
@@ -733,6 +819,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Tem {count, plural, one {# item} other {# itens}} para rever em {org}, no valor de cerca de {amount} por mês.",
         "uk": "У вас {count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в {org}, приблизно на {amount} на місяць.",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Bạn có {count, plural, other {# mục}} cần xem lại trong {org}, trị giá khoảng {amount} mỗi tháng.",
+        "zh-hans": "你在 {org} 中有 {count, plural, other {# 项}}待查看，每月约 {amount}。",  # noqa: RUF001 - Chinese punctuation
+        "zh-hant": "你在 {org} 中有 {count, plural, other {# 項}}待檢視，每月約 {amount}。",  # noqa: RUF001 - Chinese punctuation
     },
     "as_of": {
         "en": "Counted on {date}; the console shows what has changed since.",
@@ -744,6 +832,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Contagem de {date}; a consola mostra o que mudou desde então.",
         "uk": "Станом на {date}; консоль показує, що змінилося відтоді.",
         "vi": "Số liệu ngày {date}; bảng điều khiển cho thấy những gì đã thay đổi từ đó.",
+        "zh-hans": "统计于 {date}；控制台会显示此后的更改。",  # noqa: RUF001 - Chinese punctuation
+        "zh-hant": "統計於 {date}；主控台會顯示此後的更改。",  # noqa: RUF001 - Chinese punctuation
     },
     "first": {
         "en": "Worth a look first",
@@ -755,6 +845,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Vale a pena ver primeiro",
         "uk": "Варто переглянути спершу",
         "vi": "Nên xem trước",
+        "zh-hans": "建议先看",
+        "zh-hant": "建議先看",
     },
     "item_saving": {
         "en": "about {amount} a month",
@@ -766,6 +858,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "cerca de {amount} por mês",
         "uk": "приблизно {amount} на місяць",
         "vi": "khoảng {amount} mỗi tháng",
+        "zh-hans": "每月约 {amount}",
+        "zh-hant": "每月約 {amount}",
     },
     "by_type": {
         "en": "By type",
@@ -777,6 +871,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Por tipo",
         "uk": "За типом",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Theo loại",
+        "zh-hans": "按类型",
+        "zh-hant": "按型別",
     },
     "across": {
         "en": "Across {org}",
@@ -788,6 +884,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Na organização {org}",
         "uk": "В усій організації {org}",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Trong toàn bộ {org}",
+        "zh-hans": "整个 {org}",
+        "zh-hant": "整個 {org}",
     },
     "org_count": {
         "en": "{count, plural, one {# thing} other {# things}} to review across the organization.",
@@ -799,6 +897,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "{count, plural, one {# item} other {# itens}} para rever em toda a organização.",
         "uk": "{count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в усій організації.",
         "vi": "{count, plural, other {# mục}} cần xem lại trong toàn tổ chức.",
+        "zh-hans": "整个组织中有 {count, plural, other {# 项}}待查看。",
+        "zh-hant": "整個組織中有 {count, plural, other {# 項}}待檢視。",
     },
     "org_count_saving": {
         "en": "{count, plural, one {# thing} other {# things}} to review across the organization, worth about {amount} a month.",
@@ -810,6 +910,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "{count, plural, one {# item} other {# itens}} para rever em toda a organização, no valor de cerca de {amount} por mês.",
         "uk": "{count, plural, one {# елемент} few {# елементи} many {# елементів} other {# елемента}} для перегляду в усій організації, приблизно на {amount} на місяць.",
         "vi": "{count, plural, other {# mục}} cần xem lại trong toàn tổ chức, trị giá khoảng {amount} mỗi tháng.",
+        "zh-hans": "整个组织中有 {count, plural, other {# 项}}待查看，每月约 {amount}。",  # noqa: RUF001 - Chinese punctuation
+        "zh-hant": "整個組織中有 {count, plural, other {# 項}}待檢視，每月約 {amount}。",  # noqa: RUF001 - Chinese punctuation
     },
     "keeps": {
         "en": "Keeps ending in the next 7 days: {count}. Once a Keep ends, its resource can be suggested again.",
@@ -821,6 +923,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Manutenções que terminam nos próximos 7 dias: {count}. Quando uma manutenção termina, o recurso pode voltar a ser sugerido.",
         "uk": "Залишення, що завершуються протягом 7 днів: {count}. Коли залишення завершується, ресурс можуть знову запропонувати.",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Số mục Giữ lại hết hạn trong 7 ngày tới: {count}. Khi một mục Giữ lại hết hạn, tài nguyên đó có thể được gợi ý lại.",
+        "zh-hans": "未来 7 天内结束的保留：{count}。保留结束后，其资源可能会再次被建议。",  # noqa: RUF001 - Chinese punctuation
+        "zh-hant": "未來 7 天內結束的保留：{count}。保留結束後，其資源可能會再次被建議。",  # noqa: RUF001 - Chinese punctuation
     },
     "open": {
         "en": "Open console",
@@ -832,6 +936,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Abrir a consola",
         "uk": "Відкрити консоль",
         "vi": "Mở bảng điều khiển",
+        "zh-hans": "打开控制台",
+        "zh-hant": "開啟主控台",
     },
     "paste": {
         "en": "If the button does not work, paste this link into your browser:",
@@ -843,6 +949,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Se o botão não funcionar, cole esta ligação no seu navegador:",
         "uk": "Якщо кнопка не працює, вставте це посилання у браузер:",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Nếu nút không hoạt động, hãy dán liên kết này vào trình duyệt:",
+        "zh-hans": "如果按钮无法使用，请将此链接粘贴到浏览器中：",  # noqa: RUF001 - Chinese punctuation
+        "zh-hant": "如果按鈕無法使用，請將此連結貼到瀏覽器中：",  # noqa: RUF001 - Chinese punctuation
     },
     "footer": {
         "en": "You received this because you get the weekly housekeeping digest for {org}. It can be turned off in your {app} notification settings.",
@@ -854,6 +962,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Recebeu isto porque recebe o resumo semanal de arrumação de {org}. Pode desativá-lo nas definições de notificações de {app}.",
         "uk": "Ви отримали цей лист, бо отримуєте щотижневий підсумок прибирання для {org}. Його можна вимкнути в налаштуваннях сповіщень {app}.",  # noqa: RUF001 - Ukrainian Cyrillic
         "vi": "Bạn nhận được email này vì bạn nhận bản tóm tắt dọn dẹp hằng tuần của {org}. Bạn có thể tắt nó trong cài đặt thông báo của {app}.",
+        "zh-hans": "你收到此邮件是因为你订阅了 {org} 的每周清理摘要。可以在 {app} 的通知设置中关闭。",
+        "zh-hant": "你收到此郵件是因為你訂閱了 {org} 的每週清理摘要。可以在 {app} 的通知設定中關閉。",
     },
     "unnamed": {
         "en": "Unnamed",
@@ -865,6 +975,8 @@ PHRASES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Sem nome",
         "uk": "Без назви",
         "vi": "Chưa đặt tên",
+        "zh-hans": "未命名",
+        "zh-hant": "未命名",
     },
 }
 """The email's own sentences, which no console string words."""

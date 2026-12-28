@@ -119,12 +119,8 @@ export default function GroupPage({ params }: PageProps) {
     <div className="space-y-4">
       <PageHeader
         breadcrumbs={[{ label: t("departmentsTitle"), href: ROUTES.GROUPS }, { label: group.name }]}
-        title={
-          <span className="flex min-w-0 items-start gap-3 sm:items-center">
-            <GroupIcon icon={group.icon} className="h-10 w-10 [&_svg]:h-5 [&_svg]:w-5" />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{group.name}</span>
-          </span>
-        }
+        title={group.name}
+        icon={<GroupIcon icon={group.icon} className="h-10 w-10 [&_svg]:h-5 [&_svg]:w-5" />}
         description={group.description ?? undefined}
         secondaryActions={
           <>
@@ -132,7 +128,7 @@ export default function GroupPage({ params }: PageProps) {
               <Users className="h-4 w-4" />
               {t("memberCount", { count: group.member_count })}
             </Button>
-            <TaskBoardButton scope="group" scopeId={group.id} />
+            <TaskBoardButton fullLabel scope="group" scopeId={group.id} />
             {canManage && (
               <Button variant="outline" onClick={() => setEditing(true)}>
                 <Pencil className="h-4 w-4" />
@@ -142,9 +138,13 @@ export default function GroupPage({ params }: PageProps) {
           </>
         }
         actions={
-          <Button onClick={() => setAdding(true)} data-tour="group-add-to">
+          <Button
+            onClick={() => setAdding(true)}
+            data-tour="group-add-to"
+            className={!isLoading && !error && resources.length === 0 ? "max-md:hidden" : undefined}
+          >
             <Share2 className="h-4 w-4" />
-            {t("addToGroup")}
+            <span className="max-md:sr-only">{t("addToGroup")}</span>
           </Button>
         }
       />

@@ -5,11 +5,9 @@ import json
 import logging
 import re
 from collections.abc import Mapping
-from dataclasses import replace
 from uuid import UUID
 
 import httpx
-from aiogram.exceptions import TelegramAPIError
 from pydantic import AwareDatetime, ValidationError
 from slack_sdk.errors import SlackApiError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,11 +34,13 @@ from app.db.models.channel_bot import ChannelBot
 from app.db.session import get_db_context
 from app.repositories import agent_exposure_repo, channel_bot_repo, member_repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
 from app.services.channels.base import REACTION_EMOJI, OutgoingMessage, split_thread
 from app.services.channels.directory import BoundChannelDirectory
 from app.services.channels.matrix_protocol import is_event_id, is_room_key, recipient_of
+from app.services.channels.telegram_lazy import telegram_errors
 
 logger = logging.getLogger(__name__)
 _IDENTIFIER = re.compile(r"[A-Za-z0-9_.-]{1,128}\Z")
@@ -156,7 +156,7 @@ class ChannelActionService:
             )
             if member is None:
                 raise AuthorizationError(message="Your organization membership is no longer active")
-            ctx = replace(self.ctx, role=member.role)
+            ctx = PrincipalService.with_current_role(self.ctx, member)
             await AgentRegistryService(db).get(ctx, self.agent_id, perm=Perm.AGENTS_RUN)
             return ctx
 
@@ -428,7 +428,12 @@ class ChannelActionService:
                     api_base_url=bot.api_base_url,
                 )
                 applied.append(emoji)
-            except httpx.HTTPError, SlackApiError, TelegramAPIError, ValidationError:
+            except (
+                httpx.HTTPError,
+                SlackApiError,
+                ValidationError,
+                *telegram_errors(bot.platform),
+            ):
                 logger.warning(
                     "channel_reaction_unconfirmed",
                     extra={"bot_id": str(bot.id), "message_id": message_id},

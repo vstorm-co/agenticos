@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useConversationWorkspace } from "./use-conversation-workspace";
 import { apiClient } from "@/lib/api-client";
+import { qk } from "@/lib/query-keys";
 
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -59,6 +60,26 @@ describe("the files one conversation is keeping", () => {
     });
 
     expect(vi.mocked(apiClient.get).mock.calls).toHaveLength(2);
+  });
+
+  it("invalidates both preview formats on overwrite without evicting another chat's PDF", async () => {
+    const client = new QueryClient();
+    const keys = qk.conversationWorkspace;
+    const pdf = keys.bytes("c1", "/report.pdf");
+    const text = keys.file("c1", "/report.pdf");
+    const other = keys.bytes("c2", "/report.pdf");
+    client.setQueryData(pdf, new Blob(["first"]));
+    client.setQueryData(text, "first");
+    client.setQueryData(other, new Blob(["other"]));
+    const { result } = renderHook(() => useConversationWorkspace("c1", { enabled: false }), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await act(() => result.current.refresh());
+    expect(client.getQueryState(pdf)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(text)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(other)?.isInvalidated).toBe(false);
   });
 
   it("refreshing a conversation that does not exist asks for nothing", async () => {

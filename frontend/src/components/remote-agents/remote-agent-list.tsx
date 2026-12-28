@@ -1,5 +1,8 @@
 "use client";
 
+import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { PhoneResourceDetails } from "@/components/ui/phone-resource-details";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useState } from "react";
 import { KeyRound, Network, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -34,6 +37,7 @@ export function RemoteAgentList({
   onRefresh: (id: string) => Promise<ExternalAgent>;
   onRemove: (id: string) => Promise<void>;
 }) {
+  const phone = usePhoneLayout();
   const t = useTranslations("remoteAgents");
   const tErrors = useTranslations("errors");
   const [removing, setRemoving] = useState<ExternalAgent | null>(null);
@@ -54,64 +58,85 @@ export function RemoteAgentList({
 
   return (
     <>
-      <ul className="divide-border divide-y">
-        {agents.map((agent) => (
-          <li key={agent.id} className="flex items-start gap-3 px-5 py-4">
-            <span className="bg-foreground/[0.06] mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg">
-              <Network className="text-muted-foreground size-4" aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium">{agent.name}</span>
-                <span className="text-muted-foreground font-mono text-xs">{agent.slug}</span>
-                {agent.secret_id !== null && (
-                  <Badge variant="outline" className="gap-1">
-                    <KeyRound className="size-3" aria-hidden />
-                    {t("withKey")}
-                  </Badge>
+      <ul className="md:divide-border max-md:space-y-2 md:divide-y">
+        {agents.map((agent) => {
+          const card = (
+            <div className="flex items-start gap-3 max-md:flex-wrap md:px-5 md:py-4">
+              <span className="bg-foreground/[0.06] mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg">
+                <Network className="text-muted-foreground size-4" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-medium">{agent.name}</span>
+                  <span className="text-muted-foreground font-mono text-xs">{agent.slug}</span>
+                  {agent.secret_id !== null && (
+                    <Badge variant="outline" className="gap-1">
+                      <KeyRound className="size-3" aria-hidden />
+                      {t("withKey")}
+                    </Badge>
+                  )}
+                </div>
+                {agent.description && (
+                  <p className="text-muted-foreground text-sm">{agent.description}</p>
+                )}
+                <p className="text-muted-foreground text-xs">
+                  {t("answersOn", { host: hostOf(agent.endpoint_url) })}
+                </p>
+                {agent.skills.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {agent.skills.map((skill) => (
+                      <span
+                        key={skill.id}
+                        title={skill.description}
+                        className="bg-foreground/[0.06] rounded-full px-2 py-0.5 text-xs"
+                      >
+                        {skill.name}
+                      </span>
+                    ))}
+                  </div>
                 )}
               </div>
-              {agent.description && (
-                <p className="text-muted-foreground text-sm">{agent.description}</p>
-              )}
-              <p className="text-muted-foreground text-xs">
-                {t("answersOn", { host: hostOf(agent.endpoint_url) })}
-              </p>
-              {agent.skills.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {agent.skills.map((skill) => (
-                    <span
-                      key={skill.id}
-                      title={skill.description}
-                      className="bg-foreground/[0.06] rounded-full px-2 py-0.5 text-xs"
-                    >
-                      {skill.name}
-                    </span>
-                  ))}
+              {agent.can_manage && (
+                <div className="flex shrink-0 items-center max-md:w-full max-md:justify-end">
+                  <IconButton
+                    aria-label={t("refreshNamed", { name: agent.name })}
+                    title={t("refresh")}
+                    disabled={busy === agent.id}
+                    onClick={() => void refresh(agent)}
+                  >
+                    <RefreshCw className="size-4" />
+                  </IconButton>
+                  <IconButton
+                    aria-label={t("removeNamed", { name: agent.name })}
+                    title={t("remove")}
+                    onClick={() => setRemoving(agent)}
+                  >
+                    <Trash2 className="size-4" />
+                  </IconButton>
                 </div>
               )}
             </div>
-            {agent.can_manage && (
-              <div className="flex shrink-0 items-center">
-                <IconButton
-                  aria-label={t("refreshNamed", { name: agent.name })}
-                  title={t("refresh")}
-                  disabled={busy === agent.id}
-                  onClick={() => void refresh(agent)}
+          );
+          return (
+            <li key={agent.id}>
+              {phone ? (
+                <PhoneResourceDetails
+                  name={agent.name}
+                  subtitle={hostOf(agent.endpoint_url)}
+                  avatar={
+                    <PhoneResourceIcon>
+                      <Network />
+                    </PhoneResourceIcon>
+                  }
                 >
-                  <RefreshCw className="size-4" />
-                </IconButton>
-                <IconButton
-                  aria-label={t("removeNamed", { name: agent.name })}
-                  title={t("remove")}
-                  onClick={() => setRemoving(agent)}
-                >
-                  <Trash2 className="size-4" />
-                </IconButton>
-              </div>
-            )}
-          </li>
-        ))}
+                  {card}
+                </PhoneResourceDetails>
+              ) : (
+                card
+              )}
+            </li>
+          );
+        })}
       </ul>
       {removing !== null && (
         <ConfirmDialog

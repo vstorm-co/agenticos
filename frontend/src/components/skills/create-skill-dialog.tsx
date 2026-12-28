@@ -30,7 +30,6 @@ import { buildTree } from "@/lib/file-tree";
 import { readsAsText, resolveFileKind } from "@/lib/file-kinds";
 import { cn } from "@/lib/utils";
 import { useSkills } from "@/hooks";
-import { apiClient } from "@/lib/api-client";
 import { submitFailure } from "@/lib/api-error";
 import { useTranslations } from "next-intl";
 import { DIALOG_BROAD } from "@/lib/dialog-sizes";
@@ -100,10 +99,8 @@ const EDITOR_HEIGHT =
  * nothing like the first - and the create form was the only place in the
  * product where a skill did not look like a folder.
  *
- * What differs from the workbench is only what cannot exist yet: the name is
- * editable here because it is being chosen, there is no Enabled switch because
- * the files are local File objects held until
- * the skill exists to attach them to.
+ * The name is still editable. Files stay local until the server can save
+ * them with the instructions in one version under creation permission.
  */
 export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkillDialogProps) {
   const tErrors = useTranslations("errors");
@@ -114,15 +111,11 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
   const [audience, setAudience] = useState<Audience>(EVERYONE);
   const [category, setCategory] = useState("");
   const [content, setContent] = useState("");
-  // Held until the skill exists. A dropped folder is the common way a skill
-  // arrives, and making somebody create an empty one first to attach it is the
-  // step this avoids.
   const [files, setFiles] = useState<File[]>([]);
   // `null` is the body. Every other value is a pending file's path.
   const [openPath, setOpenPath] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
-  const [submitting, setSubmitting] = useState(false);
 
   const setters: Record<Field, (value: string) => void> = {
     name: setName,
@@ -161,13 +154,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
   );
   const selected = files.find((file) => pathOf(file) === openPath) ?? null;
 
-  /** The same multipart write the editor's upload makes, once the id exists. */
-  async function uploadFiles(skillId: string, picked: File[]) {
-    await apiClient.uploadMany(`/skills/${skillId}/resources/upload`, picked, pathOf);
-  }
-
   async function handleCreate() {
-    setSubmitting(true);
     try {
       const skill = await create.mutateAsync({
         name: normalizeIdentifier(name),
@@ -177,14 +164,8 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
         // string but takes null as uncategorized.
         category: category.trim() === "" ? null : category.trim(),
         ...audiencePayload(audience),
+        files,
       });
-      // Files go up after the skill exists, because a resource hangs off a
-      // skill id - there is nothing to attach them to before this point. A
-      // failure here leaves the skill created and says so, rather than
-      // pretending nothing happened and leaving a half-made one behind.
-      if (files.length > 0) {
-        await uploadFiles(skill.id, files);
-      }
       setName("");
       setDescription("");
       setCategory("");
@@ -207,8 +188,6 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
       );
       setErrors(failure.fields);
       if (failure.toast) toast.error(failure.toast);
-    } finally {
-      setSubmitting(false);
     }
   }
 
@@ -349,7 +328,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
                   onCancel={() => setAdding(false)}
                   onSubmit={(draft) => {
                     // A typed draft becomes a File so it rides the same upload
-                    // as a picked one once the skill exists.
+                    // as a picked one at creation.
                     addFiles([new File([draft.content], draft.name, { type: "text/plain" })]);
                     setAdding(false);
                     setOpenPath(draft.name);
@@ -387,7 +366,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
             </Button>
             <Button
               onClick={handleCreate}
-              loading={submitting || create.isPending}
+              loading={create.isPending}
               disabled={!name.trim() || !description.trim()}
               data-tour="skill-dialog-create"
             >

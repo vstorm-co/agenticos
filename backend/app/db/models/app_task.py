@@ -118,6 +118,8 @@ class AppTask(Base, TimestampMixin):
         nullable=True,
         index=True,
     )
+    filing: Mapped[dict[str, str | bool | None] | None] = mapped_column(JSONB, nullable=True)
+    """The rule confirmed at task creation, and whether folder is reserved for this submission."""
     folder: Mapped[str | None] = mapped_column(String(500), nullable=True)
     """The Project folder originals and deliverables are written to."""
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(

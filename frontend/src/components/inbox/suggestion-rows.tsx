@@ -12,6 +12,7 @@ import {
   useSuggestionSource,
 } from "@/components/chat/suggestion-actions";
 import { SuggestionPriority } from "@/components/chat/suggestion-priority";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { Badge, Button, Skeleton } from "@/components/ui";
 import {
   DropdownMenu,
@@ -48,6 +49,7 @@ export function SuggestionRows({
   showDetails?: boolean;
   className?: string;
 }) {
+  const phone = usePhoneLayout();
   const t = useTranslations("chat.suggestions");
   const tInbox = useTranslations("inbox");
   const tTime = useTranslations("time");
@@ -164,7 +166,7 @@ export function SuggestionRows({
                       onClick={() => unfold(suggestion.id)}
                       className={cn(
                         styles.detail,
-                        "hover:text-foreground focus-visible:ring-ring block rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none",
+                        "phone-press hover:text-foreground focus-visible:ring-ring block rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none max-md:rounded-lg",
                         // A phone has the width for less, so it keeps two lines (#3959 round 3).
                         !unfolded.has(suggestion.id) && "line-clamp-1 max-sm:line-clamp-2",
                       )}
@@ -214,16 +216,17 @@ export function SuggestionRows({
                   </>
                 ) : (
                   <>
-                    {/* A phone keeps one control on the row, the menu; Discuss leads it there. */}
                     <Button
                       asChild
                       size="sm"
-                      variant="ghost"
-                      className="touch-hit h-9 max-sm:hidden"
+                      variant={phone ? "secondary" : "ghost"}
+                      className="touch-hit h-9 max-md:min-h-11 max-md:max-w-full max-md:rounded-full"
                     >
-                      <Link href={discussUrl(suggestion.id)}>
+                      <Link href={(phone && workingChatUrl) || discussUrl(suggestion.id)}>
                         <MessageSquare className="size-3.5" aria-hidden />
-                        {tInbox("discuss")}
+                        <span className="truncate">
+                          {phone && workingChatUrl ? tInbox("openWorkingChat") : tInbox("discuss")}
+                        </span>
                       </Link>
                     </Button>
                     <DropdownMenu>
@@ -239,15 +242,11 @@ export function SuggestionRows({
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild className="sm:hidden">
-                          <Link href={discussUrl(suggestion.id)}>
-                            <MessageSquare className="size-3.5" aria-hidden />
-                            {tInbox("discuss")}
-                          </Link>
-                        </DropdownMenuItem>
                         {workingChatUrl && (
                           <DropdownMenuItem asChild>
-                            <Link href={workingChatUrl}>{tInbox("openWorkingChat")}</Link>
+                            <Link href={phone ? discussUrl(suggestion.id) : workingChatUrl}>
+                              {phone ? tInbox("discuss") : tInbox("openWorkingChat")}
+                            </Link>
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuItem onSelect={() => take(suggestion)}>

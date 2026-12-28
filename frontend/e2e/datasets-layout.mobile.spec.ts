@@ -131,12 +131,14 @@ test("case editing keeps fields and save reachable on narrow and short screens",
         }
       }
       const save = dialog.getByRole("button", { name: "Save case", exact: true });
+      // In landscape the entire sheet scrolls to give the form room. On taller
+      // screens its footer must already be visible without any scrolling.
+      if (width < 640 && height === 360) await save.scrollIntoViewIfNeeded();
       const saveBounds = await save.boundingBox();
       expect(saveBounds).not.toBeNull();
       if (!saveBounds) throw new Error("The save action has no visible bounds");
       expect(saveBounds.y + saveBounds.height).toBeLessThanOrEqual(height);
-      await save.scrollIntoViewIfNeeded();
-      await expect(save).toBeInViewport();
+      await expect(save).toBeInViewport({ ratio: 1 });
     }
   }
   await page.setViewportSize({ width: 320, height: 844 });

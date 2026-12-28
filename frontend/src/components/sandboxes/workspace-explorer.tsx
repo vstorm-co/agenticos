@@ -14,6 +14,7 @@ import {
 import {
   AlertTriangle,
   ArrowLeft,
+  Network,
   ChevronRight,
   Download,
   Folder,
@@ -28,6 +29,7 @@ import {
   ProjectEntryActions,
   PROJECT_PATH_DRAG,
 } from "@/components/projects/project-entry-actions";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { FileContent, FileIcon, PathTree } from "@/components/files";
 import { toast } from "sonner";
 import { readProjectDrop, type ProjectUpload } from "@/lib/project-drop";
@@ -187,6 +189,7 @@ export function FileExplorer({
   const tg = useTranslations("wikiGraph");
   const tf = useTranslations("files");
   const tm = useTranslations("projects.fileManager");
+  const phone = usePhoneLayout();
   const [graphView, setGraphView] = useState(false);
   const {
     ref: readerRef,
@@ -234,8 +237,8 @@ export function FileExplorer({
   );
   const tree = useMemo(() => treeOf(all), [all]);
   const opened = useMemo(
-    () => open ?? initiallyOpen(tree, source.kind === "project"),
-    [open, tree, source.kind],
+    () => open ?? (phone ? new Set<string>() : initiallyOpen(tree, source.kind === "project")),
+    [open, phone, tree, source.kind],
   );
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const draggedPath = useRef<string | null>(null);
@@ -437,10 +440,16 @@ export function FileExplorer({
               size="sm"
               variant="outline"
               data-tour="workspace-graph"
+              className="max-md:size-11 max-md:rounded-full max-md:p-0"
               aria-pressed={graphView}
               onClick={() => setGraphView(!graphView)}
             >
-              {graphView ? tg("files") : tg("title")}
+              {graphView ? (
+                <ArrowLeft className="md:hidden" aria-hidden />
+              ) : (
+                <Network className="md:hidden" aria-hidden />
+              )}
+              <span className="max-md:sr-only">{graphView ? tg("files") : tg("title")}</span>
             </Button>
             {source.kind !== "project" && (
               <>
@@ -575,6 +584,7 @@ export function FileExplorer({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent
+                          data-phone-actions
                           align="end"
                           className="max-h-72 max-w-72 overflow-y-auto"
                         >

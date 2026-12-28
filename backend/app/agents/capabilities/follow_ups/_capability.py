@@ -38,11 +38,12 @@ def kept_steps(steps: list[str]) -> list[str]:
 class FollowUps(AbstractCapability[AgentDeps]):
     """Keep setup cards available without asking the main model to write next steps."""
 
+    channel_buttons: bool = False
     _toolset: FollowUpsToolset[AgentDeps] | None = field(default=None, init=False, repr=False)
 
     def get_toolset(self) -> FollowUpsToolset[AgentDeps]:
         if self._toolset is None:
-            self._toolset = FollowUpsToolset[AgentDeps]()
+            self._toolset = FollowUpsToolset[AgentDeps](channel_buttons=self.channel_buttons)
         return self._toolset
 
     def get_instructions(self) -> str:

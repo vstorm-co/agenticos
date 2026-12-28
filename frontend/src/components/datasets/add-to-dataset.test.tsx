@@ -64,7 +64,7 @@ const open = () => userEvent.click(screen.getByRole("button", { name: "Add to da
 describe("Add to dataset", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    state.granted = [Perm.datasetsEdit];
+    state.granted = [Perm.datasetsEdit, Perm.datasetsCreate];
     state.datasets = [
       { id: "d1", name: "refunds", can_edit: true },
       { id: "d2", name: "read only", can_edit: false },
@@ -85,6 +85,30 @@ describe("Add to dataset", () => {
     state.datasets = [{ id: "d2", name: "read only", can_edit: false }];
     render(<AddToDatasetButton messageId="m1" ratedDown />);
     expect(screen.queryByRole("button", { name: "Add to dataset" })).toBeNull();
+  });
+
+  it("requires edit access for the first case even when the role can create datasets", () => {
+    state.granted = [Perm.datasetsView, Perm.datasetsCreate];
+    state.datasets = [];
+    render(<AddToDatasetButton messageId="m1" ratedDown />);
+    expect(screen.queryByRole("button", { name: "Add to dataset" })).toBeNull();
+    expect(state.lastQuery).toEqual({ limit: 1, editable: true, enabled: true });
+  });
+
+  it("does not offer to create an empty dataset if an edit grant disappears", () => {
+    state.granted = [Perm.datasetsView, Perm.datasetsCreate];
+    state.datasets = [];
+    render(
+      <AddToDatasetDialog
+        open
+        onOpenChange={vi.fn()}
+        messageId="m1"
+        answerAs="reference_answer"
+        askAnswerAs={false}
+      />,
+    );
+    expect(screen.queryByRole("textbox", { name: "New dataset" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
   });
 
   it("is offered to somebody an edit grant lets add to one dataset", async () => {
@@ -407,7 +431,7 @@ describe("Add to dataset", () => {
 it.each([true, false])(
   "warns before copying somebody else's private conversation (%s)",
   async (privateToOther) => {
-    state.granted = [Perm.datasetsEdit];
+    state.granted = [Perm.datasetsEdit, Perm.datasetsCreate];
     state.datasets = [{ id: "d1", name: "refunds", can_edit: true }];
     state.isLoading = false;
     state.source = { private_to_other: privateToOther, owner_name: privateToOther ? "Pat" : null };

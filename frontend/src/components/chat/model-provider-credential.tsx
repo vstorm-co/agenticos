@@ -51,7 +51,7 @@ function StructuredCredential({
   const [open, setOpen] = useState(false);
   const { can } = usePermissions();
   const { kinds, create } = useSecrets();
-  if (!can(Perm.secretsEdit))
+  if (!can(Perm.secretsCreate))
     return <p className="text-muted-foreground text-xs">{t("storingNeedsPermission")}</p>;
   return (
     <>

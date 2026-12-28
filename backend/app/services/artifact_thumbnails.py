@@ -6,8 +6,11 @@ import time
 from collections import OrderedDict
 from uuid import UUID
 
+from pydantic import ConfigDict, JsonValue, TypeAdapter, ValidationError
+
 from app.core.exceptions import ConfigurationError, ExternalServiceError
 from app.schemas.artifact import ArtifactThumbnailRead
+from app.schemas.artifact_slides import SlidePage
 from app.services import artifact_render
 
 logger = logging.getLogger(__name__)
@@ -16,6 +19,43 @@ _MAX_BYTES = 16 * 1024 * 1024
 _MAX_ENTRIES = 32
 _TTL_SECONDS = 30 * 60
 _IMAGES: OrderedDict[UUID, tuple[float, bytes]] = OrderedDict()
+
+
+_DECK = TypeAdapter(dict[str, list[dict[str, JsonValue]]], config=ConfigDict(allow_inf_nan=False))
+
+
+def _first_slide(document: bytes) -> SlidePage | None:
+    """The native player builds its DOM in JS. Expose only static slide objects."""
+    _, marker, tail = document.partition(b'<script id="agenticos-slides" type="application/json">')
+    if not marker:
+        return None
+    payload, closing, _ = tail.partition(b"</script>")
+    if not closing:
+        return None
+    try:
+        slides = _DECK.validate_json(payload).get("slides")
+        if not slides:
+            return None
+        cover = slides[0]
+        items = cover.get("items")
+        if isinstance(items, list):
+            # A listing must never resolve file IDs or live chart values.
+            cover["items"] = [item for item in items if not _needs_data(item)]
+        return SlidePage.model_validate(cover)
+    except ValidationError:
+        # Ordinary HTML can contain the marker too. It is not necessarily a deck.
+        return None
+
+
+def _needs_data(item: JsonValue) -> bool:
+    if not isinstance(item, dict):
+        return False
+    points = item.get("points")
+    return item.get("kind") == "file" or (
+        item.get("kind") == "chart"
+        and isinstance(points, list)
+        and any(isinstance(p, dict) and isinstance(p.get("value"), str) for p in points)
+    )
 
 
 async def render_thumbnail(
@@ -40,7 +80,12 @@ async def render_thumbnail(
         try:
             drawn = await artifact_render.render(request)
         except ConfigurationError:
-            return ArtifactThumbnailRead(version_id=version_id, state="unavailable", image=None)
+            return ArtifactThumbnailRead(
+                version_id=version_id,
+                state="unavailable",
+                image=None,
+                first_slide=_first_slide(request.document),
+            )
         except ExternalServiceError:
             logger.warning(
                 "artifact_thumbnail_unavailable",

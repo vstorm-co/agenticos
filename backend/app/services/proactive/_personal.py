@@ -22,6 +22,7 @@ from app.repositories import (
 from app.repositories import personal_context as context_repo
 from app.repositories.conversation import PersonRequest
 from app.schemas.personal_context import ContextDigest, ContextTurn, ConversationContext
+from app.services.authz import PrincipalService
 from app.services.channels.handback import ensure_channel_adapters
 from app.services.conversation import ConversationService
 from app.services.memory.extraction import answered_question_turns
@@ -235,8 +236,10 @@ class PersonalLook(NightlyLook):
         )
         if user is None or member is None or not user.is_active or user.proactive_opt_out:
             return 0
-        ctx = AuthContext(organization_id=organization_id, user_id=user_id, role=member.role)
-        if await self.thinker.allowance(ctx, "nightly") is None:
+        ctx = await PrincipalService(self.db).for_deferred_member(
+            organization_id=organization_id, user_id=user_id
+        )
+        if ctx is None or await self.thinker.allowance(ctx, "nightly") is None:
             return 0
         starter = await self.thinker.starter_agent(organization_id)
         if starter is None:
@@ -460,9 +463,11 @@ class PersonalLook(NightlyLook):
                 or fresh_member.role != member.role
             ):
                 return 0
-            fresh_ctx = AuthContext(
-                organization_id=organization_id, user_id=user_id, role=fresh_member.role
+            fresh_ctx = await PrincipalService(fresh_db).for_deferred_member(
+                organization_id=organization_id, user_id=user_id
             )
+            if fresh_ctx is None:
+                return 0
             service = ConversationService(fresh_db)
             ids = {row.id for row in conversations}
             if await service.visible_conversation_ids(fresh_ctx, ids) != ids:

@@ -35,6 +35,18 @@ export const OWNER_PASSWORD = process.env.E2E_OWNER_PASSWORD ?? "admin123";
 
 /** The published agent bootstrap leaves behind, by name and by handle. */
 export const SEEDED_AGENT_NAME = "AgenticOS";
+
+/** The phone title combines the selected agent and the chat menu. */
+export function seededChatAgent(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width < 768) {
+    return page.locator("[data-phone-chat-bar]").getByRole("button", {
+      name: `${SEEDED_AGENT_NAME} · Chat controls`,
+      exact: true,
+    });
+  }
+  return page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true });
+}
 export const SEEDED_AGENT_HANDLE = "@agenticos";
 /** The default model profile bootstrap creates, and the model it points at. */
 export const SEEDED_MODEL_LABEL = "openai default";
@@ -540,6 +552,12 @@ export async function openPermissionMatrix(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "Permission matrix", exact: true })).toBeVisible();
 }
 
+/** Locate the exact API ID regardless of the translated title and scope hint beside it. */
+export function permissionRow(page: Page, permission: string): Locator {
+  const header = page.getByRole("rowheader").getByText(permission, { exact: true });
+  return page.getByRole("row").filter({ has: header });
+}
+
 /**
  * The scope the role catalog grants `role` for `permission`, read off the
  * matrix. Returns null when the permission or the role is not in the catalog.
@@ -556,24 +574,13 @@ export async function scopeInMatrix(
   const column = headers.findIndex((header) => header.trim().toLowerCase() === role.toLowerCase());
   if (column === -1) return null;
 
-  const rows = page.getByRole("row");
-  const total = await rows.count();
-  for (let index = 0; index < total; index++) {
-    const row = rows.nth(index);
-    const label = row.getByRole("rowheader");
-    if ((await label.count()) === 0) continue;
-
-    // The row header reads "agents:edit" or "agents:edit (scoped)".
-    const name = (await label.innerText()).trim();
-    if (name === permission || name.startsWith(`${permission} `)) {
-      const cell = row.getByRole("cell").nth(column);
-      if (await cell.and(page.getByRole("cell", { name: "No", exact: true })).count()) {
-        return "-";
-      }
-      return (await cell.innerText()).trim();
-    }
+  const row = permissionRow(page, permission);
+  if ((await row.count()) === 0) return null;
+  const cell = row.getByRole("cell").nth(column);
+  if (await cell.and(page.getByRole("cell", { name: "No", exact: true })).count()) {
+    return "-";
   }
-  return null;
+  return (await cell.innerText()).trim();
 }
 
 /** Expand the profile section only if its name field is still hidden. */
@@ -816,11 +823,14 @@ export async function walkPageTour(
   const title = page.locator(".driver-popover-title");
   const next = page.locator(".driver-popover-next-btn");
   const back = page.locator(".driver-popover-prev-btn");
-  await page
-    .getByRole("heading", { level: 1 })
-    .locator("..")
-    .getByRole("button", { name: "More information", exact: true })
-    .click();
+  const viewport = page.viewportSize();
+  if (!viewport || viewport.width >= 768) {
+    await page
+      .getByRole("heading", { level: 1 })
+      .locator("..")
+      .getByRole("button", { name: "More information", exact: true })
+      .click();
+  }
   await page.getByRole("button", { name: "Show tips for this page", exact: true }).click();
   const seen: string[] = [];
   for (let stop = 0; stop < 40; stop += 1) {

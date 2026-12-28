@@ -795,8 +795,12 @@ class TestApprovalQueue:
             "standing_consent_by": None,
             # Nor a plan it was listed in (#3904).
             "plan_approval_id": None,
+            # Nor an approval reviewer: it waits for a person.
+            "reviewed_by": None,
             # Nor a transcript call: this caller named none (#3959 review).
             "tool_call_id": None,
+            # Nor refused by a judge: a parked call is still a person's to decide.
+            "judged_by": None,
             # An ordinary gated tool: a person may remember their answer to it.
             "always_asks": False,
             # Not one of the platform's own tools, which only a binding's mark makes one.
@@ -916,7 +920,7 @@ class TestWhoMayWaive:
     @pytest.mark.anyio
     async def test_full_consent_requires_personal_session(self) -> None:
         with (
-            patch("app.services.approvals.current_impersonator", return_value=uuid.uuid4()),
+            patch("app.services.approval_policy.current_impersonator", return_value=uuid.uuid4()),
             pytest.raises(AuthorizationError, match="signed-in"),
         ):
             await self._service()._allowed_approval_mode(

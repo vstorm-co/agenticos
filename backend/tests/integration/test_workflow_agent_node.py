@@ -40,6 +40,7 @@ from app.db.models.user import User
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
 from app.repositories import agent_repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.rag.document_lookup import Reading
 from app.services.rag.models import SearchResult
 from app.services.workflow_agents import WorkflowAgentService
 from app.workflows.contracts.io import Binding, LiteralValue, NodeOutputRef
@@ -47,6 +48,7 @@ from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
 from app.workflows.graph.validate import validate_graph
 from app.workflows.nodes.knowledge_search import _handler as search_handler
+from tests.authority_blocks import is_framework_text
 from tests.integration.workflow_run_support import (
     SeededRun,
     drive,
@@ -54,6 +56,7 @@ from tests.integration.workflow_run_support import (
     seed_member,
     seed_run,
 )
+from tests.retrieval_fakes import reads_everything
 
 pytestmark = pytest.mark.anyio
 
@@ -87,7 +90,7 @@ class _Model:
                             continue
                         if not isinstance(content, str):
                             continue
-                        if part.part_kind == "user-prompt":
+                        if part.part_kind == "user-prompt" and not is_framework_text(content):
                             self.prompts.append(content)
                         elif part.part_kind == "system-prompt":
                             self.instructions.append(content)
@@ -428,6 +431,9 @@ async def test_a_question_is_answered_through_retrieval_and_an_agent(
     class _Retrieval:
         async def resolve_scope(self, name: str, organization_id: uuid.UUID) -> str:
             return name
+
+        async def reading(self, scopes: Any, **asked: Any) -> Reading:
+            return await reads_everything(scopes, **asked)
 
         async def retrieve(self, **_kwargs: Any) -> list[SearchResult]:
             return [

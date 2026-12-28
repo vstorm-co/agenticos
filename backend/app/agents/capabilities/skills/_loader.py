@@ -8,7 +8,7 @@ otherwise selects the parent's literal `load_capability` schema.
 """
 
 from collections.abc import Awaitable, Callable
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from typing import TypeVar
 
 from pydantic import TypeAdapter
@@ -34,6 +34,7 @@ from pydantic_ai.toolsets._deferred_capability_loader import DeferredCapabilityL
 from pydantic_ai.toolsets.abstract import ToolsetTool
 
 from app.agents.capabilities._registry import LOAD_CAPABILITY, READ_SKILL
+from app.agents.instruction_authority import InstructionSource, Lowered, lowered_text
 
 DepsT = TypeVar("DepsT")
 _RETURN = TypeAdapter(LoadCapabilityReturn)
@@ -121,8 +122,20 @@ class _SkillLoaderToolset(DeferredCapabilityLoaderToolset[DepsT]):
         return replace(returned, return_value=result)
 
 
+@dataclass
 class SkillLoader(DeferredCapabilityLoader[DepsT]):
     """Replace the framework-owned loader and catalog, keeping native activation."""
+
+    catalog_apart: bool = False
+    """Whether the skills' descriptions are stated in a block of their own (see `lowered`)."""
+
+    def lowered(self) -> Lowered:
+        """The skills' descriptions sent as the user's: members wrote them, not the operator."""
+        loader = SkillLoader[DepsT](catalog_apart=True)
+        return Lowered(
+            (loader, lowered_text("skill-catalog", loader.catalog_entries, "user")),
+            (InstructionSource("skill_catalog", "user"),),
+        )
 
     async def wrap_run(
         self, ctx: RunContext[DepsT], *, handler: WrapRunHandler
@@ -181,18 +194,29 @@ class SkillLoader(DeferredCapabilityLoader[DepsT]):
         return self._catalog_instructions
 
     async def _catalog_instructions(self, ctx: RunContext[DepsT]) -> str:
-        native = await _render_deferred_capability_catalog(ctx, await self.catalog(ctx))
-        prefix, _, entries = native.partition("\n")
+        prefix, entries = await self._rendered(ctx)
         search = (
             " Read the skill before searching for its tools."
             if "rather than searching" in prefix
             else ""
         )
-        return (
+        guidance = (
             "Available skills: use `read_skill` to open a skill's instructions. "
-            "Its tools stay hidden until the skill is read."
-            f"{search}\n{entries}"
+            f"Its tools stay hidden until the skill is read.{search}"
         )
+        if self.catalog_apart:
+            return f"{guidance} The skills are listed in the skill catalog."
+        return f"{guidance}\n{entries}"
+
+    async def catalog_entries(self, ctx: RunContext[DepsT]) -> str:
+        """The skill catalog: each skill's name and description, one per line."""
+        _, entries = await self._rendered(ctx)
+        return f"Skill catalog:\n{entries}"
+
+    async def _rendered(self, ctx: RunContext[DepsT]) -> tuple[str, str]:
+        native = await _render_deferred_capability_catalog(ctx, await self.catalog(ctx))
+        prefix, _, entries = native.partition("\n")
+        return prefix, entries
 
     def get_wrapper_toolset(self, toolset: AbstractToolset[DepsT]) -> AbstractToolset[DepsT]:
         return _SkillLoaderToolset(wrapped=toolset)

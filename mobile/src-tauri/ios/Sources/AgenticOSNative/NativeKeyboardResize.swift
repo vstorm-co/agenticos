@@ -9,7 +9,9 @@ final class NativeKeyboardResize: NSObject {
   private var keyboardInScreen = CGRect.null
   private let margins: UIEdgeInsets
   private let keyboardEdge = UIView()
+  private var previousEdge: CGFloat?
   private var displayLink: CADisplayLink?
+  private var backdropObservation: NSKeyValueObservation?
   private var offsetObservation: NSKeyValueObservation?
 
   init(webview: WKWebView) {
@@ -21,6 +23,14 @@ final class NativeKeyboardResize: NSObject {
       bottom: bounds.maxY - webview.frame.maxY,
       right: bounds.maxX - webview.frame.maxX)
     super.init()
+    // Wry makes the web view transparent. In that mode WebKit reports the
+    // system background instead of the console's opaque CSS canvas, leaving
+    // black or white corners below the resized page. Follow the live theme.
+    webview.isOpaque = true
+    backdropObservation = webview.observe(\.underPageBackgroundColor, options: [.initial, .new]) {
+      page, _ in
+      page.superview?.backgroundColor = page.underPageBackgroundColor
+    }
     let center = NotificationCenter.default
     for name in [UIResponder.keyboardWillShowNotification, UIResponder.keyboardWillHideNotification,
       UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardDidChangeFrameNotification]
@@ -70,6 +80,8 @@ final class NativeKeyboardResize: NSObject {
 
   private func resize(_ notification: Notification?) {
     guard let webview, let host = webview.superview, let window = webview.window else { return }
+    // The plugin can load before the webview is attached to its host.
+    host.backgroundColor = webview.underPageBackgroundColor
     let base = host.bounds.inset(by: margins)
     let keyboard = keyboardInScreen.isNull
       ? CGRect.null : host.convert(keyboardInScreen, from: window.screen.coordinateSpace)
@@ -125,13 +137,20 @@ final class NativeKeyboardResize: NSObject {
   @objc private func followKeyboard() {
     // Before UIKit commits the animation the presentation layer can still
     // contain the destination. Sampling that frame would reintroduce the jump.
-    guard var frame = webview?.frame, let edge = keyboardEdge.layer.presentation(),
-      edge.animationKeys() != nil else { return }
-    frame.size.height = max(0, edge.position.y.rounded() - frame.minY)
+    guard var frame = webview?.frame, keyboardEdge.layer.animationKeys() != nil,
+      let edge = keyboardEdge.layer.presentation() else { return }
+    let y = edge.position.y
+    let bottom = keyboardFrameBottom(
+      previous: previousEdge, current: y, applied: frame.maxY, target: keyboardEdge.center.y)
+    previousEdge = y
+    let height = max(0, bottom.rounded() - frame.minY)
+    guard frame.height != height else { return }
+    frame.size.height = height
     apply(frame)
   }
 
   private func stopTracking() {
+    previousEdge = nil
     offsetObservation = nil
     displayLink?.invalidate()
     displayLink = nil
@@ -143,9 +162,11 @@ final class NativeKeyboardResize: NSObject {
     guard let webview else { return }
     UIView.performWithoutAnimation {
       webview.frame = target
-      webview.scrollView.contentInset = .zero
-      webview.scrollView.scrollIndicatorInsets = .zero
-      if webview.scrollView.zoomScale == 1 {
+      let scroll = webview.scrollView
+      if scroll.contentInset != .zero { scroll.contentInset = .zero }
+      if scroll.verticalScrollIndicatorInsets != .zero { scroll.verticalScrollIndicatorInsets = .zero }
+      if scroll.horizontalScrollIndicatorInsets != .zero { scroll.horizontalScrollIndicatorInsets = .zero }
+      if scroll.zoomScale == 1, scroll.contentOffset != .zero {
         webview.scrollView.setContentOffset(.zero, animated: false)
       }
     }

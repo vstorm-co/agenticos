@@ -56,9 +56,9 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import Scope
 from app.core.resource_icons import ResourceIconName
 from app.db.models.record_comment import RecordComment
-from app.db.models.resource_grant import Visibility
 from app.db.models.task_board import TaskBoard
 from app.db.models.virtual_table import (
     VirtualTable,
@@ -71,6 +71,7 @@ from app.db.models.virtual_table import (
     VirtualTableSchemaVersion,
 )
 from app.repositories._search import contains_ci
+from app.repositories._visibility import reached_by_scope
 from app.schemas.virtual_table import CellValue, FilterOp, FilterValue, SortDirection, TableSort
 
 
@@ -295,7 +296,7 @@ def visible_tables_where(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     managed_ids: list[UUID] | None = None,
     excluded_ids: list[UUID] | None = None,
@@ -304,23 +305,23 @@ def visible_tables_where(
 ) -> list[ColumnElement[bool]]:
     """The predicates that admit the tables one member may see.
 
-    `see_all` is true when the caller's role reaches the whole organization; the
-    ownership predicate is then skipped. Otherwise a member sees their own, the
-    org-visible ones and those explicitly shared with them (`shared_ids`).
+    Include tables in scope and those shared explicitly with the caller.
     """
     where: list[ColumnElement[bool]] = [VirtualTable.organization_id == organization_id]
     if excluded_ids:
         where.append(VirtualTable.id.not_in(excluded_ids))
     if not include_archived:
         where.append(VirtualTable.archived_at.is_(None))
-    if not see_all:
-        where.append(
-            or_(
-                VirtualTable.owner_user_id == user_id,
-                VirtualTable.visibility == Visibility.ORG.value,
-                VirtualTable.id.in_((shared_ids or []) + (managed_ids or [])),
-            )
+    where.append(
+        reached_by_scope(
+            VirtualTable.owner_user_id,
+            VirtualTable.visibility,
+            VirtualTable.id,
+            user_id=user_id,
+            scope=view_scope,
+            granted_ids=shared_ids + (managed_ids or []),
         )
+    )
     if search:
         where.append(
             or_(

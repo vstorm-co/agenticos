@@ -214,6 +214,7 @@ function AddResources({ projectId, close }: { projectId: string; close: () => vo
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {allowed.length > 1 && (
             <Tabs
+              className="max-w-full min-w-0 max-md:w-full"
               value={kind}
               onValueChange={(value) => {
                 const next = kinds.find((item) => item === value);
@@ -225,7 +226,7 @@ function AddResources({ projectId, close }: { projectId: string; close: () => vo
             >
               <TabsList
                 aria-label={t("kind")}
-                className="bg-foreground/[0.04] h-9 gap-0.5 rounded-lg p-0.5 shadow-none"
+                className="bg-foreground/[0.04] h-9 max-w-full gap-0.5 rounded-lg p-0.5 shadow-none"
               >
                 {allowed.map((item) => {
                   const Icon = icons[item];
@@ -247,7 +248,7 @@ function AddResources({ projectId, close }: { projectId: string; close: () => vo
             value={search}
             onChange={setSearch}
             placeholder={t("search")}
-            className="min-w-40 flex-1"
+            className="min-w-40 flex-1 max-md:basis-full"
           />
         </div>
         {failure && <ErrorState description={getErrorMessage(failure, errors)} />}
@@ -255,7 +256,7 @@ function AddResources({ projectId, close }: { projectId: string; close: () => vo
             centred dialog each time the kind changed. */}
         <div
           data-resource-candidates
-          className="-mx-2 h-[min(22rem,45dvh)] shrink-0 space-y-0.5 overflow-y-auto px-2"
+          className="-mx-2 h-[min(22rem,45dvh)] min-h-0 space-y-0.5 overflow-y-auto overscroll-contain px-2 md:shrink-0"
           aria-busy={candidates.isLoading}
         >
           {!candidates.isLoading && !failure && filtered.length === 0 && (

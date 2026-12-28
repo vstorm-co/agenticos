@@ -55,8 +55,12 @@ expired token abort every agent that names the connection. The trade is real: a
 skipped server means the model answers *without* the tools. It is briefed, though:
 `UnavailableUnreachableServer` for a failed probe, and `ResilientMcpToolset` for a
 server that answered within two minutes and fails on connect, both through
-`unreachable_briefing` in `app/agents/mcp.py`. `/test` and `last_status` are how you
-find out.
+`unreachable_briefing` in `app/agents/mcp.py`. The briefing goes into the request's
+messages through `TurnNotices` (`app/agents/turn_notices.py`), not the instructions (a
+call and a native runtime keep it there): whatever a probe decides must leave the
+system prompt byte-identical, or replayed thinking is refused and the prompt cache
+is lost. `/test` and `last_status` are how
+you find out.
 
 **Tools are prefixed with the connection name.** `github-work` → `github_work_*`.
 Two servers exposing the same tool name make Pydantic AI raise on duplicates, which
@@ -166,7 +170,7 @@ budget. Only model tokens are counted.
 
 ```
 GET  /api/v1/me/mcp-connections            personal
-GET  /api/v1/mcp-connections               organization  (mcp:manage)
+GET  /api/v1/mcp-connections               organization  (mcp:manage scope and grants)
 POST /api/v1/mcp-connections/{id}/test     probe, list tools, persist last_status
 POST /api/v1/mcp-connections/oauth/start   declared above /{id} — that route parses
                                            its segment as a UUID and would 422

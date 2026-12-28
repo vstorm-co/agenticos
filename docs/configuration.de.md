@@ -1,5 +1,5 @@
 ---
-source_sha: "b11cc14d965f"
+source_sha: "8d8152dbd4ee"
 ---
 
 # Konfiguration { #configuration }
@@ -58,7 +58,7 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 | `API_V1_STR` | `/api/v1` | Präfix der API-Version |
 | `DEBUG` | `false` | Debug-Modus einschalten (ausführliche Fehler, Auto-Reload) |
 | `ENVIRONMENT` | `local` | Eines von: `development`, `local`, `staging`, `production` |
-| `TIMEZONE` | `UTC` | IANA-Zeitzone (z. B. `UTC`, `Europe/Warsaw`, `America/New_York`) |
+| `TIMEZONE` | `UTC` | IANA-Zeitzone (z. B. `UTC`, `Europe/Warsaw`, `America/New_York`). Auch die Zone, die die Sandbox-Befehle und der Webbrowser eines Runs halten, wenn weder der Agent noch die Person eine nennt - siehe [die Uhr der Sandbox](sandbox.md#its-clock-is-the-persons) |
 | `MODELS_CACHE_DIR` | `./models_cache` | Verzeichnis für zwischengespeicherte ML-Modelle |
 | `MEDIA_DIR` | `./media` | Verzeichnis für hochgeladene Dateien |
 | `MAX_UPLOAD_SIZE_MB` | `100` | Je Datei in Projekten und Wissensdatenbanken in MiB |
@@ -78,6 +78,7 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 | `VISUAL_RENDER_CDP_URL` | `""` (leer) | Der Browser, mit dem ein [Visual](reference/capabilities.md#visuals) zu einem Bild gezeichnet wird, wo kein Rahmen es ausführen kann - eine Antwort in Slack, Telegram oder Mattermost und das Dashboard-Vorschaubild einer Seite. Der compose-Dienst `browser` ist `http://browser:9222`; sein Host muss in `BROWSER_CDP_ALLOWED_HOSTS` stehen. Die Zeichnung erreicht von dort nichts: Jede ihrer Anfragen beantwortet das Deployment oder lehnt sie ab. Leer schickt einer Chat-App die Antwort ohne Bild |
 | `BROWSER_EGRESS_PROXY` | `""` (empty); compose setzt `http://browser-egress:3128` | Der Proxy, über den der Browser der Installation jede Website erreicht. Der compose-Dienst `browser-egress` ist `http://browser-egress:3128` (`docker compose --profile browser up -d browser-egress`): Er löst jeden Host selbst auf, lehnt private, Loopback-, Link-Local- und Metadaten-Adressen ab und verbindet sich mit der geprüften Adresse, sodass weder eine Weiterleitung noch DNS-Rebinding eine Seite ins Netz bringt. Genutzt von jedem Durchlauf ohne Proxy der Organisation und nicht auf einem gehosteten Browser. Ein internes Werkzeug, das ein Agent besuchen soll, braucht eine Ausnahme in `docker/browser-egress/squid.conf`. Leer schickt den Browser direkt hinaus: Setze `BROWSER_EGRESS_PROXY=` in der Root-`.env` nur für einen Browser außerhalb von compose, der den Proxy nicht erreicht. Ohne Proxy wird jede Website bei ihrer ersten Anfrage in einem Tab geprüft, danach löst der Browser ihren Namen selbst auf; ein Name, der später im selben Tab auf eine private Adresse zeigt, wird also nicht erkannt |
 | `OUTBOUND_PRIVATE_ALLOWLIST` | `[]` (empty) | Hosts und Netze im eigenen Netzwerk, die eine Anfrage erreichen darf, obwohl sie auf eine private Adresse auflösen, etwa ein Wiki, ein Git-Server oder ein MCP-Server: `["wiki", ".corp.example", "10.1.2.0/24"]`. Ein Eintrag ist ein exakter Host (`wiki`, Groß- und Kleinschreibung egal), ein Suffix mit führendem Punkt (`.corp.example` trifft `mcp.corp.example` und `a.b.corp.example`, nicht `corp.example` selbst), eine IP-Adresse (`10.0.0.5`, `fd00::1`) oder ein CIDR-Bereich (`10.1.2.0/24`). Ein abschließender Punkt wird entfernt, `wiki.` ist also `wiki`. Gelesen wird sie von den Workflow-Schritten `http.request`, `http.download` und `http.upload`, den Konnektoren `git`, `web` und `s3`, dem A2A-Client und MCP-Connections. Eine Anfragekette bekommt die Liste nur, wenn ihre erste URL, die ein Mensch eingegeben oder gebunden hat, sie braucht: Eine Kette, die bei einem öffentlichen Host beginnt, bekommt sie nie, sodass die Weiterleitung, die OAuth-Metadaten, die A2A-Karte oder der Crawl einer öffentlichen Seite keinen gelisteten Host erreichen. Jedes Konto jeder Organisation erreicht jeden Port eines zugelassenen Hosts, listen Sie also nur Dienste, die ihre eigenen Zugangsdaten prüfen: Eine URL, die aus einem öffentlichen Trigger (Webhook, Formular, E-Mail) oder aus den Tool-Argumenten eines Agenten gebunden wird, kann jeden gelisteten Host nennen. Loopback-, Link-Local-, Multicast- und Cloud-Metadaten-Adressen werden unabhängig von der Liste abgelehnt: Ein gelisteter Name, der auf eine solche Adresse antwortet, wird überall abgelehnt, wo der Name aufgelöst wird (Workflow-HTTP-Schritte, git, web, S3, A2A, der MCP-OAuth-Ablauf und die eigene URL einer MCP-Connection; ein gelisteter Name, der noch nicht aufgelöst wird, kann trotzdem gespeichert werden), ebenso ein Name mit einer ungelisteten privaten Antwort, wobei die Adresse genannt wird. Der Start lehnt einen Eintrag ab, der fehlerhaft ist, diese Adressen erreicht (`localhost`, `.internal`, `169.254.169.254`, `127.0.0.0/8`, oder dieselben Adressen über das bekannte NAT64-Präfix oder 6to4 geschrieben, etwa `64:ff9b::/96` und `2002::/16`; das eigene NAT64-Präfix eines anderen Netzes lässt sich nicht erkennen, trage es also nicht ein, wenn es auf diese Adressen übersetzt) oder den Datenbank-Host, den Redis-Host oder den Host der API selbst per Namen oder Adresse benennt (ein Suffix, das den Namen der API abdeckt, ist erlaubt; einen Bereich, der die aufgelöste Adresse eines Speichers abdeckt, findet `doctor`). `agenticos cmd doctor` meldet sie als `private network`: eine Warnung bei einem Bereich, der größer ist als /16 (IPv4) oder /48 (IPv6), einen Fehler, wenn ein Bereich die Datenbank oder Redis abdeckt. Das [HIPAA-Blatt](security.md#the-sheet) führt sie als `private-network`. Leer lehnt jede private Adresse ab. Siehe [Dienste im eigenen Netzwerk](deploy.md#services-on-your-own-network) und [eine Connection](mcp.md#a-connection) |
+| `MCP_SERVER_POLICY_FILE` | — | [Optionale JSON-Datei für den Zugriff auf externe MCP-Server in der gesamten Installation und pro Organisation.](mcp.md#enforce-server-access) |
 | `MCP_ALLOWED_HOSTS` | `[]` (empty) | Hosts, die allein die URL einer MCP-Connection nennen darf, obwohl sie auf eine private Adresse auflösen, zum Beispiel ein Compose-Dienst: `["postgres-mcp"]`. Die Einstellung stammt aus der Zeit vor `OUTBOUND_PRIVATE_ALLOWLIST`, das auch MCP abdeckt, und ist kein Alias dafür: Ein Host, der nur hier steht, ist für Workflow-HTTP-Schritte, Konnektoren und A2A nicht erreichbar. Nutzen Sie sie, wenn nur MCP den Host erreichen soll. Sie wird vom selben Parser gelesen und nimmt daher dieselben Formen an (ein Suffix wie `.corp.example`, eine IP-Adresse, einen CIDR-Bereich), ein abschließender Punkt wird entfernt (`name.` ist `name`), und ein gelisteter Name, der auf eine Loopback-, Link-Local- oder Cloud-Metadaten-Adresse antwortet, wird überall abgelehnt, wo er aufgelöst wird, auch bei der eigenen URL einer MCP-Connection; ein gelisteter Name, der noch nicht aufgelöst wird, kann trotzdem gespeichert werden. Ein gelisteter Host darf auf eine private Adresse auflösen, eine Loopback-, Link-Local- oder Metadaten-Antwort wird aber weiterhin abgelehnt: Die URL braucht weiterhin `http` oder `https`. Bei einem gelisteten Server kann man sich per OAuth anmelden: Seine Discovery, Registrierung und Token-Anfragen dürfen die gelisteten Hosts erreichen, gepinnt, und die Anmeldung bei einem öffentlichen Server erreicht keinen davon. Jedes Konto des Deployments erreicht jeden Port eines gelisteten Hosts, listen Sie also nur einen Server, der ein Token prüft. Ein Eintrag, der Cloud-Metadaten, Link-Local- oder Loopback-Adressen wie `169.254.169.254` oder `localhost`, die Datenbank, Redis oder die API selbst per Namen oder Adresse benennt, wird beim Start abgelehnt. Leer lehnt jede interne Adresse ab. Siehe [eine Connection](mcp.md#a-connection) |
 | `FILE_IO_MAX_WORKERS` | `8` | Größe des eigenen Thread-Pools, der blockierende Dateiarbeit ausführt — das Parsen eines Uploads und das Lesen oder Schreiben seiner Bytes. Bewusst außerhalb des gemeinsamen Default-Executors von `asyncio`, der auch `bcrypt` und DNS für gepinnte Hosts ausführt, damit eine Welle von Uploads Anmeldung und ausgehende Anfragen nicht dahinter warten lässt ([#1108](https://github.com/vstorm-co/agenticos/issues/1108)). Heben Sie ihn auf einem Host an, der viele Uploads gleichzeitig parst. Muss eine positive ganze Zahl sein — eine `0` oder ein negativer Wert wird beim Start abgelehnt |
 | `CHAT_CONVERT_TIMEOUT_SECONDS` | `60` | Wie lange eine einzelne DOC-zu-Text-Konvertierung durch LibreOffice laufen darf, bevor sie gekillt wird. Weit unter den 600s der Wissensdatenbank, weil dies ein interaktiver Upload ist |
@@ -109,9 +110,9 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 
 Für Bilder in Produktionskanälen setzen Sie `VISUAL_RENDER_CDP_URL=http://visual-render:9222` und `BROWSER_CDP_ALLOWED_HOSTS=["visual-render"]` in `backend/.env`. `scripts/deploy.sh` aktiviert dann das Profil `visuals` in `docker-compose-prod.yml`; beim manuellen Start ergänzen Sie `--profile visuals`.
 
-Öffentliches Browsen benötigt einen separaten Browser: setzen Sie `BROWSER_SIGN_IN_CDP_URL=http://browser:9222`, `BROWSER_EGRESS_PROXY=http://browser-egress:3128` und `BROWSER_CDP_ALLOWED_HOSTS=["browser","visual-render"]`. Das Deployment aktiviert das Profil `browser`. Agents mit **Built in** verwenden `BROWSER_SIGN_IN_CDP_URL`, wenn ihr eigenes `cdp_url` leer ist. Nur der Proxy erlaubt ausgehenden Verkehr; Squid verweigert private und Metadaten-Adressen. Behalten Sie `VISUAL_RENDER_CDP_URL=http://visual-render:9222` für isoliertes Zeichnen. Ohne Domain-Einschränkung sind öffentliche Seiten erlaubt; eine ausdrückliche Domain-Liste gilt weiterhin.
+Öffentliches Browsen benötigt einen separaten Browser: setzen Sie `BROWSER_SIGN_IN_CDP_URL=http://browser:9222`, `BROWSER_EGRESS_PROXY=http://browser-egress:3128` und `BROWSER_CDP_ALLOWED_HOSTS=["browser","visual-render"]`. Das Deployment aktiviert das Profil `browser`. Agents mit **Integriert** (Built in) verwenden `BROWSER_SIGN_IN_CDP_URL`, wenn ihr eigenes `cdp_url` leer ist. Nur der Proxy erlaubt ausgehenden Verkehr; Squid verweigert private und Metadaten-Adressen. Behalten Sie `VISUAL_RENDER_CDP_URL=http://visual-render:9222` für isoliertes Zeichnen. Ohne Domain-Einschränkung sind öffentliche Seiten erlaubt; eine ausdrückliche Domain-Liste gilt weiterhin.
 
-AgenticOS verwendet standardmäßig **Built in** mit bis zu 100 Schritten pro Aufruf und **Computer use → Docker / Sandbox** mit der Laufzeit `desktop`. Diese enthält auch die Workbench-Werkzeuge für Code und Dokumente. Ohne Container-Verbindung bleiben Desktop und persönliche Cloud-Coding-Werkzeuge deaktiviert. Ein fehlender Browser-Endpunkt oder unerreichbarer Browser-Container betrifft nur Browser-Aufrufe; der Agent kann weiterhin veröffentlicht werden und mit seinen anderen Werkzeugen antworten. Konfigurierte Endpunkte benötigen weiterhin die Host-Freigabe des Betreibers.
+AgenticOS verwendet standardmäßig **Integriert** mit bis zu 100 Schritten pro Aufruf und **Computer use → Docker / Sandbox** mit der Laufzeit `desktop`. Diese enthält auch die Workbench-Werkzeuge für Code und Dokumente. Ohne Container-Verbindung bleiben Desktop und persönliche Cloud-Coding-Werkzeuge deaktiviert. Ein fehlender Browser-Endpunkt oder unerreichbarer Browser-Container betrifft nur Browser-Aufrufe; der Agent kann weiterhin veröffentlicht werden und mit seinen anderen Werkzeugen antworten. Konfigurierte Endpunkte benötigen weiterhin die Host-Freigabe des Betreibers.
 
 AgenticOS arbeitet selbstständig, sofern der Nutzer nicht ausdrücklich Subagents oder parallele Agent-Arbeit verlangt. Unter Delegates ist der Zugriff auf alle zugänglichen veröffentlichten Agents der aktuellen Organisation aktiviert. Berechtigungen gelten weiterhin, ausdrücklich festgelegte Versionen bleiben erhalten und unbeaufsichtigte Routinen erhalten diesen Katalog nicht. Dynamische Spezialisten sind deaktiviert.
 
@@ -558,6 +559,7 @@ Einstellung unten gilt pro Worker-Prozess.
 | `WORKER_INGEST_CHILDREN` | `2` (`1` in den mitgelieferten Compose-Dateien) | Kindprozesse für Parsen und Embeddings, jeder mit einem Job zur Zeit |
 | `WORKER_INGEST_MEMORY_MB` | `1536` | Wie viel ein Kindprozess samt allem, was er gestartet hat, halten darf, bevor der Watchdog ihn stoppt |
 | `WORKER_INGEST_MAX_JOBS` | `100` | Jobs, die ein Kindprozess ausführt, bevor er ersetzt wird |
+| `WORKER_INGEST_IDLE_SECONDS` | `0` | Sekunden ohne Job, nach denen ein Kindprozess beendet wird und seinen Speicher freigibt. Die nächste Datei wartet, bis ein neuer Prozess gestartet ist und die Anwendung importiert hat. `0` lässt die Kindprozesse laufen |
 | `WORKER_LEASE_SECONDS` | `60` | Wie lange ein abgeholter Job ohne Heartbeat gehalten wird |
 | `WORKER_BREAKER_DEATHS` | `5` | Tode des Workers in Folge, über die Jobs einer Art, die diese Art pausieren |
 | `WORKER_HEALTH_FILE` | `/tmp/agenticos-worker-alive` | Die Datei, die die Probe des Containers liest |
@@ -1048,8 +1050,9 @@ bekommt — die Einstellungen unten gelten also nur für einen containergestütz
 | Variable | Standard | Hinweise |
 | --- | --- | --- |
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Bytes pro Lese- oder Schreibvorgang auf dem sandboxd-Host in den mitgelieferten Compose-Dateien. Prüfe entfernte Hosts separat |
-| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Pro **gespeichertem** Workspace. Darüber hinaus wird ein Schreibvorgang mit einer Nachricht abgelehnt, die das Modell liest |
+| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Pro **gespeichertem** Workspace: seine Dateien, Verzeichnisse und der SHA-256-Hash, der für jede Datei gespeichert wird. Darüber hinaus wird ein Schreibvorgang mit einer Nachricht abgelehnt, die das Modell liest |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Darüber wird ein angehängtes Bild in den Workspace geschrieben und nicht zusätzlich inline gesendet |
+| `PROJECT_STALE_FILE_NOTICES` | `false` | Prüft vor jeder Modellanfrage die Projektdateien, die der Run gelesen hat, und nennt die, die ein anderes Mitglied geändert hat ([Projekte](projects.md#when-a-shared-file-changes-during-a-run)). Die Prüfung endet nach zwei Sekunden. Standardmäßig aus: Jede Prüfung verlängert eine Modellanfrage um 20-400 ms ([Messung](projects.md#what-a-check-costs)) |
 
 **Der Prozentsatz im Chat sind zwei verschiedene Obergrenzen, und er sagt,
 welche.** Ein gespeicherter Workspace füllt sich gegen
@@ -1189,7 +1192,7 @@ Agent per Namen darauf. Der Compose-Dienst ist ein Deployment desselben Images.
 
 ### Wenn eine Session offen ist { #when-a-session-is-open }
 
-Der Tab **Running** listet die Sessions, die der Dienst hält, alle zehn Sekunden
+Der Tab **Laufend** (Running) listet die Sessions, die der Dienst hält, alle zehn Sekunden
 neu abgerufen, und eine Session ist ein Workspace auf einem Host. Drei Zustände,
 und nur die ersten beiden treten auf:
 
@@ -1226,7 +1229,7 @@ wie viele Chats sie erreichen, bei einem Workspace, den keine einzelne
 Unterhaltung besitzt), wer sie sehen kann, wie groß er ist und wann er zuletzt
 genutzt wurde.
 
-**Open** führt auf die eigene Seite dieses Workspace, in der Form, die der
+**Öffnen** (Open) führt auf die eigene Seite dieses Workspace, in der Form, die der
 Skills-Editor nutzt: der Baum links — Ordner werden einzeln durchlaufen, mit
 einem Suchfeld über dem ganzen Baum statt über dem Ordner auf dem Bildschirm —
 und die Datei selbst daneben gerendert. Drei Dateien zu lesen sind also drei
@@ -1485,18 +1488,23 @@ Prüfung für die Produktion: `CORS_ORIGINS` darf bei `ENVIRONMENT=production` k
 
 ## Rate Limiting { #rate-limiting }
 
-Wird auf die Oberflächen angewandt, die eine fremde Person erreichen kann, und
-nur auf diese: die öffentliche Run-API, das Skript des Widgets, dessen Config, den
-Socket-Handshake beider Oberflächen, Config und Logo einer Hosted Page sowie den
-Upload, das Diktat und den Sprachanruf einer besuchenden Person. Die Routen der Konsole selbst liegen hinter einer
-Session und werden nicht gemessen, mit einer Ausnahme: Schreibzugriffe auf
-[Virtual Tables](virtual-tables.md), die je Änderung einen Schnappschuss speichern. Ob
-die ganze API eine Obergrenze tragen sollte, ist eine eigene Entscheidung und nicht
-diese.
+Limits schützen die öffentliche Run-API, das Widget, gehostete Seiten, den Verbindungsaufbau sowie Uploads, Diktat und Sprachanrufe von Gästen. In der Konsole gelten sie auch für bestimmte Schreibvorgänge, darunter [Virtual Tables](virtual-tables.md) und Nachrichten in [Räumen](console.md#rooms).
+
+Für den Chat gelten unabhängig von Live-Aktualisierungen acht Verbindungen pro Person und 256 pro Organisation. Über alle Räume und Tabs hinweg darf eine Person in zehn Sekunden zehn Nachrichten senden, eine Organisation 100. Gleichzeitig sind zwei Schreibvorgänge pro Person und sechs pro Organisation möglich. Redis führt die Zähler aller Worker zusammen. Bei einem Ausfall setzt jeder Worker die Limits lokal durch.
+
+Für das Setzen und Löschen des Status gelten zusammen 12 Versuche pro Person und 120 pro Organisation in einer Minute. Das erneute Speichern desselben Status mit gleicher Endzeit und Notiz löst keine Benachrichtigung aus. Beim Erstellen von Räumen sind pro Stunde zehn Versuche pro Person und 100 pro Organisation erlaubt. Redis setzt diese Grenzen durch, bei einem Ausfall jeder Prozess für sich.
+
+Für Änderungen an Mitgliedschaft und Raumeinstellungen gelten zusammen 30 Versuche pro Person und 300 pro Organisation in einer Minute. Ein erneuter Beitritt, eine wiederholte Einladung oder das Speichern ohne Änderungen löst keine Benachrichtigung aus. Der Besprechungsstatus lässt sich sechsmal pro Minute ein- und jederzeit ausschalten.
 
 | Variable | Standard | Beschreibung |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, je aufrufender Seite |
+| `ROOMS_MAX_PER_MEMBER` | `50` | Anzahl der Räume, die eine Person in einer Organisation erstellen kann. Weder ein Austritt noch eine Übertragung des Eigentums gibt einen Platz frei. |
+| `ROOMS_MAX_PER_ORGANIZATION` | `500` | Anzahl der Räume einer Organisation einschließlich privater und archivierter Räume. Beim Löschen eines Raums wird in beiden Kontingenten ein Platz frei. |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Reservierte Bytes für Nachrichten zwischen Personen in allen Räumen der Organisation. Es zählen Text, Client-ID und Namen erwähnter Personen in UTF-8 und die Originalgröße der Anhänge. Hinzu kommt jeweils 1 KiB pro Nachricht, Erwähnung und Anhang. Erneutes Senden einer gespeicherten Nachricht belegt keinen weiteren Platz. Das Löschen des Raums gibt ihn frei. |
+| `ROOM_CALL_STUN_URLS` | `[]` | JSON-Liste der STUN-Server für Sprachanrufe in Räumen, etwa `["stun:stun.example.com:3478"]`. Sie nennen einem Browser seine eigene öffentliche Adresse. Standardmäßig leer, weil ein öffentlicher STUN-Server die Adresse aller erfährt, die einem Anruf beitreten. |
+| `ROOM_CALL_TURN_URLS` | `[]` | JSON-Liste der TURN-Relays für Browser, deren Netze sich nicht direkt erreichen. Nur zusammen mit dem Geheimnis verwendet. |
+| `ROOM_CALL_TURN_SECRET` | leer | Das gemeinsame Geheimnis des Relays (`static-auth-secret` in coturn). Es bleibt auf dem Server; jeder Browser erhält ein daraus erzeugtes Passwort, das nach sechs Stunden abläuft. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Jede Route in `auth.py` — Login, Registrierung, Refresh, die Anfrage- und Verifikationsrouten für Reset und Magic Link. Gezählt **je IP und, wo der Body eine trägt, je übermittelter Adresse**. Siehe unten |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Je Adresse, und **zwei getrennte Zähler dieser Größe**: einer für `widget.js`, einer für die Zulassung — das `/config` des Widgets plus den Socket-Handshake beider Oberflächen. Siehe unten |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | Die Config einer Hosted Page, **je Seite** — und ihr Logo, auf einem eigenen Zähler. Das [Formular](workflows.md#from-a-form) eines Workflows wird auf einem Zähler dieser Größe je Formular gelesen. Siehe unten |

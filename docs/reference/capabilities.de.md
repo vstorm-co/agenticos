@@ -1,5 +1,5 @@
 ---
-source_sha: "22c9c854fa47"
+source_sha: "c3c14c13e4aa"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -33,7 +33,7 @@ die sich von selbst öffnen, wo eines davon gesetzt wurde.
 
 Die Capabilities, die der Starter-Agent bindet - die Vorlage **AgenticOS**, die
 eine neue Organisation beim ersten Start bekommt - tragen das Abzeichen
-**Empfohlen**, und ein mit **New agent** angelegter Agent startet mit genau diesen
+**Empfohlen**, und ein mit **Neuer Agent** (New agent) angelegter Agent startet mit genau diesen
 eingeschaltet, so konfiguriert wie in der Vorlage, dazu mit ihren Instruktionen,
 Skills, Plattform-Werkzeugen und ihrem Budget. Sein Autor schaltet ab, was der
 Agent nicht tun soll.
@@ -130,7 +130,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 
 | id | Name | Kategorie | Tools | Scope | Schlüssel | Sprachanruf |
 | --- | --- | --- | --- | --- | --- | --- |
-| `knowledge` | Wissenssuche | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | unverändert |
+| `knowledge` | Wissenssuche | knowledge | `search_documents`, `view_picture`, `read_document` | `knowledge:read` | — | unverändert |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | angepasst |
 | `context` | Kontext | knowledge | `list_context`, `read_context` | — | — | unverändert |
 | `memory_files` | Gedächtnis | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | unverändert |
@@ -163,15 +163,16 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `require_verification` | [Verifikation verlangen](#require-verification) | utility | keine, mit Absicht | — | — | ohne Wirkung |
 | `completion_check` | [Abschlussprüfung](#completion-check) | utility | keine, mit Absicht | — | — | ohne Wirkung |
 | `tool_output_limits` | Grenzen für Tool-Ergebnisse | utility | `read_tool_result` | — | — | unverändert |
+| `history_shelf` | [Verlaufsablage](#history-shelf) | utility | `recall_tool_call` | — | — | unverändert |
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | unverändert |
 | `channel_tools` | Infos zum Chat-Kanal | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | nicht verfügbar |
 | `phone_calls` | [Telefonanrufe](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
 | `ask_user` | Rückfragen | utility | `ask_user_question` | — | — | auf dem Bildschirm |
 | `drafts` | Entwürfe | utility | `write_draft` | — | — | nicht verfügbar |
-| `follow_ups` | Nächste Schritte | utility | `suggest_next_steps`, `propose_setup` | — | — | nicht verfügbar |
+| `follow_ups` | Nächste Schritte | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | nicht verfügbar |
 
 Sieben davon haben absichtlich keine Tools. `thinking` verändert, wie das Modell
-arbeitet, statt was es erreichen kann, `clock` schreibt das Datum in die
+arbeitet, statt was es erreichen kann, `clock` schreibt Wochentag, Datum und Uhrzeit in die
 Instruktionen, `tool_search` steuert seine Suchfunktion erst bei, sobald es ein
 Toolset umschließt, das zurückgestellte Tools enthält — für sich allein deklariert
 es nichts —, `guardrails` prüft und überschreibt den Text, der durch einen Run
@@ -242,7 +243,7 @@ ein Eval anhält und aufzeichnet:
 | `drafts` | `write_draft` |
 | `excel` | `excel_append_rows` |
 | `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
-| `follow_ups` | `suggest_next_steps`, `propose_setup` |
+| `follow_ups` | `offer_buttons`, `suggest_next_steps`, `propose_setup` |
 | `gmail` | `gmail_create_draft`, `gmail_modify_labels`, `gmail_send_message` |
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
@@ -367,6 +368,9 @@ früher ingestierte Collection keine erneute Ingestion braucht.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+| `read_documents` | `false` | an / aus |
+
+**Ein Dokument, eine Ausgabe.** Das Modell kann ein `document` ganz oder teilweise benennen, um nur dieses zu durchsuchen: seine aktuelle Ausgabe oder die `edition`, die es über ihre Bezeichnung verlangt. Ein Name, der auf mehrere Dokumente oder auf keines passt, durchsucht nichts und liefert bis zu zehn Namen, die funktionieren, nur aus den an den Agent gebundenen Collections. Ein Hinweis über den Ergebnissen nennt für jedes Dokument mit [älteren Ausgaben](../file-processing.md#editions-of-one-document) die Datei der aktuellen Ausgabe und die älteren, die ausgelassen wurden. Für eine solche Suche werden keine Filter abgeleitet, und sie zählt nicht als Wissenslücke.
 
 `view_picture` — _Öffnet ein Bild aus einem Dokument, um es anzusehen und dem Nutzer
 zu zeigen._
@@ -387,6 +391,12 @@ mit derselben ID, ohne das Bild zu öffnen. Die Konsole zeigt es Lesern, die die
 Wissensdatenbank lesen dürfen. In eine Rich-Text-Spalte einer Tabelle geschrieben,
 wird das Bild in die Tabelle kopiert, sodass ihre Leser es unter den Rechten der
 Tabelle sehen.
+
+`read_document` — _Liest in einem Dokument ab einer Stelle weiter._
+
+Nur mit eingeschaltetem `read_documents` verfügbar, das standardmäßig aus ist: Ein früher veröffentlichter Agent braucht womöglich eine Freigabe für die Suche und darf keinen Weg bekommen, ohne sie zu lesen. Schalte es für Antworten ein, die über mehrere Seiten gehen. Braucht `search_documents` bei einem Agent eine Freigabe, verlange sie auch für `read_document`.
+
+Das Modell nennt ein `document`, optional eine `edition` sowie `page` und `chunk` als Startpunkt. Es erhält den Text der Reihe nach, bis etwa 12.000 Zeichen in ganzen Chunks, als einen nummerierten Block pro Seite, den es zitieren kann. Die Antwort endet mit „Continues at page 14, chunk 2.“ oder „End of document.“ Ein Format ohne echte Seiten wie Markdown oder `.docx` zählt nur in Chunks. Liegt ein Dokument an einer Stelle in mehreren Dateien vor, werden deren Namen genannt. Es gilt derselbe Bereich wie bei der Suche.
 
 `default_top_k` greift nur, wenn das Modell nicht selbst eine Anzahl verlangt.
 
@@ -551,7 +561,7 @@ nicht per id gebunden — die Capability zu aktivieren, gibt dem Agent seine Not
 
 **Dem Agent wird eine Liste seiner Notizen gezeigt, nie ihr Text.** In einer
 privaten Unterhaltung fügt die Capability den Instruktionen eine Übersicht hinzu:
-höchstens 12 neuere Notizen, jede mit Name und Beschreibung, wobei ein Name bei
+höchstens 12 (`index_limit`, bis 100) neuere Notizen, jede mit Name und Beschreibung, wobei ein Name bei
 128 Zeichen und eine Beschreibung bei 150 Zeichen abgeschnitten wird. Die Liste
 steht in einem abgegrenzten Block und ist als Daten gekennzeichnet, sodass eine
 Beschreibung den Rahmen nicht schließen und nicht als Instruktion gelesen werden
@@ -608,7 +618,10 @@ Agent falsch machen könnte.
 [Kontextdateien](../context.md) enthalten verfasste Anweisungen. Agents speichern
 Arbeitsnotizen im persönlichen Speicher oder im Chatraum. Mit organisationsweitem
 `context:edit` lassen sich geprüfte Kopien von persönlichen Notizen oder Claims
-in den Einstellungen mit der Organisation oder einer Gruppe teilen.
+in den Einstellungen mit der Organisation oder einer Gruppe teilen. Die Details einer
+Notiz oder eines Claims warnen die Person, der sie gehören, vor Text, der einem
+bekannten Angriffsmuster entspricht, bevor sie ihn veröffentlicht; siehe
+[Musterwarnungen](../security.md#pattern-warnings).
 
 ### Geschäftsobjekte und Verlauf { #memory-business-objects }
 
@@ -774,7 +787,7 @@ und ein Gruppenchat schreibt nie ein Profil. Nur `share_memory` erweitert einen
 Claim, und nur auf Anweisung einer Person, die das darf: `projects:edit` auf dem
 Projekt oder `context:edit` für die ganze Organisation. Sie wartet immer darauf, dass eine Person genau diesen Claim und Leserkreis freigibt, gleich welche Freigabe-Einstellungen der Agent hat, damit ein vom Agent gelesener Text ihn nicht zum Teilen überreden kann.
 
-Auch **Approve everything** und ein gespeichertes **Dieses Tool für diesen Agenten immer erlauben** beantworten ihn nicht, und seine Karte bietet keines von beiden an. Die Karte zeigt den Fakt und seinen Leserkreis; in der Freigabe-Warteschlange sieht den Fakt nur, wer den Run sehen darf, aus dem er stammt.
+Auch **Alles freigeben** (Approve everything) und ein gespeichertes **Dieses Tool für diesen Agenten immer erlauben** beantworten ihn nicht, und seine Karte bietet keines von beiden an. Die Karte zeigt den Fakt und seinen Leserkreis; in der Freigabe-Warteschlange sieht den Fakt nur, wer den Run sehen darf, aus dem er stammt.
 
 Die Kopie nennt den Claim,
 aus dem sie stammt, das Original behält seinen Leserkreis. Ein Embed, ein Run mit
@@ -1270,10 +1283,10 @@ Live-View-Socket, ohne doppelte Kopie im Chatstream.
 | `proxy_url` | leer | bei `proxy`: `http://`, `https://` oder `socks5://` mit Host und Port; das Secret des Bindings, falls vorhanden, ist sein `username:password` und muss [für diese Adresse gespeichert](../secrets.md#where-a-key-may-be-sent) sein |
 | `hosted_url` | leer | bei `hosted`: die `wss://`-CDP-Adresse des Dienstes; das Secret des Bindings ist sein Schlüssel, Pflicht und muss [für diese Adresse gespeichert](../secrets.md#where-a-key-may-be-sent) sein |
 | `hosted_key_param` | `apiKey` | wie der gehostete Browser seinen Schlüssel in der Query der Adresse nennt |
-| `timezone` | leer | eine IANA-Zeitzone, die der Browser meldet - passend zur Region des Proxys |
+| `timezone` | leer | eine IANA-Zeitzone, die der Browser meldet - passend zur Region des Proxys; leer meldet die Zone des Runs (die der Person, sonst die `TIMEZONE` des Deployments), außer im eigenen Browser der Person und in einem, der mit einem Chat offen bleibt |
 | `locale` | leer | ein Sprach-Tag wie `pl-PL`, gesendet als `Accept-Language` und `navigator.language` |
 
-Für `local` lokales Browsen unter **Work on** in der gekoppelten [Desktop-App](../desktop.de.md#local-browser-models-and-mcp) wählen. Kein serverseitiger CDP-Endpunkt ist erforderlich. Ein temporäres sichtbares Chromium-Profil nutzt das Netzwerk des Computers einschließlich LAN-Diensten nach nativer Zustimmung; die Seiten-Domainliste gilt weiterhin. Proxy- und Hosted-Bindings werden abgelehnt statt ignoriert. Zeitzone und Sprache lassen sich überschreiben. Die folgende Einrichtung des Deployment-Browsers gilt für die anderen Modi.
+Für `local` lokales Browsen unter **Arbeiten auf** (Work on) in der gekoppelten [Desktop-App](../desktop.de.md#local-browser-models-and-mcp) wählen. Kein serverseitiger CDP-Endpunkt ist erforderlich. Ein temporäres sichtbares Chromium-Profil nutzt das Netzwerk des Computers einschließlich LAN-Diensten nach nativer Zustimmung; die Seiten-Domainliste gilt weiterhin. Proxy- und Hosted-Bindings werden abgelehnt statt ignoriert. Zeitzone und Sprache lassen sich überschreiben. Die folgende Einrichtung des Deployment-Browsers gilt für die anderen Modi.
 
 **Den Browser betreiben Sie, und der Betreiber sagt welchen.** Im API-Image ist kein
 Chromium: `cdp_url` zeigt auf einen Browser-Dienst, den ein Betreiber betreibt und
@@ -1582,7 +1595,7 @@ behalten die Auswahl; die nächste gewöhnliche Gesprächsrunde nicht.
 `ls`, `read_file`, `glob`, `grep` — _Lesen._
 `write_file`, `edit_file`, `execute` — _Schreiben und Ausführen._
 `present_file` — _eine Datei, die ein Skript gespeichert hat, unter der Antwort als Karte
-mit **Open** und **Download** zeigen, dort, wo sie schon liegt: nichts wird kopiert oder
+mit **Öffnen** (Open) und **Herunterladen** (Download) zeigen, dort, wo sie schon liegt: nichts wird kopiert oder
 neu geschrieben._
 
 Ein Workspace, der zwischen den Zügen überdauert. `code_execution` rechnet und
@@ -1837,6 +1850,13 @@ der Nutzer sie sehen kann._
 Stellt Zahlen dar, die das Modell bereits hat. Es ruft nichts ab, rechnet nichts
 und aggregiert nichts — paaren Sie es dafür mit `code_execution` oder `knowledge`.
 Keine Konfiguration.
+
+Der Agent kann jeder Reihe `sources` hinzufügen. Geben Sie eine Quelle
+für die ganze Reihe oder je eine pro Wert an. Nutzen Sie `null` für
+unbekannte Quellen. Jede Quelle hat einen Namen (`name`) und, sofern
+bekannt, einen Abrufzeitpunkt (`retrieved_at`) mit UTC-Offset. Klicken Sie
+im Chat auf einen Punkt oder wählen Sie ihn unter **Datenquellen** aus,
+um diese Angaben zu sehen.
 
 Die Zahlen kommen als **Spalten** an — eine `x_values`-Liste für die Achse, eine
 `values`-Liste pro Reihe —, denn ein freiformatiges `data`-Argument ist nichts, was
@@ -2182,7 +2202,7 @@ Tools-Tab: Das eine Tool ist die Capability.
 
 **Benannte Sitzungen.** Jede Aufgabe nennt eine `session` - `main`, wenn sie keine nennt. Derselbe Name setzt die bisherige Arbeit dieser Sitzung in der Unterhaltung fort; ein neuer Name öffnet eine weitere, und unabhängige Sitzungen laufen nebeneinander, wenn der Agent das Tool mehrmals gleichzeitig aufruft. `fresh_session` beginnt eine Sitzung neu. Auf diesem Computer kann eine Sitzung außerdem ihren `harness` wählen - Claude Code oder Codex, mit der Anmeldung dieses Computers - und einen `folder` innerhalb des Chat-Ordners, sodass zwei Projekte oder beide Harnesses gleichzeitig arbeiten. Organisations-Sandboxaufgaben bleiben an den konfigurierten Coding-Agenten gebunden. Private Cloud-Sitzungen können beide Coding-Agenten über das eigene Konto der Person wählen.
 
-**Auf diesem Computer.** Setze `runs_on` auf `this_computer`, um den installierten Harness über das [Agent Client Protocol](https://agentclientprotocol.com) zu nutzen. Die Desktop-App startet einen fest versionierten Adapter mit `npx`; der Server spricht ACP. Wähle einen Ordner mit Vollzugriff in **Work on** und bestätige jeden Start nativ. Der Ordner ist ein Arbeitsverzeichnis, keine Betriebssystem-Sandbox. Der Harness verwendet seine eigene Anmeldung; ein Vault-Schlüssel ist optional. Berechtigungsanfragen folgen `access`; die Freigabe gilt einmal pro Aufgabe. Claude read-only deaktiviert Bypass und Schreibwerkzeuge; lokales Codex wählt seinen nativen Lesemodus.
+**Auf diesem Computer.** Setze `runs_on` auf `this_computer`, um den installierten Harness über das [Agent Client Protocol](https://agentclientprotocol.com) zu nutzen. Die Desktop-App startet einen fest versionierten Adapter mit `npx`; der Server spricht ACP. Wähle einen Ordner mit Vollzugriff in **Arbeiten auf** und bestätige jeden Start nativ. Der Ordner ist ein Arbeitsverzeichnis, keine Betriebssystem-Sandbox. Der Harness verwendet seine eigene Anmeldung; ein Vault-Schlüssel ist optional. Berechtigungsanfragen folgen `access`; die Freigabe gilt einmal pro Aufgabe. Claude read-only deaktiviert Bypass und Schreibwerkzeuge; lokales Codex wählt seinen nativen Lesemodus.
 
 Weitere Aufgaben laden dieselbe Unterhaltungssitzung; `fresh_session` beginnt ausdrücklich neu. Korrekturen unterbrechen den ACP-Turn und setzen dieselbe Sitzung nach bestätigtem Stopp fort. Sitzungskennungen bleiben außerhalb des Repositorys und werden beim Trennen gelöscht. Unbepreiste Abonnementaufgaben, auch gestartete fehlgeschlagene Aufgaben, machen die Run-Kosten zur Untergrenze. Siehe [Desktop-App](../desktop.md#coding-agents-on-this-computer).
 
@@ -2882,7 +2902,7 @@ während der Run noch auf dem Bildschirm ist, und der Builder bietet dasselbe be
 einem Inline-Spezialisten an.
 
 Die Beförderung erzeugt einen Entwurf, der demjenigen gehört, der befördert hat,
-gegatet auf `agents:edit`, und hört dort auf: Sie veröffentlicht nicht, heftet den
+gegatet auf `agents:create`, und hört dort auf: Sie veröffentlicht nicht, heftet den
 neuen Agent nicht als Delegierten an und entfernt auch nicht den Spezialisten, aus
 dem er hervorging.
 
@@ -2999,9 +3019,10 @@ einen Schritt oder eine Gruppe, ohne den Plan zu ersetzen._
 Planung, nur unter `enable_subtasks` angeboten._
 
 Das Modell führt eine Checkliste erledigter, aktiver und verbleibender Schritte.
-Planändernde Tools geben sie in einem `<plan_reminder>`-Rahmen zurück. Weicht der
-sichtbare Plan vom Store ab, etwa nach einer Kompaktierung oder zu Run-Beginn,
-speichert der Harness ihn als Nutzerkanal-Inhalt im Run-Verlauf. Er wird nie zum
+Planändernde Tools geben sie zurück. Weicht der sichtbare Plan vom Store ab, etwa
+nach einer Kompaktierung oder zu Run-Beginn, speichert der Harness ihn als
+Nutzerkanal-Inhalt in einem `<pyai:data kind="planning.plan_reminder">`-Rahmen im
+Run-Verlauf. Er wird nie zum
 System-Prompt. Die Modelleinstellungen steuern den Cache. Nutzte ein Agent
 `planning.cache_ttl`, verschieben Sie die Cache-Dauer in die Modelleinstellung
 `cache`, etwa `cache: "1h"`; das bisherige Capability-Feld wird weiterhin
@@ -3118,6 +3139,16 @@ besser bei Arbeit, die mehrere Schritte gleichzeitig im Kopf braucht.
 Ungesetzt bedeutet den eigenen Standardaufwand des Providers. Eine Stufe, die ein
 Provider nicht hat, wird auf die nächstliegende abgebildet, sodass ein Spec über
 einen Modellwechsel hinweg portabel bleibt.
+
+**Was eine Person vom Nachdenken sieht.** Auf Anthropic und bei Claude über
+Bedrock fordert ein Agent mit Nachdenken lesbare Zusammenfassungen des Nachdenkens
+des Modells an. Sie fließen beim Eintreffen in den Bereich für das Nachdenken, vor
+der Antwort, und zwar zu den Personen, die das Nachdenken bereits sehen: Mitglieder
+in der Konsole und ein Embed nur, wenn seine Seite das Nachdenken zeigt. Nachdenken,
+das der Provider verschlüsselt zurückgibt, wird nie als Text angezeigt oder
+gespeichert. Es bleibt nur im Verlauf des Runs, damit der nächste Request es
+zurücksenden kann. Ist ein Output-Guardrail konfiguriert, erscheint jedes Stück
+Nachdenken erst vollständig, weil der Guardrail es zuerst ganz liest.
 
 ## Erinnerung an Anweisungen { #system-reminders }
 
@@ -3260,6 +3291,7 @@ Die Strategien stammen aus
 | `keep_messages` | 20 | jüngste Nachrichten, die eine Zusammenfassung oder ein Fenster überleben |
 | `keep_tool_pairs` | 3 | jüngste Tool-Aufrufe, die ihre Ergebnisse behalten |
 | `summary_prompt` | der bibliothekseigene | was dem zusammenfassenden Modell gesagt wird; muss `{messages}` enthalten |
+| `trigger_tokens` | ungesetzt | feste Tokenzahl, ab der kompaktiert wird, unabhängig vom Fenster; es gilt der kleinere Wert aus ihr und `max_fraction`, und die Anzeige im Chat teilt durch sie |
 | `context_window` | ungesetzt | überschreibt das Fenster — das, wogegen dies auslöst, _und_ das, wodurch die Anzeige im Chat teilt |
 | `fallback_context_window` | 200000 | Fenster, das anzunehmen ist, wenn das des Modells nicht aufgelöst werden kann |
 
@@ -3285,6 +3317,7 @@ oder nativer Tool-Suche. Die Komprimierung bearbeitet denselben Verlauf; ihre
 Zusammenfassung bleibt für die nächste Runde erhalten.
 
 Der gespeicherte Verlauf umfasst höchstens 200 Modellnachrichten und 2 MiB
+(`MODEL_HISTORY_MESSAGES` und `MODEL_HISTORY_MAX_BYTES` in den Backend-Einstellungen)
 serialisierte Daten. Ältere Nachrichten werden entfernt, ohne Aufrufe von ihren
 Ergebnissen zu trennen. Ein Hinweis fordert das Modell auf, fehlende Tools erneut
 zu suchen oder Belege erneut zu lesen. Entdeckungen verfallen mit ihrem Nachweis.
@@ -3309,19 +3342,17 @@ dessen zusammengesetzte id auf nichts auflöst, und `genai-prices` hält für
 veröffentlicht das Maximum, das ein Modell annehmen _kann_, und ein Deployment mit
 Beta- oder Tier-Beschränkung bekommt weniger.
 
-**Der Auslöser berücksichtigt, was jede Anfrage mitführt.** Er misst die
-Nachrichtenteile; eine Anfrage trägt außerdem die Instruktionen und jedes
-Tool-Schema. Bei einem echten Agent sah der Schätzer 60 Tokens, wo der
-Provider 3.865 abrechnete — der Overhead wird deshalb an jeder Antwort gemessen
-und das Fenster des Auslösers um ihn nach unten verschoben, und genau das lässt
-die Anzeige
-und den Auslöser eine Obergrenze beschreiben statt zwei.
+**Der Auslöser zählt, was jede Anfrage mitführt.** Eine Anfrage trägt außerdem
+die Instruktionen und jedes Tool-Schema, die die Nachrichtenteile allein nicht
+zeigen: Bei einem echten Agent sah der Schätzer 60 Tokens, wo der Provider 3.865
+abrechnete. Der Auslöser misst deshalb ab der Zahl, die der Provider für die
+letzte Anfrage gemeldet hat und die sie enthält, und schätzt nur, was danach kam.
 
-Er wartet auf eine Antwort, an der er messen kann, deshalb löst die erste Anfrage
-eines Runs allein anhand der Nachrichten aus. Und er gibt auf, wenn der Overhead
-allein bereits jenseits des Auslösers liegt: Keine Zusammenfassung kommt darunter,
-die Schemata stehen nicht in der Historie, und ein korrigiertes Fenster würde für
-immer bei jeder Anfrage eine Zusammenfassung einbringen.
+Vor der ersten Antwort eines Runs gibt es nichts, an dem er messen kann, deshalb
+zählt dessen erste Anfrage allein die Nachrichten. Und er gibt auf, wenn der
+Overhead allein bereits jenseits des Auslösers liegt: Keine Zusammenfassung kommt
+darunter, weil die Schemata nicht in der Historie stehen, und eine Anfrage danach
+würde für immer bei jeder Anfrage eine Zusammenfassung einkaufen.
 
 **Wenn sie aufgibt, sagt sie das.** Ein `context_window`, das kleiner ist als der
 Overhead des Agents selbst, ist dieser Fall, und nichts dagegen zu tun, ist auf dem
@@ -3332,6 +3363,11 @@ wählen. Einmal pro Run, weil es eine Konfiguration beschreibt statt eines
 Ereignisses, und es wird in dem Moment verdrängt, in dem tatsächlich eine
 Zusammenfassung läuft.
 
+**Eine Anfrage, die der Provider als zu lang ablehnt, wird kompaktiert und noch
+einmal gesendet**, unabhängig davon, was der Auslöser sagte, sodass ein im Profil zu
+groß angegebenes Fenster eine Compaction kostet und nicht den Zug. Eine
+Zusammenfassungsanfrage zählt zum Anfragelimit des Runs.
+
 **Eine Zusammenfassung sagt, dass sie stattfindet.** Sie ist eine ganze
 Modellanfrage zwischen zwei eigenen des Zuges, bei der sonst nichts streamt — der
 Chat blieb früher für ihre Dauer stehen, was sich wie ein kaputter Bildschirm liest
@@ -3340,17 +3376,64 @@ zeigt jetzt, was gerade zusammengefasst wird, während es geschieht. Nur die
 zusammenfassende Strategie: Die anderen bearbeiten eine Liste und kehren zurück.
 
 **Eine Zusammenfassung wird erfasst.** Die Strategie schreibt sie über einen Agent,
-den sie selbst baut und den kein Budget-Guard umschließt, deshalb misst die
-Capability den Verbrauch des Runs über den Hook hinweg und bucht die Differenz auf
-das Konto des Runs. Sie wird festgehalten statt verhindert: Der Guard lehnt bei der
-_nächsten_ Anfrage ab, deshalb stoppt eine Compaction, die ein Cap überschreitet,
-den Run danach und nicht während ihrer selbst.
+den sie selbst baut und den kein Budget-Guard umschließt, deshalb wird jede Antwort,
+die diesem Agent berechnet wird, auf das Konto des Runs gebucht, mit der Rechnung
+des Providers, wo er eine liefert. Eine Zusammenfassung wird übersprungen, wenn der
+Run bereits an einem Cap steht, und eine, die ein Cap überschreitet, stoppt den Run,
+bevor die Anfrage hinausgeht, für die sie gemacht wurde.
+
+**Ein Run erfasst jeden Tool-Aufruf, den er gemacht hat, was auch immer komprimiert wurde.**
+Eine Komprimierung mitten in einem Run nimmt dessen frühere Nachrichten aus der
+History, mit der er endet. Sein Transkript, seine Freigaben und was er an einen
+Workflow-Schritt oder einen Kanal übergibt, führen trotzdem jeden seiner Aufrufe mit
+dem Ergebnis, das er zurückgab, gelesen aus dem, was die Komprimierung ersetzt hat.
+Aufrufe aus früheren Zügen werden nicht erneut erfasst.
 
 **Die Anzeige daneben gehört nicht zu dieser Bindung.** Wie voll das Fenster war,
 meldet jeder Agent, ob er komprimiert oder nicht — siehe
 [wie voll das Kontextfenster ist](../governance.md#how-full-the-context-window-is).
 Die Warnung zählt am meisten für den Agent, der _nicht_ komprimieren wird, denn das
 ist der, der an die Decke stößt und abgelehnt wird.
+
+## Verlaufsablage { #history-shelf }
+
+`recall_tool_call`
+
+Legt Argumente und Ergebnisse älterer Tool-Aufrufe aus dem Verlauf zurück, den eine
+Anfrage trägt, und hinterlässt für jeden einen kurzen Verweis mit seiner Aufruf-ID.
+Der Agent liest einen Aufruf mit `recall_tool_call` nach, wenn er ihn braucht, je
+Seite 20.000 Zeichen. Im laufenden Run zurückgelegte Aufrufe kommen aus dem
+Speicher, frühere aus den aufgezeichneten Tool-Aufrufen des Gesprächs, es wird also
+nichts Neues gespeichert, und die bestehende Aufbewahrung gilt.
+
+Nachlesen lässt sich
+nur ein Aufruf, den der Verlauf des Runs selbst nennt, und nie einer, den der Autor
+eines anderen Agents verborgen hat. Das Chatprotokoll bleibt unberührt: Alle sehen
+weiterhin jeden Schritt.
+
+| Konfiguration | Standard | |
+|---|---|---|
+| `recover_filtered_requests` | `true` | eine von einem Netzwerkfilter abgelehnte Anfrage mit zurückgelegten älteren Aufrufen erneut senden |
+| `trigger_tokens` | ungesetzt | Tokens im Verlauf, ab denen ältere Aufrufe vor dem Senden zurückgelegt werden |
+| `keep_turns` | 1 | abgeschlossene Züge, deren Aufrufe vollständig bleiben; der laufende Zug immer. Legt das nichts zurück — ein einziger langer Zug —, werden alle außer den 3 neuesten Aufrufen zurückgelegt |
+
+**Ein Netzwerkfilter ist nicht der Anbieter.** Eine Web Application Firewall vor
+einem Gateway kann eine Anfrage wegen ihres Inhalts ablehnen — ein Shell-Befehl in
+einem früheren Tool-Aufruf genügt — mit einer HTML-Seite und Status 403. Als
+Antwort des Anbieters gelesen, ist das ein Authentifizierungsfehler, und das
+Gespräch scheitert in jedem weiteren Zug. Die Capability erkennt die Seite, legt
+alle Aufrufe vor dem laufenden Zug zurück und sendet erneut; lehnt der Filter
+weiter ab, legt sie auch die Aufrufe des laufenden Zugs zurück. Was ein Filter
+danach ablehnt, beendet den Zug mit einem Satz, dass ein Filter abgelehnt hat, samt
+Ray ID für den Betreiber des Endpunkts. Wiederholungen sind pro Prozess begrenzt
+(20 in fünf Minuten), und Inhalte werden nie verschleiert oder umgeschrieben, um
+einen Filter zu umgehen: Die Lösung ist eine Ausnahme beim Betreiber des Filters.
+
+**Zurücklegen kostet keinen Modellaufruf.** Es ist der günstige erste Schritt vor
+einer Zusammenfassung: Mit `trigger_tokens` unter dem der Kompaktierung werden
+ältere Aufrufe zuerst zurückgelegt, und eine Zusammenfassung wird nur gekauft, wenn
+das nicht reicht. Der Chat zeigt jedes Mal einen kurzen Hinweis, wenn Aufrufe
+zurückgelegt wurden, und warum.
 
 ## Bilder auslagern { #media-offload }
 
@@ -4021,6 +4104,8 @@ der Aufruf erscheint als gewöhnlicher Schritt. Verfolgt in
 
 ## Nächste Schritte { #follow-ups }
 
+In Teams, Slack, WhatsApp, Telegram und Feishu / Lark bietet **Nächste Schritte** dem Hauptagenten auch `offer_buttons` für gezielte Aktionen nach einer Antwort. Dafür ist kein Vorschlagsmodell erforderlich. Bis zu drei Schaltflächen sind möglich. Ein Link öffnet eine HTTPS-Adresse. Eine Antwort sendet ihre Beschriftung als nächste Nachricht. Automatische Vorschläge entfallen für diese Runde. Eine Antwort erteilt keine Genehmigung.
+
 Schaltflächen werden im Konsolenchat und den genannten Nachrichtenkanälen
 unterstützt. Öffentliche Widgets, gehostete Seiten und reine Embed-Sockets
 verarbeiten keine Vorschlagskarten und starten daher keinen kostenpflichtigen
@@ -4089,7 +4174,7 @@ benutze ich es“, und er darf vier Dinge ändern:
 | `config` | Gegen das Schema dieser Capability validiert, **beim Veröffentlichen**, nicht zur Laufzeit |
 | `approval` | `default` \ | `required` \ | `never` für jedes Tool, das die Capability beisteuert |
 | `tool_approval` | Dasselbe, pro Tool, überschreibt `approval` |
-| `tool_overrides` | Der `name` und die `description`, die das Modell sieht, pro Tool |
+| `tool_overrides` | Pro Tool: der `name` und die `description`, die das Modell sieht, und `ui_visibility`, wer seine Aufrufe sieht |
 | `secret_id` | Welches Secret der Organisation eine deklarierte Schlüsselanforderung erfüllt |
 | `enabled` | Aus, ohne die Konfiguration zu verlieren |
 
@@ -4116,6 +4201,8 @@ einwirken.
     ohne dass etwas es meldet. Eine id, die keine solche Capability bereitstellt,
 
 wird beim Veröffentlichen abgelehnt, und ebenso ein Name, den kein Modell aufrufen könnte, oder einer, den schon ein anderes Tool des Agenten trägt - das einer anderen Capability oder eines, das die Plattform selbst hinzufügt, etwa `request_capability`. Auch darf ein neuer Name nicht mit `agenticos_` beginnen, dem Präfix der eigenen Tools der Plattform. Wer einen Aufruf freigeben darf, hängt nie von seinem Namen ab: Das Binding der Plattform markiert ihre eigenen Tools, und ein Aufruf hält diese Markierung fest, wenn er auf eine Freigabe wartet.
+
+`ui_visibility` entscheidet, was Menschen von den Aufrufen eines Tools sehen; das Modell liest immer das ganze Ergebnis. `public`, die Voreinstellung, zeigt alles. `redacted` zeigt Name und Argumente des Aufrufs und ersetzt sein Ergebnis durch `[REDACTED]`. `private` lässt den Aufruf weg. Wer die Konfiguration des Agents sehen darf, sieht weiterhin jeden Aufruf, mit einem Hinweis markiert. [Verborgene Tool-Aufrufe](../governance.md#hidden-tool-calls) nennt jede Oberfläche, die die Einstellung erreicht.
 
 ## Scopes { #scopes }
 

@@ -338,6 +338,7 @@ class TestHandlerBehaviour:
             resource_type=AGENT.key,
             resource_id=resource.id,
             level="edit",
+            discussion=None,
         )
         service = MagicMock(share=AsyncMock(return_value=grant))
         db = MagicMock(get=AsyncMock(return_value=resource))
@@ -345,7 +346,9 @@ class TestHandlerBehaviour:
         handler = self._handler(agent_sharing_router, "/{resource_id}/sharing/grants", "PUT")
         result = await handler(
             resource.id,
-            MagicMock(subject_user_id=subject, subject_group_id=None, level="edit"),
+            MagicMock(
+                subject_user_id=subject, subject_group_id=None, level="edit", discussion=None
+            ),
             db,
             service,
             ctx,
@@ -383,6 +386,7 @@ class TestHandlerBehaviour:
             resource_type=AGENT.key,
             resource_id=resource.id,
             level="use",
+            discussion=None,
         )
         service = MagicMock(share_with_group=AsyncMock(return_value=grant), share=AsyncMock())
         db = MagicMock(get=AsyncMock(return_value=resource))
@@ -390,7 +394,9 @@ class TestHandlerBehaviour:
         handler = self._handler(agent_sharing_router, "/{resource_id}/sharing/grants", "PUT")
         result = await handler(
             resource.id,
-            MagicMock(subject_user_id=None, subject_group_id=group_id, level="use"),
+            MagicMock(
+                subject_user_id=None, subject_group_id=group_id, level="use", discussion=None
+            ),
             db,
             service,
             ctx,
@@ -463,6 +469,7 @@ class TestRendering:
             resource_type=AGENT.key,
             resource_id=resource.id,
             level="read",
+            discussion=None,
         )
         service = MagicMock(
             get_sharing=AsyncMock(
@@ -496,6 +503,7 @@ class TestRendering:
             resource_type=AGENT.key,
             resource_id=resource.id,
             level="read",
+            discussion=None,
         )
         service = MagicMock(get_sharing=AsyncMock(return_value=SharingState([grant], {}, {})))
         db = MagicMock(get=AsyncMock(return_value=resource))
@@ -527,6 +535,7 @@ class TestGroupRendering:
             resource_type=AGENT.key,
             resource_id=resource.id,
             level="edit",
+            discussion=None,
         )
         service = MagicMock(
             get_sharing=AsyncMock(return_value=SharingState([grant], {}, {group_id: "Finance"}))

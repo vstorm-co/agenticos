@@ -25,3 +25,16 @@ class MemoryFilesConfig(BaseModel):
             "Off keeps memory tools and background maintenance available."
         ),
     )
+
+    index_limit: int = Field(
+        title="Notes listed at the start",
+        default=12,
+        ge=1,
+        le=100,
+        description=(
+            "How many notes, by name and one-line description, the agent sees at the "
+            "start of a private conversation. It reads a note's full text only when "
+            "it needs it, so a longer list costs a line per note, not the notes."
+        ),
+        json_schema_extra={"x-advanced": True},
+    )

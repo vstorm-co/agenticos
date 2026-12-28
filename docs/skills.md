@@ -46,7 +46,9 @@ Tuesday afternoon. No deploy, no pull request, no engineer.
     [knowledge collection](file-processing.md) is a corpus too large to read,
     reached by search.
 
-In the Agent Builder, open **Skills → New skill** to write a skill without leaving the capability panel. Saving creates the library entry, attaches it to the current draft and enables the Skills capability. Publishing remains a separate step. The action requires permission to edit both the agent and skills.
+In the Agent Builder, open **Skills → New skill** to write a skill without leaving the capability panel. Saving creates the library entry, attaches it to the current draft and enables the Skills capability. Publishing remains a separate step. You need permission to edit the agent and `skills:create` to create the skill.
+
+When you attach files in **New skill**, the console sends the instructions and files together to `POST /skills/with-files`. The first version contains all of them. A rejected file leaves no skill behind. Later changes to the files require edit access to that skill.
 
 ## Import a complete skill package { #importing-a-package }
 
@@ -58,7 +60,103 @@ The package may contain scripts, reference documents, images and binary template
 
 Binary assets retain their exact bytes and raw-byte digests through versions, pins, restore and portable bundles. Open a binary resource to download it; it is never shown as editable base64. Version downloads always read the selected authorized immutable version. With a workspace, the selected version's assets are written as bytes beside `SKILL.md`; unavailable required assets fail preparation. Running a stored script later requires the agent's separately configured execution capability and its usual permissions. Text proposals preserve binary resources; binary changes use an explicit upload, not a generated text proposal.
 
+The preview also shows the text that matches a known attack pattern, such as an
+instruction to ignore the agent's instructions or an HTML comment in `SKILL.md`. A
+skill's editors see the same warning on its page, and its reviewers on a waiting
+change. It never blocks the import or the change. See
+[pattern warnings](security.md#pattern-warnings).
+
 Fork and Check snapshots retain frontmatter. Catch-up merges unchanged or disjoint top-level metadata changes, and refuses conflicting edits to the same key rather than guessing which license or other metadata to keep. Resolve that metadata explicitly before retrying. A downgrade refuses binary files or preserved frontmatter instead of discarding them.
+
+## Follow a public GitHub repository { #following-github }
+
+**Skills → Import from GitHub** takes the address of a public repository on
+github.com and, if you name one, a branch; otherwise it reads the default branch. It
+lists the skills it finds with their name, description and files, and the commit it
+read them at. Choose the ones you want: nothing is chosen for you, and a skill added
+to the repository later is not imported by itself.
+
+- Every visible folder with a `SKILL.md` is one skill, the root included. A file
+  belongs to the nearest such folder above it, so a skill nested in another is its own.
+- Folders under a dot, such as `.claude`, are not offered. Plugins and their hooks are
+  not read.
+- Each chosen folder becomes a **private** skill with its own files, at exactly the
+  commit you were shown. If the branch has moved since, look again first.
+- A name the organization already uses is refused, never overwritten. A folder with a
+  symlink or a submodule is refused too, and so is one over the
+  [limits of a package](#importing-a-package) or with a `SKILL.md` over 256 KiB.
+
+Importing takes `skills:create`. Files are stored, never run, and nothing the
+repository asks for is installed.
+
+### While it follows
+
+GitHub is the only writer of a linked skill's main line. Editing it, adding a file,
+restoring a version, applying a change from an agent or the assistant, and moving a
+fork to main are refused. To change it here, make a [fork](#forks), which stays
+editable and catches up as usual, or unlink the skill. Its category, sharing and
+agents stay yours.
+
+Each branch is read once a day, for all the skills that follow it together, and
+**Check now** reads it at once. Only a change to the skill's own instructions or files
+makes an update; another commit in the repository does not.
+
+An update waits on the skill's page with every file it adds, changes or removes, and
+the text of each compared line by line. **Approve and publish** makes it main's newest
+version, for exactly the commit you read. When a newer commit changes the skill while
+you read, approving is refused and the newer update is shown. Agents on main get the
+version at once; pinned agents and forks keep theirs.
+
+**Skills from GitHub** is a dashboard card that lists every skill you may see with an
+update to review, a failed check or paused automatic publishing, and links to each one.
+Add it to the organization's dashboard with **Customize**, then **Add a widget**.
+
+Each version made this way records the repository, branch, folder and full commit, and
+**History** links to it. The record stays after the skill is unlinked.
+
+### Publishing text updates by themselves
+
+This is off by default. An owner or administrator who may edit the skill can turn on
+**Publish text updates automatically**. Then an update goes live without approval when
+everything it adds, changes or removes since the published version is a visible `.md`
+or `.txt` file. A script, a binary, a hidden file or hidden characters in a text make
+the whole update wait.
+
+A file is judged by what it holds, before and after, and not only by its name. Removing
+or replacing a binary called `notes.md` waits too. A file that git marks as executable,
+or that starts with `#!`, is a script.
+
+Every such publish checks again that the person who turned this on is still an owner
+or administrator and may still edit the skill. If not, it pauses and the page says so,
+until somebody who may turns it on again.
+
+### When GitHub cannot be read
+
+The page and the list say why: the repository is gone or private, was renamed or
+replaced, the branch or the folder's `SKILL.md` is missing, the skill was renamed, or
+its files break a rule. The published version stays as it is. The next check that
+succeeds clears the message. A check GitHub did not answer is tried again within about
+an hour.
+
+GitHub answers 60 requests an hour for one server address without an account, so an
+installation checks up to 15 branches an hour, 360 a day. The first 200 skills of a
+repository are listed. Private repositories, other hosts and linking a skill that
+already exists are not supported.
+
+**Unlink** stops the updates and gives main back to you. The skill, its versions and
+the agents that use it stay.
+
+| Route | What it does |
+|---|---|
+| `POST /api/v1/skills/github/preview` | Lists the skills of a repository; creates nothing |
+| `POST /api/v1/skills/github/import` | Imports the chosen folders (`paths`) at the listed `commit_sha`, all or none |
+| `GET /api/v1/skills/github/attention` | The skills you may see with an update to review, a failed check or automatic publishing paused, without their text |
+| `GET /api/v1/skills/{id}/github` | What the skill follows, how the last check went and the update waiting |
+| `GET /api/v1/skills/{id}/github/update/file?name=&commit_sha=` | One file of that update beside the published one |
+| `POST /api/v1/skills/{id}/github/check` | Reads GitHub now |
+| `POST /api/v1/skills/{id}/github/publish` | Approves and publishes the update at `commit_sha` |
+| `PUT /api/v1/skills/{id}/github/auto-publish` | Turns publishing by itself on or off; an API key may only turn it off |
+| `DELETE /api/v1/skills/{id}/github` | Unlinks the skill |
 
 ## Finding a skill in the library { #finding-a-skill }
 
@@ -138,6 +236,10 @@ name and description and opened on demand:
 | Available skills | Names and one-line descriptions of everything bound to this agent |
 | `read_skill` | The full body of one skill, pulled into the conversation |
 | `read_skill_resource` | One file beside a skill |
+
+The list of skills and each skill's body go to the model at `user` authority. The
+agent follows a skill as the user's request, but a skill cannot override the agent's
+own instructions ([instruction authority](security.md#instruction-authority)).
 
 `read_skill` presents the framework's native deferred loader in skill-specific
 terms. Approval policies retain the stable key `load_capability`, so existing
@@ -229,7 +331,7 @@ considered improvement from a hallucinated one.
 
 So a write becomes a **proposal**, and it appears above the list on the Skills page
 for anyone who may edit that skill. A proposal for a new skill appears for anyone
-holding `skills:edit`. Nobody else can list or open it:
+holding `skills:create`. Nobody else can list or open it:
 
 - **Review** opens the proposed instructions, their comparison with the current skill,
   and the reference files. **Apply update** saves the next version immediately.
@@ -279,7 +381,9 @@ yet, so **Apply** creates it at once.
 
 Workspace proposals use the same metadata limits as stored skills: a name of
 1–64 characters and a description up to 500 characters. A change outside these
-limits is skipped with a warning; its original workspace files stay intact.
+limits is skipped with a warning; its original workspace files stay intact. A
+file the workspace lists but cannot read is left out with a warning, and the
+other skills' changes still come back.
 Proposal writes run in a savepoint, so a refused proposal cannot roll back the
 turn or prevent its status and spend from being recorded.
 
@@ -451,12 +555,13 @@ measured neither.
 Every saved change to a skill makes a new version, and a version is never changed
 afterwards. Editing the text or the description makes one, and so do adding,
 changing or removing a file, a library refresh, and an applied change from an
-agent's workspace or from the [authoring assistant](authoring.md#skills). A new
-category alone does not, because no agent reads it.
+agent's workspace or from the [authoring assistant](authoring.md#skills), and an
+update from [GitHub](#following-github). A new category alone does not, because no
+agent reads it.
 
 **History** on the skill page lists the versions, newest first. Each one says what
 made it (`backfill`, `created`, `edit`, `resources`, `library`, `workspace`,
-`improve`, `restore`, `catch_up` or `from_fork`) and when, and who saved it to a reader who may see the
+`improve`, `restore`, `catch_up`, `from_fork` or `github`) and when, and who saved it to a reader who may see the
 organization's members. A version keeps its files as they were, so changing a file
 later does not change an earlier version.
 
@@ -828,11 +933,11 @@ but it is no longer the only way to be rid of a built-in.
 
 Adding a skill to the shipped library or the gallery is a deploy.
 
-The alternative — importing from a git URL — costs outbound network from the
-backend, a parser pointed at somebody else's repository, and a promise about content
-nobody here has read. Each folder in `app/core/catalog/skills/` and
-`app/core/catalog/skill_gallery/` is the same small promise the
-[MCP catalog](mcp.md#the-catalog) makes: somebody looked at it.
+An organization that wants somebody else's skills
+[follows their repository](#following-github), and one of its own people reads what
+arrives. These two reach organizations where nobody has read them yet, so each folder in
+`app/core/catalog/skills/` and `app/core/catalog/skill_gallery/` is the same small
+promise the [MCP catalog](mcp.md#the-catalog) makes: somebody looked at it.
 
 ## A skill's page
 
@@ -1115,8 +1220,16 @@ The alternative is worse in two specific ways:
   with the difference visible nowhere.
 
 Skills have no separate enabled switch: an agent can use the skills bound to it.
-Remove a binding and publish the agent to stop using that skill. A skill deleted
-after publish is skipped with a warning rather than failing the run.
+Remove a binding and publish the agent to stop using that skill.
+
+A bound skill that is deleted after publish, or whose pinned version or followed
+fork is deleted, does not fail the run. The agent answers without it, and its
+instructions say which skill is missing and why, so it tells the person rather
+than improvising the procedure. In chat, a notice says the same. It names the
+skill only to a person who may view it; anyone else reads that a skill of the
+agent is unavailable, and why. API, widget and channel runs get the instructions
+and a `bound_skill_unavailable` log entry. Publish the agent again to remove the
+binding, or bind another version.
 
 ## Recap
 
@@ -1130,12 +1243,14 @@ after publish is skipped with a warning rather than failing the run.
   nothing is re-checked at run time.
 - The **gallery** is seventy ready-made skills by industry, installed on request —
   unlike the bundled library, which arrives on its own.
+- A skill can **follow** a folder of a public GitHub repository. Its updates wait for
+  a person to approve the exact commit.
 
 ### Proposing a new skill { #proposing-a-new-skill }
 
 The assistant can propose **Worth creating a skill** when a reusable procedure appears in at least three distinct evidence answers. Each supporting passage must occur in the answer itself; reader comments alone do not establish a repeated procedure. The card shows its name, description, full body, rationale and verified evidence. A check binds a temporary skill to the candidate only: no skill row or published version is created.
 
-**Accept** creates the private skill and binds it to the agent's draft in the same transaction. It requires `skills:edit` as well as edit access to the agent. Without creation permission the proposal remains readable and testable, but Accept explains why it is disabled. **Dismiss** creates nothing. **Undo** removes the binding and keeps the independent skill; accepting again reuses it only while its name and body still match. Skills contain written know-how and grant no tools. Additional tool access needs separate policy-checked proposals, with writing tools requiring approval.
+**Accept** creates the private skill and binds it to the agent's draft in the same transaction. It requires `skills:create` as well as edit access to the agent. Without creation permission the proposal remains readable and testable, but Accept explains why it is disabled. **Dismiss** creates nothing. **Undo** removes the binding and keeps the independent skill; accepting again reuses it only while its name and body still match. Skills contain written know-how and grant no tools. Additional tool access needs separate policy-checked proposals, with writing tools requiring approval.
 
 A procedure drawn from fewer than three distinct answers is not proposed as a suggestion. It is listed with its full text under **more ideas need your decision**. **Create skill** opens a preview: the name, description and body can be edited, and a warning says how many answers it is based on. **Create skill** in the preview creates the skill in the library and binds it to the agent's draft, never to a published version. It needs the same permissions as Accept and makes no model call. A second click returns the skill already created.
 

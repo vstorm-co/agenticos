@@ -12,10 +12,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Input,
   Label,
 } from "@/components/ui";
 import { ImportResourceChoice } from "./import-resource-choice";
+import { ImportedDraftRestore } from "./imported-draft-restore";
+import { ImportedProjectSandbox } from "./imported-project-sandbox";
 import { OmissionNotice } from "./omission-notice";
 import { plannedOmissions, updateImportChoice } from "@/lib/bundle-review";
 import { CodeArea } from "@/components/ui/code-area";
@@ -77,6 +78,8 @@ function ImportResourceContent({
   const zip = useBundleTransfer(open, `import:${rootKind}`);
   const reviewedZip = useRef<string | null>(null);
   const receipt = inlineReceipt ?? zip.transfer.data?.receipt ?? null;
+  const resources =
+    document?.bundle.resources ?? zip.transfer.data?.preview?.bundle.resources ?? [];
   useEffect(() => {
     const row = zip.transfer.data;
     if (row?.status === "review" && row.preview && reviewedZip.current !== row.id) {
@@ -204,11 +207,17 @@ function ImportResourceContent({
   return (
     <Dialog open={open} onOpenChange={(next) => void close(next)}>
       <DialogContent className={`${DIALOG_FORM} ${DIALOG_COLUMN}`}>
-        <DialogHeader>
+        <DialogHeader data-tour={rootKind === "project" ? "project-import-dialog" : undefined}>
           <DialogTitle>
             {receipt
               ? t("importComplete")
-              : t(rootKind === "workflow" ? "importWorkflowTitle" : "importTitle")}
+              : t(
+                  rootKind === "project"
+                    ? "importProjectTitle"
+                    : rootKind === "workflow"
+                      ? "importWorkflowTitle"
+                      : "importTitle",
+                )}
           </DialogTitle>
           <DialogDescription>
             {receipt
@@ -231,11 +240,13 @@ function ImportResourceContent({
               </p>
               <OmissionNotice
                 omissions={receipt.omitted_bindings ?? {}}
-                resources={
-                  document?.bundle.resources ?? zip.transfer.data?.preview?.bundle.resources ?? []
-                }
+                resources={resources}
                 completed
               />
+              {rootKind === "project" && (
+                <ImportedProjectSandbox receipt={receipt} resources={resources} />
+              )}
+              <ImportedDraftRestore receipt={receipt} resources={resources} />
               {receipt.skipped.length > 0 && (
                 <p className="text-muted-foreground text-sm">{t("skippedHint")}</p>
               )}
@@ -270,7 +281,7 @@ function ImportResourceContent({
                 <Upload className="size-5 shrink-0" />
                 <span className="break-words">{fileName ?? t("chooseFile")}</span>
               </Button>
-              <Input
+              <input
                 ref={fileInput}
                 type="file"
                 disabled={busy}
@@ -365,13 +376,15 @@ function ImportResourceContent({
                 }
                 if (!(await close(false))) return;
                 router.push(
-                  rootKind === "agent"
-                    ? ROUTES.AGENT_DETAIL(target)
-                    : ROUTES.WORKFLOW_DETAIL(target),
+                  rootKind === "project"
+                    ? ROUTES.PROJECT_DETAIL(target)
+                    : rootKind === "agent"
+                      ? ROUTES.AGENT_DETAIL(target)
+                      : ROUTES.WORKFLOW_DETAIL(target),
                 );
               }}
             >
-              {t("openDraft")}
+              {t(rootKind === "project" ? "openProject" : "openDraft")}
               <ArrowRight className="size-4" />
             </Button>
           ) : (

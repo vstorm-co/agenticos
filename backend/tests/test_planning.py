@@ -142,7 +142,7 @@ class TestGuidance:
         instructions = built[0].get_instructions()
         assert isinstance(instructions, str)
         assert instructions.startswith(_guidance(subtasks=False))
-        assert "<plan_reminder>" in instructions
+        assert "the latest plan in this conversation" in instructions
 
     def test_a_flat_checklist_omits_the_subtask_guidance(self):
         built = build([CapabilityBinding(capability_id="planning")])
@@ -151,7 +151,7 @@ class TestGuidance:
         instructions = built[0].get_instructions()
         assert isinstance(instructions, str)
         assert instructions.startswith(_guidance(subtasks=False))
-        assert "<plan_reminder>" in instructions
+        assert "the latest plan in this conversation" in instructions
 
     def test_enabling_subtasks_adds_the_subtask_guidance(self):
         built = build(
@@ -163,7 +163,7 @@ class TestGuidance:
         instructions = built[0].get_instructions()
         assert isinstance(instructions, str)
         assert instructions.startswith(_guidance(subtasks=True))
-        assert "<plan_reminder>" in instructions
+        assert "the latest plan in this conversation" in instructions
 
 
 class TestConfig:
@@ -197,7 +197,7 @@ class TestConfig:
         )
 
         assert built[0].enable_subtasks is True
-        assert built[0].cache_ttl == "1h"
+        assert not hasattr(built[0], "cache_ttl")
 
 
 class TestStore:
@@ -206,12 +206,12 @@ class TestStore:
         hands it to the library rather than making its own."""
         store = InMemoryPlanStore()
 
-        capability = build_planning(enable_subtasks=False, cache_ttl="5m", store=store)
+        capability = build_planning(enable_subtasks=False, store=store)
 
         assert capability.store is store
 
     def test_no_injected_store_leaves_the_library_to_keep_a_fresh_one(self):
-        capability = build_planning(enable_subtasks=False, cache_ttl="5m", store=None)
+        capability = build_planning(enable_subtasks=False, store=None)
 
         assert capability.store is None
 
@@ -407,7 +407,7 @@ async def test_write_plan_result_exposes_real_ids_for_the_next_granular_edit(
     store = InMemoryPlanStore()
     item = PlanItem(content=content, status=TaskStatus.in_progress)
     await store.set_items([item])
-    capability = build_planning(enable_subtasks=False, cache_ttl="5m", store=store)
+    capability = build_planning(enable_subtasks=False, store=store)
     ctx = RunContext(deps=None, model=TestModel(), usage=RunUsage())
     value = "Plan updated: 1 step(s)."
     metadata = {"origin": "planning", "plan": "preserve the framed plan"}
@@ -485,7 +485,7 @@ async def test_real_agent_can_edit_the_plan_using_ids_from_write_plan():
 
     agent = Agent(
         FunctionModel(answer),
-        capabilities=[build_planning(enable_subtasks=False, cache_ttl="5m", store=store)],
+        capabilities=[build_planning(enable_subtasks=False, store=store)],
     )
     result = await agent.run("Prepare a workflow")
     assert result.output == "Done"

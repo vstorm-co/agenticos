@@ -2,7 +2,8 @@
 
 import { normalizeIdentifier } from "@/lib/normalize-identifier";
 import { useEffect, useMemo, useState } from "react";
-import { Plug, Plus, Settings2 } from "lucide-react";
+import { Plug, Plus, Settings2, ListPlus } from "lucide-react";
+import { McpTemplateDialog } from "./mcp-template-dialog";
 import { toast } from "sonner";
 
 import {
@@ -51,6 +52,8 @@ import {
   type ToolPickerState,
 } from "@/components/mcp/mcp-server-list-types";
 import { useMcpServers } from "@/hooks";
+import { usePermissions } from "@/hooks/use-permissions";
+import { coversOrganization, Perm } from "@/types/permissions";
 import { useCreatedToast } from "@/hooks/use-created-toast";
 import {
   MCP_PAGE_SIZE,
@@ -59,7 +62,7 @@ import {
   useMcpCatalogPage,
   useMcpServerEntry,
 } from "@/hooks/use-mcp-servers";
-import { getErrorMessage } from "@/lib/api-error";
+import { ApiError, getErrorMessage } from "@/lib/api-error";
 import type { McpConnectionRecord } from "@/lib/mcp-connections-api";
 import { startMcpOAuth } from "@/lib/mcp-connections-api";
 import {
@@ -238,6 +241,10 @@ export function McpServerList({
   const createdToast = useCreatedToast();
   // The whole curated catalog, for the category filter alone - see below.
   const catalog = useMcpCatalog(allowMcpServers);
+  const { scopeOf } = usePermissions();
+  const canManageTemplates =
+    allowMcpServers && canManageOrganization && coversOrganization(scopeOf(Perm.mcpManage));
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [browsing, setBrowsing] = useState(false);
   const onboarding = presentation === "onboarding";
   const featured = onboarding && !browsing;
@@ -687,6 +694,7 @@ export function McpServerList({
     try {
       if (existing === null) {
         const created = await api(scope).create({
+          ...values.personal,
           name,
           url,
           ...(label ? { label } : {}),
@@ -712,6 +720,7 @@ export function McpServerList({
         // result, and a stale green tick is how somebody publishes an agent
         // bound to a server nobody has reached.
         await api(scope).update(existing.id, {
+          ...values.personal,
           ...(name !== existing.name ? { name } : {}),
           // `""` is what clears one, so an emptied field has to be sent rather
           // than treated as "nothing to say".
@@ -720,6 +729,11 @@ export function McpServerList({
           ...(token ? { auth_token: token } : values.clearToken ? { auth_token: "" } : {}),
           ...(values.includeInstructions !== existing.include_instructions
             ? { include_instructions: values.includeInstructions }
+            : {}),
+          ...(scope === "organization" &&
+          (values.sendIdentity !== (existing.send_identity ?? false) ||
+            (values.sendIdentity && url !== existing.url))
+            ? { send_identity: values.sendIdentity, send_identity_endpoint: url }
             : {}),
           ...(values.mcpApps !== existing.mcp_apps ? { mcp_apps: values.mcpApps } : {}),
           ...(JSON.stringify(values.mcpAppDomains) !==
@@ -731,6 +745,12 @@ export function McpServerList({
         closeDraft();
       }
     } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 409) {
+        // The endpoint changed after the administrator reviewed it: show the
+        // current connection so member identity is chosen again for it.
+        closeDraft();
+        void organization.refresh();
+      }
       toast.error(getErrorMessage(caught, tErrors, t("couldNotSaveServer")));
     } finally {
       setSubmitting(false);
@@ -874,14 +894,98 @@ export function McpServerList({
               data-tour="mcp-filter"
               className="flex w-full min-w-0 flex-wrap items-center gap-2"
             >
-              <SearchInput
-                className="min-w-0 flex-1 basis-36 sm:max-w-sm"
-                value={query}
-                onChange={ask}
-                placeholder={
-                  includeBuiltIn ? integrationText("searchIntegrations") : t("searchServers")
-                }
-              />
+              <div
+                data-phone-search={includeBuiltIn || undefined}
+                className="contents max-md:items-center max-md:gap-1 max-md:data-[phone-search]:flex"
+              >
+                <SearchInput
+                  className="min-w-0 flex-1 basis-36 sm:max-w-sm"
+                  value={query}
+                  onChange={ask}
+                  placeholder={
+                    includeBuiltIn ? integrationText("searchIntegrations") : t("searchServers")
+                  }
+                />
+                {!reviewView && !hiddenView && (
+                  <ListFilters
+                    compact
+                    active={
+                      Number(kind !== "all") + Number(category !== "all") + Number(auth !== "all")
+                    }
+                  >
+                    <div className="order-2 grid min-w-0 basis-full grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
+                      {includeBuiltIn && allowMcpServers && (
+                        <Select
+                          value={kind}
+                          onValueChange={(value) => {
+                            if (value !== "all" && value !== "built-in" && value !== "mcp") return;
+                            setKind(value);
+                            setPage(0);
+                          }}
+                        >
+                          <SelectTrigger
+                            className="w-full min-w-0"
+                            aria-label={integrationText("integrationType")}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">
+                              {integrationText("allIntegrations")}
+                            </SelectItem>
+                            <SelectItem value="built-in">{integrationText("builtIn")}</SelectItem>
+                            <SelectItem value="mcp">{integrationText("mcpServers")}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                      <Select value={category} onValueChange={narrow}>
+                        <SelectTrigger className="w-full min-w-0" aria-label={t("category")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("allCategories")}</SelectItem>
+                          {categories.map((entry) => (
+                            <SelectItem key={entry} value={entry}>
+                              {categoryLabel(entry)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Select
+                        value={auth}
+                        onValueChange={(value) => {
+                          setAuth(value as McpAuthKind | "all");
+                          setPage(0);
+                        }}
+                      >
+                        <SelectTrigger className="w-full min-w-0" aria-label={t("authFilter")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("anyAuth")}</SelectItem>
+                          {(["oauth", "token", "none"] as const).map((kind) => (
+                            <SelectItem key={kind} value={kind}>
+                              {t(MCP_AUTH_LABEL[kind])}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </ListFilters>
+                )}
+                {canManageTemplates && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="max-md:size-11 max-md:rounded-full max-md:border-0 max-md:bg-transparent"
+                    title={t("personalTemplates.title")}
+                    onClick={() => setTemplatesOpen(true)}
+                  >
+                    <ListPlus className="size-3.5" aria-hidden />
+                    <span className="max-lg:sr-only">{t("personalTemplates.title")}</span>
+                  </Button>
+                )}
+              </div>
               <ReviewFilter
                 className="max-sm:order-last max-sm:w-full"
                 value={state}
@@ -909,87 +1013,24 @@ export function McpServerList({
                 aria-label={t("connectionState")}
                 data-tour="mcp-archived"
               />
-              {!reviewView && !hiddenView && (
-                <ListFilters
-                  compact
-                  active={
-                    Number(kind !== "all") + Number(category !== "all") + Number(auth !== "all")
-                  }
-                >
-                  <div className="order-2 grid min-w-0 basis-full grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
-                    {includeBuiltIn && allowMcpServers && (
-                      <Select
-                        value={kind}
-                        onValueChange={(value) => {
-                          if (value !== "all" && value !== "built-in" && value !== "mcp") return;
-                          setKind(value);
-                          setPage(0);
-                        }}
-                      >
-                        <SelectTrigger
-                          className="w-full min-w-0"
-                          aria-label={integrationText("integrationType")}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">{integrationText("allIntegrations")}</SelectItem>
-                          <SelectItem value="built-in">{integrationText("builtIn")}</SelectItem>
-                          <SelectItem value="mcp">{integrationText("mcpServers")}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    )}
-                    <Select value={category} onValueChange={narrow}>
-                      <SelectTrigger className="w-full min-w-0" aria-label={t("category")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("allCategories")}</SelectItem>
-                        {categories.map((entry) => (
-                          <SelectItem key={entry} value={entry}>
-                            {categoryLabel(entry)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Select
-                      value={auth}
-                      onValueChange={(value) => {
-                        setAuth(value as McpAuthKind | "all");
-                        setPage(0);
-                      }}
-                    >
-                      <SelectTrigger className="w-full min-w-0" aria-label={t("authFilter")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("anyAuth")}</SelectItem>
-                        {(["oauth", "token", "none"] as const).map((kind) => (
-                          <SelectItem key={kind} value={kind}>
-                            {t(MCP_AUTH_LABEL[kind])}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </ListFilters>
-              )}
               {canManageOrganization && allowMcpServers && (
-                // Beside Filters on a phone, as a mark: spelled out, it wrapped
-                // to a row of its own under the search.
                 <Button
                   size="sm"
                   variant="outline"
                   data-tour="mcp-add"
-                  className="max-sm:size-9 max-sm:px-0"
+                  data-phone-create={includeBuiltIn || undefined}
+                  className="max-md:data-[phone-create]:bg-action max-md:data-[phone-create]:text-action-foreground max-md:data-[phone-create]:active:bg-action-active max-md:size-11 max-md:px-0"
                   title={t("addCustomServer")}
                   onClick={() => openCustom("organization")}
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden />
-                  <span className="max-sm:sr-only">{t("addCustomServer")}</span>
+                  <span className="max-md:sr-only">{t("addCustomServer")}</span>
                 </Button>
               )}
-              <div className="text-muted-foreground order-1 basis-full text-xs tabular-nums sm:order-none sm:ml-auto sm:basis-auto">
+              <div
+                data-slot="list-count"
+                className="text-muted-foreground order-1 basis-full text-xs tabular-nums sm:order-none sm:ml-auto sm:basis-auto"
+              >
                 {archivedView || reviewView || hiddenView ? null : loading ||
                   loadError ||
                   loadingBuiltIn ? (
@@ -1090,7 +1131,7 @@ export function McpServerList({
                   className={
                     featured
                       ? "divide-y"
-                      : "rise-in grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                      : "rise-in grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 lg:grid-cols-3 xl:grid-cols-4"
                   }
                 >
                   {showBuiltIn && (
@@ -1101,7 +1142,7 @@ export function McpServerList({
                     return (
                       <McpServerCard
                         key={row.key}
-                        presentation={featured ? "onboarding" : "card"}
+                        presentation={featured ? "onboarding" : "catalog"}
                         name={row.name}
                         icon={row.entry?.icon ?? null}
                         category={row.category}
@@ -1232,6 +1273,9 @@ export function McpServerList({
         )}
       </ListCard>
 
+      {canManageTemplates && templatesOpen && (
+        <McpTemplateDialog servers={catalog.servers} close={() => setTemplatesOpen(false)} />
+      )}
       <ServerConnectionsDialog
         row={managing}
         canManageOrganization={canManageOrganization}
@@ -1300,7 +1344,8 @@ function defaultScope(row: McpServerRow, canManageOrganization: boolean): Scope 
   // a shared one deserves a deliberate choice, since every agent in the
   // organization then acts through it. Once you hold your own, a second account
   // is the organization's - where an administrator can make one.
-  if (row.personals.length === 0 || !canManageOrganization) return "personal";
+  if (row.entry?.personal_fields?.length || row.personals.length === 0 || !canManageOrganization)
+    return "personal";
   return "organization";
 }
 

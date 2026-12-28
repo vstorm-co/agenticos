@@ -101,11 +101,19 @@ export function NavigationProgress() {
       role="progressbar"
       aria-label={t("loadingPage")}
       data-phase={phase}
-      className="pointer-events-none fixed inset-x-0 top-0 z-[200] h-0.5"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[200] h-0.5 max-md:top-[env(safe-area-inset-top)]"
     >
+      {phase === "pending" && (
+        <div
+          data-phone-loading
+          className="bg-card text-foreground border-border mx-auto mt-3 grid size-9 place-items-center rounded-full border shadow-md md:hidden"
+        >
+          <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />
+        </div>
+      )}
       <div
         className={cn(
-          "bg-foreground/70 h-full origin-left",
+          "bg-foreground/70 h-full origin-left max-md:hidden",
           phase === "pending"
             ? "animate-[nav-progress_8s_cubic-bezier(0.08,0.7,0.2,1)_forwards] motion-reduce:scale-x-90 motion-reduce:animate-none"
             : "scale-x-100 opacity-0 transition-[transform,opacity] duration-[260ms] ease-out",

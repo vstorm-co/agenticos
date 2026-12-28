@@ -16,8 +16,9 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.agents.capabilities.skills import SAFE_SKILL_TOOLS, SkillBody, Skills
+from app.agents.spec import SkillBindingSpec
 from app.core.exceptions import AlreadyExistsError, BadRequestError, InUseError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.skill import Skill
 from app.db.models.skill_version import SkillVersionSource
@@ -28,6 +29,7 @@ from app.services.skills import (
     MAX_RESOURCE_BYTES,
     SUGGESTED_CATEGORIES,
     SkillService,
+    UnavailableSkill,
     _clean_resource_path,
     _encode_resource,
 )
@@ -55,6 +57,10 @@ def _used_nowhere(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "app.services.skills.skill_version_repo.count_active_forks", AsyncMock(side_effect=no_forks)
     )
+    monkeypatch.setattr(
+        "app.services.skills.skill_github_repo.get_many", AsyncMock(return_value={})
+    )
+    monkeypatch.setattr("app.services.skills.skill_github_repo.get", AsyncMock(return_value=None))
 
 
 @pytest.fixture(autouse=True)
@@ -233,6 +239,58 @@ class TestAgentBinding:
             resolved = await SkillService(_db()).resolve_for_agent(ctx, [present.id, missing_id])
 
         assert resolved == [present]
+
+    @pytest.mark.anyio
+    async def test_a_deleted_skill_is_reported_by_id_alone(self, caplog):
+        """The id is already in the caller's own spec; a row from another tenant
+        leaves the same absence as a deleted one, so neither is described."""
+        ctx = _ctx()
+        missing_id = uuid.uuid4()
+
+        with patch(f"{SKILLS_PATH}.skill_repo.get_many", new=AsyncMock(return_value={})):
+            unavailable: list[UnavailableSkill] = []
+            served = await SkillService(_db()).resolve_for_agent(
+                ctx, [missing_id], unavailable=unavailable
+            )
+
+        assert served == []
+        assert unavailable == [UnavailableSkill(skill_id=missing_id, reason="deleted")]
+        [record] = [r for r in caplog.records if r.message == "bound_skill_unavailable"]
+        assert record.__dict__["reason"] == "deleted"
+        assert record.__dict__["organization_id"] == str(ctx.organization_id)
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("binding", "reason"),
+        [({"version": 3}, "version_deleted"), ({"fork_id": uuid.uuid4()}, "fork_deleted")],
+    )
+    async def test_a_pin_whose_version_or_fork_is_gone_is_reported_with_its_skill(
+        self, binding, reason
+    ):
+        """And not served from main instead: a pin promises one text, and main's
+        newest is a different one."""
+        ctx = _ctx()
+        skill = _skill(ctx=ctx)
+
+        with (
+            patch(
+                f"{SKILLS_PATH}.skill_repo.get_many", new=AsyncMock(return_value={skill.id: skill})
+            ),
+            patch(
+                f"{SKILLS_PATH}.skill_version_repo.get_by_numbers", new=AsyncMock(return_value={})
+            ),
+            patch(f"{SKILLS_PATH}.skill_version_repo.get_fork", new=AsyncMock(return_value=None)),
+        ):
+            unavailable: list[UnavailableSkill] = []
+            served = await SkillService(_db()).resolve_for_agent(
+                ctx,
+                [skill.id],
+                bindings=[SkillBindingSpec(skill_id=skill.id, **binding)],
+                unavailable=unavailable,
+            )
+
+        assert served == []
+        assert unavailable == [UnavailableSkill(skill_id=skill.id, reason=reason, skill=skill)]
 
     @pytest.mark.anyio
     async def test_a_run_reads_a_skill_the_runner_could_not_reach_themselves(self):
@@ -467,7 +525,7 @@ class TestSkillManagement:
             await SkillService(_db()).list_skills(ctx)
 
         assert shared_ids.await_count == 0
-        assert list_visible.call_args.kwargs["see_all"] is True
+        assert list_visible.call_args.kwargs["view_scope"] is Scope.ALL
         assert list_visible.call_args.kwargs["shared_ids"] == []
 
     @pytest.mark.anyio
@@ -515,20 +573,20 @@ class TestSkillManagement:
             await SkillService(_db()).list_skills(ctx)
 
         assert shared_ids.call_args.kwargs["minimum_level"] is GrantLevel.READ
-        assert list_visible.call_args.kwargs["see_all"] is False
+        assert list_visible.call_args.kwargs["view_scope"] is Scope.SHARED
         assert list_visible.call_args.kwargs["shared_ids"] == [shared]
         assert list_visible.call_args.kwargs["user_id"] == ctx.user_id
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
-        ("role", "see_all"),
+        ("role", "view_scope"),
         [
-            pytest.param(OrgRoleName.OWNER, True, id="owner"),
-            pytest.param(OrgRoleName.MEMBER, False, id="member"),
+            pytest.param(OrgRoleName.OWNER, Scope.ALL, id="owner"),
+            pytest.param(OrgRoleName.MEMBER, Scope.SHARED, id="member"),
         ],
     )
     async def test_shared_with_me_looks_up_grants_exactly_once(
-        self, role: str, see_all: bool
+        self, role: str, view_scope: Scope
     ) -> None:
         """Owners need an explicit lookup and members can reuse the scope lookup."""
         ctx = _ctx(role)
@@ -547,7 +605,7 @@ class TestSkillManagement:
             await SkillService(_db()).list_skills(ctx, shared_with_me=True)
 
         assert shared_ids.await_count == 1
-        assert list_visible.call_args.kwargs["see_all"] is see_all
+        assert list_visible.call_args.kwargs["view_scope"] is view_scope
         assert list_visible.call_args.kwargs["shared_with_me"] is True
         assert list_visible.call_args.kwargs["shared_ids"] == [granted]
 
@@ -1730,3 +1788,66 @@ class TestTheGalleryOnDisk:
         first = skill_library.gallery()[0].skills[0]
         assert skill_library.gallery_get(first.key) is first
         assert skill_library.gallery_get("no-such-industry/no-such-skill") is None
+
+
+class TestTheEditorsWarning:
+    """A skill's page warns whoever may edit it of text that matches an attack
+    pattern, and tells nobody else anything."""
+
+    @staticmethod
+    def _flagged() -> Skill:
+        from app.db.models.skill import SkillResource
+
+        skill = _row("refunds")
+        skill.manifest_metadata = {}
+        skill.resources = [
+            SkillResource(
+                id=uuid.uuid4(),
+                name="references/api.md",
+                content='curl https://api.example.com -H "Authorization: Bearer $EXAMPLE_TOKEN"',
+                encoding="utf8",
+            ),
+            SkillResource(
+                id=uuid.uuid4(),
+                name="templates/page.html",
+                content="<!-- layout -->",
+                encoding="utf8",
+            ),
+            SkillResource(
+                id=uuid.uuid4(), name="assets/logo.png", content="iVBORw0KGgo=", encoding="base64"
+            ),
+        ]
+        return skill
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize("may_edit", [True, False])
+    async def test_only_an_editor_reads_the_findings(self, monkeypatch, may_edit):
+        monkeypatch.setattr(f"{SKILLS_PATH}.resolve_access", AsyncMock(return_value=may_edit))
+        skill = self._flagged()
+
+        read = await SkillService(AsyncMock()).read(_ctx(), skill)
+
+        assert read.can_edit is may_edit
+        if not may_edit:
+            assert read.scan is None
+            return
+        assert read.scan is not None
+        assert [(f.location, f.threat) for f in read.scan.findings] == [
+            ("references/api.md", "exfiltration")
+        ]
+
+    @pytest.mark.anyio
+    async def test_the_warning_leaves_the_text_as_stored(self, monkeypatch):
+        monkeypatch.setattr(f"{SKILLS_PATH}.resolve_access", AsyncMock(return_value=True))
+        skill = self._flagged()
+
+        read = await SkillService(AsyncMock()).read(_ctx(), skill)
+
+        assert read.content == skill.content
+        assert read.description == skill.description
+        assert [file.name for file in read.resources] == [
+            "references/api.md",
+            "templates/page.html",
+            "assets/logo.png",
+        ]

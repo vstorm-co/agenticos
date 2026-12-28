@@ -1,5 +1,5 @@
 ---
-source_sha: "58eec76b2613"
+source_sha: "d06c836bb610"
 ---
 
 # Umgebungen { #environments }
@@ -322,6 +322,14 @@ Tool-Argument auf, `none` nur Zeit, Tokens, Kosten und Tool-Namen. Bei einem
 Projekt über Gesundheits-, Rechts- oder HR-Daten ist `none` das, was eine Kopie
 der geschützten Inhalte davon abhält, die Maschine zu verlassen. Das Token der
 Umgebung leitet den Run um, überschreibt diese Wahl aber nicht.
+
+Die Spans eines delegierten Agents tragen `pydantic_ai.root_conversation_id`, die
+ID der Unterhaltung, deren Run an ihn delegiert hat, sodass eine Abfrage jeden
+Modell- und Tool-Aufruf für diese Unterhaltung findet. Das Attribut ist eine ID und
+trägt keinen Inhalt. Gesetzt wird es nur vom Run, der die Delegation gestartet hat;
+ein mit einem Request gesendeter Wert erreicht nie einen Span. Es ändert weder, was
+ein Run kostet, noch wie lange seine Traces aufbewahrt werden: Kosten werden pro Run
+in der Plattform erfasst, und die Aufbewahrung ist Sache des Logfire-Projekts.
 
 ## Was die Standardumgebung nicht ist { #what-the-default-environment-is-not }
 

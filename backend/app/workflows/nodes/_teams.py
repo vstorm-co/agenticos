@@ -17,6 +17,7 @@ import httpx
 from app.repositories import teams_conversation_repo
 from app.services.channels.base import ChannelAdapter, thread_key
 from app.services.channels.teams import ConversationRef, TeamsAdapter
+from app.services.channels.teams_card import CardTooLarge
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import NodeResult
 from app.workflows.nodes import _channels
@@ -85,6 +86,8 @@ async def in_channel(
         chat_id = thread_key(ref.key, thread_id=thread_id or "", message_id=None)
         try:
             return await call(adapter, token, chat_id)
+        except CardTooLarge as exc:
+            return failed(exc.code, exc.message, platform="teams", **(exc.details or {}))
         except httpx.HTTPStatusError as exc:
             status = exc.response.status_code
             if status == 403:

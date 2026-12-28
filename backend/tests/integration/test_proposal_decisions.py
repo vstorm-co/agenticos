@@ -51,6 +51,7 @@ from app.schemas.resource_usage import ProposalDecision
 from app.schemas.skill_usage import SkillUseRecord
 from app.services.authoring import AuthoringService
 from app.services.authoring_worker import AuthoringWorker
+from app.services.authz import PrincipalService
 from app.services.context import ContextService
 from app.services.context_proposal import ContextProposalService
 from app.services.dataset import DatasetService
@@ -285,7 +286,7 @@ async def test_a_reader_without_runs_view_cannot_open_derived_proposal_text(db):
     await _improve_context(db, ctx, file, _proposes(db, run_id))
     (proposal,) = await _pending(db, file)
     member = await _member(db, ctx, OrgRoleName.MEMBER)
-    assert not member.has(Perm.RUNS_VIEW)
+    assert not PrincipalService.holds(member, Perm.RUNS_VIEW)
 
     with pytest.raises(AuthorizationError, match="runs:view"):
         await ContextProposalService(db).read(member, proposal.id)

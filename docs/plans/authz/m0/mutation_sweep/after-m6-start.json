@@ -1,0 +1,45 @@
+{
+  "suite": "m6-thin-readers-bypass",
+  "commit": "5cc8962f395fad34e30b72b88e52c56420c0e2b1",
+  "worktree_changes": [
+    " M backend/app/api/deps.py",
+    " M backend/app/core/permissions.py",
+    " M backend/app/services/authz/principals.py",
+    " M backend/app/services/directory/mappings.py",
+    " M backend/app/services/discord_role_mapping.py",
+    " M backend/app/services/group.py",
+    " M backend/tests/test_authz_policies.py",
+    "?? scripts/authz_m6_mutation_sweep.py"
+  ],
+  "pytest_nodes": [
+    "tests/test_authz_policies.py::test_holds_uses_engine_bypass_not_construction_flag",
+    "tests/test_authz_policies.py::test_holds_anonymous_is_false",
+    "tests/test_authz_policies.py::test_session_app_admin_gets_bypass",
+    "tests/test_authz_policies.py::test_job_never_gets_bypass",
+    "tests/test_authz_policies.py::test_key_needs_deployment_admin_for_bypass"
+  ],
+  "baseline_passed": [
+    "test_holds_anonymous_is_false",
+    "test_holds_uses_engine_bypass_not_construction_flag",
+    "test_job_never_gets_bypass",
+    "test_key_needs_deployment_admin_for_bypass",
+    "test_session_app_admin_gets_bypass"
+  ],
+  "mutations": [
+    {
+      "name": "bypass_always_true",
+      "outcome": "caught",
+      "failed": [
+        "test_holds_uses_engine_bypass_not_construction_flag",
+        "test_job_never_gets_bypass"
+      ]
+    },
+    {
+      "name": "holds_always_true",
+      "outcome": "caught",
+      "failed": [
+        "test_holds_uses_engine_bypass_not_construction_flag"
+      ]
+    }
+  ]
+}

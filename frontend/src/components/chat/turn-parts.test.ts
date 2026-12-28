@@ -143,6 +143,98 @@ it("does not treat incomplete or nonvisual tool steps as visual artifacts", asyn
     { kind: "other", isLast: true, part: { id: "text", type: "text" }, content: "Done" },
   ];
   expect(visualCalls(runs)).toEqual([]);
+  expect(
+    visualCalls([
+      ...runs,
+      {
+        kind: "tools",
+        isLast: true,
+        parts: [tool("diagram", "draw"), tool("edit", "revise_visual")],
+      },
+    ]).map((call) => call.id),
+  ).toEqual(["diagram", "edit"]);
+});
+
+it("expands and collapses a long interrupted response without losing its partial status", () => {
+  const { container } = render(
+    createElement(TurnParts, {
+      parts: [{ id: "last", type: "text", content: "One\nTwo\nThree\nFour\nFive\nSix" }],
+      stopped: true,
+      isStreaming: false,
+      isUser: false,
+      mcpServers: [],
+    }),
+  );
+  const toggle = screen.getByRole("button", { name: "Show more" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(container.querySelector(".line-clamp-4")).not.toBeNull();
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAccessibleName("Show less");
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(container.querySelector(".line-clamp-4")).toBeNull();
+  expect(screen.getByText("Last update · No final answer")).toBeVisible();
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAccessibleName("Show more");
+  expect(container.querySelector(".line-clamp-4")).not.toBeNull();
+});
+
+it("distinguishes a skipped delegated question from a missing answer", () => {
+  const { container } = render(
+    createElement(TurnParts, {
+      parts: [
+        { type: "ask_user", id: "one", question: "Which team?", answer: "(skipped)" },
+        { type: "ask_user", id: "two", question: "Which region?" },
+      ],
+      isStreaming: false,
+      isUser: false,
+      mcpServers: [],
+    }),
+  );
+  const receipt = container.querySelector("summary");
+  expect(receipt).toHaveTextContent("Which team? Skipped");
+  expect(receipt).toHaveTextContent("Which region? Not answered yet");
+});
+
+it("groups repeated successful steps in an active turn while the latest thought is still arriving", () => {
+  render(
+    createElement(TurnParts, {
+      parts: [
+        tool("a", "read_file"),
+        tool("b", "read_file"),
+        tool("c", "read_file"),
+        { type: "thinking", id: "thinking", content: "**Comparing the files**" },
+      ],
+      isStreaming: true,
+      isUser: false,
+      mcpServers: [],
+    }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Comparing the files/ }));
+  const region = screen.getByRole("region");
+  expect(within(region).getByText("Thought about it")).toHaveClass("shimmer-text");
+  expect(region.querySelector("details")).not.toHaveAttribute("open");
+  expect(within(region).getAllByText("read_file")).toHaveLength(3);
+});
+
+it("renders each update to a streaming code fence immediately in the main chat", async () => {
+  const response = (source: string) =>
+    createElement(
+      MainChatContext.Provider,
+      { value: true },
+      createElement(TurnParts, {
+        parts: [{ type: "text", id: "answer", content: "Try `run`\n\n~~~text\n" + source }],
+        isStreaming: true,
+        isUser: false,
+        mcpServers: [],
+      }),
+    );
+  const view = render(response("first"));
+  // The text fallback draws one pre per line until the markdown chunk loads.
+  await screen.findByText("first", { selector: "pre code" }, { timeout: 3000 });
+  expect(screen.getByText("run").tagName).toBe("CODE");
+  view.rerender(response("first\nsecond"));
+  expect(view.container.querySelector("pre")).toHaveTextContent("first second");
+  expect(view.container.querySelector(".stream-cursor")).toBeInTheDocument();
 });
 
 it("groups tool calls between progress messages in the live turn", () => {
@@ -356,6 +448,39 @@ it("shows no stale work or question UI for an empty turn", () => {
     createElement(TurnParts, { parts: [], isStreaming: true, isUser: false, mcpServers: [] }),
   );
   expect(view.container).toBeEmptyDOMElement();
+});
+
+it("keeps a speech clip and its transcript available outside collapsed tool steps", () => {
+  const speech: ToolCall = {
+    id: "speech",
+    name: "generate_speech",
+    status: "completed",
+    args: { text: "Good morning" },
+    result: { kind: "generated_speech", filename: "voice.mp3" },
+  };
+  const draw = (main: boolean, call: ToolCall) =>
+    createElement(
+      MainChatContext.Provider,
+      { value: main },
+      createElement(TurnParts, {
+        parts: [{ type: "tool", id: call.id, toolCall: call }],
+        isStreaming: false,
+        isUser: false,
+        mcpServers: [],
+      }),
+    );
+  const view = render(draw(true, speech));
+  expect(screen.getByText("Good")).toBeVisible();
+  expect(view.container.querySelector("audio")).toHaveAttribute("src", "/api/generated/voice.mp3");
+  expect(screen.queryByRole("region")).toBeNull();
+  view.rerender(draw(false, speech));
+  expect(screen.queryByText("Good")).toBeNull();
+  expect(view.container.querySelector("audio")).toHaveAttribute("controls");
+  view.rerender(draw(true, { ...speech, args: {}, result: JSON.stringify(speech.result) }));
+  expect(screen.queryByText("Good")).toBeNull();
+  expect(view.container.querySelector("audio")).toHaveAttribute("controls");
+  view.rerender(draw(true, { ...speech, result: undefined }));
+  expect(view.container.querySelector("audio")).toBeNull();
 });
 
 it("does not turn an invalid chart result into a blank output card", () => {

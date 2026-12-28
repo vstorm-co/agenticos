@@ -1,5 +1,5 @@
 ---
-source_sha: "858eb18f25bc"
+source_sha: "0759c1debf16"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -87,7 +87,7 @@ no son un requisito para elegir la conexión.
 
 Al conectar la aplicación de escritorio, puedes pegar el enlace original de invitación en lugar de solo la dirección del servidor. La aplicación se conecta al servidor del enlace y abre la invitación, conservando el destino durante el inicio de sesión. No acepta la invitación automáticamente ni guarda su token en los ajustes nativos. La revisión opcional de conexión espera a que termine la invitación.
 
-El inicio nativo admite inglés, polaco, alemán, turco, neerlandés, portugués de Brasil ucraniano y vietnamita. La consola admite además
+El inicio nativo admite inglés, polaco, alemán, turco, neerlandés, portugués de Brasil ucraniano, vietnamita, chino simplificado y chino tradicional. La consola admite además
 francés. La elección
 se pasa a la consola; el idioma guardado en una cuenta existente sigue teniendo
 prioridad. La instalación local pide un nombre de espacio; un nombre de organización
@@ -321,7 +321,10 @@ El chat ocupa el área de contenido desde arriba, sin fila de arrastre ni margen
 página. La cabecera de la lista de chats permite arrastrar la ventana; sus botones
 siguen funcionando.
 
-**Apariencia** en el menú de cuenta ofrece el modo claro/oscuro y Standard, Glass,
+En el menú de tu cuenta, abre **Apariencia → Shades**. La opción predeterminada
+en modo claro y oscuro es **Soft**. Elige **Classic** para recuperar los colores
+originales. La aplicación recuerda tu elección en este dispositivo.
+Los estilos disponibles son Standard, Glass,
 Graphite, Midnight y Paper con vistas previas. La fila indica el estilo actual.
 Son las mismas opciones de **Ajustes → Perfil → Apariencia**; cambiar el estilo
 conserva el modo de color y la selección se mantiene al reiniciar la app.
@@ -543,7 +546,9 @@ Lo que ocurre, en orden:
    donde puede leer la cookie httpOnly con una invitación preparada y adjuntarla.
 2. La ventana ve entonces una navegación al `/api/v1/oauth/<provider>/login` del
    _despliegue_, la pasa al navegador del sistema con `client=desktop` y un
-   `desktop_nonce` recién generado y no la sigue.
+   `desktop_nonce` recién generado y no la sigue. Cuando la API y la consola usan
+   orígenes distintos, la aplicación de escritorio obtiene de la consola el
+   origen de la API pública del despliegue.
 3. Inicias sesión allí, en un navegador de verdad con tus contraseñas, tus
    extensiones y el segundo factor que uses.
 4. El callback del despliegue ve que este intento era de escritorio - anotado en

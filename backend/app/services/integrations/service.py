@@ -34,6 +34,15 @@ class IntegrationAccountRequired(BadRequestError):
     code = "INTEGRATION_ACCOUNT_REQUIRED"
 
 
+class IntegrationTokenUnavailable(AuthorizationError):
+    """The account has no usable token: its grant was revoked, or renewing it failed.
+
+    The two cannot be told apart here - a renewal that failed is logged where it
+    failed - so a caller that must not read an outage as an answer catches this
+    rather than every refusal. Answered as any other refusal is.
+    """
+
+
 class AccountToken(ApiKeySecret):
     """An ephemeral bearer token minted from an authorized connected account.
 
@@ -337,7 +346,16 @@ class IntegrationService:
         organization_id: UUID,
         connection_id: UUID,
         provider: Literal["google", "microsoft", "slack", "odoo"],
+        person_id: UUID | None = None,
     ) -> AccountToken:
+        """Mint a knowledge-sync token for an organization connected account.
+
+        `person_id` is the source's creator (F-971): when set, their right to the
+        account is re-checked the same way saving asked. Rows created before the
+        creator was stored omit it and keep the scope-only path until rebound.
+        """
+        from app.services.authz import PrincipalService
+        from app.services.integrations.authority import authorize
         from app.services.mcp_connection import McpConnectionService
 
         product = PRODUCTS[
@@ -354,6 +372,15 @@ class IntegrationService:
             organization_id=organization_id,
             person_id=None,
         )
+        if person_id is not None:
+            ctx = await PrincipalService(self.db).for_deferred_member(
+                organization_id=organization_id, user_id=person_id
+            )
+            if ctx is None:
+                raise AuthorizationError(
+                    message="The knowledge source's creator is no longer authorized in this organization"
+                )
+            await authorize(self.db, row, ctx)
         if not can_read_feed(row, product.id):
             raise AuthorizationError(
                 message="Reconnect this account with the knowledge product's read permissions"
@@ -441,7 +468,9 @@ class IntegrationService:
             account, organization_id=organization_id
         )
         if token is None:
-            raise AuthorizationError(message="This integration account needs to be connected again")
+            raise IntegrationTokenUnavailable(
+                message="This integration account needs to be connected again"
+            )
         if (
             account.auth_type == "application"
             and product.provider == "microsoft"

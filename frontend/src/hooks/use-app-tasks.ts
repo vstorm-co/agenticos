@@ -8,6 +8,7 @@ import type { OpenTask } from "@/hooks/use-artifact-actions";
 import {
   chooseAppTaskInput,
   createAppTask,
+  createAutomaticTask,
   deleteAppTask,
   deleteAppTaskDeliverable,
   getAppTask,
@@ -116,6 +117,7 @@ export function useAppTaskActions() {
     void settled(task);
   };
 
+  const automatic = useMutation({ mutationFn: createAutomaticTask, onSuccess: store });
   const create = useMutation({
     mutationFn: (input: { artifactId: string; title: string; destination: AppTaskDestination }) =>
       createAppTask(input.artifactId, input.title, input.destination),
@@ -158,11 +160,23 @@ export function useAppTaskActions() {
     },
   });
   const redeliver = useMutation({
-    mutationFn: (input: { taskId: string; runId: string }) =>
-      redeliverAppTaskRun(input.taskId, input.runId),
+    mutationFn: (input: { taskId: string; runId: string; groupName?: string }) =>
+      input.groupName
+        ? redeliverAppTaskRun(input.taskId, input.runId, input.groupName)
+        : redeliverAppTaskRun(input.taskId, input.runId),
     onSuccess: store,
   });
-  return { create, saveState, upload, choose, removeInput, removeDeliverable, remove, redeliver };
+  return {
+    create,
+    automatic,
+    saveState,
+    upload,
+    choose,
+    removeInput,
+    removeDeliverable,
+    remove,
+    redeliver,
+  };
 }
 
 /** Read a task again after one of its runs moved. */

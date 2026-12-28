@@ -127,12 +127,13 @@ async def test_only_a_screened_and_authorized_correction_is_consumed(
         with pytest.raises(GuardrailBlocked):
             await Steering().before_model_request(ctx, request)
         finish.assert_not_awaited()
-        assert ctx.messages == messages
+        ctx.enqueue.assert_not_called()
         assert inbox.transcript == {}
     elif case == "redacted":
-        sent = await Steering().before_model_request(ctx, request)
-        assert "Added by the person" in str(sent.messages)
-        assert text not in str(sent.messages) and text not in str(ctx.messages)
+        assert await Steering().before_model_request(ctx, request) is request
+        (enqueued,), _ = ctx.enqueue.call_args
+        assert "Added by the person" in enqueued
+        assert text not in enqueued and ctx.messages == messages
         assert inbox.transcript and text not in str(inbox.transcript)
         finish.assert_awaited_once_with(db, job_id=row.id, run_id=deps.run_id)
     else:
@@ -430,6 +431,59 @@ async def test_the_worker_parks_an_app_run_s_questions_and_settles_its_task(task
         settle.assert_not_awaited()
 
 
+@pytest.mark.parametrize("answer", [{"answer": "Two days", "sources": ["F1"]}, None])
+async def test_the_worker_returns_the_structured_answer_as_the_synchronous_call_does(
+    answer: dict | None,
+) -> None:
+    """An agent with an `output_schema` answers an asynchronous request with an object too."""
+    job = RunAgent(
+        agent_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        user_id=uuid.uuid4(),
+        api_key_id=uuid.uuid4(),
+        prompt="How long does it take?",
+        conversation_id=uuid.uuid4(),
+        environment_id=None,
+        file_ids=[],
+        digest="d",
+    )
+    ctx = AuthContext(user_id=job.user_id, organization_id=job.organization_id, role="member")
+    run = SimpleNamespace(
+        id=uuid.uuid4(),
+        status="completed",
+        cost_usd=0,
+        cost_is_partial=False,
+        partial_reason=None,
+        input_tokens=1,
+        output_tokens=1,
+        cache_read_tokens=0,
+        cache_write_tokens=0,
+    )
+
+    async def execute(*_args, structured=None, **_kwargs):
+        if answer is not None:
+            structured.append(answer)
+        return ("```json\n{}\n```", run)
+
+    with (
+        patch.object(ApiRunService, "_context", new=AsyncMock(return_value=ctx)),
+        patch(
+            "app.services.api_runs.ConversationService.for_api_run",
+            new=AsyncMock(return_value=(job.conversation_id, None)),
+        ),
+        patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
+        patch(
+            "app.services.api_runs.AgentRunnerService.execute", new=AsyncMock(side_effect=execute)
+        ),
+        patch(
+            "app.services.api_runs.AgentRunnerService.parked_calls", new=AsyncMock(return_value=[])
+        ),
+    ):
+        result = await ApiRunService(MagicMock()).run(job)
+    assert result.structured == answer
+    assert result.status == "completed"
+
+
 @pytest.mark.parametrize("task", [True, False])
 async def test_an_app_run_the_queue_gave_up_on_fails_its_task(task: bool) -> None:
     """Refused before its run existed - its agent archived since - the task said
@@ -467,3 +521,62 @@ async def test_an_app_run_the_queue_gave_up_on_fails_its_task(task: bool) -> Non
         settle.assert_awaited_once_with(db, job.organization_id, task_id, "failed", submission_id)
     else:
         settle.assert_not_awaited()
+
+
+async def test_a_queued_run_keeps_the_impersonation_it_was_asked_under(monkeypatch) -> None:
+    """The worker runs outside the request, so a run an administrator queued while
+    impersonating the member is stored and run as impersonated, as the synchronous
+    call is: it sends no member assertion (#4267)."""
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+
+    @asynccontextmanager
+    async def savepoint():
+        yield
+
+    db = MagicMock(begin_nested=savepoint, refresh=AsyncMock())
+    monkeypatch.setattr(api_runs, "current_impersonator", lambda: uuid.uuid4())
+    with (
+        patch(
+            "app.services.api_runs.ConversationService.for_api_run",
+            new=AsyncMock(return_value=(uuid.uuid4(), None)),
+        ),
+        patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
+        patch(
+            "app.services.api_runs.AgentRegistryService.get_runnable_spec",
+            new=AsyncMock(return_value=(None, AgentSpec(name="Ops"), None)),
+        ),
+        patch("app.services.api_runs.enqueue", new=AsyncMock(return_value=uuid.uuid4())) as queued,
+        patch("app.services.api_runs.background_job_repo.get", new=AsyncMock()),
+        patch.object(ApiRunService, "read_request"),
+    ):
+        await ApiRunService(db).queue(
+            ctx, uuid.uuid4(), AgentRunRequest(prompt="Check"), idempotency_key=None
+        )
+    payload = queued.await_args.args[2]
+    assert payload.impersonated is True
+    assert RUN_AGENT.load(RUN_AGENT.dump(payload)).impersonated is True
+
+    run = MagicMock(cost_usd=None, input_tokens=0, output_tokens=0)
+    runner = MagicMock(
+        execute=AsyncMock(return_value=("Answer", run)), parked_calls=AsyncMock(return_value=[])
+    )
+    job = MagicMock(
+        conversation_id=None,
+        file_ids=[],
+        execution_token=None,
+        parks_questions=False,
+        quotes_others=False,
+        impersonated=True,
+        app_task_id=None,
+        reply=None,
+    )
+    with (
+        patch.object(ApiRunService, "_context", new=AsyncMock(return_value=MagicMock())),
+        patch("app.services.api_runs.ConversationService") as conversations,
+        patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
+        patch("app.services.api_runs.AgentRunnerService", return_value=runner),
+        patch("app.services.api_runs.AgentRunResult"),
+    ):
+        conversations.return_value.for_api_run = AsyncMock(return_value=(None, []))
+        await ApiRunService(MagicMock()).run(job)
+    assert runner.execute.await_args.kwargs["impersonated"] is True

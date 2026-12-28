@@ -131,8 +131,9 @@ export default function TablesPage() {
         description={t("description")}
         actions={
           canCreate && (
-            <Button data-tour="tables-new" onClick={() => setChooseOpen(true)}>
-              <Plus className="h-4 w-4" /> {t("newTable")}
+            <Button data-phone-create data-tour="tables-new" onClick={() => setChooseOpen(true)}>
+              <Plus className="h-4 w-4" />
+              <span className="max-md:sr-only">{t("newTable")}</span>
             </Button>
           )
         }
@@ -151,7 +152,7 @@ export default function TablesPage() {
           controls={
             // Search beside the filters, as every other list has it: in the header,
             // a phone folded it into the page's menu.
-            <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-none">
+            <div data-phone-search className="flex min-w-0 flex-1 items-center gap-2 md:flex-none">
               <SearchInput
                 className="min-w-0 flex-1 md:w-72 md:flex-none max-md:[&_input]:h-11"
                 value={query}

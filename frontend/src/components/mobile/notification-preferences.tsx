@@ -11,6 +11,7 @@ import { SectionCard } from "@/components/settings/settings-section";
 import { useAuthStore } from "@/stores";
 import { useTenantId } from "@/hooks/use-organizations";
 import { useShell } from "@/hooks/use-shell";
+import { isConversationPath } from "@/lib/active-route";
 import { isMobileShell, reportShellFailure } from "@/lib/desktop/shell";
 import {
   readMobilePushPreferences,
@@ -19,7 +20,7 @@ import {
 } from "@/lib/mobile/notifications";
 import { Label } from "@/components/ui/label";
 
-function usePreferences() {
+export function useMobilePreferences() {
   const user = useAuthStore((s) => s.user?.id);
   const org = useTenantId();
   const key = qk.mobile.pushPreferences(user, org);
@@ -35,7 +36,7 @@ function usePreferences() {
 }
 export function MobileNotificationPreferences() {
   const t = useTranslations("mobile.setup");
-  const { query, save } = usePreferences();
+  const { query, save } = useMobilePreferences();
   return (
     <SectionCard title={t("privacyTitle")} description={t("privacyHint")}>
       {query.data ? (
@@ -70,7 +71,7 @@ export function MobileConversationNotifications({
 }: {
   conversationId: string | null;
 }) {
-  const { query, save } = usePreferences();
+  const { query, save } = useMobilePreferences();
   const t = useTranslations("mobile.setup");
   if (!conversationId || !query.data) return null;
   const prefs = query.data;
@@ -102,7 +103,7 @@ export function MobilePushFocus() {
   const user = useAuthStore((s) => s.user?.id);
   const path = usePathname();
   const params = useSearchParams();
-  const id = /\/chat\/?$/.test(path) ? params.get("id") : null;
+  const id = isConversationPath(path) ? params.get("id") : null;
   const queued = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
     if (!isMobileShell(shell) || !user) return;

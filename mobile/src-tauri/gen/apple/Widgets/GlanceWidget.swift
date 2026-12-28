@@ -15,7 +15,12 @@ struct GlanceEntry: TimelineEntry {
   let countedAt: Date?
 
   static func read() -> GlanceEntry {
-    let defaults = AppGroup.defaults
+    if let counts = WidgetStore.read(.counts, as: WidgetCounts.self) {
+      return GlanceEntry(date: Date(), approvals: counts.approvals, running: counts.running,
+                         budgetLeft: counts.budgetLeft, countedAt: counts.countedAt)
+    }
+    // Older store builds wrote separate attributes. Dev has no production App Group.
+    let defaults = WidgetStore.devGroup == nil ? AppGroup.defaults : nil
     let counted = defaults?.double(forKey: AppGroup.Glance.countedAt) ?? 0
     let budget = defaults?.object(forKey: AppGroup.Glance.budgetLeft) as? Int ?? -1
     return GlanceEntry(
@@ -49,6 +54,7 @@ struct GlanceWidget: Widget {
     StaticConfiguration(kind: "co.vstorm.agenticos.glance", provider: GlanceProvider()) { entry in
       GlanceView(entry: entry)
     }
+    .contentMarginsDisabled()
     .configurationDisplayName("AgenticOS")
     .description("glance.description")
     .supportedFamilies([
@@ -100,74 +106,90 @@ struct GlanceView: View {
       .widgetURL(ActivityLink.approvals)
       .widgetBackground(.clear)
     case .systemMedium:
-      VStack(alignment: .leading, spacing: 12) {
-        header
-        HStack(spacing: 10) {
-          Link(destination: ActivityLink.approvals) {
-            tile(Text(number(entry.approvals)), label: "glance.waiting", tint: waiting)
+      GlanceCard(entry: entry, wide: true)
+    default:
+      GlanceCard(entry: entry, wide: false)
+    }
+  }
+}
+
+struct GlanceCard: View {
+  let entry: GlanceEntry
+  let wide: Bool
+
+  private var waiting: Bool { entry.approvals > 0 }
+  private var palette: WidgetPalette { waiting ? .orchid : .dusk }
+  private var destination: URL {
+    waiting ? ActivityLink.approvals : (entry.running > 0 ? ActivityLink.runs : ActivityLink.dashboard)
+  }
+
+  var body: some View {
+    HomeCard(palette: palette) {
+      VStack(alignment: .leading, spacing: 5) {
+        HStack(spacing: 5) {
+          Image(systemName: waiting ? "hand.raised.fill" : "waveform.path.ecg")
+          if wide { Text("AgenticOS").fontWeight(.semibold) }
+          Spacer(minLength: 0)
+          if let counted = entry.countedAt {
+            WidgetTimestamp(date: counted)
+              .opacity(0.82).lineLimit(1).minimumScaleFactor(0.7)
           }
-          Link(destination: ActivityLink.runs) {
-            tile(Text(number(entry.running)), label: "glance.running", tint: false)
-          }
-          if let left = entry.budgetLeft {
-            Link(destination: ActivityLink.dashboard) {
-              tile(Text("\(left)%"), label: "glance.budgetLeft", tint: left <= 10)
+        }
+        .font(.caption.weight(.medium))
+        if entry.countedAt == nil {
+          Spacer(minLength: 0)
+          Text("glance.never").font(.subheadline.weight(.semibold))
+            .lineLimit(2).minimumScaleFactor(0.75)
+          Spacer(minLength: 0)
+        } else if wide {
+          Spacer(minLength: 0)
+          HStack(spacing: 7) {
+            Link(destination: ActivityLink.approvals) {
+              tile("\(entry.approvals)", "glance.waiting")
             }
+            Link(destination: ActivityLink.runs) {
+              tile("\(entry.running)", "glance.running")
+            }
+            if let left = entry.budgetLeft {
+              Link(destination: ActivityLink.dashboard) {
+                tile("\(left)%", "glance.budgetLeft")
+              }
+            }
+          }
+        } else {
+          Spacer(minLength: 0)
+          VStack(alignment: .leading, spacing: 0) {
+            Text("\(waiting ? entry.approvals : entry.running)")
+              .font(.system(size: 39, weight: .semibold, design: .rounded))
+              .monospacedDigit().minimumScaleFactor(0.62)
+            Text(waiting ? "glance.waiting" : "glance.running")
+              .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+          }
+          Spacer(minLength: 0)
+          if waiting {
+            Text("glance.running.count \(entry.running)")
+              .font(.caption).lineLimit(1).minimumScaleFactor(0.7).padding(.trailing, 38)
           }
         }
       }
-      .widgetURL(ActivityLink.dashboard)
-      .widgetBackground(Color(uiColor: .systemBackground))
-    default:
-      VStack(alignment: .leading, spacing: 8) {
-        header
-        Spacer(minLength: 0)
-        count(entry.approvals, label: "glance.waiting", tint: waiting)
-        count(entry.running, label: "glance.running", tint: false)
-      }
-      .widgetURL(waiting ? ActivityLink.approvals : ActivityLink.dashboard)
-      .widgetBackground(Color(uiColor: .systemBackground))
-    }
-  }
-
-  private var header: some View {
-    HStack(spacing: 6) {
-      Blob(waiting: waiting).frame(width: 22, height: 22)
-      Spacer(minLength: 0)
-      if let counted = entry.countedAt {
-        Text(counted, style: .time)
-          .font(.caption2)
-          .foregroundStyle(.secondary)
-      } else {
-        Text("glance.never").font(.caption2).foregroundStyle(.secondary)
+      .background(alignment: .bottomTrailing) {
+        if !wide {
+          CornerAgent(tint: palette.tones.2, size: 60).offset(x: 24, y: 29)
+        }
       }
     }
+    .widgetURL(destination)
   }
 
-  private func number(_ value: Int) -> String { known ? "\(value)" : "–" }
-
-  private func count(_ value: Int, label: LocalizedStringKey, tint: Bool) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: 6) {
-      Text(number(value))
-        .font(.system(.title2, design: .rounded).weight(.semibold))
-        .monospacedDigit()
-        .foregroundStyle(tint ? Color.orange : Color.primary)
-      Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-    }
-  }
-
-  private func tile(_ value: Text, label: LocalizedStringKey, tint: Bool) -> some View {
+  private func tile(_ value: String, _ label: LocalizedStringKey) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      value
-        .font(.system(.largeTitle, design: .rounded).weight(.semibold))
-        .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.65)
-        .foregroundStyle(tint ? Color.orange : Color.primary)
-      Text(label).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+      Text(value)
+        .font(.system(.title, design: .rounded).weight(.semibold))
+        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
+      Text(label).font(.caption).lineLimit(2).minimumScaleFactor(0.8).opacity(0.9)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(12)
-    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .padding(.horizontal, 10)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    .background(.white.opacity(0.115), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
   }
 }

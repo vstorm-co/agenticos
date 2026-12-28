@@ -63,12 +63,15 @@ export function KeyReviewNote({
 export function ApiKeyCard({
   apiKey: key,
   manages,
+  canRevoke,
   onRevoke,
   review,
   planned,
 }: {
   apiKey: ApiKey;
   manages: boolean;
+  /** The caller's own key, or `api_keys:revoke`. */
+  canRevoke: boolean;
   onRevoke: (key: ApiKey) => void;
   /** The open housekeeping suggestion about the key, and what its review menu offers. */
   review?: { finding: HousekeepingFinding; actions: FindingAction[] };
@@ -121,7 +124,8 @@ export function ApiKeyCard({
           <FindingActions finding={review.finding} actions={review.actions} />
         </div>
       ) : (
-        key.status === "active" && (
+        key.status === "active" &&
+        canRevoke && (
           <Button className="mt-4 w-full" size="sm" variant="outline" onClick={() => onRevoke(key)}>
             {t("revoke")}
           </Button>

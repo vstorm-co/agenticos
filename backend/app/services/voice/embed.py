@@ -1,6 +1,6 @@
 """The caller an embed's voice socket carries (#54, slice 2).
 
-An anonymous visitor under the publisher's role (`publisher_context`, the rule
+An anonymous visitor under the publisher's role (`PrincipalService.for_public_surface`, the rule
 every embed run follows), with no member identity of their own: the call row
 names the embed and the agent, never a person, the way #1797's embed dictation
 attributes its usage. A hosted page's visitor calls into the thread their
@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories import embed_visitor_repo
-from app.services.access import publisher_context
+from app.services.authz import PrincipalService
 from app.services.voice.starter import VoiceCaller
 
 if TYPE_CHECKING:
@@ -32,8 +32,8 @@ async def embed_caller(
     whose first words are spoken comes back to the same thread by text.
     """
     embed = admission.embed
-    ctx = await publisher_context(
-        db, organization_id=embed.organization_id, publisher_user_id=embed.owner_user_id
+    ctx = await PrincipalService(db).for_public_surface(
+        organization_id=embed.organization_id, publisher_user_id=embed.owner_user_id
     )
     page_key = visitor_key if embed.kind == "page" else None
     conversation_id = None

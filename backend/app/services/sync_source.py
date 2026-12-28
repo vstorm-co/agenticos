@@ -43,6 +43,7 @@ from app.schemas.housekeeping import HousekeepingChange
 from app.schemas.rag import RAGSyncLogList
 from app.services.rag_sync import as_log_item, sync_run_live
 from app.services.housekeeping import HousekeepingService
+from app.services.authz import PrincipalService
 from app.schemas.sync_source import (
     ConnectorInfo,
     ConnectorList,
@@ -318,7 +319,9 @@ class SyncSourceService:
                 without its knowledge base or with another organization's.
             NotFoundError: The knowledge base was deleted meanwhile.
         """
-        if data.collection_name is None and not ctx.has(Perm.CONNECTIONS_MANAGE):
+        if data.collection_name is None and not PrincipalService.holds(
+            ctx, Perm.CONNECTIONS_MANAGE
+        ):
             raise AuthorizationError(
                 message="Creating an unassigned connection template requires Manage connections"
             )
@@ -350,6 +353,7 @@ class SyncSourceService:
             organizational_unit=data.organizational_unit,
             sync_mode=data.sync_mode,
             schedule_minutes=data.schedule_minutes,
+            created_by_user_id=ctx.user_id,
         )
         await self._record(source, "created", ctx=ctx)
         return self._to_read(source, secret_hint=hint)
@@ -671,6 +675,7 @@ class SyncSourceService:
             organizational_unit=existing.organizational_unit,
             sync_mode=existing.sync_mode,
             schedule_minutes=existing.schedule_minutes,
+            created_by_user_id=ctx.user_id,
         )
         await self._record(source, "created", ctx=ctx, extra={"cloned_from": source_id})
         return self._to_read(source)
@@ -681,7 +686,7 @@ class SyncSourceService:
         if (
             existing.collection_name is None
             or ("collection_name" in data.model_fields_set and data.collection_name is None)
-        ) and not ctx.has(Perm.CONNECTIONS_MANAGE):
+        ) and not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE):
             raise AuthorizationError(
                 message="Managing unassigned connection templates requires Manage connections"
             )
@@ -783,6 +788,10 @@ class SyncSourceService:
             # A refusal belongs to the credential it came from; the next sync
             # decides whether the new one is accepted.
             updates["credential_refused_at"] = None
+        # F-971: whoever rebinds the account or credential is who later syncs act as.
+        if "config" in updates or "secret_id" in updates:
+            updates["created_by_user_id"] = ctx.user_id
+            updates["legacy_account_binding"] = False
         if "collection_name" in updates:
             await self._repoint(existing, updates, knowledge_base, ctx)
 

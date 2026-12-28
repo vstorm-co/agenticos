@@ -17,11 +17,19 @@ organization.
 
 import uuid
 
-from sqlalchemy import ForeignKey, ForeignKeyConstraint, String, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Integer,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.db.models.custom_role import CustomRole
 
 
 class DiscordRoleMapping(Base, TimestampMixin):
@@ -56,6 +64,18 @@ class DiscordRoleMapping(Base, TimestampMixin):
     # The organization role a holder is admitted with. `None` places existing
     # members in the group and admits nobody.
     role: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Set exactly when `role` is `custom`; RESTRICT keeps a role a mapping hands out.
+    custom_role_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("custom_roles.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    # Which role wins when one person matches several mappings in an organization:
+    # the highest priority, then the built-in precedence. Custom roles have no
+    # place in that fixed order, so an administrator mapping one sets this.
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    custom_role: Mapped[CustomRole | None] = relationship(CustomRole, lazy="joined")
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -77,6 +97,10 @@ class DiscordRoleMapping(Base, TimestampMixin):
         ),
         UniqueConstraint(
             "channel_bot_id", "guild_id", "discord_role_id", name="uq_discord_role_mapping"
+        ),
+        CheckConstraint(
+            "(role IS NOT DISTINCT FROM 'custom') = (custom_role_id IS NOT NULL)",
+            name="ck_discord_role_mapping_custom_role",
         ),
     )
 

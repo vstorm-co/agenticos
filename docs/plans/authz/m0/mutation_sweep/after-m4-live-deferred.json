@@ -1,0 +1,84 @@
+{
+  "suite": "m4-live-vs-deferred",
+  "commit": "3ce3b4097ee05deba752108b49fd690c6d2358b7",
+  "worktree_changes": [
+    " M backend/app/services/agent.py",
+    " M backend/app/services/agent_chat.py",
+    " M backend/app/services/agent_runner.py",
+    " M backend/app/services/agent_session.py",
+    " M backend/app/services/agent_trigger.py",
+    " M backend/app/services/api_key.py",
+    " M backend/app/services/api_runs.py",
+    " M backend/app/services/authz/__init__.py",
+    " M backend/app/services/authz/engine.py",
+    " M backend/app/services/authz/principals.py",
+    " M backend/app/services/authz/types.py",
+    " M backend/app/services/channel_link.py",
+    " M backend/app/services/channels/mentions.py",
+    " M backend/app/services/channels/prompts.py",
+    " M backend/app/services/conversation.py",
+    " M backend/app/services/conversation_tasks.py",
+    " M backend/app/services/eval_suite.py",
+    " M backend/app/services/follow_ups.py",
+    " M backend/app/services/proactive/_nightly.py",
+    " M backend/app/services/proactive/_role_pack.py",
+    " M backend/app/services/virtual_tables/triggers.py",
+    " M backend/app/services/workflow_exposure.py",
+    " M backend/tests/test_principal_service.py",
+    " M backend/tests/test_workflow_execution_dispatcher.py",
+    " M docs/plans/authz/m0/README.md",
+    " M docs/plans/authz/m0/issues/m2/F-106.md",
+    " M docs/plans/authz/m0/issues/m2/F-107.md",
+    " M docs/plans/authz/m0/issues/m2/F-108.md",
+    " M docs/plans/authz/m0/issues/m2/F-646.md",
+    " M docs/plans/authz/m0/matrices/agents.yaml",
+    " M docs/plans/authz/m0/matrices/channels_widgets.yaml",
+    " M docs/plans/authz/m0/matrices/runs.yaml",
+    " M docs/plans/authz/m0/matrices/workflows.yaml",
+    "?? backend/tests/test_org_act_policy.py",
+    "?? scripts/authz_m4_mutation_sweep.py"
+  ],
+  "pytest_nodes": [
+    "tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-042]",
+    "tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-043]",
+    "tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-108]",
+    "tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-109]",
+    "tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-031]",
+    "tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-064]",
+    "tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-035]"
+  ],
+  "baseline_passed": [
+    "test_agents_matrix[M-AGT-042]",
+    "test_agents_matrix[M-AGT-043]",
+    "test_channels_widgets_matrix[M-CHN-035]",
+    "test_runs_matrix[M-RUN-108]",
+    "test_runs_matrix[M-RUN-109]",
+    "test_workflows_matrix[M-WF-031]",
+    "test_workflows_matrix[M-WF-064]"
+  ],
+  "mutations": [
+    {
+      "name": "drop_live_socket_bypass",
+      "outcome": "caught",
+      "failed": [
+        "test_agents_matrix[M-AGT-043]"
+      ]
+    },
+    {
+      "name": "give_deferred_member_bypass",
+      "outcome": "caught",
+      "failed": [
+        "test_runs_matrix[M-RUN-109]",
+        "test_workflows_matrix[M-WF-031]",
+        "test_workflows_matrix[M-WF-064]"
+      ]
+    },
+    {
+      "name": "restore_deferred_key_deployment_admin",
+      "outcome": "caught",
+      "failed": [
+        "test_workflows_matrix[M-WF-064]"
+      ]
+    }
+  ]
+}

@@ -37,6 +37,8 @@ export interface Project {
   shared_groups: string[];
   /** May chat in it and add files. */
   can_use: boolean;
+  /** Detail only. Includes a grant on the existing board. */
+  can_edit_task_board?: boolean | null;
   /** May change, share or delete it. */
   can_edit: boolean;
   created_at: string | null;

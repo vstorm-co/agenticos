@@ -23,6 +23,7 @@ Run these from the project root directory.
 | `make routes` | Show all registered API routes |
 | `make test` | Backend suite plus the 100% gate on the platform layer. Runs across worker processes (`-n auto --maxprocesses 4`); `pytest-cov` combines their data, so the gate is unchanged |
 | `make test-cov` | Run tests with coverage report (HTML + terminal). Runs across worker processes like `make test` |
+| `make test-agent-frameworks` | The contracts with Pydantic AI, its graph, Harness and Skills alone: Code Mode and its checkpoints, guardrails and reviewers, Skills, nested delegation. No database, under a minute. `.github/workflows/agent-frameworks.yml` runs it against the locked tuple and the newest one the lock allows; see [Dependency updates](branching.md#dependency-updates) |
 | `make format` | Auto-format code — ruff on the backend, prettier on the frontend |
 | `make lint` | Every static check: ruff, ruff format, ty, vulture, deptry, eslint, prettier, tsc, the guard scripts (backtick, i18n, routes, banner comments), knip's dependency check, and codespell over the whole tree |
 | `make lint-backend` / `make lint-frontend` | One half of the above. CI runs them in two different jobs, so either can be run on its own |
@@ -531,6 +532,13 @@ uv run agenticos cmd channel-add-bot \
     --whatsapp-phone-number-id <id> --whatsapp-account-id <id> \
     --whatsapp-verify-token <verify-token> --webhook-secret <app-secret>
 
+# Feishu (cn) or Lark (intl). WebSocket prompts for the App Secret.
+# --feishu-transport webhook also asks for the Encrypt Key and Verification Token.
+uv run agenticos cmd channel-add-bot \
+    --platform feishu --name "Support" --feishu-region cn --feishu-transport websocket \
+    --feishu-app-id cli_example --feishu-tenant-key TENANT_KEY
+uv run agenticos cmd channel-feishu-check --bot-id UUID
+
 uv run agenticos cmd channel-list-bots
 uv run agenticos cmd channel-list-bots --platform telegram
 
@@ -547,6 +555,11 @@ uv run agenticos cmd channel-whatsapp-health --bot-id <uuid>
 uv run agenticos cmd channel-webhook-register --bot-id <uuid>
 uv run agenticos cmd channel-webhook-delete --bot-id <uuid>
 ```
+
+For a Feishu / Lark webhook bot, `channel-webhook-register` prints the HTTPS URL
+for both subscriptions. Set or remove them in the developer console and publish
+the change. `channel-webhook-delete` cannot remove them. Neither command changes
+the connection mode. For a WebSocket bot, use `channel-feishu-check` instead.
 
 For WhatsApp, a successful test submission means Meta accepted the request.
 Check the recipient's device for delivery. If a signed status webhook reports

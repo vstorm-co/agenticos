@@ -171,6 +171,32 @@ describe("ListCard's content padding", () => {
 });
 
 describe("ListCardEmpty", () => {
+  it("keeps the fading icon row around the section icon at all widths", () => {
+    const { container } = render(<ListCardEmpty icon={BookOpen} title="Nothing here" />);
+    const icons = Array.from(container.querySelectorAll("svg"));
+    expect(icons).toHaveLength(5);
+    expect(icons[2]).toHaveClass("lucide-book-open");
+    for (const [index, icon] of icons.entries()) {
+      expect(icon.parentElement).not.toHaveClass("md:hidden");
+      if (index !== 2)
+        expect(icon.parentElement).toHaveClass(index % 2 === 0 ? "opacity-15" : "opacity-40");
+    }
+  });
+
+  it("only replaces the phone create action while the matching button is visible", () => {
+    const create = { label: "New skill", onClick: vi.fn(), repeatsPageCreate: true };
+    const { container, rerender } = render(
+      <ListCardEmpty icon={BookOpen} title="No skills yet" cta={create} />,
+    );
+    expect(container.firstElementChild).toHaveAttribute("data-empty-create", "true");
+    rerender(
+      <ListCardEmpty icon={BookOpen} title="No matches" cta={create} onClearFilters={vi.fn()} />,
+    );
+    expect(container.firstElementChild).not.toHaveAttribute("data-empty-create");
+    rerender(<ListCardEmpty error={new Error("Offline")} onRetry={vi.fn()} />);
+    expect(container.firstElementChild).not.toHaveAttribute("data-empty-create");
+  });
+
   it("says what is missing and offers the way out", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();

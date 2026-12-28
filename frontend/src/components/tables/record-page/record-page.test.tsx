@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient, ApiError } from "@/lib/api-client";
-import { useOrgStore, useTableViewStore } from "@/stores";
+import { useLiveFeedStore, useOrgStore, useTableViewStore } from "@/stores";
+import type { TableViewer } from "@/lib/table-viewers-api";
 import type {
   ColumnDef,
   RecordComment,
@@ -132,6 +133,7 @@ const linked: RecordLinkedFrom = {
 };
 
 let comments: RecordComment[] = [];
+let viewers: TableViewer[] = [];
 let answers: Record<string, unknown>[] = [];
 
 function answer(request: Record<string, unknown>, threadId = "k1") {
@@ -157,6 +159,7 @@ function serve(url: string) {
   if (url.startsWith("/tables/t1/records/r1/comments"))
     return Promise.resolve({ items: comments, has_more: false });
   if (url === "/tables/t1/records/r1/linked-from") return Promise.resolve(linked);
+  if (url === "/tables/t1/viewers") return Promise.resolve({ items: viewers });
   if (url.startsWith("/orgs/o1/members"))
     return Promise.resolve({
       items: [
@@ -186,6 +189,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   comments = [];
   answers = [];
+  viewers = [];
+  useLiveFeedStore.setState({ viewing: null });
   searchParams.current = new URLSearchParams();
   useTableViewStore.getState().reset();
   useOrgStore.setState({ activeOrgId: null });
@@ -227,6 +232,31 @@ describe("RecordPage", () => {
     );
     expect(screen.getByLabelText("Name")).toBeTruthy();
     expect(await screen.findByText("Q1 renewal")).toBeTruthy();
+  });
+
+  it("tells the others the reader is on this record, and names who else has it open", async () => {
+    // Opened as a page, the table's own view is gone: this page is where the
+    // reader is, or colleagues are told they left while they keep editing (#3902).
+    viewers = [
+      {
+        user_id: "u2",
+        name: "Grace Hopper",
+        has_avatar: false,
+        avatar_color: null,
+        record_id: "r1",
+        column_id: null,
+      },
+    ];
+    const { unmount } = render(<RecordPage tableId="t1" recordId="r1" />, { wrapper });
+
+    expect(useLiveFeedStore.getState().viewing).toEqual({
+      tableId: "t1",
+      recordId: "r1",
+      columnId: null,
+    });
+    expect(await screen.findByText("Grace Hopper is viewing this record")).toBeTruthy();
+    unmount();
+    expect(useLiveFeedStore.getState().viewing).toBeNull();
   });
 
   it("names a record by a no in words, and an unnamed one as untitled", async () => {

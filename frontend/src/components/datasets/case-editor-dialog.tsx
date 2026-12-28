@@ -725,7 +725,10 @@ export function CaseEditorDialog({
             </Button>
           )}
           {!readOnly && missing !== null && (
-            <p className="text-muted-foreground text-xs" role="status">
+            <p
+              className="text-muted-foreground text-xs max-md:basis-full max-md:text-center"
+              role="status"
+            >
               {t(missing)}
             </p>
           )}

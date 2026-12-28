@@ -107,7 +107,7 @@ export function SourceSelector({
           />
         </div>
       )}
-      {can(Perm.eventSourcesEdit) &&
+      {can(Perm.eventSourcesCreate) &&
         !disabled &&
         (creating ? (
           <SourceForm

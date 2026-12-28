@@ -663,7 +663,7 @@ async def test_import_checks_each_dependency_creation_permission_before_writing(
 ) -> None:
     from app.core.permissions import ROLE_PERMS, Perm, Scope
 
-    monkeypatch.setitem(ROLE_PERMS, "test:agent-import-only", {Perm.AGENTS_EDIT: Scope.ALL})
+    monkeypatch.setitem(ROLE_PERMS, "test:agent-import-only", {Perm.AGENTS_CREATE: Scope.ALL})
     receipts(monkeypatch)
     bundle = agent_snapshot(AgentSpec(name="Agent", context_ids=[uuid4()]))
     bundle = bundle.model_copy(

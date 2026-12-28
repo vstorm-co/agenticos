@@ -177,23 +177,55 @@ class TestAPageOfRooms:
 
 
 class TestWhatTheRoomHears:
-    async def test_people_typing_and_turns_are_heard_and_nothing_else(self, store: _Store) -> None:
+    async def test_people_typing_writing_and_turns_are_heard_and_nothing_else(
+        self, store: _Store
+    ) -> None:
         anna = uuid4()
         channel = f"room:{ROOM}:events"
         await chat_room.join(ROOM, anna, "tab")
         await chat_room.typing(ROOM, anna)
+        root = uuid4()
+        await chat_room.typing(ROOM, anna, root)
+        await chat_room.removed(ROOM, [root], anna)
+        await chat_room.reactions(ROOM, root)
         await chat_room.turn_begun(ROOM, anna)
         await chat_room.next_steps(ROOM, "message-1", ["Make a table"])
+        await chat_room.message(ROOM, {"id": "message-2", "content": "Friday?"}, socket="tab")
+        await chat_room.activity(ROOM)
+        await chat_room.read(ROOM, {"name": "Grace"})
+        await chat_room.approval_decided(
+            ROOM, approval_id="a-1", run_id="r-1", status="rejected", decided_by=None
+        )
+        await chat_room.member_left(ROOM, anna)
         store.published += [(channel, "not json"), (channel, '{"type": "other"}')]
         store.published.append((f"room:{uuid4()}:events", '{"type": "presence"}'))
 
         heard = [event async for event in chat_room.events(ROOM)]
 
         assert heard == [
+            {"type": chat_room.LISTENING},
             {"type": chat_room.PRESENCE},
             {"type": chat_room.TYPING, "by": str(anna)},
+            {"type": chat_room.TYPING, "by": str(anna), "thread_id": str(root)},
+            {"type": chat_room.REMOVED, "message_ids": [str(root)], "reader": str(anna)},
+            {"type": chat_room.REACTIONS, "message_id": str(root)},
             {"type": chat_room.TURN_BEGUN, "by": str(anna)},
             {"type": chat_room.NEXT_STEPS, "message_id": "message-1", "steps": ["Make a table"]},
+            {
+                "type": chat_room.MESSAGE,
+                "message": {"id": "message-2", "content": "Friday?"},
+                "socket": "tab",
+            },
+            {"type": chat_room.ACTIVITY},
+            {"type": chat_room.READ, "reader": {"name": "Grace"}},
+            {
+                "type": chat_room.APPROVAL_DECIDED,
+                "approval_id": "a-1",
+                "run_id": "r-1",
+                "status": "rejected",
+                "decided_by": None,
+            },
+            {"type": chat_room.MEMBER_LEFT, "by": str(anna)},
         ]
 
     async def test_a_publish_that_fails_is_swallowed_and_said(self, store: _Store) -> None:

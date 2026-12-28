@@ -5,12 +5,13 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact
 from app.db.models.project_resource import ProjectResource
 from app.db.models.project_resource import ProjectResourceKind as Kind
+from app.schemas.project import ProjectCreate
 from app.schemas.project_resource import ProjectResourceRef
 from app.services import project_resources as module
 from app.services.project_resources import ProjectResourceService
@@ -72,6 +73,26 @@ async def test_visible_resources_search_and_apps_without_description(setup, monk
     assert result.items[0].name == "Sales dashboard"
     assert result.items[0].slug is None
     assert result.items[0].has_avatar is False
+
+
+async def test_initial_links_require_creation_and_an_entrypoint_in_the_batch(setup, monkeypatch):
+    service, ctx, _, repo = setup
+    create = AsyncMock()
+    monkeypatch.setattr(service.projects, "create", create)
+    data = ProjectCreate(name="New", backend="state")
+    viewer = AuthContext(
+        user_id=ctx.user_id, organization_id=ctx.organization_id, role=OrgRoleName.VIEWER
+    )
+    with pytest.raises(AuthorizationError):
+        await service.create_with_resources(viewer, data, resources=[], main_workflow_id=None)
+    other = ProjectResourceRef(kind=Kind.AGENT, resource_id=uuid4())
+    with pytest.raises(BadRequestError):
+        await service.create_with_resources(
+            ctx, data, resources=[other], main_workflow_id=other.resource_id
+        )
+    create.assert_not_awaited()
+    repo.add.assert_not_awaited()
+    repo.set_entrypoint.assert_not_awaited()
 
 
 async def test_project_access_is_checked_before_any_member_query(setup):

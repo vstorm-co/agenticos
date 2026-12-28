@@ -158,7 +158,15 @@ async def test_the_worker_jobs_collect_a_run_and_clear_idle_copies_after_commit(
     ):
         assert await app_task_tasks.collect_run(payload) == 2
         assert await app_task_tasks.expire_scratch() == 2
-    service.collect.assert_awaited_once_with(payload.organization_id, payload.run_id)
+    service.collect.assert_awaited_once_with(
+        payload.organization_id, payload.run_id, pause_after_reservation=True
+    )
+    service.collect.side_effect = [None, 1]
+    with (
+        patch.object(app_task_tasks, "get_worker_db_context", _worker_db),
+        patch.object(app_task_tasks, "AppTaskService", return_value=service),
+    ):
+        assert await app_task_tasks.collect_run(payload) == 1
     delete.assert_called_once_with(["app-tasks/a", "app-tasks/b"])
     assert spawn.call_args.kwargs == {"name": "app-task-scratch"}
 

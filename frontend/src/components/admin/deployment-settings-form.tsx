@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { endInput, endInstant } from "@/components/triggers/ends-at-field";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useAuthStore } from "@/stores";
+import { effectiveDefaultRole } from "@/lib/default-organization-role";
 import { useTranslations } from "next-intl";
 
 import { DeploymentSettingsLayout } from "@/components/admin/deployment-settings-layout";
@@ -163,6 +164,12 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
     maintenance_planned_end_at: settings?.maintenance_planned_end_at,
     ...edits,
   };
+
+  const defaultRole = effectiveDefaultRole(
+    settings?.default_organization_id,
+    draft.default_organization_id,
+    draft.default_organization_role,
+  );
 
   const set = <K extends keyof DeploymentSettingsPatch>(
     key: K,
@@ -721,7 +728,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                       description={t("defaultOrganizationRoleHint")}
                     >
                       <Select
-                        value={draft.default_organization_role ?? "member"}
+                        value={defaultRole}
                         onValueChange={(value) =>
                           set("default_organization_role", value as DefaultOrganizationRole)
                         }
@@ -731,6 +738,11 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
+                          {defaultRole === "custom" && (
+                            <SelectItem value="custom" disabled>
+                              {t("defaultOrganizationCustomRole")}
+                            </SelectItem>
+                          )}
                           {DEFAULT_ORGANIZATION_ROLES.map((role) => (
                             <SelectItem key={role} value={role} className="capitalize">
                               {role}

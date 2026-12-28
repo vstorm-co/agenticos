@@ -186,7 +186,7 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
                   id={id}
                   aria-describedby={`${id}-effective`}
                   disabled={isSaving}
-                  className="w-44 max-w-full"
+                  className="max-w-full max-md:min-h-11 md:w-44"
                   value={choice}
                   onChange={(event) => choose(name, event.target.value)}
                 >

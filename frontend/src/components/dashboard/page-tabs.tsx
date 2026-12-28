@@ -1,9 +1,17 @@
 "use client";
 
+import {
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+  DialogHeader,
+  DialogClose,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useTabIndicator } from "@/components/ui/use-tab-indicator";
 import { TAB_TRIGGER } from "@/components/ui/control-styles";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
@@ -16,10 +24,42 @@ import {
 } from "@/components/ui";
 
 import { SCROLL_FADE, useScrollFade } from "@/components/ui/scroll-fade";
+import { BackLink } from "@/components/layout/back-link";
+import { ROUTES } from "@/lib/constants";
 import { useShell } from "@/hooks/use-shell";
 import { isDesktopShell } from "@/lib/desktop/shell";
 import { useActiveRoute } from "@/lib/active-route";
 import { cn } from "@/lib/utils";
+
+/** Keep the sheet title and the page behind it still, even in landscape. */
+function revealCurrentSection(nav: HTMLElement | null) {
+  const active = nav?.querySelector('[aria-current="page"]');
+  if (!nav || !active) return;
+  const list = nav.getBoundingClientRect();
+  const row = active.getBoundingClientRect();
+  if (row.bottom > list.bottom || row.top < list.top) {
+    nav.scrollTop += row.top - list.top - (list.height - row.height) / 2;
+  }
+}
+
+/** Older WebViews cannot read the previous navigation entry. Keep the
+ * section trail as a fallback until the settings layout unmounts. */
+function SectionBack({ href, first }: { href: string; first: string }) {
+  const t = useTranslations("common");
+  const [trail, setTrail] = useState([href]);
+  if (trail.at(-1) !== href) {
+    const index = trail.indexOf(href);
+    setTrail(index < 0 ? [...trail, href] : trail.slice(0, index + 1));
+  }
+  return (
+    <BackLink
+      phone
+      label={t("back")}
+      href={trail.at(-2) ?? (first === href ? ROUTES.DASHBOARD : first)}
+      className="bg-card hover:bg-control flex size-11 shrink-0 items-center justify-center rounded-full [&>svg]:size-5 rtl:[&>svg]:rotate-180"
+    />
+  );
+}
 
 export interface PageTab {
   /**
@@ -62,7 +102,9 @@ export function PageTabs({
   layout = "horizontal",
   activeHref: selectedHref,
   ariaLabel,
+  phoneIndex = false,
 }: {
+  phoneIndex?: boolean;
   tabs: readonly PageTab[];
   className?: string;
   /** Keep the section index visible as a scrollable strip at every screen size. */
@@ -98,7 +140,7 @@ export function PageTabs({
 
   // On a phone the strip is wider than the screen, and a tab past its edge -
   // API, opened from a link - was active but out of sight. Centre it, moving
-  // only the strip, never the page.
+  // only the strip, never the page. Permissions can add tabs before it after mount.
   useEffect(() => {
     if (vertical) return;
     const nav = strip.current;
@@ -111,7 +153,7 @@ export function PageTabs({
     const resize = new ResizeObserver(centre);
     resize.observe(nav);
     return () => resize.disconnect();
-  }, [activeHref, vertical]);
+  }, [activeHref, tabs.length, vertical]);
 
   return (
     <div
@@ -124,48 +166,107 @@ export function PageTabs({
     >
       {many && activeTab && (
         <div className={sectionMenu ? "w-full md:w-64" : "md:hidden"}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                className="h-auto min-h-11 w-full justify-start text-start whitespace-normal md:min-h-9"
-                aria-label={tc("chooseSection", { section: t(activeTab.labelKey) })}
-              >
-                {activeTab.icon && <activeTab.icon aria-hidden />}
-                {t(activeTab.labelKey)}
-                <ChevronDown className="ml-auto" aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto"
-            >
-              {tabs.map((tab) => {
-                const active = isActive(tab.href, tab.exact);
-                return (
-                  <DropdownMenuItem
-                    key={tab.href}
-                    asChild
-                    textValue={t(tab.labelKey)}
-                    className="touch:min-h-11"
+          {phoneIndex ? (
+            <div className="flex items-center gap-2">
+              <SectionBack href={activeTab.href} first={tabs[0]?.href ?? activeTab.href} />
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="min-h-14 min-w-0 flex-1 justify-start gap-3 text-start whitespace-normal"
+                    data-phone-index
+                    aria-label={tc("chooseSection", { section: t(activeTab.labelKey) })}
                   >
-                    <Link
-                      href={tab.href}
-                      aria-current={active ? "page" : undefined}
-                      aria-describedby={tab.descriptionId}
-                      data-tour={tab.tour}
+                    {activeTab.icon && (
+                      <span className="bg-muted grid size-9 shrink-0 place-items-center rounded-xl">
+                        <activeTab.icon aria-hidden className="size-[18px]" />
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      {t(activeTab.labelKey)}
+                    </span>
+                    <ChevronDown className="text-muted-foreground ms-auto shrink-0" aria-hidden />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent
+                  aria-describedby={undefined}
+                  className="flex flex-col overflow-hidden"
+                >
+                  <DialogHeader>
+                    <DialogTitle>{ariaLabel ?? t(activeTab.labelKey)}</DialogTitle>
+                  </DialogHeader>
+                  <nav
+                    ref={revealCurrentSection}
+                    className="phone-settings-index min-h-0 overflow-y-auto overscroll-contain"
+                    aria-label={ariaLabel}
+                  >
+                    {tabs.map((tab) => (
+                      <DialogClose key={tab.href} asChild>
+                        <Link
+                          className="active:bg-accent flex min-h-13 items-center gap-3 px-3 py-1.5 text-[15px] leading-5 font-medium"
+                          href={tab.href}
+                          aria-current={tab === activeTab ? "page" : undefined}
+                          aria-describedby={tab.descriptionId}
+                          data-tour={tab.tour}
+                        >
+                          {tab.icon && (
+                            <span className="bg-background/70 grid size-9 shrink-0 place-items-center rounded-xl">
+                              <tab.icon className="text-muted-foreground size-[18px]" aria-hidden />
+                            </span>
+                          )}
+                          {t(tab.labelKey)}
+                          {tab === activeTab && <Check className="ms-auto size-4" aria-hidden />}
+                        </Link>
+                      </DialogClose>
+                    ))}
+                  </nav>
+                </DialogContent>
+              </Dialog>
+            </div>
+          ) : (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="h-auto min-h-11 w-full justify-start text-start whitespace-normal md:min-h-9"
+                  aria-label={tc("chooseSection", { section: t(activeTab.labelKey) })}
+                >
+                  {activeTab.icon && <activeTab.icon aria-hidden />}
+                  {t(activeTab.labelKey)}
+                  <ChevronDown className="ml-auto" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto"
+              >
+                {tabs.map((tab) => {
+                  const active = isActive(tab.href, tab.exact);
+                  return (
+                    <DropdownMenuItem
+                      key={tab.href}
+                      asChild
+                      textValue={t(tab.labelKey)}
+                      className="touch:min-h-11"
                     >
-                      {tab.icon && <tab.icon aria-hidden />}
-                      {t(tab.labelKey)}
-                      {active && overflow === "compact" && (
-                        <Check className="ms-auto shrink-0" aria-hidden />
-                      )}
-                    </Link>
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                      <Link
+                        href={tab.href}
+                        aria-current={active ? "page" : undefined}
+                        aria-describedby={tab.descriptionId}
+                        data-tour={tab.tour}
+                      >
+                        {tab.icon && <tab.icon aria-hidden />}
+                        {t(tab.labelKey)}
+                        {active && overflow === "compact" && (
+                          <Check className="ms-auto shrink-0" aria-hidden />
+                        )}
+                      </Link>
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       )}
       <nav

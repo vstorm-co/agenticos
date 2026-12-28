@@ -161,7 +161,7 @@ export interface Embed {
 }
 
 export interface EmbedList {
-  items: Embed[];
+  items: (Embed | Pick<Embed, "kind" | "is_active">)[];
   total: number;
 }
 

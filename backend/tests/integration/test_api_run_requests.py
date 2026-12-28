@@ -574,3 +574,77 @@ async def test_steering_cannot_change_the_running_executor(
     assert stored is not None
     assert RUN_AGENT.load(stored.payload).project_execution_target == target
     assert await job_repo.queued_api_steers(db, job=job) == []
+
+
+async def test_a_correction_is_steered_only_into_a_run_with_the_same_actor_context(
+    db: AsyncSession, stubbed, monkeypatch
+) -> None:
+    """A correction queued while an administrator impersonates the member is not
+    steered into the member's own running request, and the other way round; with the
+    same actor context it is (#4267)."""
+    from app.services import api_runs
+
+    ctx = await _person(db)
+    agent_id = uuid.uuid4()
+    service = ApiRunService(db)
+    steer = AgentRunRequest(conversation_id=CONVERSATION, prompt="Use euros", steer=True)
+
+    async def attempt(*, parent_impersonated: bool, correction_impersonated: bool):
+        monkeypatch.setattr(
+            api_runs,
+            "current_impersonator",
+            (lambda: uuid.uuid4()) if parent_impersonated else (lambda: None),
+        )
+        parent = await service.queue(ctx, agent_id, _ask(), idempotency_key=None)
+        claimed = await job_repo.claim(db, pool="agent", worker_id="w", lease=timedelta(minutes=1))
+        assert claimed is not None and claimed.id == parent.id
+        job = RUN_AGENT.load(claimed.payload)
+        assert job.impersonated is parent_impersonated
+        monkeypatch.setattr(
+            api_runs,
+            "current_impersonator",
+            (lambda: uuid.uuid4()) if correction_impersonated else (lambda: None),
+        )
+        correction = await service.queue(ctx, agent_id, steer, idempotency_key=None)
+        stored = await job_repo.get(db, correction.id)
+        assert stored is not None
+        return job, correction, RUN_AGENT.load(stored.payload)
+
+    for parent_flag, correction_flag in ((False, True), (True, False)):
+        job, correction, queued = await attempt(
+            parent_impersonated=parent_flag, correction_impersonated=correction_flag
+        )
+        # Admission does not pin a correction of another actor context to this attempt.
+        assert queued.steer_target is None
+        # Even a correction pinned to the attempt by hand is not handed to it.
+        row = await job_repo.get(db, correction.id)
+        assert row is not None
+        row.payload = {**row.payload, "steer_target": str(job.execution_token)}
+        await db.flush()
+        assert not await job_repo.queued_api_steers(db, job=job)
+        await db.execute(
+            BackgroundJob.__table__.delete().where(
+                BackgroundJob.status == "queued",
+                BackgroundJob.concurrency_key == f"conversation:{CONVERSATION}",
+            )
+        )
+        await db.execute(
+            BackgroundJob.__table__.update()
+            .where(BackgroundJob.status == "running")
+            .values(status="succeeded")
+        )
+        await db.flush()
+
+    for flag in (False, True):
+        job, correction, queued = await attempt(
+            parent_impersonated=flag, correction_impersonated=flag
+        )
+        assert queued.steer_target == job.execution_token
+        assert [row.id for row in await job_repo.queued_api_steers(db, job=job)] == [correction.id]
+        await db.execute(BackgroundJob.__table__.delete().where(BackgroundJob.status == "queued"))
+        await db.execute(
+            BackgroundJob.__table__.update()
+            .where(BackgroundJob.status == "running")
+            .values(status="succeeded")
+        )
+        await db.flush()

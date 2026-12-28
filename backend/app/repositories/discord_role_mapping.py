@@ -22,6 +22,8 @@ async def create(
     group_id: UUID,
     role: str | None,
     created_by_user_id: UUID | None,
+    custom_role_id: UUID | None = None,
+    priority: int = 0,
 ) -> DiscordRoleMapping:
     mapping = DiscordRoleMapping(
         organization_id=organization_id,
@@ -32,6 +34,8 @@ async def create(
         discord_role_name=discord_role_name,
         group_id=group_id,
         role=role,
+        custom_role_id=custom_role_id,
+        priority=priority,
         created_by_user_id=created_by_user_id,
     )
     db.add(mapping)

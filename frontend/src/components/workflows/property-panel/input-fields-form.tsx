@@ -27,6 +27,8 @@ import {
 } from "@/lib/workflows/input-fields";
 import type { NodeInstance, Uuid } from "@/lib/workflows/types";
 
+import { FromLinkSelect } from "./from-link-select";
+
 interface InputFieldsFormProps {
   node: NodeInstance;
   disabled?: boolean;
@@ -68,6 +70,8 @@ function optionsOf(text: string): string[] {
 export function InputFieldsForm({ node, disabled, updateNodeConfig }: InputFieldsFormProps) {
   const t = useTranslations("workflows.inputFields");
   const fields = inputFieldsOf(node.config);
+  // Only a form has a page whose address can carry values.
+  const isForm = node.definition_id === "trigger.form";
 
   const write = (next: InputField[]) => updateNodeConfig(node.id, { ...node.config, fields: next });
   const setField = (index: number, patch: Partial<InputField>) =>
@@ -174,11 +178,19 @@ export function InputFieldsForm({ node, disabled, updateNodeConfig }: InputField
                 )}
               </div>
             )}
+            {isForm && (
+              <FromLinkSelect
+                field={field}
+                index={index}
+                disabled={disabled}
+                onChange={(patch) => setField(index, patch)}
+              />
+            )}
             <div className="flex items-center justify-between gap-2">
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
                   checked={field.required}
-                  disabled={disabled}
+                  disabled={disabled || (isForm && field.from_link === "hidden")}
                   onCheckedChange={(checked) => setField(index, { required: checked === true })}
                 />
                 {t("required")}
@@ -207,6 +219,7 @@ export function InputFieldsForm({ node, disabled, updateNodeConfig }: InputField
               required: true,
               description: null,
               options: [],
+              from_link: "never",
             },
           ])
         }

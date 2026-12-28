@@ -34,7 +34,7 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.credential import ModelProfile
 from app.db.models.resource_grant import Visibility
@@ -42,6 +42,7 @@ from app.repositories import agent_repo, credential_repo, member_repo
 from app.schemas.agent import SystemAgentCreate
 from app.services.access import AGENT, resolve_access
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.model_profile import choosable_for_others
 
 logger = logging.getLogger(__name__)
@@ -161,7 +162,9 @@ class SystemAgentService:
         owner_id = await member_repo.first_owner_id(self.db, organization_id=organization_id)
         if profile is None or owner_id is None:
             return
-        ctx = AuthContext(user_id=owner_id, organization_id=organization_id, role=OrgRoleName.OWNER)
+        ctx = PrincipalService(self.db).for_provisioning_owner(
+            organization_id=organization_id, owner_id=owner_id
+        )
         await self.registry.save_draft(
             ctx, agent.id, drafted.model_copy(update={"model_profile_id": profile.id})
         )
@@ -190,7 +193,9 @@ class SystemAgentService:
         reads the winner's row. A person's own agent holding the name is not
         taken over: the seed retries once under a suffixed name.
         """
-        ctx = AuthContext(user_id=owner_id, organization_id=organization_id, role=OrgRoleName.OWNER)
+        ctx = PrincipalService(self.db).for_provisioning_owner(
+            organization_id=organization_id, owner_id=owner_id
+        )
         profile = await self._automatic_profile(organization_id)
         spec = _seed_spec(definition, model_profile_id=None if profile is None else profile.id)
         try:

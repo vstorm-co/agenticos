@@ -1,0 +1,48 @@
+{
+  "suite": "m2-direct-knowledge-gaps",
+  "commit": "082f7c7dc235ca39c914966b726db57b69b0bb83",
+  "worktree_changes": [
+    " M backend/app/services/knowledge_gaps.py",
+    " M backend/tests/integration/test_authz_matrix_platform.py",
+    " M docs/plans/authz/m0/README.md",
+    " M docs/plans/authz/m0/construction_sites.yaml",
+    " M docs/plans/authz/m0/findings.yaml",
+    " M docs/plans/authz/m0/issues/m2/F-102.md",
+    " M docs/plans/authz/m0/matrices/platform.yaml",
+    " M scripts/authz_gap_mutation_sweep.py"
+  ],
+  "pytest_nodes": [
+    "tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-072]",
+    "tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-073]",
+    "tests/integration/test_gap_classification_worker_authz.py::test_worker_rechecks_the_starters_authority_after_enqueue"
+  ],
+  "baseline_passed": [
+    "test_platform_matrix[M-PLT-072]",
+    "test_platform_matrix[M-PLT-073]",
+    "test_worker_rechecks_the_starters_authority_after_enqueue[demoted]",
+    "test_worker_rechecks_the_starters_authority_after_enqueue[edit_grant_revoked]",
+    "test_worker_rechecks_the_starters_authority_after_enqueue[removed]",
+    "test_worker_rechecks_the_starters_authority_after_enqueue[unchanged]"
+  ],
+  "mutations": [
+    {
+      "name": "job_admin_bypass",
+      "outcome": "caught",
+      "failed": [
+        "test_platform_matrix[M-PLT-072]",
+        "test_platform_matrix[M-PLT-073]",
+        "test_worker_rechecks_the_starters_authority_after_enqueue[demoted]",
+        "test_worker_rechecks_the_starters_authority_after_enqueue[edit_grant_revoked]",
+        "test_worker_rechecks_the_starters_authority_after_enqueue[unchanged]"
+      ]
+    },
+    {
+      "name": "skip_execution_recheck",
+      "outcome": "caught",
+      "failed": [
+        "test_worker_rechecks_the_starters_authority_after_enqueue[demoted]",
+        "test_worker_rechecks_the_starters_authority_after_enqueue[edit_grant_revoked]"
+      ]
+    }
+  ]
+}

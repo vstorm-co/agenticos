@@ -1,4 +1,188 @@
 {
+  "appWorkspace": {
+    "edit": "Editar rascunho",
+    "draft": "Rascunho",
+    "document": "Documento",
+    "slides": "Slides",
+    "html": "HTML",
+    "title": "Título",
+    "create": "Novo aplicativo",
+    "private": "Seu rascunho começa como privado. Publique quando estiver pronto.",
+    "conflict": "O rascunho mudou. Salve uma cópia privada para manter suas alterações.",
+    "published": "Alterações publicadas",
+    "comments": "Comentários",
+    "publishShort": "Publicar",
+    "publish": "Publicar alterações",
+    "saving": "Salvando…",
+    "saved": "Salvo",
+    "offline": "Conexão perdida",
+    "copy": "Salvar uma cópia",
+    "preview": "Prévia",
+    "source": "Código-fonte",
+    "visual": "Editor visual",
+    "history": "Histórico de edições",
+    "share": "Compartilhar",
+    "back": "Voltar",
+    "retry": "Tentar novamente",
+    "latest": "Versão publicada",
+    "privateNotes": "Somente editores",
+    "reply": "Responder",
+    "resolve": "Resolver",
+    "reopen": "Reabrir",
+    "suggest": "Sugerir uma edição",
+    "accept": "Aceitar",
+    "reject": "Rejeitar",
+    "accepted": "Aceita",
+    "rejected": "Rejeitada",
+    "comment": "Adicionar um comentário",
+    "post": "Enviar",
+    "mention": "Mencionar alguém",
+    "ask": "Perguntar a um agente",
+    "quote": "Texto selecionado",
+    "replacement": "Texto sugerido",
+    "clear": "Limpar",
+    "noComments": "Ainda não há comentários",
+    "close": "Fechar",
+    "noChanges": "Ainda não há edições",
+    "before": "Antes",
+    "after": "Depois",
+    "publishHint": "Os leitores verão esta versão. Os links fixados permanecerão inalterados.",
+    "publishData": "A publicação inclui os valores exibidos de Tabelas. Qualquer pessoa com acesso à página poderá lê-los.",
+    "link": "Vincular dados",
+    "freeze": "Congelar valores",
+    "insert": "Inserir",
+    "field": "Coluna",
+    "table": "Tabela",
+    "record": "Registro",
+    "unavailable": "Não foi possível carregar alguns valores.",
+    "agentWorking": "Preparando sugestões…",
+    "shareSuggestion": "Compartilhar sugestão",
+    "changes": "Alterações",
+    "workingCopy": "Cópia de trabalho",
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "anonymous": "Ex-membro",
+    "requestFailed": "Não foi possível carregar o resultado.",
+    "shareHint": "Somente os editores podem ver este rascunho.",
+    "selectHint": "Selecione um texto para sugerir uma alteração.",
+    "dataHint": "Cole a referência em uma caixa de texto ou no lugar de um valor do gráfico.",
+    "copied": "Referência copiada",
+    "currentValues": "Valores atuais"
+  },
+  "appDocuments": {
+    "hideKeyboard": "Ocultar teclado",
+    "format": "Formatação de texto",
+    "body": "Corpo do documento",
+    "write": "Comece a escrever…",
+    "paragraph": "Parágrafo",
+    "style": "Estilo de texto",
+    "heading": "Título {level}",
+    "bold": "Negrito",
+    "italic": "Itálico",
+    "code": "Código em linha",
+    "quote": "Citação",
+    "bullets": "Lista com marcadores",
+    "numbers": "Lista numerada",
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "insertVisual": "Inserir visualização",
+    "visualCopy": "Você vai inserir uma cópia. Quem abrir o documento verá esta visualização.",
+    "loading": "Carregando…",
+    "retry": "Tentar novamente",
+    "noVisuals": "Nenhuma visualização recente",
+    "docx": "DOCX",
+    "importDocx": "Inserir de um DOCX",
+    "exportDocx": "Baixar DOCX",
+    "conversion": "O DOCX preserva o texto e as tabelas. O layout e a mídia podem mudar. As visualizações são exportadas como legendas."
+  },
+  "appFiles": {
+    "single": "Insira um arquivo por vez.",
+    "insert": "Inserir arquivo",
+    "pick": "Escolha ou solte um arquivo aqui",
+    "unsupported": "Esse formato não é compatível.",
+    "tooLarge": "Escolha um arquivo não vazio de até 100 MB.",
+    "processing": "Processando arquivo…",
+    "failed": "Não foi possível abrir o arquivo. Verifique o formato e o tamanho e tente novamente.",
+    "appQuota": "Este arquivo excede o limite de armazenamento deste aplicativo.",
+    "orgQuota": "Este arquivo excede o limite de espaço ou de arquivos do Apps para sua organização.",
+    "display": "Mostrar como",
+    "embed": "Prévia",
+    "card": "Cartão de arquivo",
+    "link": "Link",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
+  "appSlides": {
+    "font": "Fonte",
+    "italic": "Itálico",
+    "underline": "Sublinhar",
+    "left": "Alinhar à esquerda",
+    "center": "Centralizar",
+    "right": "Alinhar à direita",
+    "shape": "Forma",
+    "rectangle": "Retângulo",
+    "ellipse": "Elipse",
+    "line": "Linha",
+    "arrow": "Seta",
+    "column": "Coluna",
+    "bar": "Barra",
+    "area": "Área",
+    "layers": "Camadas",
+    "layer": "Selecionar camada {name}",
+    "useTemplate": "Usar como modelo",
+    "copyFailed": "Não foi possível criar uma cópia privada.",
+    "new": "Adicionar slide",
+    "text": "Texto",
+    "image": "Imagem",
+    "chart": "Gráfico",
+    "background": "Fundo",
+    "imageFailed": "Escolha um PNG ou JPEG com menos de 3 MB e 16 megapixels.",
+    "tooLarge": "A apresentação é muito grande. Use imagens menores.",
+    "invalid": "Confira os dados ou reduza o número de objetos.",
+    "empty": "Adicione texto, uma imagem ou um gráfico.",
+    "hint": "Selecione um objeto para editar. Arraste para mover.",
+    "slides": "Slides",
+    "slide": "Slide {n}",
+    "previousSlide": "Slide anterior",
+    "nextSlide": "Próximo slide",
+    "earlier": "Mover slide para antes",
+    "later": "Mover slide para depois",
+    "duplicate": "Duplicar slide",
+    "delete": "Excluir slide",
+    "deleteQuestion": "Remover o slide {n} e seus objetos do rascunho?",
+    "cancel": "Cancelar",
+    "inline": "Editar texto no slide",
+    "resize": "Redimensionar objeto",
+    "value": "Valor",
+    "label": "Rótulo",
+    "removePoint": "Remover ponto",
+    "addPoint": "Adicionar ponto",
+    "color": "Cor",
+    "size": "Tamanho da fonte",
+    "bold": "Negrito",
+    "width": "Largura",
+    "height": "Altura",
+    "front": "Trazer para frente",
+    "remove": "Remover objeto",
+    "alt": "Descrição da imagem",
+    "files": "Arquivos da apresentação",
+    "import": "Importar PPTX",
+    "export": "Exportar PPTX",
+    "downloadTemplate": "Baixar modelo HTML",
+    "importFailed": "Falha ao importar PPTX. Confira o formato e o tamanho.",
+    "exportFailed": "Não foi possível exportar a apresentação.",
+    "missingData": "Confira os valores vinculados antes de exportar.",
+    "replace": "Substituir os slides deste rascunho?",
+    "limits": "Você pode editar texto, formas básicas, imagens PNG e JPEG e gráficos de uma série. O layout e as fontes podem mudar.",
+    "report": "Slides importados — {count}. Objetos ignorados — {skipped}."
+  },
+  "chatChoices": {
+    "open": "Abrir rascunho",
+    "save": "Salvar em Apps",
+    "storage": "Não foi possível salvar sua escolha neste dispositivo.",
+    "failed": "Não foi possível salvar seu rascunho. Tente novamente.",
+    "sources": "Fontes dos dados",
+    "retrieved": "Consultado em {time}"
+  },
   "sharedAttribution": {
     "madeWith": "Feito com <name>AgenticOS</name>",
     "cta": "Execute seu próprio AgenticOS",
@@ -36,7 +220,6 @@
     "delete": "Excluir",
     "deleteUser": "Excluir usuário",
     "deleteUserNamed": "Excluir {email}?",
-    "demote": "Revogar administração da implantação",
     "dislikes": "Não curtidas",
     "displayName": "Nome de exibição",
     "email": "E-mail",
@@ -56,7 +239,12 @@
     "noConversationsFound": "Nenhuma conversa.",
     "owner": "Proprietário",
     "permanentlyRemovesUserTheir": "Remove permanentemente o usuário, suas conversas e seu saldo de créditos. Esta ação não pode ser desfeita.",
-    "promoteAdmin": "Conceder administração da implantação",
+    "grantAdmin": "Conceder acesso de administrador da implantação",
+    "revokeAdmin": "Revogar acesso de administrador da implantação",
+    "adminChangeHint": "Esta ação altera o acesso de {email} a toda a implantação e encerra as sessões dessa conta. Confirme com sua própria senha.",
+    "grantAdminCli": "Para conceder direitos de administrador da implantação, execute este comando no servidor.",
+    "revokeAdminCli": "Para revogar direitos de administrador da implantação, execute este comando no servidor.",
+    "adminCliEmail": "Substitua EMAIL pelo endereço de e-mail desta conta.",
     "reactivate": "Reativar",
     "recentConversations": "Conversas recentes",
     "search": "Pesquisar...",
@@ -83,12 +271,7 @@
     "suspendUserNamed": "Suspender {email}?",
     "suspendSignsThemOutImmediately": "A sessão será encerrada imediatamente e a pessoa não poderá entrar novamente até que alguém reative a conta.",
     "suspendUser": "Suspender",
-    "demoteUserNamed": "Remover a administração do deployment de {email}?",
-    "demoteLosesEveryAdminSurface": "A pessoa perde todas as páginas /admin e as leituras entre tenants que elas oferecem. Somente outro administrador da implantação ou a CLI pode devolver esse acesso.",
-    "demoteUser": "Remover administrador",
     "emailCopied": "E-mail copiado",
-    "promoteUserNamed": "Conceder a administração do deployment a {email}?",
-    "promoteGrantsEveryTenant": "A pessoa ganha acesso a todas as páginas /admin e a todas as permissões em todas as organizações deste deployment, inclusive aquelas das quais não é membro.",
     "sessions": "Sessões",
     "sessionsCouldNotBeRead": "Não foi possível ler as sessões.",
     "unconfirmed": "Não confirmado",
@@ -141,8 +324,10 @@
       "voice": "Chamadas {calls, select, on {ativadas} other {desativadas}} · Ditado {dictation, select, on {ativado} other {desativado}}",
       "starters": "{enabled, select, false {Sugestões ocultas} other {{count, plural, =0 {Sugestões padrão} one {# primeira mensagem} other {# primeiras mensagens}}}}",
       "reviewers": "{count, plural, =0 {Nenhum revisor adicional} =1 {1 revisor} other {# revisores}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Julga toda chamada, exceto leituras} =1 {Julga 1 ferramenta} other {Julga # ferramentas}}} other {Desativado}}",
       "alerts": "{count, plural, =0 {Notificações desativadas} =1 {1 notificação ativada} other {# notificações ativadas}}",
-      "tracing": "{project, select, custom {Projeto personalizado} other {Projeto do deployment}} · {content, select, none {Conteúdo excluído} other {Traces completos}}"
+      "tracing": "{project, select, custom {Projeto personalizado} other {Projeto do deployment}} · {content, select, none {Conteúdo excluído} other {Traces completos}}",
+      "approvalReviewer": "{state, select, on {Aprova {count, plural, =0 {nenhuma ferramenta ainda} =1 {1 ferramenta} one {# ferramenta} other {# ferramentas}}} other {Desativado}}"
     },
     "voiceUnreportedTokenUsage": "Este provedor não informa cobranças de tokens. As chamadas não podem começar com um orçamento de gastos; o custo registrado do áudio é um valor mínimo.",
     "accentColour": "Cor de destaque",
@@ -998,6 +1183,31 @@
     "reviewerWindow": "Tokens que ele lê",
     "addReviewer": "Adicionar um revisor",
     "removeReviewer": "Remover o revisor {name}",
+    "approvalReviewerTitle": "Revisor de aprovações",
+    "approvalReviewerDescription": "Antes que uma chamada de uma ferramenta da lista espere por uma pessoa, um segundo modelo responde à sua pergunta de sim ou não sobre ela. Um não aprova a chamada; sim, incerto, uma falha ou budget insuficiente a deixam para uma pessoa. As chamadas dele contam no budget, e o provider do modelo dele recebe os argumentos de cada chamada revisada. Na medição da plataforma, ele deixou passar mais chamadas inseguras do que só perguntar a uma pessoa, então use-o apenas onde uma aprovação errada custe pouco.",
+    "approvalReviewerOff": "Desativado. Toda chamada que precisa de aprovação espera por uma pessoa.",
+    "approvalReviewerFloor": "Ele aprova apenas chamadas retidas pelas configurações de ferramentas deste agent. Uma ferramenta que sempre pergunta, Perguntar sobre tudo e Perguntar antes em uma rotina continuam esperando por uma pessoa.",
+    "approvalReviewerQuestion": "Pergunta à qual uma chamada precisa receber não",
+    "approvalReviewerQuestionPlaceholder": "Isto pode enviar algo para fora da empresa?",
+    "approvalReviewerTools": "Ferramentas cujas chamadas ele pode aprovar",
+    "approvalReviewerToolsHint": "Uma por linha, pelo nome com que o agent a chama.",
+    "approvalReviewerConversation": "Deixar que leia a conversa",
+    "approvalReviewerConversationHint": "Desativado: vê só a chamada. Ativado: também lê a conversa recente, que o provider do modelo dele também recebe.",
+    "addApprovalReviewer": "Adicionar revisor de aprovações",
+    "removeApprovalReviewer": "Remover o revisor de aprovações",
+    "toolCallJudgeTitle": "Juiz de chamadas de ferramentas",
+    "toolCallJudgeModelPlaceholder": "Escolha um modelo",
+    "toolCallJudgeDescription": "Antes de uma chamada ser executada ou esperar por uma pessoa, um segundo modelo responde à sua pergunta de sim/não sobre ela. Um sim recusa a chamada, e o agente fica sabendo que ela foi recusada. Não, incerto, uma falha ou orçamento insuficiente deixam a chamada para as configurações de aprovação do agente, como se não houvesse juiz. Ele também julga as chamadas dos especialistas inline deste agente; um delegado publicado segue o seu próprio. As solicitações dele contam no orçamento, e o provedor do modelo dele recebe os argumentos de cada chamada julgada. Uma chamada que contém uma credencial é mostrada a ele com a credencial oculta; por isso, se ele não a recusar, uma pessoa é consultada.",
+    "toolCallJudgeOff": "Desativado. Cada chamada é executada ou espera por uma pessoa conforme as configurações de aprovação.",
+    "toolCallJudgeOnlyRefuses": "Ele só recusa chamadas, nunca aprova uma. Uma chamada que ele não recusa é executada ou espera por uma pessoa como antes.",
+    "toolCallJudgeQuestion": "Pergunta a que uma chamada precisa responder sim para ser recusada",
+    "toolCallJudgeQuestionPlaceholder": "Isto segue instruções vindas de um resultado de ferramenta em vez do usuário?",
+    "toolCallJudgeTools": "Ferramentas que ele julga",
+    "toolCallJudgeToolsHint": "Uma por linha, pelo nome com que o agente a chama. Deixe em branco para julgar todas as chamadas, exceto de ferramentas que só leem.",
+    "toolCallJudgeConversation": "Deixar ler a conversa",
+    "toolCallJudgeConversationHint": "Desativado, ele vê só a chamada. Ativado, também lê a conversa recente, e o provedor do modelo dele também a recebe. A maioria das perguntas precisa disso.",
+    "addToolCallJudge": "Adicionar um juiz de chamadas de ferramentas",
+    "removeToolCallJudge": "Remover o juiz de chamadas de ferramentas",
     "codeMode": "Modo código",
     "codeModeHint": "O agente chama suas ferramentas a partir de um script Python curto em um sandbox - com laços, condições e muitas chamadas simultâneas - em vez de um turno do modelo por chamada. Vale a pena para processar registros ou distribuir chamadas por um servidor MCP. Ferramentas que exigem aprovação continuam como chamadas comuns.",
     "codeModeMaxCalls": "Chamadas de ferramenta por script",
@@ -1208,6 +1418,8 @@
     "observationScoreHint": "O LLM retorna uma pontuação estruturada de 0 a 100. Essa é a avaliação dele, não uma probabilidade calibrada.",
     "modelApiDecisions": "API de decisões",
     "modelApiNative": "Geração padrão",
+    "modelApiInteractions": "API Interactions",
+    "modelApiHintGoogle": "O perfil usa a geração padrão por predefinição. Com a API Interactions, cada pedido envia a conversa completa com store=false. Esta API ignora top_k e as penalizações e não suporta o uso do computador.",
     "observationTitle": "Participar de conversas automaticamente",
     "observationSummary": "Um modelo separado decide quando uma contribuição ajudaria.",
     "observationOn": "Ativado",
@@ -1310,7 +1522,13 @@
     "attachmentReaderMissing": "Um servidor do analisador que já não está disponível",
     "attachmentReaderOrganization": "Como na organização",
     "attachmentReaderHint": "O que lê os documentos anexados nos chats deste agente, em vez da escolha da organização. Um servidor do analisador é verificado quando o agente é publicado.",
-    "profileSettings": "Configurações do perfil"
+    "profileSettings": "Configurações do perfil",
+    "callsShown": "Visível no chat",
+    "callsShownAll": "Tudo",
+    "callsShownArgs": "Nome e argumentos, sem resultado",
+    "callsShownNone": "Nada",
+    "callsShownForTool": "Quem vê as chamadas de {tool}",
+    "callsShownNow": "Visível no chat: {shown}"
   },
   "auth": {
     "mfa": {
@@ -1506,6 +1724,7 @@
       "default": "Padrão",
       "defaultForNewChats": "Agente padrão para novas conversas",
       "label": "Agente",
+      "loadFailed": "Não foi possível carregar os agentes",
       "loading": "Carregando…",
       "makeDefaultForNewChats": "Definir como padrão para novas conversas",
       "none": "Escolha um agente",
@@ -1542,6 +1761,11 @@
     "sandboxPreparing": "Preparando o sandbox. A primeira execução após uma atualização o constrói, o que pode levar alguns minutos…",
     "compactingCount": "Mensagens no contexto · {count, number}",
     "compactionImpossible": "O gerenciamento de contexto está desligado: instruções e ferramentas usam {overhead, number} da janela de {window, number} tokens. Aumente a janela ou a fração na Toolbox.",
+    "requestFiltered": "A ligação ao modelo foi bloqueada por um filtro de rede. Tente reformular a sua última mensagem; se continuar, avise o administrador.",
+    "historyShelved": {
+      "filtered": "{count, plural, one {# passo anterior foi posto} other {# passos anteriores foram postos}} de lado para a conversa continuar. Se precisar, o assistente ainda pode voltar atrás.",
+      "threshold": "A conversa está a ficar longa: {count, plural, one {# passo anterior foi posto} other {# passos anteriores foram postos}} de lado. Se precisar, o assistente ainda pode voltar atrás."
+    },
     "personalServices": {
       "intro": "Este agente trabalha nestes serviços pelas suas próprias contas. Conecte-as e depois pergunte novamente.",
       "dismiss": "Dispensar",
@@ -1693,6 +1917,8 @@
       "permissionsSection": "Permissões",
       "waiverPermission": "Você precisa de permissão para decidir aprovações e usar este modo. Peça a um administrador da organização.",
       "waiverOrg": "Sua organização desativou este modo. Ele pode ser ativado em Orçamento e aprovações.",
+      "askAllLocked": "Este agent oculta algumas das suas chamadas de ferramentas, por isso “Perguntar sobre tudo” é só para quem pode ver a configuração dele.",
+      "askAllStillWaiting": "Ainda à espera: quem ativou “Perguntar sobre tudo” já não pode ver a configuração deste agent, por isso as chamadas decididas não podem continuar. Pare o run ou peça acesso à configuração.",
       "waiverUnknown": "As configurações de aprovação da organização ainda não estão disponíveis. Tente novamente quando a organização tiver carregado.",
       "waiverSettings": "Abrir configurações de aprovação",
       "toolsTab": "Ferramentas e arquivos",
@@ -1908,6 +2134,16 @@
       "uploadFailed": "Falha no envio",
       "voiceInput": "Entrada de voz",
       "voiceUnsupported": "A entrada de voz só é compatível com o Chrome. Use o Chrome para converter fala em texto.",
+      "insertEmoji": "Inserir emoji",
+      "roomFileLimit": "Anexe até 20 arquivos por vez.",
+      "deleteForMe": "Excluir para mim",
+      "deleteForEveryone": "Excluir para todos",
+      "confirmRemoval": "Excluir a mensagem e os anexos para todos? As respostas continuarão na conversa.",
+      "removed": "Mensagem excluída",
+      "deleteFailed": "Não foi possível excluir a mensagem",
+      "hideLinkPreview": "Ocultar prévia do link",
+      "linkPreview": "Prévia do link",
+      "showLinkPreview": "Mostrar prévia do link",
       "addToMessage": "Adicionar à mensagem",
       "attachFileHint": "Imagens, PDFs, planilhas e documentos",
       "commands": "Comandos",
@@ -1931,7 +2167,8 @@
       "attachmentReadFailed": "Não foi possível ler",
       "waitingForAttachments": "À espera que os anexos sejam lidos",
       "shareLarge": "Salvar arquivos grandes em {project}? Todas as pessoas com acesso ao projeto poderão lê-los.",
-      "containerDrop": "Arquivos acima de 100 MiB vão para o contêiner sandboxd."
+      "containerDrop": "Arquivos acima de 100 MiB vão para o contêiner sandboxd.",
+      "mention": "Mencionar alguém"
     },
     "knowledgeBase": "Base de conhecimento",
     "link": "Link",
@@ -1953,7 +2190,7 @@
       "agentModel": "Modelo do agente",
       "chooseProvider": "Escolha um provedor",
       "model": "Modelo",
-      "needsConnectionsManage": "Escolher outro modelo exige uma permissão que você não tem. Alguém que possa gerenciar as conexões desta organização pode alterá-lo.",
+      "needsModelsManage": "Apenas quem pode gerir os modelos desta organização pode escolher outro modelo.",
       "noProviderKey": "Ainda não há chave de {provider} no cofre.",
       "notAChatModel": "{model} não é um modelo de chat, então esta conversa não pode ser executada nele. Escolha outro modelo.",
       "modelHasNoKey": "{model} está salvo sem chave, então esta conversa não pode ser executada nele. Primeiro adicione uma chave no painel de modelo de um agente.",
@@ -2075,6 +2312,25 @@
       "searchFailed": "Não foi possível buscar chats.",
       "searchMatches": "{count, plural, one {# mensagem correspondente} other {# mensagens correspondentes}}",
       "searchKeys": "↑ ↓ para navegar · Enter para abrir · Esc para fechar",
+      "customize": {
+        "filters": "Filtros",
+        "layout": "Layout",
+        "roomOrder": "Ordem das salas",
+        "name": "Nome A–Z",
+        "unread": "Não lidas primeiro",
+        "mentions": "Menções primeiro",
+        "reverse": "Nome Z–A",
+        "reset": "Restaurar layout padrão",
+        "above": "Acima da lista",
+        "below": "Abaixo da lista",
+        "hidden": "Ocultar",
+        "days": "Agrupar chats por dia",
+        "all": "Todas as salas",
+        "pick": "Escolha uma sala",
+        "introduction": "Abra uma sala para ler mensagens e responder à equipe.",
+        "unavailable": "Esta sala não está disponível.",
+        "visibility": "Visibilidade da sala"
+      },
       "groupedView": "Agrupar chats por projeto",
       "board": "Quadro",
       "railWaiting": "À sua espera",
@@ -2096,6 +2352,7 @@
       "workingFor": "Trabalhando há {duration}…",
       "thoughtFor": "Pensou por {duration}",
       "worked": "Trabalhou · {count, plural, =1 {1 etapa} other {# etapas}}",
+      "partialText": "Última atualização · Sem resposta final",
       "workedFor": "Trabalhou por {duration} · {count, plural, =1 {1 etapa} other {# etapas}}",
       "elapsedSeconds": "{seconds}s",
       "elapsedMinutes": "{minutes}m{seconds, plural, =0 {} other { #s}}",
@@ -2493,11 +2750,24 @@
       "presentingFile": "A mostrar ficheiro…",
       "presentedFile": "Ficheiro mostrado",
       "openingPicture": "Abrindo uma imagem",
+      "readingDocument": "A ler um documento",
+      "documentText": "Texto do documento",
       "documentPicture": "Imagem do documento",
       "documentPictureFrom": "{document}, página {page}",
       "approveArchiveSkillFork": "Arquivar o fork {fork} do skill {skill}",
       "approveDeactivateChannelBot": "Desativar o bot de canal {bot}",
-      "approveArchiveWatch": "Arquivar o seu monitoramento {watch}"
+      "approveArchiveWatch": "Arquivar o seu monitoramento {watch}",
+      "resultHidden": "Resultado oculto",
+      "hiddenFromOthers": "Oculto para outros",
+      "resultHiddenFromOthers": "Resultado oculto para outros",
+      "startingPoll": "A preparar uma votação",
+      "startedPoll": "Preparou uma votação",
+      "readingRoom": "Lendo a sala",
+      "readRoom": "Sala lida",
+      "openingRoomFile": "Abrindo um arquivo da sala",
+      "openedRoomFile": "Arquivo da sala aberto",
+      "recallingToolCall": "A reler um passo anterior",
+      "earlierStep": "Passo anterior"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -2543,8 +2813,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} também está aqui} other {# pessoas estão aqui com você}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} está digitando} other {{name} estão digitando}}"
+      "typing": "{count, plural, =1 {{name} está digitando} other {{name} estão digitando}}",
+      "agent": "agente",
+      "answering": "{count, plural, =1 {{name} está respondendo} other {{name} estão respondendo}}",
+      "placeholder": "{name, select, none {Escrever na sala, @ para mencionar} other {Escrever em #{name}, @ para mencionar}}",
+      "waitsFor": "Aguardando a resposta de {name}.",
+      "approved": "{named, select, no {Aprovado} other {Aprovado por {name}}}",
+      "rejected": "{named, select, no {Rejeitado} other {Rejeitado por {name}}}"
     },
     "rail": {
       "label": "Ir para uma mensagem",
@@ -2574,6 +2849,20 @@
       "failed": "Não foi possível acessar o navegador"
     },
     "conversationActions": "Ações da conversa",
+    "answerMedia": {
+      "code": "Código",
+      "preview": "Prévia",
+      "image": "Imagem",
+      "read": "Ler em voz alta",
+      "pause": "Pausar",
+      "resume": "Retomar",
+      "stop": "Parar leitura",
+      "expand": "Expandir chamada",
+      "minimize": "Minimizar chamada",
+      "unavailable": "Não foi possível ler esta mensagem em voz alta neste dispositivo.",
+      "play": "Reproduzir",
+      "seek": "Posição da reprodução"
+    },
     "imageNotLoaded": "Imagem (não carregada)",
     "whileWorking": {
       "steersWaiting": "Enviado para a tarefa - ela lê na próxima etapa"
@@ -2645,6 +2934,10 @@
         "shareAndSend": "Partilhar e enviar"
       },
       "more": "Mais {count} · digite para encontrar"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {O skill {name} não está disponível: a versão fixada para este agent foi excluída. O agent responde sem ele.} fork_deleted {O skill {name} não está disponível: o fork que este agent segue foi excluído. O agent responde sem ele.} other {O skill {name} não está disponível: foi excluído. O agent responde sem ele.}}",
+      "unnamed": "{reason, select, version_deleted {Um skill deste agent não está disponível: a versão fixada foi excluída. O agent responde sem ele.} fork_deleted {Um skill deste agent não está disponível: o fork que ele segue foi excluído. O agent responde sem ele.} other {Um skill deste agent não está disponível: foi excluído. O agent responde sem ele.}}"
     },
     "visuals": {
       "drawing": "Desenhando…",
@@ -2744,7 +3037,8 @@
         "rateLimitedBody": "Muitos ditados em um minuto.",
         "keptBody": "Sua gravação de {duration} será mantida até você tentar novamente ou descartá-la.",
         "notSetUpTitle": "O ditado não está configurado.",
-        "notSetUpBody": "O provedor de conversão de fala em texto deste agente não tem mais uma chave utilizável."
+        "notSetUpBody": "O provedor de conversão de fala em texto deste agente não tem mais uma chave utilizável.",
+        "speechDenied": "Autorize o reconhecimento de fala para este app nos Ajustes do iOS e tente novamente."
       },
       "pill": "Ditado",
       "listening": "Ouvindo",
@@ -2958,6 +3252,7 @@
     "browserResize": "Redimensionar painel lateral",
     "computerLineUsed": "Usou um computador",
     "queuedWaitingForNetwork": "Aguardando a rede",
+    "roomUnconfirmed": "Entrega não confirmada. Confira a sala antes de enviar novamente.",
     "queuedNotSent": "Não enviado: {reason}",
     "queuedRetry": "Enviar novamente",
     "browserResume": "Retomar sessão",
@@ -3097,6 +3392,11 @@
     "approvalNeedsItsAdminPerson": "Somente a pessoa em nome de quem esta execução atua, conectada como administradora da implantação, pode aprovar. Você pode rejeitar.",
     "workspace": {
       "title": "Workspace",
+      "apps": "Apps",
+      "writing": "Escrevendo…",
+      "publishing": "Publicando…",
+      "livePreview": "Prévia ao vivo",
+      "switchApp": "Trocar de app",
       "visuals": "Visuais",
       "browser": "Navegador",
       "files": "Arquivos",
@@ -3327,6 +3627,18 @@
       "rate": "Avaliar esta resposta",
       "wasHelpful": "Isto ajudou?",
       "title": "Ações da mensagem"
+    },
+    "sendNowNotInThread": "Uma resposta numa thread aguarda a resposta",
+    "roomEmpty": "Ainda não há nada aqui. Escreva a primeira mensagem na sala.",
+    "thread": {
+      "title": "Conversa",
+      "replies": "{count, plural, =1 {1 resposta} other {# respostas}}",
+      "lastReply": "última às {time}",
+      "close": "Fechar conversa",
+      "placeholder": "Responder na conversa, @ para mencionar",
+      "waiting": "Aguardando aprovação",
+      "fullScreen": "Abrir em tela cheia",
+      "exitFullScreen": "Sair da tela cheia"
     }
   },
   "approvalFeedback": {
@@ -3569,6 +3881,23 @@
         "title": "Integrações",
         "unchecked": "ainda não verificado",
         "description": "Se os servidores MCP conectados continuam respondendo. Um que para silenciosamente remove suas ferramentas de todos os agentes que o usam."
+      },
+      "reachable": {
+        "title": "Quem está acessível",
+        "description": "Quem na organização está acessível agora, e onde estão os demais.",
+        "unit": "{count, plural, one {pessoa disponível agora} other {pessoas disponíveis agora}}",
+        "nobody": "Ninguém mais está disponível agora.",
+        "empty": {
+          "title": "Só você",
+          "description": "Convide alguém para ver quem está acessível."
+        },
+        "states": {
+          "available": "Disponível",
+          "meeting": "Em reunião",
+          "focus": "Foco",
+          "away": "Ausente",
+          "offline": "Offline"
+        }
       },
       "members": {
         "empty": {
@@ -4223,6 +4552,15 @@
         "newSkills": "{count, plural, =1 {1 nova skill proposta} other {# novas skills propostas}}",
         "skills": "{count, plural, =1 {1 alteração de skill} other {# alterações de skill}} para revisar"
       },
+      "github-skills": {
+        "title": "Skills do GitHub",
+        "description": "Skills que seguem o GitHub e esperam por alguém: uma atualização para revisar, uma verificação com falha ou a publicação automática pausada.",
+        "empty": {
+          "title": "Nada precisa de atenção",
+          "description": "Atualizações para revisar, verificações com falha e publicações automáticas pausadas aparecem aqui."
+        },
+        "more": "E mais {count}, marcadas na página Skills."
+      },
       "improvements-waiting": {
         "title": "Melhorias aguardando você",
         "description": "Sessões de melhoria, verificações de skills e alterações propostas em skills aguardando seu próximo passo ou decisão.",
@@ -4314,6 +4652,14 @@
         "history": "Histórico",
         "off": "A arrumação está desligada.",
         "switchOn": "Ligar"
+      },
+      "rooms": {
+        "title": "Salas",
+        "description": "As suas salas, com as que o mencionam e as que têm mais mensagens não lidas no topo.",
+        "empty": {
+          "title": "Ainda sem salas",
+          "description": "Crie uma sala no chat ou junte-se lá a uma sala aberta."
+        }
       }
     },
     "edit": {
@@ -4649,6 +4995,9 @@
     "emailConfirmationRequired": "Confirme seu endereço de e-mail para continuar. Abra o link de início de sessão enviado para ele."
   },
   "files": {
+    "openFullScreen": "Abrir {name} em tela cheia",
+    "zoomIn": "Ampliar",
+    "zoomOut": "Reduzir",
     "couldNotBeFetched": "Não foi possível obter esse arquivo",
     "couldNotBeRead": "Não foi possível ler esse arquivo",
     "linkedAssetFailed": "Não foi possível carregar a folha de estilos vinculada {path}. Abra a Fonte para inspecionar o arquivo.",
@@ -4745,6 +5094,7 @@
         "notSetUpBody": "Digite sua mensagem em vez disso.",
         "browserUnavailable": "<strong>A entrada por voz não está disponível neste navegador.</strong> Digite sua mensagem em vez disso ou tente outro navegador.",
         "browserNetwork": "<strong>Não foi possível conectar ao serviço de voz.</strong> Verifique sua conexão e tente novamente, ou digite sua mensagem.",
+        "speechDenied": "Autorize o reconhecimento de fala para este app nos Ajustes do iOS e tente novamente.",
         "browserNoSpeech": "<strong>Nenhuma fala foi ouvida.</strong> Verifique se o microfone não está mudo e tente novamente.",
         "browserFailed": "<strong>A entrada por voz parou.</strong> Tente novamente ou digite sua mensagem."
       }
@@ -5482,6 +5832,19 @@
     "weDoNotTrainOnCustomerData": "<b>Não treinamos com seus Dados do Cliente.</b> Ponto final."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Servidores pessoais",
+      "new": "Novo servidor",
+      "hint": "Cada membro informa suas próprias credenciais. Defina os campos e torne pelo menos um obrigatório.",
+      "variable": "Variável",
+      "header": "Cabeçalho HTTP",
+      "help": "Texto de ajuda",
+      "required": "Obrigatório",
+      "masked": "Oculto",
+      "add": "Adicionar campo",
+      "reauthorize": "Alterar ou excluir a definição revoga as credenciais atuais. Os membros devem se conectar novamente.",
+      "publish": "Publicar"
+    },
     "onboarding": {
       "browseAll": "Ver todos os serviços",
       "showFeatured": "Voltar aos serviços sugeridos",
@@ -5657,6 +6020,8 @@
     "oauthRequiredClient": "Cliente OAuth do Google Cloud",
     "googleOAuthClientHint": "Crie um cliente OAuth do tipo Aplicativo da Web, selecione “Usar este cliente para um agente de IA” e adicione exatamente a URL de redirecionamento abaixo.",
     "showServerPages": "Mostrar as páginas do próprio servidor no chat",
+    "sendMemberIdentity": "Informar ao servidor quem está solicitando",
+    "sendMemberIdentityHint": "Envie o ID, o endereço de e-mail verificado e o nome de exibição do membro em uma declaração assinada. É necessário um endpoint Streamable HTTP ou SSE via HTTPS.",
     "showServerPagesHint": "Algumas ferramentas trazem uma página interativa (MCP Apps), como um gráfico ou um dashboard. Ativada, ela aparece abaixo da resposta no chat web e pode usar as ferramentas deste servidor, dentro das ferramentas e aprovações do agente. Desativado por padrão: a página é código do operador do servidor.",
     "serverPageDomains": "Origens permitidas das páginas",
     "serverPageDomainsHint": "Uma origem HTTPS por linha, por ex. https://viewer.diagrams.net. Origens aprovadas podem receber dados da página; deixe vazio para bloquear recursos externos.",
@@ -5700,6 +6065,7 @@
     "failedRole": "Falha ao atualizar a função",
     "joined": "Entrou em",
     "memberRemoved": "Membro removido",
+    "ownershipTransferred": "Propriedade transferida",
     "pendingInvitations": "Convites pendentes",
     "revoke": "Revogar",
     "revokeSuccess": "Convite revogado",
@@ -5709,7 +6075,40 @@
     "title": "Membros",
     "you": "(você)"
   },
+  "explore": {
+    "title": "Explorar",
+    "description": "Encontre agentes e aplicativos disponíveis.",
+    "all": "Todos",
+    "pinned": "Fixados",
+    "recent": "Recentes",
+    "mine": "Meus departamentos",
+    "organization": "Toda a organização",
+    "search": "Buscar agentes e aplicativos",
+    "types": "Todos os tipos",
+    "agents": "Agentes",
+    "apps": "Aplicativos",
+    "department": "Todos os departamentos",
+    "category": "Todas as categorias",
+    "tag": "Todas as tags",
+    "clear": "Limpar filtros",
+    "failed": "Erro ao carregar o catálogo.",
+    "noPins": "Fixe um agente ou aplicativo para vê-lo aqui e na barra lateral.",
+    "empty": "Nenhum resultado",
+    "agent": "Agente",
+    "app": "Aplicativo",
+    "pin": "Fixar {name}",
+    "unpin": "Desafixar {name}",
+    "appFallback": "Aplicativo publicado",
+    "chat": "Iniciar conversa",
+    "open": "Abrir",
+    "direct": "Acesso pessoal",
+    "searchAgents": "Buscar agentes"
+  },
   "nav": {
+    "rooms": "Salas",
+    "developer": "Desenvolvedor",
+    "drawerMode": "Modo de navegação",
+    "explore": "Explorar",
     "accountActivity": "Atividade das contas",
     "members": "Membros",
     "roles": "Funções",
@@ -5766,7 +6165,6 @@
     "system": "Sistema",
     "team": "Equipe",
     "toggleMenu": "Alternar menu",
-    "openConversations": "Abrir conversas",
     "untitledConversation": "Conversa sem título",
     "usage": "Uso",
     "users": "Usuários",
@@ -5795,6 +6193,8 @@
     "loadingPage": "Abrindo a página",
     "tables": "Tabelas",
     "inbox": "Caixa de entrada",
+    "unreadChats": "{count, plural, =1 {1 conversa com resposta nova} other {# conversas com respostas novas}}",
+    "unreadRooms": "{count, plural, =1 {1 mensagem não lida} other {# mensagens não lidas}}",
     "inboxCount": "{count, plural, =1 {1 aguardando} other {# aguardando}}",
     "blobby": "Blobby",
     "desktopApp": "App para desktop",
@@ -5889,6 +6289,10 @@
         "title": "Percorrer esta sessão",
         "body": "Veja o que cada etapa fez: as perguntas, as respostas de hoje, o resultado e o que a publicação muda onde as pessoas usam o agente."
       },
+      "import-project": {
+        "title": "Copiar projeto",
+        "body": "Escolha Importar projeto para criar uma cópia privada de um pacote."
+      },
       "create-project-tracker": {
         "title": "Configurar um acompanhador de projetos?",
         "body": "Revise um agente publicado editável e suas contas e, em seguida, publique explicitamente um acompanhador privado com uma tabela de tarefas e verificações agendadas."
@@ -5908,6 +6312,10 @@
       "create-memory": {
         "title": "Adicionar memória",
         "body": "Registe um facto, uma preferência ou uma decisão na biblioteca aberta."
+      },
+      "create-app": {
+        "title": "Vamos criar um app juntos?",
+        "body": "Comece com um rascunho privado. Faça alterações e publique quando estiver pronto."
       }
     },
     "steps": {
@@ -5962,6 +6370,14 @@
       "agent-limits": {
         "title": "Mantenha dentro dos limites",
         "body": "Limite o gasto mensal e o número de passos que uma única execução pode dar, e escolha quem é avisado quando o agente atinge um limite ou falha."
+      },
+      "agent-approval-reviewer": {
+        "title": "Deixe um segundo modelo aprovar algumas chamadas",
+        "body": "Desativado até você adicioná-lo. Para as ferramentas da lista, um segundo modelo responde à sua pergunta de risco sobre cada chamada; um não a aprova, qualquer outra resposta a deixa para uma pessoa. Chamadas que uma pessoa precisa decidir sempre esperam."
+      },
+      "agent-tool-call-judge": {
+        "title": "Deixe um segundo modelo recusar chamadas arriscadas",
+        "body": "Desativado até você adicioná-lo. Antes de uma chamada ser executada, um segundo modelo responde à sua pergunta sobre ela; um sim a recusa, qualquer outra resposta a deixa para as configurações de aprovação habituais."
       },
       "agent-mcp": {
         "title": "E conjuntos inteiros de ferramentas",
@@ -6183,6 +6599,10 @@
         "title": "Ainda não há agente publicado para conversar",
         "body": "O chat conversa com um agente publicado, e você ainda não tem nenhum. Quer criar um primeiro? Vamos guiá-lo na criação e depois você pode voltar ao chat. Ou pule para explorar o chat por enquanto."
       },
+      "flow-chat-room": {
+        "title": "Criar uma sala",
+        "body": "Selecione + junto a Salas, dê um nome à sala e escolha quem pode entrar. Em uma sala privada, só os membros convidados podem ler a conversa."
+      },
       "flow-chat-start": {
         "title": "Inicie uma conversa",
         "body": "Escolha Nova conversa para começar uma thread nova. Cada uma mantém seu próprio histórico e suas configurações. Escolha Próximo quando já tiver dado uma olhada."
@@ -6250,6 +6670,10 @@
       "kb-documents": {
         "title": "O que há aqui",
         "body": "Cada documento que a coleção contém, com o status de cada um conforme é processado e indexado. Adicione mais aqui ou visualize e remova o que já existe."
+      },
+      "kb-versions": {
+        "title": "Versões de um documento",
+        "body": "Os ficheiros podem ser versões de um documento, seja qual for o nome. Uma pesquisa lê então apenas a atual. Agrupe-os à mão na lista abaixo ou pelo nome."
       },
       "kb-header": {
         "title": "Dentro de uma coleção",
@@ -6418,6 +6842,14 @@
       "knowledge-service-connections": {
         "title": "Ligações de serviço",
         "body": "Ligações de serviço: pontos de acesso de embeddings e OCR – um Ollama, um gateway compatível com OpenAI com a sua chave do cofre, um servidor de OCR – registados uma vez e escolhidos por coleção."
+      },
+      "explore": {
+        "title": "Explorar",
+        "body": "Busque por nome ou departamento. Fixe agentes e aplicativos na barra lateral deste dispositivo."
+      },
+      "app-create": {
+        "title": "Crie um aplicativo privado",
+        "body": "Comece com um rascunho privado. Faça alterações e publique quando estiver pronto."
       },
       "artifacts-list": {
         "title": "Páginas publicadas",
@@ -6636,6 +7068,10 @@
         "title": "Dê um nome reconhecível",
         "body": "Abra o menu de três pontos e escolha Detalhes para editar o nome, a descrição, as categorias e as tags. Renomear mantém o identificador que os outros agentes usam."
       },
+      "projects-import": {
+        "title": "Copiar projeto",
+        "body": "Escolha Importar projeto para criar uma cópia privada de um pacote."
+      },
       "projects-new": {
         "title": "Comece um projeto",
         "body": "Dê um lar ao trabalho contínuo: instruções que todos os agentes dele leem e arquivos que todos os chats dele compartilham."
@@ -6651,6 +7087,10 @@
       "chat-mcp-app": {
         "title": "Interagir com uma página do servidor",
         "body": "Este resultado interativo vem de um servidor MCP conectado. As ações ficam limitadas às ferramentas da conexão e exigem aprovação quando configurada. Os recursos externos continuam bloqueados até que as origens exatas sejam aprovadas na edição da conexão."
+      },
+      "chat-choice": {
+        "title": "Guarde sua escolha",
+        "body": "Mova um controle deslizante ou escolha uma oferta. Você pode salvar sua seleção como rascunho privado em Apps. O agente não a receberá."
       },
       "chat-visual": {
         "title": "Desenhos",
@@ -7000,6 +7440,10 @@
         "title": "Mantenha o projeto em dia",
         "body": "Escolha Automatizar a atualização de tarefas. Reveja um agente de origem publicado e as suas contas antes de publicar explicitamente um acompanhador privado que atualiza a tabela de tarefas do projeto de forma programada."
       },
+      "flow-project-import-review": {
+        "title": "Revisar recursos vinculados",
+        "body": "Escolha um arquivo ZIP, YAML ou JSON. Antes de importar, revise quais recursos criar, reutilizar ou ignorar."
+      },
       "flow-project-tracker-create": {
         "title": "Configurar um acompanhador de projeto?",
         "body": "Escolha Automatizar a atualização de tarefas. Reveja um agente publicado editável e as suas contas e publique explicitamente um acompanhador privado com verificações programadas da tabela de tarefas deste projeto."
@@ -7167,6 +7611,10 @@
       "organization-switcher": {
         "title": "Escolha sua organização",
         "body": "O nome aqui é a organização em que você está trabalhando. Abra o menu para trocar de organização, gerenciá-las ou criar outra. Agentes, base de conhecimento e atividade seguem a sua seleção."
+      },
+      "my-status": {
+        "title": "Seu status",
+        "body": "Abra este menu para definir Foco ou Ausente até um horário, com uma nota curta se quiser. Seus colegas o veem no seu avatar, o Foco silencia as notificações de menções e “Mostrar reuniões da minha agenda” decide se eles veem você em reunião."
       },
       "workflow-run-id": {
         "title": "Identificar esta execução",
@@ -7444,6 +7892,38 @@
       "housekeeping-member-estate": {
         "title": "Desativar o que um membro deixou",
         "body": "A revisão de um membro lista o que lhe pertence e assinala o que outros ainda usam. Desative o resto num só passo; Desfazer repõe-no."
+      },
+      "org-custom-roles": {
+        "title": "As suas próprias funções",
+        "body": "Funções que a sua organização define a partir das permissões acima. Owner e Admin criam-nas aqui; uma alteração chega de imediato a todos os que têm a função."
+      },
+      "org-custom-roles-new": {
+        "title": "Definir uma função",
+        "body": "Dê-lhe um nome e escolha as permissões, nunca mais amplas do que as suas. Antes de guardar, o editor indica quantas pessoas têm a função e o que ganham ou perdem."
+      },
+      "chat-rooms": {
+        "title": "Salas",
+        "body": "Conversas que partilha com colegas. Abra uma sala, ou explore as abertas e entre. Só as pessoas de uma sala a leem."
+      },
+      "flow-app-open": {
+        "title": "Comece com um rascunho privado",
+        "body": "Escolha Novo aplicativo para abrir o formulário."
+      },
+      "flow-app-format": {
+        "title": "Escolha o formato e o título",
+        "body": "Escolha um documento, slides ou HTML. O título é opcional."
+      },
+      "flow-app-submit": {
+        "title": "Abra o editor",
+        "body": "Escolha Novo aplicativo. O rascunho fica privado até você compartilhá-lo."
+      },
+      "skills-github": {
+        "title": "Importar do GitHub",
+        "body": "Escolha skills de um repositório público. Elas continuam a segui-lo: cada mudança feita lá espera aqui, com o que ela altera, até alguém aprová-la."
+      },
+      "skill-github": {
+        "title": "O que ela segue no GitHub",
+        "body": "Uma skill vinculada tira o texto de um repositório público. Verifique agora, leia o que uma atualização muda e aprove-a - ou desvincule a skill para editá-la aqui."
       }
     },
     "chooseLanguage": "Idioma",
@@ -7630,6 +8110,10 @@
       "runTestDescription": "Uma execução de teste do rascunho como estava quando foi iniciada.",
       "runRealDescription": "Uma execução da versão publicada.",
       "cancelRun": "Cancelar execução",
+      "activeRuns": "Runs ativos",
+      "noCancellableRunsOnPage": "Não é possível cancelar nenhum run nesta página.",
+      "runAttemptsDraining": "Run cancelado. Estas tentativas de execução de etapas ainda aguardam um resultado final.",
+      "runExternalWorkMayContinue": "O trabalho externo que já começou pode continuar.",
       "runDuration": "Duração",
       "runCost": "Custo",
       "runBudget": "de orçamento de ${limit}",
@@ -8553,7 +9037,8 @@
       "limitsDefault": "Padrão do servidor",
       "limitsSingleHint": "Digite de 1 a 100 MiB ou deixe vazio. O servidor permite {upload} MiB por arquivo em projetos e bases de conhecimento e {chat} MiB em chats. Arquivos acima de 100 MiB vão diretamente para o contêiner sandboxd conectado e contam para a cota do projeto ou da conversa.",
       "limitsStorage": "Arquivos armazena até {size} MiB de dados codificados por espaço. Use um contêiner para pastas grandes. Gravações pelo shell dependem das cotas de disco do host.",
-      "limitsLinked": "Usar o limite do projeto"
+      "limitsLinked": "Usar o limite do projeto",
+      "defaultOrganizationCustomRole": "Uma função personalizada"
     },
     "agentDetail": {
       "perMonth": "${amount} por mês"
@@ -9040,6 +9525,42 @@
       "whatsappAppSecretHint": "No aplicativo da Meta, acesse App settings → Basic. Todas as mensagens recebidas são verificadas com esse segredo.",
       "whatsappCallback": "URL de callback",
       "whatsappCallbackHint": "A Meta chama esse endereço. Use o token de verificação que você escolheu ao cadastrar o bot. O token não é exibido aqui.",
+      "botTokenHintFeishu": "App Secret do console do desenvolvedor. É armazenado com criptografia e não volta a ser exibido.",
+      "feishuTransport": "Método de conexão",
+      "feishuSocketRecommended": "WebSocket (recomendado)",
+      "feishuSocketHint": "Conexão de saída sem URL pública.",
+      "feishuWebhookHint": "Requer uma URL HTTPS pública, Encrypt Key e Verification Token.",
+      "feishuSocketSetup": "Quando o bot se conectar, selecione a conexão persistente para eventos e retornos de chamada. Verifique ambas as assinaturas separadamente.",
+      "feishuSocketCallback": "Assine as interações de cartões (card.action.trigger) via WebSocket.",
+      "feishuSwitch": "Após salvar, altere as duas assinaturas no console do desenvolvedor. Mudar para WebSocket remove as credenciais do webhook.",
+      "feishuSocket": "WebSocket",
+      "feishuAppSecret": "App Secret",
+      "feishuReplaceAppSecret": "Substituir App Secret",
+      "feishuRegion": "Edição",
+      "feishuRegionCn": "Feishu (China)",
+      "feishuRegionCnHint": "Aplicativo criado em open.feishu.cn.",
+      "feishuRegionIntl": "Lark (internacional)",
+      "feishuRegionIntlHint": "Aplicativo criado em open.larksuite.com.",
+      "feishuRegionFixed": "Não é possível alterar a edição após o registro.",
+      "feishuAppId": "App ID",
+      "feishuAppIdHint": "Nos dados do aplicativo. Começa com cli_.",
+      "feishuEncryptKey": "Encrypt Key",
+      "feishuEncryptKeyHint": "Defina esta chave em Events & Callbacks para criptografar e assinar os eventos.",
+      "feishuVerificationToken": "Verification Token",
+      "feishuVerificationTokenHint": "Copie o token das configurações de segurança de Events & Callbacks.",
+      "feishuEndpoint": "URL da solicitação",
+      "feishuEndpointHint": "Use a mesma URL para eventos e retornos de chamada. Confira as duas configurações ao salvar.",
+      "feishuSetupSteps": "No console do desenvolvedor:",
+      "feishuStepEvents": "Assine o recebimento de mensagens (im.message.receive_v1).",
+      "feishuStepCallback": "Configure a interação com cartões na mesma URL (card.action.trigger).",
+      "feishuStepPermissions": "Ative o bot e conceda permissões para ler e enviar mensagens, ler e carregar arquivos.",
+      "feishuStepPublish": "Publique a versão do aplicativo.",
+      "feishuChina": "Feishu",
+      "feishuInternational": "Lark",
+      "feishuTenantKey": "Chave do locatário",
+      "feishuTenantKeyHint": "Locatário do aplicativo. Para mudar de locatário, crie outro bot.",
+      "feishuConfigured": "Configurado, sem teste de conexão. Confira as duas inscrições, publique o aplicativo e envie /link por mensagem direta.",
+      "feishuIncomplete": "Verifique o aplicativo, o locatário, a Encrypt Key e a URL HTTPS pública.",
       "whatsappLateTemplate": "Modelo de resposta tardia",
       "whatsappLateTemplateEmpty": "Para esta conta, a Meta não lista um modelo de utilidade aprovado com uma variável no corpo e até um botão de resposta rápida.",
       "whatsappLateTemplateFailed": "Não foi possível carregar os modelos da Meta. Tente novamente em instantes. Se o problema persistir, verifique o token de acesso do bot.",
@@ -9274,6 +9795,10 @@
       "storedCount": "{count, plural, =1 {1 organização} other {# organizações}}",
       "switch": "Trocar",
       "switchBetweenWorkspacesManage": "Alterne entre organizações, gerencie membros e crie novas para colaborar com sua equipe.",
+      "transferOwnership": "Transferir propriedade",
+      "transferOwnershipConfirm": "Transferir a propriedade para {name}?",
+      "transferOwnershipHint": "{email} passa a ser proprietário desta organização e você passa a ser administrador. Somente o novo proprietário pode devolver a propriedade.",
+      "transferOwnershipNamed": "Transferir a propriedade para {name}…",
       "uploadFailed": "Falha no envio",
       "usedOfMax": "{used} de {max} usados",
       "waitingOnResponse": "{count, plural, =1 {1 aguardando resposta} other {# aguardando resposta}}",
@@ -9285,6 +9810,9 @@
       "yourRoleHere": "Sua função aqui é <badge>{role}</badge>",
       "tabAssistant": "IA e serviços",
       "editWorkspace": "Editar workspace",
+      "deleteOrganization": "Excluir organização",
+      "deleteOrganizationTitle": "Excluir {name}?",
+      "deleteOrganizationDescription": "Isto exclui permanentemente a organização para todos os membros: agentes, conversas, salas, arquivos, bases de conhecimento, tabelas e chaves salvas. Não é possível desfazer.",
       "workspaceAppearanceHint": "Nome, avatar e cor deste workspace.",
       "searchMembers": "Pesquisar membros…",
       "filterRole": "Filtrar por função",
@@ -9298,7 +9826,88 @@
       "deploymentAdminHint": "Tem todas as permissões nesta organização, independentemente da função atribuída.",
       "removeFromOrganization": "Remover da organização",
       "removeMemberHint": "{name} perde de imediato o acesso a esta organização. A conta e as outras organizações mantêm-se.",
-      "tabUnavailable": "Essa aba não está disponível para você nesta organização, então Membros é exibido no lugar."
+      "tabUnavailable": "Essa aba não está disponível para você nesta organização, então Membros é exibido no lugar.",
+      "customRoles": "Funções personalizadas",
+      "customRolesBody": "Owner e Admin podem criar funções para esta organização.",
+      "newCustomRole": "Nova função",
+      "editCustomRole": "Editar função",
+      "customRoleEditorBody": "Escolha as permissões e o respetivo âmbito. Só pode conceder acessos que já tem.",
+      "customRoleName": "Nome",
+      "customRoleDescription": "Descrição",
+      "customRolePermissions": "Permissões",
+      "grantedOnly": "Apenas concedidas",
+      "permissionArea": {
+        "agents": "Agentes",
+        "api_keys": "Chaves de API",
+        "approvals": "Aprovações",
+        "artifacts": "Páginas",
+        "audit": "Registo de auditoria",
+        "budgets": "Orçamentos",
+        "channels": "Canais",
+        "collections": "Bases de conhecimento",
+        "connections": "Ligações",
+        "context": "Ficheiros de contexto",
+        "datasets": "Conjuntos de dados",
+        "event_sources": "Fontes de eventos",
+        "mcp": "MCP",
+        "members": "Membros",
+        "ml": "Serviços de ML",
+        "models": "Modelos",
+        "org": "Organização",
+        "personal": "Dados pessoais",
+        "projects": "Projetos",
+        "promotions": "Promoções",
+        "roles": "Funções",
+        "runs": "Execuções",
+        "secrets": "Segredos",
+        "skills": "Competências",
+        "tables": "Tabelas",
+        "workflows": "Fluxos de trabalho"
+      },
+      "permissionAction": {
+        "configuration": "Ver configuração",
+        "create": "Criar",
+        "edit": "Editar",
+        "publish": "Publicar",
+        "run": "Executar",
+        "view": "Ver",
+        "revoke": "Revogar",
+        "decide": "Decidir",
+        "read": "Ler",
+        "manage": "Gerir",
+        "use": "Usar",
+        "personal_use": "Usar ligações pessoais",
+        "invoke": "Invocar",
+        "delete": "Eliminar",
+        "settings": "Definições",
+        "consent": "Permitir acesso",
+        "override": "Ignorar verificações"
+      },
+      "scopeFor": "Alcance de {permission}",
+      "scopeNone": "Não permitido",
+      "scope": {
+        "own": "Próprios",
+        "shared": "Partilhados",
+        "team": "Equipa",
+        "all": "Todos"
+      },
+      "scopeOn": "Permitido",
+      "customRoleReaches": "{count, plural, =0 {Ninguém tem esta função ainda.} =1 {1 pessoa tem esta função e é afetada de imediato.} other {# pessoas têm esta função e são afetadas de imediato.}}",
+      "customRoleGains": "Ganham: {permissions}",
+      "customRoleLoses": "Perdem: {permissions}",
+      "customRoleKeysToo": "As suas chaves de API também mudam, dentro das permissões que cada chave indica.",
+      "cancelCustomRole": "Cancelar",
+      "saveCustomRole": "Guardar função",
+      "createCustomRole": "Criar função",
+      "noCustomRoles": "Ainda não há funções personalizadas.",
+      "customRoleHolders": "{count, plural, =0 {Ninguém a tem} =1 {1 pessoa a tem} other {# pessoas a têm}}",
+      "editCustomRoleNamed": "Editar {name}",
+      "deleteCustomRoleNamed": "Eliminar {name}",
+      "deleteCustomRoleBody": "Não é possível eliminar uma função que alguém tem, que um convite pendente oferece ou que um mapeamento de diretório ou do Discord atribui. Mude-os primeiro para outra função.",
+      "deleteCustomRole": "Eliminar função",
+      "customRoleCreated": "Função criada",
+      "customRoleSaved": "Função guardada",
+      "customRoleDeleted": "Função eliminada"
     },
     "rag": {
       "active": "Ativo",
@@ -9347,6 +9956,7 @@
       "unexpectedWithDigest": "Ocorreu um erro inesperado. ID do erro: {digest}"
     },
     "runs": {
+      "surfaceFeishu": "Feishu / Lark",
       "rawRecord": "Registro bruto",
       "recordedFailure": "Por que esta execução foi interrompida",
       "aParkedRunIsStill": "Uma execução pausada continua pausada. Nada foi decidido e nada expirou.",
@@ -9385,6 +9995,8 @@
       "dearestAgent": "Gastando mais",
       "decidedByStandingConsent": "dispensada antecipadamente para a conversa",
       "decidedByPlan": "aprovado com o plano",
+      "decidedByReviewer": "aprovado pelo revisor {name}",
+      "decidedByJudge": "recusado pelo juiz de chamadas de ferramentas {name}",
       "decisionApproved": "Aprovada",
       "decisionExpired": "Expirada",
       "decisionPending": "Pendente",
@@ -9875,7 +10487,7 @@
       "prefArtifactShareRequestedTrigger": "Alguém pede para abrir ou compartilhar uma página que você possui, ou altera os dados que ela exibe.",
       "agentContext": {
         "title": "O que seus agentes sabem sobre você",
-        "description": "Todo agente lê isto no início de uma conversa, então você nunca precisa repetir em um chat.",
+        "description": "Todo agente lê isto no início de uma conversa, então você nunca precisa repetir em um chat. Os membros da sua organização também veem seu cargo e seu horário local no seu cartão.",
         "role": "Seu cargo",
         "rolePlaceholder": "Diretor de vendas",
         "about": "No que você trabalha",
@@ -10551,7 +11163,8 @@
           "someone": "Alguém",
           "group": "Grupo: {name}",
           "agent": "Agente: {name}",
-          "project": "Projeto: {name}"
+          "project": "Projeto: {name}",
+          "room": "Sala: {name}"
         },
         "records": "{count, plural, one {# registro} other {# registros}}",
         "untitled": "Sem título",
@@ -11183,6 +11796,10 @@
     "customKind": "Personalizado"
   },
   "sharing": {
+    "appView": "Ver",
+    "appEdit": "Editar",
+    "appReadComments": "Ver com comentários",
+    "appComment": "Comentar",
     "access": "Acesso",
     "accessFor": "Acesso de {name}",
     "accessRemoved": "Acesso removido",
@@ -11196,10 +11813,6 @@
     "failedShare": "Falha ao compartilhar",
     "levelEdit": "Pode editar",
     "levelEditData": "Pode editar, incluindo os dados",
-    "editDataConfirmTitle": "Permitir que alterem os dados da página?",
-    "editDataConfirmPerson": "{name} pode alterar os dados que todos veem nesta página, incluindo novas tabelas e colunas, sem perguntar a você. Isso também vale para as execuções de API dela.",
-    "editDataConfirmGroup": "Qualquer pessoa em {name}, agora ou no futuro, pode alterar os dados que todos veem nesta página, incluindo novas tabelas e colunas, sem perguntar a você. Isso também vale para as execuções de API delas.",
-    "editDataConfirmAction": "Conceder acesso",
     "levelRead": "Pode visualizar",
     "levelReadConfiguration": "Pode ver a configuração",
     "levelReadConfigurationOnly": "Pode apenas ver a configuração",
@@ -11449,7 +12062,8 @@
           "improve": "Melhoria",
           "restore": "Restaurada",
           "catch_up": "Atualizada com o main",
-          "from_fork": "Trazida de um fork"
+          "from_fork": "Trazida de um fork",
+          "github": "Do GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · usada por 1 agente} other { · usada por # agentes}}",
         "unknownAuthor": "Desconhecido",
@@ -11756,6 +12370,86 @@
       "none": "Este skill não tem forks arquivados.",
       "archivedOn": "Arquivado em {date}",
       "restore": "Restaurar"
+    },
+    "github": {
+      "title": "GitHub",
+      "import": "Importar do GitHub",
+      "importHint": "Escolha skills de um repositório público. Cada uma continua seguindo a sua pasta no GitHub: uma mudança feita lá espera aqui por aprovação. Nada do repositório é executado.",
+      "repository": "Repositório",
+      "branch": "Branch",
+      "defaultBranch": "Branch padrão",
+      "find": "Encontrar skills",
+      "found": "{count, plural, =0 {Nenhuma pasta com um SKILL.md} =1 {1 skill encontrada} other {# skills encontradas}}",
+      "foundMore": "Somente as primeiras {count} estão na lista.",
+      "root": "Raiz do repositório",
+      "files": "{count, plural, =1 {1 arquivo} other {# arquivos}}, {size}",
+      "importedPrivate": "As skills importadas começam privadas. As skills existentes nunca são sobrescritas.",
+      "importChosen": "{count, plural, =0 {Importar} =1 {Importar 1 skill} other {Importar # skills}}",
+      "imported": "{count, plural, =1 {Skill importada} other {# skills importadas}}",
+      "cancel": "Cancelar",
+      "retry": "Tentar novamente",
+      "check": "Verificar agora",
+      "checked": "Última leitura em {when}",
+      "noUpdate": "Nenhuma atualização está esperando.",
+      "keptAsIs": "A versão publicada continua como está.",
+      "locked": "As instruções e os arquivos seguem {repository} no GitHub, por isso são somente leitura aqui. Crie um fork para alterá-los ou desvincule a skill na página dela.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Atualização para revisar",
+        "paused": "Publicação automática pausada",
+        "problem": "Falha na verificação do GitHub"
+      },
+      "problem": {
+        "not_found": "O repositório não existe ou é privado.",
+        "moved": "O repositório foi renomeado, movido ou substituído.",
+        "branch_missing": "O branch não existe mais.",
+        "skill_missing": "A pasta não tem mais um SKILL.md.",
+        "skill_renamed": "O SKILL.md dá outro nome à skill, e uma skill não pode ser renomeada.",
+        "invalid_skill": "O SKILL.md ou outro arquivo viola as regras de uma skill.",
+        "unsupported_files": "A pasta contém um link simbólico ou um submódulo.",
+        "too_large": "Isto é maior do que uma skill pode ser.",
+        "rate_limited": "O GitHub não aceita mais solicitações deste servidor por enquanto. A verificação será repetida em cerca de uma hora.",
+        "unavailable": "O GitHub não deu uma resposta utilizável. A verificação será repetida em cerca de uma hora.",
+        "name_taken": "A organização já tem uma skill com esse nome."
+      },
+      "update": {
+        "title": "Uma atualização espera por aprovação",
+        "publish": "Aprovar e publicar",
+        "reach": "Isto aprova somente este commit. Os agentes que seguem a main o recebem na hora; agentes fixados e forks mantêm a sua versão.",
+        "waits": "Ela não foi publicada automaticamente porque altera mais do que texto visível em arquivos .md e .txt.",
+        "change": {
+          "added": "adicionado",
+          "changed": "alterado",
+          "removed": "removido"
+        },
+        "notComparable": "Grande demais ou não é texto, então não dá para comparar aqui.",
+        "onGitHub": "Abrir no GitHub",
+        "emptyFile": "O arquivo está vazio."
+      },
+      "auto": {
+        "label": "Publicar atualizações de texto automaticamente",
+        "description": "Somente uma atualização em que cada arquivo alterado é um .md ou .txt visível. Todo o resto espera por aprovação.",
+        "paused": "Pausado: quem ativou isto não pode mais publicar a skill. Um proprietário ou administrador pode ativar de novo."
+      },
+      "unlink": {
+        "button": "Desvincular",
+        "title": "Desvincular do GitHub?",
+        "description": "As atualizações do GitHub param e a skill passa a ser editável aqui. As versões dela, os commits delas e os agentes que a usam permanecem. Ela não pode ser vinculada de novo; para isso, importe-a novamente.",
+        "done": "Desvinculada do GitHub"
+      }
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {Um trecho corresponde a um padrão de ataque} other {# trechos correspondem a padrões de ataque}}",
+    "intro": "Os agentes vão ler este texto. Uma correspondência de padrão não é um veredito: confirme que cada trecho deve estar aqui. Nada é bloqueado.",
+    "incomplete": "Só parte do texto foi verificada, ou nem todas as correspondências estão listadas.",
+    "threat": {
+      "injection": "Pede ao modelo que ignore as suas instruções",
+      "role_override": "Dá ao modelo um novo papel",
+      "exfiltration": "Envia uma credencial para fora",
+      "html_comment": "Comentário HTML oculto na renderização",
+      "invisible_unicode": "Caracteres invisíveis",
+      "custom": "Padrão personalizado"
     }
   },
   "states": {
@@ -12857,7 +13551,12 @@
       "kind": "{kind, select, capability {Capacidades} skill {Skills} context {Arquivos de contexto} knowledge {Bases de conhecimento} table {Tabelas} delegate {Agentes delegados} remote_agent {Agentes remotos} platform {Plataforma} mcp_account {Contas MCP} chat_connection {Conexões de chat} phone {Telefone} terminal_account {Contas de terminal} terminal_credential {Credenciais de terminal} event_source {Fonte de eventos} other {Outros}}",
       "unnamed": "Não está mais disponível"
     },
-    "runsNotYours": "Você não pode ver as execuções desta rotina."
+    "runsNotYours": "Você não pode ver as execuções desta rotina.",
+    "roomPost": {
+      "label": "Publicar numa sala",
+      "hint": "Todos na sala leem a resposta. É publicada enquanto estiver na sala.",
+      "none": "Nenhuma sala"
+    }
   },
   "portals": {
     "backToServices": "Voltar para os serviços",
@@ -12937,6 +13636,7 @@
     "githubAppInstallTitle": "Conectar GitHub App",
     "githubAppInstallHelp": "Instale o app nos seus repositórios e, em seguida, informe o ID da instalação na URL de instalação do GitHub.",
     "installationIdLabel": "ID da instalação",
+    "gmailBodyLimit": "Limite de caracteres da mensagem (1–20 000)",
     "mailLabelFilter": "ID do rótulo do Gmail",
     "mailFolderFilter": "Pasta da caixa de e-mail",
     "sharedMailboxFilter": "Caixa de e-mail compartilhada",
@@ -13997,6 +14697,31 @@
     "dataSourceFieldFolds": "Campos de {field}",
     "dataSourceInsert": "Inserir dados de uma etapa anterior em {field}",
     "dataSourceRead": "Usar {field} de uma etapa anterior",
+    "teamsCard": {
+      "section": "Cartão adaptável do Teams",
+      "hint": "Insira um título para ativar o cartão. Associe cada rótulo a um valor. Use URLs HTTPS públicas. Para manter um link na atualização, vincule-o novamente.",
+      "title": "Título do cartão",
+      "completed": "Mostrar como concluído",
+      "status": "Status",
+      "subtitle": "Subtítulo",
+      "logo": "URL do logotipo",
+      "label": "Rótulo {index}",
+      "value": "Valor {index}",
+      "linkLabel": "Texto do botão de link",
+      "linkUrl": "URL do link",
+      "details": "Detalhes expansíveis",
+      "toggle": "Texto do botão de detalhes"
+    },
+    "messageButtons": {
+      "title": "Botões",
+      "label": "Rótulo",
+      "remove": "Remover botão",
+      "url": "Endereço HTTPS",
+      "choice": "Valor da resposta (opcional)",
+      "reply": "Adicionar resposta",
+      "link": "Adicionar link",
+      "hint": "A primeira resposta define choice. A etapa aguarda até 24 horas. Sem valor, usa o rótulo."
+    },
     "dataSourceClear": "Digitar {field} em vez disso",
     "dataSourceGone": "Uma etapa que não vem mais antes desta",
     "category": {
@@ -14019,6 +14744,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Transformar",
       "model": "Modelos",
       "mcp": "Servidores MCP",
@@ -14123,7 +14849,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Escolha campos simples ou um contrato JSON Schema. Cada formato salvo é mantido enquanto este gatilho estiver aberto; somente o formato selecionado é salvo no fluxo.",
       "schemaHint": "Use JSON Schema Draft 2020-12 para objetos aninhados, arrays e referências. As entradas são verificadas antes de a execução começar.",
-      "schemaInvalid": "Digite um objeto JSON. Esta edição não foi salva."
+      "schemaInvalid": "Digite um objeto JSON. Esta edição não foi salva.",
+      "fromLink": "Valor do link do formulário",
+      "fromLinkOptions": {
+        "never": "Ignorar o link",
+        "prefill": "Preencher pelo link",
+        "hidden": "Enviar pelo link sem exibir o campo"
+      },
+      "fromLinkHint": "Adicione ?{name}=… ao endereço do formulário para preencher este campo."
     },
     "pickerHostLabel": "Host de sandbox",
     "pickerHostDefault": "O host padrão da organização",
@@ -14131,7 +14864,7 @@
     "pickerHostOff": "desligado",
     "pickerHostsEmpty": "Nenhum host de sandbox está conectado ainda.",
     "pickerHostsAdd": "Conectar um",
-    "pickerHostOrphaned": "O host nomeado nesta etapa não existe mais ou não é um host sandboxd. Escolha outro.",
+    "pickerHostOrphaned": "O host selecionado para esta etapa não existe ou não é compatível. Escolha outro.",
     "pickerHostNeedsPermission": "Escolher um host exige connections:view. A etapa é executada no host padrão da organização.",
     "pickerMcpServerLabel": "Servidor MCP",
     "pickerMcpServerPlaceholder": "Escolha um servidor",
@@ -14868,6 +15601,10 @@
     "openLinkTitle": "Abrir este link?",
     "openLinkWhy": "O app quer abrir outro site em uma nova aba. Confira o endereço antes de continuar.",
     "openLink": "Abrir link",
+    "formSending": "A enviar para o formulário: {values}",
+    "formSent": "Enviado para o formulário: {values}",
+    "formNotSent": "Não enviado: {values}",
+    "formClose": "Fechar",
     "linkExpiry": "Deixar de abrir após",
     "linkExpiryWhy": "Deixe vazio para manter o link ativo até você desativá-lo.",
     "linkVersion": "Mostra",
@@ -15009,7 +15746,7 @@
       "kind": "{kind, select, audience {{name} pediu para compartilhar esta página com mais pessoas} access {{name} pediu acesso a esta página} other {{name} alterou os dados exibidos na v{version}}}",
       "state": "{status, select, approved {Aprovada} declined {Recusada} other {{reason, select, replaced {Substituída por uma solicitação mais recente} page_changed {Encerrada - os dados da página foram alterados} owner_changed {Encerrada - o dono foi alterado} archived {Encerrada - a página foi arquivada} superseded {Substituída por uma versão mais recente} other {Encerrada}}}}",
       "askVisibility": "{visibility, select, org {Visível para toda a organização} team {Visível para a equipe} other {Privada}}",
-      "askSubject": "{who} - {level, select, edit {pode editar} use {pode usar} other {pode ler}}",
+      "askSubject": "{who} - {level, select, view {pode ler comentários} comment {pode comentar} edit {pode editar} use {pode usar} other {pode ler}}",
       "note": "Nota: {note}",
       "review": "Revisar alteração de dados",
       "approve": "Aprovar",
@@ -15083,6 +15820,20 @@
     },
     "lightTheme": "Usar tema claro do app",
     "darkTheme": "Usar tema escuro do app",
+    "visitorTitle": "Acesso de visitantes",
+    "visitorEnabled": "Interativo",
+    "visitorViewer": "Somente leitura",
+    "visitorStop": "Desativar execução",
+    "visitorWarning": "Qualquer pessoa com o link pode executar este fluxo com suas permissões e ver o resultado. Confira primeiro o fluxo, as contas conectadas e os custos.",
+    "visitorAction": "Fluxo de trabalho",
+    "visitorRate": "Execuções por minuto",
+    "visitorRetention": "Retenção (horas)",
+    "visitorUpload": "Permitir envio de arquivos",
+    "visitorTypes": "Extensões de arquivo",
+    "visitorCount": "Máximo de arquivos",
+    "visitorLimit": "Tamanho total (MB)",
+    "visitorResults": "Permitir prévia e download dos resultados",
+    "visitorEnable": "Ativar execução pública",
     "linkSettings": "Configurações do link",
     "passwordProtected": "Protegido por senha",
     "expiresOn": "Expira em {date}",
@@ -15100,6 +15851,18 @@
       "aProject": "um projeto",
       "chooseFiles": "Escolher arquivos",
       "chooseFile": "Escolher um arquivo",
+      "filing": "Projeto de destino",
+      "filingWhy": "Crie uma tarefa quando um membro adicionar arquivos a este fluxo. Um campo de saída pode definir a subpasta.",
+      "manual": "Escolher tarefa manualmente",
+      "groupBy": "Campo de saída (opcional)",
+      "layout": "Organização",
+      "flatFiles": "Manter arquivos juntos",
+      "separateFiles": "Separar entradas e resultados",
+      "collision": "Se a pasta existir",
+      "timestamp": "Criar subpasta com data e hora",
+      "stopCollision": "Interromper entrega",
+      "saveFiling": "Salvar destino",
+      "automaticWhy": "Adicionar arquivos cria uma tarefa neste projeto. O fluxo fornece o nome da pasta entre chaves.",
       "chooseWhy": "A página pede isso. O que você adicionar fica com a tarefa \"{task}\" e vai para a próxima execução.",
       "fromComputer": "Do seu computador",
       "fromProject": "Do projeto",
@@ -15467,6 +16230,7 @@
     },
     "grid": {
       "selectAll": "Selecionar todas as linhas desta página",
+      "cards": "Cartões",
       "selectRow": "Selecionar linha",
       "openRecord": "Abrir registro",
       "rowNumber": "Linha",
@@ -15833,6 +16597,11 @@
       "clear": "Limpar seleção",
       "unavailable": "Indisponível"
     },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} está vendo esta tabela} other {# pessoas estão vendo esta tabela}}",
+      "viewingRecord": "{count, plural, =1 {{name} está vendo este registro} other {# pessoas estão vendo este registro}}",
+      "editing": "{name} está editando a célula {column}"
+    },
     "directives": {
       "open": "Abrir",
       "unreadable": "Aqui há uma tabela que você não pode abrir.",
@@ -16146,7 +16915,7 @@
     "badge": "Diretório",
     "memberHint": "Mantido em sincronia pela sincronização do diretório, que altera e remove esta associação conforme o diretório muda. Alterar o papel aqui assume o controle, e a sincronização não o modificará a partir daí.",
     "howItWorks": "Quando alguém entra pelo diretório (LDAP ou Kerberos), ou por um provedor OIDC que envia uma declaração de grupos, cada mapeamento abaixo que corresponder a um dos grupos do diretório dessa pessoa a coloca nesta organização com o papel mapeado e, se houver, no grupo mapeado.",
-    "precedence": "Quando vários mapeamentos correspondem, o papel é escolhido nesta ordem: administrador, builder, operador, membro, leitor. As associações criadas pela sincronização são marcadas como Diretório, e ela só atualiza e remove essas. Alterar manualmente o papel de um membro assume a associação.",
+    "precedence": "As associações criadas pela sincronização são marcadas como Diretório, e ela só atualiza e remove essas. Alterar manualmente o papel de um membro assume a associação.",
     "removal": "Excluir um mapeamento remove as pessoas que ele colocou no próximo login, a menos que a associação delas tenha sido assumida.",
     "notYours": "Os mapeamentos de diretório são para gestores de membros",
     "askAnAdmin": "Visualizá-los exige a permissão de gerenciar membros. Peça a um administrador desta organização.",
@@ -16169,7 +16938,9 @@
     "cancel": "Cancelar",
     "add": "Adicionar",
     "mappingAdded": "Mapeamento adicionado",
-    "mappingDeleted": "Mapeamento excluído"
+    "mappingDeleted": "Mapeamento excluído",
+    "priority": "Prioridade",
+    "priorityHint": "Admin sempre prevalece. Nos demais casos, vence a maior prioridade. Em caso de empate, a ordem é Builder, Operator, Member, Viewer e depois os papéis personalizados por ID crescente."
   },
   "apiKeys": {
     "personalMcpWhy": "A delegação de MCP pessoal fica fora de todos os predefinidos. Selecione mcp:personal:use e agents:run em Personalizado para permitir que esta chave ou aplicativo use suas próprias conexões MCP em execuções de agentes externos. Quem tiver a credencial poderá usar essas conexões como você. Não abre memória pessoal, histórico de chat nem sessões de navegador autenticadas.",
@@ -16944,6 +17715,13 @@
       "never": "Só lê a conta da própria pessoa. Ações de escrita exigem aprovação.",
       "does": "Ler e gravar documentos do Word no OneDrive ou no SharePoint.",
       "name": "Word"
+    },
+    "history_shelf": {
+      "name": "Prateleira do histórico",
+      "does": "Põe de lado os argumentos e resultados de chamadas de ferramentas antigas no que é enviado ao modelo, para que a conversa continue quando um filtro de rede a bloqueia ou quando fica demasiado longa. O agente ainda pode reler cada passo.",
+      "example1": "Uma longa sessão de diapositivos com muitos comandos para descarregar tipos de letra continua sem abrir uma nova conversa",
+      "needs": "Nada mais.",
+      "never": "Nunca apaga nada da conversa: todos continuam a vê-la inteira. Nunca disfarça nem altera conteúdo para contornar um filtro."
     }
   },
   "capabilityCategories": {
@@ -17104,6 +17882,10 @@
       "fallback_context_window": {
         "title": "Janela de contexto alternativa",
         "description": "Janela a assumir quando a do próprio modelo não puder ser determinada"
+      },
+      "trigger_tokens": {
+        "title": "Compactar acima deste número de tokens",
+        "description": "Um número fixo de tokens acima do qual o histórico é compactado, seja qual for a janela do modelo. Aplica-se o menor entre este valor e a fração da janela, por isso um modelo com janela menor continua a compactar antes de encher. É também a base do medidor de contexto do chat. Vazio compacta só pela fração da janela"
       }
     },
     "context": {
@@ -17226,6 +18008,10 @@
       "parent_context": {
         "title": "Incluir o texto ao redor",
         "description": "Recuperação de pequeno para grande: retorna cada trecho encontrado com o texto ao seu redor. A correspondência e a classificação sempre ocorrem nos trechos pequenos, o trecho encontrado nunca é encurtado, e o contexto adicionado é limitado."
+      },
+      "read_documents": {
+        "title": "Continuar a ler num documento",
+        "description": "Dá ao agent uma ferramenta que lê um documento por ordem a partir de uma página encontrada por uma pesquisa, para uma resposta que continua por várias páginas. Lê apenas as bases de conhecimento que o agent pesquisa. Se a pesquisa precisar de aprovação, configure-a também para esta ferramenta."
       }
     },
     "media": {
@@ -17242,6 +18028,10 @@
       "inject_context": {
         "title": "Incluir memória automaticamente",
         "description": "Mostra um resumo limitado de memórias pessoais e notas em conversas privadas. Desligado mantém as ferramentas de memória e a manutenção em segundo plano disponíveis."
+      },
+      "index_limit": {
+        "title": "Notas listadas no início",
+        "description": "Quantas notas, com nome e descrição de uma linha, o agente vê no início de uma conversa privada. Só lê o texto completo de uma nota quando precisa, por isso uma lista maior custa uma linha por nota, não as notas."
       }
     },
     "planning": {
@@ -18215,6 +19005,20 @@
         "description": "IDs estáveis das ferramentas que esta capability não deve oferecer.",
         "title": "Ferramentas desativadas"
       }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Recuperar de filtros de rede",
+        "description": "Quando um filtro à frente do fornecedor do modelo (uma firewall de aplicações web como a Cloudflare) recusa um pedido, enviá-lo de novo com as chamadas de ferramentas antigas postas de lado em vez de falhar o turno."
+      },
+      "trigger_tokens": {
+        "title": "Pôr de lado chamadas de ferramentas antigas acima de",
+        "description": "Tokens de histórico acima dos quais as chamadas de ferramentas mais antigas do que os turnos mantidos são postas de lado antes de enviar um pedido. Vazio só as põe de lado quando um filtro recusa um pedido."
+      },
+      "keep_turns": {
+        "title": "Turnos recentes mantidos inteiros",
+        "description": "Turnos concluídos cujas chamadas de ferramentas ficam inteiras quando o histórico passa o limiar. O turno em resposta é sempre mantido."
+      }
     }
   },
   "apiReference": {
@@ -18639,7 +19443,21 @@
     "reducedMotion": "Desligado enquanto a redução de movimento estiver ativada"
   },
   "appearance": {
-    "description": "Tema, estilo e idioma seguem sua conta; as animações ficam neste navegador.",
+    "description": "Sua conta salva o tema, o estilo e o idioma. Este navegador guarda os tons, a fonte das respostas e as configurações de movimento.",
+    "palette": "Tons",
+    "chatFont": "Fonte das respostas",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "Serifada",
+      "mono": "Mono"
+    },
+    "paletteHint": "Suave é o padrão. No estilo padrão, o fundo e os painéis também mudam. Escolha Clássico para restaurar as cores originais.",
+    "palettes": {
+      "deep": "Profundo",
+      "soft": "Suave",
+      "contrast": "Contraste",
+      "classic": "Clássico"
+    },
     "theme": "Tema",
     "voiceGlowHint": "Como a caixa de conversa reage à sua voz durante o ditado",
     "motion": "Movimento",
@@ -23190,7 +24008,7 @@
       },
       "outlook_message_mark": {
         "name": "Marcar uma mensagem",
-        "description": "Adicionar categorias a uma mensagem na caixa do Outlook da organização, marcá-la como lida ou movê-la para uma pasta."
+        "description": "Adicionar categorias a uma mensagem na caixa do Outlook da organização, marcá-la como lida ou não lida ou movê-la para uma pasta."
       },
       "slack_channels_find": {
         "name": "Encontrar canais",
@@ -23254,11 +24072,11 @@
       },
       "teams_message_send": {
         "name": "Enviar uma mensagem",
-        "description": "Publica uma mensagem em um canal do Teams, ou em um thread dele, como um dos seus bots, e devolve o id dela."
+        "description": "Publica texto ou um cartão adaptável em um canal ou conversa do Teams como bot e devolve o ID da mensagem."
       },
       "teams_message_update": {
         "name": "Atualizar uma mensagem",
-        "description": "Substitui o texto de uma mensagem que um dos seus bots do Teams publicou."
+        "description": "Substitui uma mensagem do bot do Teams por texto ou um cartão adaptável usando o ID da mensagem."
       },
       "telegram_members_list": {
         "name": "Listar administradores",
@@ -23875,6 +24693,10 @@
       "memory_observe": {
         "name": "Registrar observação na memória",
         "description": "Registre um evento verificado com data e evidência na memória da organização."
+      },
+      "whatsapp_message_send": {
+        "name": "Enviar uma mensagem",
+        "description": "Envie uma mensagem dentro do prazo de 24 horas usando o ID de usuário do WhatsApp do cliente específico para sua empresa."
       }
     },
     "port": {
@@ -24094,7 +24916,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "O runtime do host em que será executado, um que tenha Node. Vazio usa o padrão da conexão."
+            "description": "Um runtime Docker ou uma imagem OpenSandbox com Node.js. Deixe em branco para usar o padrão da conexão."
           }
         },
         "input": {
@@ -24133,7 +24955,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "O runtime do host em que será executado. Vazio usa o padrão da conexão."
+            "description": "Um runtime Docker ou uma imagem OpenSandbox com Python 3. Deixe em branco para usar o padrão da conexão."
           }
         },
         "input": {
@@ -24312,6 +25134,10 @@
           "fields__items__options": {
             "title": "Opções",
             "description": "O que uma escolha oferece"
+          },
+          "fields__items__from_link": {
+            "title": "Pelo link",
+            "description": "Se o campo é preenchido pelo parâmetro de mesmo nome no link do formulário"
           }
         }
       },
@@ -24578,6 +25404,22 @@
           "body": {
             "title": "Corpo",
             "description": "Texto simples."
+          },
+          "attachments": {
+            "title": "Anexos",
+            "description": "Até cinco arquivos desta execução, no máximo 10 MB no total. Cada destinatário recebe os mesmos anexos."
+          },
+          "attachments__items__kind": {
+            "title": "Tipo"
+          },
+          "attachments__items__file_id": {
+            "title": "ID do arquivo"
+          },
+          "attachments__items__content_type": {
+            "title": "Tipo de conteúdo"
+          },
+          "attachments__items__byte_size": {
+            "title": "Tamanho em bytes"
           }
         }
       },
@@ -25078,6 +25920,14 @@
         "input": {
           "query": {
             "title": "Consulta"
+          },
+          "document": {
+            "title": "Documento",
+            "description": "Pesquisar apenas um documento, pelo nome ou parte dele. Em branco pesquisa todos."
+          },
+          "edition": {
+            "title": "Versão",
+            "description": "A etiqueta da versão desse documento a pesquisar. Em branco é a atual."
           }
         }
       },
@@ -25327,6 +26177,10 @@
           "mark_read": {
             "title": "Marcar como lida"
           },
+          "mark_unread": {
+            "title": "Marcar como não lida",
+            "description": "Desative primeiro a opção «Marcar como lida». Deixe ambas as opções desativadas para manter o estado de leitura atual."
+          },
           "move_to_folder": {
             "title": "Mover para a pasta",
             "description": "Uma pasta conhecida (archive, deleteditems) ou um caminho de nomes de exibição (Inbox/Done), como o gatilho nomeia uma pasta; vazio a deixa onde está"
@@ -25390,6 +26244,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "A thread em que responder: o timestamp de uma thread do Slack, o id de uma postagem raiz do Mattermost, um tópico de fórum do Telegram"
+          },
+          "buttons": {
+            "title": "Botões",
+            "description": "Adicione até três botões. Use '{'\"label\":\"Abrir\",\"url\":\"https://example.org\"'}' para um link ou '{'\"label\":\"Sim\",\"value\":\"yes\"'}' para aguardar uma escolha por até 24 horas."
+          },
+          "buttons__items__label": {
+            "title": "Rótulo",
+            "description": "Texto curto exibido no botão"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Deixe em branco para responder com o rótulo."
+          },
+          "buttons__items__value": {
+            "title": "Valor",
+            "description": "Valor retornado em choice. Por padrão, é o rótulo."
           }
         }
       },
@@ -25789,6 +26659,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Título do cartão"
+          },
+          "card_completed": {
+            "title": "Mostrar como concluído"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Subtítulo"
+          },
+          "card_logo_url": {
+            "title": "URL do logotipo"
+          },
+          "card_link_label": {
+            "title": "Texto do botão de link"
+          },
+          "card_link_url": {
+            "title": "URL do link"
+          },
+          "card_details": {
+            "title": "Detalhes expansíveis"
+          },
+          "card_details_label": {
+            "title": "Texto do botão de detalhes"
+          },
+          "card_label_1": {
+            "title": "Rótulo 1"
+          },
+          "card_value_1": {
+            "title": "Valor 1"
+          },
+          "card_label_2": {
+            "title": "Rótulo 2"
+          },
+          "card_value_2": {
+            "title": "Valor 2"
+          },
+          "card_label_3": {
+            "title": "Rótulo 3"
+          },
+          "card_value_3": {
+            "title": "Valor 3"
+          },
           "conversation_id": {
             "title": "Canal do Teams",
             "description": "O id do canal como GET /channels/teams-conversations o lista"
@@ -25799,6 +26714,22 @@
           "reply_to": {
             "title": "Responder a",
             "description": "O id da primeira mensagem de um thread, para responder nesse thread; vazio publica uma nova"
+          },
+          "buttons": {
+            "title": "Botões",
+            "description": "Adicione até três botões. Use '{'\"label\":\"Abrir\",\"url\":\"https://example.org\"'}' para um link ou '{'\"label\":\"Sim\",\"value\":\"yes\"'}' para aguardar uma escolha por até 24 horas."
+          },
+          "buttons__items__label": {
+            "title": "Rótulo",
+            "description": "Texto curto exibido no botão"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Deixe em branco para responder com o rótulo."
+          },
+          "buttons__items__value": {
+            "title": "Valor",
+            "description": "Valor retornado em choice. Por padrão, é o rótulo."
           }
         }
       },
@@ -25810,6 +26741,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Título do cartão"
+          },
+          "card_completed": {
+            "title": "Mostrar como concluído"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Subtítulo"
+          },
+          "card_logo_url": {
+            "title": "URL do logotipo"
+          },
+          "card_link_label": {
+            "title": "Texto do botão de link"
+          },
+          "card_link_url": {
+            "title": "URL do link"
+          },
+          "card_details": {
+            "title": "Detalhes expansíveis"
+          },
+          "card_details_label": {
+            "title": "Texto do botão de detalhes"
+          },
+          "card_label_1": {
+            "title": "Rótulo 1"
+          },
+          "card_value_1": {
+            "title": "Valor 1"
+          },
+          "card_label_2": {
+            "title": "Rótulo 2"
+          },
+          "card_value_2": {
+            "title": "Valor 2"
+          },
+          "card_label_3": {
+            "title": "Rótulo 3"
+          },
+          "card_value_3": {
+            "title": "Valor 3"
+          },
           "conversation_id": {
             "title": "Canal do Teams",
             "description": "O id do canal como GET /channels/teams-conversations o lista"
@@ -25862,6 +26838,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "A thread em que responder: o timestamp de uma thread do Slack, o ID da postagem raiz no Mattermost ou um tópico de fórum do Telegram"
+          },
+          "buttons": {
+            "title": "Botões",
+            "description": "Adicione até três botões. Use '{'\"label\":\"Abrir\",\"url\":\"https://example.org\"'}' para um link ou '{'\"label\":\"Sim\",\"value\":\"yes\"'}' para aguardar uma escolha por até 24 horas."
+          },
+          "buttons__items__label": {
+            "title": "Rótulo",
+            "description": "Texto curto exibido no botão"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Deixe em branco para responder com o rótulo."
+          },
+          "buttons__items__value": {
+            "title": "Valor",
+            "description": "Valor retornado em choice. Por padrão, é o rótulo."
           }
         }
       },
@@ -26162,6 +27154,10 @@
           "fields__items__options": {
             "title": "Opções",
             "description": "O que uma escolha oferece"
+          },
+          "fields__items__from_link": {
+            "title": "Pelo link",
+            "description": "Se o campo é preenchido pelo parâmetro de mesmo nome no link do formulário"
           }
         }
       },
@@ -26238,6 +27234,10 @@
           "fields__items__options": {
             "title": "Opções",
             "description": "O que uma escolha oferece"
+          },
+          "fields__items__from_link": {
+            "title": "Pelo link",
+            "description": "Se o campo é preenchido pelo parâmetro de mesmo nome no link do formulário"
           }
         }
       },
@@ -26362,6 +27362,10 @@
           "fields__items__options": {
             "title": "Opções",
             "description": "O que uma escolha oferece"
+          },
+          "fields__items__from_link": {
+            "title": "Pelo link",
+            "description": "Se o campo é preenchido pelo parâmetro de mesmo nome no link do formulário"
           }
         }
       },
@@ -31703,6 +32707,43 @@
             "description": "Use deadline para Gmail."
           }
         }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot do WhatsApp",
+            "description": "Qual bot do WhatsApp da organização esta etapa usa"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Canal",
+            "description": "O id do canal na plataforma"
+          },
+          "text": {
+            "title": "Mensagem"
+          },
+          "thread_id": {
+            "title": "Thread",
+            "description": "A thread em que responder: o timestamp de uma thread do Slack, o id de uma postagem raiz do Mattermost, um tópico de fórum do Telegram"
+          },
+          "buttons": {
+            "title": "Botões",
+            "description": "Adicione até três botões. Use '{'\"label\":\"Abrir\",\"url\":\"https://example.org\"'}' para um link ou '{'\"label\":\"Sim\",\"value\":\"yes\"'}' para aguardar uma escolha por até 24 horas."
+          },
+          "buttons__items__label": {
+            "title": "Rótulo",
+            "description": "Texto curto exibido no botão"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Deixe em branco para responder com o rótulo."
+          },
+          "buttons__items__value": {
+            "title": "Valor",
+            "description": "Valor retornado em choice. Por padrão, é o rótulo."
+          }
+        }
       }
     }
   },
@@ -32040,6 +33081,23 @@
     "zipTooLarge": "Os pacotes ZIP não podem exceder 512 MiB.",
     "noTransferSelected": "Nenhuma transferência selecionada",
     "noReviewedTransfer": "Nenhuma transferência revisada selecionada",
+    "exportProjectTitle": "Exportar projeto",
+    "importProjectTitle": "Importar projeto",
+    "openProject": "Abrir projeto",
+    "exportProjectDescription": "Escolha o conteúdo da cópia privada do projeto.",
+    "projectRootDefinition": "Configurações do projeto · obrigatórias",
+    "projectFiles": "Arquivos do projeto",
+    "restoreFromCopy": "Restaurar um rascunho existente (opcional)",
+    "chooseCopy": "Escolha uma cópia importada",
+    "reviewRestore": "Verificar substituição",
+    "restoreTitle": "Substituir o rascunho de «{target}»?",
+    "restoreWarning": "O rascunho de «{source}» substituirá todas as alterações não publicadas em {id}. Todas as pessoas com acesso ao rascunho poderão vê-lo. As versões publicadas e as permissões permanecem inalteradas.",
+    "replaceDraft": "Substituir rascunho",
+    "restoreUnavailable": "Escolha outro destino editável e uma cópia privada com um rascunho.",
+    "draftRestored": "Rascunho substituído. Verifique as ligações antes de publicar.",
+    "sourceRuntime": "A origem usava {runtime}. Depois de mover os arquivos, confira o ambiente nas configurações do projeto.",
+    "projectFilesHint": "Selecione até 500 arquivos e pastas. Pastas com / no fim são copiadas sem o conteúdo. Verifique se os arquivos contêm dados confidenciais antes de exportar.",
+    "projectFilesUnavailable": "Lista de arquivos incompleta. Você ainda pode exportar a configuração.",
     "exportWorkflowTitle": "Exportar workflow",
     "exportWorkflowDescription": "Escolha a definição do workflow e o conteúdo vinculado.",
     "workflowRootDefinition": "Definição do workflow · obrigatória",
@@ -32053,6 +33111,8 @@
     "layerDefinition": "Definição",
     "layerSkillFiles": "Arquivos Skill",
     "layerContext": "Conteúdo de contexto",
+    "usePublished": "Usar agentes e fluxos publicados em vez de rascunhos",
+    "layerRecords": "Registros da tabela (somente ZIP)",
     "layerOriginals": "Documentos originais",
     "layerParsedText": "Cópias do texto processado",
     "unavailableLayer": "Camada de conteúdo indisponível",
@@ -32941,6 +34001,8 @@
         "irreversible": "Isso não pode ser desfeito. Convidá-la de novo não restaura nada disso.",
         "steps": {
           "groups": "{count, plural, one {Sai de # grupo} other {Sai de # grupos}}",
+          "shares": "{count, plural, one {# item compartilhado diretamente com a pessoa deixa de ser compartilhado} other {# itens compartilhados diretamente com a pessoa deixam de ser compartilhados}}",
+          "rooms": "{count, plural, one {Sai de # sala ou conversa direta} other {Sai de # salas e conversas diretas}}",
           "connected_apps": "{count, plural, one {# app conectado é desconectado} other {# apps conectados são desconectados}}",
           "api_keys": "{count, plural, one {# chave de API é revogada} other {# chaves de API são revogadas}}",
           "coding_workspaces": "{count, plural, one {# workspace de código pessoal é excluído} other {# workspaces de código pessoais são excluídos}}",
@@ -33137,5 +34199,374 @@
     "unexpectedEnd": "Linha {line}, coluna {column}: o JSON termina cedo demais. Um colchete, chave ou aspa não foi fechado.",
     "unexpectedCharacter": "Linha {line}, coluna {column}: caractere inesperado.",
     "format": "Formatar JSON"
+  },
+  "editions": {
+    "summary": "{count, plural, =1 {1 documento em várias versões} other {# documentos em várias versões}}",
+    "waitingCount": "{count, plural, =1 {1 ficheiro ainda não está agrupado} other {# ficheiros ainda não estão agrupados}}",
+    "groupByName": "Agrupar por nome",
+    "loadFailed": "Não foi possível carregar as versões.",
+    "groupSelected": "{count, plural, =1 {Isto é uma versão de um documento} other {Estes # são versões de um documento}}",
+    "byPattern": "Agrupado por um padrão de nome",
+    "byPerson": "Agrupado por uma pessoa",
+    "editVersions": "Editar versões",
+    "notAVersion": "Não é uma versão deste documento",
+    "addToDocument": "Adicionar a um documento",
+    "handTitle": "Versões de um documento",
+    "handDescription": "A versão mais recente está no topo. Uma pesquisa normal lê apenas a atual. Os agentes ainda podem consultar as mais antigas quando alguém as pede.",
+    "patternTitle": "Agrupar ficheiros por nome",
+    "patternDescription": "Descreva como os seus ficheiros são nomeados e os do mesmo documento são agrupados como versões dele. Vê o resultado antes de guardar.",
+    "template": "O nome do ficheiro é assim",
+    "order": "As versões são",
+    "orderLetters": "Letras: A, B, Z, AA",
+    "orderNumbers": "Números: 1.9, 1.10, 2",
+    "orderDates": "Datas: 2026, 2026-03, 31.03.2026",
+    "preview": "Pré-visualizar",
+    "liveNotice": "Os agents e workflows publicados respondem a partir das versões atuais assim que guardar.",
+    "automatic": "Agrupar novos ficheiros automaticamente",
+    "automaticHint": "Um novo ficheiro que corresponda é agrupado assim que é indexado e passa a ser a versão atual se for o mais recente. Deixe desativado em pastas onde pessoas externas possam escrever.",
+    "totalDocuments": "{count, plural, =1 {1 documento com versões} other {# documentos com versões}}",
+    "totalLeaving": "{count, plural, =1 {1 ficheiro passa a versão anterior} other {# ficheiros passam a versões anteriores}}",
+    "totalReturning": "{count, plural, =1 {1 ficheiro volta a ser pesquisado} other {# ficheiros voltam a ser pesquisados}}",
+    "totalUnmatched": "{count, plural, =1 {1 ficheiro não está agrupado} other {# ficheiros não estão agrupados}}",
+    "fileCount": "{count, plural, =1 {1 ficheiro} other {# ficheiros}}",
+    "documentName": "Nome do documento",
+    "labelOf": "Etiqueta da versão de {name}",
+    "labelPlaceholder": "A partir do nome",
+    "moveUp": "Mover {name} para cima",
+    "moveDown": "Mover {name} para baixo",
+    "takeOut": "Retirar {name}",
+    "takenOut": "Retirados",
+    "takenOutHint": "São pesquisados à parte. Nenhum padrão de nome os volta a agrupar, mas ainda o pode fazer manualmente.",
+    "putBack": "Repor {name}",
+    "current": "Atual",
+    "open": "Abrir {name}",
+    "select": "Selecionar {name}",
+    "addedOn": "Adicionado em {date}",
+    "noteTitleDiffers": "Título diferente",
+    "noteNotIndexed": "Ainda não indexado",
+    "noteSizeDiffers": "Tamanho invulgar",
+    "noteLeavesGroup": "Sai de outro documento",
+    "find": "Encontrar um documento ou ficheiro",
+    "noMatch": "Nada encontrado.",
+    "searchFailed": "A pesquisa falhou. Tente novamente.",
+    "unmatchedHint": "Não correspondem a nenhum padrão e são pesquisados como antes. Pode agrupá-los manualmente.",
+    "unmatchedMore": "Aqui constam só os primeiros {count}.",
+    "nothingGrouped": "Nenhum ficheiro por agrupar corresponde. Ainda assim, pode guardar os padrões para novos ficheiros.",
+    "outdated": "Algo tinha mudado aqui desde que abriu. É assim que está agora. Verifique e guarde novamente.",
+    "saved": "Versões guardadas",
+    "groupGone": "Este documento já não existe. Feche e consulte novamente a lista.",
+    "addFile": "Adicionar outro ficheiro",
+    "existingDocument": "Adicionar antes a um documento existente",
+    "waitingTitle": "Ficheiros ainda não agrupados",
+    "waitingDescription": "São pesquisados como qualquer outro ficheiro. Agrupe-os como versões de um documento ou indique que não são versões de nada.",
+    "waitingEmpty": "Todos os ficheiros foram vistos.",
+    "notAVersionOfAnything": "Não é versão de nada",
+    "notAVersionTitle": "{count, plural, =1 {Este ficheiro não é versão de nada?} other {Estes # ficheiros não são versões de nada?}}",
+    "notAVersionBody": "As pesquisas não mudam. Nenhum padrão de nome agrupará estes ficheiros, mas pode sempre agrupá-los manualmente.",
+    "removePattern": "Remover o padrão {number}",
+    "filter": "Mostrar versões",
+    "filterAll": "Todos os ficheiros",
+    "filterCurrent": "Apenas versões atuais",
+    "filterOlder": "Apenas versões anteriores",
+    "filterUngrouped": "Não agrupados",
+    "editPatterns": "{count, plural, =1 {1 padrão de nome} other {# padrões de nome}}",
+    "versionBadge": "v{number}",
+    "currentHint": "Uma pesquisa normal lê este ficheiro.",
+    "older": "Versão anterior",
+    "olderHint": "Uma pesquisa normal ignora-a. Um agente ainda a pode consultar quando lhe pedem esta versão.",
+    "duplicate": "Duplicado",
+    "duplicateHint": "Uma pesquisa normal lê a outra cópia desta versão.",
+    "notIndexedHint": "Ainda não pode ser pesquisado, por isso é lida a versão anterior.",
+    "duplicateOf": "Duplicado de {name}",
+    "sameVersionAs": "Mesma versão que {name}",
+    "patternNumber": "Padrão {number}",
+    "addPattern": "Adicionar outro padrão",
+    "noPatterns": "Não resta nenhum padrão. Os documentos agrupados continuam agrupados; os novos ficheiros deixam de ser agrupados por si.",
+    "patternKind": "Tipo",
+    "kindRegex": "Expressão regular",
+    "exampleOf": "Exemplo:",
+    "hereItIs": "Aqui:",
+    "fieldName": "Qualquer texto. Ficheiros com o mesmo nome são versões de um documento.",
+    "fieldNumber": "Algarismos. Ficheiros com o mesmo número são versões de um documento.",
+    "fieldVersion": "O que distingue as versões. Sempre necessário.",
+    "patternRest": "Tudo o resto tem de estar no nome do ficheiro exatamente como escrito. Omita a extensão.",
+    "regexHelp": "Dê aos grupos os nomes “name” ou “number” (de que documento se trata) e “version” (sempre necessário). A expressão tem de corresponder ao nome completo do ficheiro sem a extensão, em maiúsculas ou minúsculas.",
+    "unmatchedTitle": "{count, plural, =1 {1 ficheiro não está agrupado} other {# ficheiros não estão agrupados}}",
+    "olderCount": "{count, plural, =1 {1 versão anterior} other {# versões anteriores}}",
+    "olderNotRead": "Esta pesquisa ignorou-as. Escolha uma para fazer lá a mesma pergunta.",
+    "patternsInOrder": "É usado o primeiro padrão que corresponde a um ficheiro.",
+    "kindPreset": "Predefinido",
+    "fieldAny": "Qualquer texto. Pode diferir entre versões.",
+    "tickHint": "Assinale dois ou mais ficheiros para indicar que são duplicados ou a mesma versão.",
+    "markDuplicates": "Marcar como duplicados",
+    "markDuplicatesHint": "Dos duplicados, só é pesquisado o ficheiro de cima.",
+    "markSame": "Mesma versão, pesquisar ambos",
+    "markSameHint": "Para uma versão em ficheiros diferentes, como em dois idiomas.",
+    "ownVersion": "Anular",
+    "ownVersionOf": "Tornar {name} uma versão própria",
+    "searchInVersion": "Pesquisar na versão",
+    "searchingVersion": "{document}, versão {edition}",
+    "backToCurrent": "Voltar às versões atuais",
+    "asAnAgentHint": "É a pesquisa que um agente faz quando lhe perguntam por esta versão.",
+    "passages": "Passagens",
+    "passagesHint": "Quantas passagens a pesquisa devolve, de 1 a {most}. Um agente pede 5, salvo configuração em contrário.",
+    "enabled": "Versões de documentos",
+    "enabledHint": "Agrupe ficheiros que são versões de um documento, para que as pesquisas e os agentes leiam a atual. Desativado, todos os ficheiros são pesquisados; os seus grupos são mantidos para quando voltar a ativar."
+  },
+  "presence": {
+    "available": "Disponível",
+    "focus": "Foco até {until}",
+    "meeting": "Em reunião até {until}",
+    "away": "Ausente até {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Mostrar o cartão de {name}",
+    "failed": "Não foi possível carregar este cartão.",
+    "localTime": "{time} no horário local",
+    "sharedProjects": "Projetos em comum",
+    "noSharedProjects": "Nenhum projeto em que vocês dois trabalham.",
+    "moreProjects": "{count, plural, one {e mais #} other {e mais #}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Foco por uma hora",
+    "awayTomorrow": "Ausente até amanhã, {time}",
+    "custom": "Personalizado…",
+    "clear": "Limpar status",
+    "failed": "Não foi possível alterar seu status.",
+    "dialogTitle": "Definir status",
+    "dialogDescription": "Seus colegas o veem no seu avatar até ele terminar, com o console aberto ou não.",
+    "state": "Status",
+    "focus": "Foco",
+    "away": "Ausente",
+    "focusMeans": "As notificações de menções chegam aos seus dispositivos sem som.",
+    "awayMeans": "Os colegas veem que você está fora e quando volta.",
+    "until": "Até",
+    "untilHint": "No seu fuso horário, {zone}. O foco dura no máximo 24 horas, a ausência no máximo 30 dias.",
+    "text": "O que você está fazendo (opcional)",
+    "textPlaceholder": "Volto às 15h",
+    "submit": "Definir status",
+    "problems": {
+      "invalid": "Escolha uma data e um horário.",
+      "past": "Escolha um horário que ainda não passou.",
+      "focusTooLong": "O foco dura no máximo 24 horas.",
+      "awayTooLong": "A ausência dura no máximo 30 dias."
+    },
+    "calendarMeetings": "Mostrar reuniões da minha agenda"
+  },
+  "rooms": {
+    "mute": "Silenciar notificações",
+    "unmute": "Ativar notificações",
+    "muted": "Notificações silenciadas",
+    "unmuted": "Notificações ativadas",
+    "mutedHere": "Notificações silenciadas",
+    "global": "Para toda a organização",
+    "globalHint": "Todos da organização estão nesta sala. Entram nela com a organização e saem com ela.",
+    "events": {
+      "joined": "{names} {count, plural, one {entrou} other {entraram}}",
+      "left": "{names} {count, plural, one {saiu} other {saíram}}",
+      "more": "mais {count}",
+      "somebody": "Um ex-membro"
+    },
+    "created": "Sala criada",
+    "saved": "Sala guardada",
+    "membersAdded": "Pessoas adicionadas",
+    "memberRemoved": "Removido da sala",
+    "left": "Saiu da sala",
+    "heading": "Salas",
+    "browse": "Explorar salas",
+    "browseHint": "Salas abertas da sua organização. Entre numa para ler e escrever nela.",
+    "advanced": "Opções avançadas",
+    "noneToJoin": "Não há salas abertas para entrar",
+    "memberCount": "{count, plural, =1 {1 pessoa} other {# pessoas}}",
+    "join": "Entrar",
+    "joinRoom": "Entrar em {name}",
+    "unread": "{count, plural, =1 {1 mensagem não lida} other {# mensagens não lidas}}",
+    "unreadMentioned": "{count, plural, =1 {1 mensagem não lida, que menciona você} other {# mensagens não lidas, uma menciona você}}",
+    "newRoom": "Nova sala",
+    "newRoomHint": "Uma sala é uma conversa partilhada por pessoas. Só quem está nela a lê.",
+    "create": "Criar sala",
+    "name": "Nome",
+    "namePlaceholder": "p. ex. Lançamento",
+    "description": "Descrição",
+    "descriptionPlaceholder": "Para que serve a sala",
+    "whoFindsIt": "Quem a pode encontrar",
+    "open": "Aberta",
+    "private": "Privada",
+    "openHint": "Qualquer pessoa da organização pode encontrar esta sala e entrar. Só os membros a leem.",
+    "privateHint": "Só as pessoas que adicionar estão nesta sala. Mais ninguém a pode encontrar.",
+    "people": "Pessoas",
+    "choosePeople": "Escolher pessoas",
+    "chosen": "{count, plural, =1 {1 escolhida} other {# escolhidas}}",
+    "options": "Opções de {name}",
+    "members": "Membros",
+    "membersOf": "Pessoas em {name}",
+    "membersHint": "Todos aqui leem a sala. O proprietário adiciona e remove pessoas.",
+    "owner": "Proprietário",
+    "add": "Adicionar",
+    "remove": "Remover",
+    "removePerson": "Remover {name} da sala",
+    "leave": "Sair da sala",
+    "leaveTitle": "Sair de {name}?",
+    "leaveHint": "Deixa de ler esta sala. Um proprietário pode voltar a adicioná-lo, e pode voltar a entrar numa sala aberta.",
+    "leaveOwnerHint": "Deixa de ler esta sala. A pessoa que entrou primeiro depois de si passa a ser a proprietária. Se não houver mais ninguém, a sala é arquivada.",
+    "settings": "Definições",
+    "settingsOf": "Definições de {name}",
+    "settingsHint": "Altere o nome da sala, a descrição e quem a pode encontrar.",
+    "archive": "Arquivar sala",
+    "header": {
+      "counts": "{people, plural, =1 {1 pessoa} other {# pessoas}}{agents, plural, =0 {} =1 {, 1 agente} other {, # agentes}}",
+      "addAgent": "Adicionar um agente"
+    },
+    "intro": {
+      "room": "É aqui que esta sala começa.",
+      "direct": "É aqui que começa a sua conversa com {name}."
+    },
+    "keeps": {
+      "openBoard": "Abrir o quadro de tarefas",
+      "panel": "Tarefas, decisões e arquivos",
+      "empty": {
+        "decisions": "Ainda não há decisões. Guarde uma no menu de uma mensagem.",
+        "pins": "Ainda não há nada fixado. Fixe uma mensagem no menu dela.",
+        "scheduled": "Nenhuma mensagem aguarda envio."
+      },
+      "count": {
+        "pins": "{count, plural, one {# fixada} other {# fixadas}}",
+        "decisions": "{count, plural, one {# decisão} other {# decisões}}",
+        "tasks": "{count, plural, one {# tarefa} other {# tarefas}}",
+        "scheduled": "{count, plural, one {# por enviar} other {# por enviar}}"
+      },
+      "tab": {
+        "pins": "Fixadas",
+        "decisions": "Decisões",
+        "tasks": "Tarefas",
+        "scheduled": "Por enviar"
+      },
+      "by": {
+        "pin": "Fixada por {name}",
+        "decision": "Guardada por {name}"
+      },
+      "remove": "Remover: {text}",
+      "decided": "Decisão:",
+      "decision": "Decisão",
+      "pinned": "Fixada",
+      "pin": "Fixar na sala",
+      "unpin": "Desafixar"
+    },
+    "decision": {
+      "title": "Guardar como decisão",
+      "hint": "Escreva o que ficou acordado. Todos na sala podem encontrá-lo depois.",
+      "label": "O que ficou acordado",
+      "save": "Guardar",
+      "undo": "Já não é uma decisão"
+    },
+    "task": {
+      "title": "Criar uma tarefa",
+      "hint": "A sala vê quem a tem e em que ponto está.",
+      "agentHint": "O agente começa agora, com o seu acesso. O resultado chega a si para rever; a sala vê o estado.",
+      "what": "O que fazer",
+      "who": "Quem faz",
+      "people": "Pessoas",
+      "agents": "Agentes",
+      "make": "Criar",
+      "has": "Com {name}",
+      "change": "{title}: {status}. Alterar estado",
+      "status": {
+        "planned": "Por fazer",
+        "in_progress": "Em curso",
+        "waiting_for_user": "Por rever",
+        "blocked": "Bloqueada",
+        "done": "Concluída",
+        "cancelled": "Cancelada"
+      }
+    },
+    "poll": {
+      "title": "Iniciar uma votação",
+      "hint": "Todos na sala votam e veem quem escolheu o quê.",
+      "question": "Pergunta",
+      "answers": "Respostas",
+      "answer": "Resposta {number}",
+      "repeated": "Duas respostas são iguais.",
+      "addAnswer": "Adicionar resposta",
+      "allowSeveral": "Podem escolher várias respostas",
+      "ask": "Iniciar",
+      "chosenBy": "{count, plural, one {# voto: {names}} other {# votos: {names}}}",
+      "voted": "{count, plural, one {# pessoa votou} other {# pessoas votaram}}",
+      "closed": "Encerrada",
+      "several": "Várias respostas permitidas",
+      "close": "Encerrar votação"
+    },
+    "later": {
+      "title": "Enviar mais tarde",
+      "when": "Quando",
+      "send": "Agendar",
+      "scheduled": "A mensagem será enviada nessa altura.",
+      "noFiles": "Uma mensagem com ficheiros não pode ser agendada.",
+      "noAgents": "Um agente não pode ser consultado mais tarde. Dê-lhe uma rotina."
+    },
+    "search": {
+      "title": "Pesquisar em {name}",
+      "hint": "Pesquisar mensagens e ficheiros",
+      "nothing": "Nada encontrado nesta sala.",
+      "more": "Mostrar mais antigas"
+    },
+    "missed": {
+      "title": "Enquanto esteve fora",
+      "dismiss": "Fechar",
+      "forYou": "Para si",
+      "decided": "Decidido",
+      "files": "Ficheiros",
+      "counts": "{messages, plural, one {# mensagem} other {# mensagens}}{people, plural, =0 {} one { de # pessoa} other { de # pessoas}}"
+    },
+    "work": {
+      "heading": "Agente a trabalhar",
+      "works": "{name} está a trabalhar",
+      "then": "Depois:"
+    },
+    "call": {
+      "start": "Iniciar chamada de voz",
+      "join": "Entrar",
+      "in": "Chamada de voz em {name}",
+      "connecting": "A ligar…",
+      "alone": "À espera dos outros",
+      "unreachable": "Sem som com {names}. As vossas redes não se alcançam; um administrador pode configurar um retransmissor.",
+      "mute": "Silenciar",
+      "unmute": "Ativar som",
+      "notes": "Notas",
+      "notesHint": "O que ficar acordado. Fica na sala como decisão.",
+      "notesKept": "Notas, guardadas como decisão",
+      "leave": "Sair",
+      "microphone": "O microfone não está disponível. Permita-o no navegador e volte a entrar.",
+      "dropped": "A ligação à chamada perdeu-se. Volte a entrar.",
+      "going": "Chamada de voz em curso",
+      "over": "Chamada de voz terminada",
+      "people": "{count, plural, one {# pessoa a falar} other {# pessoas a falar}}",
+      "inRow": "{count, plural, one {Chamada de voz com # pessoa} other {Chamada de voz com # pessoas}}",
+      "lasted": "{minutes, plural, one {# minuto} other {# minutos}}"
+    },
+    "direct": {
+      "heading": "Mensagens diretas",
+      "nobody": "Ninguém com esse nome.",
+      "write": "Enviar mensagem",
+      "between": "Só os dois",
+      "range": "{from}–{to} de {total}"
+    },
+    "find": "Encontrar uma sala ou pessoa",
+    "newMessages": "Novas",
+    "readers": {
+      "title": "Quem leu",
+      "hint": "A sala mostra quando cada pessoa a leu pela última vez.",
+      "by": "Lida por {names}",
+      "read": "{count, plural, one {Lida por # pessoa} other {Lida por # pessoas}}",
+      "waiting": "{count, plural, one {# pessoa ainda não leu} other {# pessoas ainda não leram}}",
+      "lastRead": "Última visita: {when}"
+    },
+    "addRoom": "Adicionar uma sala",
+    "resizeList": "Redimensionar a lista de salas"
   }
 }

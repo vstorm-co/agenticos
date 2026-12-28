@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "7bd4c131f31f"
+source_sha: "52199ea9dbdf"
 ---
 
 # Projekte { #projects }
@@ -24,7 +24,13 @@ entscheidet nur, wo ein Chat anfängt.
 
 ## Aufgabentabelle und automatische Verfolgung { #task-table-and-automatic-tracking }
 
-**Task table** erstellt oder öffnet direkt die gemeinsame Aufgabentabelle des Projekts. Das benachbarte Menü **Optionen der Aufgabentabelle** bietet **Automatische Projektverfolgung**: Prüfe den Quellagenten und seine Ressourcen und veröffentliche danach ausdrücklich einen privaten Tracker samt geplanter Routine. Der Tracker verwendet dieselbe Projekttabelle; das Öffnen des Menüs oder der Tabelle veröffentlicht keinen Agenten und startet keine Routine.
+**Aufgabentabelle** (Task table) erstellt oder öffnet direkt die gemeinsame Aufgabentabelle des Projekts. Das benachbarte Menü **Optionen der Aufgabentabelle** bietet **Automatische Projektverfolgung**: Prüfe den Quellagenten und seine Ressourcen und veröffentliche danach ausdrücklich einen privaten Tracker samt geplanter Routine. Der Tracker verwendet dieselbe Projekttabelle; das Öffnen des Menüs oder der Tabelle veröffentlicht keinen Agenten und startet keine Routine.
+
+Für ein neues Aufgabenboard brauchst du `tables:create` und `tables:edit`.
+Um die automatische Verfolgung einzurichten, musst du das Projekt nutzen,
+Agenten erstellen und veröffentlichen, Tabellen erstellen und das Projektboard
+bearbeiten dürfen. Das Bearbeitungsrecht kann dir auch direkt für dieses
+Board erteilt werden. AgenticOS prüft es bei der Veröffentlichung erneut.
 
 ## Fortlaufende Arbeit mit Architect planen { #planning-ongoing-work-with-architect }
 
@@ -32,7 +38,7 @@ Bitte Architect, fortlaufende Recherche, Texte, Programmierung oder Analysen in
 einem Projekt zu planen. Er kann vorhandene Projekte finden oder nach deiner
 Freigabe ein privates Projekt mit den vereinbarten Anweisungen erstellen. Eine
 Frage nach dem Vorgehen erstellt noch kein Projekt. Öffne den Projektlink und
-wähle **New chat**; ein bestehender Chat lässt sich nicht dorthin verschieben.
+wähle **Neuer Chat** (New chat); ein bestehender Chat lässt sich nicht dorthin verschieben.
 Die Erstellung schreibt noch keine geplanten Dateien.
 
 Dateien und Anweisungen
@@ -107,7 +113,7 @@ nutzen denselben gewählten Executor. Explizite Projektdateiwerkzeuge nutzen imm
 
 | Bereich | Standard und Wirkung |
 |---|---|
-| Projektkontext | Gemeinsame Dateien und Referenzanweisungen; Agenten- und Plattformregeln gelten weiter |
+| Projektkontext | Gemeinsame Dateien und Referenzanweisungen, gesendet auf der Stufe `user` unter den Regeln des Agents und der Plattform ([Autorität von Anweisungen](security.md#instruction-authority)) |
 | Agenten-Workspace | Standard für allgemeine Dateiwerkzeuge und Befehle; behält die konfigurierte Werkzeugumgebung |
 | Projekt-Executor | Zusätzliches Befehlsziel für direkte Arbeit an Dateien eines servicegestützten Projekts |
 | Nur Dateien speichern | Dateiwerkzeuge ohne Shell; kein Projekt-Executor verfügbar |
@@ -254,7 +260,9 @@ neben einer Ansicht, die Markdown, PDFs, Bilder, Tabellen und Code direkt öffne
   lesen; der Pfad über der Liste führt wieder nach oben.
 - **Datei bearbeiten** öffnet vollständige UTF-8-Textdateien bis 1 MiB. Speichere
   Änderungen oder bestätige das Verwerfen vor dem Schließen. Wurde die Datei
-  seit dem Öffnen geändert, wird das Speichern abgelehnt; öffne sie erneut.
+  seit dem Öffnen geändert, wird das Speichern abgelehnt; öffne sie erneut. Der
+  Editor warnt vor Text, der einem bekannten Angriffsmuster entspricht, und blockiert
+  nichts; siehe [Musterwarnungen](security.md#pattern-warnings).
 
 Das Verzeichnis `.agenticos` und die eigenen Ordner der Plattform sind hier nicht
 beschreibbar; ein Pfad außerhalb des Projekts wird abgelehnt, bevor etwas
@@ -276,10 +284,101 @@ Drop auf eine Datei verwendet deren Ordner; freie Flächen beider Bereiche verwe
 das Projektverzeichnis. Blobby und das Dock behalten ihre eigene Übergabe an den
 Chat.
 
+### Wenn sich eine gemeinsame Datei während eines Runs ändert { #when-a-shared-file-changes-during-a-run }
+
+Ein anderes Mitglied, eine App oder ein anderer Run kann eine Projektdatei
+ändern, während ein Agent mit ihr arbeitet. Ein Deployment, das
+`PROJECT_STALE_FILE_NOTICES` setzt ([Konfiguration](configuration.md#agent-workspaces)),
+teilt dem Agenten diese Änderungen mit:
+
+- Vor jeder Modellanfrage prüft der Run die Projektdateien, die er im
+  ausgewählten Projekt gelesen oder geschrieben hat. Er merkt sich die 20 zuletzt
+  verwendeten Dateien.
+- Bei einem gespeicherten (`state`) Projekt vergleicht die Prüfung den
+  SHA-256-Hash, den die Plattform neben jeder Datei speichert, und liest keine
+  Datei. Sie prüft also Dateien jeder Größe.
+- Bei einem sandboxd-Projekt liest die Prüfung bis zu 1 MiB an Dateien. Dateien,
+  die nicht mehr ins Limit passten, haben bei der nächsten Prüfung Vorrang. Bei
+  Dateien über 1 MiB erkennt der Agent inhaltliche Änderungen erst, wenn die
+  Datei wieder ins Limit passt.
+- Eine geänderte Datei wird in einem Hinweis genannt, bis der Agent sie erneut
+  liest. Eine gelöschte Datei wird einmal genannt. Eigene Schreibvorgänge des
+  Agenten werden nicht gemeldet.
+- Der Hinweis nennt die Projekt-ID, den Pfad und das Tool zum erneuten Lesen.
+  So lässt sich eine Projektdatei von einer Datei mit demselben Pfad im
+  eigenen Workspace des Agenten unterscheiden. Ein Delegat im gemeinsamen
+  Workspace erfasst seine eigenen Lesevorgänge. Die Prüfung funktioniert
+  auch mit den Projekt-Tools ohne Sandbox.
+- Ein Run, der den Zugriff auf das Projekt verloren hat, meldet nichts und prüft
+  bei der nächsten Anfrage erneut.
+
+Einschränkungen:
+
+- Die Aufzeichnung gehört zu einem Run. Ein später fortgesetzter Run, auf
+  beliebigem Worker, beginnt mit einer leeren Aufzeichnung und meldet daher
+  nichts, was sich vor der Fortsetzung geändert hat. Das Schreiben einer
+  geänderten Datei erfordert weiterhin ein erneutes Lesen.
+- Aufgezeichnet werden nur die Projekt-Datei-Tools und Dateioperationen über
+  das ausgewählte Projekt. Eine mit einem Shell-Befehl oder über `PROJECT_DIR`
+  gelesene Datei nicht.
+- Der Hinweis nennt den ausgewählten Projekt-Workspace. Seine Autorität ist
+  höchstens die des Nutzers. Nach einem Speicherwechsel beginnt die Aufzeichnung neu.
+- Die Prüfung liest die erfassten Pfade oder öffnet den entfernten Workspace
+  einmal. Sie endet nach zwei Sekunden. Bei Zeitüberschreitung oder
+  Verbindungsfehler folgt der Hinweis bei einer späteren Anfrage. Die
+  Einstellung ist standardmäßig aus, aus den Gründen im nächsten Abschnitt.
+- Pro Prüfung liest die Plattform insgesamt höchstens 1 MiB Dateiinhalt.
+  Wächst eine Datei über das verbleibende Limit hinaus, kann die nächste
+  Prüfung es erneut versuchen. Bei sandboxd muss der native Lesezugriff
+  eine unkomprimierte Antwort mit bekannter Größe liefern. Erfordert das
+  Lesen Shell-Befehle, überspringt die Plattform den Inhalt. Gelöschte
+  Dateien meldet sie weiterhin.
+
+#### Was eine Prüfung kostet { #what-a-check-costs }
+
+Die Prüfung läuft vor jeder Modellanfrage, ihre Zeit kommt also zu jedem
+Schritt eines Runs hinzu. Die Tabelle nennt die p95-Zeit pro Prüfung, gemessen
+mit dem Harness
+[`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check):
+5 Serien mit je 200 Prüfungen auf einem Apple-M1-Pro-Laptop. Postgres und
+sandboxd 0.3.0 liefen in der virtuellen Maschine von Docker Desktop auf demselben
+Laptop, und die sandboxd-Prüfungen selbst hoben die Durchschnittslast über 6.
+Lies die Zeiten als obere Schätzung für eine solche Konfiguration. Die p95-Werte
+der einzelnen Serien wichen höchstens um 25% voneinander ab, außer 39% bei
+einer sandboxd-Datei. Der Standard hängt nicht von diesem Fall ab.
+
+Die Zeiten der gespeicherten Projekte stammen aus einer späteren Messung bei
+einer Durchschnittslast von 2,4-4,1.
+
+| Erfasste Dateien | sandboxd-Projekt | Gespeichertes (`state`) Projekt |
+|---|---|---|
+| 1 Datei mit 4 KiB | 111 ms | 20 ms |
+| 5 Dateien mit 4 KiB | 142 ms | 20 ms |
+| 20 Dateien mit 4 KiB | 348 ms | 21 ms |
+| 20 Dateien mit 4 KiB, eine geändert | 392 ms | 22 ms |
+| 20 Dateien mit 50 KiB | 391 ms | 21 ms |
+| 1 Datei mit 4 KiB neben einer nicht erfassten 50-MiB-Datei | - | 21 ms |
+| 1 Datei mit 4 KiB neben 2000 nicht erfassten Dateien mit 1 KiB | - | 21 ms |
+
+- Bei einem sandboxd-Projekt wächst die Zeit mit der Zahl der erfassten
+  Dateien, weil jede Datei eine Anfrage an den Sandbox-Dienst ist. Ein
+  entfernter Dienst fügt jeder davon seine Netzwerklaufzeit hinzu.
+- Bei einem gespeicherten Projekt ist die Prüfung eine Datenbankabfrage nach
+  den Hashes der erfassten Dateien. Die Abfrage dauerte in jedem Fall unter
+  1 ms, und die Größe der Dateien ändert ihre Zeit nicht. Der Rest der 20 ms
+  entfällt auf die Datenbanksitzung und die Prüfung des Projektzugriffs vor der
+  Abfrage. Postgres liest die Hashes aller Dateien des Projekts auf einmal, etwa
+  90 Byte pro Datei, sodass erst ein Projekt mit vielen tausend Dateien die
+  Abfrage verlangsamt.
+
+Ein Deployment, das die Einstellung einschaltet, nimmt diese Zeiten bei jeder
+Modellanfrage in Kauf. Der Standard bleibt aus, bis eine Prüfung von 20
+sandboxd-Dateien höchstens 50 ms dauert.
+
 ## Workflow runs { #workflow-runs }
 
 Arbeit, die über eine App in einer Aufgabe dieses Projekts getan wurde - einer
-[App-Aufgabe](artifacts.md#app-tasks) -, steht unter **Workflow runs**, die neueste
+[App-Aufgabe](artifacts.md#app-tasks) -, steht unter **Workflow-Läufe** (Workflow runs), die neueste
 Aktivität zuerst, mit der App, der Person, die die Aufgabe begonnen hat, und ihrem
 Status. Eingrenzen lässt sich nach Status, nach Workflow und nach den Tagen, an denen
 die Aufgabe aktiv war.
@@ -289,7 +388,7 @@ wann gestartet hat, einer Wiederholung als solcher markiert und der ersten Zeile
 Fehlers.
 
 Ein Run, dessen Ergebnisse nicht gespeichert werden konnten, sagt warum, und
-**Save again** speichert sie als die Person, die es drückt, wenn sie das Projekt nutzen
+**Erneut speichern** (Save again) speichert sie als die Person, die es drückt, wenn sie das Projekt nutzen
 darf. Darunter stehen die Dateien, die sie bekam, wie viele Antworten die Seite
 gespeichert hat, und was die Runs geliefert haben, jeweils als eigene Datei des Projekts
 geöffnet. **Open in** führt zurück zur App mit der offenen Aufgabe. Ihr Ersteller oder
@@ -302,7 +401,7 @@ Workflow nutzte. Wer das Projekt ansehen darf, liest den Tab.
 
 ## Graphansicht { #graph-view }
 
-Wähle im Dateiexplorer **Graph view**, um verknüpfte Markdown-Notizen zu erkunden.
+Wähle im Dateiexplorer **Graphansicht** (Graph view), um verknüpfte Markdown-Notizen zu erkunden.
 Die Ansicht funktioniert für gemeinsame Projektdateien, Sandbox-Workspaces und
 einen freigegebenen Desktop-Ordner. Jeder Ort hat seinen eigenen Graphen;
 lokale Notizen werden nicht hochgeladen.
@@ -339,13 +438,13 @@ Dateinamen, Titel oder Aliase; doppelte Namen bleiben unaufgelöst. Markdown-Lin
 sind relativ zur Notiz. Codebeispiele und HTML-Kommentare werden ignoriert.
 
 Suche nach Titeln, Pfaden, Aliasen oder Tags. Wähle einen Knoten für seine Links,
-Rückverweise und unaufgelösten Verweise; **Open note** öffnet die Notiz. Gemeinsame
-Projektdateien behalten **Edit file** und bestehende Berechtigungen. Die Tasten
+Rückverweise und unaufgelösten Verweise; **Notiz öffnen** (Open note) öffnet die Notiz. Gemeinsame
+Projektdateien behalten **Datei bearbeiten** (Edit file) und bestehende Berechtigungen. Die Tasten
 steuern den Zoom, Ziehen auf leerem Hintergrund verschiebt den Graphen. Die
 Notizliste lässt sich auch mit der Tastatur bedienen.
 
 Die Ansicht liest Dateien alle 30 Sekunden, solange sie geöffnet ist, bei
-Fensterfokus oder mit **Refresh**. Agenten aktualisieren Notizen und Links ohne
+Fensterfokus oder mit **Aktualisieren** (Refresh). Agenten aktualisieren Notizen und Links ohne
 HTML neu zu erzeugen. Apps aktualisieren bereits Tabellen- und Workflow-Log-Bindings,
 haben aber kein Workspace-Datei-Binding; dieser Graph liest Notizen direkt. Eine
 Graphaktualisierung startet keinen Agenten zur Prüfung von Fakten oder Quellen.
@@ -466,6 +565,33 @@ Der Tab **Ressourcen** gruppiert vorhandene Agenten, Workflows, Apps und Tabelle
 Verknüpfungen gewähren keinen Zugriff: Jede Ressource behält ihre Berechtigungen, Versionen und Zeitpläne. Das Entfernen einer Verknüpfung oder Löschen eines Projekts lässt die ursprüngliche Ressource bestehen. Das Löschen einer Ressource entfernt ihre Verknüpfungen. Das Festlegen eines Hauptworkflows führt ihn nicht aus.
 
 Ein Projekt öffnet standardmäßig **Chats**; ein Link mit einem bestimmten Tab öffnet weiterhin diesen Tab. Das Plus neben einem kürzlich verwendeten Projekt in der Chat-Seitenleiste startet dort einen neuen Chat. Schreibgeschützte Projekte bieten diese Aktion nicht an.
+
+## Ein Projekt kopieren { #copy-a-project }
+
+Für die Vorschau und den Import eines Projektpakets benötigen Sie `projects:create`. Beim Import prüft das System die Berechtigungen für jede verknüpfte Ressource, die Sie erstellen oder wiederverwenden möchten.
+
+Sie können sichtbare Ressourcen verknüpfen und einen der verknüpften Workflows als Einstiegspunkt wählen. Nach dem Import benötigen Sie `projects:edit`, um die Verknüpfungen oder den Einstiegspunkt zu ändern. Zum Wiederherstellen von Dateien und Ordnern aus einem ZIP-Archiv benötigen Sie `projects:use` im neuen Projekt.
+
+Öffnen Sie ein Projekt und wählen Sie **Exportieren**. Wählen Sie die verknüpften Definitionen aus. Wählen Sie ZIP und bis zu 500 Dateien und Ordner aus. Wählen Sie einen Ordner wie `reports/` aus, um ihn auch leer zu erhalten. Wählen Sie die Dateien darin einzeln aus. Die API akzeptiert dieselben Pfade in `project_paths`. Prüfen Sie zuerst den Inhalt auf private Informationen.
+
+Wählen Sie unter **Projekte** die Option **Importieren** und prüfen Sie jede Zuordnung. Die Kopie ist privat und verwendet gespeicherte Dateien. Neue Agenten und Workflows bleiben Entwürfe. Kopieren Sie unterstützte Apps und Tabellen, verknüpfen Sie vorhandene oder überspringen Sie diese. App-Kopien sind privat. Prüfen Sie die Version mit den Bindungen und stellen Sie diese wieder her, um Aktionen und Abfragen zu aktivieren. Freigaben, Zugangsdaten und der Ausführungsverlauf bleiben im ursprünglichen Projekt.
+
+Wer Verbindungen sehen darf, kann der Quell-Sandbox ein Ziel zuordnen. Beim Import bleiben die Dateien im Speicher. Prüfen Sie danach die vorgeschlagene Sandbox und bestätigen Sie die Übertragung. Prüfen Sie die Laufzeit separat in den Projekteinstellungen. API-Clients verwenden die zugeordnete ID aus `reused` in einer separaten Anfrage an `POST /projects/{project_id}/workspace-move`.
+
+Um einen Agenten oder Workflow zurückzusetzen, wählen Sie nach dem Import **Vorhandenen Entwurf wiederherstellen**. Wählen Sie die private Kopie und ein Ziel, das Sie bearbeiten dürfen. Bestätigen Sie den Namen, um alle unveröffentlichten Änderungen zu ersetzen. Alle mit Zugriff auf den Entwurf sehen das Ergebnis. Veröffentlichte Versionen, Workflow-Einstellungen und Berechtigungen bleiben unverändert. Prüfen Sie vor der Veröffentlichung die neu zugeordneten Abhängigkeiten. API-Clients lesen den importierten Entwurf und senden seinen Graphen an `PATCH /workflows/{id}/draft` oder seine Spezifikation mit dem Namen und der Beschreibung des Ziels an `PUT /agents/{id}/draft`. Geben Sie in beiden Fällen die `expected_revision` des Ziels an. Hat jemand Änderungen gespeichert, prüfen Sie den neuen Entwurf vor einem weiteren Versuch.
+
+Aktivieren Sie beim Export die Option für veröffentlichte Versionen, um die veröffentlichten Agentenkonfigurationen und Workflow-Graphen zu übernehmen. Die Projekteinstellungen bleiben aktuell. Wenn Sie mit einem Agenten oder Workflow beginnen, veröffentlichen Sie ihn vorher.
+
+Tabellenverantwortliche können eigenständige Schemata in neue private
+Tabellen kopieren. Für bis zu 10.000 aktuelle Zeilen innerhalb der Grenze von
+4 MiB für das Manifest im ZIP **Tabellendatensätze** wählen. Prüfen Sie die
+Daten vor der Freigabe. Bei automatischer Nummerierung lässt sich nur das
+Schema kopieren. Ordnen Sie Tabellen mit Verknüpfungen, Personen, Agenten,
+Rich Text, Vorlagen oder automatischer Befüllung vorhandenen Tabellen zu.
+Prüfen Sie vor der Veröffentlichung Workflow-Bindungen an die neuen
+Spalten- und Options-IDs.
+Leere Zellen bleiben leer. Wenn ein Datensatz eine archivierte Option enthält,
+ersetzen Sie die Option vor dem Export oder kopieren Sie nur das Schema.
 
 ## Gemeinsame Arbeitsmappe mit privatem Skill { #private-skill-workbook }
 

@@ -175,6 +175,35 @@
         }
       }
     },
+    "NSSpeechRecognitionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To transcribe a dictated message. If on-device recognition is unavailable, iOS may send the recording to Apple."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aby zamienić mowę na tekst. Jeśli rozpoznawanie na urządzeniu jest niedostępne, iOS może wysłać nagranie do Apple."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um eine diktierte Nachricht in Text umzuwandeln. Falls die Erkennung auf dem Gerät nicht verfügbar ist, kann iOS die Aufnahme an Apple senden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para transcribir un mensaje dictado. Si el reconocimiento en el dispositivo no está disponible, iOS puede enviar la grabación a Apple."
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription": {
       "extractionState": "manual",
       "localizations": {

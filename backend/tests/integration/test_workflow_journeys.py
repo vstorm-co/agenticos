@@ -60,7 +60,9 @@ from app.schemas.virtual_table import ColumnInput, ColumnTypeName, TableCreate, 
 from app.schemas.workflow import WorkflowCreate, WorkflowDraftUpdate, WorkflowPublish
 from app.services.agent_registry import AgentRegistryService
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.file_storage import LocalFileStorage
+from app.services.rag.document_lookup import Reading
 from app.services.rag.models import SearchResult
 from app.services.virtual_tables.facade import VirtualTableService
 from app.services.virtual_tables.triggers import TableTriggerConsumer
@@ -76,7 +78,9 @@ from app.workflows.contracts.io import (
 )
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
 from app.workflows.nodes.knowledge_search import _handler as search_handler
+from tests.authority_blocks import is_framework_text
 from tests.integration.workflow_run_support import SeededRun, drive, seed_member, tick
+from tests.retrieval_fakes import reads_everything
 
 pytestmark = pytest.mark.anyio
 
@@ -105,7 +109,11 @@ class _Agents:
                     content = getattr(part, "content", None)
                     if part.part_kind == "system-prompt" and isinstance(content, str):
                         told.append(content)
-                    elif part.part_kind == "user-prompt" and isinstance(content, str):
+                    elif (
+                        part.part_kind == "user-prompt"
+                        and isinstance(content, str)
+                        and not is_framework_text(content)
+                    ):
                         asked.append(content)
             marker = next(key for key in self.answers if any(key in text for text in told))
             self.prompts[marker] += asked
@@ -139,6 +147,9 @@ class _Retrieval:
 
     async def resolve_scope(self, name: str, organization_id: uuid.UUID) -> str:
         return f"scope:{name}:{organization_id}"
+
+    async def reading(self, scopes: Any, **asked: Any) -> Reading:
+        return await reads_everything(scopes, **asked)
 
     async def retrieve(self, **kwargs: Any) -> list[SearchResult]:
         self.queries.append(str(kwargs.get("query")))
@@ -927,7 +938,7 @@ async def test_a_key_started_workflow_keeps_its_scope_ceiling_and_stops_after_re
         async with world.factory() as db:
             auth = await dispatcher._principal_context(db, run)
             assert auth.key_scopes == frozenset(scopes)
-            assert not auth.has(Perm.TABLES_EDIT)
+            assert not PrincipalService.holds(auth, Perm.TABLES_EDIT)
             if revoked:
                 await ApiKeyService(db).revoke(world.ctx, run.execution_api_key_id)
                 await db.commit()

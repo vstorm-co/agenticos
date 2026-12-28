@@ -1,4 +1,5 @@
 "use client";
+import { cn } from "@/lib/utils";
 import { qk } from "@/lib/query-keys";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -8,6 +9,7 @@ import {
   Bot,
   Check,
   CircleAlert,
+  CircleDashed,
   Fingerprint,
   LoaderCircle,
   RefreshCw,
@@ -121,41 +123,83 @@ function useSetup(platform: string) {
   };
 }
 const ICONS = { account: UserRound, agent: Bot, lock: Fingerprint, notifications: Bell };
+function Checklist({
+  setup,
+  review = false,
+}: {
+  setup: ReturnType<typeof useSetup>;
+  review?: boolean;
+}) {
+  const t = useTranslations("mobile.setup");
+  const ready = setup.items.filter((item) => item.state === "ready").length;
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <div className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full" aria-hidden>
+          <div
+            className="bg-foreground h-full rounded-full motion-safe:transition-[width]"
+            style={{ width: `${(100 * ready) / setup.items.length}%` }}
+          />
+        </div>
+        <span className="text-muted-foreground text-xs font-medium tabular-nums">
+          {ready} / {setup.items.length} {t("ready")}
+        </span>
+        <Button variant="ghost" size="icon" aria-label={t("retry")} onClick={setup.refresh}>
+          <RefreshCw className="size-4" />
+        </Button>
+      </div>
+      <ul className="divide-border/60 divide-y">
+        {setup.items.map((item) => {
+          const Icon = ICONS[item.key];
+          const Status =
+            item.state === "ready"
+              ? Check
+              : item.state === "checking"
+                ? LoaderCircle
+                : item.state === "error"
+                  ? CircleAlert
+                  : CircleDashed;
+          return (
+            <li key={item.key} className="flex min-h-14 items-center gap-3 py-2">
+              <span className="bg-muted text-muted-foreground grid size-9 shrink-0 place-items-center rounded-xl">
+                <Icon className="size-[18px]" aria-hidden />
+              </span>
+              <span className="flex-1 text-sm font-medium">{t(item.key)}</span>
+              <span
+                className={cn(
+                  "text-muted-foreground flex max-w-[46%] items-center gap-1 text-xs",
+                  item.state === "ready" && "text-success",
+                  item.state === "error" && "text-destructive",
+                )}
+              >
+                <Status
+                  className={cn(
+                    "size-3.5 shrink-0",
+                    item.state === "checking" && "motion-safe:animate-spin",
+                  )}
+                  aria-hidden
+                />
+                {t(item.state)}
+              </span>
+              {!review && item.state === "missing" && item.key === "agent" && (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/agents">{t("open")}</Link>
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function Panel({ platform }: { platform: string }) {
   const t = useTranslations("mobile.setup");
   const setup = useSetup(platform);
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-muted-foreground text-sm">{t("hint")}</p>
-        <Button variant="ghost" size="icon" aria-label={t("retry")} onClick={setup.refresh}>
-          <RefreshCw className="size-4" />
-        </Button>
-      </div>
-      <div className="divide-y rounded-xl border px-4">
-        {setup.items.map((item) => {
-          const Icon = ICONS[item.key];
-          const Status =
-            item.state === "ready" ? Check : item.state === "checking" ? LoaderCircle : CircleAlert;
-          return (
-            <div key={item.key} className="flex items-center gap-3 py-3">
-              <Icon className="text-muted-foreground size-5 shrink-0" aria-hidden />
-              <div className="flex-1">
-                <p className="text-sm font-medium">{t(item.key)}</p>
-                <p className="text-muted-foreground flex items-center gap-1 text-xs">
-                  <Status className="size-3" aria-hidden />
-                  {t(item.state)}
-                </p>
-              </div>
-              {item.state === "missing" && item.key === "agent" && (
-                <Button variant="outline" size="sm" asChild>
-                  <Link href="/agents">{t("open")}</Link>
-                </Button>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <Checklist setup={setup} />
       {platform === "ios" ? <IphonePush /> : <PhonePush />}
       <p className="text-muted-foreground text-xs">{t("contextPermissions")}</p>
     </div>
@@ -175,6 +219,7 @@ export function MobileSetupGate() {
   return isMobileShell(shell) ? <Gate platform={shell.platform} /> : null;
 }
 function Gate({ platform }: { platform: string }) {
+  const nav = useTranslations("nav");
   const t = useTranslations("mobile.setup");
   const setup = useSetup(platform);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -215,6 +260,7 @@ function Gate({ platform }: { platform: string }) {
     }
     setDismissed(signature);
   };
+  const needsAgent = setup.items.some((item) => item.state === "missing" && item.key === "agent");
   return (
     <Dialog
       open={open}
@@ -222,19 +268,23 @@ function Gate({ platform }: { platform: string }) {
         if (!value) close();
       }}
     >
-      <DialogContent mobilePresentation="sheet" className={DIALOG_COLUMN}>
+      <DialogContent mobilePresentation="sheet" className={cn(DIALOG_COLUMN, "outline-none")}>
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t("welcome")}</DialogDescription>
+          <DialogDescription className="sr-only">{t("welcome")}</DialogDescription>
         </DialogHeader>
         <div className={DIALOG_BODY}>
-          <Panel platform={platform} />
+          <Checklist setup={setup} review />
         </div>
         <DialogFooter className="shrink-0">
-          <Button variant="outline" asChild onClick={close}>
-            <Link href="/settings/mobile">{t("settings")}</Link>
+          <Button variant="ghost" onClick={close}>
+            {t("continue")}
           </Button>
-          <Button onClick={close}>{t("continue")}</Button>
+          <Button asChild onClick={close}>
+            <Link href={needsAgent ? "/agents" : "/settings/mobile"}>
+              {needsAgent ? nav("agents") : t("settings")}
+            </Link>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

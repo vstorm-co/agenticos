@@ -30,6 +30,7 @@ from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.schemas.housekeeping import HousekeepingSettingsUpdate
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.housekeeping import HousekeepingService
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago
 
@@ -453,7 +454,7 @@ class TestArchivedConnectionsOfAnAgent:
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         member = await tenant.person("member")
-        assert not member.has(Perm.MCP_MANAGE)
+        assert not PrincipalService.holds(member, Perm.MCP_MANAGE)
         other = await Tenant(db).setup()
         live = await _server(db, tenant)
         first = await _server(db, tenant, archived_days=3)

@@ -97,7 +97,7 @@ class TestTheLead:
         service = GroupService(db)
 
         member, _email, _name = await service.set_lead(
-            organization.id, finance.id, lead.user_id, owner.user_id, is_lead=True
+            owner, finance.id, lead.user_id, is_lead=True
         )
         assert member.is_lead
 
@@ -118,9 +118,7 @@ class TestTheLead:
         service = GroupService(db)
         for person in (lead, co_lead):
             assert person.user_id
-            await service.set_lead(
-                organization.id, finance.id, person.user_id, owner.user_id, is_lead=True
-            )
+            await service.set_lead(owner, finance.id, person.user_id, is_lead=True)
 
         with pytest.raises(AuthorizationError, match="remove a lead"):
             await service.remove_member(organization.id, finance.id, co_lead.user_id, lead)
@@ -134,13 +132,9 @@ class TestTheLead:
         assert member.user_id and owner.user_id
 
         with pytest.raises(AuthorizationError):
-            await GroupService(db).set_lead(
-                organization.id, finance.id, member.user_id, member.user_id, is_lead=True
-            )
+            await GroupService(db).set_lead(member, finance.id, member.user_id, is_lead=True)
         with pytest.raises(NotFoundError):
-            await GroupService(db).set_lead(
-                organization.id, finance.id, owner.user_id, owner.user_id, is_lead=True
-            )
+            await GroupService(db).set_lead(owner, finance.id, owner.user_id, is_lead=True)
 
 
 class TestTheInbox:

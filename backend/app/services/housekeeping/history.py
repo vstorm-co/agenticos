@@ -45,6 +45,7 @@ from app.schemas.housekeeping import (
     resolve_settings,
 )
 from app.services.api_key import MEMBER_LEFT, MEMBER_REMOVED
+from app.services.authz import PrincipalService
 from app.services.housekeeping.api_key_policy import revocation
 from app.services.housekeeping.registry import RULES_BY_KEY
 from app.services.housekeeping.visibility import may_see_money
@@ -508,7 +509,7 @@ async def read_history(
     if resource_id is not None and resource_type is None:
         message = "A resource is named by its type and its id together"
         raise ValidationError(message=message, details=field_details("resource_id", message))
-    everything = ctx.has(Perm.ORG_SETTINGS) and not own
+    everything = PrincipalService.holds(ctx, Perm.ORG_SETTINGS) and not own
     if not everything and ctx.user_id is None:
         return HousekeepingHistoryList(items=[], total=0)
     subject = (

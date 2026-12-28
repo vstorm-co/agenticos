@@ -522,7 +522,7 @@ class TestThePlansConsent:
             patch(f"{repo}.approved_plans", AsyncMock(return_value=plans)) as approved,
             patch(f"{repo}.plan_uses", AsyncMock(return_value=recorded)),
             patch(
-                "app.services.access.member_context",
+                "app.services.authz.PrincipalService.for_member",
                 AsyncMock(return_value=MagicMock() if member else None),
             ),
         ):
@@ -598,7 +598,7 @@ class TestThePlansConsent:
         from unittest.mock import patch
 
         plan = self._approved(_step("create_routine", ROUTINE_ARGS))
-        with patch("app.services.approvals.current_impersonator", return_value=uuid.uuid4()):
+        with patch("app.services.personal_policy.current_impersonator", return_value=uuid.uuid4()):
             assert await self._consent(run=self._run(uuid.uuid4()), plans=[plan]) is None
 
 

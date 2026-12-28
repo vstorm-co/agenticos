@@ -27,7 +27,7 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentRestrictedError,
 )
-from app.core.permissions import Perm
+from app.core.permissions import AuthContext, Perm
 from app.db.models.conversation import Message
 from app.schemas.mention import MentionRef
 from app.services.chat_participants import ChatParticipantService
@@ -143,7 +143,7 @@ class TestChatParticipantService:
                 "app.services.chat_participants.conversation_repo.lock_for_agent_admission",
                 AsyncMock(
                     return_value=(
-                        SimpleNamespace(admitted_agent_ids=list(admitted or []))
+                        SimpleNamespace(admitted_agent_ids=list(admitted or []), kind="chat")
                         if conversation_exists
                         else None
                     )
@@ -162,8 +162,18 @@ class TestChatParticipantService:
                 AsyncMock(return_value=SimpleNamespace(max_agents_per_chat=limit)),
             ),
             patch(
-                "app.services.chat_participants.member_repo.get",
-                AsyncMock(return_value=SimpleNamespace(role="member") if member else None),
+                "app.services.chat_participants.PrincipalService.for_member",
+                AsyncMock(
+                    return_value=(
+                        AuthContext(
+                            user_id=uuid4(),
+                            organization_id=uuid4(),
+                            role="member",
+                        )
+                        if member
+                        else None
+                    )
+                ),
             ),
         ]
         for one in self._patches:
@@ -196,7 +206,7 @@ class TestChatParticipantService:
     async def test_a_new_agent_is_reserved_before_it_answers(self) -> None:
         here, joining = uuid4(), uuid4()
         service, _ = self._service(taking_part=[here], limit=2)
-        conversation = SimpleNamespace(admitted_agent_ids=[])
+        conversation = SimpleNamespace(admitted_agent_ids=[], kind="chat")
         with patch(
             "app.services.chat_participants.conversation_repo.lock_for_agent_admission",
             AsyncMock(return_value=conversation),
@@ -217,6 +227,25 @@ class TestChatParticipantService:
             )
         assert refused.value.details == {"max_agents_per_chat": 2, "taking_part": 2}
         service.db.flush.assert_not_awaited()
+
+    async def test_a_full_room_points_to_the_agents_already_in_it(self) -> None:
+        service, _ = self._service(taking_part=[uuid4()], limit=1)
+        room = SimpleNamespace(admitted_agent_ids=[], kind="room")
+        with (
+            patch(
+                "app.services.chat_participants.conversation_repo.lock_for_agent_admission",
+                AsyncMock(return_value=room),
+            ),
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await service.reserve(
+                conversation_id=uuid4(), organization_id=uuid4(), agent_ids=[uuid4()]
+            )
+
+        assert refused.value.message == (
+            "This room can have 1 agents at most. Ask one of the agents already here."
+        )
+        assert room.admitted_agent_ids == []
 
     async def test_a_deleted_agent_frees_its_seat(self) -> None:
         deleted, joining = uuid4(), uuid4()

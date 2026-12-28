@@ -11,6 +11,8 @@ from app.schemas.resource_bundle import (
     BundleResourceKind,
 )
 from app.services.agent_registry import AgentRegistryService
+from app.services.artifact import ArtifactService
+from app.services.authz import PrincipalService
 from app.services.context import ContextService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.mcp_connection import McpConnectionService
@@ -51,6 +53,14 @@ class BundleDestinations:
         ):
             raise BadRequestError(
                 message="Browse this resource's paginated history without a name filter"
+            )
+        if kind == BundleResourceKind.APP:
+            apps = await ArtifactService(self.db).list_readable(
+                ctx, search=query.search, skip=query.skip, limit=query.limit
+            )
+            return BundleDestinationList(
+                items=[BundleDestinationOption(id=row.id, name=row.title) for row in apps.items],
+                total=apps.total,
             )
         if kind == BundleResourceKind.TABLE:
             tables = await VirtualTableService(self.db).list_tables(
@@ -187,5 +197,5 @@ class BundleDestinations:
 
     @staticmethod
     def _require(ctx: AuthContext, permission: Perm) -> None:
-        if not ctx.has(permission):
+        if not PrincipalService.holds(ctx, permission):
             raise AuthorizationError(message="You may not list these destination resources")

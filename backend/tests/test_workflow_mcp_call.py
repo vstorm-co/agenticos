@@ -5,6 +5,7 @@ import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -19,6 +20,7 @@ from mcp.types import (
     ToolAnnotations,
 )
 
+from app.core.config import settings
 from app.core.permissions import AuthContext
 from app.db.models.notification import NotificationEventType
 from app.db.models.workflow_approval import WorkflowApprovalStatus
@@ -158,10 +160,12 @@ def server(monkeypatch: pytest.MonkeyPatch) -> _Server:
         approvals, "NotificationCenterService", lambda _db: SimpleNamespace(write=write)
     )
     monkeypatch.setattr(
-        approvals.member_repo, "list_member_ids_by_role", AsyncMock(return_value=[DECIDER])
+        approvals.member_repo, "list_member_ids_holding", AsyncMock(return_value=[DECIDER])
     )
     monkeypatch.setattr(
-        node.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role="owner"))
+        node.member_repo,
+        "get_active",
+        AsyncMock(return_value=SimpleNamespace(role="owner", role_perms=None)),
     )
     return state
 
@@ -288,6 +292,22 @@ async def test_a_server_that_is_not_the_organizations_or_is_off_is_not_reached(s
 
     assert isinstance(result, Failed) and result.error.code == "MCP_SERVER_UNAVAILABLE"
     assert server.opened_with == []
+
+
+@pytest.mark.security
+async def test_blocked_server_cannot_be_published_or_called(
+    server: _Server, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "policy.json"
+    path.write_text('{"deployment":{"mode":"allow-list","keys":[]}}')
+    monkeypatch.setattr(settings, "MCP_SERVER_POLICY_FILE", str(path))
+    server.connection.purpose = "mcp"
+    server.connection.catalog_key = None
+    problems = await node.check_resources(MagicMock(), _dispatch().auth, _config())
+    assert problems[0][0] == "connection_id"
+    result = await _run(_config())
+    assert isinstance(result, Failed) and result.error.code == "MCP_SERVER_UNAVAILABLE"
+    assert result.effect_not_started and server.opened_with == []
 
 
 async def test_a_server_whose_credential_cannot_be_used_says_so(server):
@@ -501,6 +521,7 @@ class TestPublishing:
             ),
             members={APPROVER},
             role="owner",
+            role_perms=None,
         )
         monkeypatch.setattr(
             mcp_connection_repo,
@@ -512,7 +533,9 @@ class TestPublishing:
             "get_active",
             AsyncMock(
                 side_effect=lambda _db, *, organization_id, user_id: (
-                    SimpleNamespace(role=state.role) if user_id in state.members else None
+                    SimpleNamespace(role=state.role, role_perms=None)
+                    if user_id in state.members
+                    else None
                 )
             ),
         )
@@ -569,7 +592,9 @@ async def test_an_ineligible_named_approver_fails_before_parking(
     server, monkeypatch, approval, role
 ):
     monkeypatch.setattr(
-        node.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role=role))
+        node.member_repo,
+        "get_active",
+        AsyncMock(return_value=SimpleNamespace(role=role, role_perms=None)),
     )
     result = await _run(_config("create_lead", approval=approval, approvers=(APPROVER,)))
     assert isinstance(result, Failed) and result.error.code == "APPROVER_UNAVAILABLE"

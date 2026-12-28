@@ -19,7 +19,7 @@ export function OnboardingPlaceholder() {
       <ActiveOrgGuard />
       <AccountLocale />
       <AccountAppearance />
-      <main className="bg-background text-foreground min-h-dvh">
+      <main className="bg-background text-foreground min-h-[calc(var(--app-height,100dvh)-var(--shell-inset-top,0px))]">
         <OrganizationMfaGate>
           <StartExperience>
             <StartEntry />

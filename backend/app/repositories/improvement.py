@@ -467,6 +467,7 @@ async def add_variants(
     skill_iteration_id: UUID | None = None,
     generation: int,
     variants: Sequence[tuple[UUID | None, str, str, str]],
+    source_room_ids: Sequence[UUID | None] = (),
 ) -> int:
     """Queue variants to score, as `(parent_id, instructions, text_hash, rationale)`, under an
     agent attempt (`iteration_id`) or a skill attempt (`skill_iteration_id`).
@@ -490,6 +491,7 @@ async def add_variants(
                     "instructions": instructions,
                     "text_hash": text_hash,
                     "rationale": rationale,
+                    "source_room_ids": list(source_room_ids) or None,
                     "status": SearchVariantStatus.PENDING.value,
                     "cases_scored": 0,
                     "cases_passed": 0,

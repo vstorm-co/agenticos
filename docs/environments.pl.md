@@ -1,5 +1,5 @@
 ---
-source_sha: "58eec76b2613"
+source_sha: "d06c836bb610"
 ---
 
 # Środowiska { #environments }
@@ -273,7 +273,7 @@ zatwierdzeniu kontynuuje na wersji roboczej takiej, jaka była na jego początku
 
 Każda tura jest tam **runem testowym**: liczonym w budżecie i zapisywanym jak każdy
 inny, oznaczonym `test` w Aktywności i możliwym do odfiltrowania (**With test
-runs**, **Without test runs**, **Only test runs**; `?test=true` albo `false` w
+runs**, **Bez runów testowych** (Without test runs), **Tylko runy testowe** (Only test runs); `?test=true` albo `false` w
 `GET /api/v1/runs`). Panel zaczyna nową rozmowę, wysyła ostatnią wiadomość ponownie
 po zmianie i trzyma kilka przypiętych promptów do uruchomienia jednym kliknięciem.
 Jego szerokość, to, co odpowiada, i przypięte prompty są zapamiętywane per agent w
@@ -303,6 +303,14 @@ czas, tokeny, koszt i nazwy narzędzi. Przy projekcie nad danymi medycznymi,
 prawnymi albo kadrowymi to właśnie `none` powstrzymuje kopię chronionej treści
 przed opuszczeniem maszyny. Token środowiska przekierowuje run, ale tego wyboru
 nie nadpisuje.
+
+Spany delegowanego agenta mają `pydantic_ai.root_conversation_id`, identyfikator
+rozmowy, której run zlecił mu zadanie, więc jedno zapytanie znajduje każde
+wywołanie modelu i narzędzia wykonane dla tej rozmowy. Atrybut jest identyfikatorem
+i nie niesie treści. Ustawia go tylko run, który rozpoczął delegację; wartość
+przysłana z żądaniem nigdy nie trafia do spanu. Nie zmienia on ani kosztu runu, ani
+czasu przechowywania jego śladów: koszt jest zapisywany per run w platformie, a
+retencja należy do projektu Logfire.
 
 ## Czym domyślne środowisko nie jest { #what-the-default-environment-is-not }
 

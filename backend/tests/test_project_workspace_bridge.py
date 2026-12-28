@@ -54,7 +54,7 @@ async def test_selected_project_does_not_change_generic_files_or_commands(bridge
     await bridge.project.write_bytes("same.bin", b"project")
     assert await bridge.port.read_bytes("same.bin") == b"agent"
     assert await bridge.port.working_dir() == str(bridge.agent_root)
-    read = json.loads(await bridge.port.read_file("same.bin"))
+    read = json.loads(await bridge.port.read_text_file("same.bin"))
     assert read["content"] == "project"
     assert read["bytes"] == len(b"project")
     assert read["sha256"] == sha256(b"project").hexdigest()
@@ -261,7 +261,7 @@ async def test_project_transfer_preserves_fresh_read_guard_after_continuation(
         await bridge.port.transfer_file(
             "from_agent", "report.bin", "report.bin", sha256(b"old").hexdigest()
         )
-    await bridge.port.read_file("report.bin")
+    await bridge.port.read_text_file("report.bin")
     await bridge.port.transfer_file(
         "from_agent", "report.bin", "report.bin", sha256(b"old").hexdigest()
     )
@@ -337,8 +337,8 @@ async def test_authorized_project_first_use_initializes_staging_once_for_delegat
     initializer = AsyncMock(side_effect=restore)
     bridge.port.initialize_project = initializer
     child = bridge.port.snapshot_for_delegate()
-    assert "earlier upload" in await child.read_file("restored.txt")
-    assert "earlier upload" in await bridge.port.read_file("restored.txt")
+    assert "earlier upload" in await child.read_text_file("restored.txt")
+    assert "earlier upload" in await bridge.port.read_text_file("restored.txt")
     initializer.assert_awaited_once()
     setup.service.open_project.assert_awaited()
 

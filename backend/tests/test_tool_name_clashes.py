@@ -13,7 +13,13 @@ from uuid import uuid4
 
 import pytest
 from pydantic_ai import Agent
-from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
+from pydantic_ai.messages import (
+    InstructionPart,
+    ModelMessage,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+)
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.toolsets import FunctionToolset
 
@@ -28,8 +34,11 @@ from app.agents.connect_on_use import (
 )
 from app.agents.factory import build_agent
 from app.agents.hand_off import CallWorker
+from app.agents.instruction_authority import TURN_NOTICE
 from app.agents.mcp import TOOL_NAME_LIMIT, LeftOutOnClash, McpServerSpec, _make_toolset
 from app.agents.pass_turn import Participant, PassTurn
+from app.agents.room_poll import RoomPollTool
+from app.agents.room_reader import RoomReader
 from app.agents.setup_briefing import SetupBriefing
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.agents.tool_names import PLATFORM_TOOL_NAMES, taken_tool_names
@@ -162,6 +171,8 @@ class TestThePlatformsOwnToolsAreAllListed:
                     speaker_id=uuid4(),
                     speaker_name="Lead",
                 ).toolset(),
+                RoomPollTool().toolset(),
+                RoomReader(MagicMock()).toolset(),
             ],
             extra_capabilities=[
                 ConnectOnUse(
@@ -256,12 +267,14 @@ class TestAServerLeftOutOnAClash:
 
         assert await guarded.get_tools(MagicMock()) == {}
         briefing = await guarded.get_instructions(MagicMock())
-        assert isinstance(briefing, str)
-        assert briefing.startswith(
+        assert isinstance(briefing, InstructionPart) and briefing.name == TURN_NOTICE
+        assert briefing.content.startswith(
             "The request server (the connection 'request') is not available this turn"
         )
-        assert "its tool `request_capability` has the name of a tool this platform" in briefing
-        assert "renaming the connection or narrowing its tools" in briefing
+        assert (
+            "its tool `request_capability` has the name of a tool this platform" in briefing.content
+        )
+        assert "renaming the connection or narrowing its tools" in briefing.content
 
     async def test_it_is_decided_again_on_every_step(self):
         """A server that dropped the clashing tool comes back, and stops briefing."""

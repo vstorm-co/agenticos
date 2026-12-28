@@ -25,6 +25,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from functools import partial
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -33,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.deps import AgentDeps
 from app.agents.factory import redacts_question_secrets
 from app.agents.steering import SteeringInbox
+from app.core.audit import current_impersonator
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthenticationError,
@@ -47,13 +49,13 @@ from app.db.models.background_job import BackgroundJob, JobStatus
 from app.db.session import get_db_context
 from app.repositories import agent_run_repo
 from app.repositories import background_job as background_job_repo
-from app.repositories import member as member_repo
 from app.repositories import user as user_repo
 from app.schemas.agent import AgentRunRequest, AgentRunResult, RunRequestRead, RunRequestStatus
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import ApiKeyService
 from app.services.attachments import load_attached_files
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.conversation import ConversationService
 from app.worker.jobs import RUN_AGENT, CommentReply, RunAgent
@@ -177,6 +179,9 @@ class ApiRunService:
                     app_submission_id=None if app is None else app.submission_id,
                     parks_questions=app is not None,
                     quotes_others=quotes_others,
+                    # The worker runs later, outside this request: keep whether an
+                    # administrator asked while impersonating the member (#4267).
+                    impersonated=current_impersonator() is not None,
                 )
                 if request.steer:
                     target = await background_job_repo.api_steering_target(self.db, job=payload)
@@ -230,6 +235,9 @@ class ApiRunService:
             self.db, [str(file_id) for file_id in job.file_ids], user_id=ctx.subject_id
         )
         runner = AgentRunnerService(self.db)
+        # As the synchronous call does: an agent with an `output_schema`
+        # answers with an object, which the request's result carries too.
+        structured: list[dict[str, Any]] = []
         output, run = await runner.execute(
             ctx,
             job.agent_id,
@@ -240,11 +248,13 @@ class ApiRunService:
             environment_id=job.environment_id,
             project_execution_target=job.project_execution_target,
             attachments=attachments,
+            structured=structured,
             reports_failure=True,
             # Asked from a record comment: the prompt quotes the thread, which
             # people with less access than the asker may have written.
             quotes_others=job.quotes_others or job.reply is not None,
             parks_questions=job.parks_questions,
+            impersonated=job.impersonated,
             steering=(
                 SteeringInbox(poll=partial(self._steering, job, ctx), transcript={})
                 if job.execution_token is not None
@@ -255,6 +265,7 @@ class ApiRunService:
             run_id=run.id,
             conversation_id=job.conversation_id,
             output=output,
+            structured=structured[0] if structured else None,
             status=run.status,
             cost_usd=run.cost_usd,
             cost_is_partial=run.cost_is_partial,
@@ -321,20 +332,15 @@ class ApiRunService:
         """The asker's authority as it stands now, not as it stood when they asked."""
         if job.api_key_id is not None:
             return await keys.context_for_key(job.api_key_id, organization_id=job.organization_id)
-        membership = await member_repo.get_active(
-            self.db, organization_id=job.organization_id, user_id=job.user_id
-        )
         user = await user_repo.get_by_id(self.db, job.user_id)
-        if membership is None or user is None or not user.is_active:
+        ctx = await PrincipalService(self.db).for_deferred_member(
+            organization_id=job.organization_id, user_id=job.user_id
+        )
+        if ctx is None or user is None or not user.is_active:
             raise AuthenticationError(
                 message="The person who asked for this run can no longer run it"
             )
-        return AuthContext(
-            user_id=job.user_id,
-            organization_id=job.organization_id,
-            role=membership.role,
-            is_app_admin=user.is_app_admin,
-        )
+        return ctx
 
     async def replayed(
         self, ctx: AuthContext, idempotency_key: str, fingerprint: str

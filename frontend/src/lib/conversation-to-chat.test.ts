@@ -20,6 +20,27 @@ function raw(overrides: Partial<RawMessage> = {}): RawMessage {
   };
 }
 
+it("recovers the accepted answer on reload without treating a cancelled tail as final", () => {
+  const stored = raw({
+    content: "Ready.",
+    run_status: "completed",
+    parts: [
+      { type: "text", text: "Checking." },
+      { type: "tool", tool_call_id: "a" },
+      { type: "text", text: "Ready." },
+    ],
+    tool_calls: [{ tool_call_id: "a", tool_name: "lookup", args: {}, status: "completed" }],
+  });
+  expect(conversationMessageToChatMessage(stored).parts?.map((p) => p.phase)).toEqual([
+    "progress",
+    undefined,
+    "final",
+  ]);
+  expect(
+    conversationMessageToChatMessage({ ...stored, run_status: "cancelled" }).parts?.at(-1)?.phase,
+  ).toBeUndefined();
+});
+
 it("retains names for a missing answer without inventing calls or results", () => {
   const item = conversationMessageToChatMessage(raw({ role: "user", run_step_names: ["lookup"] }));
   expect(item.runStepNames).toEqual(["lookup"]);
@@ -557,6 +578,25 @@ it("keeps renderer identity when rebuilding a saved or run-timeline turn", () =>
   });
 });
 
+it("keeps a hidden call's stamp when rebuilding a saved turn", () => {
+  const call = {
+    tool_call_id: "call",
+    tool_name: "look_up_account",
+    args: {},
+    result: "[REDACTED]",
+    status: "completed",
+  };
+  const message = conversationMessageToChatMessage(
+    raw({
+      tool_calls: [
+        { ...call, ui_visibility: "redacted" },
+        { ...call, tool_call_id: "other" },
+      ],
+    }),
+  );
+  expect(message.toolCalls?.map((tc) => tc.ui_visibility)).toEqual(["redacted", null]);
+});
+
 it("restores a failed turn's state and safe cause after reloading", () => {
   const message = conversationMessageToChatMessage(
     raw({
@@ -574,6 +614,16 @@ it("marks a failed turn even when no detailed cause is available", () => {
   expect(message.runError).toBeUndefined();
 });
 
+it.each([
+  ["awaiting_approval", "ask_all_owner_lost_configuration"],
+  ["completed", undefined],
+])("says why a decided %s run still waits only while it waits", (status, expected) => {
+  const message = conversationMessageToChatMessage(
+    raw({ run_status: status, run_waiting_reason: "ask_all_owner_lost_configuration" }),
+  );
+  expect(message.runWaitingReason).toBe(expected);
+});
+
 it("does not show a stale failure on a completed turn", () => {
   const message = conversationMessageToChatMessage(
     raw({ run_status: "completed", run_error: "old failure" }),
@@ -589,3 +639,21 @@ for (const status of ["budget_exceeded", "guardrail_blocked", "loop_stopped"]) {
     expect(message.wasStopped).toBe(false);
   });
 }
+
+it.each([
+  "completed",
+  "cancelled",
+  "failed",
+  "guardrail_blocked",
+  "budget_exceeded",
+  "loop_stopped",
+])("marks a persisted %s run as terminal", (status) => {
+  expect(conversationMessageToChatMessage(raw({ run_status: status })).runFinished).toBe(true);
+});
+
+it.each([null, "awaiting_approval", "awaiting_answer", "running"])(
+  "never infers completion from a %s run",
+  (status) => {
+    expect(conversationMessageToChatMessage(raw({ run_status: status })).runFinished).toBe(false);
+  },
+);

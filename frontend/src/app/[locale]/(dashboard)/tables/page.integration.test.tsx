@@ -111,7 +111,11 @@ async function showFilters() {
   if (toggle?.getAttribute("aria-expanded") === "false") await userEvent.click(toggle);
 }
 
+const viewport = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => viewport.phone }));
+
 beforeEach(() => {
+  viewport.phone = false;
   canCreate = true;
   params = new URLSearchParams();
   window.history.replaceState({}, "", "/tables");
@@ -187,6 +191,26 @@ describe("the tables home", () => {
     expect(await screen.findByText("Old orders")).toBeInTheDocument();
     expect(screen.getByText("Archived")).toBeInTheDocument();
     expect(window.location.search).toBe("?show=all");
+  });
+
+  it("opens the table from a compact phone row with its owner on the icon", async () => {
+    viewport.phone = true;
+    serve({
+      list: listed([
+        table({
+          id: "t-1",
+          name: "Leads",
+          record_count: 214,
+          belongs_to: { kind: "agent", id: "a-1", name: "Scout" },
+        }),
+      ]),
+    });
+    render(<TablesPage />, { wrapper });
+    const row = await screen.findByRole("link", { name: "Open Leads" });
+    expect(row).toHaveAttribute("href", "/tables/t-1");
+    expect(row).toHaveTextContent(/^Leads$/);
+    expect(row).toHaveAccessibleDescription(/Scout/);
+    expect(row.querySelector(".lucide-chevron-right")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("lists each table with what it belongs to, its views, its size and its last change", async () => {

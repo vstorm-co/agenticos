@@ -77,6 +77,8 @@ def test_every_phrase_renders(locale: str) -> None:
         ("fr", {0: "one", 1: "one", 2: "other"}),
         ("pt", {0: "one", 1: "one", 2: "other"}),
         ("vi", {1: "other"}),
+        ("zh-hans", {1: "other"}),
+        ("zh-hant", {1: "other"}),
         ("pl", {1: "one", 2: "few", 5: "many", 12: "many", 22: "few", 21: "many"}),
         ("uk", {1: "one", 21: "one", 11: "many", 3: "few", 13: "many", 5: "many"}),
     ],
@@ -174,7 +176,7 @@ def _mailed(context: dict[str, Any]) -> dict[str, Any]:
         event_type=NotificationEventType.HOUSEKEEPING_DIGEST.value, render_context=context
     )
     key, mailed = NotificationDeliveryService(MagicMock())._render(
-        notification, recipient=MagicMock(is_app_admin=False), role="owner"
+        notification, recipient=MagicMock(is_app_admin=False), may_decide=True
     )
     assert key is EmailKey.HOUSEKEEPING_DIGEST
     return mailed

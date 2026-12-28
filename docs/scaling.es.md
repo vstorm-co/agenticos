@@ -1,5 +1,5 @@
 ---
-source_sha: "f5b9c5b37782"
+source_sha: "dd3405bbd2e1"
 ---
 
 # Escalar más allá de un host { #scale-beyond-one-host }
@@ -77,11 +77,12 @@ Un Postgres gestionado o propio funciona cuando tiene esto:
   antes de que arranque la API. Con varios hosts, se ejecuta desde un despliegue
   y no desde cada uno.
 
-Tras una conmutación por error del Postgres gestionado, la primera petición de
-cada proceso que se encuentra con una conexión caída falla, y el pool descarta
-entonces todas las conexiones más antiguas que ella. Los motores no comprueban
-una conexión antes de usarla, porque eso costaría un viaje de ida y vuelta en
-cada entrega del pool.
+Los motores de peticiones y búsquedas vectoriales comprueban las conexiones
+con un ping al sacarlas del pool. Si PostgreSQL está accesible tras una
+conmutación por error del servicio gestionado, el pool sustituye la conexión
+caída antes de entregarla y marca las conexiones más antiguas para sustituirlas
+cuando se soliciten. Las operaciones en curso aún pueden fallar si se
+interrumpe su conexión.
 
 ### Contar las conexiones { #counting-connections }
 

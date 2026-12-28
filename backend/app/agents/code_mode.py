@@ -107,13 +107,26 @@ _script: ContextVar[_Running | None] = ContextVar("code_mode_script", default=No
 
 
 def code_mode(
-    *, approval_required: frozenset[str], asking: frozenset[str], max_tool_calls: int
+    *,
+    approval_required: frozenset[str],
+    asking: frozenset[str],
+    hidden: frozenset[str] = frozenset(),
+    max_tool_calls: int,
 ) -> CodeMode[AgentDeps]:
-    """Fold governed calls too; questions, delegations and visible UI remain native."""
+    """Fold governed calls too; questions, delegations, visible UI and hidden tools remain native.
+
+    `hidden` names the tools the spec hides from the people using the agent. A
+    script's result is shown as `run_code`'s own, so a hidden tool folded into it
+    would be shown through it; kept native, its call is shown as its own
+    visibility says.
+    """
 
     def foldable(_ctx: RunContext[AgentDeps], tool: ToolDefinition) -> bool:
-        if tool.name in asking or tool.name in _ctx.deps.code_continuations.native_tools.get(
-            code_owner(), frozenset()
+        if (
+            tool.name in asking
+            or tool.name in hidden
+            or tool.ui_visibility in ("redacted", "private")
+            or tool.name in _ctx.deps.code_continuations.native_tools.get(code_owner(), frozenset())
         ):
             return False
         return tool.capability_id not in PARKING_CAPABILITIES | SHOWN_CAPABILITIES

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { assignableRoles, defaultAssignable } from "./assignable-roles";
+import {
+  assignableRoles,
+  customRoleName,
+  defaultAssignable,
+  heldRoleKey,
+  roleChoice,
+  roleKey,
+} from "./assignable-roles";
 import { ROLE_CATALOG } from "@/test-utils/role-catalog";
 import type { RoleCatalog, RoleDefinition } from "@/types/permissions";
 
@@ -103,5 +110,49 @@ describe("defaultAssignable", () => {
 
   it("answers nothing when nothing is on offer", () => {
     expect(defaultAssignable([], "member")).toBe("");
+  });
+});
+
+describe("custom roles", () => {
+  const AUDITOR = {
+    name: "Auditor",
+    custom_role_id: "r-1",
+    holder_count: 2,
+    permissions: [{ permission: "agents:view" as const, scope: "shared" as const }],
+  };
+  const withAuditor = { ...ROLE_CATALOG, roles: [...ROLE_CATALOG.roles, AUDITOR] };
+
+  it("offers a custom role by its key to somebody holding roles:manage who outranks it", () => {
+    expect(assignableRoles(withAuditor, "owner")).toContain("custom:r-1");
+  });
+
+  it("offers it to nobody without roles:manage, however far they outrank it", () => {
+    // The fixture's Admin holds everything the Auditor does, but not
+    // `roles:manage` - the server's `may_assign` refuses a custom role then.
+    expect(assignableRoles(withAuditor, "admin")).not.toContain("custom:r-1");
+  });
+
+  it("lets a custom role holder assign nothing", () => {
+    expect(assignableRoles(withAuditor, "custom")).toEqual([]);
+  });
+
+  it("turns a key into what the API takes, and back", () => {
+    expect(roleKey(AUDITOR)).toBe("custom:r-1");
+    expect(roleChoice("custom:r-1")).toEqual({ role: "custom", custom_role_id: "r-1" });
+    expect(roleChoice("member")).toEqual({ role: "member" });
+    expect(heldRoleKey({ role: "custom", custom_role_id: "r-1" })).toBe("custom:r-1");
+    expect(heldRoleKey({ role: "viewer", custom_role_id: null })).toBe("viewer");
+    expect(heldRoleKey({ role: null })).toBe("");
+  });
+
+  it("names a custom role by the organization's own name", () => {
+    expect(customRoleName(withAuditor, "custom:r-1")).toBe("Auditor");
+    expect(customRoleName(withAuditor, "custom:gone")).toBeNull();
+    expect(customRoleName(withAuditor, "member")).toBeNull();
+  });
+
+  it("seeds a picker with a built-in role rather than a custom one", () => {
+    expect(defaultAssignable(["viewer", "custom:r-1"], "member")).toBe("viewer");
+    expect(defaultAssignable(["custom:r-1"], "member")).toBe("custom:r-1");
   });
 });

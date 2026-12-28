@@ -158,6 +158,45 @@ describe("ArtifactRequests", () => {
     expect(screen.getByText("Someone changed the data v4 shows")).toBeInTheDocument();
   });
 
+  it("shows exactly which discussions a person may read and a group may join", () => {
+    listed([
+      request({
+        kind: "audience",
+        requested_subjects: [
+          {
+            level: "read",
+            discussion: "view",
+            user_id: "u",
+            email: "ann@example.com",
+            group_id: null,
+            group_name: null,
+          },
+          {
+            level: "read",
+            discussion: "comment",
+            user_id: null,
+            email: null,
+            group_id: "sales",
+            group_name: "Sales",
+          },
+          {
+            level: "read",
+            discussion: null,
+            user_id: null,
+            email: null,
+            group_id: "ops",
+            group_name: "Ops",
+          },
+        ],
+      }),
+    ]);
+    renderRequests();
+
+    expect(
+      screen.getByText("ann@example.com - can read comments; Sales - can comment; Ops - can read"),
+    ).toBeInTheDocument();
+  });
+
   it("says when the list is the newest part of a longer history", () => {
     listed([request({ id: "r1" }), request({ id: "r2", status: "declined" })], false, 121);
     renderRequests();

@@ -46,7 +46,17 @@ describe("useSecrets", () => {
 
   it("does not request organization credentials for a personal consent form", () => {
     renderHook(() => useSecrets({ enabled: false }), { wrapper });
+    renderHook(() => useSecretPurposes({ enabled: false }), { wrapper });
     expect(apiClient.get).not.toHaveBeenCalled();
+  });
+
+  it("can request only the creation forms without reading the stored credentials", async () => {
+    const { result } = renderHook(() => useSecrets({ enabled: false, kindsEnabled: true }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(apiClient.get).toHaveBeenCalledWith("/secrets/kinds");
+    expect(apiClient.get).not.toHaveBeenCalledWith("/secrets");
   });
 
   it("loads the stored secrets and the shapes a new one may take", async () => {

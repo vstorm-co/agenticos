@@ -75,7 +75,12 @@ beforeEach(() => {
 
 describe("the assistant's controls, by permission", () => {
   it("hides generated suggestions from an editor who may not read runs", () => {
-    held.permissions = new Set([Perm.agentsEdit, Perm.skillsEdit]);
+    held.permissions = new Set([
+      Perm.agentsEdit,
+      Perm.agentsCreate,
+      Perm.skillsEdit,
+      Perm.skillsCreate,
+    ]);
     surfaces();
     expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Dismiss all" })).toBeNull();
@@ -90,7 +95,13 @@ describe("the assistant's controls, by permission", () => {
   });
 
   it("offers suggestion checks to a reader of runs without duplicating builder actions", () => {
-    held.permissions = new Set([Perm.agentsEdit, Perm.skillsEdit, Perm.runsView]);
+    held.permissions = new Set([
+      Perm.agentsEdit,
+      Perm.agentsCreate,
+      Perm.skillsEdit,
+      Perm.skillsCreate,
+      Perm.runsView,
+    ]);
     surfaces();
     expect(screen.queryByRole("button", { name: "Improve agent-1" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Verify my edits" })).toBeNull();
@@ -99,7 +110,13 @@ describe("the assistant's controls, by permission", () => {
   });
 
   it("offers no check on the agent to a reader of runs who may not run its draft on a dataset", () => {
-    held.permissions = new Set([Perm.agentsEdit, Perm.skillsEdit, Perm.runsView]);
+    held.permissions = new Set([
+      Perm.agentsEdit,
+      Perm.agentsCreate,
+      Perm.skillsEdit,
+      Perm.skillsCreate,
+      Perm.runsView,
+    ]);
     surfaces({ canCheck: false });
     expect(screen.queryByRole("button", { name: "Improve agent-1" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Check with evals" })).toBeNull();

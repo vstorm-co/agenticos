@@ -14,6 +14,7 @@ OTLP exporter can send on its own. So Logfire is configured here by
 The app is instrumented exactly as `create_app` instruments the real one.
 """
 
+import base64
 import contextlib
 import json
 import secrets
@@ -21,21 +22,47 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 from uuid import UUID, uuid4
 
+import httpx2
 import logfire
 import pytest
 from fastapi import APIRouter, FastAPI, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
 from logfire.testing import TestExporter
+from opentelemetry import baggage, propagate
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from pydantic_ai import Agent, BinaryContent
+from pydantic_ai.models.test import TestModel
 
-from app.core.logfire_setup import instrument_app, setup_logfire
+from app.agents.observability import suppress_content
+from app.core.logfire_setup import instrument_app, setup_logfire, tracing_person
 from app.core.security import create_artifact_view_token
 from app.schemas.mfa import MfaVerify
 
 pytestmark = pytest.mark.anyio
+
+
+def test_personal_mcp_fields_and_validation_inputs_are_redacted():
+    from app.core.logfire_setup import redact_secret_arguments
+    from app.schemas.mcp_connection import McpConnectionUpdate
+
+    request = Request(
+        {"type": "http", "path": "/api/v1/me/mcp-connections", "query_string": b"", "headers": []}
+    )
+    values = McpConnectionUpdate.model_validate(
+        {"auth_fields": {"KEY": "private-value"}, "auth_token": "private-value"}
+    )
+    attributes = {
+        "values": {"data": values},
+        "errors": [
+            {"loc": ("body", "auth_fields", "KEY"), "input": "private-value"},
+            {"loc": ("body", "url"), "input": {"auth_fields": {"KEY": "private-value"}}},
+        ],
+    }
+    assert "private-value" not in repr(redact_secret_arguments(request, attributes))
 
 
 @dataclass
@@ -79,6 +106,106 @@ def configured(
     finally:
         # The console stays on otherwise, and prints every later test's spans.
         configure(send_to_logfire=False, console=False)
+
+
+async def test_run_identity_is_local_to_the_person_and_never_comes_from_headers(
+    configured: Captured,
+) -> None:
+    agent = Agent(TestModel(), name="Support")
+    logfire.instrument_pydantic_ai(agent)
+    person = uuid4()
+    headers: dict[str, str] = {}
+
+    @agent.tool_plain
+    def answer() -> str:
+        propagate.inject(headers)
+        return "ok"
+
+    incoming = propagate.extract({"baggage": "user.id=external"})
+    assert baggage.get_baggage("user.id", context=incoming) is None
+    with tracing_person(person, include_content=True):
+        await agent.run("Check")
+        with tracing_person(None, include_content=True), logfire.span("anonymous"):
+            pass
+        with tracing_person(person, include_content=False), logfire.span("private"):
+            pass
+        with logfire.span("delegate"):
+            pass
+    with logfire.span("outside"):
+        pass
+    spans = {s.name: s.attributes or {} for s in configured.exporter.exported_spans}
+    run = next(name for name in spans if name.startswith("invoke_agent"))
+    assert spans[run]["gen_ai.agent.name"] == "Support"
+    assert "baggage" not in headers
+    for name in (
+        run,
+        "delegate",
+        next(n for n in spans if "answer" in n),
+        next(n for n in spans if n.startswith("chat")),
+    ):
+        assert spans[name]["user.id"] == str(person)
+    for name in ("outside", "anonymous", "private"):
+        assert "user.id" not in spans[name]
+
+
+async def test_httpx_capture_all_redacts_mcp_member_assertions(
+    configured: Captured, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services.mcp_identity import IDENTITY_HEADER
+
+    assertion = "signed.member.assertion"
+
+    def server(request: httpx2.Request) -> httpx2.Response:
+        assert request.headers[IDENTITY_HEADER] == assertion
+        return httpx2.Response(200)
+
+    monkeypatch.setenv("LOGFIRE_HTTPX_CAPTURE_ALL", "true")
+    async with httpx2.AsyncClient(transport=httpx2.MockTransport(server)) as client:
+        logfire.instrument_httpx(client)
+        await client.get(
+            "https://mcp.example/mcp",
+            headers={IDENTITY_HEADER: assertion, "X-Example": "captured-header"},
+        )
+
+    exported = configured.exported()
+    assert "captured-header" in exported
+    assert assertion not in exported
+    assert assertion not in configured.console()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("setup_fails", [False, True])
+async def test_protected_agent_traces_exclude_messages_files_and_tool_data(
+    configured: Captured, setup_fails: bool
+) -> None:
+    model = TestModel(custom_output_text="sample-reply")
+    agent = Agent(model, name="Support")
+    logfire.instrument_pydantic_ai(agent, include_content=True)
+    file_data = b"sample-file-content"
+
+    @agent.tool_plain
+    def lookup(order: str) -> str:
+        assert order == "sample-argument"
+        return "sample-result"
+
+    with (
+        patch.object(logfire, "instrument_pydantic_ai", side_effect=RuntimeError("unavailable"))
+        if setup_fails
+        else contextlib.nullcontext()
+    ):
+        suppress_content(agent)
+    with patch.object(model, "gen_tool_args", return_value={"order": "sample-argument"}):
+        result = await agent.run(
+            ["sample-prompt", BinaryContent(data=file_data, media_type="image/png")]
+        )
+
+    assert result.output == "sample-reply"
+    exported = configured.exported()
+    assert "execute_tool lookup" in exported
+    assert "gen_ai.usage.input_tokens" in exported
+    for marker in ("sample-prompt", "sample-argument", "sample-result", "sample-reply"):
+        assert marker not in exported
+    assert base64.b64encode(file_data).decode() not in exported
 
 
 def _instrumented_app() -> FastAPI:

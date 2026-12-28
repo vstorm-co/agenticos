@@ -465,7 +465,8 @@ class TestAFileFromAStranger:
 
         with (
             patch(
-                "app.services.agent_embed.publisher_context", new=AsyncMock(return_value=ctx)
+                "app.services.agent_embed.PrincipalService.for_public_surface",
+                new=AsyncMock(return_value=ctx),
             ) as publisher,
             patch(
                 "app.services.agent_embed.chat_file_repo.pending_page_uploads",
@@ -496,7 +497,7 @@ class TestAFileFromAStranger:
     async def test_stale_or_full_pages_refuse_before_storage(self, usage) -> None:
         embed = _embed(allow_files=True)
         with (
-            patch("app.services.agent_embed.publisher_context", new=AsyncMock()),
+            patch("app.services.agent_embed.PrincipalService.for_public_surface", new=AsyncMock()),
             patch.object(AttachmentReadingService, "reader_for", new=AsyncMock()),
             patch(
                 "app.services.agent_embed.chat_file_repo.pending_page_uploads",
@@ -515,7 +516,7 @@ class TestAFileFromAStranger:
 
         with (
             patch(
-                "app.services.agent_embed.publisher_context",
+                "app.services.agent_embed.PrincipalService.for_public_surface",
                 new=AsyncMock(return_value=MagicMock()),
             ),
             patch.object(

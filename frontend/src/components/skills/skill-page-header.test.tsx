@@ -17,11 +17,20 @@ vi.mock("@/hooks/use-permissions", () => ({
 vi.mock("@/components/dashboard/page-header", async () => {
   const { PageMenuDropdown, presentEntries } = await import("@/components/dashboard/page-menu");
   return {
-    PageHeader: ({ actions, menu }: { actions: ReactNode; menu?: PageMenuEntries }) => {
+    PageHeader: ({
+      actions,
+      secondaryActions,
+      menu,
+    }: {
+      actions: ReactNode;
+      secondaryActions?: ReactNode;
+      menu?: PageMenuEntries;
+    }) => {
       state.menu = menu;
       const entries = presentEntries(menu);
       return (
         <div>
+          {secondaryActions}
           {actions}
           {entries.length > 0 && <PageMenuDropdown entries={entries} />}
         </div>
@@ -60,6 +69,26 @@ beforeEach(() => {
 });
 
 describe("SkillPageHeader", () => {
+  it("lets a dialog reader open the skill's full page without improvement controls", () => {
+    render(
+      <SkillPageHeader
+        skill={{ ...SKILL, can_edit: false }}
+        inDialog
+        fullViewHref="/skills/k1"
+        line={null}
+        improveHref="/skills/k1/improve/new"
+        onEdit={vi.fn()}
+        onFork={null}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Open full view" })).toHaveAttribute(
+      "href",
+      "/skills/k1",
+    );
+    expect(screen.queryByRole("link", { name: /Improve/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+  });
+
   it("offers catching the fork shown up on the bar, and moving it to main under More", async () => {
     mount();
 

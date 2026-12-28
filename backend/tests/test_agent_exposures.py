@@ -18,9 +18,9 @@ from app.agents.capabilities import CapabilityToolInfo
 from app.agents.capabilities import get as get_capability
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent_exposure import ExposureSurface
-from app.schemas.agent_exposure import ExposureCreate, ExposureUpdate
+from app.schemas.agent_exposure import ExposureCreate, ExposureList, ExposureUpdate
 from app.services.agent_exposure import AgentExposureService, _description_for, _prose
 from app.services.agent_runner import _with_channel_tools, _with_exposure_prompt
 from app.services.capability_contracts import ToolContract, tool_contracts
@@ -78,7 +78,9 @@ def _service(agent: MagicMock | None = None) -> AgentExposureService:
     """
     service = AgentExposureService(MagicMock())
     service.agents = MagicMock()
-    service.agents.get = AsyncMock(return_value=agent or _agent())
+    row = agent or _agent()
+    service.agents.get = AsyncMock(return_value=row)
+    service.agents.publication_access = AsyncMock(return_value=(row, True))
     return service
 
 
@@ -289,6 +291,29 @@ class TestCreate:
 
 
 class TestReading:
+    @pytest.mark.security
+    async def test_discovery_only_shows_the_surface_and_status(self) -> None:
+        agent = _agent()
+        service = _service(agent)
+        service.agents.publication_access = AsyncMock(return_value=(agent, False))
+        exposure = MagicMock(
+            surface="slack", is_active=True, prompt="internal", tools=["get_channel_info"]
+        )
+        with (
+            patch(
+                "app.services.agent_exposure.agent_exposure_repo.list_for_agent",
+                new=AsyncMock(return_value=[exposure]),
+            ),
+            patch(
+                "app.services.agent_exposure.channel_bot_repo.list_for_org", new=AsyncMock()
+            ) as bots,
+        ):
+            items = await service.list_for_agent(_ctx(OrgRoleName.VIEWER), agent.id)
+        assert ExposureList(items=items, total=1).model_dump(mode="json")["items"] == [
+            {"surface": "slack", "is_active": True}
+        ]
+        bots.assert_not_awaited()
+
     async def test_a_listing_names_the_bot_a_person_would_recognise(self):
         agent = _agent()
         service = _service(agent)
@@ -315,6 +340,11 @@ class TestReading:
             bots.list_for_org = AsyncMock(return_value=[bot])
 
             items = await service.list_for_agent(_ctx(), agent.id)
+            ctx = _ctx()
+            assert await service.read_binding(ctx, exposure) == items[0]
+            service.agents.get.assert_awaited_once_with(
+                ctx, agent.id, perm=Perm.AGENTS_CONFIGURATION
+            )
 
         assert [(item.surface, item.channel_bot_name) for item in items] == [
             (ExposureSurface.SLACK, "Acme Support")

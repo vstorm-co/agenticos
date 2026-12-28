@@ -26,10 +26,13 @@ export function BackLink({
   href,
   label,
   className,
+  phone = false,
 }: {
   href: string;
   label: string;
   className?: string;
+  /** Also serve as the swipe destination in a phone section picker. */
+  phone?: boolean;
 }) {
   const t = useTranslations("common");
   const router = useRouter();
@@ -43,9 +46,9 @@ export function BackLink({
     router.back();
   };
   return (
-    <Link href={href} onClick={onClick} className={className}>
+    <Link href={href} data-phone-back={phone || undefined} onClick={onClick} className={className}>
       <ArrowLeft className="h-4 w-4" aria-hidden />
-      {stepBack ? t("back") : label}
+      <span className={phone ? "sr-only" : undefined}>{stepBack ? t("back") : label}</span>
     </Link>
   );
 }

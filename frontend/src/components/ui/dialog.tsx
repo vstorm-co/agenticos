@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { usePortalContainer } from "./portal-container";
 import { prefersTouch } from "@/lib/touch";
+import { PhoneSheetGrip } from "./phone-sheet-grip";
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -60,13 +61,17 @@ const DialogContent = React.forwardRef<
     // Radix gives focus back to a `DialogTrigger` on close. A dialog opened from state
     // has none, so without this keyboard focus would fall to the page's body.
     const opener = React.useRef<HTMLElement | null>(null);
+    const overlay = React.useRef<HTMLDivElement>(null);
+    const close = React.useRef<HTMLButtonElement>(null);
+    const sheet = mobilePresentation === "sheet";
     const container = usePortalContainer();
     return (
       <DialogPortal container={container}>
-        <DialogOverlay />
+        <DialogOverlay ref={overlay} data-phone-sheet-overlay={sheet || undefined} />
         <DialogPrimitive.Content
           ref={ref}
           data-mobile-presentation={mobilePresentation}
+          data-phone-sheet={sheet || undefined}
           onOpenAutoFocus={(event) => {
             opener.current =
               document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -143,7 +148,11 @@ const DialogContent = React.forwardRef<
           {...props}
         >
           {children}
+          {sheet && dismissible && (
+            <PhoneSheetGrip overlay={overlay} onDismiss={() => close.current?.click()} />
+          )}
           <DialogPrimitive.Close
+            ref={close}
             data-slot="dialog-close"
             disabled={!dismissible}
             className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring pressable-icon touch-hit absolute top-2.5 right-2.5 flex size-9 touch-manipulation items-center justify-center rounded-lg transition-colors duration-150 focus:outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50"
@@ -176,6 +185,7 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
+      data-slot="dialog-footer"
       className={cn(
         "border-border mt-2 flex min-w-0 shrink-0 flex-row flex-wrap items-center justify-end gap-2 border-t pt-3 sm:pt-4 max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-10 max-sm:[&>button]:max-w-full max-sm:[&>button]:whitespace-normal",
         className,

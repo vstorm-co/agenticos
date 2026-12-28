@@ -30,6 +30,12 @@ afterEach(() => {
 });
 
 describe("parseShellInfo", () => {
+  it("sends recent chat updates only to an iOS build that advertises the widget", () => {
+    const ios = { ...MAC, platform: "ios", vibrancy: false };
+    expect(parseShellInfo({ ...ios, widgetChats: true })).toEqual({ ...ios, widgetChats: true });
+    expect(parseShellInfo({ ...ios, widgetChats: "true" })).toEqual(ios);
+    expect(parseShellInfo({ ...MAC, widgetChats: true })).toEqual(MAC);
+  });
   it("reads the shell's announcement", () => {
     expect(parseShellInfo(MAC)).toEqual(MAC);
   });

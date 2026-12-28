@@ -26,14 +26,14 @@ export function ApiReferenceIntro({
           <p className="text-muted-foreground text-xs">{t("description", { version })}</p>
         )}
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
           <h3 className="text-xs font-semibold">{t("baseUrl")}</h3>
           <CopyCode code={baseUrl} />
         </div>
         <div className="space-y-1.5">
           <h3 className="text-xs font-semibold">{t("authTitle")}</h3>
-          <p className="text-muted-foreground text-xs leading-relaxed">
+          <p className="text-muted-foreground text-xs leading-relaxed [overflow-wrap:anywhere]">
             {t.rich("authBody", {
               code: (chunks) => (
                 <code className="bg-muted rounded px-1 py-0.5 font-mono">{chunks}</code>

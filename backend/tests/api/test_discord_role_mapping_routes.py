@@ -35,6 +35,7 @@ def _mapping() -> DiscordRoleMapping:
         discord_role_name="Finance",
         group_id=uuid.uuid4(),
         role="member",
+        priority=0,
         created_at=datetime.now(UTC),
     )
 

@@ -6,6 +6,8 @@ import { persist } from "zustand/middleware";
 interface SidebarState {
   /** The mobile slide-over. Ephemeral: nothing about it is worth remembering. */
   isOpen: boolean;
+  drawerMode: "chat" | "developer";
+  setDrawerMode: (mode: SidebarState["drawerMode"]) => void;
   open: () => void;
   close: () => void;
   toggle: () => void;
@@ -44,6 +46,8 @@ export const useSidebarStore = create<SidebarState>()(
   persist(
     (set) => ({
       isOpen: false,
+      drawerMode: "chat",
+      setDrawerMode: (drawerMode) => set({ drawerMode }),
       open: () => set({ isOpen: true }),
       close: () => set({ isOpen: false }),
       toggle: () => set((state) => ({ isOpen: !state.isOpen })),
@@ -74,6 +78,7 @@ export const useSidebarStore = create<SidebarState>()(
       // Not `isOpen`: that is the phone's slide-over, and restoring it would
       // open a drawer over the page somebody just loaded.
       partialize: (state) => ({
+        drawerMode: state.drawerMode,
         isCollapsed: state.isCollapsed,
         chatNavigationExpanded: state.chatNavigationExpanded,
         openGroups: state.openGroups,

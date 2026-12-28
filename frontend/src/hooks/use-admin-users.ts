@@ -66,9 +66,11 @@ export function useAdminUsers() {
   );
 
   const updateUser = useCallback(
-    async (userId: string, patch: Partial<AdminUser>) => {
+    async (userId: string, patch: Pick<AdminUser, "is_active">) => {
       try {
-        const updated = await apiClient.patch<AdminUser>(`/admin/users/${userId}`, patch);
+        const updated = await apiClient.patch<AdminUser>(`/admin/users/${userId}`, {
+          is_active: patch.is_active,
+        });
         setUsers((prev) => prev.map((u) => (u.id === userId ? updated : u)));
         toast.success(t("userUpdated"));
       } catch {

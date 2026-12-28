@@ -376,19 +376,15 @@ class TestSettingTheCap:
         service = GroupService(db)
         owner = org.owner.id
 
+        ctx = AuthContext(user_id=owner, organization_id=org.organization.id, role="owner")
         group = await service.create(
-            org.organization.id,
-            owner,
+            ctx,
             GroupCreate(name="Finance", monthly_budget_usd=Decimal("50")),
         )
         assert group.monthly_budget_usd == Decimal("50")
 
-        renamed, _count = await service.update(
-            org.organization.id, group.id, owner, GroupUpdate(name="Finance & Ops")
-        )
+        renamed, _count = await service.update(ctx, group.id, GroupUpdate(name="Finance & Ops"))
         assert renamed.monthly_budget_usd == Decimal("50")
 
-        uncapped, _count = await service.update(
-            org.organization.id, group.id, owner, GroupUpdate(monthly_budget_usd=None)
-        )
+        uncapped, _count = await service.update(ctx, group.id, GroupUpdate(monthly_budget_usd=None))
         assert uncapped.monthly_budget_usd is None

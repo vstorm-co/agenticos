@@ -1,11 +1,26 @@
 """Data access for agent workspaces."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
+from hashlib import sha256
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import Select, String, and_, cast, false, func, inspect, or_, select, true, update
+from pydantic_ai_backends import FileData, StateBackend
+from sqlalchemy import (
+    Select,
+    String,
+    and_,
+    cast,
+    false,
+    func,
+    inspect,
+    or_,
+    select,
+    true,
+    update,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
@@ -28,6 +43,44 @@ async def get_by_key(
         )
     )
     return result.scalar_one_or_none()
+
+
+_WITHOUT_DOCUMENT = (
+    defer(AgentWorkspace.files, raiseload=True),
+    defer(AgentWorkspace.file_digests, raiseload=True),
+)
+"""Leave out the stored document, which can be as large as the storage cap, from metadata reads."""
+
+
+def file_digests(
+    files: Mapping[str, FileData],
+    *,
+    stored: Mapping[str, FileData] | None = None,
+    stored_digests: Mapping[str, str | None] | None = None,
+) -> dict[str, str | None]:
+    """The sha256 of each file's bytes, as a run reading it through `StateBackend` gets them.
+
+    A path whose content and encoding equal the stored ones keeps its stored
+    digest, so a write hashes only the files it changed.
+    """
+    stored = stored or {}
+    stored_digests = stored_digests or {}
+    digests: dict[str, str | None] = {}
+    for path, data in files.items():
+        before = stored.get(path)
+        if (
+            before is not None
+            and path in stored_digests
+            and before["content"] == data["content"]
+            and before.get("encoding") == data.get("encoding")
+        ):
+            digests[path] = stored_digests[path]
+            continue
+        try:
+            digests[path] = sha256(StateBackend(files={path: data}).read_bytes(path)).hexdigest()
+        except ValueError:
+            digests[path] = None
+    return digests
 
 
 async def create(
@@ -65,6 +118,7 @@ async def create(
             backend=backend,
             connection_id=connection_id,
             files=files,
+            file_digests=None if files is None else file_digests(files),
             recovery_of_id=recovery_of_id,
             bytes_total=0,
             version=0,
@@ -103,6 +157,9 @@ async def save_files(
     :class:`~app.db.models.agent_workspace.AgentWorkspace.version` for which scopes
     can reach the race at all.
     """
+    workspace.file_digests = file_digests(
+        files, stored=workspace.files, stored_digests=workspace.file_digests
+    )
     workspace.files = files
     workspace.directories = directories
     workspace.bytes_total = bytes_total
@@ -179,6 +236,37 @@ async def get_for_project(
     return result.scalar_one_or_none()
 
 
+async def tracked_file_digests(
+    db: AsyncSession, *, organization_id: UUID, project_id: UUID, paths: Sequence[str]
+) -> dict[str, str | None] | None:
+    """The stored digests of these paths in the project's stored workspace.
+
+    A path left out is not a file there now. `None` for a workspace last written
+    before digests were kept, which has to be read instead. One statement, which reads
+    `file_digests` and never the files themselves.
+    """
+    entry = func.jsonb_each(AgentWorkspace.file_digests).table_valued("key", "value")
+    tracked = (
+        select(func.jsonb_object_agg(entry.c.key, entry.c.value, type_=JSONB))
+        .where(entry.c.key.in_(paths))
+        .correlate(AgentWorkspace)
+        .scalar_subquery()
+    )
+    row = (
+        await db.execute(
+            _active_project_workspaces(organization_id)
+            .where(Project.id == project_id, Project.backend == "state")
+            .order_by(AgentWorkspace.last_used_at.desc().nulls_last())
+            .limit(1)
+            .with_only_columns(tracked, AgentWorkspace.file_digests.is_(None))
+        )
+    ).one_or_none()
+    if row is None:
+        return {}
+    digests, unknown = row
+    return None if unknown else dict(digests or {})
+
+
 async def active_for_projects(
     db: AsyncSession, *, organization_id: UUID, project_ids: Sequence[UUID]
 ) -> dict[UUID, AgentWorkspace]:
@@ -188,7 +276,7 @@ async def active_for_projects(
     result = await db.execute(
         _active_project_workspaces(organization_id)
         .where(Project.id.in_(project_ids))
-        .options(defer(AgentWorkspace.files, raiseload=True))
+        .options(*_WITHOUT_DOCUMENT)
         .order_by(AgentWorkspace.last_used_at.desc().nulls_last())
     )
     rows: dict[UUID, AgentWorkspace] = {}
@@ -317,7 +405,7 @@ async def project_recovery_candidates(
             AgentWorkspace.project_id.is_not(None),
             AgentWorkspace.recovery_of_id.is_not(None),
         )
-        .options(defer(AgentWorkspace.files, raiseload=True))
+        .options(*_WITHOUT_DOCUMENT)
     )
     return list(result.scalars().all())
 
@@ -333,9 +421,10 @@ async def list_for_reader(
 ) -> list[AgentWorkspace]:
     """The workspaces one person may see, most recently used first.
 
-    `see_all` is for a caller holding `connections:manage` - the permission that
-    already decides who may see where sandboxes run, and the honest bar for a
-    listing that crosses other people's conversations.
+    `see_all` is for a caller holding `connections:manage`: org-wide agent,
+    channel, user and run workspaces. Conversation-scoped rows still require the
+    caller to be in that conversation (same as `_may_read`), so operators do not
+    see private-chat titles they cannot open (F-203).
 
     Everybody else sees the workspaces they are actually part of, and the three
     predicates are the three ways a person reaches one:
@@ -382,7 +471,26 @@ async def list_for_reader(
             else false(),
         )
     )
-    if not see_all:
+    if see_all:
+        # Operators see org-wide agent/channel/user/run workspaces, but not
+        # colleagues' private conversation workspaces: `_may_read` sends those
+        # through ConversationService, which has no connections:manage branch
+        # (F-203). Listing them would disclose titles the read-by-id then refuses.
+        mine = (
+            select(Conversation.id).where(Conversation.user_id == user_id)
+            if user_id is not None
+            else None
+        )
+        query = query.where(
+            or_(
+                AgentWorkspace.scope != "conversation",
+                AgentWorkspace.conversation_id.in_(mine) if mine is not None else false(),
+                AgentWorkspace.conversation_id == readable_conversation_id
+                if readable_conversation_id is not None
+                else false(),
+            )
+        )
+    else:
         if user_id is None:
             # An anonymous caller is part of no conversation, so the honest answer
             # is nothing at all - never the organization's whole listing.
@@ -411,9 +519,7 @@ async def list_for_reader(
     # workspace a person can see read all of it to show a page of 25 - or, for an
     # access check, none. `files_for` reads it for the rows that need it.
     result = await db.execute(
-        query.options(defer(AgentWorkspace.files, raiseload=True)).order_by(
-            AgentWorkspace.last_used_at.desc().nullslast()
-        )
+        query.options(*_WITHOUT_DOCUMENT).order_by(AgentWorkspace.last_used_at.desc().nullslast())
     )
     return list(result.scalars().all())
 

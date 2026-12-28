@@ -68,7 +68,7 @@ export function ProjectPickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn(DIALOG_BODY, DIALOG_COLUMN, DIALOG_CONFIRM)}>
+      <DialogContent className={cn(DIALOG_COLUMN, DIALOG_CONFIRM)}>
         <DialogHeader className="min-w-0 shrink-0 pr-6">
           <DialogTitle className="text-base font-medium break-words">
             {t(includeReadOnly ? "title" : "pickTitle")}
@@ -85,7 +85,7 @@ export function ProjectPickerDialog({
             className="min-w-0 shrink-0 sm:w-full"
           />
         )}
-        <ul className={cn(DIALOG_BODY, "min-h-48 min-w-0 space-y-1 overscroll-contain")}>
+        <ul className={cn(DIALOG_BODY, "min-w-0 space-y-1 overscroll-contain md:min-h-48")}>
           <li>
             <PickRow
               label={t("noProject")}
@@ -127,7 +127,7 @@ export function ProjectPickerDialog({
         <Link
           href={ROUTES.PROJECTS}
           onClick={() => onOpenChange(false)}
-          className="text-brand border-border flex min-h-9 min-w-0 shrink-0 items-center gap-2 border-t pt-3 text-xs underline-offset-4 hover:underline"
+          className="text-foreground border-border flex min-h-12 min-w-0 shrink-0 items-center gap-2 border-t px-3 pt-2 text-sm font-medium underline-offset-4 hover:underline md:min-h-9 md:px-0 md:text-xs"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden />
           {t("manageProjects")}

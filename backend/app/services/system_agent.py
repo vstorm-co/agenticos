@@ -19,6 +19,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.failures import recorded_failure
 from app.core.audit import record_audit
 from app.core.exceptions import NotFoundError
 from app.core.field_errors import refused_field
@@ -56,7 +57,7 @@ def _run(row: AgentRun) -> SystemAgentRunRead:
         status=row.status,
         model_label=row.model_label,
         cost_usd=row.cost_usd or Decimal(0),
-        error=row.error,
+        error=recorded_failure(row.status, row.error),
     )
 
 

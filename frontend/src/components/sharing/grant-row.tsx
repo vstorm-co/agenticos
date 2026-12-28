@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -17,17 +16,12 @@ import {
 } from "@/components/ui";
 import type { GroupIcon as GroupIconName } from "@/types/groups";
 import type { GrantSubject, ResourceGrant, ShareInput, SharingResourceType } from "@/types/sharing";
-import { EditDataConfirm } from "./edit-data-confirm";
 import { levelOptions, shareInput, subjectLabel, subjectOf, toLevel } from "./grants";
 
 interface GrantRowProps {
   grant: ResourceGrant;
   /** Which levels this kind of resource offers. */
   resourceType: SharingResourceType;
-  /** Whether the caller may give "including data" - the server's answer, never worked out here. */
-  mayGrantEditData: boolean;
-  /** The member's full name, when they have one: the confirmation names them as the audit does. */
-  fullName?: string | null;
   /** The group's own icon, when the grant is to a group the organization still has. */
   groupIcon: GroupIconName | null;
   canManage: boolean;
@@ -48,8 +42,6 @@ interface GrantRowProps {
 export function GrantRow({
   resourceType,
   grant,
-  mayGrantEditData,
-  fullName,
   groupIcon,
   canManage,
   revoking,
@@ -58,9 +50,20 @@ export function GrantRow({
 }: GrantRowProps) {
   const t = useTranslations("sharing");
   const tc = useTranslations("common");
-  const [asking, setAsking] = useState(false);
   const subject = subjectOf(grant);
   const name = subjectLabel(grant);
+  // Legacy labels describe effective access without offering it as a new grant.
+  // An empty selection keeps all three choices available for explicit changes.
+  const legacy =
+    resourceType !== "artifact"
+      ? undefined
+      : grant.level === "edit_data"
+        ? t("levelEditData")
+        : grant.level === "use"
+          ? t("levelUse")
+          : grant.discussion === "view"
+            ? t("appReadComments")
+            : undefined;
   const id = `level-${grant.id}`;
 
   return (
@@ -84,39 +87,24 @@ export function GrantRow({
         {t("accessFor", { name })}
       </Label>
       <Select
-        value={grant.level}
+        value={legacy ? "" : grant.discussion === "comment" ? "comment" : grant.level}
         disabled={!canManage}
-        onValueChange={(value) => {
-          const level = toLevel(value);
-          // "Data included" says what it does first; any other level goes at once.
-          if (level === "edit_data") setAsking(true);
-          else onShare(shareInput(subject, level));
-        }}
+        onValueChange={(value) => onShare(shareInput(subject, toLevel(value)))}
       >
         <SelectTrigger
           id={id}
           className="text-muted-foreground hover:text-foreground touch-hit h-10 w-auto gap-1.5 border-transparent bg-transparent px-2.5 shadow-none"
         >
-          <SelectValue />
+          <SelectValue placeholder={legacy} />
         </SelectTrigger>
         <SelectContent align="end">
-          {levelOptions(resourceType, { mayGrantEditData, held: grant.level }).map((option) => (
+          {levelOptions(resourceType, grant.level).map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {t(option.words)}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-      <EditDataConfirm
-        open={asking}
-        onOpenChange={setAsking}
-        name={fullName || name}
-        kind={subject.kind}
-        onConfirm={() => {
-          setAsking(false);
-          onShare(shareInput(subject, "edit_data"));
-        }}
-      />
       {canManage && (
         <IconButton
           aria-label={tc("removeNamed", { name })}

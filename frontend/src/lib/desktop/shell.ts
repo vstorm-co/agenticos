@@ -22,6 +22,9 @@ export interface ShellInfo {
   window: ShellWindow;
   /** Whether the window can draw a real material behind a glass console. */
   vibrancy: boolean;
+  /** Only shells with the Speech command can transcribe a recorded draft. */
+  nativeDictation?: true;
+  widgetChats?: true;
 }
 
 const PLATFORMS: readonly ShellPlatform[] = ["macos", "windows", "linux", "ios", "android"];
@@ -56,7 +59,14 @@ export function parseShellInfo(value: unknown): ShellInfo | null {
   const { platform, version, window, vibrancy } = value;
   if (!oneOf(platform, PLATFORMS) || !oneOf(window, WINDOWS)) return null;
   if (typeof version !== "string" || typeof vibrancy !== "boolean") return null;
-  return { platform, version, window, vibrancy };
+  return {
+    platform,
+    version,
+    window,
+    vibrancy,
+    ...(platform === "ios" && value.widgetChats === true ? { widgetChats: true } : {}),
+    ...(platform === "ios" && value.nativeDictation === true ? { nativeDictation: true } : {}),
+  };
 }
 
 declare global {

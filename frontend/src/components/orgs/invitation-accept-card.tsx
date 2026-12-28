@@ -52,7 +52,7 @@ export function InvitationAcceptCard({
   /** What the invitation offers, once read: the card names the organization and role. */
   invitation?: Pick<
     StagedInvitationPreview,
-    "organization_name" | "organization_avatar_color" | "role"
+    "organization_name" | "organization_avatar_color" | "role" | "custom_role_name"
   >;
   presentation?: Presentation;
   /** Replaces navigation after the accepted organization becomes active. */
@@ -104,9 +104,10 @@ export function InvitationAcceptCard({
 
   const organization = invitation?.organization_name;
   const role = invitation
-    ? invitations.has(`received.roles.${invitation.role}`)
-      ? invitations(`received.roles.${invitation.role}`)
-      : invitation.role
+    ? (invitation.custom_role_name ??
+      (invitations.has(`received.roles.${invitation.role}`)
+        ? invitations(`received.roles.${invitation.role}`)
+        : invitation.role))
     : null;
 
   const awaitingConfirmation =

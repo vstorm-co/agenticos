@@ -73,13 +73,26 @@ def _historical_conversation(db: DatabaseSession, **values: object) -> SimpleNam
     """A conversation row holding only `values` and the model's Python defaults.
 
     The ORM writes NULL into every nullable column the model has at head, and a
-    column added after the revision under test does not exist yet; a Core insert
-    names only what it is given.
+    column added after the revision under test does not exist yet. Inserting
+    through the model's table names those too when they carry a Python default -
+    `kind` does since `0502_rooms` - so the insert goes through a table of the
+    columns the revision has, with the defaults of those alone.
     """
+    from sqlalchemy import column, table
+
     from app.db.models.conversation import Conversation
 
+    present = {found["name"] for found in inspect(db.connection()).get_columns("conversations")}
+    model = [mapped for mapped in Conversation.__table__.columns if mapped.name in present]
+    row: dict[str, object] = {
+        mapped.name: mapped.default.arg
+        for mapped in model
+        if mapped.default is not None and mapped.default.is_scalar
+    }
     conversation_id = uuid4()
-    db.execute(insert(Conversation.__table__).values(id=conversation_id, **values))
+    row.update(values, id=conversation_id)
+    historical = table("conversations", *(column(mapped.name, mapped.type) for mapped in model))
+    db.execute(insert(historical).values(row))
     return SimpleNamespace(id=conversation_id)
 
 
@@ -3641,7 +3654,7 @@ def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() 
     from app.db.models.agent_run import AgentRun
 
     assert _alembic("upgrade", "head").returncode == 0
-    assert _alembic("downgrade", "0468_routine_archive").returncode == 0
+    assert _alembic("downgrade", "0518_routine_archive").returncode == 0
     engine = create_engine(_url(MIGRATION_DATABASE))
     try:
         with DatabaseSession(engine, expire_on_commit=False) as db:
@@ -3698,7 +3711,7 @@ def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() 
             )
             assert rows[idle_id].last_used_at is None
             assert abs((rows[idle_id].tracked_since - watermark).total_seconds()) < 60
-        assert _alembic("downgrade", "0468_routine_archive").returncode == 0
+        assert _alembic("downgrade", "0518_routine_archive").returncode == 0
         assert _alembic("upgrade", "head").returncode == 0
     finally:
         engine.dispose()
@@ -3710,7 +3723,7 @@ def test_watch_run_migration_moves_last_uses_forward_and_only_forward() -> None:
     from app.db.models.agent_run import AgentRun
 
     assert _alembic("upgrade", "head").returncode == 0
-    assert _alembic("downgrade", "0477_housekeeping_knowledge").returncode == 0
+    assert _alembic("downgrade", "0527_housekeeping_knowledge").returncode == 0
     engine = create_engine(_url(MIGRATION_DATABASE))
     now = datetime.now(UTC)
     try:
@@ -3775,7 +3788,7 @@ def test_watch_run_migration_moves_last_uses_forward_and_only_forward() -> None:
             "later": now - timedelta(days=1),
             "thinking": None,
         }
-        assert _alembic("downgrade", "0477_housekeeping_knowledge").returncode == 0
+        assert _alembic("downgrade", "0527_housekeeping_knowledge").returncode == 0
         assert _alembic("upgrade", "head").returncode == 0
         assert last_used()["watched"] == now - timedelta(days=5)
     finally:
@@ -3802,7 +3815,7 @@ def test_knowledge_base_archive_migration_adds_and_drops_the_column() -> None:
 
     assert _alembic("upgrade", "head").returncode == 0
     assert "archived_at" in columns()
-    assert _alembic("downgrade", "0470_agent_archive_stops").returncode == 0
+    assert _alembic("downgrade", "0520_agent_archive_stops").returncode == 0
     assert "archived_at" not in columns()
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
@@ -3814,7 +3827,7 @@ def test_housekeeping_migration_dates_archived_agents_and_workflows_from_the_aud
     from app.db.models.workflow import Workflow
 
     assert _alembic("upgrade", "head").returncode == 0
-    assert _alembic("downgrade", "0471_knowledge_base_archive").returncode == 0
+    assert _alembic("downgrade", "0521_knowledge_base_archive").returncode == 0
     engine = create_engine(_url(MIGRATION_DATABASE))
     archived_on = datetime(2026, 3, 1, tzinfo=UTC)
     try:
@@ -3893,7 +3906,7 @@ def test_housekeeping_migration_dates_archived_agents_and_workflows_from_the_aud
         assert agents[unaudited] > archived_on, "without an entry the clock starts at the upgrade"
         assert agents[live] is None
         assert settings is None
-        assert _alembic("downgrade", "0471_knowledge_base_archive").returncode == 0
+        assert _alembic("downgrade", "0521_knowledge_base_archive").returncode == 0
         assert _alembic("upgrade", "head").returncode == 0
     finally:
         engine.dispose()
@@ -3917,7 +3930,7 @@ def test_skill_archive_migration_adds_and_drops_the_column() -> None:
 
     assert _alembic("upgrade", "head").returncode == 0
     assert "archived_at" in columns()
-    assert _alembic("downgrade", "0472_housekeeping").returncode == 0
+    assert _alembic("downgrade", "0522_housekeeping").returncode == 0
     assert "archived_at" not in columns()
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
@@ -3926,8 +3939,8 @@ def test_skill_archive_migration_adds_and_drops_the_column() -> None:
 
 def test_routine_read_days_cascade_with_their_organization_and_refuse_other_types() -> None:
     assert _alembic("upgrade", "head").returncode == 0
-    assert _alembic("downgrade", "0475_archive_stop_task").returncode == 0
-    result = _alembic("upgrade", "0476_housekeeping_routines")
+    assert _alembic("downgrade", "0525_archive_stop_task").returncode == 0
+    result = _alembic("upgrade", "0526_housekeeping_routines")
     assert result.returncode == 0, result.stderr
     engine = create_engine(_url(MIGRATION_DATABASE))
     read_day = text(
@@ -3953,7 +3966,7 @@ def test_routine_read_days_cascade_with_their_organization_and_refuse_other_type
             db.execute(text("DELETE FROM organizations WHERE id = :id"), {"id": org_id})
             assert db.scalar(text("SELECT count(*) FROM housekeeping_read_days")) == 0
             assert db.scalar(started) is not None
-        assert _alembic("downgrade", "0475_archive_stop_task").returncode == 0
+        assert _alembic("downgrade", "0525_archive_stop_task").returncode == 0
         with engine.begin() as db:
             assert db.scalar(started) is None
         assert _alembic("upgrade", "head").returncode == 0
@@ -3963,7 +3976,7 @@ def test_routine_read_days_cascade_with_their_organization_and_refuse_other_type
 
 def test_knowledge_read_days_are_accepted_and_removed_on_downgrade() -> None:
     assert _alembic("upgrade", "head").returncode == 0
-    assert _alembic("downgrade", "0476_housekeeping_routines").returncode == 0
+    assert _alembic("downgrade", "0526_housekeeping_routines").returncode == 0
     engine = create_engine(_url(MIGRATION_DATABASE))
     read_day = text(
         "INSERT INTO housekeeping_read_days (resource_type, resource_id, day, organization_id) "
@@ -3983,13 +3996,13 @@ def test_knowledge_read_days_are_accepted_and_removed_on_downgrade() -> None:
             assert "sync_log_id" not in set(db.execute(spend_columns).scalars())
         with pytest.raises(IntegrityError), engine.begin() as db:
             db.execute(read_day, {"type": "knowledge_base", "id": uuid4(), "org": org_id})
-        result = _alembic("upgrade", "0477_housekeeping_knowledge")
+        result = _alembic("upgrade", "0527_housekeeping_knowledge")
         assert result.returncode == 0, result.stderr
         with engine.begin() as db:
             assert "sync_log_id" in set(db.execute(spend_columns).scalars())
             db.execute(read_day, {"type": "knowledge_base", "id": uuid4(), "org": org_id})
             db.execute(read_day, {"type": "routine", "id": uuid4(), "org": org_id})
-        result = _alembic("downgrade", "0476_housekeeping_routines")
+        result = _alembic("downgrade", "0526_housekeeping_routines")
         assert result.returncode == 0, result.stderr
         with engine.begin() as db:
             types = db.execute(text("SELECT resource_type FROM housekeeping_read_days"))
@@ -5339,7 +5352,7 @@ def test_mcp_connection_archive_migration_adds_and_drops_the_column() -> None:
 
     assert _alembic("upgrade", "head").returncode == 0
     assert "archived_at" in columns()
-    assert _alembic("downgrade", "0473_skill_archive").returncode == 0
+    assert _alembic("downgrade", "0523_skill_archive").returncode == 0
     assert "archived_at" not in columns()
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
@@ -5362,7 +5375,7 @@ def test_archive_stop_task_migration_admits_tasks_and_drops_them_on_downgrade() 
 
     assert _alembic("upgrade", "head").returncode == 0
     assert "'task'" in check()
-    assert _alembic("downgrade", "0474_mcp_connection_archive").returncode == 0
+    assert _alembic("downgrade", "0524_mcp_connection_archive").returncode == 0
     assert "'task'" not in check() and "'embed'" in check()
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
@@ -5476,7 +5489,7 @@ def test_api_key_revocation_migration_drops_its_rows_before_narrowing_the_checks
                     {"user": user_id, "event": event_type},
                 )
 
-        result = _alembic("downgrade", "0479_channel_bot_deactivated_at")
+        result = _alembic("downgrade", "0529_channel_bot_deactivated_at")
         assert result.returncode == 0, result.stderr
         assert "auto_revoke_warned_at" not in columns()
         assert preferences(user_id) == ["mentioned"]
@@ -5548,6 +5561,190 @@ def test_picture_warnings_and_cache_round_trip_keeps_documents_and_matches_model
             assert "ingestion_warnings" not in {
                 column["name"] for column in inspector.get_columns("rag_documents")
             }
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+    finally:
+        engine.dispose()
+
+
+class TestCalendarPresenceStartsOffForExistingCalendars:
+    """Consent to connect a calendar never enables sharing busy times."""
+
+    def test_calendar_presence_requires_opt_in_even_for_accounts_connected_later(self) -> None:
+        # From head and back: upgrading to an older revision does nothing to a
+        # database already past it, so the migration under test would never run.
+        top = _alembic("upgrade", "head")
+        assert top.returncode == 0, top.stderr
+        before = _alembic("downgrade", "0500_user_statuses")
+        assert before.returncode == 0, before.stderr
+        people = {
+            name: uuid4()
+            for name in ("google", "microsoft", "switched_off", "pending", "slack", "none")
+        }
+        accounts = {
+            # Each: provider, OAuth payload, static token, switched on.
+            "google": ("google", "sealed", None, True),
+            "microsoft": ("microsoft", None, "sealed", True),
+            "switched_off": ("google", "sealed", None, False),
+            "pending": ("google", None, None, True),
+            "slack": ("slack", "sealed", None, True),
+        }
+        engine = create_engine(_url(MIGRATION_DATABASE))
+        try:
+            with engine.begin() as connection:
+                for person in people.values():
+                    connection.execute(
+                        text(
+                            "INSERT INTO users (id, email, is_active, is_app_admin) VALUES (:id, :email, true, false)"
+                        ),
+                        {"id": person, "email": f"{person}@example.com"},
+                    )
+                for name, (provider, payload, token, enabled) in accounts.items():
+                    connection.execute(
+                        text(
+                            "INSERT INTO mcp_connections (id, user_id, scope, purpose, name, url, "
+                            "secret_key_version, account_email, is_enabled, auth_type, catalog_key, "
+                            "oauth_payload, auth_token) VALUES (:id, :user, 'user', 'account', :name, "
+                            "'https://example.com', 1, :email, :enabled, 'oauth', :provider, :payload, :token)"
+                        ),
+                        {
+                            "id": uuid4(),
+                            "user": people[name],
+                            "name": f"account-{name}",
+                            "email": f"{name}@example.com",
+                            "enabled": enabled,
+                            "provider": provider,
+                            "payload": payload,
+                            "token": token,
+                        },
+                    )
+            up = _alembic("upgrade", "0501_user_calendar_presence")
+            assert up.returncode == 0, up.stderr
+            later = uuid4()
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "INSERT INTO users (id, email, is_active, is_app_admin) VALUES (:id, :email, true, false)"
+                    ),
+                    {"id": later, "email": f"{later}@example.com"},
+                )
+                shown = dict(
+                    connection.execute(
+                        text("SELECT id, calendar_presence FROM users WHERE id = ANY(:ids)"),
+                        {"ids": [*people.values(), later]},
+                    ).all()
+                )
+            assert set(shown) == {*people.values(), later}
+            assert all(value is False for value in shown.values())
+            again = _alembic("downgrade", "0500_user_statuses")
+            assert again.returncode == 0, again.stderr
+        finally:
+            engine.dispose()
+            top = _alembic("upgrade", "head")
+            assert top.returncode == 0, top.stderr
+
+
+def test_feishu_migration_ties_region_and_app_to_the_platform_and_guards_downgrade() -> None:
+    """The preview accepts a Feishu bot and surface, refuses a half-described one, and will not
+    downgrade over a customer's Feishu channel."""
+    result = _alembic("downgrade", "base")
+    assert result.returncode == 0, result.stderr
+    result = _alembic("upgrade", "0513_feishu_channel")
+    assert result.returncode == 0, result.stderr
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    org_id, bot_id, plain_id, exposure_id = (uuid4() for _ in range(4))
+    bot = (
+        "INSERT INTO channel_bots (id, organization_id, platform, name, token_encrypted, "
+        "secret_key_version, is_active, webhook_mode, access_policy, feishu_region, "
+        "feishu_app_id, feishu_tenant_key) VALUES (:id, :org, :platform, 'bot', 'sealed', 1, true, true, '{}', "
+        ":region, :app, CASE WHEN :platform = 'feishu' THEN 't_cn' END)"
+    )
+    try:
+        with engine.begin() as connection:
+            connection.execute(text("SET LOCAL session_replication_role = replica"))
+            connection.execute(
+                text(bot),
+                {
+                    "id": plain_id,
+                    "org": org_id,
+                    "platform": "telegram",
+                    "region": None,
+                    "app": None,
+                },
+            )
+            connection.execute(
+                text(bot),
+                {
+                    "id": bot_id,
+                    "org": org_id,
+                    "platform": "feishu",
+                    "region": "intl",
+                    "app": "cli_a1b2c3d4e5",
+                },
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO agent_exposures (id, organization_id, agent_id, surface, "
+                    "channel_bot_id, is_active) VALUES (:id, :org, :agent, 'feishu', :bot, true)"
+                ),
+                {"id": exposure_id, "org": org_id, "agent": uuid4(), "bot": bot_id},
+            )
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as connection:
+            assert inspect(connection).has_table("artifact_files")
+            assert (
+                connection.scalar(
+                    text("SELECT channel_bot_id FROM agent_exposures WHERE id = :id"),
+                    {"id": exposure_id},
+                )
+                == bot_id
+            )
+        for platform, region, app in (
+            ("feishu", None, "cli_a1b2c3d4e5"),
+            ("feishu", "eu", "cli_a1b2c3d4e5"),
+            ("feishu", "cn", None),
+            ("telegram", "cn", "cli_a1b2c3d4e5"),
+        ):
+            with pytest.raises(IntegrityError), engine.begin() as connection:
+                connection.execute(text("SET LOCAL session_replication_role = replica"))
+                connection.execute(
+                    text(bot),
+                    {
+                        "id": uuid4(),
+                        "org": org_id,
+                        "platform": platform,
+                        "region": region,
+                        "app": app,
+                    },
+                )
+        refused = _alembic("downgrade", "0512_chat_source_rooms")
+        assert refused.returncode != 0
+        assert "delete the Feishu bots" in refused.stderr
+        with engine.begin() as connection:
+            connection.execute(
+                text("DELETE FROM agent_exposures WHERE id = :id"), {"id": exposure_id}
+            )
+            connection.execute(text("DELETE FROM channel_bots WHERE id = :id"), {"id": bot_id})
+        result = _alembic("downgrade", "0512_chat_source_rooms")
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as connection:
+            columns = set(
+                connection.scalars(
+                    text(
+                        "SELECT column_name FROM information_schema.columns "
+                        "WHERE table_name = 'channel_bots'"
+                    )
+                )
+            )
+            assert not columns & {"feishu_region", "feishu_app_id", "feishu_tenant_key"}
+            for table in ("feishu_card_receipts", "feishu_card_events"):
+                assert (
+                    connection.scalar(text("SELECT to_regclass(:table)"), {"table": table}) is None
+                )
+            assert connection.scalar(
+                text("SELECT 1 FROM channel_bots WHERE id = :id"), {"id": plain_id}
+            )
         result = _alembic("upgrade", "head")
         assert result.returncode == 0, result.stderr
     finally:

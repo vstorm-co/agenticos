@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import * as layout from "@/hooks/use-phone-layout";
 import { DEFAULT_SCORING } from "@/lib/scoring";
 import type { Dataset } from "@/types/datasets";
 import { DatasetCard } from "./dataset-card";
@@ -36,6 +37,26 @@ const DATASET: Dataset = {
 };
 
 describe("DatasetCard", () => {
+  it("keeps the skill shortcut separate from the dataset link on phones", ({ onTestFinished }) => {
+    const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
+    onTestFinished(() => phone.mockRestore());
+    const onDelete = vi.fn();
+    const { rerender } = render(<DatasetCard dataset={DATASET} onDelete={onDelete} />);
+    const row = screen.getByRole("link", { name: "Open refunds" });
+    expect(row).toHaveAttribute("href", "/datasets/d1");
+    expect(row).toHaveAttribute("data-tour", "dataset-card-open");
+    expect(row).toHaveAccessibleDescription(/Grading configured.*Private/);
+    expect(screen.queryByRole("button", { name: "Delete refunds" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Skill's test questions" })).toBeNull();
+
+    rerender(<DatasetCard dataset={{ ...DATASET, skill_id: "k1" }} onDelete={onDelete} />);
+    const shortcut = screen.getByRole("link", { name: "Skill's test questions" });
+    expect(shortcut).toHaveAttribute("href", "/skills/k1#test-questions");
+    expect(shortcut.closest("[data-row-shortcuts]")).toContainElement(
+      screen.getByRole("link", { name: "Open refunds" }),
+    );
+  });
+
   it("marks a skill's test questions, linking to that skill's section", () => {
     render(<DatasetCard dataset={{ ...DATASET, skill_id: "k1" }} onDelete={vi.fn()} />);
 

@@ -65,7 +65,7 @@ from app.agents.spec import AgentSpec, AlertAudience, AlertSpec
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.currency import sum_usd
-from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.core.redaction import scrubbed
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface, ToolApproval
@@ -94,6 +94,7 @@ from app.repositories import agent_run as agent_run_repo
 from app.repositories import agent_trigger as agent_trigger_repo
 from app.repositories import channel_bot as channel_bot_repo
 from app.repositories import channel_identity as channel_identity_repo
+from app.repositories import conversation_member as conversation_member_repo
 from app.repositories import eval_suite as eval_suite_repo
 from app.repositories import group as group_repo
 from app.repositories import member as member_repo
@@ -107,7 +108,7 @@ from app.schemas.eval_suite import EvalSuiteSummary, ThresholdReason
 from app.schemas.housekeeping import HousekeepingDigest, HousekeepingDigestOrganization
 from app.schemas.improvement import NextStepBlocked
 from app.schemas.notification import CriterionSources, MovedCriterion
-from app.services.access import member_context
+from app.services.authz import PrincipalService
 from app.services.channels.base import platform_name
 from app.services.currency import CurrencyService
 from app.services.mcp_catalog import CATALOG
@@ -148,6 +149,7 @@ _SECURITY_EVENT_SUMMARY: dict[str, str] = {
     "admin.user.impersonate": "An administrator started impersonating a user.",
     "admin.user.impersonation_ended": "An administrator ended an impersonation session.",
     "admin.user.update": "An administrator updated a user account.",
+    "admin.user.deployment_admin": "An administrator changed deployment admin access.",
     "admin.user.email_confirmation": "An administrator changed whether a user's email address is confirmed.",
     "admin.user.delete": "An administrator deleted a user account.",
     "secret.created": "A vault secret was created.",
@@ -820,6 +822,10 @@ class NotificationService:
         parked until it is noticed. An agent whose approvals should only ever
         reach the person who asked says so in its spec.
 
+        Room calls reach only current members of the room, including when
+        the agent names administrators. The inbox and delivery worker recheck
+        this membership before showing the notice.
+
         **Written once per recipient, regardless of who may actually decide.**
         `approvals:decide` belongs to `owner`, `admin` and `operator`; a builder
         starting their own agent from the chat is the ordinary initiator and
@@ -858,6 +864,25 @@ class NotificationService:
             )
             else None
         )
+        room_context: dict[str, list[str]] = {}
+        # The room it runs in, and those a task or a follow-up quotes.
+        rooms = [
+            *([run.conversation_id] if run.was_in_room is True else []),
+            *(run.source_room_ids or ()),
+        ]
+        for room_id in rooms:
+            if room_id is None:
+                return
+            eligible = await conversation_member_repo.room_recipients(
+                self.db,
+                organization_id=run.organization_id,
+                room_id=room_id,
+                recipients=recipients | ({person} if person is not None else set()),
+            )
+            recipients.intersection_update(eligible)
+            if person not in eligible:
+                person = None
+            room_context.setdefault("approval_room_ids", []).append(str(room_id))
         if person is not None:
             recipients.discard(person)
         elif not recipients:
@@ -889,6 +914,7 @@ class NotificationService:
             **({"workflow_name": workflow} if workflow is not None else {}),
             **agent_face(agent),
             **_outcome_links(run),
+            **room_context,
             "tools": ", ".join(tools) if tools else "a tool call",
             "wants_to": _wanted(calls, len(approvals)),
             "calls": calls,
@@ -2442,13 +2468,12 @@ class NotificationService:
         review this one; never to the member it is about. Names the person and how much
         they own, never what they did.
         """
-        roles = [role for role, perms in ROLE_PERMS.items() if Perm.MEMBERS_MANAGE in perms]
         recipients = await self._may_act(
             organization_id,
             "member",
             membership_id,
-            await member_repo.list_member_ids_by_role(
-                self.db, organization_id=organization_id, roles=roles
+            await member_repo.list_member_ids_holding(
+                self.db, organization_id=organization_id, perm=Perm.MEMBERS_MANAGE
             ),
         )
         if not recipients:
@@ -2486,7 +2511,9 @@ class NotificationService:
 
         allowed: set[UUID] = set()
         for user_id in user_ids:
-            ctx = await member_context(self.db, organization_id=organization_id, user_id=user_id)
+            ctx = await PrincipalService(self.db).for_member(
+                organization_id=organization_id, user_id=user_id
+            )
             if ctx is not None and resource_id in await actionable_ids(
                 self.db, ctx, resource_type, [resource_id]
             ):
@@ -2604,6 +2631,36 @@ class NotificationService:
             use_savepoint=True,
         )
         return bool(written)
+
+    async def mentioned_in_app(
+        self,
+        *,
+        recipient: UUID,
+        app: Artifact,
+        comment: UUID,
+        version_id: UUID | None,
+        author: UUID,
+    ) -> None:
+        """Link to the selected thread. The notification carries no comment body or draft content."""
+        version = f"&version={version_id}" if version_id else "&draft=1"
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.MENTIONED,
+            occurrence_id=f"app-comment:{comment}:{recipient}",
+            summary=f"You were mentioned in a comment on '{app.title}'.",
+            context_url=self._link(
+                f"/apps/{app.id}?comment={comment}{version}", app.organization_id
+            ),
+            render_context={
+                "resource_kind": "app_comment",
+                "artifact_id": str(app.id),
+                "version_id": str(version_id) if version_id else None,
+                "comment_id": str(comment),
+            },
+            organization_id=app.organization_id,
+            actor_user_id=author,
+            use_savepoint=True,
+        )
 
     async def mentioned_in_comment(
         self,
@@ -4035,8 +4092,8 @@ class NotificationService:
         if AlertAudience.CHOSEN in alert.to:
             named.extend(alert.user_ids)
             named.extend(
-                user_id
-                for user_id, _role in await group_repo.audience_members(
+                member.user_id
+                for member in await group_repo.audience_members(
                     self.db, organization_id=organization_id, group_ids=alert.group_ids
                 )
             )

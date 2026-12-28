@@ -109,6 +109,7 @@ export function SearchInput({
   placeholder,
   className,
   label,
+  phoneDock = false,
   autoFocus = false,
   maxLength,
 }: {
@@ -123,13 +124,18 @@ export function SearchInput({
    *  collapsed rail. Off everywhere else: a box that grabs the cursor on every
    *  page load takes it from whatever somebody was typing in. */
   autoFocus?: boolean;
+  /** Use when this is the only control in a phone catalog's search bar. */
+  phoneDock?: boolean;
   /** The longest text the search accepts, where the server refuses more. */
   maxLength?: number;
 }) {
   const t = useTranslations("ui");
   const input = useRef<HTMLInputElement>(null);
   return (
-    <div className={cn("relative w-full sm:w-64", className)}>
+    <div
+      data-phone-search={phoneDock || undefined}
+      className={cn("relative w-full sm:w-64", className)}
+    >
       <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2" />
       {/* The height of the filters beside it; still 16px on a phone, where iOS
           zooms into anything smaller. */}
@@ -162,6 +168,8 @@ export function SearchInput({
         <button
           type="button"
           aria-label={t("clearSearch")}
+          // Blurring on press moves the dock before the click reaches Clear.
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
             onChange("");
             input.current?.focus();

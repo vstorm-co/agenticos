@@ -4,7 +4,8 @@ import { ProjectAvatar, splitLeadingEmoji } from "@/components/projects/project-
 
 import { use, useId, useState } from "react";
 import Link from "next/link";
-import { Plus, AppWindow, Layers, ListChecks, ListTodo, Settings } from "lucide-react";
+import { ExportResourceDialog } from "@/components/portability/resource-export-dialog";
+import { Download, Plus, AppWindow, Layers, ListChecks, ListTodo, Settings } from "lucide-react";
 import { DocumentIcon as Files, ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
@@ -40,6 +41,8 @@ type Tab = (typeof TABS)[number];
  */
 export default function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const tp = useTranslations("portability");
+  const [exportOpen, setExportOpen] = useState(false);
   const chatCountId = useId();
   const t = useTranslations("projects");
   const tErrors = useTranslations("errors");
@@ -68,6 +71,14 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden pb-4 sm:gap-4">
+      {exportOpen && project?.can_edit && (
+        <ExportResourceDialog
+          open={exportOpen}
+          onOpenChange={setExportOpen}
+          rootKind="project"
+          resourceId={project.id}
+        />
+      )}
       <PageHeader
         className="mb-0 shrink-0 md:mb-0"
         breadcrumbs={[
@@ -99,6 +110,12 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                 !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
                   <ProjectTrackingControl project={project} />
                 )}
+              {project.can_edit && (
+                <Button variant="outline" onClick={() => setExportOpen(true)}>
+                  <Download className="size-4" />
+                  {tp("exportProjectTitle")}
+                </Button>
+              )}
               <ShareResourceButton
                 resourceType="project"
                 resourceId={project.id}
@@ -117,9 +134,13 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                 {project.can_use &&
                   !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
                     <Button asChild>
-                      <Link href={ROUTES.PROJECT_CHAT(project.id)} data-tour="project-new-chat">
+                      <Link
+                        data-phone-create
+                        href={ROUTES.PROJECT_CHAT(project.id)}
+                        data-tour="project-new-chat"
+                      >
                         <Plus className="h-4 w-4" />
-                        {t("newChat")}
+                        <span className="max-md:sr-only">{t("newChat")}</span>
                       </Link>
                     </Button>
                   )}

@@ -9,11 +9,12 @@ import anyio
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.schemas.routine_readiness import RoutineBlocker, TriggerReadiness
 from app.schemas.routine_sources import RoutineSourcePolicy
 from app.services import routine_readiness
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz import PrincipalService
 from app.services.routine_sources import (
     PlatformRoutineIdentityRequired,
     RoutineSourcesRequired,
@@ -285,7 +286,7 @@ async def test_the_service_evaluates_each_visible_routine_as_its_creator(
 
     monkeypatch.setattr(service, "_mark_spend", spent)
     creator = AsyncMock(side_effect=[_CREATOR_CTX, None])
-    monkeypatch.setattr(service, "_creator_context", creator)
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", creator)
     evaluate = AsyncMock(side_effect=[[], [RoutineBlocker(code="ended", severity="blocked")], []])
     monkeypatch.setattr(agent_trigger.routine_readiness, "blockers", evaluate)
     caller = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.VIEWER)
@@ -298,7 +299,7 @@ async def test_the_service_evaluates_each_visible_routine_as_its_creator(
     assert repo.list_visible_by_ids.await_args.kwargs == {
         "organization_id": _ORG,
         "user_id": caller.user_id,
-        "see_all": False,
+        "view_scope": Scope.SHARED,
         "shared_ids": [shared],
         "trigger_ids": asked,
     }
@@ -332,7 +333,7 @@ async def test_a_role_that_sees_every_agent_reads_without_a_grant_list(
     caller = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.OWNER)
 
     assert await service.readiness(caller, [uuid.uuid4()]) == []
-    assert repo.list_visible_by_ids.await_args.kwargs["see_all"] is True
+    assert repo.list_visible_by_ids.await_args.kwargs["view_scope"] is Scope.ALL
     assert repo.list_visible_by_ids.await_args.kwargs["shared_ids"] == []
 
 

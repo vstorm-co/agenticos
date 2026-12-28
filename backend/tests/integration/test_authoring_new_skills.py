@@ -16,7 +16,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import AuthoringRequest
@@ -108,6 +108,39 @@ async def test_accept_creates_and_binds_atomically_and_undo_keeps_the_independen
     assert await db.get(Skill, skill_id) is not None
     accepted_again = await service.decide(ctx, agent.id, hunk.id, HunkDecision(action="accept"))
     assert AgentSpec.model_validate(accepted_again.draft_spec).skill_ids == [skill_id]
+    assert await db.scalar(select(func.count()).select_from(Skill)) == 1
+
+
+@pytest.mark.security
+async def test_reaccept_after_undo_binds_only_an_unchanged_readable_skill(db: AsyncSession) -> None:
+    ctx, agent, _ = await _proposed(db)
+    service = AuthoringService(db)
+    [hunk] = (await service.for_agent(ctx, agent.id)).batch.hunks
+    agent_perms = (
+        (Perm.AGENTS_VIEW, Scope.ALL),
+        (Perm.AGENTS_EDIT, Scope.ALL),
+        (Perm.AGENTS_CONFIGURATION, Scope.ALL),
+        (Perm.RUNS_VIEW, Scope.ALL),
+    )
+    creator = replace(
+        ctx,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid4(),
+        role_perms=(*agent_perms, (Perm.SKILLS_CREATE, Scope.ALL), (Perm.SKILLS_VIEW, Scope.OWN)),
+    )
+    accept = HunkDecision(action="accept")
+    created = await service.decide(creator, agent.id, hunk.id, accept)
+    [skill_id] = AgentSpec.model_validate(created.draft_spec).skill_ids
+    await service.decide(creator, agent.id, hunk.id, HunkDecision(action="undo"))
+
+    with pytest.raises(NotFoundError):
+        await service.decide(replace(creator, role_perms=agent_perms), agent.id, hunk.id, accept)
+
+    reader = replace(creator, role_perms=(*agent_perms, (Perm.SKILLS_VIEW, Scope.OWN)))
+    [pending] = (await service.for_agent(reader, agent.id)).batch.hunks
+    assert pending.blocked is None
+    rebound = await service.decide(reader, agent.id, hunk.id, accept)
+    assert AgentSpec.model_validate(rebound.draft_spec).skill_ids == [skill_id]
     assert await db.scalar(select(func.count()).select_from(Skill)) == 1
 
 

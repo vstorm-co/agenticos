@@ -105,7 +105,9 @@ export function ReceivedInvitations({
               <p className="font-medium break-words">{invite.organization_name}</p>
               <p className="text-muted-foreground text-sm">
                 {t("role", {
-                  role: t.has(`roles.${invite.role}`) ? t(`roles.${invite.role}`) : invite.role,
+                  role:
+                    invite.custom_role_name ??
+                    (t.has(`roles.${invite.role}`) ? t(`roles.${invite.role}`) : invite.role),
                 })}
               </p>
             </div>

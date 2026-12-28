@@ -24,6 +24,7 @@ from app.repositories.agent import BoundResourceField
 from app.schemas.eval_suite import DependencyKind
 from app.schemas.resource_usage import AgentUsage
 from app.services.access import AGENT, ResourceType, accessible_ids
+from app.services.authz import PrincipalService
 
 
 async def agents_using(
@@ -103,6 +104,7 @@ async def groups_sharing(
     *,
     resource_type: ResourceType,
     resource_ids: Collection[UUID],
+    member_only: bool = False,
 ) -> dict[UUID, list[str]]:
     """For each resource, the names of the groups it is shared with, sorted.
 
@@ -110,7 +112,7 @@ async def groups_sharing(
     when issued `members:view` - so a caller without it is told of no group.
     Every requested id is a key, an unshared one with an empty list.
     """
-    if not ctx.has(Perm.MEMBERS_VIEW):
+    if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
         return {resource_id: [] for resource_id in resource_ids}
     pairs = await resource_grant_repo.group_grants_for_resources(
         db,
@@ -118,6 +120,13 @@ async def groups_sharing(
         resource_type=resource_type.key,
         resource_ids=list(resource_ids),
     )
+    if member_only and pairs:
+        if ctx.user_id is None or ctx.subject_is_publisher_fallback:
+            return {resource_id: [] for resource_id in resource_ids}
+        mine = await group_repo.member_group_ids(
+            db, organization_id=ctx.organization_id, user_id=ctx.user_id
+        )
+        pairs = [(resource, group) for resource, group in pairs if group in mine]
     names = await group_repo.get_names(
         db, organization_id=ctx.organization_id, group_ids=sorted({group for _, group in pairs})
     )

@@ -29,6 +29,7 @@ socket happens to close.
 import asyncio
 import contextlib
 import logging
+from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -41,9 +42,10 @@ from app.core.permissions import AuthContext
 from app.db.models.workflow_run import WorkflowRunTrigger
 from app.db.session import get_db_context
 from app.repositories import conversation as conversation_repo
-from app.repositories import member_repo
 from app.schemas.workflow_run import WorkflowRunRead
 from app.services import rate_limit
+from app.services.authz import PrincipalService
+from app.services.authz.types import Execution
 from app.services.workflow_execution import WorkflowExecutionService, delivery, events
 from app.services.ws_auth import authenticate_socket_key, authenticate_socket_token
 
@@ -237,17 +239,12 @@ class WorkflowRunSocket:
                 )
             except AuthenticationError:
                 return None
-            membership = await member_repo.get_active(
-                db, organization_id=self.organization_id, user_id=user.id
+            ctx = await PrincipalService(db).for_member(
+                organization_id=self.organization_id, user_id=user.id
             )
-            if membership is None:
+            if ctx is None:
                 return None
-            return AuthContext(
-                user_id=user.id,
-                organization_id=self.organization_id,
-                role=membership.role,
-                is_app_admin=user.is_app_admin,
-            )
+            return replace(ctx, execution=Execution.SOCKET.value)
 
     async def _send(self, kind: str, **body: Any) -> None:
         # A socket that went away mid-send has nobody to tell; the receive loop

@@ -201,6 +201,31 @@ class TestAKeyMintedForARun:
         assert await _actions(db, org.organization) == []
 
 
+class TestADisabledAccount:
+    async def test_cannot_be_handed_the_organization(
+        self, db: AsyncSession, api: AsyncClient, org: _Org
+    ) -> None:
+        """The member list shows disabled accounts too; an owner who cannot sign in
+        would leave nobody able to administer the organization or hand it back."""
+        headers = await _signed_in(db, org.owner, org.organization, proved=timedelta(minutes=1))
+        org.admin.is_active = False
+        await db.flush()
+
+        response = await api.post(
+            _url(f"/orgs/{org.organization.id}/transfer-ownership"),
+            json={"new_owner_user_id": str(org.admin.id)},
+            headers=headers,
+        )
+
+        assert response.status_code == 400
+        assert response.json()["error"]["message"] == "A disabled account cannot become the owner"
+        owner = await member_repo.get(db, organization_id=org.organization.id, user_id=org.owner.id)
+        admin = await member_repo.get(db, organization_id=org.organization.id, user_id=org.admin.id)
+        assert owner is not None and owner.role == "owner"
+        assert admin is not None and admin.role == "admin"
+        assert await _actions(db, org.organization) == []
+
+
 class TestWhatTheTrailRecords:
     async def test_handing_over_ownership_is_recorded_with_both_people(
         self, db: AsyncSession, api: AsyncClient, org: _Org
@@ -279,7 +304,10 @@ class TestWhatTheTrailRecords:
     ) -> None:
         newcomer = await _person(db)
         invite, _ = await InvitationService(db).invite(
-            org.organization.id, newcomer.email, "member", org.owner.id
+            org.organization.id,
+            newcomer.email,
+            "member",
+            AuthContext(user_id=org.owner.id, organization_id=org.organization.id, role="owner"),
         )
 
         await InvitationService(db).revoke(invite.token, newcomer.id)

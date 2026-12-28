@@ -9,7 +9,7 @@ import {
   useCallback,
   useMemo,
 } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { isRenderSafeImage } from "@/lib/file-kinds";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,9 @@ import { Button, Spinner } from "@/components/ui";
 import { ArrowUp, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 
-import { getFileInfo, READ_POLL_MS, uploadFile, type FileUploadResponse } from "@/lib/file-api";
+import { apiClient } from "@/lib/api-client";
+import { ReactionPicker } from "./reaction-strip";
+import { uploadFile, type FileUploadResponse } from "@/lib/file-api";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { createPortal } from "react-dom";
 
@@ -50,7 +52,11 @@ import {
 import { SlashCommandPalette } from "./slash-command-palette";
 import { ComposerEditor, type ComposerEditorHandle } from "./composer-editor";
 import { LocalAgentChip } from "./local-agent-chip";
+import { useComposerTools } from "@/components/rooms/composer-tools";
+import { withEmoji, type Draft } from "@/lib/emoticons";
+import { RoomLinks } from "./room-link-preview";
 import { MentionPalette } from "./mention-palette";
+import { AiConsentGate } from "./ai-consent-gate";
 import { useMentionables } from "@/hooks/use-mentionables";
 import {
   MAX_MENTIONS,
@@ -60,6 +66,7 @@ import {
   stillMentioned,
   type MentionQuery,
 } from "@/lib/mentions";
+import type { MessageReply } from "@/types";
 import type { Mentionable } from "@/types/mention";
 import { FileDropOverlay } from "@/components/files";
 import { useChanged } from "@/hooks/use-changed";
@@ -87,7 +94,7 @@ export interface ComposerDictation {
    * `server` when the selected agent's Dictation switch sends recordings to a
    * provider it can reach; `browser`, the browser's own recognition, otherwise.
    */
-  engine: DictationEngine;
+  engine: DictationEngine | "ios";
   state: DictationState;
   actions: DictationActions;
 }
@@ -144,9 +151,18 @@ export interface ComposerDraft {
   consume: () => void;
 }
 
+/** Text and explicit picks are restored together, so a draft cannot change its recipient. */
+export interface ThreadDraft {
+  attachments?: Attachment[];
+  text: string;
+  picked: Mentionable[];
+}
+
 export type StopBrowserDictation = (mode?: "abort") => void;
 
 interface ChatInputProps {
+  /** The reply a room's thread is answering; elsewhere the chat keeps its own. */
+  answering?: { to: MessageReply | null; cancel: () => void };
   containerProjectId?: string | null;
   containerConversationId?: string | null;
   composerDraft?: ComposerDraft;
@@ -154,6 +170,19 @@ interface ChatInputProps {
   autoFocus?: boolean;
   /** Re-arm entry focus for an explicit New chat without remounting the editor. */
   focusRequest?: number;
+  /** Each change starts an `@` at the caret, as typing one does: a room's Add an agent. */
+  mentionRequest?: number;
+  /** `@` offers only people and agents, as a room does. */
+  roomMentions?: boolean;
+  roomId?: string;
+  dropArea?: RefObject<HTMLElement | null>;
+  /** The room's own composer, which can also ask a poll and send later; a thread's cannot. */
+  roomTools?: boolean;
+  /** A phone can post to people before it may send a question to an agent. */
+  roomConsentRequired?: (mentions: Mentionable[]) => boolean;
+  /** A draft can be written while the picker has no runnable recipient. */
+  missingRecipient?: boolean;
+  undoScope?: string;
   onSend: (
     message: string,
     fileIds?: string[],
@@ -169,6 +198,8 @@ interface ChatInputProps {
   mentionsFromDraft?: boolean;
   /** Who answers, named in the empty box: "Message AgenticOS". */
   agentName?: string;
+  /** What the empty box says instead of naming who answers: "Reply in the thread". */
+  placeholder?: string;
   disabled?: boolean;
   isProcessing?: boolean;
   /** A live or parked run can be stopped even while the composer is disabled. */
@@ -233,7 +264,7 @@ interface ChatInputProps {
    */
   offline?: boolean;
   /**
-   * The selected agent's dictation engine and, for `server`, the recording.
+   * The selected agent's dictation engine and any recording in progress.
    * Absent, the microphone is the browser's own speech recognition.
    */
   dictation?: ComposerDictation;
@@ -258,6 +289,9 @@ interface ChatInputProps {
   onTyping?: () => void;
   /** Whether the box holds words of the person's own, as it changes. */
   onDraftChange?: (drafting: boolean) => void;
+  onMentionOpenChange?: (open: boolean) => void;
+  threadDraft?: ThreadDraft;
+  onThreadClose?: (draft: ThreadDraft) => void;
   /**
    * Projects `@` offers beside what the agent reaches, before the first message;
    * picking one starts the chat in it rather than mentioning it.
@@ -269,6 +303,7 @@ interface ChatInputProps {
    * which they are told about, and the agent is not.
    */
   people?: Mentionable[];
+  loadingPeople?: boolean;
   /**
    * Other agents `@` can bring into the chat: the first one named answers the
    * message instead of the picked agent, and the others after it.
@@ -280,6 +315,11 @@ interface ChatInputProps {
    * keep the message in the box unsent.
    */
   confirmMentions?: (mentions: Mentionable[]) => Promise<Mentionable[] | null>;
+  /**
+   * For an explicitly text-only composer there is nothing to attach,
+   * a pasted or handed-in file is not taken, and a long paste stays text.
+   */
+  textOnly?: boolean;
 }
 
 /** Files to attach from outside the composer, once per `id`, and words to go with them. */
@@ -290,6 +330,9 @@ export interface IncomingFiles {
   text?: string;
 }
 
+/** What a composer has taken: another chat opens another composer, which must not again. */
+const TAKEN = new WeakSet<IncomingFiles>();
+
 const PRIMARY_ACTION_FACE =
   "chat-input-primary-face bg-action text-action-foreground border-foreground/10 group-hover:bg-action-hover group-active:bg-action-active flex size-9 items-center justify-center rounded-lg border";
 
@@ -298,11 +341,23 @@ function touchKeyboard(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
 }
 
+function mentionKeyOf(item: Mentionable): string {
+  return `${item.kind}:${item.id}`;
+}
+
 export function ChatInput({
   containerProjectId,
   containerConversationId,
   autoFocus = false,
   focusRequest = 0,
+  mentionRequest = 0,
+  roomMentions = false,
+  roomId,
+  dropArea,
+  roomTools = false,
+  roomConsentRequired,
+  missingRecipient = false,
+  undoScope,
   onSend,
   disabled,
   isProcessing,
@@ -328,29 +383,46 @@ export function ChatInput({
   onDictateStarted,
   onListeningChange,
   incoming = null,
+  textOnly = false,
   agentId = null,
   mentionsFromDraft = false,
   agentName,
+  placeholder,
   onTyping,
   onDraftChange,
+  onMentionOpenChange,
+  threadDraft,
+  onThreadClose,
   composerDraft,
   projects,
   people,
+  loadingPeople,
   participants,
   confirmMentions,
   onPickProject,
+  answering,
 }: ChatInputProps) {
   const mainChat = useMainChat();
   const minimal = useMinimalComposer();
   const tErrors = useTranslations("errors");
   const t = useTranslations("chat.input");
+  const nav = useTranslations("nav");
+  const consent = useTranslations("chat.aiConsent");
   // The message this turn will answer, chosen with Reply on it.
-  const replyTo = useChatStore((state) => state.replyTo);
+  const chatReply = useChatStore((state) => state.replyTo);
   const setReplyTo = useChatStore((state) => state.setReplyTo);
+  const replyTo = answering ? answering.to : chatReply;
+  const cancelReply = answering?.cancel ?? (() => setReplyTo(null));
   const tCommands = useTranslations("chat.commands");
   const tDictation = useTranslations("chat.dictation");
   const { chatMaxUploadSizeMb } = usePublicConfig();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(threadDraft?.text ?? "");
+  // Clearing through React bypasses contentEditable's undo history. Keep one
+  // text snapshot, never references to files already bound to another message.
+  const cleared = useRef("");
+  useEffect(() => {
+    cleared.current = "";
+  }, [focusRequest, undoScope]);
   const [lastComposerDraft, setLastComposerDraft] = useState<string>();
   if (composerDraft?.text !== lastComposerDraft) {
     setLastComposerDraft(composerDraft?.text);
@@ -363,7 +435,7 @@ export function ChatInput({
   const pendingMentionSubmission = useRef(false);
   const drafting = message.length > 0;
   useEffect(() => onDraftChange?.(drafting), [drafting, onDraftChange]);
-  const [attachedFiles, setAttachedFiles] = useState<Attachment[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<Attachment[]>(threadDraft?.attachments ?? []);
   const [pending, setPending] = useState<PendingUpload[]>([]);
   const [isListening, setIsListening] = useState(false);
   const pendingKey = useRef(0);
@@ -378,45 +450,24 @@ export function ChatInput({
   const isUploading = pending.length > 0;
   // A document parser connection reads in the background; the turn would only
   // wait for it on the server, so Send waits here, where the chip says why.
-  const readingIds = attachedFiles
-    .filter((attachment) => attachment.file.read_status === "pending")
-    .map((attachment) => attachment.file.id)
-    .join(",");
-  const isReading = readingIds !== "";
-  useEffect(() => {
-    if (readingIds === "") return;
-    let cancelled = false;
-    const ask = () => {
-      for (const id of readingIds.split(",")) {
-        getFileInfo(id)
-          .then((info) => {
-            if (cancelled || info.read_status === "pending") return;
-            setAttachedFiles((prev) =>
-              prev.map((attachment) =>
-                attachment.file.id === id
-                  ? {
-                      ...attachment,
-                      file: {
-                        ...attachment.file,
-                        read_status: info.read_status,
-                        read_error: info.read_error ?? null,
-                        preview: info.preview,
-                      },
-                    }
-                  : attachment,
-              ),
-            );
-          })
-          // A failed look is asked again on the next tick; the chip keeps saying "reading".
-          .catch(() => undefined);
-      }
-    };
-    const timer = setInterval(ask, READ_POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [readingIds]);
+  const isReading = attachedFiles.some(({ file }) => file.read_status === "pending");
+  function finishReading(id: string, info: FileUploadResponse) {
+    setAttachedFiles((prev) =>
+      prev.map((attachment) =>
+        attachment.file.id === id && attachment.file.read_status === "pending"
+          ? {
+              ...attachment,
+              file: {
+                ...attachment.file,
+                read_status: info.read_status,
+                read_error: info.read_error ?? null,
+                preview: info.preview,
+              },
+            }
+          : attachment,
+      ),
+    );
+  }
   // Slash-command palette state. Open while message starts with "/" and the
   // caller wired a context - without one, commands have nothing to do.
   const [paletteIndex, setPaletteIndex] = useState(0);
@@ -475,28 +526,28 @@ export function ChatInput({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
 
-  const server = dictation?.engine === "server" ? dictation : null;
-  const phase = server?.state.phase ?? "idle";
+  const recorder = dictation && dictation.engine !== "browser" ? dictation : null;
+  const phase = recorder?.state.phase ?? "idle";
   // The box is the recording's while it runs and while its text is on the way:
   // nothing typed then would survive the insertion, and nothing may be sent.
   const dictating = phase === "requesting" || phase === "recording" || phase === "transcribing";
   // Where the person was in the text when they pressed the mic, and the text it
   // points into; the transcript lands there, replacing a selection.
   const [caret, setCaret] = useState<{ from: number; to: number; text: string } | null>(null);
-  const [placeCaret, setPlaceCaret] = useState<{ at: number } | null>(null);
+  const [placeCaret, setPlaceCaret] = useState<{ at: number; length: number } | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
   if (useChanged(phase)) {
     if (phase === "recording") setAnnouncement(tDictation("announceRecording"));
     else if (phase === "transcribing") setAnnouncement(tDictation("announceTranscribing"));
   }
-  const remaining = phase === "recording" ? (server?.state.remaining ?? null) : null;
+  const remaining = phase === "recording" ? (recorder?.state.remaining ?? null) : null;
   if (useChanged(remaining !== null) && remaining !== null) {
     setAnnouncement(tDictation("announceLeft", { count: remaining }));
   }
   // Once per transcript: inserted during render, so the text and the caret
   // never show a frame apart.
-  const transcript = server?.state.transcript ?? null;
+  const transcript = recorder?.state.transcript ?? null;
   if (useChanged(transcript?.id ?? null) && transcript !== null && caret !== null) {
     // The box is writable while a failed recording waits for Retry, so the text
     // can change between the press and the transcript. The saved offsets point
@@ -511,7 +562,7 @@ export function ChatInput({
     const inserted = join + transcript.text + gap;
     setMessage(before + inserted + after);
     setCaret(null);
-    setPlaceCaret({ at: from + inserted.length });
+    setPlaceCaret({ at: from + inserted.length, length: inserted.length });
     setAnnouncement(tDictation("announceInserted", { count: wordCount(transcript.text) }));
   }
 
@@ -536,34 +587,69 @@ export function ChatInput({
   const startDictation = () => {
     const end = { from: message.length, to: message.length };
     setCaret({ ...(editorRef.current?.selection() ?? end), text: message });
-    void server?.actions.start();
+    void recorder?.actions.start();
   };
 
   const showPalette = !!slashContext && message.startsWith("/") && !message.includes("\n");
   // `@`-mentions (#2189): what was picked, and the one being typed at the caret.
   // A pick stays in the text as `@Name`; deleting that text unpicks it, so what
   // is sent is always what the message still says.
-  const [picked, setPicked] = useState<Mentionable[]>([]);
+  const [picked, setPicked] = useState<Mentionable[]>(threadDraft?.picked ?? []);
+  // Keying by root keeps undo and selection local. Save the last edit only
+  // on close, without redrawing the transcript on every keystroke.
+  const keepDraft = useEffectEvent(() =>
+    onThreadClose?.({
+      text: message,
+      picked,
+      ...(attachedFiles.length ? { attachments: attachedFiles } : {}),
+    }),
+  );
+  useEffect(
+    () => () => {
+      keepDraft();
+    },
+    [],
+  );
   const mentions = useMemo(() => stillMentioned(message, picked), [message, picked]);
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
-  const [mentionIndex, setMentionIndex] = useState(0);
-  const mentionOpen = mentionQuery !== null && agentId !== null && !showPalette;
-  const offered = useMentionables(agentId, mentionsFromDraft);
+  // The highlight is held as what it is, not where it is: people are ordered by
+  // who is reachable, so a presence update can reorder the list under the menu.
+  const [mentionKey, setMentionKey] = useState<string | null>(null);
+  // Only people and runnable agents can be addressed in a room. Connections
+  // and tools belonging to the private chat picker have no place here.
+  const mentionOpen = mentionQuery !== null && (roomMentions || agentId !== null) && !showPalette;
+  useEffect(() => {
+    if (!mentionOpen || !onMentionOpenChange) return;
+    onMentionOpenChange(true);
+    return () => onMentionOpenChange(false);
+  }, [mentionOpen, onMentionOpenChange]);
+  const offered = useMentionables(roomMentions ? null : agentId, mentionsFromDraft);
   const mentionOffer = useMemo(() => {
     if (!mentionOpen || !mentionQuery) return { items: [], more: {} };
     // An agent the person can bring in is offered once, as somebody to answer:
     // naming it hands it the message rather than a task.
     const joining = new Set((participants ?? []).map((agent) => agent.id));
-    const reachable = offered.items.filter(
-      (item) => item.kind !== "agent" || !joining.has(item.id),
-    );
+    const reachable = roomMentions
+      ? []
+      : offered.items.filter((item) => item.kind !== "agent" || !joining.has(item.id));
     return shortlisted(
       [...reachable, ...(participants ?? []), ...(people ?? []), ...(projects ?? [])],
       mentionQuery.query,
     );
-  }, [mentionOpen, mentionQuery, offered.items, participants, people, projects]);
+  }, [mentionOpen, mentionQuery, offered.items, participants, people, projects, roomMentions]);
   const mentionMatches = mentionOffer.items;
-  if (useChanged(`${mentionMatches.length}|${mentionQuery?.query ?? ""}`)) setMentionIndex(0);
+  const loadingMentions = offered.isLoading || !!loadingPeople;
+  // Enter picks the highlighted suggestion. Don't post a half-typed name while it loads.
+  const waitingForMention = mentionOpen && !mentionMatches.length && loadingMentions;
+  const mentionIndex = Math.max(
+    mentionMatches.findIndex((item) => mentionKeyOf(item) === mentionKey),
+    0,
+  );
+  const setMentionIndex = (index: number) => {
+    const item = mentionMatches[index];
+    setMentionKey(item ? mentionKeyOf(item) : null);
+  };
+  if (useChanged(`${mentionMatches.length}|${mentionQuery?.query ?? ""}`)) setMentionKey(null);
   // Another agent's servers and knowledge are not this one's, so a switch drops
   // what was picked for the previous one rather than sending what it cannot reach.
   if (useChanged(agentId ?? "") && picked.length > 0) setPicked([]);
@@ -577,6 +663,32 @@ export function ChatInput({
     caretAfterPick.current = null;
   }, [message]);
 
+  // An `@` put at the caret, the menu open on it, as if it had been typed there.
+  const startMention = () => {
+    const at = editorRef.current?.selection()?.to ?? message.length;
+    const lead = at > 0 && !/\s/.test(message[at - 1] ?? "") ? " " : "";
+    const start = at + lead.length;
+    caretAfterPick.current = start + 1;
+    setMessage(message.slice(0, at) + lead + "@" + message.slice(at));
+    setMentionQuery({ start, query: "" });
+    editorRef.current?.focus();
+  };
+  const emojiRange = useRef<{ from: number; to: number } | null>(null);
+  const insertEmoji = (emoji: string) => {
+    const { from, to } = emojiRange.current ?? { from: message.length, to: message.length };
+    caretAfterPick.current = from + emoji.length;
+    setMessage(message.slice(0, from) + emoji + message.slice(to));
+    setMentionQuery(null);
+    onTyping?.();
+    editorRef.current?.focus();
+  };
+  const previousMentionRequest = useRef(mentionRequest);
+  useEffect(() => {
+    if (previousMentionRequest.current === mentionRequest) return;
+    previousMentionRequest.current = mentionRequest;
+    startMention();
+  });
+
   const stopBrowserDictationForDraft = () => {
     if (!minimal || !isListening) return;
     const recognition = recognitionRef.current;
@@ -589,14 +701,36 @@ export function ChatInput({
     setIsListening(false);
   };
 
-  const typed = (text: string, at: number) => {
+  // The face just drawn from what was typed, so one Backspace gives the typing back.
+  const drawn = useRef<{ from: Draft; to: Draft } | null>(null);
+  const typed = (wrote: string, caret: number) => {
     if (pendingMentionSubmission.current) return;
     stopBrowserDictationForDraft();
+    let draft = { text: wrote, caret };
+    if (roomId) {
+      const last = drawn.current;
+      drawn.current = null;
+      const face = withEmoji(message, draft);
+      const undone =
+        last !== null &&
+        message === last.to.text &&
+        wrote.length < message.length &&
+        caret < last.to.caret;
+      if (face) {
+        drawn.current = { from: draft, to: face };
+        draft = face;
+      } else if (undone) draft = last.from;
+      if (draft.text !== wrote) caretAfterPick.current = draft.caret;
+    }
+    const { text, caret: at } = draft;
+    cleared.current = text ? "" : message;
     setMessage(text);
     setMentionQuery(mentionAt(text, at));
     if (text.trim()) onTyping?.();
   };
 
+  const needsConsent = roomConsentRequired?.(mentions);
+  const needsRecipient = missingRecipient && !mentions.some((item) => item.kind === "participant");
   const full = mentions.length >= MAX_MENTIONS;
   const pickMention = (item: Mentionable) => {
     if (mentionQuery === null) return;
@@ -617,11 +751,15 @@ export function ChatInput({
     caretAfterPick.current = next.caret;
     setPicked(mentions.includes(item) ? mentions : [...mentions, item]);
   };
+  const canRegenerate = slashContext?.regenerateLast !== undefined;
   // The palette before the user's own commands have loaded: the built-ins, with their
   // copy resolved here because the registry holds keys (#446).
   const allCommands = useMemo(
-    () => commands ?? BUILTIN_COMMANDS.map((command) => resolveBuiltin(command, tCommands)),
-    [commands, tCommands],
+    () =>
+      (commands ?? BUILTIN_COMMANDS.map((command) => resolveBuiltin(command, tCommands))).filter(
+        ({ name, source }) => name !== "regen" || source !== "builtin" || canRegenerate,
+      ),
+    [commands, tCommands, canRegenerate],
   );
   const filteredCommands = useMemo(
     () => (showPalette ? searchCommands(allCommands, message) : []),
@@ -630,7 +768,9 @@ export function ChatInput({
 
   // Back to the first suggestion whenever the list underneath the cursor
   // changes, during render - an effect would highlight the old row for a frame.
-  if (useChanged(`${filteredCommands.length}|${message}`)) setPaletteIndex(0);
+  // Watching the whole draft while the slash menu is closed causes a second
+  // render on every keystroke, even when the highlighted choice is already 0.
+  if (useChanged(showPalette ? `${filteredCommands.length}|${message}` : null)) setPaletteIndex(0);
 
   useEffect(() => {
     // Phones enter writing deliberately, rather than reopening the keyboard
@@ -647,17 +787,20 @@ export function ChatInput({
   const clearSentDraft = useCallback(() => {
     // The dock keeps focus through a tap. Release it only once the draft is sent.
     if (touchKeyboard()) editorRef.current?.blur();
+    cleared.current = message;
     setMessage("");
     setAttachedFiles([]);
-  }, []);
+  }, [message]);
 
   const runSlashCommand = useCallback(
     (cmd: SlashCommand) => {
       if (cmd.action.kind === "client") {
         cmd.action.run(slashContext!);
+        cleared.current = message;
         setMessage("");
         return;
       }
+      if (missingRecipient) return;
       // send-as-message - replace the slash with the canned prompt and send
       // through the normal flow so it lands as a regular user turn.
       const files = attachedFiles.length > 0 ? attachedFiles.map((a) => a.file) : undefined;
@@ -668,12 +811,12 @@ export function ChatInput({
       );
       clearSentDraft();
     },
-    [attachedFiles, clearSentDraft, onSend, slashContext],
+    [attachedFiles, clearSentDraft, message, missingRecipient, onSend, slashContext],
   );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (dictating || pendingMentionSubmission.current) return;
+    if (dictating || pendingMentionSubmission.current || waitingForMention) return;
     if (showPalette && filteredCommands[paletteIndex]) {
       runSlashCommand(filteredCommands[paletteIndex]);
       return;
@@ -681,7 +824,18 @@ export function ChatInput({
     const trimmed =
       minimal && isListening ? message.replaceAll("\u200B", "").trim() : message.trim();
     if (!trimmed && attachedFiles.length === 0) return;
-    if (disabled || isUploading || isReading) return;
+    if (needsRecipient || disabled || isUploading || isReading) return;
+    if (needsConsent) {
+      toast.error(consent("required"));
+      return;
+    }
+
+    if (roomId && attachedFiles.length) {
+      if (attachedFiles.length > 20) {
+        toast.error(t("roomFileLimit"));
+        return;
+      }
+    }
 
     stopBrowserDictationForDraft();
     const files = attachedFiles.length > 0 ? attachedFiles.map((a) => a.file) : undefined;
@@ -690,7 +844,7 @@ export function ChatInput({
     const onlyPasted = attachedFiles.length > 0 && attachedFiles.every((a) => a.pasted);
     const send = (sent: Mentionable[]) => {
       onSend(
-        trimmed || t(onlyPasted ? "followPasted" : "analyzeFiles"),
+        roomId ? trimmed : trimmed || t(onlyPasted ? "followPasted" : "analyzeFiles"),
         files?.map((f) => f.id),
         files,
         sent.length > 0 ? sent : undefined,
@@ -720,13 +874,27 @@ export function ChatInput({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (pendingMentionSubmission.current) return;
     // The note under the box saying the text landed goes with the next key.
-    if (server?.state.inserted && movesOn(e.key)) server.actions.dismissInserted();
+    if (recorder?.state.inserted && movesOn(e.key)) recorder.actions.dismissInserted();
     if (dictating) {
       // Enter finishes the recording rather than sending; Escape is the form's.
       if (e.key === "Enter") {
         e.preventDefault();
-        if (phase === "recording") server?.actions.stop();
+        if (phase === "recording") recorder?.actions.stop();
       }
+      return;
+    }
+    if (
+      !disabled &&
+      !message &&
+      cleared.current &&
+      (e.metaKey || e.ctrlKey) &&
+      !e.shiftKey &&
+      !e.altKey &&
+      e.key.toLowerCase() === "z"
+    ) {
+      e.preventDefault();
+      setMessage(cleared.current);
+      cleared.current = "";
       return;
     }
     if (mentionOpen) {
@@ -738,12 +906,12 @@ export function ChatInput({
       if (mentionMatches.length > 0) {
         if (e.key === "ArrowDown") {
           e.preventDefault();
-          setMentionIndex((i) => (i + 1) % mentionMatches.length);
+          setMentionIndex((mentionIndex + 1) % mentionMatches.length);
           return;
         }
         if (e.key === "ArrowUp") {
           e.preventDefault();
-          setMentionIndex((i) => (i - 1 + mentionMatches.length) % mentionMatches.length);
+          setMentionIndex((mentionIndex - 1 + mentionMatches.length) % mentionMatches.length);
           return;
         }
         if (e.key === "Enter" || e.key === "Tab") {
@@ -774,13 +942,16 @@ export function ChatInput({
       }
       if (e.key === "Escape") {
         e.preventDefault();
+        cleared.current = message;
         setMessage("");
         return;
       }
     }
     if (e.key === "Escape" && replyTo) {
+      // One Escape at a time: the panel around it stays open.
+      e.stopPropagation();
       e.preventDefault();
-      setReplyTo(null);
+      cancelReply();
       return;
     }
     // On a touch keyboard Enter is a new line, as in every messaging app: there
@@ -893,26 +1064,28 @@ export function ChatInput({
 
   // A shortcut's "Dictate": the microphone pressed for the person, once - the
   // caret taken as the request arrives, the recording started after. The
-  // server's engine only: a phone's webview has no speech recognition of its
-  // own, and that is where the shortcut lives.
-  const startsDictating = dictateNow && server !== null && !disabled;
+  // Recording engines only. Browser recognition needs a fresh user gesture.
+  const startsDictating = dictateNow && recorder !== null && !disabled;
   if (useChanged(startsDictating) && startsDictating) {
     setCaret({ from: message.length, to: message.length, text: message });
   }
   const dictateOnRequest = useEffectEvent(() => {
     onDictateStarted?.();
-    if (startsDictating) void server.actions.start();
+    if (startsDictating) void recorder.actions.start();
   });
   useEffect(() => {
     if (dictateNow) dictateOnRequest();
   }, [dictateNow]);
 
   // File upload to backend - shared by the file picker, drag-and-drop and paste.
-  const containerEndpoint = containerProjectId
-    ? `/projects/${containerProjectId}/files/parts`
-    : containerConversationId
-      ? `/conversations/${containerConversationId}/workspace/parts`
-      : null;
+  const accept = roomId ? ACCEPTED + ",.mp4,.webm,.mp3,.m4a,.wav,.ogg,.opus" : ACCEPTED;
+  const containerEndpoint = roomId
+    ? null
+    : containerProjectId
+      ? `/projects/${containerProjectId}/files/parts`
+      : containerConversationId
+        ? `/conversations/${containerConversationId}/workspace/parts`
+        : null;
   const activeEndpoint = useRef(containerEndpoint);
   useEffect(() => {
     activeEndpoint.current = containerEndpoint;
@@ -979,7 +1152,9 @@ export function ChatInput({
             }
             continue;
           }
-          const result = await uploadFile(file, readerAgentId, readerDraft);
+          const result = roomId
+            ? await apiClient.upload<FileUploadResponse>(`/rooms/${roomId}/files`, file)
+            : await uploadFile(file, readerAgentId, readerDraft);
           setAttachedFiles((prev) => [...prev, { file: result, pasted }]);
         } catch (err) {
           toast.error(`${file.name}: ${getErrorMessage(err, tErrors, t("uploadFailed"))}`);
@@ -1003,17 +1178,28 @@ export function ChatInput({
       tErrors,
       containerEndpoint,
       containerProjectId,
+      roomId,
       project?.name,
     ],
   );
 
-  const attachedIncoming = useRef<number | null>(null);
+  const [alreadyTaken] = useState(() =>
+    incoming !== null && TAKEN.has(incoming) ? incoming.id : null,
+  );
+  const attachedIncoming = useRef(alreadyTaken);
   useEffect(() => {
-    if (confirmingMentions || incoming === null || attachedIncoming.current === incoming.id) return;
+    if (
+      textOnly ||
+      confirmingMentions ||
+      incoming === null ||
+      attachedIncoming.current === incoming.id
+    )
+      return;
     attachedIncoming.current = incoming.id;
+    TAKEN.add(incoming);
     void uploadFiles(incoming.files);
     if (incoming.text) editorRef.current?.focus({ preventScroll: true });
-  }, [confirmingMentions, incoming, uploadFiles]);
+  }, [textOnly, confirmingMentions, incoming, uploadFiles]);
 
   // The phone app (#2097): a tile in "+" opens the app's own picker for it,
   // and opening the chat offers a photo taken a moment ago - both drawn by the
@@ -1037,7 +1223,7 @@ export function ChatInput({
     if (!onPhone && input) {
       // One input, told each time what to offer: a phone's browser opens the
       // camera for `capture` and its photos for `image/*`.
-      input.accept = source === "files" ? (containerEndpoint ? "" : ACCEPTED) : "image/*";
+      input.accept = source === "files" ? (containerEndpoint ? "" : accept) : "image/*";
       if (source === "camera") input.setAttribute("capture", "environment");
       else input.removeAttribute("capture");
       input.click();
@@ -1053,7 +1239,7 @@ export function ChatInput({
   };
   // The words that came with them, once per hand-off and after whatever is
   // already typed - written during render, as state that follows a prop is.
-  const [wroteIncoming, setWroteIncoming] = useState<number | null>(null);
+  const [wroteIncoming, setWroteIncoming] = useState(alreadyTaken);
   if (!confirmingMentions && incoming?.text && wroteIncoming !== incoming.id) {
     const text = incoming.text;
     setWroteIncoming(incoming.id);
@@ -1078,6 +1264,7 @@ export function ChatInput({
         e.preventDefault();
         return;
       }
+      if (textOnly) return;
       const pastedFiles = Array.from(e.clipboardData.files);
       if (pastedFiles.length > 0) {
         e.preventDefault();
@@ -1092,7 +1279,7 @@ export function ChatInput({
         pasted: true,
       });
     },
-    [uploadFiles],
+    [textOnly, uploadFiles],
   );
 
   const handleFileSelect = useCallback(
@@ -1117,11 +1304,13 @@ export function ChatInput({
   // Anywhere on the page, not onto the composer. The strip somebody had to hit
   // was a few centimetres tall, and missing it was not a no-op - the browser's
   // default for a dropped file is to open it, so the tab left the conversation.
-  // Nothing is accepted while the composer is disabled, and the overlay not
-  // appearing is what says so.
-  const { isDragging } = useFileDrop({
+  // Nothing is accepted while the composer is disabled or takes words alone,
+  // and the overlay not appearing is what says so.
+  const { isDragging, dropArea: overlayArea } = useFileDrop({
+    area: dropArea,
     onFiles: (files) => void uploadFiles(files),
-    disabled: disabled || confirmingMentions,
+    // Words alone go from here: a file taken would be dropped again at Send.
+    disabled: disabled || confirmingMentions || textOnly,
   });
 
   const removeFile = (fileId: string) => {
@@ -1133,7 +1322,7 @@ export function ChatInput({
   const primary = canStop && onStop ? "stop" : isProcessing ? "busy" : showPrimary ? "send" : "mic";
   const showCall = mainChat && primary === "mic" && Boolean(idleSlot) && !disabled && !isUploading;
   const showDictate = mainChat && (showCall || primary === "send");
-  const toggleDictation = server ? startDictation : toggleMic;
+  const toggleDictation = recorder ? startDictation : toggleMic;
   const micLabel = isListening ? t("stopRecording") : t("voiceInput");
   const stopLabel = stopDisabled
     ? t("stopping")
@@ -1148,7 +1337,14 @@ export function ChatInput({
         : isReading
           ? t("waitingForAttachments")
           : t("send");
-  const sendDisabled = disabled || isUploading || isReading || confirmingMentions || !hasDraft;
+  const sendDisabled =
+    needsRecipient ||
+    disabled ||
+    isUploading ||
+    isReading ||
+    confirmingMentions ||
+    waitingForMention ||
+    !hasDraft;
 
   const stopButtonRef = useRef<HTMLButtonElement>(null);
   const sendHadFocus = useRef(false);
@@ -1166,6 +1362,30 @@ export function ChatInput({
     sendHadFocus.current = false;
   });
 
+  // Behind the `+`, so the row keeps to what every message needs.
+  const tools = useComposerTools({
+    roomId: roomTools && !disabled && !confirmingMentions ? roomId : undefined,
+    draft: message,
+    mentions,
+    hasFiles: attachedFiles.length > 0,
+    onScheduled: () => {
+      clearSentDraft();
+      setPicked([]);
+    },
+  });
+
+  const editor = {
+    ref: editorRef,
+    value: message,
+    onChange: typed,
+    placeholder: offline
+      ? t("reconnecting")
+      : (placeholder ?? t("placeholder", { agent: agentName ?? "none" })),
+    disabled,
+    readOnly: dictating || confirmingMentions,
+  };
+  const enterKeyHint = touchKeyboard() ? "enter" : "send";
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -1174,16 +1394,18 @@ export function ChatInput({
         // From the box or from the bar, wherever focus is while dictating.
         if (dictating && e.key === "Escape") {
           e.preventDefault();
-          server?.actions.cancel();
+          recorder?.actions.cancel();
         }
       }}
       className="chat-input-form relative"
       data-main-composer={mainChat || undefined}
+      data-room-composer={roomMentions || undefined}
       data-drafting={drafting || undefined}
     >
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}
       </span>
+      {needsConsent && <AiConsentGate>{null}</AiConsentGate>}
       {failedPicker && (
         <div
           role="alert"
@@ -1210,6 +1432,7 @@ export function ChatInput({
         </div>
       )}
       <FileDropOverlay
+        area={overlayArea}
         active={isDragging}
         title={t("dropFilesAttach")}
         hint={
@@ -1223,7 +1446,18 @@ export function ChatInput({
           selectedIndex={mentionIndex}
           onSelectIndex={setMentionIndex}
           onPick={pickMention}
-          isLoading={offered.isLoading}
+          labels={
+            roomMentions
+              ? {
+                  menu: t("mention"),
+                  agent: nav("agents"),
+                  loading: common("loading"),
+                  failed: tErrors("requestFailed"),
+                  nothing: nav("noMatches"),
+                }
+              : undefined
+          }
+          isLoading={loadingMentions}
           failed={offered.isError}
           full={full ? MAX_MENTIONS : undefined}
         />
@@ -1246,6 +1480,7 @@ export function ChatInput({
                 key={file.id}
                 file={file}
                 pasted={pasted}
+                onRead={finishReading}
                 onRemove={() => removeFile(file.id)}
               />
             ))}
@@ -1261,13 +1496,15 @@ export function ChatInput({
           </AttachmentRow>,
         )}
 
+      {roomId && <RoomLinks roomId={roomId} text={message} draft />}
       {replyTo && (
         <div className="chat-input-reply">
           <ReplyingTo
             reply={replyTo}
             onCancel={() => {
-              setReplyTo(null);
-              editorRef.current?.focus({ preventScroll: true });
+              cancelReply();
+              if (touchKeyboard()) editorRef.current?.blur();
+              else editorRef.current?.focus({ preventScroll: true });
             }}
           />
         </div>
@@ -1275,205 +1512,210 @@ export function ChatInput({
 
       <LocalAgentChip />
 
-      {/* The text has the box to itself, and every control is on one row under
-          it. The buttons used to sit *beside* the textarea, which is fine on
-          one line and wrong on ten: the send button drifted to the vertical
-          middle of a tall message, with text above it and text below. */}
-      {/* Plain text with real chips in it: a picked mention and a settled
+      <div className="chat-input-line contents">
+        {/* Plain text with real chips in it: a picked mention and a settled
           address are drawn as what they name, and the message is still the
           one string it always was. */}
-      <div className="chat-input-editor min-w-0">
-        <ComposerEditor
-          ref={editorRef}
-          value={message}
-          mentions={mentions}
-          onChange={typed}
-          onKeyDown={handleKeyDown}
-          onPaste={handlePaste}
-          placeholder={
-            offline ? t("reconnecting") : t("placeholder", { agent: agentName ?? "none" })
-          }
-          disabled={disabled}
-          readOnly={dictating || confirmingMentions}
-          // What a phone's keyboard offers: a return key that reads as a line
-          // break where Enter makes one. 16px text, never less: iOS zooms the
-          // page into any field smaller than that when it is focused (#2066).
-          enterKeyHint={touchKeyboard() ? "enter" : "send"}
-        />
-      </div>
-      {/* `min-w-0` and a shrinkable right group: at 390px the controls used to
+        <div className="chat-input-editor min-w-0" data-floating-editor={mainChat || undefined}>
+          <ComposerEditor
+            {...editor}
+            dictated={mainChat ? placeCaret : null}
+            listening={mainChat && isListening}
+            mentions={mentions}
+            onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
+            enterKeyHint={enterKeyHint}
+          />
+        </div>
+        {/* `min-w-0` and a shrinkable right group: at 390px the controls used to
           run 27px past the composer's own edge, measured on an iPhone 15. */}
-      {/* Inert rather than hidden while dictating: the composer does not change
+        {/* Inert rather than hidden while dictating: the composer does not change
           under the page's dictation pill, and the agent the recording goes to
           must not change under it either. */}
-      <div className="chat-input-actions flex items-center gap-1.5 pt-0.5 pb-1" inert={dictating}>
-        <input
-          ref={fileInputRef}
-          type="file"
-          onChange={handleFileSelect}
-          accept={containerEndpoint ? undefined : ACCEPTED}
-          multiple
-          className="hidden"
-        />
-        <ComposerSheet
-          onAttach={attach}
-          // Offer dictation in the menu only while its button is absent.
-          onVoice={primary === "mic" || showDictate ? undefined : toggleDictation}
-          onProject={onProject}
-          project={project}
-          call={call}
-          phoneRows={phoneRows}
-          disabled={disabled || isUploading || confirmingMentions}
-        />
-        {controlsSlot ? (
-          <div className="chat-input-selection flex min-w-0 items-center gap-1">{controlsSlot}</div>
-        ) : null}
+        <div className="chat-input-actions flex items-center gap-1.5 pt-0.5 pb-1" inert={dictating}>
+          <input
+            ref={fileInputRef}
+            type="file"
+            onChange={handleFileSelect}
+            accept={containerEndpoint ? undefined : accept}
+            multiple
+            className="hidden"
+          />
+          <ComposerSheet
+            onAttach={textOnly ? undefined : attach}
+            // Offer dictation in the menu only while its button is absent.
+            onVoice={primary === "mic" || showDictate ? undefined : toggleDictation}
+            onProject={onProject}
+            project={project}
+            call={call}
+            extra={tools.actions}
+            phoneRows={phoneRows}
+            disabled={disabled || isUploading || confirmingMentions}
+          />
+          {tools.dialogs}
+          {roomId && !disabled && !confirmingMentions && (
+            <ReactionPicker
+              label={t("insertEmoji")}
+              mine={new Set()}
+              onPick={insertEmoji}
+              onOpenChange={(open) => {
+                if (open) emojiRange.current = editorRef.current?.selection() ?? null;
+              }}
+              className="text-muted-foreground hover:bg-control hover:text-foreground grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4"
+            />
+          )}
+          {controlsSlot ? (
+            <div className="chat-input-selection flex min-w-0 items-center gap-1">
+              {controlsSlot}
+            </div>
+          ) : null}
 
-        <div className="chat-input-send ml-auto flex shrink-0 items-center gap-1">
-          {actionsSlot}
-          {showDictate && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={micLabel}
-              title={micLabel}
-              disabled={disabled || dictating || confirmingMentions}
-              onClick={toggleDictation}
-              className="chat-input-dictate text-muted-foreground size-9 shrink-0 rounded-full"
-            >
-              <Mic aria-hidden />
-            </Button>
-          )}
-          {hasDraft && canStop && onStop && (
-            <Button
-              type="submit"
-              variant="ghost"
-              size="icon"
-              aria-label={t("send")}
-              disabled={sendDisabled || dictating}
-              className="chat-input-primary group size-9 shrink-0 rounded-full"
-            >
-              <span className={PRIMARY_ACTION_FACE} aria-hidden>
-                <ArrowUp className="composer-primary-glyph stroke-[2.5]" />
-              </span>
-            </Button>
-          )}
-          {/* Give Stop a separate DOM identity in both layouts. If a turn ends
-              between pointer-down and pointer-up, that click must not submit. */}
-          {showCall ? (
-            idleSlot
-          ) : minimal ? (
-            <Button
-              key={primary === "stop" ? "stop" : "primary"}
-              ref={primary === "stop" ? stopButtonRef : primary === "send" ? sendButtonRef : null}
-              type={primary === "send" ? "submit" : "button"}
-              variant="ghost"
-              size="icon"
-              onClick={
-                primary === "mic" ? toggleDictation : primary === "stop" ? onStop : undefined
-              }
-              disabled={
-                primary === "mic"
-                  ? disabled
-                  : primary === "stop"
-                    ? stopDisabled
-                    : primary === "busy" || sendDisabled
-              }
-              aria-label={primaryLabel}
-              title={primaryLabel}
-              className="chat-input-primary group relative size-9 shrink-0 rounded-full hover:bg-transparent active:bg-transparent"
-            >
-              <span
-                className={cn(PRIMARY_ACTION_FACE, "composer-action-face rounded-full")}
-                aria-hidden
+          <div className="chat-input-send ml-auto flex shrink-0 items-center gap-1">
+            {actionsSlot}
+            {showDictate && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={micLabel}
+                title={micLabel}
+                disabled={disabled || dictating || confirmingMentions}
+                onClick={toggleDictation}
+                className="chat-input-dictate text-muted-foreground size-9 shrink-0 rounded-full"
               >
-                {primaryRing}
-                <span className="composer-action-icon" data-active={primary === "mic"}>
-                  {isListening ? (
-                    <MicOff className="composer-primary-glyph stroke-[2.25]" />
-                  ) : (
-                    <Mic className="composer-primary-glyph stroke-[2.25]" />
-                  )}
-                </span>
-                <span className="composer-action-icon" data-active={primary === "send"}>
+                <Mic aria-hidden />
+              </Button>
+            )}
+            {hasDraft && canStop && onStop && (
+              <Button
+                type="submit"
+                variant="ghost"
+                size="icon"
+                aria-label={t("send")}
+                disabled={sendDisabled || dictating}
+                className="chat-input-primary group size-9 shrink-0 rounded-full"
+              >
+                <span className={PRIMARY_ACTION_FACE} aria-hidden>
                   <ArrowUp className="composer-primary-glyph stroke-[2.5]" />
                 </span>
-                {primary === "stop" && !stopDisabled && (
-                  <span className="size-3 rounded-[3px] bg-current" />
-                )}
-                {(primary === "busy" || (primary === "stop" && stopDisabled)) && (
-                  <Spinner className="size-4" />
-                )}
-              </span>
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={toggleDictation}
-              disabled={disabled}
-              className="h-9 w-9 shrink-0"
-              title={micLabel}
-              aria-label={micLabel}
-            >
-              {isListening ? (
-                <MicOff className="text-destructive motion-safe:animate-pulse" />
-              ) : (
-                <Mic className="text-muted-foreground" />
-              )}
-            </Button>
-          )}
-          {!minimal && (
-            <>
-              {canStop && onStop ? (
-                <Button
-                  key="stop"
-                  ref={stopButtonRef}
-                  type="button"
-                  size="icon"
-                  onClick={onStop}
-                  disabled={stopDisabled}
-                  variant="ghost"
-                  className="chat-input-primary group h-9 w-9 shrink-0 rounded-lg hover:bg-transparent active:bg-transparent"
-                  title={stopLabel}
+              </Button>
+            )}
+            {/* Give Stop a separate DOM identity in both layouts. If a turn ends
+              between pointer-down and pointer-up, that click must not submit. */}
+            {showCall ? (
+              idleSlot
+            ) : minimal ? (
+              <Button
+                key={primary === "stop" ? "stop" : "primary"}
+                ref={primary === "stop" ? stopButtonRef : primary === "send" ? sendButtonRef : null}
+                type={primary === "send" ? "submit" : "button"}
+                variant="ghost"
+                size="icon"
+                onClick={
+                  primary === "mic" ? toggleDictation : primary === "stop" ? onStop : undefined
+                }
+                disabled={
+                  primary === "mic"
+                    ? disabled
+                    : primary === "stop"
+                      ? stopDisabled
+                      : primary === "busy" || sendDisabled
+                }
+                aria-label={primaryLabel}
+                title={primaryLabel}
+                className="chat-input-primary group relative size-9 shrink-0 rounded-full hover:bg-transparent active:bg-transparent"
+              >
+                <span
+                  className={cn(PRIMARY_ACTION_FACE, "composer-action-face rounded-full")}
+                  aria-hidden
                 >
-                  <span className={PRIMARY_ACTION_FACE} aria-hidden>
-                    {stopDisabled ? (
-                      <Spinner className="size-4" />
+                  {primaryRing}
+                  <span className="composer-action-icon" data-active={primary === "mic"}>
+                    {isListening ? (
+                      <MicOff className="composer-primary-glyph stroke-[2.25]" />
                     ) : (
-                      <span className="size-3 rounded-[3px] bg-current" />
+                      <Mic className="composer-primary-glyph stroke-[2.25]" />
                     )}
                   </span>
-                  <span className="sr-only">{stopLabel}</span>
-                </Button>
-              ) : idleSlot && !isProcessing && !message.trim() && attachedFiles.length === 0 ? (
-                idleSlot
-              ) : (
-                <Button
-                  ref={sendButtonRef}
-                  type="submit"
-                  size="icon"
-                  variant="ghost"
-                  className="chat-input-primary group shrink-0 hover:bg-transparent active:bg-transparent"
-                  disabled={sendDisabled}
-                  title={isReading ? t("waitingForAttachments") : undefined}
-                >
-                  <span className={PRIMARY_ACTION_FACE} aria-hidden>
-                    {isProcessing ? (
-                      <Spinner className="size-4" />
-                    ) : (
-                      <ArrowUp className="composer-primary-glyph stroke-[2.5]" />
-                    )}
+                  <span className="composer-action-icon" data-active={primary === "send"}>
+                    <ArrowUp className="composer-primary-glyph stroke-[2.5]" />
                   </span>
-                  <span className="sr-only">
-                    {isReading ? t("waitingForAttachments") : t("send")}
-                  </span>
-                </Button>
-              )}
-            </>
-          )}
+                  {primary === "stop" && !stopDisabled && (
+                    <span className="size-3 rounded-[3px] bg-current" />
+                  )}
+                  {(primary === "busy" || (primary === "stop" && stopDisabled)) && (
+                    <Spinner className="size-4" />
+                  )}
+                </span>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={toggleDictation}
+                disabled={disabled}
+                className="h-9 w-9 shrink-0"
+                title={micLabel}
+                aria-label={micLabel}
+              >
+                {isListening ? (
+                  <MicOff className="text-destructive motion-safe:animate-pulse" />
+                ) : (
+                  <Mic className="text-muted-foreground" />
+                )}
+              </Button>
+            )}
+            {!minimal && (
+              <>
+                {canStop && onStop ? (
+                  <Button
+                    key="stop"
+                    ref={stopButtonRef}
+                    type="button"
+                    size="icon"
+                    onClick={onStop}
+                    disabled={stopDisabled}
+                    variant="ghost"
+                    className="chat-input-primary group h-9 w-9 shrink-0 rounded-lg hover:bg-transparent active:bg-transparent"
+                    title={stopLabel}
+                  >
+                    <span className={PRIMARY_ACTION_FACE} aria-hidden>
+                      {stopDisabled ? (
+                        <Spinner className="size-4" />
+                      ) : (
+                        <span className="size-3 rounded-[3px] bg-current" />
+                      )}
+                    </span>
+                    <span className="sr-only">{stopLabel}</span>
+                  </Button>
+                ) : idleSlot && !isProcessing && !message.trim() && attachedFiles.length === 0 ? (
+                  idleSlot
+                ) : (
+                  <Button
+                    ref={sendButtonRef}
+                    type="submit"
+                    size="icon"
+                    variant="ghost"
+                    className="chat-input-primary group shrink-0 hover:bg-transparent active:bg-transparent"
+                    disabled={sendDisabled}
+                    title={isReading ? t("waitingForAttachments") : undefined}
+                  >
+                    <span className={PRIMARY_ACTION_FACE} aria-hidden>
+                      {isProcessing ? (
+                        <Spinner className="size-4" />
+                      ) : (
+                        <ArrowUp className="composer-primary-glyph stroke-[2.5]" />
+                      )}
+                    </span>
+                    <span className="sr-only">
+                      {isReading ? t("waitingForAttachments") : t("send")}
+                    </span>
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </form>

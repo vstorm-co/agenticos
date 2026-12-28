@@ -62,7 +62,10 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
       ) : isLoading || !others.settled ? (
         <WidgetSkeleton variant="metrics" />
       ) : (
-        <div className="grid flex-1 grid-cols-2 gap-5 @min-[36rem]/widget:grid-cols-4">
+        <div
+          data-phone-summary
+          className="max-md:[&>*]:border-border/70 max-md:[&>*]:bg-card grid flex-1 grid-cols-2 gap-5 max-md:gap-2 @min-[36rem]/widget:grid-cols-4 max-md:[&>*]:rounded-2xl max-md:[&>*]:border max-md:[&>*]:p-3"
+        >
           <Figure
             tone="indigo"
             label={t("runs")}

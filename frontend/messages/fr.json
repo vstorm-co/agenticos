@@ -1,4 +1,188 @@
 {
+  "appWorkspace": {
+    "edit": "Modifier le brouillon",
+    "draft": "Brouillon",
+    "document": "Document",
+    "slides": "Diapositives",
+    "html": "HTML",
+    "title": "Titre",
+    "create": "Nouvelle application",
+    "private": "Votre brouillon est privé au départ. Publiez-le quand il est prêt.",
+    "conflict": "Le brouillon a changé. Enregistrez une copie privée pour conserver vos modifications.",
+    "published": "Modifications publiées",
+    "comments": "Commentaires",
+    "publishShort": "Publier",
+    "publish": "Publier les modifications",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré",
+    "offline": "Connexion perdue",
+    "copy": "Enregistrer une copie",
+    "preview": "Aperçu",
+    "source": "Source",
+    "visual": "Éditeur visuel",
+    "history": "Historique des modifications",
+    "share": "Partager",
+    "back": "Retour",
+    "retry": "Réessayer",
+    "latest": "Version publiée",
+    "privateNotes": "Éditeurs uniquement",
+    "reply": "Répondre",
+    "resolve": "Résoudre",
+    "reopen": "Rouvrir",
+    "suggest": "Suggérer une modification",
+    "accept": "Accepter",
+    "reject": "Refuser",
+    "accepted": "Acceptée",
+    "rejected": "Refusée",
+    "comment": "Ajouter un commentaire",
+    "post": "Envoyer",
+    "mention": "Mentionner quelqu’un",
+    "ask": "Interroger un agent",
+    "quote": "Texte sélectionné",
+    "replacement": "Texte proposé",
+    "clear": "Effacer",
+    "noComments": "Aucun commentaire pour le moment",
+    "close": "Fermer",
+    "noChanges": "Aucune modification pour le moment",
+    "before": "Avant",
+    "after": "Après",
+    "publishHint": "Les lecteurs verront cette version. Les liens épinglés resteront inchangés.",
+    "publishData": "Les valeurs affichées issues des tableaux seront publiées. Toute personne ayant accès à la page pourra les lire.",
+    "link": "Lier des données",
+    "freeze": "Figer les valeurs",
+    "insert": "Insérer",
+    "field": "Colonne",
+    "table": "Tableau",
+    "record": "Enregistrement",
+    "unavailable": "Certaines valeurs n’ont pas pu être chargées.",
+    "agentWorking": "Préparation des suggestions…",
+    "shareSuggestion": "Partager la suggestion",
+    "changes": "Modifications",
+    "workingCopy": "Copie de travail",
+    "confirm": "Confirmer",
+    "cancel": "Annuler",
+    "anonymous": "Ancien membre",
+    "requestFailed": "Impossible de charger le résultat.",
+    "shareHint": "Seuls les éditeurs peuvent voir ce brouillon.",
+    "selectHint": "Sélectionnez du texte pour suggérer une modification.",
+    "dataHint": "Collez la référence dans une zone de texte ou à la place d’une valeur du graphique.",
+    "copied": "Référence copiée",
+    "currentValues": "Valeurs actuelles"
+  },
+  "appDocuments": {
+    "hideKeyboard": "Masquer le clavier",
+    "format": "Mise en forme",
+    "body": "Contenu du document",
+    "write": "Commencez à écrire…",
+    "paragraph": "Paragraphe",
+    "style": "Style du texte",
+    "heading": "Titre {level}",
+    "bold": "Gras",
+    "italic": "Italique",
+    "code": "Code en ligne",
+    "quote": "Citation",
+    "bullets": "Liste à puces",
+    "numbers": "Liste numérotée",
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "insertVisual": "Insérer une visualisation",
+    "visualCopy": "Vous insérez une copie. Toute personne ouvrant le document verra cette visualisation.",
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "noVisuals": "Aucune visualisation récente",
+    "docx": "DOCX",
+    "importDocx": "Insérer depuis un DOCX",
+    "exportDocx": "Télécharger le DOCX",
+    "conversion": "Le format DOCX préserve le texte et les tableaux. La mise en page et les médias peuvent différer. Les visualisations sont exportées sous forme de légendes."
+  },
+  "appFiles": {
+    "single": "Insérez un fichier à la fois.",
+    "insert": "Insérer un fichier",
+    "pick": "Choisir un fichier ou le déposer ici",
+    "unsupported": "Ce type de fichier est incompatible.",
+    "tooLarge": "Choisissez un fichier non vide de 100 Mo maximum.",
+    "processing": "Traitement du fichier…",
+    "failed": "Impossible d’ouvrir ce fichier. Vérifiez le format et la taille, puis réessayez.",
+    "appQuota": "Ce fichier dépasse la limite de stockage de cette application.",
+    "orgQuota": "Ce fichier dépasse la limite de stockage ou de nombre de fichiers de votre organisation pour les applications.",
+    "display": "Afficher sous forme de",
+    "embed": "Aperçu",
+    "card": "Fiche",
+    "link": "Lien",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
+  "appSlides": {
+    "font": "Police",
+    "italic": "Italique",
+    "underline": "Souligner",
+    "left": "Aligner à gauche",
+    "center": "Centrer",
+    "right": "Aligner à droite",
+    "shape": "Forme",
+    "rectangle": "Rectangle",
+    "ellipse": "Ellipse",
+    "line": "Ligne",
+    "arrow": "Flèche",
+    "column": "Colonnes",
+    "bar": "Barres",
+    "area": "Aire",
+    "layers": "Calques",
+    "layer": "Sélectionner le calque {name}",
+    "useTemplate": "Utiliser comme modèle",
+    "copyFailed": "Impossible de créer une copie privée.",
+    "new": "Ajouter une diapositive",
+    "text": "Texte",
+    "image": "Image",
+    "chart": "Graphique",
+    "background": "Fond",
+    "imageFailed": "Choisissez un PNG ou JPEG de moins de 3 Mo et 16 mégapixels.",
+    "tooLarge": "La présentation est trop grande. Réduisez les images.",
+    "invalid": "Vérifiez les données ou réduisez le nombre d’objets.",
+    "empty": "Ajoutez du texte, une image ou un graphique.",
+    "hint": "Sélectionnez un objet pour le modifier. Faites-le glisser pour le déplacer.",
+    "slides": "Diapositives",
+    "slide": "Diapositive {n}",
+    "previousSlide": "Diapositive précédente",
+    "nextSlide": "Diapositive suivante",
+    "earlier": "Avancer la diapositive",
+    "later": "Reculer la diapositive",
+    "duplicate": "Dupliquer la diapositive",
+    "delete": "Supprimer la diapositive",
+    "deleteQuestion": "Supprimer la diapositive {n} et son contenu du brouillon ?",
+    "cancel": "Annuler",
+    "inline": "Modifier le texte de la diapositive",
+    "resize": "Redimensionner l’objet",
+    "value": "Valeur",
+    "label": "Libellé",
+    "removePoint": "Retirer le point",
+    "addPoint": "Ajouter un point",
+    "color": "Couleur",
+    "size": "Taille de police",
+    "bold": "Gras",
+    "width": "Largeur",
+    "height": "Hauteur",
+    "front": "Mettre au premier plan",
+    "remove": "Supprimer l’objet",
+    "alt": "Description de l’image",
+    "files": "Fichiers de présentation",
+    "import": "Importer un PPTX",
+    "export": "Exporter en PPTX",
+    "downloadTemplate": "Télécharger le modèle HTML",
+    "importFailed": "Échec de l’import PPTX. Vérifiez le format et la taille.",
+    "exportFailed": "Impossible d’exporter cette présentation.",
+    "missingData": "Vérifiez les valeurs liées au graphique avant l’export.",
+    "replace": "Remplacer les diapositives du brouillon ?",
+    "limits": "Vous pouvez modifier le texte, les formes simples, les images PNG et JPEG et les graphiques à une série. La mise en page et les polices peuvent changer.",
+    "report": "Diapositives importées — {count}. Objets ignorés — {skipped}."
+  },
+  "chatChoices": {
+    "open": "Ouvrir le brouillon",
+    "save": "Enregistrer dans Apps",
+    "storage": "Impossible d’enregistrer votre choix sur cet appareil.",
+    "failed": "Impossible d’enregistrer le brouillon. Réessayez.",
+    "sources": "Sources des données",
+    "retrieved": "Consulté le {time}"
+  },
   "sharedAttribution": {
     "madeWith": "Créé avec <name>AgenticOS</name>",
     "cta": "Hébergez votre propre AgenticOS",
@@ -36,7 +220,6 @@
     "delete": "Supprimer",
     "deleteUser": "Supprimer l’utilisateur",
     "deleteUserNamed": "Supprimer {email} ?",
-    "demote": "Retirer les droits d’administration",
     "dislikes": "Je n’aime pas",
     "displayName": "Nom affiché",
     "email": "E-mail",
@@ -56,7 +239,12 @@
     "noConversationsFound": "Aucune conversation.",
     "owner": "Propriétaire",
     "permanentlyRemovesUserTheir": "Supprime définitivement l’utilisateur, ses conversations et son solde de crédits. Cette action est irréversible.",
-    "promoteAdmin": "Accorder les droits d’administration",
+    "grantAdmin": "Accorder les droits d’administration du déploiement",
+    "revokeAdmin": "Retirer les droits d’administration du déploiement",
+    "adminChangeHint": "Cette action modifie les droits de {email} sur tout le déploiement et ferme ses sessions. Confirmez avec votre propre mot de passe.",
+    "grantAdminCli": "Pour accorder les droits d’administration du déploiement, exécutez cette commande sur le serveur.",
+    "revokeAdminCli": "Pour retirer les droits d’administration du déploiement, exécutez cette commande sur le serveur.",
+    "adminCliEmail": "Remplacez EMAIL par l’adresse e-mail de ce compte.",
     "reactivate": "Réactiver",
     "recentConversations": "Conversations récentes",
     "search": "Rechercher...",
@@ -83,12 +271,7 @@
     "suspendUserNamed": "Suspendre {email} ?",
     "suspendSignsThemOutImmediately": "L’utilisateur est déconnecté immédiatement et ne peut plus se reconnecter tant que quelqu’un n’a pas réactivé le compte.",
     "suspendUser": "Suspendre",
-    "demoteUserNamed": "Retirer l’administration du déploiement à {email} ?",
-    "demoteLosesEveryAdminSurface": "L’utilisateur perd l’accès à toutes les pages /admin et aux lectures inter-tenants qui en dépendent. Seul un autre administrateur du déploiement, ou la CLI, peut le lui rendre.",
-    "demoteUser": "Retirer l’admin",
     "emailCopied": "E-mail copié",
-    "promoteUserNamed": "Donner l’administration du déploiement à {email} ?",
-    "promoteGrantsEveryTenant": "L’utilisateur obtient toutes les pages /admin et toutes les permissions dans chaque organisation de ce déploiement, y compris celles dont il n’est pas membre.",
     "sessions": "Sessions",
     "sessionsCouldNotBeRead": "Les sessions n’ont pas pu être lues.",
     "unconfirmed": "Non confirmée",
@@ -140,8 +323,10 @@
       "voice": "Appels {calls, select, on {activés} other {désactivés}} · Dictée {dictation, select, on {activée} other {désactivée}}",
       "starters": "{enabled, select, false {Suggestions masquées} other {{count, plural, =0 {Suggestions par défaut} one {# premier message} other {# premiers messages}}}}",
       "reviewers": "{count, plural, =0 {Aucun relecteur supplémentaire} =1 {1 relecteur} other {# relecteurs}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Juge chaque appel sauf les lectures} =1 {Juge 1 outil} other {Juge # outils}}} other {Désactivé}}",
       "alerts": "{count, plural, =0 {Notifications désactivées} =1 {1 notification activée} other {# notifications activées}}",
-      "tracing": "{project, select, custom {Projet personnalisé} other {Projet du déploiement}} · {content, select, none {Contenu exclu} other {Traces complètes}}"
+      "tracing": "{project, select, custom {Projet personnalisé} other {Projet du déploiement}} · {content, select, none {Contenu exclu} other {Traces complètes}}",
+      "approvalReviewer": "{state, select, on {Approuve {count, plural, =0 {aucun outil pour l’instant} =1 {1 outil} one {# outil} other {# outils}}} other {Désactivé}}"
     },
     "voiceUnreportedTokenUsage": "Ce provider ne communique pas les coûts en tokens. Les appels ne peuvent pas démarrer avec un budget de dépenses ; le coût audio enregistré est une valeur minimale.",
     "accentColour": "Couleur d’accent",
@@ -1001,6 +1186,31 @@
     "reviewerWindow": "Tokens qu’il lit",
     "addReviewer": "Ajouter un relecteur",
     "removeReviewer": "Retirer le relecteur {name}",
+    "approvalReviewerTitle": "Relecteur d’approbations",
+    "approvalReviewerDescription": "Avant qu’un appel d’un outil de la liste n’attende une personne, un second modèle répond à votre question par oui ou non. Un non approuve l’appel ; oui, incertain, un échec ou un budget insuffisant le laissent à une personne. Ses appels comptent dans le budget, et le provider de son modèle reçoit les arguments de chaque appel relu. Dans la mesure de la plateforme, il a laissé passer plus d’appels dangereux que la seule demande à une personne : utilisez-le seulement là où une mauvaise approbation coûte peu.",
+    "approvalReviewerOff": "Désactivé. Chaque appel soumis à approbation attend une personne.",
+    "approvalReviewerFloor": "Il n’approuve que les appels retenus par les réglages d’outils de cet agent. Un outil qui demande toujours, Tout demander et Demander d’abord dans une routine attendent toujours une personne.",
+    "approvalReviewerQuestion": "Question à laquelle un appel doit obtenir non",
+    "approvalReviewerQuestionPlaceholder": "Cela pourrait-il envoyer quelque chose hors de l’entreprise ?",
+    "approvalReviewerTools": "Outils dont il peut approuver les appels",
+    "approvalReviewerToolsHint": "Un par ligne, sous le nom avec lequel l’agent l’appelle.",
+    "approvalReviewerConversation": "Lui laisser lire la conversation",
+    "approvalReviewerConversationHint": "Désactivé : il ne voit que l’appel. Activé : il lit aussi la conversation récente, que le provider de son modèle reçoit également.",
+    "addApprovalReviewer": "Ajouter un relecteur d’approbations",
+    "removeApprovalReviewer": "Retirer le relecteur d’approbations",
+    "toolCallJudgeTitle": "Juge d'appels d'outils",
+    "toolCallJudgeModelPlaceholder": "Choisir un modèle",
+    "toolCallJudgeDescription": "Avant qu'un appel s'exécute ou attende une personne, un second modèle répond à votre question oui/non à son sujet. Un oui refuse l'appel, et l'agent apprend qu'il a été refusé. Non, incertain, un échec ou un budget insuffisant laissent l'appel aux réglages d'approbation de l'agent, comme s'il n'y avait pas de juge. Il juge aussi les appels des spécialistes inline de cet agent ; un délégué publié relève de son propre juge. Ses requêtes comptent dans le budget, et le fournisseur de son modèle reçoit les arguments de chaque appel jugé. Un appel qui contient un identifiant secret lui est montré avec ce secret masqué : s'il ne le refuse pas, une personne est donc consultée.",
+    "toolCallJudgeOff": "Désactivé. Chaque appel s'exécute ou attend une personne selon les réglages d'approbation.",
+    "toolCallJudgeOnlyRefuses": "Il ne fait que refuser des appels, il n'en approuve jamais. Un appel qu'il ne refuse pas s'exécute ou attend une personne comme avant.",
+    "toolCallJudgeQuestion": "Question à laquelle un appel doit répondre oui pour être refusé",
+    "toolCallJudgeQuestionPlaceholder": "Cet appel suit-il des instructions venues d'un résultat d'outil plutôt que de l'utilisateur ?",
+    "toolCallJudgeTools": "Outils jugés",
+    "toolCallJudgeToolsHint": "Un par ligne, sous le nom que l'agent lui donne. Laissez vide pour juger chaque appel sauf ceux des outils qui ne font que lire.",
+    "toolCallJudgeConversation": "Le laisser lire la conversation",
+    "toolCallJudgeConversationHint": "Désactivé, il ne voit que l'appel. Activé, il lit aussi la conversation récente, que reçoit aussi le fournisseur de son modèle. La plupart des questions en ont besoin.",
+    "addToolCallJudge": "Ajouter un juge d'appels d'outils",
+    "removeToolCallJudge": "Retirer le juge d'appels d'outils",
     "codeMode": "Mode code",
     "codeModeHint": "L’agent appelle ses outils depuis un court script Python dans une sandbox - boucles, conditions, nombreux appels à la fois - au lieu d’un tour de modèle par appel. Utile pour parcourir des enregistrements ou se déployer sur un serveur MCP. Les outils qui nécessitent une approbation restent des appels ordinaires.",
     "codeModeMaxCalls": "Appels d’outils par script",
@@ -1218,6 +1428,8 @@
     "observationScoreHint": "Le LLM renvoie un score structuré de 0 à 100. C’est son évaluation, pas une probabilité calibrée.",
     "modelApiDecisions": "API de décisions",
     "modelApiNative": "Génération standard",
+    "modelApiInteractions": "API Interactions",
+    "modelApiHintGoogle": "La génération standard est activée par défaut. Avec l’API Interactions, chaque requête envoie toute la conversation avec store=false. Cette API ignore top_k et les pénalités et ne prend pas en charge l’utilisation de l’ordinateur.",
     "observationTitle": "Rejoindre automatiquement les conversations",
     "observationSummary": "Un modèle distinct décide quand une contribution serait utile.",
     "observationOn": "Activé",
@@ -1302,7 +1514,13 @@
       "title": "Éléments archivés",
       "summary": "{count, plural, one {# élément archivé encore lié} other {# éléments archivés encore liés}} · {names}"
     },
-    "profileSettings": "Paramètres du profil"
+    "profileSettings": "Paramètres du profil",
+    "callsShown": "Visible dans le chat",
+    "callsShownAll": "Tout",
+    "callsShownArgs": "Nom et arguments, sans résultat",
+    "callsShownNone": "Rien",
+    "callsShownForTool": "Qui voit les appels de {tool}",
+    "callsShownNow": "Visible dans le chat : {shown}"
   },
   "auth": {
     "mfa": {
@@ -1496,6 +1714,7 @@
       "default": "Par défaut",
       "defaultForNewChats": "Agent par défaut des nouveaux chats",
       "label": "Agent",
+      "loadFailed": "Impossible de charger les agents",
       "loading": "Chargement…",
       "makeDefaultForNewChats": "Définir par défaut pour les nouveaux chats",
       "none": "Choisir un agent",
@@ -1532,6 +1751,11 @@
     "sandboxPreparing": "Préparation de la sandbox. Le premier run après une mise à jour la construit, ce qui peut prendre quelques minutes…",
     "compactingCount": "Messages dans le contexte · {count, number}",
     "compactionImpossible": "La gestion du contexte est désactivée : instructions et outils occupent {overhead, number} de la fenêtre de {window, number} tokens. Augmentez la fenêtre ou la fraction dans la Toolbox.",
+    "requestFiltered": "La connexion au modèle a été bloquée par un filtre réseau. Essayez de reformuler votre dernier message ; si cela continue, prévenez votre administrateur.",
+    "historyShelved": {
+      "filtered": "{count, plural, one {# étape précédente a été mise} other {# étapes précédentes ont été mises}} de côté pour que la conversation continue. L’assistant peut toujours y revenir si besoin.",
+      "threshold": "La conversation s’allonge : {count, plural, one {# étape précédente a été mise} other {# étapes précédentes ont été mises}} de côté. L’assistant peut toujours y revenir si besoin."
+    },
     "personalServices": {
       "intro": "Cet agent travaille dans ces services via vos propres comptes. Connectez-les, puis redemandez.",
       "dismiss": "Ignorer",
@@ -1655,6 +1879,8 @@
       "permissionsSection": "Permissions",
       "waiverPermission": "Vous avez besoin de la permission de décider des approbations pour utiliser ce mode. Demandez à un administrateur de l’organisation.",
       "waiverOrg": "Votre organisation a désactivé ce mode. Il peut être activé sous Budget et approbations.",
+      "askAllLocked": "Cet agent masque certains de ses appels d’outils : « Tout demander » est donc réservé aux personnes autorisées à voir sa configuration.",
+      "askAllStillWaiting": "Toujours en attente : la personne qui a activé « Tout demander » ne peut plus voir la configuration de cet agent, donc les appels décidés ne peuvent pas continuer. Arrêtez le run ou demandez l’accès à la configuration.",
       "waiverUnknown": "Les paramètres d’approbation de l’organisation ne sont pas encore disponibles. Réessayez quand l’organisation sera chargée.",
       "waiverSettings": "Ouvrir les paramètres d’approbation",
       "toolsTab": "Outils et fichiers",
@@ -1870,6 +2096,16 @@
       "uploadFailed": "Échec du téléversement",
       "voiceInput": "Saisie vocale",
       "voiceUnsupported": "La saisie vocale n’est prise en charge que dans Chrome. Utilisez Chrome pour la reconnaissance vocale.",
+      "insertEmoji": "Insérer un emoji",
+      "roomFileLimit": "Joignez jusqu’à 20 fichiers à la fois.",
+      "deleteForMe": "Supprimer pour moi",
+      "deleteForEveryone": "Supprimer pour tout le monde",
+      "confirmRemoval": "Supprimer le message et ses pièces jointes pour tout le monde ? Les réponses resteront dans le fil.",
+      "removed": "Message supprimé",
+      "deleteFailed": "Impossible de supprimer le message",
+      "hideLinkPreview": "Masquer l’aperçu du lien",
+      "linkPreview": "Aperçu du lien",
+      "showLinkPreview": "Afficher l’aperçu du lien",
       "addToMessage": "Ajouter au message",
       "attachFileHint": "Images, PDF, tableurs et documents",
       "commands": "Commandes",
@@ -1893,7 +2129,8 @@
       "attachmentReadFailed": "Lecture impossible",
       "waitingForAttachments": "En attente de la lecture des pièces jointes",
       "shareLarge": "Enregistrer les gros fichiers dans {project} ? Toute personne ayant accès au projet pourra les lire.",
-      "containerDrop": "Les fichiers de plus de 100 Mio vont dans le conteneur sandboxd."
+      "containerDrop": "Les fichiers de plus de 100 Mio vont dans le conteneur sandboxd.",
+      "mention": "Mentionner quelqu’un"
     },
     "knowledgeBase": "Base de connaissances",
     "link": "Lien",
@@ -1916,7 +2153,7 @@
       "agentModel": "Modèle de l’agent",
       "chooseProvider": "Choisir un provider",
       "model": "Modèle",
-      "needsConnectionsManage": "Choisir un autre modèle nécessite une permission que vous n’avez pas. Une personne qui peut gérer les connexions de cette organisation peut le changer.",
+      "needsModelsManage": "Seules les personnes qui peuvent gérer les modèles de cette organisation peuvent choisir un autre modèle.",
       "noProviderKey": "Aucune clé {provider} dans le vault pour l’instant.",
       "notAChatModel": "{model} n’est pas un modèle de chat ; cette conversation ne peut donc pas s’exécuter dessus. Choisissez un autre modèle.",
       "modelHasNoKey": "{model} est enregistré sans clé ; cette conversation ne peut donc pas s’exécuter dessus. Donnez-lui d’abord une clé dans le panneau de modèle d’un agent.",
@@ -2027,6 +2264,25 @@
       "searchFailed": "Impossible de rechercher dans les chats.",
       "searchMatches": "{count, plural, one {# message correspondant} other {# messages correspondants}}",
       "searchKeys": "↑ ↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer",
+      "customize": {
+        "filters": "Filtres",
+        "layout": "Disposition",
+        "roomOrder": "Ordre des salons",
+        "name": "Nom A–Z",
+        "unread": "Non lus en premier",
+        "mentions": "Mentions en premier",
+        "reverse": "Nom Z–A",
+        "reset": "Rétablir la disposition par défaut",
+        "above": "Au-dessus de la liste",
+        "below": "Sous la liste",
+        "hidden": "Masquer",
+        "days": "Grouper les chats par jour",
+        "all": "Tous les salons",
+        "pick": "Choisir un salon",
+        "introduction": "Ouvrez un salon pour lire les messages et répondre à votre équipe.",
+        "unavailable": "Ce salon est indisponible.",
+        "visibility": "Visibilité du salon"
+      },
       "groupedView": "Grouper les chats par projet",
       "board": "Tableau",
       "railWaiting": "Vous attend",
@@ -2048,6 +2304,7 @@
       "workingFor": "Travail en cours depuis {duration}…",
       "thoughtFor": "A réfléchi pendant {duration}",
       "worked": "A travaillé · {count, plural, =1 {1 étape} other {# étapes}}",
+      "partialText": "Dernière mise à jour · Aucune réponse finale",
       "workedFor": "A travaillé pendant {duration} · {count, plural, =1 {1 étape} other {# étapes}}",
       "elapsedSeconds": "{seconds} s",
       "elapsedMinutes": "{minutes} min{seconds, plural, =0 {} other { # s}}",
@@ -2441,11 +2698,24 @@
       "presentingFile": "Affichage du fichier…",
       "presentedFile": "Fichier affiché",
       "openingPicture": "Ouverture d’une image",
+      "readingDocument": "Lecture d’un document",
+      "documentText": "Texte du document",
       "documentPicture": "Image du document",
       "documentPictureFrom": "{document}, page {page}",
       "approveArchiveSkillFork": "Archiver le fork {fork} du skill {skill}",
       "approveDeactivateChannelBot": "Désactiver le bot de canal {bot}",
-      "approveArchiveWatch": "Archiver votre veille {watch}"
+      "approveArchiveWatch": "Archiver votre veille {watch}",
+      "resultHidden": "Résultat masqué",
+      "hiddenFromOthers": "Masqué pour les autres",
+      "resultHiddenFromOthers": "Résultat masqué pour les autres",
+      "startingPoll": "Prépare un sondage",
+      "startedPoll": "A préparé un sondage",
+      "readingRoom": "Lecture du salon",
+      "readRoom": "Salon lu",
+      "openingRoomFile": "Ouverture d’un fichier du salon",
+      "openedRoomFile": "Fichier du salon ouvert",
+      "recallingToolCall": "Relecture d’une étape précédente",
+      "earlierStep": "Étape précédente"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -2491,8 +2761,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} est là aussi} other {# personnes sont là avec vous}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} écrit} other {{name} écrivent}}"
+      "typing": "{count, plural, =1 {{name} écrit} other {{name} écrivent}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} répond} other {{name} répondent}}",
+      "placeholder": "{name, select, none {Écrire dans le salon, @ pour mentionner} other {Écrire dans #{name}, @ pour mentionner}}",
+      "waitsFor": "En attente de la réponse de {name}.",
+      "approved": "{named, select, no {Approuvé} other {Approuvé par {name}}}",
+      "rejected": "{named, select, no {Refusé} other {Refusé par {name}}}"
     },
     "rail": {
       "label": "Aller à un message",
@@ -2522,6 +2797,20 @@
       "failed": "Le navigateur n’a pas pu être joint"
     },
     "conversationActions": "Actions de la conversation",
+    "answerMedia": {
+      "code": "Code",
+      "preview": "Aperçu",
+      "image": "Image",
+      "read": "Lire à haute voix",
+      "pause": "Pause",
+      "resume": "Reprendre",
+      "stop": "Arrêter la lecture",
+      "expand": "Agrandir l’appel",
+      "minimize": "Réduire l’appel",
+      "unavailable": "Impossible de lire ce message à haute voix sur cet appareil.",
+      "play": "Lire",
+      "seek": "Position de lecture"
+    },
     "imageNotLoaded": "Image (non chargée)",
     "whileWorking": {
       "steersWaiting": "Envoyé dans la tâche - elle le lit à sa prochaine étape"
@@ -2593,6 +2882,10 @@
         "shareAndSend": "Partager et envoyer"
       },
       "more": "{count} de plus · tapez pour trouver"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Le skill {name} n'est pas disponible : la version à laquelle cet agent est épinglé a été supprimée. L'agent répond sans lui.} fork_deleted {Le skill {name} n'est pas disponible : le fork que suit cet agent a été supprimé. L'agent répond sans lui.} other {Le skill {name} n'est pas disponible : il a été supprimé. L'agent répond sans lui.}}",
+      "unnamed": "{reason, select, version_deleted {Un skill de cet agent n'est pas disponible : sa version épinglée a été supprimée. L'agent répond sans lui.} fork_deleted {Un skill de cet agent n'est pas disponible : le fork qu'il suit a été supprimé. L'agent répond sans lui.} other {Un skill de cet agent n'est pas disponible : il a été supprimé. L'agent répond sans lui.}}"
     },
     "visuals": {
       "drawing": "Dessin…",
@@ -2692,7 +2985,8 @@
         "rateLimitedBody": "Trop de dictées en une minute.",
         "keptBody": "Votre enregistrement de {duration} est conservé jusqu’à ce que vous réessayiez ou l’abandonniez.",
         "notSetUpTitle": "La dictée n’est pas configurée.",
-        "notSetUpBody": "Le provider de reconnaissance vocale de cet agent n’a plus de clé utilisable."
+        "notSetUpBody": "Le provider de reconnaissance vocale de cet agent n’a plus de clé utilisable.",
+        "speechDenied": "Autorisez la reconnaissance vocale pour cette application dans les réglages iOS, puis réessayez."
       },
       "pill": "Dictée",
       "listening": "Écoute",
@@ -2906,6 +3200,7 @@
     "browserResize": "Redimensionner le panneau latéral",
     "computerLineUsed": "A utilisé un ordinateur",
     "queuedWaitingForNetwork": "En attente du réseau",
+    "roomUnconfirmed": "Envoi non confirmé. Vérifiez le salon avant de renvoyer le message.",
     "queuedNotSent": "Non envoyé : {reason}",
     "queuedRetry": "Renvoyer",
     "browserResume": "Reprendre la session",
@@ -3031,6 +3326,11 @@
     "approvalNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur du déploiement, peut approuver. Vous pouvez refuser.",
     "workspace": {
       "title": "Workspace",
+      "apps": "Applications",
+      "writing": "Rédaction…",
+      "publishing": "Publication…",
+      "livePreview": "Aperçu en direct",
+      "switchApp": "Changer d’application",
       "visuals": "Visuels",
       "browser": "Navigateur",
       "files": "Fichiers",
@@ -3255,6 +3555,18 @@
       "rate": "Évaluer cette réponse",
       "wasHelpful": "Cela vous a-t-il aidé ?",
       "title": "Actions du message"
+    },
+    "sendNowNotInThread": "Une réponse dans un fil attend la réponse",
+    "roomEmpty": "Rien ici pour l'instant. Écrivez le premier message du salon.",
+    "thread": {
+      "title": "Fil",
+      "replies": "{count, plural, =1 {1 réponse} other {# réponses}}",
+      "lastReply": "dernière à {time}",
+      "close": "Fermer le fil",
+      "placeholder": "Répondre dans le fil, @ pour mentionner",
+      "waiting": "En attente d’approbation",
+      "fullScreen": "Ouvrir en plein écran",
+      "exitFullScreen": "Quitter le plein écran"
     }
   },
   "common": {
@@ -3485,6 +3797,23 @@
         "title": "Intégrations",
         "unchecked": "pas encore sondé",
         "description": "Si les serveurs MCP connectés répondent toujours. Un serveur qui s’arrête discrètement retire ses outils à chaque agent qui l’utilise."
+      },
+      "reachable": {
+        "title": "Qui est joignable",
+        "description": "Qui est joignable maintenant dans l'organisation, et où sont les autres.",
+        "unit": "{count, plural, one {personne disponible maintenant} other {personnes disponibles maintenant}}",
+        "nobody": "Personne d'autre n'est disponible pour le moment.",
+        "empty": {
+          "title": "Vous seul",
+          "description": "Invitez quelqu'un pour voir qui est joignable."
+        },
+        "states": {
+          "available": "Disponible",
+          "meeting": "En réunion",
+          "focus": "Concentration",
+          "away": "Absent",
+          "offline": "Hors ligne"
+        }
       },
       "members": {
         "empty": {
@@ -4116,6 +4445,15 @@
         "newSkills": "{count, plural, =1 {1 nouvelle skill proposée} other {# nouvelles skills proposées}}",
         "skills": "{count, plural, =1 {1 modification de skill} other {# modifications de skills}} à revoir"
       },
+      "github-skills": {
+        "title": "Skills de GitHub",
+        "description": "Les skills qui suivent GitHub et attendent quelqu’un : une mise à jour à relire, une vérification échouée ou une publication automatique en pause.",
+        "empty": {
+          "title": "Rien à surveiller",
+          "description": "Les mises à jour à relire, les vérifications échouées et les publications automatiques en pause sont listées ici."
+        },
+        "more": "Et {count} de plus, signalées sur la page Skills."
+      },
       "improvements-waiting": {
         "title": "Améliorations en attente de vous",
         "description": "Sessions d’amélioration, vérifications de skills et modifications de skills proposées en attente de votre prochaine étape ou décision.",
@@ -4207,6 +4545,14 @@
         "history": "Historique",
         "off": "Le rangement est désactivé.",
         "switchOn": "L'activer"
+      },
+      "rooms": {
+        "title": "Salons",
+        "description": "Vos salons, avec en tête ceux où l'on vous mentionne et ceux qui ont le plus de messages non lus.",
+        "empty": {
+          "title": "Aucun salon pour l'instant",
+          "description": "Créez un salon dans le chat, ou rejoignez-y un salon ouvert."
+        }
       }
     },
     "edit": {
@@ -4501,6 +4847,9 @@
     "emailConfirmationRequired": "Confirmez votre adresse e-mail pour continuer. Ouvrez le lien de connexion qui lui a été envoyé."
   },
   "files": {
+    "openFullScreen": "Ouvrir {name} en plein écran",
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
     "couldNotBeFetched": "Ce fichier n’a pas pu être récupéré",
     "couldNotBeRead": "Ce fichier n’a pas pu être lu",
     "linkedAssetFailed": "Impossible de charger la feuille de style liée {path}. Ouvrez Source pour inspecter le fichier.",
@@ -4597,6 +4946,7 @@
         "notSetUpBody": "Saisissez plutôt votre message.",
         "browserUnavailable": "<strong>La saisie vocale n’est pas disponible dans ce navigateur.</strong> Saisissez plutôt votre message, ou essayez un autre navigateur.",
         "browserNetwork": "<strong>Impossible de joindre le service vocal.</strong> Vérifiez votre connexion, puis réessayez, ou saisissez votre message.",
+        "speechDenied": "Autorisez la reconnaissance vocale pour cette application dans les réglages iOS, puis réessayez.",
         "browserNoSpeech": "<strong>Aucune parole entendue.</strong> Vérifiez que le microphone n’est pas coupé, puis réessayez.",
         "browserFailed": "<strong>La saisie vocale s’est arrêtée.</strong> Réessayez, ou saisissez votre message."
       }
@@ -5299,6 +5649,19 @@
     "weDoNotTrainOnCustomerData": "<b>Nous n’entraînons pas sur vos Données client.</b> Point final."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Serveurs personnels",
+      "new": "Nouveau serveur",
+      "hint": "Chaque membre saisit ses propres identifiants. Définissez les champs et rendez au moins un champ obligatoire.",
+      "variable": "Variable",
+      "header": "En-tête HTTP",
+      "help": "Aide",
+      "required": "Obligatoire",
+      "masked": "Masqué",
+      "add": "Ajouter un champ",
+      "reauthorize": "Modifier ou supprimer cette définition révoque les identifiants existants. Chaque membre doit se reconnecter.",
+      "publish": "Publier"
+    },
     "accessToken": "Token d’accès",
     "accountsOnThisServer": "Chaque compte connecté à ce serveur, et où il peut être utilisé.",
     "addCustomServer": "Ajouter un serveur personnalisé",
@@ -5468,6 +5831,8 @@
     "oauthRequiredClient": "Client OAuth Google Cloud",
     "googleOAuthClientHint": "Créez un client OAuth de type application Web, sélectionnez “Use this client for an AI-powered agent”, et ajoutez l’URL de redirection exacte ci-dessous.",
     "showServerPages": "Afficher les pages propres du serveur dans le chat",
+    "sendMemberIdentity": "Indiquer au serveur qui fait la demande",
+    "sendMemberIdentityHint": "Envoyer l’identifiant, l’adresse e-mail vérifiée et le nom affiché du membre dans une assertion signée. Un point de terminaison Streamable HTTP ou SSE sur HTTPS est requis.",
     "showServerPagesHint": "Certains outils fournissent une page interactive (MCP Apps), comme un graphique ou un tableau de bord. Activée, elle s’affiche sous la réponse dans le chat web et peut utiliser les outils de ce serveur, dans les limites des outils et des approbations de l’agent. Désactivé par défaut : la page est du code de l’opérateur du serveur.",
     "serverPageDomains": "Origines autorisées des pages",
     "serverPageDomainsHint": "Une origine HTTPS par ligne, par ex. https://viewer.diagrams.net. Les origines approuvées peuvent recevoir des données de la page ; laissez vide pour bloquer les ressources externes.",
@@ -5511,6 +5876,7 @@
     "failedRole": "Impossible de mettre à jour le rôle",
     "joined": "Inscrit le",
     "memberRemoved": "Membre retiré",
+    "ownershipTransferred": "Propriété transférée",
     "pendingInvitations": "Invitations en attente",
     "revoke": "Révoquer",
     "revokeSuccess": "Invitation révoquée",
@@ -5520,7 +5886,40 @@
     "title": "Membres",
     "you": "(vous)"
   },
+  "explore": {
+    "title": "Découvrir",
+    "description": "Trouvez les agents et applications disponibles.",
+    "all": "Tout",
+    "pinned": "Épinglés",
+    "recent": "Récents",
+    "mine": "Mes services",
+    "organization": "Toute l’organisation",
+    "search": "Rechercher des agents et applications",
+    "types": "Tous les types",
+    "agents": "Agents",
+    "apps": "Applications",
+    "department": "Tous les services",
+    "category": "Toutes les catégories",
+    "tag": "Toutes les étiquettes",
+    "clear": "Effacer les filtres",
+    "failed": "Impossible de charger le catalogue.",
+    "noPins": "Épinglez un agent ou une application ici et dans la barre latérale.",
+    "empty": "Aucun résultat",
+    "agent": "Agent",
+    "app": "Application",
+    "pin": "Épingler {name}",
+    "unpin": "Détacher {name}",
+    "appFallback": "Application publiée",
+    "chat": "Discuter",
+    "open": "Ouvrir",
+    "direct": "Accès personnel",
+    "searchAgents": "Rechercher des agents"
+  },
   "nav": {
+    "rooms": "Salons",
+    "developer": "Développeur",
+    "drawerMode": "Mode de navigation",
+    "explore": "Découvrir",
     "accountActivity": "Activité des comptes",
     "members": "Membres",
     "roles": "Rôles",
@@ -5577,7 +5976,6 @@
     "system": "Système",
     "team": "Équipe",
     "toggleMenu": "Afficher/masquer le menu",
-    "openConversations": "Ouvrir les conversations",
     "untitledConversation": "Conversation sans titre",
     "usage": "Utilisation",
     "users": "Utilisateurs",
@@ -5606,6 +6004,8 @@
     "loadingPage": "Ouverture de la page",
     "tables": "Tables",
     "inbox": "Boîte de réception",
+    "unreadChats": "{count, plural, =1 {1 discussion avec une nouvelle réponse} other {# discussions avec de nouvelles réponses}}",
+    "unreadRooms": "{count, plural, =1 {1 message non lu} other {# messages non lus}}",
     "inboxCount": "{count, plural, =1 {1 en attente} other {# en attente}}",
     "blobby": "Blobby",
     "desktopApp": "App de bureau",
@@ -5699,6 +6099,10 @@
         "title": "Parcourir cette session",
         "body": "Voyez ce qu’a fait chaque étape : les questions, les réponses actuelles, le résultat, et ce que la publication change là où les gens utilisent l’agent."
       },
+      "import-project": {
+        "title": "Copier un projet",
+        "body": "Choisissez Importer un projet pour créer une copie privée à partir d’un paquet."
+      },
       "create-project-tracker": {
         "title": "Configurer un suivi de projet ?",
         "body": "Examinez un agent publié modifiable et ses comptes, puis publiez explicitement un suivi privé avec une table de tâches et des vérifications planifiées."
@@ -5718,6 +6122,10 @@
       "create-memory": {
         "title": "Ajouter un souvenir",
         "body": "Enregistrez un fait, une préférence ou une décision dans la bibliothèque ouverte."
+      },
+      "create-app": {
+        "title": "Créer une application ensemble ?",
+        "body": "Commencez par un brouillon privé. Modifiez-le et publiez l’application lorsqu’elle est prête."
       }
     },
     "steps": {
@@ -5772,6 +6180,14 @@
       "agent-limits": {
         "title": "Gardez-le dans les limites",
         "body": "Plafonnez la dépense mensuelle et les étapes qu’un seul run peut effectuer, et choisissez qui est prévenu quand l’agent atteint une limite ou échoue."
+      },
+      "agent-approval-reviewer": {
+        "title": "Laisser un second modèle approuver certains appels",
+        "body": "Désactivé tant que vous ne l’ajoutez pas. Pour les outils listés, un second modèle répond à votre question de risque sur chaque appel ; un non l’approuve, toute autre réponse le laisse à une personne. Les appels qu’une personne doit décider attendent toujours."
+      },
+      "agent-tool-call-judge": {
+        "title": "Laisser un second modèle refuser les appels risqués",
+        "body": "Désactivé tant que vous ne l'ajoutez pas. Avant qu'un appel s'exécute, un second modèle répond à votre question à son sujet ; un oui le refuse, toute autre réponse le laisse aux réglages d'approbation habituels."
       },
       "agent-mcp": {
         "title": "Et des ensembles d’outils entiers",
@@ -5993,6 +6409,10 @@
         "title": "Pas encore d’agent publié avec qui discuter",
         "body": "Le chat parle à un agent publié, et vous n’en avez pas encore. Voulez-vous en construire un d’abord ? Nous vous guiderons et vous pourrez revenir au chat ensuite. Ou passez pour explorer le chat en attendant."
       },
+      "flow-chat-room": {
+        "title": "Créer un salon",
+        "body": "Cliquez sur + à côté des salons pour nommer le salon et choisir qui peut le rejoindre. Dans un salon privé, seuls les membres invités peuvent lire la conversation."
+      },
       "flow-chat-start": {
         "title": "Démarrez une conversation",
         "body": "Choisissez Nouvelle conversation pour commencer un nouveau fil. Chacun garde son propre historique et ses paramètres. Choisissez Suivant quand vous avez regardé."
@@ -6060,6 +6480,10 @@
       "kb-documents": {
         "title": "Ce qu’elle contient",
         "body": "Chaque document que contient la collection, avec le statut de chacun au fil de son analyse et de son indexation. Ajoutez-en ici, ou prévisualisez et retirez ce qui s’y trouve déjà."
+      },
+      "kb-versions": {
+        "title": "Versions d’un document",
+        "body": "Des fichiers peuvent être des versions d’un même document, quel que soit leur nom. Une recherche ne lit alors que l’actuelle. Groupez-les à la main dans la liste ci-dessous, ou d’après leur nom."
       },
       "kb-header": {
         "title": "À l’intérieur d’une collection",
@@ -6228,6 +6652,14 @@
       "knowledge-service-connections": {
         "title": "Connexions de service",
         "body": "Connexions de service : points d’accès d’embedding et d’OCR – un Ollama, une passerelle compatible OpenAI avec sa clé du coffre, un serveur OCR – enregistrés une fois et choisis par collection."
+      },
+      "explore": {
+        "title": "Découvrir",
+        "body": "Recherchez par nom ou par service. Épinglez des agents et des applications dans la barre latérale sur cet appareil."
+      },
+      "app-create": {
+        "title": "Créer une application privée",
+        "body": "Commencez par un brouillon privé. Modifiez-le et publiez l’application lorsqu’elle est prête."
       },
       "artifacts-list": {
         "title": "Pages publiées",
@@ -6446,6 +6878,10 @@
         "title": "Donnez-lui un nom reconnaissable",
         "body": "Ouvrez le menu à trois points et choisissez Détails pour modifier le nom, la description, les catégories et les tags. Renommer conserve le handle utilisé par les autres agents."
       },
+      "projects-import": {
+        "title": "Copier un projet",
+        "body": "Choisissez Importer un projet pour créer une copie privée à partir d’un paquet."
+      },
       "projects-new": {
         "title": "Démarrer un projet",
         "body": "Donnez un foyer au travail en cours : des instructions que tous les agents du projet lisent, et des fichiers que tous les chats du projet partagent."
@@ -6461,6 +6897,10 @@
       "chat-mcp-app": {
         "title": "Interagir avec une page du serveur",
         "body": "Ce résultat interactif provient d’un serveur MCP connecté. Ses actions restent limitées aux outils de la connexion et nécessitent une approbation selon la configuration. Les ressources externes restent bloquées tant que leurs origines exactes ne sont pas autorisées dans la fenêtre de modification de la connexion."
+      },
+      "chat-choice": {
+        "title": "Conserver un choix",
+        "body": "Déplacez un curseur ou choisissez une offre. Vous pouvez enregistrer votre choix comme brouillon privé dans Apps. L’agent ne le recevra pas."
       },
       "chat-visual": {
         "title": "Dessins",
@@ -6810,6 +7250,10 @@
         "title": "Garder le projet sur la bonne voie",
         "body": "Choisissez Automatiser la mise à jour des tâches. Examinez un agent source publié et ses comptes avant de publier explicitement un suivi privé qui met à jour le tableau des tâches du projet selon un calendrier."
       },
+      "flow-project-import-review": {
+        "title": "Vérifier les ressources liées",
+        "body": "Choisissez un fichier ZIP, YAML ou JSON. Vérifiez les ressources à créer, à réutiliser ou à ignorer avant l’importation."
+      },
       "flow-project-tracker-create": {
         "title": "Configurer un suivi de projet ?",
         "body": "Choisissez Automatiser la mise à jour des tâches. Examinez un agent publié modifiable et ses comptes, puis publiez explicitement un suivi privé avec des vérifications planifiées du tableau des tâches de ce projet."
@@ -6973,6 +7417,10 @@
       "organization-switcher": {
         "title": "Choisir votre organisation",
         "body": "Le nom affiché ici est l’organisation dans laquelle vous travaillez. Ouvrez le menu pour changer d’organisation, les gérer ou en créer une autre. Les agents, les connaissances et l’activité suivent votre sélection."
+      },
+      "my-status": {
+        "title": "Votre statut",
+        "body": "Ouvrez ce menu pour passer en Concentration ou Absent jusqu’à une heure donnée, avec une courte note si vous le souhaitez. Vos collègues le voient sur votre avatar, Concentration rend les notifications de mention silencieuses, et « Afficher les réunions de mon agenda » décide s’ils vous voient en réunion."
       },
       "workflow-run-id": {
         "title": "Identifier ce run",
@@ -7218,6 +7666,38 @@
       "housekeeping-member-estate": {
         "title": "Mettre en sommeil ce qu'un membre a laissé",
         "body": "L'examen d'un membre liste ce qui lui appartient et signale ce que d'autres utilisent encore. Mettez le reste en sommeil en une étape ; Annuler le rétablit."
+      },
+      "org-custom-roles": {
+        "title": "Vos rôles",
+        "body": "Les rôles de votre organisation utilisent les permissions ci-dessus. Owner et Admin les créent ici. Toute modification s’applique immédiatement à chaque titulaire."
+      },
+      "org-custom-roles-new": {
+        "title": "Définir un rôle",
+        "body": "Nommez le rôle et choisissez des permissions dans les limites des vôtres. Avant l’enregistrement, vérifiez le nombre de personnes concernées et les droits ajoutés ou retirés."
+      },
+      "chat-rooms": {
+        "title": "Salons",
+        "body": "Des conversations que vous partagez avec vos collègues. Ouvrez un salon, ou parcourez les salons ouverts et rejoignez-en un. Seules les personnes d'un salon le lisent."
+      },
+      "flow-app-open": {
+        "title": "Commencez par un brouillon privé",
+        "body": "Choisissez Nouvelle application pour ouvrir le formulaire."
+      },
+      "flow-app-format": {
+        "title": "Choisissez un format et un titre",
+        "body": "Choisissez un document, des diapositives ou du HTML. Le titre est facultatif."
+      },
+      "flow-app-submit": {
+        "title": "Ouvrez l’éditeur",
+        "body": "Choisissez Nouvelle application. Le brouillon reste privé tant que vous ne le partagez pas."
+      },
+      "skills-github": {
+        "title": "Importer depuis GitHub",
+        "body": "Choisissez des skills dans un dépôt public. Elles continuent de le suivre : chaque changement y attend ici, avec ce qu’il modifie, jusqu’à ce que quelqu’un l’approuve."
+      },
+      "skill-github": {
+        "title": "Ce qu’elle suit sur GitHub",
+        "body": "Une skill liée tire son texte d’un dépôt public. Vérifiez maintenant, lisez ce qu’une mise à jour change et approuvez-la - ou dissociez la skill pour la modifier ici."
       }
     },
     "chooseLanguage": "Langue",
@@ -7404,6 +7884,10 @@
       "runTestDescription": "Un run de test du brouillon tel qu’il était au démarrage.",
       "runRealDescription": "Un run de la version publiée.",
       "cancelRun": "Annuler le run",
+      "activeRuns": "Runs actifs",
+      "noCancellableRunsOnPage": "Aucun run de cette page ne peut être annulé.",
+      "runAttemptsDraining": "Run annulé. Ces tentatives sont toujours en attente d’un résultat final.",
+      "runExternalWorkMayContinue": "Les tâches externes déjà démarrées peuvent continuer.",
       "runDuration": "Durée",
       "runCost": "Coût",
       "runBudget": "sur un budget de ${limit}",
@@ -8327,7 +8811,8 @@
       "limitsDefault": "Défaut du serveur",
       "limitsSingleHint": "Indiquez 1 à 100 Mio ou laissez vide. Le serveur limite chaque fichier à {upload} Mio pour les projets et les bases de connaissances et à {chat} Mio pour les chats. Les fichiers de plus de 100 Mio vont directement dans le conteneur sandboxd connecté et comptent dans le quota du projet ou de la discussion.",
       "limitsStorage": "Le mode Fichiers accepte {size} Mio de données encodées par espace. Choisissez un conteneur pour les gros dossiers. Le shell dépend des quotas disque de l’hôte.",
-      "limitsLinked": "Utiliser la limite du projet"
+      "limitsLinked": "Utiliser la limite du projet",
+      "defaultOrganizationCustomRole": "Un rôle personnalisé"
     },
     "agentDetail": {
       "perMonth": "${amount} par mois"
@@ -8551,6 +9036,42 @@
       "theAgentWillRunAsYou": "Le bot doit savoir qui vous êtes avant de vous répondre."
     },
     "channels": {
+      "botTokenHintFeishu": "App Secret de la console développeur. Il est chiffré au repos et ne sera plus affiché.",
+      "feishuTransport": "Mode de connexion",
+      "feishuSocketRecommended": "WebSocket (recommandé)",
+      "feishuSocketHint": "Connexion sortante sans URL publique.",
+      "feishuWebhookHint": "Nécessite une URL HTTPS publique, une Encrypt Key et un Verification Token.",
+      "feishuSocketSetup": "Une fois le bot connecté, sélectionnez la connexion persistante pour les événements et les rappels. Vérifiez les deux abonnements séparément.",
+      "feishuSocketCallback": "Abonnez-vous aux interactions de cartes (card.action.trigger) via WebSocket.",
+      "feishuSwitch": "Après avoir enregistré, modifiez les deux abonnements dans la console de développement. Le passage à WebSocket supprime les identifiants du webhook.",
+      "feishuSocket": "WebSocket",
+      "feishuAppSecret": "App Secret",
+      "feishuReplaceAppSecret": "Remplacer l’App Secret",
+      "feishuRegion": "Édition",
+      "feishuRegionCn": "Feishu (Chine)",
+      "feishuRegionCnHint": "Application créée sur open.feishu.cn.",
+      "feishuRegionIntl": "Lark (international)",
+      "feishuRegionIntlHint": "Application créée sur open.larksuite.com.",
+      "feishuRegionFixed": "Impossible de changer d’édition après l’inscription.",
+      "feishuAppId": "App ID",
+      "feishuAppIdHint": "Dans les informations de l’application. Commence par cli_.",
+      "feishuEncryptKey": "Encrypt Key",
+      "feishuEncryptKeyHint": "Dans Events & Callbacks, définissez cette clé pour chiffrer et signer les événements.",
+      "feishuVerificationToken": "Verification Token",
+      "feishuVerificationTokenHint": "Copiez le jeton depuis les paramètres de sécurité d’Events & Callbacks.",
+      "feishuEndpoint": "URL de requête",
+      "feishuEndpointHint": "Utilisez la même URL pour les événements et les rappels. Vérifiez les deux à l’enregistrement.",
+      "feishuSetupSteps": "Dans la console développeur :",
+      "feishuStepEvents": "Abonnez-vous à la réception de messages (im.message.receive_v1).",
+      "feishuStepCallback": "Configurez les interactions avec les cartes à la même URL (card.action.trigger).",
+      "feishuStepPermissions": "Activez le bot et autorisez la lecture et l’envoi de messages, la lecture et le téléversement de fichiers.",
+      "feishuStepPublish": "Publiez la version de l’application.",
+      "feishuChina": "Feishu",
+      "feishuInternational": "Lark",
+      "feishuTenantKey": "Clé du locataire",
+      "feishuTenantKeyHint": "Locataire de l’application. Créez un autre bot pour changer de locataire.",
+      "feishuConfigured": "Configuration enregistrée, connexion non testée. Vérifiez les deux abonnements, publiez l’application et envoyez /link en privé.",
+      "feishuIncomplete": "Vérifiez l’application, le locataire, la clé Encrypt Key et l’URL HTTPS publique.",
       "respondToBroadcasts": "Répondre aux mentions de groupe",
       "respondToBroadcastsHint": "Désactivé : répond aux invocations directes de ce bot. Activé : répond aussi à @all, @here et aux mentions de groupe prises en charge. Les messages directs n’exigent aucune mention.",
       "broadcastsTeamsHint": "Après activation, téléchargez le package de l’application Teams mis à jour et réinstallez-le ou mettez-le à niveau dans l’équipe ou le chat cible. Son propriétaire doit consentir à recevoir les messages de conversation.",
@@ -8938,6 +9459,10 @@
       "storedCount": "{count, plural, =1 {1 organisation} other {# organisations}}",
       "switch": "Changer",
       "switchBetweenWorkspacesManage": "Passez d’une organisation à l’autre, gérez les membres et créez-en de nouvelles pour collaborer avec votre équipe.",
+      "transferOwnership": "Transférer la propriété",
+      "transferOwnershipConfirm": "Transférer la propriété à {name} ?",
+      "transferOwnershipHint": "{email} devient propriétaire de cette organisation et vous devenez administrateur. Seul le nouveau propriétaire peut vous rendre la propriété.",
+      "transferOwnershipNamed": "Transférer la propriété à {name}…",
       "uploadFailed": "Échec du téléversement",
       "usedOfMax": "{used} sur {max} utilisés",
       "waitingOnResponse": "{count, plural, =1 {1 en attente d’une réponse} other {# en attente d’une réponse}}",
@@ -8962,7 +9487,89 @@
       "deploymentAdminHint": "Dispose de toutes les autorisations dans cette organisation, quel que soit le rôle attribué.",
       "removeFromOrganization": "Retirer de l'organisation",
       "removeMemberHint": "{name} perd immédiatement l'accès à cette organisation. Son compte et ses autres organisations restent.",
-      "tabUnavailable": "Cet onglet ne vous est pas accessible dans cette organisation ; les membres sont affichés à la place."
+      "tabUnavailable": "Cet onglet ne vous est pas accessible dans cette organisation ; les membres sont affichés à la place.",
+      "customRoles": "Rôles personnalisés",
+      "customRolesBody": "Les rôles Owner et Admin peuvent créer des rôles pour cette organisation.",
+      "newCustomRole": "Nouveau rôle",
+      "editCustomRole": "Modifier le rôle",
+      "customRoleEditorBody": "Choisissez les autorisations et leur portée. Vous pouvez accorder uniquement les accès dont vous disposez.",
+      "customRoleName": "Nom",
+      "customRoleDescription": "Description",
+      "customRolePermissions": "Permissions",
+      "grantedOnly": "Accordées uniquement",
+      "permissionArea": {
+        "agents": "Agents",
+        "api_keys": "Clés API",
+        "approvals": "Approbations",
+        "artifacts": "Pages",
+        "audit": "Journal d’audit",
+        "budgets": "Budgets",
+        "channels": "Canaux",
+        "collections": "Bases de connaissances",
+        "connections": "Connexions",
+        "context": "Fichiers de contexte",
+        "datasets": "Jeux de données",
+        "event_sources": "Sources d’événements",
+        "mcp": "MCP",
+        "members": "Membres",
+        "ml": "Services ML",
+        "models": "Modèles",
+        "org": "Organisation",
+        "personal": "Données personnelles",
+        "projects": "Projets",
+        "promotions": "Promotions",
+        "roles": "Rôles",
+        "runs": "Exécutions",
+        "secrets": "Secrets",
+        "skills": "Compétences",
+        "tables": "Tables",
+        "workflows": "Workflows"
+      },
+      "permissionAction": {
+        "configuration": "Voir la configuration",
+        "create": "Créer",
+        "edit": "Modifier",
+        "publish": "Publier",
+        "run": "Exécuter",
+        "view": "Consulter",
+        "revoke": "Révoquer",
+        "decide": "Décider",
+        "read": "Lire",
+        "manage": "Gérer",
+        "use": "Utiliser",
+        "personal_use": "Utiliser les connexions personnelles",
+        "invoke": "Appeler",
+        "delete": "Supprimer",
+        "settings": "Paramètres",
+        "consent": "Autoriser l’accès",
+        "override": "Ignorer les contrôles"
+      },
+      "scopeFor": "Portée de {permission}",
+      "scopeNone": "Interdit",
+      "scope": {
+        "own": "Personnel",
+        "shared": "Partagé",
+        "team": "Équipe",
+        "all": "Tous"
+      },
+      "scopeOn": "Autorisé",
+      "customRoleReaches": "{count, plural, =0 {Personne ne possède encore ce rôle.} =1 {Une personne sera immédiatement concernée.} other {# personnes seront immédiatement concernées.}}",
+      "customRoleGains": "Droits ajoutés aux titulaires de ce rôle {permissions}",
+      "customRoleLoses": "Droits retirés aux titulaires de ce rôle {permissions}",
+      "customRoleKeysToo": "Leurs clés API changent aussi, dans la limite des permissions propres à chaque clé.",
+      "cancelCustomRole": "Annuler",
+      "saveCustomRole": "Enregistrer le rôle",
+      "createCustomRole": "Créer le rôle",
+      "noCustomRoles": "Aucun rôle personnalisé.",
+      "customRoleHolders": "{count, plural, =0 {Aucun titulaire} =1 {Une personne} other {# personnes}}",
+      "editCustomRoleNamed": "Modifier {name}",
+      "deleteCustomRoleNamed": "Supprimer {name}",
+      "deleteCustomRoleBody": "Retirez d’abord le rôle des adhésions, des invitations en attente, des correspondances d’annuaire et Discord et de la configuration par défaut.",
+      "deleteCustomRole": "Supprimer le rôle",
+      "customRoleCreated": "Rôle créé",
+      "customRoleSaved": "Rôle enregistré",
+      "customRoleDeleted": "Rôle supprimé",
+      "deleteOrganizationDescription": "L’organisation est supprimée définitivement pour tous ses membres : agents, conversations, salons, fichiers, bases de connaissances, tables et clés enregistrées. Cette action est irréversible."
     },
     "rag": {
       "active": "Actif",
@@ -9011,6 +9618,7 @@
       "unexpectedWithDigest": "Une erreur inattendue s’est produite. ID d’erreur : {digest}"
     },
     "runs": {
+      "surfaceFeishu": "Feishu / Lark",
       "aParkedRunIsStill": "Un run en attente l’est toujours. Rien n’a été décidé, et rien n’a expiré.",
       "activity": "Activité",
       "activity2": "Activité",
@@ -9047,6 +9655,8 @@
       "dearestAgent": "Dépense le plus",
       "decidedByStandingConsent": "dispensé d’avance pour la conversation",
       "decidedByPlan": "approuvé avec le plan",
+      "decidedByReviewer": "approuvé par le réviseur {name}",
+      "decidedByJudge": "refusé par le juge d'appels d'outils {name}",
       "decisionApproved": "Approuvé",
       "decisionExpired": "Expiré",
       "decisionPending": "En attente",
@@ -9531,7 +10141,7 @@
       "prefArtifactShareRequestedTrigger": "Quelqu’un demande à ouvrir ou partager une page que vous possédez, ou modifie les données qu’elle affiche.",
       "agentContext": {
         "title": "Ce que vos agents savent de vous",
-        "description": "Chaque agent lit ceci au début d’une conversation, vous n’avez donc jamais à le répéter dans un chat.",
+        "description": "Chaque agent lit ceci au début d’une conversation, vous n’avez donc jamais à le répéter dans un chat. Les membres de votre organisation voient aussi votre rôle et votre heure locale sur votre fiche.",
         "role": "Votre rôle",
         "rolePlaceholder": "Responsable des ventes",
         "about": "Sur quoi vous travaillez",
@@ -10103,7 +10713,8 @@
           "someone": "Quelqu’un",
           "group": "Groupe : {name}",
           "agent": "Agent : {name}",
-          "project": "Projet : {name}"
+          "project": "Projet : {name}",
+          "room": "Salon : {name}"
         },
         "records": "{count, plural, one {# enregistrement} other {# enregistrements}}",
         "untitled": "Sans titre",
@@ -10720,6 +11331,10 @@
     "customKind": "Personnalisée"
   },
   "sharing": {
+    "appView": "Voir",
+    "appEdit": "Modifier",
+    "appReadComments": "Voir avec les commentaires",
+    "appComment": "Commenter",
     "access": "Accès",
     "accessFor": "Accès pour {name}",
     "accessRemoved": "Accès retiré",
@@ -10733,10 +11348,6 @@
     "failedShare": "Échec du partage",
     "levelEdit": "Peut modifier",
     "levelEditData": "Peut modifier, données comprises",
-    "editDataConfirmTitle": "Les autoriser à modifier les données de la page ?",
-    "editDataConfirmPerson": "{name} peut modifier les données que tout le monde voit sur cette page, y compris de nouvelles tables et colonnes, sans vous demander. Cela couvre aussi ses runs via l’API.",
-    "editDataConfirmGroup": "Toute personne de {name}, maintenant ou plus tard, peut modifier les données que tout le monde voit sur cette page, y compris de nouvelles tables et colonnes, sans vous demander. Cela couvre aussi ses runs via l’API.",
-    "editDataConfirmAction": "Donner l’accès",
     "levelRead": "Peut voir",
     "levelReadConfiguration": "Peut consulter la configuration",
     "levelReadConfigurationOnly": "Peut uniquement consulter la configuration",
@@ -10986,7 +11597,8 @@
           "improve": "Améliorer",
           "restore": "Restaurée",
           "catch_up": "Rattrapée avec main",
-          "from_fork": "Reprise d’un fork"
+          "from_fork": "Reprise d’un fork",
+          "github": "Depuis GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · utilisée par 1 agent} other { · utilisée par # agents}}",
         "unknownAuthor": "Inconnu",
@@ -11292,6 +11904,86 @@
       "none": "Ce skill n’a aucun fork archivé.",
       "archivedOn": "Archivé le {date}",
       "restore": "Restaurer"
+    },
+    "github": {
+      "title": "GitHub",
+      "import": "Importer depuis GitHub",
+      "importHint": "Choisissez des skills dans un dépôt public. Chacune continue de suivre son dossier sur GitHub : un changement là-bas attend ici d’être approuvé. Rien du dépôt n’est exécuté.",
+      "repository": "Dépôt",
+      "branch": "Branche",
+      "defaultBranch": "Branche par défaut",
+      "find": "Chercher les skills",
+      "found": "{count, plural, =0 {Aucun dossier avec un SKILL.md} =1 {1 skill trouvée} other {# skills trouvées}}",
+      "foundMore": "Seules les {count} premières sont affichées.",
+      "root": "Racine du dépôt",
+      "files": "{count, plural, =1 {1 fichier} other {# fichiers}}, {size}",
+      "importedPrivate": "Les skills importées sont d’abord privées. Les skills existantes ne sont jamais écrasées.",
+      "importChosen": "{count, plural, =0 {Importer} =1 {Importer 1 skill} other {Importer # skills}}",
+      "imported": "{count, plural, =1 {Skill importée} other {# skills importées}}",
+      "cancel": "Annuler",
+      "retry": "Réessayer",
+      "check": "Vérifier maintenant",
+      "checked": "Dernière lecture le {when}",
+      "noUpdate": "Aucune mise à jour en attente.",
+      "keptAsIs": "La version publiée reste telle quelle.",
+      "locked": "Les instructions et les fichiers suivent {repository} sur GitHub : ils sont donc en lecture seule ici. Créez un fork pour les modifier, ou dissociez la skill sur sa page.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Mise à jour à relire",
+        "paused": "Publication automatique en pause",
+        "problem": "Échec de la vérification GitHub"
+      },
+      "problem": {
+        "not_found": "Le dépôt n’existe pas, ou il est privé.",
+        "moved": "Le dépôt a été renommé, déplacé ou remplacé.",
+        "branch_missing": "La branche n’existe plus.",
+        "skill_missing": "Le dossier n’a plus de SKILL.md.",
+        "skill_renamed": "SKILL.md donne un autre nom à la skill, et une skill ne peut pas être renommée.",
+        "invalid_skill": "SKILL.md ou un autre fichier ne respecte pas les règles d’une skill.",
+        "unsupported_files": "Le dossier contient un lien symbolique ou un sous-module.",
+        "too_large": "C’est plus grand que ce qu’une skill peut être.",
+        "rate_limited": "GitHub n’accepte plus de requêtes de ce serveur pour l’instant. La vérification sera répétée dans l’heure environ.",
+        "unavailable": "GitHub n’a pas donné de réponse exploitable. La vérification sera répétée dans l’heure environ.",
+        "name_taken": "L’organisation a déjà une skill de ce nom."
+      },
+      "update": {
+        "title": "Une mise à jour attend une approbation",
+        "publish": "Approuver et publier",
+        "reach": "Cela n’approuve que ce commit. Les agents qui suivent main le reçoivent aussitôt ; les agents épinglés et les forks gardent leur version.",
+        "waits": "Elle n’a pas été publiée automatiquement, car elle change plus que du texte visible dans des fichiers .md et .txt.",
+        "change": {
+          "added": "ajouté",
+          "changed": "modifié",
+          "removed": "supprimé"
+        },
+        "notComparable": "Trop volumineux ou pas du texte : impossible à comparer ici.",
+        "onGitHub": "L’ouvrir sur GitHub",
+        "emptyFile": "Le fichier est vide."
+      },
+      "auto": {
+        "label": "Publier automatiquement les mises à jour de texte",
+        "description": "Seulement une mise à jour dont chaque fichier modifié est un .md ou un .txt visible. Tout le reste attend une approbation.",
+        "paused": "En pause : la personne qui l’a activé ne peut plus publier la skill. Un propriétaire ou un administrateur peut le réactiver."
+      },
+      "unlink": {
+        "button": "Dissocier",
+        "title": "Dissocier de GitHub ?",
+        "description": "Les mises à jour depuis GitHub s’arrêtent et la skill devient modifiable ici. Ses versions, leurs commits et les agents qui l’utilisent restent. Elle ne peut pas être liée à nouveau ; importez-la à neuf pour cela.",
+        "done": "Dissociée de GitHub"
+      }
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {Un passage correspond à un motif d’attaque} other {# passages correspondent à des motifs d’attaque}}",
+    "intro": "Les agents liront ce texte. Une correspondance de motif n’est pas un verdict : vérifiez que chaque passage a sa place ici. Rien n’est bloqué.",
+    "incomplete": "Seule une partie du texte a été vérifiée, ou toutes les correspondances ne sont pas listées.",
+    "threat": {
+      "injection": "Demande au modèle d’ignorer ses instructions",
+      "role_override": "Donne un nouveau rôle au modèle",
+      "exfiltration": "Envoie un identifiant ailleurs",
+      "html_comment": "Commentaire HTML masqué au rendu",
+      "invisible_unicode": "Caractères invisibles",
+      "custom": "Motif personnalisé"
     }
   },
   "states": {
@@ -12363,7 +13055,12 @@
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Fichiers de contexte} knowledge {Bases de connaissances} table {Tables} delegate {Agents délégués} remote_agent {Agents distants} platform {Plateforme} mcp_account {Comptes MCP} chat_connection {Connexions de chat} phone {Téléphone} terminal_account {Comptes terminal} terminal_credential {Identifiants terminal} event_source {Source d’événements} other {Autre}}",
       "unnamed": "N’est plus disponible"
     },
-    "runsNotYours": "Vous ne pouvez pas voir les runs de cette routine."
+    "runsNotYours": "Vous ne pouvez pas voir les runs de cette routine.",
+    "roomPost": {
+      "label": "Publier dans un salon",
+      "hint": "Tout le salon lit la réponse. Elle est publiée tant que vous êtes dans le salon.",
+      "none": "Aucun salon"
+    }
   },
   "portals": {
     "backToServices": "Retour aux services",
@@ -12443,6 +13140,7 @@
     "githubAppInstallTitle": "Connecter l’app GitHub",
     "githubAppInstallHelp": "Installez l’app sur vos dépôts, puis saisissez son ID d’installation depuis l’URL d’installation GitHub.",
     "installationIdLabel": "ID d’installation",
+    "gmailBodyLimit": "Limite de caractères du message (1–20 000)",
     "mailLabelFilter": "ID de libellé Gmail",
     "mailFolderFilter": "Dossier de la boîte mail",
     "sharedMailboxFilter": "Boîte mail partagée",
@@ -13415,6 +14113,31 @@
     "dataSourceFieldFolds": "Champs de {field}",
     "dataSourceInsert": "Insérer des données d’une étape antérieure dans {field}",
     "dataSourceRead": "Prendre {field} depuis une étape antérieure",
+    "teamsCard": {
+      "section": "Carte adaptative Teams",
+      "hint": "Saisissez un titre pour activer la carte. Associez chaque libellé à une valeur. Utilisez des URL HTTPS publiques. Pour conserver un lien lors de la mise à jour, associez-le à nouveau.",
+      "title": "Titre de la carte",
+      "completed": "Afficher comme terminé",
+      "status": "Statut",
+      "subtitle": "Sous-titre",
+      "logo": "URL du logo",
+      "label": "Libellé {index}",
+      "value": "Valeur {index}",
+      "linkLabel": "Texte du bouton de lien",
+      "linkUrl": "URL du lien",
+      "details": "Détails dépliables",
+      "toggle": "Texte du bouton de détails"
+    },
+    "messageButtons": {
+      "title": "Boutons",
+      "label": "Libellé",
+      "remove": "Supprimer le bouton",
+      "url": "Adresse HTTPS",
+      "choice": "Valeur de réponse (facultative)",
+      "reply": "Ajouter une réponse",
+      "link": "Ajouter un lien",
+      "hint": "La première réponse définit choice. Attente maximale de 24 heures. Sans valeur, le libellé est utilisé."
+    },
     "dataSourceClear": "Saisir {field} à la place",
     "dataSourceGone": "Une étape qui ne précède plus celle-ci",
     "category": {
@@ -13437,6 +14160,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Transformer",
       "model": "Modèles",
       "mcp": "Serveurs MCP",
@@ -13530,7 +14254,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Choisissez des champs simples ou un contrat JSON Schema. Chaque format enregistré est conservé tant que ce déclencheur reste ouvert ; seul le format sélectionné est enregistré dans le workflow.",
       "schemaHint": "Utilisez JSON Schema Draft 2020-12 pour les objets imbriqués, les tableaux et les références. Les entrées sont vérifiées avant le début d’un run.",
-      "schemaInvalid": "Saisissez un objet JSON. Cette modification n’a pas été enregistrée."
+      "schemaInvalid": "Saisissez un objet JSON. Cette modification n’a pas été enregistrée.",
+      "fromLink": "Valeur du lien du formulaire",
+      "fromLinkOptions": {
+        "never": "Ignorer le lien",
+        "prefill": "Préremplir à partir du lien",
+        "hidden": "Envoyer sans afficher le champ"
+      },
+      "fromLinkHint": "Ajoutez ?{name}=… à l’adresse du formulaire pour remplir ce champ."
     },
     "pickerHostLabel": "Hôte sandbox",
     "pickerHostDefault": "L’hôte par défaut de l’organisation",
@@ -13538,7 +14269,7 @@
     "pickerHostOff": "désactivé",
     "pickerHostsEmpty": "Aucun hôte sandbox n’est encore connecté.",
     "pickerHostsAdd": "En connecter un",
-    "pickerHostOrphaned": "L’hôte nommé par cette étape a disparu ou n’est pas un hôte sandboxd. Choisissez-en un autre.",
+    "pickerHostOrphaned": "L’hôte sélectionné pour cette étape est introuvable ou non pris en charge. Choisissez-en un autre.",
     "pickerHostNeedsPermission": "Choisir un hôte requiert connections:view. L’étape s’exécute sur l’hôte par défaut de l’organisation.",
     "pickerMcpServerLabel": "Serveur MCP",
     "pickerMcpServerPlaceholder": "Choisir un serveur",
@@ -14275,6 +15006,10 @@
     "openLinkTitle": "Ouvrir ce lien ?",
     "openLinkWhy": "L’app veut ouvrir un autre site dans un nouvel onglet. Vérifiez l’adresse avant de continuer.",
     "openLink": "Ouvrir le lien",
+    "formSending": "Envoi au formulaire : {values}",
+    "formSent": "Envoyé au formulaire : {values}",
+    "formNotSent": "Non envoyé : {values}",
+    "formClose": "Fermer",
     "linkExpiry": "Cesse de s’ouvrir après",
     "linkExpiryWhy": "Laissez vide pour garder le lien actif jusqu’à ce que vous le désactiviez.",
     "linkVersion": "Affiche",
@@ -14416,7 +15151,7 @@
       "kind": "{kind, select, audience {{name} a demandé de partager cette page avec plus de personnes} access {{name} a demandé l’accès à cette page} other {{name} a modifié les données affichées par v{version}}}",
       "state": "{status, select, approved {Approuvée} declined {Refusée} other {{reason, select, replaced {Remplacée par une demande plus récente} page_changed {Clôturée - les données de la page ont changé} owner_changed {Clôturée - le propriétaire a changé} archived {Clôturée - la page a été archivée} superseded {Remplacée par une version plus récente} other {Clôturée}}}}",
       "askVisibility": "{visibility, select, org {Visible par toute l’organisation} team {Visible par l’équipe} other {Privée}}",
-      "askSubject": "{who} - {level, select, edit {peut modifier} use {peut utiliser} other {peut lire}}",
+      "askSubject": "{who} - {level, select, view {peut lire les commentaires} comment {peut commenter} edit {peut modifier} use {peut utiliser} other {peut lire}}",
       "note": "Note : {note}",
       "review": "Examiner la modification des données",
       "approve": "Approuver",
@@ -14490,6 +15225,20 @@
     },
     "lightTheme": "Utiliser le thème clair de l’app",
     "darkTheme": "Utiliser le thème sombre de l’app",
+    "visitorTitle": "Accès des visiteurs",
+    "visitorEnabled": "Interactif",
+    "visitorViewer": "Lecture seule",
+    "visitorStop": "Désactiver l’exécution",
+    "visitorWarning": "Toute personne disposant du lien peut exécuter ce workflow avec vos autorisations et voir le résultat. Vérifiez le workflow, les comptes connectés et les coûts.",
+    "visitorAction": "Workflow",
+    "visitorRate": "Exécutions par minute",
+    "visitorRetention": "Conservation (heures)",
+    "visitorUpload": "Autoriser l’envoi de fichiers",
+    "visitorTypes": "Extensions de fichier",
+    "visitorCount": "Nombre maximal de fichiers",
+    "visitorLimit": "Taille totale (Mo)",
+    "visitorResults": "Autoriser l’aperçu et le téléchargement des résultats",
+    "visitorEnable": "Activer l’exécution publique",
     "linkSettings": "Paramètres du lien",
     "passwordProtected": "Protégée par mot de passe",
     "expiresOn": "Expire le {date}",
@@ -14507,6 +15256,18 @@
       "aProject": "un projet",
       "chooseFiles": "Choisir des fichiers",
       "chooseFile": "Choisir un fichier",
+      "filing": "Projet de destination",
+      "filingWhy": "Créez une tâche quand un membre ajoute des fichiers à ce flux. Un champ de sortie peut nommer le sous-dossier.",
+      "manual": "Choisir la tâche manuellement",
+      "groupBy": "Champ de sortie (facultatif)",
+      "layout": "Classement",
+      "flatFiles": "Regrouper les fichiers",
+      "separateFiles": "Séparer les entrées et les résultats",
+      "collision": "Si le dossier existe",
+      "timestamp": "Créer un sous-dossier horodaté",
+      "stopCollision": "Arrêter la livraison",
+      "saveFiling": "Enregistrer la destination",
+      "automaticWhy": "Ajouter des fichiers crée une tâche dans ce projet. Le flux fournit le nom entre accolades.",
       "chooseWhy": "La page le demande. Ce que vous ajoutez est conservé par la tâche « {task} » et part dans sa prochaine exécution.",
       "fromComputer": "Depuis votre ordinateur",
       "fromProject": "Depuis le projet",
@@ -14874,6 +15635,7 @@
     },
     "grid": {
       "selectAll": "Sélectionner toutes les lignes de cette page",
+      "cards": "Cartes",
       "selectRow": "Sélectionner la ligne",
       "openRecord": "Ouvrir l’enregistrement",
       "rowNumber": "Ligne",
@@ -15240,6 +16002,11 @@
       "clear": "Effacer la sélection",
       "unavailable": "Indisponible"
     },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} consulte ce tableau} other {# personnes consultent ce tableau}}",
+      "viewingRecord": "{count, plural, =1 {{name} consulte cet enregistrement} other {# personnes consultent cet enregistrement}}",
+      "editing": "{name} modifie la cellule {column}"
+    },
     "directives": {
       "open": "Ouvrir",
       "unreadable": "Une table que vous ne pouvez pas ouvrir se trouve ici.",
@@ -15553,7 +16320,7 @@
     "badge": "Annuaire",
     "memberHint": "Maintenue à jour par la synchronisation de l’annuaire, qui modifie et supprime cette appartenance comme le fait l’annuaire. Modifier le rôle ici la reprend en main, et la synchronisation ne la touche plus ensuite.",
     "howItWorks": "Quand quelqu’un se connecte via l’annuaire (LDAP ou Kerberos), ou via un provider OIDC qui envoie un claim groups, chaque mappage ci-dessous qui correspond à l’un de ses groupes d’annuaire le place dans cette organisation avec le rôle associé, et dans le groupe associé s’il y en a un.",
-    "precedence": "Quand plusieurs mappages correspondent, le rôle est choisi dans cet ordre : administrateur, builder, opérateur, membre, lecteur. Les appartenances créées par la synchronisation sont marquées Annuaire, et elle ne met à jour et ne supprime que celles-ci. Modifier à la main le rôle d’un tel membre reprend l’appartenance en main.",
+    "precedence": "Les appartenances créées par la synchronisation sont marquées Annuaire, et elle ne met à jour et ne supprime que celles-ci. Modifier à la main le rôle d’un tel membre reprend l’appartenance en main.",
     "removal": "Supprimer un mappage retire les personnes qu’il a placées à leur prochaine connexion, sauf si leur appartenance a été reprise en main.",
     "notYours": "Les mappages d’annuaire sont réservés aux gestionnaires de membres",
     "askAnAdmin": "Les consulter requiert la permission de gérer les membres. Demandez à un administrateur de cette organisation.",
@@ -15576,7 +16343,9 @@
     "cancel": "Annuler",
     "add": "Ajouter",
     "mappingAdded": "Mappage ajouté",
-    "mappingDeleted": "Mappage supprimé"
+    "mappingDeleted": "Mappage supprimé",
+    "priority": "Priorité",
+    "priorityHint": "Admin passe toujours en premier. Sinon, la priorité la plus élevée l’emporte. En cas d’égalité, l’ordre est Builder, Operator, Member, Viewer, puis les rôles personnalisés par identifiant croissant."
   },
   "apiKeys": {
     "personalMcpWhy": "La délégation MCP personnelle est exclue de chaque préréglage. Sélectionnez mcp:personal:use et agents:run sous Personnalisé pour permettre à cette clé ou à cette app d’utiliser vos propres connexions MCP dans des runs d’agents externes. Toute personne détenant l’identifiant peut utiliser ces connexions comme vous. Cela n’ouvre ni la mémoire personnelle, ni l’historique de chat, ni les sessions de navigateur connectées.",
@@ -16160,6 +16929,13 @@
       "example2": "Une routine d’admission qui ne doit pas se terminer sans source pour chaque affirmation",
       "needs": "Pour le contrôle, un modèle juge et son effort de raisonnement. Utilisé pour les runs par API, planifiés et de workflow, pas dans le chat.",
       "never": "Ne bloque jamais un run : un juge qui ne peut pas répondre laisse la réponse telle quelle, marquée comme non vérifiée. Un juge à faible effort refuse des réponses correctes."
+    },
+    "history_shelf": {
+      "name": "Étagère d’historique",
+      "does": "Met de côté les arguments et résultats des anciens appels d’outils dans ce qui est envoyé au modèle, pour que la conversation continue quand un filtre réseau la bloque ou qu’elle devient trop longue. L’agent peut toujours relire chaque étape.",
+      "example1": "Une longue session de diapositives avec de nombreuses commandes de téléchargement de polices continue sans ouvrir de nouvelle conversation",
+      "needs": "Rien de plus.",
+      "never": "Ne supprime jamais rien de la conversation : tout le monde la voit en entier. Ne masque ni ne modifie jamais le contenu pour contourner un filtre."
     }
   },
   "capabilityCategories": {
@@ -16315,6 +17091,10 @@
       "fallback_context_window": {
         "title": "Fenêtre de contexte de repli",
         "description": "Fenêtre à supposer quand celle du modèle ne peut pas être résolue"
+      },
+      "trigger_tokens": {
+        "title": "Compacter au-delà de ce nombre de jetons",
+        "description": "Un nombre fixe de jetons au-delà duquel l’historique est compacté, quelle que soit la fenêtre du modèle. La plus basse de cette valeur et de la part de la fenêtre s’applique, donc un modèle à petite fenêtre compacte quand même avant d’être plein. C’est aussi la base de la jauge de contexte du chat. Vide : compacte seulement selon la part de la fenêtre"
       }
     },
     "context": {
@@ -16437,6 +17217,10 @@
       "parent_context": {
         "title": "Inclure le texte environnant",
         "description": "Recherche small-to-big : renvoie chaque extrait trouvé avec le texte qui l’entoure. La correspondance et le classement portent toujours sur les petits extraits, l’extrait trouvé n’est jamais raccourci, et le contexte ajouté est borné."
+      },
+      "read_documents": {
+        "title": "Poursuivre la lecture d’un document",
+        "description": "Donne à l’agent un outil qui lit un document dans l’ordre à partir d’une page trouvée par une recherche, pour une réponse qui s’étend sur plusieurs pages. Il ne lit que les bases de connaissances où l’agent cherche. Si la recherche demande une approbation, réglez-la aussi pour cet outil."
       }
     },
     "media": {
@@ -16453,6 +17237,10 @@
       "inject_context": {
         "title": "Inclure la mémoire automatiquement",
         "description": "Affiche un résumé limité des souvenirs et notes personnels dans les conversations privées. Désactivé, les outils de mémoire et la maintenance en arrière-plan restent disponibles."
+      },
+      "index_limit": {
+        "title": "Notes listées au début",
+        "description": "Combien de notes, avec leur nom et une description d’une ligne, l’agent voit au début d’une conversation privée. Il ne lit le texte complet d’une note que s’il en a besoin : une liste plus longue coûte une ligne par note, pas les notes."
       }
     },
     "planning": {
@@ -16880,6 +17668,20 @@
         "title": "Effort du juge",
         "description": "Le degré de raisonnement du juge. Requis pour publier quand le contrôle est activé : un juge à faible effort refuse des réponses correctes"
       }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Reprendre après un filtre réseau",
+        "description": "Quand un filtre placé devant le fournisseur du modèle (un pare-feu applicatif comme Cloudflare) refuse une requête, la renvoyer avec les anciens appels d’outils mis de côté au lieu de faire échouer le tour."
+      },
+      "trigger_tokens": {
+        "title": "Mettre de côté les anciens appels d’outils au-delà de",
+        "description": "Nombre de jetons d’historique au-delà duquel les appels d’outils plus anciens que les tours conservés sont mis de côté avant l’envoi. Vide : seulement quand un filtre refuse une requête."
+      },
+      "keep_turns": {
+        "title": "Tours récents conservés en entier",
+        "description": "Tours terminés dont les appels d’outils restent entiers quand l’historique dépasse le seuil. Le tour en cours est toujours conservé."
+      }
     }
   },
   "apiReference": {
@@ -17304,7 +18106,21 @@
     "reducedMotion": "Désactivé tant que la réduction des animations est active"
   },
   "appearance": {
-    "description": "Thème, style et langue suivent votre compte ; les animations restent dans ce navigateur.",
+    "description": "Votre compte conserve le thème, le style et la langue. Ce navigateur mémorise les nuances, la police des réponses et les réglages d’animation.",
+    "palette": "Nuances",
+    "chatFont": "Police des réponses",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "Sérif",
+      "mono": "Mono"
+    },
+    "paletteHint": "Les nuances douces sont sélectionnées par défaut. Le style standard adapte aussi le fond et les panneaux. Choisissez Classiques pour retrouver les couleurs d’origine.",
+    "palettes": {
+      "deep": "Intenses",
+      "soft": "Douces",
+      "contrast": "Contraste",
+      "classic": "Classiques"
+    },
     "theme": "Thème",
     "voiceGlowHint": "Comment la zone de saisie du chat réagit à votre voix pendant la dictée",
     "motion": "Animations",
@@ -21407,7 +22223,7 @@
       },
       "outlook_message_mark": {
         "name": "Marquer un message",
-        "description": "Ajouter des catégories à un message de la boîte Outlook de l’organisation, le marquer comme lu ou le déplacer dans un dossier."
+        "description": "Ajouter des catégories à un message de la boîte Outlook de l’organisation, le marquer comme lu ou non lu ou le déplacer dans un dossier."
       },
       "slack_channels_find": {
         "name": "Rechercher des canaux",
@@ -21471,11 +22287,11 @@
       },
       "teams_message_send": {
         "name": "Envoyer un message",
-        "description": "Publie un message dans un canal Teams, ou dans un fil de celui-ci, en tant que l’un de vos bots, et renvoie son identifiant."
+        "description": "Publie du texte ou une carte adaptative dans un canal ou un fil Teams au nom du bot et renvoie l’identifiant du message."
       },
       "teams_message_update": {
         "name": "Modifier un message",
-        "description": "Remplace le texte d’un message publié par l’un de vos bots Teams."
+        "description": "Remplace un message du bot Teams par du texte ou une carte adaptative à partir de son identifiant."
       },
       "telegram_members_list": {
         "name": "Lister les administrateurs",
@@ -22092,6 +22908,10 @@
       "memory_observe": {
         "name": "Enregistrer une observation",
         "description": "Enregistrez un événement vérifié avec sa date et sa preuve dans la mémoire de l’organisation."
+      },
+      "whatsapp_message_send": {
+        "name": "Envoyer un message",
+        "description": "Envoyez un message dans les 24 heures avec l’identifiant WhatsApp du client propre à votre entreprise."
       }
     },
     "port": {
@@ -22311,7 +23131,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Le runtime de l’hôte à utiliser, un runtime avec Node. Celui par défaut de la connexion si vide."
+            "description": "Un environnement Docker ou une image OpenSandbox avec Node.js. Laissez vide pour utiliser la valeur par défaut de la connexion."
           }
         },
         "input": {
@@ -22350,7 +23170,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Le runtime de l’hôte à utiliser. Celui par défaut de la connexion si vide."
+            "description": "Un environnement Docker ou une image OpenSandbox avec Python 3. Laissez vide pour utiliser la valeur par défaut de la connexion."
           }
         },
         "input": {
@@ -22529,6 +23349,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "Ce que propose un choix"
+          },
+          "fields__items__from_link": {
+            "title": "Depuis le lien",
+            "description": "Remplir le champ à partir du paramètre du même nom dans le lien du formulaire"
           }
         }
       },
@@ -22795,6 +23619,22 @@
           "body": {
             "title": "Corps",
             "description": "Texte brut."
+          },
+          "attachments": {
+            "title": "Pièces jointes",
+            "description": "Jusqu’à cinq fichiers de cette exécution, 10 Mo au total. Chaque destinataire reçoit les mêmes pièces jointes."
+          },
+          "attachments__items__kind": {
+            "title": "Type"
+          },
+          "attachments__items__file_id": {
+            "title": "ID du fichier"
+          },
+          "attachments__items__content_type": {
+            "title": "Type de contenu"
+          },
+          "attachments__items__byte_size": {
+            "title": "Taille en octets"
           }
         }
       },
@@ -23295,6 +24135,14 @@
         "input": {
           "query": {
             "title": "Requête"
+          },
+          "document": {
+            "title": "Document",
+            "description": "Rechercher dans un seul document, par son nom ou une partie de celui-ci. Vide : tous les documents."
+          },
+          "edition": {
+            "title": "Version",
+            "description": "Le libellé de la version de ce document à rechercher. Vide : la version actuelle."
           }
         }
       },
@@ -23544,6 +24392,10 @@
           "mark_read": {
             "title": "Marquer comme lu"
           },
+          "mark_unread": {
+            "title": "Marquer comme non lu",
+            "description": "Désactivez d’abord « Marquer comme lu ». Laissez les deux options désactivées pour conserver l’état de lecture actuel."
+          },
           "move_to_folder": {
             "title": "Déplacer vers le dossier",
             "description": "Un dossier connu (archive, deleteditems) ou un chemin de noms affichés (Inbox/Done), comme le déclencheur nomme un dossier ; vide le laisse où il est"
@@ -23607,6 +24459,22 @@
           "thread_id": {
             "title": "Fil",
             "description": "Le fil où répondre : l’horodatage d’un fil Slack, l’identifiant du message racine Mattermost, un sujet de forum Telegram"
+          },
+          "buttons": {
+            "title": "Boutons",
+            "description": "Ajoutez jusqu’à trois boutons. Utilisez '{'\"label\":\"Ouvrir\",\"url\":\"https://example.org\"'}' pour ouvrir un lien ou '{'\"label\":\"Oui\",\"value\":\"yes\"'}' pour attendre un choix pendant 24 heures au maximum."
+          },
+          "buttons__items__label": {
+            "title": "Libellé",
+            "description": "Texte court affiché sur le bouton"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Lien HTTPS. Laissez ce champ vide pour répondre avec le libellé."
+          },
+          "buttons__items__value": {
+            "title": "Valeur",
+            "description": "Valeur renvoyée dans choice. Par défaut, il s’agit du libellé."
           }
         }
       },
@@ -24006,6 +24874,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Titre de la carte"
+          },
+          "card_completed": {
+            "title": "Afficher comme terminé"
+          },
+          "card_status": {
+            "title": "Statut"
+          },
+          "card_subtitle": {
+            "title": "Sous-titre"
+          },
+          "card_logo_url": {
+            "title": "URL du logo"
+          },
+          "card_link_label": {
+            "title": "Texte du bouton de lien"
+          },
+          "card_link_url": {
+            "title": "URL du lien"
+          },
+          "card_details": {
+            "title": "Détails dépliables"
+          },
+          "card_details_label": {
+            "title": "Texte du bouton de détails"
+          },
+          "card_label_1": {
+            "title": "Libellé 1"
+          },
+          "card_value_1": {
+            "title": "Valeur 1"
+          },
+          "card_label_2": {
+            "title": "Libellé 2"
+          },
+          "card_value_2": {
+            "title": "Valeur 2"
+          },
+          "card_label_3": {
+            "title": "Libellé 3"
+          },
+          "card_value_3": {
+            "title": "Valeur 3"
+          },
           "conversation_id": {
             "title": "Canal Teams",
             "description": "L’identifiant du canal tel que GET /channels/teams-conversations le liste"
@@ -24016,6 +24929,22 @@
           "reply_to": {
             "title": "Répondre à",
             "description": "L’identifiant du premier message d’un fil, pour répondre dans ce fil ; vide publie un nouveau message"
+          },
+          "buttons": {
+            "title": "Boutons",
+            "description": "Ajoutez jusqu’à trois boutons. Utilisez '{'\"label\":\"Ouvrir\",\"url\":\"https://example.org\"'}' pour ouvrir un lien ou '{'\"label\":\"Oui\",\"value\":\"yes\"'}' pour attendre un choix pendant 24 heures au maximum."
+          },
+          "buttons__items__label": {
+            "title": "Libellé",
+            "description": "Texte court affiché sur le bouton"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Lien HTTPS. Laissez ce champ vide pour répondre avec le libellé."
+          },
+          "buttons__items__value": {
+            "title": "Valeur",
+            "description": "Valeur renvoyée dans choice. Par défaut, il s’agit du libellé."
           }
         }
       },
@@ -24027,6 +24956,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Titre de la carte"
+          },
+          "card_completed": {
+            "title": "Afficher comme terminé"
+          },
+          "card_status": {
+            "title": "Statut"
+          },
+          "card_subtitle": {
+            "title": "Sous-titre"
+          },
+          "card_logo_url": {
+            "title": "URL du logo"
+          },
+          "card_link_label": {
+            "title": "Texte du bouton de lien"
+          },
+          "card_link_url": {
+            "title": "URL du lien"
+          },
+          "card_details": {
+            "title": "Détails dépliables"
+          },
+          "card_details_label": {
+            "title": "Texte du bouton de détails"
+          },
+          "card_label_1": {
+            "title": "Libellé 1"
+          },
+          "card_value_1": {
+            "title": "Valeur 1"
+          },
+          "card_label_2": {
+            "title": "Libellé 2"
+          },
+          "card_value_2": {
+            "title": "Valeur 2"
+          },
+          "card_label_3": {
+            "title": "Libellé 3"
+          },
+          "card_value_3": {
+            "title": "Valeur 3"
+          },
           "conversation_id": {
             "title": "Canal Teams",
             "description": "L’identifiant du canal tel que GET /channels/teams-conversations le liste"
@@ -24079,6 +25053,22 @@
           "thread_id": {
             "title": "Fil",
             "description": "Le fil où répondre : l’horodatage d’un fil Slack, l’identifiant du message racine Mattermost, un sujet de forum Telegram"
+          },
+          "buttons": {
+            "title": "Boutons",
+            "description": "Ajoutez jusqu’à trois boutons. Utilisez '{'\"label\":\"Ouvrir\",\"url\":\"https://example.org\"'}' pour ouvrir un lien ou '{'\"label\":\"Oui\",\"value\":\"yes\"'}' pour attendre un choix pendant 24 heures au maximum."
+          },
+          "buttons__items__label": {
+            "title": "Libellé",
+            "description": "Texte court affiché sur le bouton"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Lien HTTPS. Laissez ce champ vide pour répondre avec le libellé."
+          },
+          "buttons__items__value": {
+            "title": "Valeur",
+            "description": "Valeur renvoyée dans choice. Par défaut, il s’agit du libellé."
           }
         }
       },
@@ -24379,6 +25369,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "Ce que propose un choix"
+          },
+          "fields__items__from_link": {
+            "title": "Depuis le lien",
+            "description": "Remplir le champ à partir du paramètre du même nom dans le lien du formulaire"
           }
         }
       },
@@ -24455,6 +25449,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "Ce que propose un choix"
+          },
+          "fields__items__from_link": {
+            "title": "Depuis le lien",
+            "description": "Remplir le champ à partir du paramètre du même nom dans le lien du formulaire"
           }
         }
       },
@@ -24579,6 +25577,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "Ce que propose un choix"
+          },
+          "fields__items__from_link": {
+            "title": "Depuis le lien",
+            "description": "Remplir le champ à partir du paramètre du même nom dans le lien du formulaire"
           }
         }
       },
@@ -29920,6 +30922,43 @@
             "description": "Utilisez deadline pour Gmail."
           }
         }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot WhatsApp",
+            "description": "Lequel des bots WhatsApp de l’organisation cette étape utilise"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Canal",
+            "description": "L’identifiant du canal sur la plateforme"
+          },
+          "text": {
+            "title": "Message"
+          },
+          "thread_id": {
+            "title": "Fil",
+            "description": "Le fil où répondre : l’horodatage d’un fil Slack, l’identifiant du message racine Mattermost, un sujet de forum Telegram"
+          },
+          "buttons": {
+            "title": "Boutons",
+            "description": "Ajoutez jusqu’à trois boutons. Utilisez '{'\"label\":\"Ouvrir\",\"url\":\"https://example.org\"'}' pour ouvrir un lien ou '{'\"label\":\"Oui\",\"value\":\"yes\"'}' pour attendre un choix pendant 24 heures au maximum."
+          },
+          "buttons__items__label": {
+            "title": "Libellé",
+            "description": "Texte court affiché sur le bouton"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Lien HTTPS. Laissez ce champ vide pour répondre avec le libellé."
+          },
+          "buttons__items__value": {
+            "title": "Valeur",
+            "description": "Valeur renvoyée dans choice. Par défaut, il s’agit du libellé."
+          }
+        }
       }
     }
   },
@@ -30146,6 +31185,23 @@
     "zipTooLarge": "Les archives ZIP ne doivent pas dépasser 512 Mio.",
     "noTransferSelected": "Aucun transfert sélectionné",
     "noReviewedTransfer": "Aucun transfert vérifié sélectionné",
+    "exportProjectTitle": "Exporter le projet",
+    "importProjectTitle": "Importer le projet",
+    "openProject": "Ouvrir le projet",
+    "exportProjectDescription": "Choisissez le contenu de la copie privée du projet.",
+    "projectRootDefinition": "Paramètres du projet · obligatoires",
+    "projectFiles": "Fichiers du projet",
+    "restoreFromCopy": "Restaurer un brouillon existant (facultatif)",
+    "chooseCopy": "Choisir une copie importée",
+    "reviewRestore": "Vérifier le remplacement",
+    "restoreTitle": "Remplacer le brouillon de « {target} » ?",
+    "restoreWarning": "Le brouillon de « {source} » remplacera toutes les modifications non publiées de {id}. Toute personne ayant accès au brouillon pourra le voir. Les versions publiées et les autorisations restent inchangées.",
+    "replaceDraft": "Remplacer le brouillon",
+    "restoreUnavailable": "Choisissez une autre destination modifiable et une copie privée avec un brouillon.",
+    "draftRestored": "Brouillon remplacé. Vérifiez les liaisons avant de publier.",
+    "sourceRuntime": "La source utilisait {runtime}. Après le transfert, vérifiez l’environnement dans les paramètres du projet.",
+    "projectFilesHint": "Sélectionnez jusqu’à 500 fichiers et dossiers. Les dossiers terminés par / sont copiés sans leur contenu. Vérifiez les données confidentielles avant l’exportation.",
+    "projectFilesUnavailable": "Liste de fichiers incomplète. Vous pouvez toujours exporter la configuration.",
     "exportWorkflowTitle": "Exporter le workflow",
     "exportWorkflowDescription": "Choisissez la définition du workflow et les contenus liés.",
     "workflowRootDefinition": "Définition du workflow · obligatoire",
@@ -30159,6 +31215,8 @@
     "layerDefinition": "Définition",
     "layerSkillFiles": "Fichiers Skill",
     "layerContext": "Contenu du contexte",
+    "usePublished": "Utiliser les agents et workflows publiés plutôt que les brouillons",
+    "layerRecords": "Enregistrements de la table (ZIP uniquement)",
     "layerOriginals": "Documents originaux",
     "layerParsedText": "Instantanés du texte traité",
     "unavailableLayer": "Couche de contenu indisponible",
@@ -31098,6 +32156,8 @@
         "irreversible": "C'est irréversible. Le réinviter ne rétablit rien de tout cela.",
         "steps": {
           "groups": "{count, plural, one {Quitte # groupe} other {Quitte # groupes}}",
+          "shares": "{count, plural, one {# élément partagé directement avec cette personne ne l'est plus} other {# éléments partagés directement avec cette personne ne le sont plus}}",
+          "rooms": "{count, plural, one {Quitte # salon ou conversation directe} other {Quitte # salons et conversations directes}}",
           "connected_apps": "{count, plural, one {# application connectée est déconnectée} other {# applications connectées sont déconnectées}}",
           "api_keys": "{count, plural, one {# clé d'API est révoquée} other {# clés d'API sont révoquées}}",
           "coding_workspaces": "{count, plural, one {# workspace de code personnel est supprimé} other {# workspaces de code personnels sont supprimés}}",
@@ -31294,5 +32354,374 @@
     "unexpectedEnd": "Ligne {line}, colonne {column} : le JSON se termine trop tôt. Un crochet, une accolade ou un guillemet n’est pas fermé.",
     "unexpectedCharacter": "Ligne {line}, colonne {column} : caractère inattendu.",
     "format": "Formater le JSON"
+  },
+  "editions": {
+    "summary": "{count, plural, =1 {1 document en plusieurs versions} other {# documents en plusieurs versions}}",
+    "waitingCount": "{count, plural, =1 {1 fichier n’est pas encore groupé} other {# fichiers ne sont pas encore groupés}}",
+    "groupByName": "Grouper par nom",
+    "loadFailed": "Impossible de charger les versions.",
+    "groupSelected": "{count, plural, =1 {C’est une version d’un document} other {Ces # fichiers sont des versions d’un même document}}",
+    "byPattern": "Groupé par un modèle de nom",
+    "byPerson": "Groupé par une personne",
+    "editVersions": "Modifier les versions",
+    "notAVersion": "Pas une version de ce document",
+    "addToDocument": "Ajouter à un document",
+    "handTitle": "Versions d’un même document",
+    "handDescription": "La version la plus récente est en haut. Une recherche normale ne lit que la version actuelle. Les agents peuvent toujours consulter les plus anciennes quand on les demande.",
+    "patternTitle": "Grouper les fichiers par nom",
+    "patternDescription": "Décrivez comment vos fichiers sont nommés : ceux d’un même document sont groupés comme ses versions. Vous voyez le résultat avant tout enregistrement.",
+    "template": "Forme du nom de fichier",
+    "order": "Les versions sont",
+    "orderLetters": "Des lettres : A, B, Z, AA",
+    "orderNumbers": "Des nombres : 1.9, 1.10, 2",
+    "orderDates": "Des dates : 2026, 2026-03, 31.03.2026",
+    "preview": "Aperçu",
+    "liveNotice": "Les agents et workflows publiés répondent à partir des versions actuelles dès l’enregistrement.",
+    "automatic": "Grouper automatiquement les nouveaux fichiers",
+    "automaticHint": "Un nouveau fichier correspondant est groupé dès son indexation et devient la version actuelle s’il est le plus récent. Laissez cette option désactivée pour les dossiers où des personnes extérieures peuvent écrire.",
+    "totalDocuments": "{count, plural, =1 {1 document avec des versions} other {# documents avec des versions}}",
+    "totalLeaving": "{count, plural, =1 {1 fichier devient une ancienne version} other {# fichiers deviennent d’anciennes versions}}",
+    "totalReturning": "{count, plural, =1 {1 fichier est de nouveau recherché} other {# fichiers sont de nouveau recherchés}}",
+    "totalUnmatched": "{count, plural, =1 {1 fichier n’est pas groupé} other {# fichiers ne sont pas groupés}}",
+    "fileCount": "{count, plural, =1 {1 fichier} other {# fichiers}}",
+    "documentName": "Nom du document",
+    "labelOf": "Libellé de version de {name}",
+    "labelPlaceholder": "D’après le nom",
+    "moveUp": "Monter {name}",
+    "moveDown": "Descendre {name}",
+    "takeOut": "Retirer {name}",
+    "takenOut": "Retirés",
+    "takenOutHint": "Ils sont recherchés séparément. Aucun modèle de nom ne les regroupe, mais vous pouvez toujours le faire à la main.",
+    "putBack": "Remettre {name}",
+    "current": "Actuelle",
+    "open": "Ouvrir {name}",
+    "select": "Sélectionner {name}",
+    "addedOn": "Ajouté le {date}",
+    "noteTitleDiffers": "Titre différent",
+    "noteNotIndexed": "Pas encore indexé",
+    "noteSizeDiffers": "Taille inhabituelle",
+    "noteLeavesGroup": "Quitte un autre document",
+    "find": "Trouver un document ou un fichier",
+    "noMatch": "Aucun résultat.",
+    "searchFailed": "La recherche a échoué. Réessayez.",
+    "unmatchedHint": "Ils ne correspondent à aucun modèle et sont recherchés comme avant. Vous pouvez les grouper à la main.",
+    "unmatchedMore": "Seuls les {count} premiers figurent ici.",
+    "nothingGrouped": "Aucun fichier non groupé ne correspond. Vous pouvez tout de même enregistrer les modèles pour les nouveaux fichiers.",
+    "outdated": "Quelque chose avait changé ici depuis l’ouverture. Voici l’état actuel. Vérifiez-le et enregistrez de nouveau.",
+    "saved": "Versions enregistrées",
+    "groupGone": "Ce document n’existe plus. Fermez cette fenêtre et consultez de nouveau la liste.",
+    "addFile": "Ajouter un autre fichier",
+    "existingDocument": "Ajouter plutôt à un document existant",
+    "waitingTitle": "Fichiers pas encore groupés",
+    "waitingDescription": "Ils sont recherchés comme tout autre fichier. Groupez-les comme versions d’un document, ou indiquez qu’ils ne sont des versions de rien.",
+    "waitingEmpty": "Tous les fichiers ont été examinés.",
+    "notAVersionOfAnything": "Pas une version d’un document",
+    "notAVersionTitle": "{count, plural, =1 {Ce fichier n’est pas une version d’un document ?} other {Ces # fichiers ne sont pas des versions d’un document ?}}",
+    "notAVersionBody": "Les recherches ne changent pas. Aucun modèle de nom ne groupera ces fichiers, mais vous pouvez toujours les grouper à la main.",
+    "removePattern": "Supprimer le modèle {number}",
+    "filter": "Afficher les versions",
+    "filterAll": "Tous les fichiers",
+    "filterCurrent": "Versions actuelles uniquement",
+    "filterOlder": "Anciennes versions uniquement",
+    "filterUngrouped": "Non groupés",
+    "editPatterns": "{count, plural, =1 {1 modèle de nom} other {# modèles de nom}}",
+    "versionBadge": "v{number}",
+    "currentHint": "Une recherche normale lit ce fichier.",
+    "older": "Ancienne version",
+    "olderHint": "Une recherche normale l’ignore. Un agent peut toujours la consulter si on lui demande cette version.",
+    "duplicate": "Doublon",
+    "duplicateHint": "Une recherche normale lit l’autre copie de cette version.",
+    "notIndexedHint": "Il n’est pas encore consultable, la version précédente est donc lue.",
+    "duplicateOf": "Doublon de {name}",
+    "sameVersionAs": "Même version que {name}",
+    "patternNumber": "Modèle {number}",
+    "addPattern": "Ajouter un autre modèle",
+    "noPatterns": "Il ne reste aucun modèle. Les documents groupés le restent ; les nouveaux fichiers ne sont plus groupés d’eux-mêmes.",
+    "patternKind": "Type",
+    "kindRegex": "Expression régulière",
+    "exampleOf": "Exemple :",
+    "hereItIs": "Ici :",
+    "fieldName": "N’importe quel texte. Les fichiers de même nom sont des versions d’un même document.",
+    "fieldNumber": "Des chiffres. Les fichiers de même numéro sont des versions d’un même document.",
+    "fieldVersion": "Ce qui distingue les versions. Toujours nécessaire.",
+    "patternRest": "Tout le reste doit figurer tel quel dans le nom du fichier. Omettez l’extension.",
+    "regexHelp": "Nommez les groupes « name » ou « number » (de quel document il s’agit) et « version » (toujours nécessaire). L’expression doit correspondre au nom entier du fichier sans son extension, en majuscules ou en minuscules.",
+    "unmatchedTitle": "{count, plural, =1 {1 fichier n’est pas groupé} other {# fichiers ne sont pas groupés}}",
+    "olderCount": "{count, plural, =1 {1 ancienne version} other {# anciennes versions}}",
+    "olderNotRead": "Cette recherche les a ignorées. Choisissez-en une pour y poser la même question.",
+    "patternsInOrder": "Le premier modèle qui correspond à un fichier est utilisé.",
+    "kindPreset": "Modèle prédéfini",
+    "fieldAny": "N’importe quel texte. Il peut différer d’une version à l’autre.",
+    "tickHint": "Cochez au moins deux fichiers pour indiquer que ce sont des doublons ou la même version.",
+    "markDuplicates": "Marquer comme doublons",
+    "markDuplicatesHint": "Parmi des doublons, seul le fichier du haut est recherché.",
+    "markSame": "Même version, rechercher les deux",
+    "markSameHint": "Pour une version répartie dans des fichiers différents, par exemple en deux langues.",
+    "ownVersion": "Annuler",
+    "ownVersionOf": "Faire de {name} une version à part",
+    "searchInVersion": "Rechercher dans la version",
+    "searchingVersion": "{document}, version {edition}",
+    "backToCurrent": "Revenir aux versions actuelles",
+    "asAnAgentHint": "C’est la recherche que fait un agent interrogé sur cette version.",
+    "passages": "Passages",
+    "passagesHint": "Nombre de passages renvoyés par la recherche, de 1 à {most}. Un agent en demande 5, sauf réglage contraire.",
+    "enabled": "Versions des documents",
+    "enabledHint": "Groupez les fichiers qui sont des versions d’un même document, afin que les recherches et les agents lisent la version actuelle. Si l’option est désactivée, tous les fichiers sont recherchés ; vos groupes sont conservés pour plus tard."
+  },
+  "presence": {
+    "available": "Disponible",
+    "focus": "Concentration jusqu’à {until}",
+    "meeting": "En réunion jusqu’à {until}",
+    "away": "Absent jusqu’à {until}",
+    "offline": "Hors ligne",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Afficher la fiche de {name}",
+    "failed": "Impossible de charger cette fiche.",
+    "localTime": "{time} heure locale",
+    "sharedProjects": "Projets en commun",
+    "noSharedProjects": "Aucun projet sur lequel vous travaillez tous les deux.",
+    "moreProjects": "{count, plural, one {et # autre} other {et # autres}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Statut",
+    "focusHour": "Concentration pendant une heure",
+    "awayTomorrow": "Absent jusqu’à demain {time}",
+    "custom": "Personnalisé…",
+    "clear": "Effacer le statut",
+    "failed": "Impossible de modifier votre statut.",
+    "dialogTitle": "Définir un statut",
+    "dialogDescription": "Vos collègues le voient sur votre avatar jusqu’à sa fin, que la console soit ouverte ou non.",
+    "state": "Statut",
+    "focus": "Concentration",
+    "away": "Absent",
+    "focusMeans": "Les notifications de mention arrivent sur vos appareils sans son.",
+    "awayMeans": "Vos collègues voient que vous êtes absent et quand vous revenez.",
+    "until": "Jusqu’à",
+    "untilHint": "Dans votre fuseau horaire, {zone}. La concentration dure 24 heures au plus, l’absence 30 jours au plus.",
+    "text": "Ce que vous faites (facultatif)",
+    "textPlaceholder": "De retour à 15 h",
+    "submit": "Définir le statut",
+    "problems": {
+      "invalid": "Choisissez une date et une heure.",
+      "past": "Choisissez une heure qui n’est pas encore passée.",
+      "focusTooLong": "La concentration dure 24 heures au plus.",
+      "awayTooLong": "L’absence dure 30 jours au plus."
+    },
+    "calendarMeetings": "Afficher les réunions de mon agenda"
+  },
+  "rooms": {
+    "mute": "Couper les notifications",
+    "unmute": "Activer les notifications",
+    "muted": "Notifications coupées",
+    "unmuted": "Notifications activées",
+    "mutedHere": "Notifications coupées",
+    "global": "Pour toute l’organisation",
+    "globalHint": "Tous les membres de l’organisation sont dans ce salon. On le rejoint avec l’organisation et on le quitte avec elle.",
+    "events": {
+      "joined": "{names} {count, plural, one {a rejoint le salon} other {ont rejoint le salon}}",
+      "left": "{names} {count, plural, one {a quitté le salon} other {ont quitté le salon}}",
+      "more": "{count} autres",
+      "somebody": "Un ancien membre"
+    },
+    "created": "Salon créé",
+    "saved": "Salon enregistré",
+    "membersAdded": "Personnes ajoutées",
+    "memberRemoved": "Retiré du salon",
+    "left": "Vous avez quitté le salon",
+    "heading": "Salons",
+    "browse": "Parcourir les salons",
+    "browseHint": "Les salons ouverts de votre organisation. Rejoignez-en un pour y lire et y écrire.",
+    "advanced": "Options avancées",
+    "noneToJoin": "Aucun salon ouvert à rejoindre",
+    "memberCount": "{count, plural, =1 {1 personne} other {# personnes}}",
+    "join": "Rejoindre",
+    "joinRoom": "Rejoindre {name}",
+    "unread": "{count, plural, =1 {1 message non lu} other {# messages non lus}}",
+    "unreadMentioned": "{count, plural, =1 {1 message non lu, il vous mentionne} other {# messages non lus, l'un d'eux vous mentionne}}",
+    "newRoom": "Nouveau salon",
+    "newRoomHint": "Un salon est une conversation que des personnes partagent. Seules les personnes qui en font partie le lisent.",
+    "create": "Créer le salon",
+    "name": "Nom",
+    "namePlaceholder": "p. ex. Lancement",
+    "description": "Description",
+    "descriptionPlaceholder": "À quoi sert ce salon",
+    "whoFindsIt": "Qui peut le trouver",
+    "open": "Ouvert",
+    "private": "Privé",
+    "openHint": "Tout le monde dans l'organisation peut trouver ce salon et le rejoindre. Seuls ses membres le lisent.",
+    "privateHint": "Seules les personnes que vous ajoutez sont dans ce salon. Personne d'autre ne peut le trouver.",
+    "people": "Personnes",
+    "choosePeople": "Choisir des personnes",
+    "chosen": "{count, plural, =1 {1 choisie} other {# choisies}}",
+    "options": "Options de {name}",
+    "members": "Membres",
+    "membersOf": "Personnes dans {name}",
+    "membersHint": "Tout le monde ici lit le salon. Son propriétaire ajoute et retire des personnes.",
+    "owner": "Propriétaire",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "removePerson": "Retirer {name} du salon",
+    "leave": "Quitter le salon",
+    "leaveTitle": "Quitter {name} ?",
+    "leaveHint": "Vous ne lirez plus ce salon. Un propriétaire peut vous rajouter, et vous pouvez rejoindre de nouveau un salon ouvert.",
+    "leaveOwnerHint": "Vous ne lirez plus ce salon. La personne arrivée la première après vous en devient propriétaire. S'il n'y a personne d'autre, le salon est archivé.",
+    "settings": "Paramètres",
+    "settingsOf": "Paramètres de {name}",
+    "settingsHint": "Modifiez le nom du salon, sa description et qui peut le trouver.",
+    "archive": "Archiver le salon",
+    "header": {
+      "counts": "{people, plural, =1 {1 personne} other {# personnes}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Ajouter un agent"
+    },
+    "intro": {
+      "room": "C’est ici que commence ce salon.",
+      "direct": "C’est ici que commence votre conversation avec {name}."
+    },
+    "keeps": {
+      "openBoard": "Ouvrir le tableau des tâches",
+      "panel": "Tâches, décisions et fichiers",
+      "empty": {
+        "decisions": "Aucune décision pour l'instant. Gardez-en une depuis le menu d'un message.",
+        "pins": "Rien d'épinglé pour l'instant. Épinglez un message depuis son menu.",
+        "scheduled": "Aucun message en attente d'envoi."
+      },
+      "count": {
+        "pins": "{count, plural, one {# épinglé} other {# épinglés}}",
+        "decisions": "{count, plural, one {# décision} other {# décisions}}",
+        "tasks": "{count, plural, one {# tâche} other {# tâches}}",
+        "scheduled": "{count, plural, one {# à envoyer} other {# à envoyer}}"
+      },
+      "tab": {
+        "pins": "Épinglés",
+        "decisions": "Décisions",
+        "tasks": "Tâches",
+        "scheduled": "À envoyer"
+      },
+      "by": {
+        "pin": "Épinglé par {name}",
+        "decision": "Conservée par {name}"
+      },
+      "remove": "Retirer : {text}",
+      "decided": "Décision :",
+      "decision": "Décision",
+      "pinned": "Épinglé",
+      "pin": "Épingler dans le salon",
+      "unpin": "Désépingler"
+    },
+    "decision": {
+      "title": "Conserver comme décision",
+      "hint": "Écrivez ce qui a été convenu. Tout le salon pourra le retrouver.",
+      "label": "Ce qui a été convenu",
+      "save": "Conserver",
+      "undo": "N'est plus une décision"
+    },
+    "task": {
+      "title": "Créer une tâche",
+      "hint": "Le salon voit qui s'en charge et où elle en est.",
+      "agentHint": "L'agent commence maintenant, avec vos accès. Vous vérifiez son résultat ; le salon voit l'état.",
+      "what": "Quoi faire",
+      "who": "Qui s'en charge",
+      "people": "Personnes",
+      "agents": "Agents",
+      "make": "Créer",
+      "has": "Confiée à {name}",
+      "change": "{title} : {status}. Changer l'état",
+      "status": {
+        "planned": "À faire",
+        "in_progress": "En cours",
+        "waiting_for_user": "À vérifier",
+        "blocked": "Bloquée",
+        "done": "Terminée",
+        "cancelled": "Annulée"
+      }
+    },
+    "poll": {
+      "title": "Lancer un sondage",
+      "hint": "Tout le salon vote et voit qui a choisi quoi.",
+      "question": "Question",
+      "answers": "Réponses",
+      "answer": "Réponse {number}",
+      "repeated": "Deux réponses sont identiques.",
+      "addAnswer": "Ajouter une réponse",
+      "allowSeveral": "Plusieurs réponses possibles",
+      "ask": "Lancer",
+      "chosenBy": "{count, plural, one {# voix : {names}} other {# voix : {names}}}",
+      "voted": "{count, plural, one {# personne a voté} other {# personnes ont voté}}",
+      "closed": "Clos",
+      "several": "Plusieurs choix possibles",
+      "close": "Clore le sondage"
+    },
+    "later": {
+      "title": "Envoyer plus tard",
+      "when": "Quand",
+      "send": "Programmer",
+      "scheduled": "Le message sera envoyé à ce moment.",
+      "noFiles": "Un message avec des fichiers ne peut pas être programmé.",
+      "noAgents": "Un agent ne peut pas être sollicité plus tard. Donnez-lui une routine."
+    },
+    "search": {
+      "title": "Rechercher dans {name}",
+      "hint": "Rechercher messages et fichiers",
+      "nothing": "Rien trouvé dans ce salon.",
+      "more": "Afficher plus ancien"
+    },
+    "missed": {
+      "title": "Pendant votre absence",
+      "dismiss": "Fermer",
+      "forYou": "Pour vous",
+      "decided": "Décidé",
+      "files": "Fichiers",
+      "counts": "{messages, plural, one {# message} other {# messages}}{people, plural, =0 {} one { de # personne} other { de # personnes}}"
+    },
+    "work": {
+      "heading": "Agent au travail",
+      "works": "{name} travaille",
+      "then": "Ensuite :"
+    },
+    "call": {
+      "start": "Démarrer un appel vocal",
+      "join": "Rejoindre",
+      "in": "Appel vocal dans {name}",
+      "connecting": "Connexion…",
+      "alone": "En attente des autres",
+      "unreachable": "Pas de son avec {names}. Vos réseaux ne se joignent pas ; un administrateur peut configurer un relais d'appel.",
+      "mute": "Couper",
+      "unmute": "Réactiver",
+      "notes": "Notes",
+      "notesHint": "Ce que vous convenez. Cela reste dans le salon comme décision.",
+      "notesKept": "Notes, conservées comme décision",
+      "leave": "Quitter",
+      "microphone": "Le micro n'est pas disponible. Autorisez-le dans le navigateur, puis rejoignez à nouveau.",
+      "dropped": "La connexion à l'appel a été perdue. Rejoignez à nouveau.",
+      "going": "Appel vocal en cours",
+      "over": "Appel vocal terminé",
+      "people": "{count, plural, one {# personne en conversation} other {# personnes en conversation}}",
+      "inRow": "{count, plural, one {Appel vocal avec # personne} other {Appel vocal avec # personnes}}",
+      "lasted": "{minutes, plural, one {# minute} other {# minutes}}"
+    },
+    "direct": {
+      "heading": "Messages directs",
+      "nobody": "Personne de ce nom.",
+      "write": "Écrire",
+      "between": "Vous deux seulement",
+      "range": "{from}–{to} sur {total}"
+    },
+    "find": "Trouver un salon ou une personne",
+    "newMessages": "Nouveau",
+    "readers": {
+      "title": "Qui l’a lu",
+      "hint": "Le salon indique quand chaque personne l’a lu pour la dernière fois.",
+      "by": "Lu par {names}",
+      "read": "{count, plural, one {Lu par # personne} other {Lu par # personnes}}",
+      "waiting": "{count, plural, one {# personne ne l’a pas encore lu} other {# personnes ne l’ont pas encore lu}}",
+      "lastRead": "Dernière visite : {when}"
+    },
+    "addRoom": "Ajouter un salon",
+    "resizeList": "Redimensionner la liste des salons"
   }
 }

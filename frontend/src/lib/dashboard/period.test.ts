@@ -83,6 +83,17 @@ describe("parsePeriodParam", () => {
     });
   });
 
+  it("only passes real calendar dates to the compact range formatter", () => {
+    expect(parsePeriodParam("2028-02-29..2028-03-01", TODAY).preset).toBe("custom");
+    for (const range of [
+      "2026-02-29..2026-03-01",
+      "2026-07-05..2026-13-19",
+      "2026-07-05..2026-07-10..2026-07-11",
+    ]) {
+      expect(parsePeriodParam(range, TODAY)).toEqual(resolvePreset(DEFAULT_PRESET, TODAY));
+    }
+  });
+
   it("answers the default for garbage rather than an error", () => {
     for (const value of [null, "", "yesterday", "2026-07-05..soon", "07-05..07-20"]) {
       expect(parsePeriodParam(value, TODAY).preset).toBe(DEFAULT_PRESET);

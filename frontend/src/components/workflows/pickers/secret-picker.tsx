@@ -89,7 +89,7 @@ export function SecretPicker({
   // The field's kind as this build knows it. One it has no form for offers no
   // dialog; a field naming none takes any shape, so the whole vault form opens.
   const shape = kind === undefined ? undefined : kinds.find((entry) => entry.kind === kind);
-  const addable = can(Perm.secretsEdit) && (kind === undefined || shape !== undefined);
+  const addable = can(Perm.secretsCreate) && (kind === undefined || shape !== undefined);
 
   const chosen = offered.find((secret) => secret.id === value);
   // An id naming no secret the caller can see - deleted, or in another scope.

@@ -21,8 +21,11 @@ const state = vi.hoisted(() => ({
 vi.mock("@/hooks", () => ({
   useSecrets: () => ({ kinds: [], create: { mutateAsync: state.create, isPending: false } }),
   usePermissions: () => ({
+    scopeOf: () => (state.canManage ? "shared" : "none"),
     can: (permission: string) =>
-      permission === Perm.secretsEdit ? state.canStore : state.canManage,
+      permission === Perm.secretsEdit || permission === Perm.secretsCreate
+        ? state.canStore
+        : state.canManage,
   }),
   usePortals: () => ({ items: state.items, isLoading: state.isLoading }),
   usePortalPollInterval: () => ({ mutateAsync: state.save, isPending: false }),

@@ -60,6 +60,8 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.artifact_scan import ScannedPart, scan_off_loop
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.file_limits import check_capacity, check_single_upload
 from app.services.file_storage import delete_files_best_effort
@@ -73,6 +75,7 @@ from app.services.sandbox_workspace import (
     WorkspaceFlushFailure,
 )
 from app.services.sharing import SharingService
+from app.services.task_access import may_edit_board_table
 from app.services.workspace_upload import WorkspacePart, write_workspace_part
 
 logger = logging.getLogger(__name__)
@@ -240,7 +243,7 @@ class ProjectService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.PROJECTS_VIEW),
             shared_ids=[] if shared is None else shared,
             search=search,
             only_ids=await shared_with_group(
@@ -254,7 +257,12 @@ class ProjectService:
     async def read(self, ctx: AuthContext, project: Project) -> ProjectRead:
         """One project as the API shows it, with what the caller may do with it."""
         (read,) = await self._read_many(ctx, [project])
-        return read
+        # Only the detail page offers tracker setup. Avoid a board lookup
+        # per project in the list for members who rely on explicit grants.
+        can_edit_board = read.can_use and await may_edit_board_table(
+            self.db, ctx, "project", project.id
+        )
+        return read.model_copy(update={"can_edit_task_board": can_edit_board})
 
     async def _read_many(self, ctx: AuthContext, projects: list[Project]) -> list[ProjectRead]:
         ids = [project.id for project in projects]
@@ -355,7 +363,7 @@ class ProjectService:
         else:
             connections = SandboxConnectionService(self.db)
             if data.sandbox_connection_id is not None:
-                if not ctx.has(Perm.CONNECTIONS_VIEW):
+                if not PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW):
                     raise AuthorizationError(
                         message="Viewing connections is required to choose a sandbox"
                     )
@@ -569,10 +577,9 @@ class ProjectService:
     ) -> ProjectFileText:
         """A complete UTF-8 file and its revision, never a shortened preview."""
         await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
-        data = await self.file_bytes(ctx, project_id, path=project_path(path))
-        return ProjectFileText(
-            content=_editable_text(data), revision=hashlib.sha256(data).hexdigest()
-        )
+        target = project_path(path)
+        data = await self.file_bytes(ctx, project_id, path=target)
+        return await _editable(target, _editable_text(data), data)
 
     async def edit_file(
         self, ctx: AuthContext, project_id: UUID, *, path: str, content: str, revision: str
@@ -606,7 +613,7 @@ class ProjectService:
             if completed and isinstance(result, WorkspaceFlushFailure):
                 raise result.error
         await self._touched(ctx, project, "project.file_edited", target)
-        return ProjectFileText(content=content, revision=hashlib.sha256(data).hexdigest())
+        return await _editable(target, content, data)
 
     async def move_path(
         self, ctx: AuthContext, project_id: UUID, *, source: str, destination: str
@@ -882,6 +889,15 @@ class ProjectService:
                 "Choose a published agent, not one archived or switched off - a new chat "
                 "starts with it",
             )
+
+
+async def _editable(path: str, content: str, data: bytes) -> ProjectFileText:
+    """A file as its editor reads it, warned of text that matches an attack pattern."""
+    return ProjectFileText(
+        content=content,
+        revision=hashlib.sha256(data).hexdigest(),
+        scan=await scan_off_loop([ScannedPart(path, content)]),
+    )
 
 
 def _editable_text(data: bytes) -> str:

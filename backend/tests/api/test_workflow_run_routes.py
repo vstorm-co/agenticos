@@ -496,11 +496,15 @@ class TestListRoute:
     `tests/api/test_platform_routes.py`'s `CALLS`-driven sweep, which now
     carries a `GET /workflow-runs` entry - not re-proven here."""
 
-    async def test_listing_answers_the_page(self, owner_client: OpenClient):
-        run = _run_row()
+    async def test_listing_answers_the_page(self, owner_client: OpenClient) -> None:
+        workflow = _workflow()
+        run = _run_row(workflow_id=workflow.id)
         with (
             patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
             patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
+            patch(
+                f"{FACADE_PATH}.workflow_repo.get_by_ids", new=AsyncMock(return_value=[workflow])
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([run], 1))
             ),
@@ -511,18 +515,25 @@ class TestListRoute:
         body = response.json()
         assert body["total"] == 1
         assert body["items"][0]["id"] == str(run.id)
+        assert body["items"][0]["can_cancel"] is True
         assert body["items"][0]["causing_run"] is None
 
-    async def test_listing_resolves_one_source_for_multiple_runs(self, owner_client: OpenClient):
+    async def test_listing_resolves_one_source_for_multiple_runs(
+        self, owner_client: OpenClient
+    ) -> None:
         source_id = uuid.uuid4()
         source_workflow = _workflow(name="Change control")
-        runs = [_run_row(causation_run_id=source_id), _run_row(causation_run_id=source_id)]
+        workflow = _workflow()
+        runs = [_run_row(workflow_id=workflow.id, causation_run_id=source_id) for _ in range(2)]
         sources = AsyncMock(return_value={source_id: source_workflow})
         with (
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=(runs, 2))
             ),
             patch(f"{FACADE_PATH}.workflow_run_repo.workflows_for_runs", new=sources),
+            patch(
+                f"{FACADE_PATH}.workflow_repo.get_by_ids", new=AsyncMock(return_value=[workflow])
+            ),
         ):
             async with owner_client() as http:
                 response = await http.get(_url())

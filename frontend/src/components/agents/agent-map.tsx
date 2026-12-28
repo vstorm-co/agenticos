@@ -151,7 +151,7 @@ export function AgentMap({
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events */}
       <div
         ref={viewport}
-        className="h-[65vh] cursor-grab touch-none overflow-hidden rounded-lg border select-none active:cursor-grabbing"
+        className="h-full cursor-grab touch-none overflow-hidden rounded-lg border select-none active:cursor-grabbing max-md:min-h-56 md:h-[65vh]"
         onClick={clear}
         {...panHandlers}
       >

@@ -77,7 +77,7 @@ Everything below is for the event case.
 Every fire is recorded in the trigger's run log. `answer_to` says where the answer is also delivered
 to the person who made it (#2575): `primary`, the default, is their own conversation with the agent, so
 everything it tells them is in one place; `conversation` is one of their other chats
-(`delivery_conversation_id`), for a routine made in that chat; `run_log` posts nowhere else.
+(`delivery_conversation_id`), for a routine made in that chat, or a [room](console.md#room-work) they are in; `run_log` posts nowhere else.
 
 A routine made in a private chat on a chat app that opens a new chat for each run
 (`chat_mode=per_run`) also has the bot post each answer to that chat (see
@@ -409,6 +409,8 @@ The source and the secret are not editable this way. Repointing an event trigger
 a different source is a new trigger: delete this one, create that.
 
 ## Gmail (~1 minute, and no secret anywhere)
+
+Set **Message body limit** (`event_config.body_limit`) to send 1–20,000 characters from the triggering message. Standard prompts get 2,000 by default. Larger values use more of the run budget. Inline fields keep their own size limits. Mail comes from an outside sender, so event runs cannot use personal integration accounts, even when they run as the creator.
 
 Gmail is polled, so the setup is a consent screen and nothing else.
 

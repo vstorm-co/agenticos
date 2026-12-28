@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import Field
 
+from app.schemas.artifact_scan import ArtifactScanRead
 from app.schemas.base import BaseSchema
 from app.schemas.resource_grant import AudienceChoice
 from app.schemas.resource_usage import AgentUsage
@@ -23,6 +24,13 @@ class ContextFileRead(BaseSchema):
     enabled: bool
     visibility: str
     owner_user_id: UUID | None = None
+    scan: ArtifactScanRead | None = Field(
+        default=None,
+        description=(
+            "Text in the file that matches an attack pattern - a warning for whoever may edit "
+            "it, and None for anyone else. It changes nothing about how agents read it"
+        ),
+    )
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

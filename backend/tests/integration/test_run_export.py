@@ -22,6 +22,7 @@ from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
+from app.services import run_export as run_export_mod
 from app.services.run_export import RunExportService
 
 pytestmark = pytest.mark.anyio
@@ -97,10 +98,20 @@ def _owner_ctx(org: Organization, user: User) -> AuthContext:
 def _own_ctx(org: Organization, user: User) -> MagicMock:
     """A caller whose `runs:view` reaches only their own rows."""
     ctx = MagicMock(spec=AuthContext)
-    ctx.scope_for.return_value = Scope.OWN
     ctx.subject_id = user.id
     ctx.organization_id = org.id
+    ctx._test_runs_view_scope = Scope.OWN
     return ctx
+
+
+@pytest.fixture
+def own_runs_view(monkeypatch):
+    """Pin PrincipalService.scope_for to the mock context's test scope (M6)."""
+
+    def scope_for(ctx, perm, **_kwargs):
+        return getattr(ctx, "_test_runs_view_scope", Scope.ALL)
+
+    monkeypatch.setattr(run_export_mod.PrincipalService, "scope_for", staticmethod(scope_for))
 
 
 def _rows(content: str) -> list[dict[str, str]]:
@@ -153,7 +164,7 @@ class TestRunExport:
 
         assert _rows(result.content) == []
 
-    async def test_the_own_floor_drops_a_colleagues_row(self, db) -> None:
+    async def test_the_own_floor_drops_a_colleagues_row(self, db, own_runs_view) -> None:
         from app.repositories.agent_run import RunFilters
 
         me = await _user(db)
@@ -228,7 +239,7 @@ class TestRunExport:
 
 
 class TestSpendExport:
-    async def test_the_own_floor_sums_only_the_callers_runs(self, db) -> None:
+    async def test_the_own_floor_sums_only_the_callers_runs(self, db, own_runs_view) -> None:
         me = await _user(db)
         org = await _org(db, me)
         colleague = await _user(db)

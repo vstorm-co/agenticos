@@ -178,7 +178,7 @@ describe("the phone composer's sheet", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("is a full-width sheet up from the bottom edge, clear of the home indicator", () => {
+  it("fills the phone width and reserves only the home inset left above the keyboard", () => {
     render(<ComposerSheet onAttach={vi.fn()} onVoice={vi.fn()} />);
 
     fireEvent.click(phonePlus());
@@ -186,7 +186,7 @@ describe("the phone composer's sheet", () => {
     expect(screen.getByRole("dialog")).toHaveClass(
       "inset-x-0",
       "bottom-[max(0px,calc(100dvh-var(--app-height,100dvh)))]",
-      "pb-[var(--safe-bottom)]",
+      "pb-[max(0px,calc(var(--safe-bottom)-var(--keyboard-lift,0px)))]",
     );
   });
 
@@ -228,5 +228,26 @@ describe("the call row", () => {
     expect(row).toHaveTextContent("Turn on calls on its Voice card");
     await userEvent.click(row);
     expect(run).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a composer that takes no files (#3902)", () => {
+  it("offers no attach row at a desk, and no file tiles on a phone", async () => {
+    render(<ComposerSheet onVoice={vi.fn()} />);
+
+    fireEvent.click(phonePlus());
+    expect(screen.queryByRole("button", { name: "Files" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Voice input/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    await userEvent.click(deskPlus());
+    expect(await screen.findByRole("menuitem", { name: /Voice input/ })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Attach file/ })).toBeNull();
+  });
+
+  it("draws no `+` when it has nothing to offer", () => {
+    render(<ComposerSheet />);
+
+    expect(screen.queryByRole("button", { name: "Add to message" })).toBeNull();
   });
 });

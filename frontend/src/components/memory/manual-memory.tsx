@@ -10,6 +10,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -167,7 +168,7 @@ function ManualNoteForm({
           {getErrorMessage(save.error, errors)}
         </p>
       )}
-      <div className="flex justify-end gap-2">
+      <DialogFooter className="md:mt-0 md:border-0 md:pt-0">
         <Button type="button" variant="outline" onClick={close} disabled={save.isPending}>
           {common("cancel")}
         </Button>
@@ -177,7 +178,7 @@ function ManualNoteForm({
         >
           {common("save")}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }
@@ -332,14 +333,14 @@ function ManualClaimForm({
           {getErrorMessage(save.error, errors)}
         </p>
       )}
-      <div className="flex justify-end gap-2">
+      <DialogFooter className="md:mt-0 md:border-0 md:pt-0">
         <Button type="button" variant="outline" onClick={close} disabled={save.isPending}>
           {common("cancel")}
         </Button>
         <Button type="submit" disabled={save.isPending || invalidNumber}>
           {common("save")}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

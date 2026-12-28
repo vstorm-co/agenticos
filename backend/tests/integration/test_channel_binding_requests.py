@@ -29,7 +29,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.audit_log import AppAdminAuditLog
@@ -48,6 +48,7 @@ from app.schemas.agent_environment import EnvironmentCreate
 from app.schemas.agent_exposure import ExposureCreate, ExposureUpdate
 from app.schemas.channel_binding_request import BindingDeferred
 from app.schemas.channel_bot import ChannelBotUpdate
+from app.schemas.custom_role import CustomRoleCreate
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_exposure import AgentExposureService
 from app.services.channel_binding_requests import (
@@ -56,8 +57,11 @@ from app.services.channel_binding_requests import (
     file_request,
     void_for_closed_line,
     void_for_taken_bot,
+    waiting_for,
 )
 from app.services.channel_bot import ChannelBotService
+from app.services.custom_role import CustomRoleService
+from app.services.member import MemberService
 from tests.integration.test_platform_flows import (
     Tenant,
     _join,
@@ -376,6 +380,26 @@ class TestFiling:
             assert world.agent.name in row.summary and world.bot.name in row.summary
             assert NOTE not in row.summary and NOTE not in str(row.render_context)
             assert row.occurrence_id == str(request.id)
+
+    @pytest.mark.security
+    async def test_a_custom_channel_manager_is_also_told_of_requests(
+        self, db: AsyncSession
+    ) -> None:
+        world = await _world(db)
+        org_id = world.tenant.organization.id
+        manager = await CustomRoleService(db).create(
+            world.owner,
+            CustomRoleCreate(name="Channel manager", permissions={"channels:manage": "all"}),
+        )
+        await MemberService(db).change_role(
+            org_id, world.admin.subject_id, CUSTOM_ROLE, world.owner, custom_role_id=manager.id
+        )
+
+        await world.file()
+
+        assert await waiting_for(db, org_id) is None
+        told = await world.told("channel_binding_requested")
+        assert {row.recipient_user_id for row in told} == {world.owner.user_id, world.admin.user_id}
 
     async def test_the_deciders_are_the_owners_and_admins_of_the_organization(
         self, db: AsyncSession

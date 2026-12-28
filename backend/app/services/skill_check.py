@@ -118,7 +118,7 @@ from app.schemas.skill_version import (
 )
 from app.services import skill_check_rules as rules
 from app.services.access import AGENT, DATASET, SKILL, accessible_ids
-from app.services.api_key import job_context
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.criterion_access import readable_criterion_skill_ids
 from app.services.dataset import DatasetService
@@ -127,6 +127,7 @@ from app.services.eval_run import EvalRunService, family_move
 from app.services.improvement_data import MIN_HOLDOUT_CASES, input_hash
 from app.services.improvement_states import criterion_details, family_details
 from app.services.notifications import NotificationService
+from app.services.room import hidden_room_sources
 from app.services.scoring import ScoringService
 from app.services.skill_agents import LineAgent, SkillAgentService
 from app.services.skill_proposal import PROPOSAL_QUOTES_CREDENTIAL, proposal_quotes_credential
@@ -319,6 +320,7 @@ class SkillCheckService:
             proposal is None
             or proposal.skill_id != skill.id
             or proposal.status != ProposalStatus.PENDING.value
+            or await hidden_room_sources(self.db, ctx, proposal.source_room_ids)
         ):
             raise NotFoundError(
                 message="No change to this skill is waiting", details={"skill_id": skill.id}
@@ -421,7 +423,7 @@ class SkillCheckService:
         `files` is a text's whole set of files, which replaces the line's: a merge of
         two lines takes its files from either.
         """
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Checking a skill change needs runs:view",
                 details={"permission": "runs:view"},
@@ -917,6 +919,7 @@ class SkillCheckService:
         exclude_conversations: Sequence[UUID] = (),
         evidence_run_ids: Sequence[UUID] = (),
         evidence_input_hashes: Sequence[str] = (),
+        source_room_ids: Sequence[UUID | None] = (),
         search_source: SearchSource | None = None,
         pinned: UUID | None = None,
         files: tuple[SkillBodyFile, ...] | None = None,
@@ -955,6 +958,7 @@ class SkillCheckService:
             plan,
             source=source,
             narrowed=only is not None or bool(holdout),
+            source_room_ids=source_room_ids,
             search_source=search_source,
         )
 
@@ -966,6 +970,7 @@ class SkillCheckService:
         *,
         source: CheckSource | None,
         narrowed: bool,
+        source_room_ids: Sequence[UUID | None] = (),
         search_source: SearchSource | None = None,
     ) -> SkillCheckRead:
         """Write the check `plan` describes and start it; `narrowed` when it checks part
@@ -1029,6 +1034,9 @@ class SkillCheckService:
             self.db,
             organization_id=ctx.organization_id,
             check=SkillCheck(
+                source_room_ids=(list(source_room_ids) or None)
+                if plan.proposal is None
+                else plan.proposal.source_room_ids,
                 skill_id=plan.skill.id,
                 fork_id=None if plan.fork is None else plan.fork.id,
                 base_version_id=plan.base.id,
@@ -1133,6 +1141,7 @@ class SkillCheckService:
                 candidate_skills={check.skill_id: body},
                 exclude_conversations=check.excluded_conversation_ids,
                 proposal_check=ProposalCheckRecord(
+                    source_room_ids=check.source_room_ids or [],
                     kind="skill",
                     base_version=row.agent_version,
                     suggestions=1,
@@ -1174,8 +1183,7 @@ class SkillCheckService:
         if check is None or check.status != CheckStatus.RUNNING.value:
             return
         try:
-            ctx = await job_context(
-                self.db,
+            ctx = await PrincipalService(self.db).for_job(
                 organization_id=organization_id,
                 user_id=check.created_by_user_id,
                 api_key_id=check.created_by_api_key_id,
@@ -1556,8 +1564,7 @@ class SkillCheckService:
                 result.skipped += len(affected)
                 continue
             try:
-                ctx = await job_context(
-                    self.db,
+                ctx = await PrincipalService(self.db).for_job(
                     organization_id=organization_id,
                     user_id=check.created_by_user_id,
                     api_key_id=check.created_by_api_key_id,
@@ -1627,7 +1634,7 @@ class SkillCheckService:
     async def awaiting(self, ctx: AuthContext) -> list[SkillCheckAwaiting]:
         """Checks a person started that are still running or wait for a decision, on skills
         the caller may edit - the ones they could decide - newest first."""
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading a skill check needs runs:view",
                 details={"permission": "runs:view"},
@@ -1671,7 +1678,7 @@ class SkillCheckService:
         ]
 
     async def _readable_skill(self, ctx: AuthContext, skill_id: UUID) -> Skill:
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading a skill check needs runs:view",
                 details={"permission": "runs:view"},
@@ -1739,8 +1746,12 @@ class SkillCheckService:
             agents, hidden, hidden_unknown = await self._agent_reads(ctx, mine, stages)
             status = CheckStatus(check.status)
             verdict = None if check.verdict is None else CheckVerdict(check.verdict)
-            text_hidden = check.search_source is not None and not await may_read_text(
-                self.db, ctx, searched_skills[check.skill_id], check.search_source
+            room_hidden = await hidden_room_sources(self.db, ctx, check.source_room_ids)
+            text_hidden = room_hidden or (
+                check.search_source is not None
+                and not await may_read_text(
+                    self.db, ctx, searched_skills[check.skill_id], check.search_source
+                )
             )
             reads.append(
                 SkillCheckRead(
@@ -1751,9 +1762,13 @@ class SkillCheckService:
                     agent_id=check.agent_id if check.agent_id in shown_agents else None,
                     candidate_version_id=check.candidate_version_id,
                     candidate=CandidateText(
-                        description=check.candidate_description,
+                        description=base.description
+                        if room_hidden
+                        else check.candidate_description,
                         content="" if text_hidden else check.candidate_content,
-                        manifest_metadata=check.candidate_manifest_metadata,
+                        manifest_metadata=None
+                        if room_hidden
+                        else check.candidate_manifest_metadata,
                     ),
                     text_hidden=text_hidden,
                     status=status,
@@ -1893,7 +1908,7 @@ class SkillCheckService:
             criteria = [VerdictCriterion.model_validate(item) for item in row.criteria or []]
             families = [VerdictFamily.model_validate(item) for item in row.families or []]
             if (
-                not ctx.has(Perm.RUNS_VIEW)
+                not PrincipalService.holds(ctx, Perm.RUNS_VIEW)
                 or not expected_runs
                 or not expected_runs <= represented_runs
                 or not expected_datasets <= {str(stage.dataset.id) for stage in mine}
@@ -2056,6 +2071,8 @@ class SkillCheckService:
                 lock=True,
             )
         check = await self._check(ctx, skill_id, check_id, lock=True)
+        if await hidden_room_sources(self.db, ctx, check.source_room_ids):
+            raise NotFoundError(message="Check not found", details={"check_id": check_id})
         await self._refuse_session_owned(check, from_session=from_session)
         status = CheckStatus(check.status)
         if status.decided:
@@ -2702,16 +2719,18 @@ class SkillCheckService:
         a set a deleted skill of the same name left behind, say.
 
         Raises:
-            AuthorizationError: The caller may not create datasets.
+            AuthorizationError: The caller may not create and configure a dataset.
             AlreadyExistsError: The skill has its test questions already.
             BadRequestError: Every name the set could take is taken.
         """
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
-        if not ctx.has(Perm.DATASETS_EDIT):
-            raise AuthorizationError(
-                message="A skill's test questions are a dataset, which needs datasets:edit",
-                details={"permission": Perm.DATASETS_EDIT.value},
-            )
+        # Even an empty set configures reference scoring on the new dataset.
+        for permission in (Perm.DATASETS_CREATE, Perm.DATASETS_EDIT):
+            if not PrincipalService.holds(ctx, permission):
+                raise AuthorizationError(
+                    message="Creating a skill's test set requires permission to create and edit datasets",
+                    details={"permission": permission.value},
+                )
         if await self._test_set(ctx, skill) is not None:
             raise AlreadyExistsError(
                 message="This skill has its test questions already", details={"skill_id": skill.id}
@@ -2732,7 +2751,8 @@ class SkillCheckService:
         created = await ScoringService(self.db).judge_by_reference(ctx, created.id, None)
         if data.from_evidence:
             await self._add_evidence(ctx, skill, created.id, window_days=data.window_days)
-            return await self.datasets.read(ctx, created.id)
+            dataset = await self.datasets.get(ctx, created.id, perm=Perm.DATASETS_EDIT)
+            return await self.datasets.describe(ctx, dataset)
         return created
 
     async def _test_set_name(self, ctx: AuthContext, skill: Skill) -> str:

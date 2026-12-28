@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import * as layout from "@/hooks/use-phone-layout";
 import { ContextCard } from "./context-card";
 import type { ContextFileSummary } from "@/types/providers";
 
@@ -31,6 +32,17 @@ function renderCard(props: Partial<React.ComponentProps<typeof ContextCard>> = {
 }
 
 describe("ContextCard", () => {
+  it("opens a phone row with its legacy team access and no preview", async ({ onTestFinished }) => {
+    const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
+    onTestFinished(() => phone.mockRestore());
+    const { onOpen } = renderCard({ file: { ...FILE, visibility: "team" } });
+    const row = screen.getByRole("button", { name: "glossary" });
+    expect(row).toHaveAccessibleDescription(/Team/);
+    expect(screen.queryByText("ARR - annual recurring revenue")).toBeNull();
+    await userEvent.click(row);
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
   it("shows the file's name and description", () => {
     renderCard();
     expect(screen.getByText("glossary")).toBeInTheDocument();

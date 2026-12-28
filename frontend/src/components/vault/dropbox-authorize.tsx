@@ -40,9 +40,10 @@ export function DropboxAuthorize({
   const t = useTranslations("vault");
   const tErrors = useTranslations("errors");
   const { can } = usePermissions();
-  const { redirect, start } = useDropboxAuthorize({ redirectUri: true });
+  const canCreate = can(Perm.secretsCreate);
+  const { redirect, start } = useDropboxAuthorize({ redirectUri: canCreate });
   const { copy, copied } = useCopyToClipboard();
-  if (!can(Perm.secretsEdit)) return null;
+  if (!canCreate) return null;
 
   const ready =
     /^[A-Za-z0-9]{1,64}$/.test(fields.app_key) &&

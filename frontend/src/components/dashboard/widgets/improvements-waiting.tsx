@@ -54,13 +54,12 @@ export function ImprovementsWaitingWidget({ title, hint, options }: DashboardWid
   const readsSkills = can(Perm.skillsView);
   const behind = useBehindMain({ enabled: readsSkills });
   const checks = useSkillChecksAwaiting();
-  // Proposals are decided under skills:edit, and listed only to who may decide them.
-  const editsSkills = can(Perm.skillsEdit);
-  const proposals = useSkillProposalsAwaiting({ enabled: editsSkills });
+  const reviewsSkills = can(Perm.runsView);
+  const proposals = useSkillProposalsAwaiting({ enabled: reviewsSkills });
   const reads = { agents, skills, checks, proposals, behind };
   // Only the reads made count: one the reader may not make neither fails nor succeeds.
   const made = (Object.keys(reads) as Source[]).filter(
-    (source) => (source !== "proposals" || editsSkills) && (source !== "behind" || readsSkills),
+    (source) => (source !== "proposals" || reviewsSkills) && (source !== "behind" || readsSkills),
   );
   const isLoading = made.some((source) => reads[source].isLoading);
   const failed = made.filter((source) => reads[source].error);
@@ -70,7 +69,7 @@ export function ImprovementsWaitingWidget({ title, hint, options }: DashboardWid
       agents.refetch(),
       skills.refetch(),
       checks.refetch(),
-      ...(editsSkills ? [proposals.refetch()] : []),
+      ...(reviewsSkills ? [proposals.refetch()] : []),
       ...(readsSkills ? [behind.refetch()] : []),
     ]);
   const what = (item: Parameters<typeof stopOf>[0] & { next_step_blocked?: unknown }) =>

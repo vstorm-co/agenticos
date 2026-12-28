@@ -14,15 +14,27 @@ vi.mock("@/hooks/use-desktop", () => ({
   useChangeServer: () => ({ mutate: desktop.change, isPending: false }),
 }));
 vi.mock("@/components/layout/account-preferences", () => ({
-  AppearanceMenu: () => null,
-  LanguageMenu: () => null,
+  AccountPreferences: ({ onCustom }: { onCustom: () => void }) => (
+    <button type="button" role="menuitem" onClick={onCustom}>
+      status
+    </button>
+  ),
 }));
+vi.mock("@/components/layout/custom-status-dialog", () => ({
+  CustomStatusDialog: ({ open }: { open: boolean }) =>
+    open ? <div role="dialog">custom status</div> : null,
+}));
+const presence = vi.hoisted(() => ({
+  mine: null as { user_id: string; state: string; until?: string; text?: string | null } | null,
+}));
+vi.mock("@/hooks/use-presence", () => ({ usePresence: () => presence.mine }));
 vi.mock("@/components/teams", () => ({
   OrganizationMenuItems: () => <div role="menuitem">organization selection</div>,
 }));
 beforeEach(() => {
   desktop.shell = null;
   desktop.change.mockClear();
+  presence.mine = null;
 });
 
 const currentUser = vi.fn<() => User | null>();
@@ -53,6 +65,41 @@ describe("SidebarUser", () => {
     else expect(item).not.toBeInTheDocument();
   });
 
+  it("shows my own status on my face, without adding it to the button's name", () => {
+    // Focus set from the Status item is otherwise visible only to colleagues.
+    currentUser.mockReturnValue({ ...OWNER, full_name: "Ada Owner" });
+    presence.mine = { user_id: "u-1", state: "focus", until: "2026-12-09T17:00:00Z", text: null };
+
+    render(<SidebarUser />);
+
+    const trigger = screen.getByRole("button");
+    const dot = trigger.querySelector("[data-presence-dot]");
+    expect(dot).toHaveClass("bg-foreground", "ring-sidebar");
+    expect(dot).toHaveAttribute("aria-hidden");
+    expect(trigger).not.toHaveTextContent(/focus/i);
+  });
+
+  it("draws no dot before my presence is known", () => {
+    currentUser.mockReturnValue(OWNER);
+
+    render(<SidebarUser />);
+
+    expect(screen.getByRole("button").querySelector("[data-presence-dot]")).toBeNull();
+  });
+  it.each(["profileAndSettings", "adminOverview"])(
+    "closes the drawer before navigating to %s",
+    async (name) => {
+      currentUser.mockReturnValue({ ...OWNER, is_app_admin: true });
+      const close = vi.fn();
+      render(<SidebarUser onNavigate={close} />);
+      await userEvent.click(screen.getByRole("button"));
+      const link = screen.getByRole("menuitem", { name });
+      link.addEventListener("click", (event) => event.preventDefault());
+      await userEvent.click(link);
+      expect(close).toHaveBeenCalledOnce();
+    },
+  );
+
   it("says which account is signed in without being opened", () => {
     // On a platform where the account decides what every request is allowed to
     // do, "who am I" should not cost a click.
@@ -81,6 +128,15 @@ describe("SidebarUser", () => {
     render(<SidebarUser />);
 
     expect(screen.getByRole("button")).toHaveAttribute("aria-haspopup", "menu");
+  });
+
+  it("is where the help tour points to set a status", () => {
+    // The dashboard's "?" tour shows where Focus and Away are set (#3902).
+    currentUser.mockReturnValue(OWNER);
+
+    render(<SidebarUser />);
+
+    expect(screen.getByRole("button")).toHaveAttribute("data-tour", "my-status");
   });
 
   it("renders nothing while the session is still being checked", () => {
@@ -135,4 +191,16 @@ it("opens the setup checklist from the account menu without navigating", async (
   } finally {
     window.removeEventListener("agenticos:open-desktop-setup", open);
   }
+});
+
+it("opens the custom status from the account menu, outside the menu that closes", async () => {
+  currentUser.mockReturnValue(OWNER);
+  render(<SidebarUser />);
+  await userEvent.click(screen.getByRole("button"));
+
+  await userEvent.click(screen.getByRole("menuitem", { name: "status" }));
+
+  // The stand-in item does not close the menu, which hides the page behind it from
+  // the accessibility tree; the dialog being mounted is what this asserts.
+  expect(await screen.findByText("custom status")).toBeInTheDocument();
 });

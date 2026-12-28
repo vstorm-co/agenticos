@@ -148,6 +148,7 @@ async def files_are_referenced(
     workflow_id: UUID,
     run_id: UUID | None = None,
     include_same_workflow: bool = False,
+    deleting_tree_id: UUID | None = None,
 ) -> bool:
     """Retained imports and stored graphs keep their producer's files alive.
 
@@ -176,7 +177,10 @@ async def files_are_referenced(
             ResourceRef.ref["file_id"].astext.in_(owned),
         )
     )
-    if not include_same_workflow:
+    if deleting_tree_id is not None:
+        # The whole visitor task expires in this transaction, including these imports.
+        imports = imports.where(consumer.root_run_id != deleting_tree_id)
+    elif not include_same_workflow:
         imports = imports.where(consumer.workflow_id != workflow_id)
     elif run_id is not None:
         imports = imports.where(consumer.id != run_id)

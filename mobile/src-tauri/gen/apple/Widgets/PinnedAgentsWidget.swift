@@ -49,6 +49,7 @@ struct PinnedAgentsWidget: Widget {
     StaticConfiguration(kind: "co.vstorm.agenticos.pinned", provider: PinnedProvider()) { entry in
       PinnedView(entry: entry)
     }
+    .contentMarginsDisabled()
     .configurationDisplayName("pinned.name")
     .description("pinned.description")
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
@@ -60,77 +61,96 @@ struct PinnedView: View {
   @Environment(\.widgetFamily) private var family
 
   var body: some View {
-    Group {
-      if entry.agents.isEmpty {
-        empty
-      } else {
-        switch family {
-        case .accessoryCircular:
-          face(entry.agents[0], size: 60).clipShape(Circle())
-            .widgetURL(ActivityLink.chat(with: entry.agents[0].id))
-        case .systemMedium:
-          HStack(alignment: .top, spacing: 8) {
-            ForEach(entry.agents.prefix(4)) { agent in
-              Link(destination: ActivityLink.chat(with: agent.id)) { cell(agent) }
-            }
-            ForEach(entry.agents.count..<max(entry.agents.count, 4), id: \.self) { _ in
-              Color.clear.frame(maxWidth: .infinity)
-            }
-          }
-          .widgetURL(ActivityLink.chat(with: entry.agents[0].id))
-        default:
-          let agent = entry.agents[0]
-          VStack(alignment: .leading, spacing: 8) {
-            face(agent, size: 56)
-            Spacer(minLength: 0)
-            Text(agent.name).font(.headline).lineLimit(2)
-            Label("pinned.newChat", systemImage: "square.and.pencil")
-              .font(.caption)
-              .foregroundStyle(.secondary)
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
+    if family == .accessoryCircular {
+      if let agent = entry.agents.first {
+        PinnedFace(agent: agent, size: 54)
+          .clipShape(Circle())
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(Text(agent.name))
           .widgetURL(ActivityLink.chat(with: agent.id))
+          .widgetBackground(.clear)
+      } else {
+        Image(systemName: "person.badge.plus")
+          .accessibilityLabel(Text("pinned.empty"))
+          .widgetURL(ActivityLink.open("/agents"))
+          .widgetBackground(.clear)
+      }
+    } else {
+      PinnedCard(entry: entry, wide: family == .systemMedium)
+    }
+  }
+}
+
+struct PinnedCard: View {
+  let entry: PinnedEntry
+  let wide: Bool
+
+  var body: some View {
+    HomeCard(palette: .dusk) {
+      if let first = entry.agents.first {
+        VStack(alignment: .leading, spacing: 6) {
+          Label(wide ? "pinned.name" : "pinned.newChat", systemImage: wide ? "pin.fill" : "square.and.pencil")
+            .font(.caption.weight(.medium))
+            .opacity(0.85)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+          if wide {
+            HStack(spacing: 6) {
+              ForEach(entry.agents.prefix(4)) { agent in
+                Link(destination: ActivityLink.chat(with: agent.id)) {
+                  VStack(spacing: 6) {
+                    PinnedFace(agent: agent, size: 48)
+                    Text(agent.name).font(.caption.weight(.semibold)).lineLimit(1)
+                  }
+                  .frame(maxWidth: .infinity, maxHeight: .infinity)
+                  .contentShape(Rectangle())
+                }
+              }
+            }
+          } else {
+            Text(first.name)
+              .font(.system(.title2, design: .rounded).weight(.bold))
+              .lineLimit(2).minimumScaleFactor(0.68)
+              .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 24)
+          }
         }
+        .background(alignment: .bottomTrailing) {
+          if !wide {
+            if first.face == nil {
+              CornerAgent(tint: Blob.skin, size: 67).offset(x: 19, y: 27)
+            } else {
+              PinnedFace(agent: first, size: 44).offset(x: 3, y: 4)
+            }
+          }
+        }
+        .privacySensitive()
+      } else {
+        VStack(alignment: .leading, spacing: 8) {
+          CornerAgent(tint: Blob.skin, size: 40)
+          Text("pinned.empty").font(.footnote.weight(.medium)).minimumScaleFactor(0.8)
+        }
+        .frame(maxHeight: .infinity, alignment: .center)
       }
     }
-    .widgetBackground(
-      family == .accessoryCircular ? .clear : Color(uiColor: .systemBackground))
+    .widgetURL(entry.agents.first.map { ActivityLink.chat(with: $0.id) } ?? ActivityLink.open("/agents"))
   }
+}
 
-  private var empty: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Blob().frame(width: 32, height: 32)
-      Spacer(minLength: 0)
-      Text("pinned.empty")
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .widgetURL(ActivityLink.open("/agents"))
-  }
+private struct PinnedFace: View {
+  let agent: PinnedEntry.Agent
+  let size: CGFloat
 
-  private func cell(_ agent: PinnedEntry.Agent) -> some View {
-    VStack(spacing: 6) {
-      face(agent, size: 52)
-      Text(agent.name)
-        .font(.caption)
-        .lineLimit(1)
-        .foregroundStyle(.primary)
-    }
-    .frame(maxWidth: .infinity)
-  }
-
-  @ViewBuilder
-  private func face(_ agent: PinnedEntry.Agent, size: CGFloat) -> some View {
+  var body: some View {
     if let face = agent.face {
-      Image(uiImage: face)
-        .resizable()
-        .scaledToFill()
+      Image(uiImage: face).resizable().scaledToFill()
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
-        .accessibilityLabel(agent.name)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.36, style: .continuous))
+        .accessibilityHidden(true)
     } else {
-      Blob().frame(width: size, height: size).accessibilityLabel(agent.name)
+      let colors = [Blob.skin, WidgetPalette.tide.tones.2, WidgetPalette.orchid.tones.2, Color.orange]
+      let index = agent.id.utf8.reduce(0) { ($0 + Int($1)) % colors.count }
+      CornerAgent(tint: colors[index], size: size)
     }
   }
 }

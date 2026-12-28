@@ -16,14 +16,14 @@ const Switch = React.forwardRef<
       onCheckedChange?.(checked);
     }}
     className={cn(
-      `${CONTROL_FOCUS} ${CONTROL_DISABLED} ${CONTROL_INVALID} peer group/switch touch-hit touch:h-10 touch:w-11 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full`,
+      `${CONTROL_FOCUS} ${CONTROL_DISABLED} ${CONTROL_INVALID} peer group/switch touch-hit touch:h-10 touch:w-11 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full max-md:min-h-6 max-md:min-w-11`,
       className,
     )}
     {...props}
     ref={ref}
   >
-    <span className="bg-field border-foreground/55 group-aria-checked/switch:border-success group-aria-checked/switch:bg-success group-aria-invalid/switch:border-destructive group-[:enabled:hover]/switch:border-foreground/60 pointer-events-none inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 transition-colors duration-[var(--duration-fast)]">
-      <SwitchPrimitives.Thumb className="bg-muted-foreground block h-4 w-4 rounded-full shadow-sm ring-0 transition-transform duration-[var(--duration-fast)] data-[state=checked]:translate-x-4 data-[state=checked]:bg-white data-[state=unchecked]:translate-x-0" />
+    <span className="bg-field border-foreground/55 group-aria-checked/switch:border-success group-aria-checked/switch:bg-success group-aria-invalid/switch:border-destructive group-[:enabled:hover]/switch:border-foreground/60 pointer-events-none inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 transition-colors duration-[var(--duration-fast)] max-md:h-6 max-md:w-11">
+      <SwitchPrimitives.Thumb className="bg-muted-foreground block h-4 w-4 rounded-full shadow-sm ring-0 transition-transform duration-[var(--duration-fast)] data-[state=checked]:translate-x-4 data-[state=checked]:bg-white data-[state=unchecked]:translate-x-0 max-md:size-5 max-md:data-[state=checked]:translate-x-5" />
     </span>
   </SwitchPrimitives.Root>
 ));

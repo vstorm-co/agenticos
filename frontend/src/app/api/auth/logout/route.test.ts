@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BackendApiError, backendFetch } from "@/lib/server-api";
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from "@/lib/session-cookie";
 
-import { BACKEND_LOGOUT_DEADLINE_MS, POST } from "./route";
+import { POST } from "./route";
 
 vi.mock("@/lib/server-api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/server-api")>("@/lib/server-api");
@@ -44,7 +44,7 @@ describe("POST /api/auth/logout", () => {
     expect(expiredCookies(response)).toEqual([ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE]);
   });
 
-  it("expires the cookies at the deadline but lets the revocation finish", async () => {
+  it("expires the cookies after five seconds but lets the revocation finish", async () => {
     vi.useFakeTimers();
     try {
       let answer: (value: undefined) => void = () => undefined;
@@ -53,7 +53,7 @@ describe("POST /api/auth/logout", () => {
       );
 
       const pending = POST(request());
-      await vi.advanceTimersByTimeAsync(BACKEND_LOGOUT_DEADLINE_MS);
+      await vi.advanceTimersByTimeAsync(5_000);
       const response = await pending;
 
       expect(response.status).toBe(200);
@@ -77,7 +77,7 @@ describe("POST /api/auth/logout", () => {
       const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
       const pending = POST(request());
-      await vi.advanceTimersByTimeAsync(BACKEND_LOGOUT_DEADLINE_MS);
+      await vi.advanceTimersByTimeAsync(5_000);
       await pending;
       fail(new Error("connection reset"));
       await vi.runAllTimersAsync();

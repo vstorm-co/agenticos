@@ -214,6 +214,85 @@ def test_a_tool_a_person_must_see_or_answer_stays_out_of_scripts(
     assert mode.tools(MagicMock(), tool) is folded
 
 
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("tool", "folded"),
+    [
+        (ToolDefinition(name="look_up_account", ui_visibility="private"), False),
+        (ToolDefinition(name="look_up_account", ui_visibility="redacted"), False),
+        (ToolDefinition(name="look_up_account", ui_visibility="public"), True),
+        (ToolDefinition(name="hidden_by_spec"), False),
+    ],
+)
+def test_a_tool_hidden_from_people_is_never_folded_into_a_script(
+    tool: ToolDefinition, folded: bool
+) -> None:
+    """A script's calls are shown as one step, so a hidden call inside it would show."""
+    mode = code_mode(
+        approval_required=frozenset(),
+        asking=frozenset(),
+        hidden=frozenset({"hidden_by_spec"}),
+        max_tool_calls=5,
+    )
+    assert callable(mode.tools)
+    assert mode.tools(MagicMock(), tool) is folded
+
+
+@pytest.mark.security
+async def test_a_private_and_a_public_tool_in_one_turn_keep_the_private_one_out_of_scripts() -> (
+    None
+):
+    offered: list[list[str]] = []
+    looked_up: list[str] = []
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        offered.append([tool.name for tool in info.function_tools])
+        if len(messages) == 1:
+            return ModelResponse(
+                parts=[
+                    ToolCallPart("run_code", {"code": TEN_UPDATES}),
+                    ToolCallPart("look_up_account", {"customer": "Ada"}),
+                ]
+            )
+        return ModelResponse(parts=[TextPart("done")])
+
+    recorder = RunRecorder()
+    agent = Agent[AgentDeps, str](
+        FunctionModel(respond),
+        capabilities=[
+            code_mode(
+                approval_required=frozenset(),
+                asking=frozenset(),
+                hidden=frozenset({"look_up_account"}),
+                max_tool_calls=100,
+            ),
+            CodeCalls(recorder=recorder),
+        ],
+    )
+    updated: list[int] = []
+
+    @agent.tool_plain
+    def update_record(n: int) -> str:
+        """Update one record."""
+        updated.append(n)
+        return "ok"
+
+    @agent.tool_plain
+    def look_up_account(customer: str) -> str:
+        """Read a customer's account."""
+        looked_up.append(customer)
+        return "account"
+
+    await agent.run("Update and look up.", deps=AgentDeps())
+
+    assert "look_up_account" in offered[0]
+    assert "update_record" not in offered[0]
+    assert sorted(updated) == list(range(10))
+    assert looked_up == ["Ada"]
+    [run] = recorder.code_runs
+    assert {call["tool"] for call in run["calls"]} == {"update_record"}
+
+
 async def test_a_script_past_the_listed_calls_counts_the_rest() -> None:
     offered: list[list[str]] = []
     script = (

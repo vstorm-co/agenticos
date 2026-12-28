@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { ChevronRight, Search } from "lucide-react";
@@ -219,7 +220,7 @@ export default function AdminOrganizationsPage() {
         controls={
           // On a phone the kind is a filter beside search, not a second "All
           // organizations" select under the page's own section picker.
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-wrap">
+          <div data-phone-search className="flex min-w-0 flex-1 items-center gap-2 sm:flex-wrap">
             <SearchInput
               value={search}
               onChange={setSearch}
@@ -227,6 +228,7 @@ export default function AdminOrganizationsPage() {
               className="min-w-0 max-sm:flex-1"
             />
             <ListFilters
+              compact
               mobilePopover
               active={0}
               desktopInline={{
@@ -254,6 +256,25 @@ export default function AdminOrganizationsPage() {
         contentClassName="p-0"
       >
         <DataTable<AdminOrganization>
+          phoneRow={(org) => (
+            <PhoneResourceRow
+              name={org.name}
+              subtitle={org.slug}
+              label={t("inspect", { name: org.name })}
+              avatar={
+                <EntityAvatar
+                  seed={org.id}
+                  name={org.name}
+                  imageSrc={`/api/admin/organizations/${org.id}/avatar`}
+                  hasImage={org.has_avatar === true}
+                  colorSlot={org.avatar_color}
+                  ariaHidden
+                  className="size-10"
+                />
+              }
+              onOpen={() => openOrganization(org)}
+            />
+          )}
           fillHeight
           columns={columns}
           rows={organizations}

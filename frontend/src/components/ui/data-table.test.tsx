@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import messages from "../../../messages/en.json";
 import { DataTable, type Column } from "./data-table";
+
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn(() => false) }));
 
 /**
  * The state this file exists for is **failed, not empty**.
@@ -32,6 +35,73 @@ function renderTable(props: Partial<Parameters<typeof DataTable<Row>>[0]> = {}) 
   );
 }
 
+describe("DataTable phone rows", () => {
+  const rows = [
+    { id: "1", name: "Anna" },
+    { id: "2", name: "Zoe" },
+  ];
+  const phoneRow = (row: Row) => <button type="button">View {row.name}</button>;
+  const columns = [
+    {
+      key: "name",
+      header: "Name",
+      cell: (row: Row) => row.name,
+      sortable: true,
+      sortValue: (row: Row) => row.name,
+    },
+  ];
+
+  afterEach(() => {
+    vi.mocked(usePhoneLayout).mockReset();
+  });
+
+  it("shows a failed request in place of stale phone rows", () => {
+    vi.mocked(usePhoneLayout).mockReturnValue(true);
+    renderTable({ rows, phoneRow, columns, error: "Could not load members" });
+    expect(screen.getByText("Could not load members")).toBeVisible();
+    expect(screen.queryByText("View Anna")).toBeNull();
+  });
+
+  it("keeps summary rows with the table on phones", () => {
+    vi.mocked(usePhoneLayout).mockReturnValue(true);
+    renderTable({
+      rows,
+      phoneRow,
+      columns: columns.map((col) => ({ ...col, footer: "2 people" })),
+    });
+    expect(screen.getByText("2 people")).toBeVisible();
+    expect(screen.queryByText("View Anna")).toBeNull();
+  });
+
+  it("uses the same client sort and page boundaries on a phone", async () => {
+    vi.mocked(usePhoneLayout).mockReturnValue(true);
+    const user = userEvent.setup();
+    renderTable({ rows, phoneRow, columns, pageSize: 1, clientPagination: true });
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByRole("button", { name: "View Anna" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: messages.ui.nextPage }));
+    expect(screen.queryByText("View Anna")).toBeNull();
+    expect(screen.getByText("View Zoe")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /Name/ }));
+    expect(screen.getByText("View Zoe")).toBeVisible();
+    expect(screen.getByRole("button", { name: messages.ui.nextPage })).toBeEnabled();
+  });
+
+  it("requests a server sort instead of reordering only the loaded page", async () => {
+    vi.mocked(usePhoneLayout).mockReturnValue(true);
+    const onSort = vi.fn();
+    renderTable({ rows, phoneRow, columns, sort: { by: "name", dir: "desc" }, onSort });
+    await userEvent.click(screen.getByRole("button", { name: /Name/ }));
+    expect(onSort).toHaveBeenCalledWith({ by: "name", dir: "asc" });
+  });
+
+  it("keeps the original table on larger screens", () => {
+    renderTable({ rows, phoneRow, columns });
+    expect(screen.getByRole("cell", { name: "Anna" })).toBeVisible();
+    expect(screen.queryByText("View Anna")).toBeNull();
+  });
+});
+
 describe("DataTable", () => {
   it("reserves the configured row height while a virtual list is loading", () => {
     renderTable({ loading: true, skeletonRows: 3, rowHeight: 64, fillHeight: true });
@@ -48,6 +118,7 @@ describe("DataTable", () => {
     expect(screen.getByRole("table")).toHaveAttribute("role", "table");
     expect(screen.getByRole("columnheader")).toHaveTextContent("Name");
     const cell = screen.getByRole("cell");
+    expect(cell).toHaveAttribute("data-column", "name");
     expect(cell).toHaveTextContent("Name");
     expect(cell).toHaveTextContent("Existing member");
   });

@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import Field, JsonValue
 
 from app.core.skill_files import ResourceEncoding, SkillMarkdown
+from app.schemas.artifact_scan import ArtifactScanRead
 from app.schemas.base import BaseSchema
 
 
@@ -29,6 +30,13 @@ class SkillPackagePreview(BaseSchema):
     max_package_bytes: int
     max_files: int
     execution: Literal["none"] = "none"
+    scan: ArtifactScanRead = Field(
+        default_factory=ArtifactScanRead,
+        description=(
+            "Text in the package that matches an attack pattern, for the importer to read "
+            "first. A warning: the import is not refused"
+        ),
+    )
 
 
 class SkillPackageApplied(BaseSchema):

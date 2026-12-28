@@ -9,6 +9,7 @@ import { useAuthStore, useOrgStore } from "@/stores";
 import { useTranslations } from "next-intl";
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -22,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui";
+import { ProjectFileSelection } from "./project-file-selection";
 import { useResourceExport } from "@/hooks/use-portability";
 import { ExportResourceList } from "./export-resource-list";
 import { useAgent } from "@/hooks/use-agents";
@@ -43,11 +45,15 @@ function ExportResourceContent({
   const t = useTranslations("portability");
   const tErrors = useTranslations("errors");
   const id = useId();
-  const { preview, download } = useResourceExport(rootKind, resourceId, open);
+  const [published, setPublished] = useState(false);
+  const { preview, download } = useResourceExport(rootKind, resourceId, open, published);
   const { agent } = useAgent(rootKind === "agent" && open ? resourceId : null);
   const [layersByKey, setLayersByKey] = useState<Record<string, string[]>>({});
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
-  const [format, setFormat] = useState<"yaml" | "json" | "zip">("yaml");
+  const [format, setFormat] = useState<"yaml" | "json" | "zip">(
+    rootKind === "project" ? "zip" : "yaml",
+  );
+  const [projectPaths, setProjectPaths] = useState<string[]>([]);
   const [requestId, setRequestId] = useState(clientUuid);
   const zip = useBundleTransfer(open, `export:${rootKind}:${resourceId}`);
   const zipDownload = useMutation({ mutationFn: downloadBundleTransfer });
@@ -88,7 +94,19 @@ function ExportResourceContent({
         );
         if (format === "zip") {
           if (zip.transfer.data?.can_download) zipDownload.mutate(zip.transfer.data.id);
-          else zip.exportZip.mutate({ rootId: resourceId, rootKind, resources, requestId });
+          else {
+            const root = data.bundle.roots[0];
+            if (rootKind === "project" && projectPaths.length && root)
+              resources[root]?.push("project_files");
+            zip.exportZip.mutate({
+              rootId: resourceId,
+              rootKind,
+              resources,
+              requestId,
+              projectPaths,
+              published,
+            });
+          }
         } else download.mutate({ format, resources });
       }
     : undefined;
@@ -102,16 +120,42 @@ function ExportResourceContent({
       <DialogContent className={`${DIALOG_WIDE} ${DIALOG_COLUMN}`}>
         <DialogHeader>
           <DialogTitle>
-            {t(rootKind === "workflow" ? "exportWorkflowTitle" : "exportTitle")}
+            {t(
+              rootKind === "project"
+                ? "exportProjectTitle"
+                : rootKind === "workflow"
+                  ? "exportWorkflowTitle"
+                  : "exportTitle",
+            )}
           </DialogTitle>
           <DialogDescription>
-            {t(rootKind === "workflow" ? "exportWorkflowDescription" : "exportDescription")}
+            {t(
+              rootKind === "project"
+                ? "exportProjectDescription"
+                : rootKind === "workflow"
+                  ? "exportWorkflowDescription"
+                  : "exportDescription",
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className={`${DIALOG_BODY} space-y-5`}>
           <div className="bg-muted/40 text-muted-foreground flex gap-3 rounded-xl p-3 text-sm">
             <ShieldCheck className="size-5 shrink-0" aria-hidden="true" />
             <p>{t("secretsHint")}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={`${id}-published`}
+              checked={published}
+              disabled={busy}
+              onCheckedChange={async (value) => {
+                if (!(await resetZip())) return;
+                setLayersByKey({});
+                setExcluded(new Set());
+                setPublished(value === true);
+              }}
+            />
+            <Label htmlFor={`${id}-published`}>{t("usePublished")}</Label>
           </div>
           {preview.isPending && <p role="status">{t("loading")}</p>}
           <div className="space-y-2">
@@ -163,6 +207,16 @@ function ExportResourceContent({
               onLayers={async (key, selected) => {
                 if (!(await resetZip())) return;
                 setLayersByKey((previous) => ({ ...previous, [key]: selected }));
+              }}
+            />
+          )}
+          {data && open && rootKind === "project" && format === "zip" && (
+            <ProjectFileSelection
+              projectId={resourceId}
+              selected={projectPaths}
+              busy={busy}
+              onChange={async (paths) => {
+                if (await resetZip()) setProjectPaths(paths);
               }}
             />
           )}

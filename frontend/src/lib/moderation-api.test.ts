@@ -58,7 +58,9 @@ describe("the moderation API", () => {
 
   it("reads and records consent to AI processing", async () => {
     await readAiProcessing();
-    expect(apiClient.get).toHaveBeenCalledWith("/users/me/ai-processing");
+    expect(apiClient.get).toHaveBeenCalledWith("/users/me/ai-processing", {
+      signal: expect.any(AbortSignal),
+    });
     await consentToAiProcessing();
     expect(apiClient.post).toHaveBeenCalledWith("/users/me/ai-processing/consent");
   });

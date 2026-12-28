@@ -269,7 +269,7 @@ it("preserves an unsaved period across an identical background policy read", asy
 
 it("saves through the settings page's bar, shown only while a period is changed", async () => {
   const onSave = vi.fn().mockResolvedValue(undefined);
-  render(
+  const view = render(
     <SettingsDrafts>
       <RetentionForm
         policy={policy({ requested: { runs: 30 } })}
@@ -287,4 +287,19 @@ it("saves through the settings page's bar, shown only while a period is changed"
   await userEvent.click(within(bar).getByRole("button", { name: "save" }));
 
   expect(onSave).toHaveBeenCalledWith({ runs: 90 });
+  view.rerender(
+    <SettingsDrafts>
+      <RetentionForm
+        policy={policy({ requested: { runs: 90 } })}
+        isSaving={false}
+        saved
+        onSave={onSave}
+      />
+    </SettingsDrafts>,
+  );
+  expect(screen.getByText("saved")).toHaveAttribute("role", "status");
+  expect(screen.queryByRole("region", { name: "unsaved" })).toBeNull();
+  await userEvent.selectOptions(select("runs"), "30");
+  expect(screen.queryByText("saved")).toBeNull();
+  expect(screen.getByRole("region", { name: "unsaved" })).toBeVisible();
 });

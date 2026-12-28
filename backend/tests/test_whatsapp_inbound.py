@@ -2909,7 +2909,8 @@ class TestAdmitsAStranger:
 
 
 @pytest.mark.parametrize(
-    "kind", ["message", "prompt", "feedback", "next", "missing_next", "duplicate", "failure"]
+    "kind",
+    ["message", "prompt", "feedback", "next", "missing_next", "duplicate", "failure", "workflow"],
 )
 async def test_durable_event_dispatch_preserves_order_and_exposes_failures(kind):
     from app.services.channels.base import feedback_value
@@ -2928,6 +2929,8 @@ async def test_durable_event_dispatch_preserves_order_and_exposes_failures(kind)
         if kind == "feedback"
         else next_value(str(RUN), 0)
         if kind in {"next", "missing_next"}
+        else "aoswf:callback"
+        if kind == "workflow"
         else "aos:p:0"
     )
     press = IncomingPress(
@@ -2956,6 +2959,7 @@ async def test_durable_event_dispatch_preserves_order_and_exposes_failures(kind)
             "take",
             AsyncMock(return_value=None if kind == "missing_next" else message),
         ),
+        patch.object(inbound.channel_buttons, "receive", AsyncMock()) as wake,
         patch.object(inbound.ChannelPrompts, "press", decide),
     ):
         if kind == "failure":
@@ -2970,6 +2974,7 @@ async def test_durable_event_dispatch_preserves_order_and_exposes_failures(kind)
         assert route.await_count == int(kind in {"message", "next"})
         assert rate.await_count == int(kind == "feedback")
         assert decide.await_count == int(kind in {"prompt", "failure"})
+        assert wake.await_count == int(kind == "workflow")
 
 
 @pytest.mark.parametrize("connection", ["current", "rotated", "disabled"])

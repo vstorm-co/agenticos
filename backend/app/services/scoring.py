@@ -18,7 +18,7 @@ fixed.
 
 import asyncio
 import hashlib
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -99,6 +99,7 @@ from app.services.access import (
     visible_resource_ids,
 )
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import PrincipalService
 from app.services.collection_access import readable_kb
 from app.services.dataset import DatasetService
 from app.services.model_outputs import model_outputs
@@ -264,8 +265,9 @@ def _by_dataset(
     return sorted(datasets, key=lambda d: (-(d.failed + d.unscored + d.passed), d.name))
 
 
-def _case_view(case: DatasetCase) -> CaseView:
+def case_view(case: DatasetCase, *, candidate_rooms: Sequence[UUID | None] = ()) -> CaseView:
     return CaseView(
+        source_room_ids=tuple(dict.fromkeys((*candidate_rooms, *case.source_room_ids))),
         input=case.input,
         history=case.history,
         reference_answer=case.reference_answer,
@@ -403,7 +405,7 @@ class ScoringService:
                 target_id=str(dataset.id),
                 details={"name": dataset.name, "sections": changed},
             )
-        return await self.datasets.read(ctx, dataset_id)
+        return await self.datasets.describe(ctx, dataset)
 
     async def create_judge(
         self, ctx: AuthContext, dataset_id: UUID, data: JudgeCreate
@@ -429,7 +431,7 @@ class ScoringService:
             AlreadyExistsError: An agent of the organization holds the name.
         """
         dataset = await self.datasets.get(ctx, dataset_id, perm=Perm.DATASETS_EDIT)
-        if not ctx.has(Perm.AGENTS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.AGENTS_CREATE):
             raise AuthorizationError(
                 message="Creating a judge creates an agent, which your role does not allow"
             )
@@ -466,7 +468,7 @@ class ScoringService:
             target_id=str(dataset.id),
             details={"name": dataset.name, "judge_agent_id": str(judge.id)},
         )
-        return await self.datasets.read(ctx, dataset_id)
+        return await self.datasets.describe(ctx, dataset)
 
     async def judge_template(self, ctx: AuthContext, dataset_id: UUID) -> JudgeTemplate:
         """The prompt a judge made for this dataset starts from. Needs `datasets:edit` on it.
@@ -570,6 +572,7 @@ class ScoringService:
         enqueue_review: bool,
         scoring: DatasetScoring | None = None,
         eval_run_id: UUID | None = None,
+        candidate_rooms: Sequence[UUID | None] = (),
         judge_version_id: UUID | None = None,
         judge_pinned: bool = False,
         improvement_run_id: UUID | None = None,
@@ -588,6 +591,7 @@ class ScoringService:
                 `False` and sends what a person chooses with
                 :meth:`request_reviews`.
             eval_run_id: The eval run scoring the answer, if one is.
+            candidate_rooms: Rooms that shaped the candidate answering this question.
             on_judge_open: Persist correlation for each opened judge run before
                 model IO and the runner's opening commit. It uses this service's
                 database transaction and must not commit it. The callback also
@@ -603,7 +607,7 @@ class ScoringService:
             config.judge.instructions = JUDGE.instructions
         evaluation = await self.evaluate(
             ctx,
-            _case_view(case),
+            case_view(case, candidate_rooms=candidate_rooms),
             answer,
             config,
             judge_version_id=judge_version_id,
@@ -826,7 +830,9 @@ class ScoringService:
         )
         evaluation = await self.evaluate(
             ctx,
-            _case_view(graded),
+            case_view(
+                graded, candidate_rooms=(pinned_run.source_room_ids or ()) if pinned_run else ()
+            ),
             answer,
             config,
             judge_version_id=pinned_run.judge_version_id if pinned_run else None,
@@ -947,6 +953,7 @@ class ScoringService:
                 instructions=scoring.judge.instructions,
                 version_id=judge_version_id,
                 improvement_run_id=improvement_run_id,
+                source_room_ids=case.source_room_ids,
                 on_run_open=on_judge_open,
                 knowledge_base_ids=await self._answering_bases(ctx, answer),
             )
@@ -1118,12 +1125,12 @@ class ScoringService:
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=DATASET, perm=Perm.DATASETS_VIEW
         )
-        see_all, shared_ids = shared is None, [] if shared is None else shared
+        view_scope, shared_ids = PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW), shared or []
         items, total = await case_score_repo.list_pending(
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=shared_ids,
             skip=skip,
             limit=limit,
@@ -1132,7 +1139,7 @@ class ScoringService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=shared_ids,
         )
         reads = await self._reads(ctx, [score for score, _ in items])
@@ -1165,7 +1172,7 @@ class ScoringService:
             organization_id=ctx.organization_id,
             judge_id=judge_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW),
             shared_ids=[] if shared is None else shared,
         )
         pairs = [
@@ -1187,6 +1194,7 @@ class ScoringService:
         whose run or agent is gone is read only by somebody who may view every
         agent, since nothing is left to check the reader against.
         """
+        hidden = await self._hidden_candidates(ctx, scores)
         reads = [CaseScoreRead.model_validate(score) for score in scores]
         cases = await self.datasets.case_reads(ctx, [score.case_revision for score in scores])
         for index, case in enumerate(cases):
@@ -1227,7 +1235,11 @@ class ScoringService:
         named = []
         for read in reads:
             agent = None if read.agent_id is None else access.agents.get(read.agent_id)
-            shown = access.shows(read.agent_id, answered=read.answer is not None)
+            shown = (
+                read.eval_run_id not in hidden
+                and not read.case_masked
+                and access.shows(read.agent_id, answered=read.answer is not None)
+            )
             read = with_readable_knowledge(read, bases) if shown else _without_answer(read)
             version = None if read.agent_version_id is None else versions.get(read.agent_version_id)
             judged_on = (
@@ -1271,10 +1283,18 @@ class ScoringService:
             }
         )
         return _AnswerAccess(
-            reads_runs=ctx.has(Perm.RUNS_VIEW),
+            reads_runs=PrincipalService.holds(ctx, Perm.RUNS_VIEW),
             agents=agents,
             hidden=hidden,
-            sees_every_agent=ctx.scope_for(Perm.AGENTS_VIEW) >= Scope.ALL,
+            sees_every_agent=PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW) >= Scope.ALL,
+        )
+
+    async def _hidden_candidates(self, ctx: AuthContext, scores: list[CaseScore]) -> set[UUID]:
+        return await eval_run_repo.hidden_candidates(
+            self.db,
+            {score.eval_run_id for score in scores if score.eval_run_id is not None},
+            organization_id=ctx.organization_id,
+            user_id=ctx.user_id,
         )
 
     async def _require_answer_access(self, ctx: AuthContext, scores: list[CaseScore]) -> None:
@@ -1294,10 +1314,16 @@ class ScoringService:
         if not evaluated:
             return
         access = await self._answer_access(ctx, {score.agent_id for score in evaluated})
+        masked = await self.datasets.masked_case_ids(
+            ctx, [score.case_revision for score in evaluated]
+        )
+        hidden = await self._hidden_candidates(ctx, evaluated)
         refused = [
             score.id
             for score in evaluated
-            if not access.shows(score.agent_id, answered=score.answer is not None)
+            if score.eval_run_id in hidden
+            or score.case_revision_id in masked
+            or not access.shows(score.agent_id, answered=score.answer is not None)
         ]
         if refused:
             raise AuthorizationError(

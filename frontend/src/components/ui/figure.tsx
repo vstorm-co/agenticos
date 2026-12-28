@@ -150,7 +150,7 @@ export function Figure({
         // sparklines exists to let you compare. And in a card taller than its
         // numbers the series becomes a chart rather than a 36px line floating
         // above an inch of nothing.
-        <div className="min-h-9 w-full flex-1 pt-3">
+        <div data-figure-spark className="min-h-9 w-full flex-1 pt-3">
           <FigureSpark
             spark={spark}
             color={ink}

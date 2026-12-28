@@ -20,9 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import ConflictError
 from app.core.memory_keys import (
+    GROUP_PREFIX,
     ORGANIZATION_PREFIX,
     PROJECT_PREFIX,
-    group_owner_key,
     organization_owner_key,
     person_owner_key,
     project_owner_key,
@@ -33,8 +33,8 @@ from app.db.models.memory_claim import MemoryClaim
 from app.db.models.project import Project
 from app.db.session import get_db_context
 from app.repositories import conversation_search as search_repo
-from app.repositories import group_repo, memory_repo
 from app.repositories import memory_claim as claim_repo
+from app.repositories import memory_repo
 from app.repositories.memory_claim import ClaimScope
 from app.schemas.decision_episode import DecisionEpisode
 from app.schemas.memory import (
@@ -43,7 +43,8 @@ from app.schemas.memory import (
     MemoryRelationRef,
     MemoryValue,
 )
-from app.services.access import PROJECT, acting_member, resolve_access
+from app.services.access import PROJECT, resolve_access
+from app.services.authz import PrincipalService
 from app.services.conversation_search import readable_message_conversations
 from app.services.memory import _claims
 from app.services.memory._native import (
@@ -51,6 +52,7 @@ from app.services.memory._native import (
     person_still_exists,
     refuse_if_erased_during_run,
 )
+from app.services.memory_access import shared_memory_keys
 
 
 @dataclass(frozen=True)
@@ -171,7 +173,10 @@ async def find_notes(
         if (
             reading_member is not None
             and owner_key == person_owner_key(reading_member)
-            and await acting_member(db, organization_id, str(reading_member)) is None
+            and await PrincipalService(db).for_deferred_agent_tool(
+                organization_id, str(reading_member)
+            )
+            is None
         ):
             return []
         rows = await memory_repo.search_notes(
@@ -223,20 +228,23 @@ async def recall(
     async with get_db_context() as db:
         allowed = list(scopes)
         if reading_member is not None:
-            member = await acting_member(db, organization_id, str(reading_member))
+            member = await PrincipalService(db).for_deferred_agent_tool(
+                organization_id, str(reading_member)
+            )
             if member is None:
                 return []
-            if not member.has(Perm.CONTEXT_VIEW):
-                allowed = [
-                    scope
-                    for scope in allowed
-                    if not scope.scope_key.startswith(ORGANIZATION_PREFIX)
-                ]
-            elif include_groups:
-                memberships = await group_repo.list_memberships_in_org(
-                    db, organization_id=organization_id, user_id=reading_member
+            shared = await shared_memory_keys(db, member, include_groups=include_groups)
+            # Group membership may change between preparing a run and recalling a claim.
+            # Only the current private audience can add group keys.
+            allowed = [
+                scope
+                for scope in allowed
+                if not scope.scope_key.startswith(GROUP_PREFIX)
+                and (
+                    not scope.scope_key.startswith(ORGANIZATION_PREFIX) or scope.scope_key in shared
                 )
-                allowed.extend(ClaimScope(group_owner_key(row.group_id)) for row in memberships)
+            ]
+            allowed.extend(ClaimScope(key) for key in shared if key.startswith(GROUP_PREFIX))
         rows = await _claims.recall(
             db,
             organization_id=organization_id,
@@ -338,11 +346,13 @@ async def _may_write_wide(
     """
     if not scope_key.startswith((PROJECT_PREFIX, ORGANIZATION_PREFIX)):
         return
-    member = await acting_member(db, organization_id, str(run_person) if run_person else None)
+    member = await PrincipalService(db).for_agent_tool(
+        organization_id, str(run_person) if run_person else None
+    )
     if member is None:
         raise ShareRefused("Nobody who may change this is behind the run.")
     if scope_key.startswith(ORGANIZATION_PREFIX):
-        if member.scope_for(Perm.CONTEXT_EDIT) != Scope.ALL:
+        if PrincipalService.scope_for(member, Perm.CONTEXT_EDIT) != Scope.ALL:
             raise ShareRefused("Changing what the whole organization reads needs context:edit.")
         return
     project = await db.get(Project, UUID(scope_key.removeprefix(PROJECT_PREFIX)))

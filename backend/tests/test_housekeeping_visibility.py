@@ -30,7 +30,7 @@ async def _actionable(ctx: AuthContext, *, impersonator: uuid.UUID | None = None
     watch = Watch(id=uuid.uuid4(), organization_id=ORG, user_id=USER)
     with (
         patch(f"{MODULE}.housekeeping_repo.resources", new=AsyncMock(return_value=[watch])),
-        patch(f"{MODULE}.current_impersonator", return_value=impersonator),
+        patch("app.services.personal_policy.current_impersonator", return_value=impersonator),
     ):
         found = await actionable_ids(MagicMock(), ctx, "watch", [watch.id])
     return found

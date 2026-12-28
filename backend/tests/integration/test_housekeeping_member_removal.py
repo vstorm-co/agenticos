@@ -16,6 +16,8 @@ from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.artifact import Artifact
 from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.conversation import Conversation
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import OrganizationMember
 from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.user import User
@@ -95,6 +97,8 @@ class TestWhenItIsOffered:
         assert estate.removal.owned == len(estate.items) + estate.personal
         assert [(step.what, step.count) for step in estate.removal.revokes] == [
             ("groups", 0),
+            ("shares", 0),
+            ("rooms", 0),
             ("connected_apps", 0),
             ("api_keys", 1),
             ("coding_workspaces", 0),
@@ -105,6 +109,45 @@ class TestWhenItIsOffered:
             ("subscription_sign_ins", None),
             ("page_edit_consents", 0),
         ]
+
+    async def test_shares_and_rooms_count_this_member_in_this_organization_alone(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await _gone_quiet(db, tenant)
+        colleague = await tenant.person("member")
+        agent = await tenant.agent()
+        rooms = [
+            Conversation(
+                organization_id=tenant.org.id, kind="room", title=title, visibility="private"
+            )
+            for title in ("Launch", "Support")
+        ]
+        db.add_all(rooms)
+        await db.flush()
+        db.add_all(
+            ConversationMember(
+                organization_id=tenant.org.id, conversation_id=room.id, user_id=person.user_id
+            )
+            for room, person in [(rooms[0], member), (rooms[1], member), (rooms[0], colleague)]
+        )
+        db.add_all(
+            ResourceGrant(
+                organization_id=tenant.org.id,
+                subject_user_id=person.user_id,
+                resource_type="agent",
+                resource_id=agent.id,
+                level=GrantLevel.EDIT.value,
+            )
+            for person in (member, colleague)
+        )
+        await db.flush()
+        await _allow_removal(db, tenant)
+
+        estate = await _estate(db, tenant, member)
+
+        assert estate.removal is not None
+        counts = {step.what: step.count for step in estate.removal.revokes}
+        assert (counts["shares"], counts["rooms"]) == (1, 2)
 
     async def test_pages_are_counted_once_however_many_editors_they_have(
         self, db: AsyncSession, tenant: Tenant
@@ -153,6 +196,19 @@ class TestWhenItIsOffered:
         assert estate.removal is None
         with pytest.raises(BadRequestError, match="removal threshold"):
             await _remove(db, tenant, member)
+
+    async def test_it_is_offered_for_a_member_on_a_custom_role_the_caller_outranks(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        admin = await tenant.person("admin")
+        member = await _gone_quiet(db, tenant)
+        await tenant.give_custom_role(member, agents__view="all", runs__view="all")
+        await _allow_removal(db, tenant)
+
+        assert (await _estate(db, tenant, member, caller=admin)).removal is not None
+
+        await _remove(db, tenant, member, caller=admin)
+        assert not await member_repo.get(db, organization_id=tenant.org.id, user_id=member.user_id)
 
 
 class TestRefusals:

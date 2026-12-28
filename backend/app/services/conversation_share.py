@@ -20,6 +20,7 @@ from app.core.exceptions import (
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.conversation_share import ConversationShare
 from app.repositories import (
+    conversation_member_repo,
     conversation_repo,
     conversation_share_repo,
     member_repo,
@@ -40,6 +41,7 @@ from app.services import visual as visuals
 from app.services.conversation import ConversationService
 from app.services.mfa import require_organization_session
 from app.services.notifications import NotificationService
+from app.services.tool_visibility import shown_as
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +88,7 @@ def shared_drafts(conversation: Conversation) -> dict[UUID, list[SharedDraft]]:
         if call.status == "completed"
         and (call.result or "").startswith(DRAFTED)
         and call.presentation_kind == "draft"
+        and shown_as(call.ui_visibility) != "private"
     ]
     shared: dict[UUID, list[SharedDraft]] = {}
     budget = SHARED_MAX_DRAFT_CHARS
@@ -159,6 +162,13 @@ class ConversationShareService:
                 details={"conversation_id": str(conversation_id)},
             )
 
+        # Nor may a link: it would show a room's text to whoever holds it.
+        if generate_link and conv.source_room_ids:
+            raise BadRequestError(
+                message="This chat holds a room's messages - only the room's members can open it",
+                details={"conversation_id": str(conversation_id)},
+            )
+
         if permission == "edit" and not await conversation_share_repo.lock_private_publication(
             self.db, conversation_id, conv.organization_id
         ):
@@ -202,6 +212,12 @@ class ConversationShareService:
         # After resolution, so sharing with your own email is refused too.
         if shared_with == shared_by:
             raise AlreadyExistsError(message="Cannot share a conversation with yourself")
+
+        if await conversation_member_repo.outside_quoted_rooms(self.db, conv, shared_with):
+            raise BadRequestError(
+                message="This chat holds a room's messages - only the room's members can open it",
+                details={"conversation_id": str(conversation_id)},
+            )
 
         existing = await conversation_share_repo.get_share(self.db, conversation_id, shared_with)
         if existing:
@@ -407,8 +423,9 @@ class ConversationShareService:
             self.db, share.conversation_id, include_messages=True
         )
         # A link made before its chat was in a project, or before that was
-        # refused, opens nothing: the project decides who reads it.
-        if not conv or conv.project_id is not None:
+        # refused, opens nothing: the project decides who reads it. So does a room
+        # whose text the chat has held since.
+        if not conv or conv.project_id is not None or conv.source_room_ids:
             raise NotFoundError(message="Conversation not found")
         org = await organization_repo.get_by_id(self.db, conv.organization_id)
         if org is None:

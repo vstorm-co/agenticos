@@ -1,5 +1,5 @@
 ---
-source_sha: "933098590bc0"
+source_sha: "d663caf7b0c5"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -89,7 +89,7 @@ Todo lo de abajo es para el caso de los eventos.
 Cada ejecución queda registrada en el registro de ejecuciones del trigger. `answer_to` dice adónde va
 además la respuesta, para la persona que lo creó (#2575): `primary`, el valor por defecto, es su propia
 conversación con el agente, así que todo lo que le dice está en un solo lugar; `conversation` es uno de
-sus otros chats (`delivery_conversation_id`), para una rutina creada en ese chat; `run_log` no la publica
+sus otros chats (`delivery_conversation_id`), para una rutina creada en ese chat, o una [sala](console.md#room-work) en la que está; `run_log` no la publica
 en ningún otro sitio.
 
 Cuando una rutina creada en un chat privado de una aplicación de chat abre un chat nuevo
@@ -436,6 +436,8 @@ La fuente y el secreto no se editan así. Reapuntar un trigger de evento a otra
 fuente es un trigger nuevo: borra este, crea aquel.
 
 ## Gmail (~1 minuto, y sin ningún secreto) { #gmail-1-minute-and-no-secret-anywhere }
+
+Ajusta `event_config.body_limit` entre 1 y 20 000 caracteres. El mensaje que activa la rutina aporta 2000 caracteres de forma predeterminada. Más texto consume más presupuesto. Los campos insertados conservan sus propios límites. Como el remitente es externo, las ejecuciones por eventos no pueden usar cuentas personales, aunque se ejecuten como el creador.
 
 Gmail se sondea, así que el montaje es una pantalla de consentimiento y nada más.
 

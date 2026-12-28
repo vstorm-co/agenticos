@@ -367,6 +367,27 @@ class TestWhatAMemberIsTold:
         assert "4.5" not in html
         assert "4.5" not in text
 
+    @pytest.mark.security
+    async def test_a_custom_role_is_told_what_its_own_permissions_reach(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        reader = await tenant.person("viewer")
+        await tenant.give_custom_role(
+            reader, agents__view="all", agents__edit="all", runs__view="all"
+        )
+        bystander = await tenant.person("viewer")
+        await tenant.give_custom_role(bystander, agents__view="all")
+        await _unused(tenant, saving="4.00")
+
+        await _send(tenant)
+
+        [row] = await _digests(db, reader)
+        assert row.context_url == f"/housekeeping?org={tenant.org.id}"
+        context = await _context(db, reader)
+        assert (context["count"], context["organization"]) == (1, False)
+        assert "$4.00" in str(context["t_intro"])
+        assert await _digests(db, bystander) == []
+
     async def test_a_viewer_is_told_of_their_own_watch_and_an_admin_is_not(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

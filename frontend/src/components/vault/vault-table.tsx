@@ -1,10 +1,13 @@
 "use client";
 
+import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-resource-details";
+
 import { isChatGPTSignInKind } from "@/types/secrets";
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { LogIn, RotateCw, Trash2, Users } from "lucide-react";
+import { Lock, Building2, LogIn, RotateCw, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProviderIcon } from "./provider-icon";
 import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
@@ -169,6 +172,16 @@ export function VaultTable({
       account,
     })),
   ];
+  const providerIcon = (row: VaultEntry) => (
+    <ProviderIcon
+      provider={row.kind === "key" ? (row.secret.purpose ?? "custom") : row.account.provider}
+      brand={
+        row.kind === "key"
+          ? purposes.find((p) => p.id === row.secret.purpose)?.icon || undefined
+          : row.account.provider
+      }
+    />
+  );
   const access = (row: VaultEntry) =>
     row.kind === "account"
       ? t(row.account.owner === "personal" ? "visibilityPrivate" : "visibilityOrg")
@@ -188,14 +201,7 @@ export function VaultTable({
       sortValue: (row) => row.name,
       cell: (row) => (
         <div className="flex min-w-0 items-center gap-3">
-          <ProviderIcon
-            provider={row.kind === "key" ? (row.secret.purpose ?? "custom") : row.account.provider}
-            brand={
-              row.kind === "key"
-                ? purposes.find((p) => p.id === row.secret.purpose)?.icon || undefined
-                : row.account.provider
-            }
-          />
+          {providerIcon(row)}
           <div className="min-w-0 space-y-0.5">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <p title={row.name} className="truncate text-sm font-medium">
@@ -235,7 +241,6 @@ export function VaultTable({
                     : ta("scopes", { count: row.account.scopes.length })}
               </p>
             )}
-            <span className="text-muted-foreground text-xs sm:hidden">{access(row)}</span>
           </div>
         </div>
       ),
@@ -290,7 +295,8 @@ export function VaultTable({
       sortable: true,
       sortValue: (row) => (row.kind === "key" ? (row.secret.created_by_email ?? null) : null),
       cell: (row) =>
-        row.kind === "account" ? (
+        row.kind === "account" ||
+        (!row.secret.created_by_user_id && !row.secret.created_by_email) ? (
           <span className="text-muted-foreground text-xs" aria-label={t("notRecorded")}>
             —
           </span>
@@ -404,6 +410,38 @@ export function VaultTable({
       clientPagination
       fillHeight
       columns={columns}
+      phoneRow={(row) => (
+        <PhoneResourceDetails
+          name={row.name}
+          avatar={<PhoneResourceIcon>{providerIcon(row)}</PhoneResourceIcon>}
+          access={{
+            label: access(row),
+            icon:
+              row.kind === "account"
+                ? row.account.owner === "personal"
+                  ? Lock
+                  : Building2
+                : row.secret.visibility === "private"
+                  ? Lock
+                  : row.secret.visibility === "team"
+                    ? Users
+                    : Building2,
+          }}
+          subtitle={
+            row.kind === "key"
+              ? `····${row.secret.hint}`
+              : row.account.needs_reconnect
+                ? ta("needsReconnect")
+                : row.account.polling_failed
+                  ? ta("pollingFailed")
+                  : row.account.label && row.account.label !== row.account.email
+                    ? row.account.email
+                    : undefined
+          }
+        >
+          <PhoneTableDetails row={row} columns={columns} />
+        </PhoneResourceDetails>
+      )}
       rows={rows}
       loading={loading}
       empty={empty}

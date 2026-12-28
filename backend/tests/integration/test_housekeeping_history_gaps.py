@@ -887,7 +887,7 @@ class TestAMemberRemoved:
         await _suggest(tenant, "api_key", flagged.id, rule="api_key_unused")
         assert member.user_id is not None and tenant.owner.user_id is not None
 
-        await MemberService(db).remove(tenant.org.id, member.user_id, tenant.owner.user_id)
+        await MemberService(db).remove(tenant.org.id, member.user_id, tenant.owner)
 
         rows = await _actions(db, "api_key.revoked")
         assert sorted(str(row.target_id) for row in rows) == sorted(

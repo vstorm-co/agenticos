@@ -1,8 +1,8 @@
 """Group routes (nested under /orgs/{org_id}/groups).
 
 Shaped like the member routes beside them: the organization is the one in the
-path, and `GroupService` decides from the caller's membership there - any member
-may read, `members:manage` may change.
+path, and `GroupService` decides from the path-org context - the directory requires
+`members:view`, `members:manage` may change (including a non-member app admin).
 """
 
 from datetime import date
@@ -44,14 +44,14 @@ router = APIRouter(dependencies=[PUBLIC])
 
 _MANAGE = Depends(require_in_path_org(Perm.MEMBERS_MANAGE))
 # Who is in which department is the member directory, read as `/members` reads it:
-# every role holds `members:view`, a key only when it was issued with it.
+# every built-in role holds `members:view`, a key only when it was issued with it.
 _DIRECTORY = Depends(require_in_path_org(Perm.MEMBERS_VIEW))
 
 
 @router.get("/{org_id}/groups", response_model=GroupList, dependencies=[_DIRECTORY])
 async def list_groups(org_id: UUID, service: GroupSvc, ctx: PathOrgAuth) -> Any:
-    """Every group in the organization, with its member count. Any member may call this."""
-    rows = await service.list_groups(org_id, ctx.subject_id)
+    """Every group in the organization, with its member count. Requires `members:view`."""
+    rows = await service.list_groups(ctx)
     items = [
         GroupRead(
             id=group.id,
@@ -139,7 +139,7 @@ async def export_group_spend(
 )
 async def create_group(org_id: UUID, data: GroupCreate, service: GroupSvc, ctx: PathOrgAuth) -> Any:
     """Create a group. Requires `members:manage`."""
-    group = await service.create(org_id, ctx.subject_id, data, key_scopes=ctx.key_scopes)
+    group = await service.create(ctx, data)
     return GroupRead(
         id=group.id,
         organization_id=group.organization_id,
@@ -158,9 +158,7 @@ async def update_group(
     org_id: UUID, group_id: UUID, data: GroupUpdate, service: GroupSvc, ctx: PathOrgAuth
 ) -> Any:
     """Rename a group or change its description. Requires `members:manage`."""
-    group, count = await service.update(
-        org_id, group_id, ctx.subject_id, data, key_scopes=ctx.key_scopes
-    )
+    group, count = await service.update(ctx, group_id, data)
     return GroupRead(
         id=group.id,
         organization_id=group.organization_id,
@@ -232,8 +230,8 @@ async def share_with_group(
 async def list_group_members(
     org_id: UUID, group_id: UUID, service: GroupSvc, ctx: PathOrgAuth
 ) -> Any:
-    """Who is in one group, and whether the directory or a person put them there."""
-    rows = await service.list_members(org_id, group_id, ctx.subject_id)
+    """Who is in one group, and whether the directory or a person put them there. Requires `members:view`."""
+    rows = await service.list_members(ctx, group_id)
     items = [
         GroupMemberRead(
             user_id=member.user_id,
@@ -299,7 +297,7 @@ async def set_group_lead(
 ) -> Any:
     """Make a member the group's lead, or not. Requires `members:manage`."""
     member, email, full_name = await service.set_lead(
-        org_id, group_id, member_user_id, ctx.subject_id, is_lead=data.is_lead
+        ctx, group_id, member_user_id, is_lead=data.is_lead
     )
     return GroupMemberRead(
         user_id=member.user_id,

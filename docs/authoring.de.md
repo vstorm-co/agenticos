@@ -1,5 +1,5 @@
 ---
-source_sha: "af09216fed41"
+source_sha: "880bf94b795e"
 title: "Authoring-Assistent"
 description: "Der Authoring-Assistent liest, was Leute negativ bewertet haben und wie Runs endeten, und schlägt Änderungen an Anweisungen, Tools, Konfiguration, Skills und Context-Dateien eines Agents vor. Über jede entscheidet ein Mensch."
 ---
@@ -31,6 +31,12 @@ Im Agent Builder enthält **Bauen** die Konfiguration und **Test** öffnet das i
 **Improve** öffnet eine Verbesserungssitzung. Modell und eventuelle Dataset-Hinweise stehen in den **Einstellungen** des gewählten Datasets; die Hinweise kommen unter die Plattformregeln des Helfers und ersetzen sie nie; Helfer haben Code-Vorgaben und keine bearbeitbare Katalogseite. Der Dialog zum Verbessern einer Context-Datei wählt ein Modell direkt. Budgetprüfungen und Aktivität-Aufzeichnungen bleiben bestehen.
 
 ## Was er liest { #what-it-reads }
+
+Der Assistent kann für eine Anfrage mehrere [Räume](console.md#rooms) nutzen. Um einen gespeicherten Bericht zu lesen oder über einen Vorschlag zu entscheiden, musst du weiterhin allen verwendeten Räumen angehören, auch denen, aus denen der Vorschlag nichts zitiert. Das gilt auch für Skills und Kontextdateien. Wenn du einen Raum verlässt, verlierst du den Zugriff auf diese Ergebnisse.
+
+Wenn eine Suche Trainingsbeispiele aus einem Raum verwendet, gilt dieselbe Regel für die erzeugten Varianten, ihre Begründungen und die ausgewählten Änderungen. Personen außerhalb des Raums sehen weiterhin die Bewertungen und den Fortschritt.
+
+Wenn du eine vorgeschlagene Änderung testest, bleiben ihre Anweisungen auch bei öffentlichen Fragen privat. Um die Evaluierung zu öffnen, musst du allen Räumen angehören, aus denen die Änderung stammt. Für die Antwort und ihre Bewertung brauchst du zusätzlich Zugriff auf die Räume, aus denen die Frage stammt.
 
 Was der Assistent liest, wird für ihn zusammengestellt, aus
 den Runs des Agents der letzten 30 Tage:
@@ -504,8 +510,7 @@ zurückgelegt, die der Test eines Versuchs messen kann - bewertbar, im Set nur e
 und keine Kopie des Materials der Sitzung -, sodass eine Kopie des Materials nur
 dann einen Platz bekommt, wenn zu wenige übrig sind.
 
-Jeder Versuch braucht mindestens fünf bewertbare zurückgelegte Fragen. **Try
-again** prüft das, bevor etwas ausgegeben wird: Können die Fragen der Sitzung
+Jeder Versuch braucht mindestens fünf bewertbare zurückgelegte Fragen. **Erneut versuchen** (Try again) prüft das, bevor etwas ausgegeben wird: Können die Fragen der Sitzung
 einem neuen Versuch keine fünf geben, wird es abgelehnt - die Fragen stehen mit
 dem Start der Sitzung fest, also geht es weiter, indem man sie beendet und eine
 neue mit mehr Fragen startet. Ein Schritt, der trotzdem weniger testen würde,
@@ -519,7 +524,7 @@ Analyse oder seiner Ziehung. Die Schätzung beim Start nennt den `held_out` des
 ersten Versuchs, bevor die Sitzung besteht, so gezählt, wie seine Analyse ihn
 zählen wird.
 
-Eine Sitzung, deren **Try again** abgelehnt würde, sagt den Grund, bevor jemand es
+Eine Sitzung, deren **Erneut versuchen** abgelehnt würde, sagt den Grund, bevor jemand es
 drückt, in `try_again_blocked`: `nothing_to_learn`, wenn keine Antwort, die der
 nächste Versuch lesen würde, noch fehlschlägt, oder `missing_holdout` mit der
 Zahl der Fragen, die einem weiteren Versuch fehlen. Dafür wird nichts bepreist.
@@ -666,7 +671,7 @@ einmal bezahlt wird. Eine behaltene Antwort auf eine inzwischen gelöschte Frage
 fällt mit ihr weg. Vor jeder Einheit prüft die Suche, ob die
 handelnde Person noch Bearbeitungsrecht am Agenten, `runs:view` und das Recht hat,
 das Dataset auszuführen; sonst hält die Sitzung an wie bei ihrem nächsten
-Schritt. Eine Notiz zu **Try again** erreicht auch den Helfer, der die Varianten
+Schritt. Eine Notiz zu **Erneut versuchen** erreicht auch den Helfer, der die Varianten
 schreibt.
 
 Den Text der Varianten, geschrieben aus den Fragen des Datasets, liest nur, wer
@@ -698,9 +703,9 @@ siehe [Varianten eines Skills suchen](skills.md#searching-variants-of-a-skill).
 
 Der Assistent kann **Ein Skill wäre sinnvoll** vorschlagen, wenn ein wiederverwendbarer Ablauf in mindestens drei verschiedenen Quellantworten vorkommt. Jede Textstelle muss in der Antwort selbst stehen; Kommentare allein belegen keinen wiederholten Ablauf. Die Karte zeigt Name, Beschreibung, vollständigen Inhalt, Begründung und geprüfte Belege. Eine Evaluation bindet einen temporären Skill nur an den Kandidaten: Sie erstellt weder einen Skill-Datensatz noch eine veröffentlichte Version.
 
-**Accept** erstellt den privaten Skill und bindet ihn in derselben Transaktion an den Entwurf des Agenten. Dafür sind `skills:edit` und Bearbeitungszugriff auf den Agenten nötig. Ohne Erstellungsrecht bleibt der Vorschlag lesbar und prüfbar; die deaktivierte Annahme erklärt den Grund. **Dismiss** erstellt nichts. **Undo** entfernt die Bindung und behält den unabhängigen Skill. Erneutes Annehmen verwendet ihn nur bei unverändertem Namen und Inhalt. Skills enthalten Anweisungen und gewähren keine Tools. Zusätzlicher Tool-Zugriff benötigt eigene Richtlinienprüfungen; schreibende Tools erfordern eine Freigabe.
+**Annehmen** (Accept) erstellt den privaten Skill und bindet ihn in derselben Transaktion an den Entwurf des Agenten. Dafür sind `skills:create` und Bearbeitungszugriff auf den Agenten nötig. Ohne Erstellungsrecht bleibt der Vorschlag lesbar und prüfbar; die deaktivierte Annahme erklärt den Grund. **Verwerfen** (Dismiss) erstellt nichts. **Rückgängig** (Undo) entfernt die Bindung und behält den unabhängigen Skill. Erneutes Annehmen verwendet ihn nur bei unverändertem Namen und Inhalt. Skills enthalten Anweisungen und gewähren keine Tools. Zusätzlicher Tool-Zugriff benötigt eigene Richtlinienprüfungen; schreibende Tools erfordern eine Freigabe.
 
-Ein Ablauf aus weniger als drei verschiedenen Antworten wird nicht als Vorschlag aufgenommen. Er wartet unter **Zu prüfen** in der Gruppe Neue Skills mit vollständigem Text. **Verwerfen** verschiebt ihn nach **Entschieden**, und Rückgängig holt ihn zurück. **Create skill** öffnet eine Vorschau: Name, Beschreibung und Inhalt lassen sich bearbeiten, und ein Hinweis nennt, auf wie vielen Antworten er beruht. **Create skill** in der Vorschau legt den Skill in der Bibliothek an und bindet ihn an den Entwurf des Agenten, nie an eine veröffentlichte Version. Dafür gelten dieselben Berechtigungen wie für Accept, und es gibt keinen Modellaufruf. Ein zweiter Klick liefert den bereits erstellten Skill.
+Ein Ablauf aus weniger als drei verschiedenen Antworten wird nicht als Vorschlag aufgenommen. Er wartet unter **Zu prüfen** in der Gruppe Neue Skills mit vollständigem Text. **Verwerfen** verschiebt ihn nach **Entschieden**, und Rückgängig holt ihn zurück. **Skill erstellen** (Create skill) öffnet eine Vorschau: Name, Beschreibung und Inhalt lassen sich bearbeiten, und ein Hinweis nennt, auf wie vielen Antworten er beruht. **Skill erstellen** in der Vorschau legt den Skill in der Bibliothek an und bindet ihn an den Entwurf des Agenten, nie an eine veröffentlichte Version. Dafür gelten dieselben Berechtigungen wie für Accept, und es gibt keinen Modellaufruf. Ein zweiter Klick liefert den bereits erstellten Skill.
 
 Die Kostenschätzung berücksichtigt den vollständigen vorgeschlagenen Inhalt für jede Kandidatenantwort und bestätigende Wiederholungen zusätzlich zum historischen Antwortpreis.
 

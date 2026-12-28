@@ -51,6 +51,8 @@ export interface User {
   working_hours?: WorkingHours | null;
   /** This person left themselves out of the organization's nightly look (#2301). */
   proactive_opt_out?: boolean;
+  /** Colleagues may see them as in a meeting from their connected calendar after opting in. */
+  calendar_presence?: boolean;
   /**
    * When a password change or reset left what acts as the person in place, until
    * they revoke it or dismiss the review the console shows them.

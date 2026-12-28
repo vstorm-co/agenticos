@@ -7,8 +7,8 @@ from app.workflows._registry import register
 from app.workflows.contracts.definition import NodeDefinition, Port
 from app.workflows.nodes._channels import ChannelBotConfig, check_bot_on, for_platform
 from app.workflows.nodes.teams_message_send._handler import (
-    TeamsMessageOutput,
     TeamsMessageSendInput,
+    TeamsSendOutput,
     handle,
 )
 
@@ -18,15 +18,15 @@ register(
         version=1,
         name="Send a message",
         category="teams",
-        description="Post a message to a Teams channel, or a thread in it, as one of your bots, "
+        description="Post text or an Adaptive Card to a Teams channel or thread as a bot, "
         "and get its id back.",
         kind="action",
         config_schema=for_platform(ChannelBotConfig, "teams"),
         input_schema=TeamsMessageSendInput,
-        output_schema=TeamsMessageOutput,
+        output_schema=TeamsSendOutput,
         ports=(
             Port(id="in", label="In", kind="input", schema=None),
-            Port(id="out", label="Out", kind="output", schema=TeamsMessageOutput),
+            Port(id="out", label="Out", kind="output", schema=TeamsSendOutput),
         ),
         effect_kind="write",
         retry_guarantee="none",

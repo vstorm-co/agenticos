@@ -3,7 +3,7 @@
 import { useMoney } from "@/components/providers/currency-provider";
 
 import Link from "next/link";
-import { XCircle } from "lucide-react";
+import { ChevronRight, XCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui";
@@ -93,22 +93,22 @@ export function EvalRunRow({ run, agentName }: { run: EvalRun; agentName?: strin
     <li>
       <Link
         href={`${ROUTES.AGENTS}/${run.agent_id}/evals/${run.id}`}
-        className="hover:bg-accent/40 flex flex-wrap items-center justify-between gap-3 rounded-md px-2 py-3"
+        className="hover:bg-accent/40 max-md:active:bg-accent/60 flex flex-wrap items-center justify-between gap-3 rounded-md px-2 py-3 max-md:relative max-md:gap-1.5 max-md:ps-0 max-md:pe-6"
       >
-        <span className="max-w-full min-w-0 space-y-1">
-          <span className="text-foreground block truncate text-sm font-medium">
+        <span className="max-w-full min-w-0 space-y-1 max-md:flex max-md:w-full max-md:flex-wrap max-md:items-baseline max-md:space-y-0 max-md:gap-x-2">
+          <span className="text-foreground block truncate text-sm font-medium max-md:min-w-24 max-md:flex-1">
             {agentName ? t("row.agent", { agent: agentName, title }) : title}
           </span>
-          <span className="text-muted-foreground block text-xs">
+          <span className="text-muted-foreground block text-xs max-md:text-[11px]">
             {formatDateTime(run.created_at, locale)}
           </span>
         </span>
-        <span className="flex w-full max-w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-xs sm:w-auto sm:shrink-0">
+        <span className="flex w-full max-w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-xs max-md:gap-x-2 max-md:gap-y-1 md:w-auto md:shrink-0">
           <VerdictChip run={run} />
           {candidates.map((arm) => (
             <span
               key={arm.id}
-              className="text-foreground max-w-full min-w-0 break-words tabular-nums"
+              className="text-foreground max-w-full min-w-0 wrap-anywhere tabular-nums"
               title={t("row.firstRate", { rate: percent(arm.summary.first_pass_rate, locale) })}
             >
               {t("row.rate", {
@@ -123,6 +123,10 @@ export function EvalRunRow({ run, agentName }: { run: EvalRun; agentName?: strin
           </span>
           {run.status !== "completed" && <EvalStatusBadge status={run.status} />}
         </span>
+        <ChevronRight
+          className="text-muted-foreground absolute end-0 top-1/2 size-4 -translate-y-1/2 md:hidden"
+          aria-hidden
+        />
       </Link>
     </li>
   );

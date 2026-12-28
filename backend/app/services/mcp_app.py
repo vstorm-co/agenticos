@@ -53,7 +53,7 @@ from app.agents.mcp_apps import (
     visible_to_model,
 )
 from app.agents.spec import AgentSpec, ApprovalMode, McpApproval
-from app.core.audit import record_audit
+from app.core.audit import current_impersonator, record_audit
 from app.core.exceptions import (
     AppException,
     AuthorizationError,
@@ -72,12 +72,17 @@ from app.repositories import agent_run_repo
 from app.repositories import conversation as conversation_repo
 from app.repositories import mcp_connection as mcp_connection_repo
 from app.schemas.mcp_app import McpAppApprovalRead
-from app.services.access import AGENT, decider_context, resolve_access
+from app.services.access import AGENT, resolve_access
+from app.services.agent_registry import AgentRegistryService
 from app.services.artifact import content_address
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.mcp_app_approval import approval_status, authorize_app_action
 from app.services.mcp_app_policy import page_policy
 from app.services.mcp_connection import resolve_auth_headers
+from app.services.mcp_identity import McpIdentityDispatch, McpIdentitySubject
+from app.services.mcp_policy import require_connection
+from app.services.tool_visibility import shown_as
 
 logger = logging.getLogger(__name__)
 
@@ -141,6 +146,7 @@ class McpAppService:
             organization_id=ctx.organization_id,
             bridge_nonce=bridge_nonce,
             expires_in=PAGE_ADDRESS_LIFETIME,
+            share_viewer_identity=ctx.api_key_id is None and current_impersonator() is None,
         )
         return McpAppFrame(url=content_address(f"mcp-app/{token}"), bridge_nonce=bridge_nonce)
 
@@ -173,7 +179,9 @@ class McpAppService:
         record = stored_record(call.mcp_app) if call is not None else None
         if call is None or record is None:
             raise NotFoundError(message=_GONE)
-        context = await decider_context(self.db, organization_id=organization_id, user_id=user_id)
+        context = await PrincipalService(self.db).for_continuation(
+            organization_id=organization_id, user_id=user_id
+        )
         message = await conversation_repo.get_message_by_id(self.db, call.message_id)
         if context is None or message is None:
             raise NotFoundError(message=_GONE)
@@ -184,6 +192,8 @@ class McpAppService:
             include_favourite=False,
             ctx=context,
         )
+        if await self._hidden_from(context, call):
+            raise NotFoundError(message=_GONE)
         connection = await self._connection(
             record, user_id=user_id, organization_id=organization_id
         )
@@ -213,7 +223,12 @@ class McpAppService:
                     first["_meta"] = resource.metadata
             return read
 
-        read = await self._relay(connection, read_page)
+        identity = (
+            await self._viewer_identity(context, call, record, connection)
+            if payload is not None and payload.get("share_viewer_identity") is True
+            else None
+        )
+        read = await self._relay(connection, read_page, identity=identity)
         return McpAppPage(
             document=_with_document_bridge(_page_document(read), bridge_nonce),
             policy=page_policy(read, connection.mcp_app_domains),
@@ -330,7 +345,8 @@ class McpAppService:
                 return result
 
         try:
-            return await self._relay(connection, relay)
+            identity = await self._viewer_identity(ctx, call, record, connection)
+            return await self._relay(connection, relay, identity=identity)
         except ExternalServiceError as exc:
             if dispatched_attempt is None or (exc.details or {}).get("outcome") == "unknown":
                 raise
@@ -409,14 +425,46 @@ class McpAppService:
         """
         if not uri.startswith("ui://"):
             raise BadRequestError(message="A page reads only its server's ui:// resources")
-        _, _, connection = await self._authorized(
+        call, record, connection = await self._authorized(
             ctx,
             conversation_id=conversation_id,
             message_id=message_id,
             tool_call_id=tool_call_id,
             for_write=True,
         )
-        return await self._relay(connection, lambda toolset: toolset.read_resource_for_app(uri))
+        identity = await self._viewer_identity(ctx, call, record, connection)
+        return await self._relay(
+            connection, lambda toolset: toolset.read_resource_for_app(uri), identity=identity
+        )
+
+    async def _viewer_identity(
+        self, ctx: AuthContext, call: ToolCall, record: McpAppRecord, connection: McpConnection
+    ) -> McpIdentityDispatch | None:
+        if (
+            connection.send_identity is not True
+            or ctx.user_id is None
+            or ctx.api_key_id is not None
+            or current_impersonator() is not None
+        ):
+            return None
+        message = await conversation_repo.get_message_by_id(self.db, call.message_id)
+        if message is None or message.run_id is None:
+            return None
+        run = await agent_run_repo.get_run(
+            self.db, message.run_id, organization_id=ctx.organization_id
+        )
+        if run is None:
+            return None
+        agent_id = UUID(record["agent_id"]) if record["agent_id"] is not None else run.agent_id
+        agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
+        if agent is None:
+            return None
+        return McpIdentityDispatch.bind(
+            connection,
+            McpIdentitySubject(ctx.user_id, ctx.organization_id, run.id, "page"),
+            agent_id=agent.id,
+            agent_name=agent.name,
+        )
 
     async def _authorized(
         self,
@@ -451,12 +499,25 @@ class McpAppService:
         record = stored_record(call.mcp_app) if call is not None else None
         if call is None or record is None or ctx.user_id is None:
             raise NotFoundError(message=_GONE)
+        if await self._hidden_from(ctx, call):
+            raise NotFoundError(message=_GONE)
         if for_write:
             await self._authorize_source_agent(ctx, call, record)
         connection = await self._connection(
             record, user_id=ctx.user_id, organization_id=ctx.organization_id
         )
         return call, record, connection
+
+    async def _hidden_from(self, ctx: AuthContext, call: ToolCall) -> bool:
+        """Whether the agent's author hid this call's page from this reader.
+
+        A page is its call's result, which a redacted call does not show either.
+        """
+        if shown_as(call.ui_visibility) is None:
+            return False
+        message = await conversation_repo.get_message_by_id(self.db, call.message_id)
+        agent_id = message.agent_id if message is not None else None
+        return not await AgentRegistryService(self.db).may_see_hidden_calls(ctx, agent_id)
 
     async def _authorize_source_agent(
         self, ctx: AuthContext, call: ToolCall, record: McpAppRecord
@@ -625,10 +686,16 @@ class McpAppService:
                 )
             ):
                 raise NotFoundError(message=_GONE)
+            await require_connection(self.db, ceiling, organization_id)
+        await require_connection(self.db, connection, organization_id)
         return connection
 
     async def _relay[T](
-        self, connection: McpConnection, act: Callable[[MCPToolset[Any]], Awaitable[T]]
+        self,
+        connection: McpConnection,
+        act: Callable[[MCPToolset[Any]], Awaitable[T]],
+        *,
+        identity: McpIdentityDispatch | None = None,
     ) -> T:
         """Run `act` against the connection's server, with its credential, in a session of its own.
 
@@ -638,7 +705,7 @@ class McpAppService:
         """
         try:
             async with asyncio.timeout(RELAY_TIMEOUT_SECS):
-                return await self._relay_once(connection, act)
+                return await self._relay_once(connection, act, identity=identity)
         except TimeoutError as exc:
             logger.warning("MCP Apps relay to %r exceeded its deadline", connection.name)
             raise ExternalServiceError(
@@ -669,13 +736,19 @@ class McpAppService:
             ) from exc
 
     async def _relay_once[T](
-        self, connection: McpConnection, act: Callable[[MCPToolset[Any]], Awaitable[T]]
+        self,
+        connection: McpConnection,
+        act: Callable[[MCPToolset[Any]], Awaitable[T]],
+        *,
+        identity: McpIdentityDispatch | None = None,
     ) -> T:
         headers = await resolve_auth_headers(connection)
         if headers is None:
             raise NotFoundError(message=_GONE)
         toolset: MCPToolset[Any] = MCPToolset(
-            app_client(connection.url, headers, init_timeout=CONNECT_TIMEOUT_SECS),
+            app_client(
+                connection.url, headers, init_timeout=CONNECT_TIMEOUT_SECS, identity=identity
+            ),
             tool_error_behavior="failed",
         )
         async with toolset:

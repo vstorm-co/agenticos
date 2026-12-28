@@ -21,67 +21,52 @@ describe("useMessageTouch", () => {
 
   function setup() {
     const onLongPress = vi.fn();
-    const onReply = vi.fn();
-    const { result } = renderHook(() => useMessageTouch({ onLongPress, onReply, towards: 1 }));
-    return { handlers: () => result.current.handlers, onLongPress, onReply };
+    const row = document.createElement("div");
+    const { result, unmount } = renderHook(() => useMessageTouch({ onLongPress }));
+    function start(target: Element = row, fingers = 1) {
+      result.current.handlers.onTouchStart({ ...touches(fingers), target, currentTarget: row });
+    }
+    return { row, start, handlers: result.current.handlers, onLongPress, unmount };
   }
 
-  it("opens the actions when one finger rests on the message", () => {
-    const { handlers, onLongPress } = setup();
-    act(() => handlers().onTouchStart(touches(1)));
+  it.each(["a", "button", "summary", "[data-message-text]"])("leaves %s to the system", (tag) => {
+    const { row, start, onLongPress } = setup();
+    row.innerHTML = tag.startsWith("[")
+      ? "<span data-message-text><strong>text</strong></span>"
+      : "<" + tag + "><strong>text</strong></" + tag + ">";
+    start(row.querySelector("strong")!);
     act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
-    expect(onLongPress).toHaveBeenCalledOnce();
-  });
-
-  it("replies when one finger pulls the message far enough and lets go", () => {
-    const { handlers, onReply } = setup();
-    act(() => handlers().onTouchStart(touches(1)));
-    act(() => handlers().onTouchMove(touches(1, 30)));
-    act(() => handlers().onTouchMove(touches(1, 70)));
-    act(() => handlers().onTouchEnd(touches(0)));
-    expect(onReply).toHaveBeenCalledOnce();
-  });
-
-  it("leaves a swipe taken by the navigation drawer out of the reply gesture", () => {
-    const { handlers, onReply, onLongPress } = setup();
-    act(() => handlers().onTouchStart(touches(1, 16)));
-    document.documentElement.setAttribute("data-edge-drawer", "drag");
-    try {
-      act(() => handlers().onTouchMove(touches(1, 120)));
-      act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
-      act(() => handlers().onTouchEnd(touches(0)));
-      expect(onReply).not.toHaveBeenCalled();
-      expect(onLongPress).not.toHaveBeenCalled();
-    } finally {
-      document.documentElement.removeAttribute("data-edge-drawer");
-    }
-  });
-
-  it("opens nothing once a second finger lands on a resting one", () => {
-    const { handlers, onLongPress } = setup();
-    act(() => handlers().onTouchStart(touches(1)));
-    act(() => handlers().onTouchStart(touches(2)));
-    act(() => vi.advanceTimersByTime(LONG_PRESS_MS * 2));
     expect(onLongPress).not.toHaveBeenCalled();
   });
 
-  it("does not reply to a pull a second finger joined", () => {
-    const { handlers, onReply } = setup();
-    act(() => handlers().onTouchStart(touches(1)));
-    act(() => handlers().onTouchMove(touches(1, 30)));
-    act(() => handlers().onTouchMove(touches(1, 70)));
-    act(() => handlers().onTouchMove(touches(2, 70)));
-    act(() => handlers().onTouchEnd(touches(1, 70)));
-    act(() => handlers().onTouchEnd(touches(0)));
-    expect(onReply).not.toHaveBeenCalled();
+  it("opens once on a steady hold and clears the pressed style", () => {
+    const { row, start, handlers, onLongPress } = setup();
+    start();
+    expect(row.dataset.gesture).toBe("press");
+    handlers.onTouchMove(touches(1, 3));
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
+    expect(onLongPress).toHaveBeenCalledOnce();
+    expect(row.dataset.gesture).toBeUndefined();
   });
 
-  it("does not reply when a finger is still down as the pull ends", () => {
-    const { handlers, onReply } = setup();
-    act(() => handlers().onTouchStart(touches(1)));
-    act(() => handlers().onTouchMove(touches(1, 30)));
-    act(() => handlers().onTouchMove(touches(1, 70)));
-    act(() => handlers().onTouchEnd(touches(1, 70)));
-    expect(onReply).not.toHaveBeenCalled();
-  });
+  it.each(["move", "drawer", "pinch", "cancel", "lift", "unmount"])(
+    "cancels the timer on %s",
+    (action) => {
+      const { row, start, onLongPress, handlers, unmount } = setup();
+      start();
+      try {
+        if (action === "move") handlers.onTouchMove(touches(1, 20));
+        if (action === "drawer") document.documentElement.dataset.edgeDrawer = "drag";
+        if (action === "pinch") start(row, 2);
+        if (action === "cancel") handlers.onTouchCancel();
+        if (action === "lift") handlers.onTouchEnd();
+        if (action === "unmount") unmount();
+        act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
+        expect(onLongPress).not.toHaveBeenCalled();
+        expect(row.dataset.gesture).toBeUndefined();
+      } finally {
+        delete document.documentElement.dataset.edgeDrawer;
+      }
+    },
+  );
 });

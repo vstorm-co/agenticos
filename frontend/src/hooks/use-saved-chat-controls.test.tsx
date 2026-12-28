@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useChatControlsStore } from "@/stores/chat-controls-store";
-import { useChatModelOverride, useSavedChatControls } from "./use-saved-chat-controls";
+import { locksAskAll, useChatModelOverride, useSavedChatControls } from "./use-saved-chat-controls";
 const state = vi.hoisted(() => ({
   user: "alice",
   org: "org-a" as string | null,
@@ -138,4 +138,26 @@ it("does not apply the default to an unselected agent or a starter outside setup
       useChatModelOverride({ is_starter: true, setup_required: false }, false, "saved", [approved]),
     ).result.current,
   ).toBe("saved");
+});
+
+it("keeps a saved ask-all for the agents it is open on", () => {
+  const hook = renderHook(({ locked }) => useSavedChatControls(true, locked), {
+    initialProps: { locked: false },
+  });
+  act(() => hook.result.current.update({ approvalMode: "ask_all" }));
+  hook.rerender({ locked: true });
+  expect(hook.result.current.approvalMode).toBe("follow_agent");
+  hook.rerender({ locked: false });
+  expect(hook.result.current.approvalMode).toBe("ask_all");
+});
+
+it.each([
+  [{ hides_tool_calls: true, can_view_configuration: false }, true],
+  [{ hides_tool_calls: true }, true],
+  [{ hides_tool_calls: true, can_view_configuration: true }, false],
+  [{ hides_tool_calls: false, can_view_configuration: false }, false],
+  [{}, false],
+  [undefined, false],
+])("locks ask-all for %o: %s", (agent, locked) => {
+  expect(locksAskAll(agent)).toBe(locked);
 });

@@ -71,6 +71,7 @@ targets:
         NSCameraUsageDescription: To scan the pairing code your console shows, and to take a photo for a message.
         # Dictation and voice calls record in the console's web view; iOS ends an
         # app that asks for the microphone without saying why.
+        NSSpeechRecognitionUsageDescription: To transcribe a dictated message. If on-device recognition is unavailable, iOS may send the recording to Apple.
         NSMicrophoneUsageDescription: To dictate a message and talk to your agents by voice.
         NSFaceIDUsageDescription: To unlock AgenticOS.
         # Only the system's TLS; answering export compliance here lets a release

@@ -23,6 +23,10 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic_ai.messages import ModelMessage, ModelRequest, SystemPromptPart
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.usage import RequestUsage
@@ -57,6 +61,7 @@ from app.services.agent_runner import (
     ApprovalChannel,
     PersonalServiceGap,
     PreparedRun,
+    UnavailableSkillNotice,
 )
 from app.services.message_history import ModelHistory
 
@@ -235,10 +240,14 @@ def _runner(
     `membership=None` is someone with no standing in the organization.
     """
     with (
-        patch("app.services.agent_chat.member_repo") as members,
+        patch("app.services.authz.principals.member_repo") as members,
+        patch(
+            "app.services.authz.principals.user_repo.get_by_id",
+            AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+        ),
         patch("app.services.agent_chat.AgentRunnerService") as runner_cls,
     ):
-        members.get = AsyncMock(return_value=membership)
+        members.get_active = AsyncMock(return_value=membership)
         runner_cls.return_value.prepare = AsyncMock(return_value=prepared)
         runner_cls.return_value.finish = AsyncMock()
         runner_cls.return_value.keep_plan = AsyncMock()
@@ -257,6 +266,7 @@ async def _run(
     agent_id: uuid.UUID | None = None,
     conversation_id: uuid.UUID | None = None,
     prompt_message_id: uuid.UUID | None = None,
+    room_prompt_id: uuid.UUID | None = None,
     on_run_open: Any = None,
     ask_user: Any = None,
     stream: Any = _nothing,
@@ -264,6 +274,7 @@ async def _run(
     attachments: Any = None,
     subagent_events: Any = None,
     on_personal_gaps: Any = None,
+    on_unavailable_skills: Any = None,
     request_connection: Any = None,
     steering: Any = None,
     on_sandbox_wait: Any = None,
@@ -277,16 +288,62 @@ async def _run(
         message_history=[] if history is None else history,
         conversation_id=conversation_id,
         prompt_message_id=prompt_message_id,
+        room_prompt_id=room_prompt_id,
         on_run_open=on_run_open,
         attachments=attachments,
         ask_user=ask_user or AsyncMock(return_value=[]),
         stream=stream,
         subagent_events=subagent_events,
         on_personal_gaps=on_personal_gaps,
+        on_unavailable_skills=on_unavailable_skills,
         request_connection=request_connection,
         steering=steering,
         on_sandbox_wait=on_sandbox_wait,
     )
+
+
+async def test_socket_turns_store_distinct_exported_traces() -> None:
+    provider = TracerProvider()
+    exporter = InMemorySpanExporter()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    tracer = provider.get_tracer(__name__)
+    first, second = _prepared(), _prepared()
+    first.built.agent.instrument = second.built.agent.instrument = None
+    observed: dict[uuid.UUID, int] = {}
+
+    async def finish(prepared: PreparedRun, **kwargs: object) -> None:
+        observed[prepared.run.id] = trace.get_current_span().get_span_context().trace_id
+
+    async def turn(prepared: PreparedRun) -> None:
+        async def stream(agent_run: object) -> None:
+            with tracer.start_as_current_span(str(prepared.run.id)):
+                await asyncio.sleep(0)
+
+        await _run(_db(), stream=stream)
+        assert trace.get_current_span() is socket
+
+    with (
+        tracer.start_as_current_span("socket") as socket,
+        patch("app.agents.observability.trace.get_tracer", provider.get_tracer),
+        _runner(first) as runner,
+    ):
+        runner.prepare.side_effect = [first, second]
+        runner.finish.side_effect = finish
+        await asyncio.gather(asyncio.create_task(turn(first)), asyncio.create_task(turn(second)))
+        assert trace.get_current_span() is socket
+
+    spans = exporter.get_finished_spans()
+    socket_context = socket.get_span_context()
+    assert len(set(observed.values())) == 2
+    for prepared in (first, second):
+        child = next(span for span in spans if span.name == str(prepared.run.id))
+        assert child.context is not None
+        trace_id = observed[prepared.run.id]
+        assert trace_id == child.context.trace_id
+        assert trace_id != socket_context.trace_id
+        root = next(span for span in spans if span.context == child.parent)
+        assert root.parent is None
+        assert [link.context for link in root.links] == [socket_context]
 
 
 class TestKeepingASummary:
@@ -603,13 +660,17 @@ class TestMeteringWhatTheTurnEmbedded:
         reads the row.
         """
         with (
-            patch("app.services.agent_chat.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+            ),
             patch.object(AgentRunnerService, "prepare", AsyncMock(side_effect=prepared)),
             patch(
                 "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
             ) as finish_run,
         ):
-            members.get = AsyncMock(return_value=_membership())
+            members.get_active = AsyncMock(return_value=_membership())
             yield finish_run
 
     @staticmethod
@@ -873,6 +934,17 @@ class TestLinkingThePromptToTheRun:
     not lose what somebody typed. There is no run row to name at that moment, so
     the link is made here, as soon as `prepare` has opened one.
     """
+
+    async def test_a_handover_keeps_the_original_room_question_on_its_own_run(self):
+        prepared = _prepared()
+        prompt = uuid.uuid4()
+        with (
+            _runner(prepared),
+            patch("app.services.agent_chat.conversation_repo") as conversations,
+        ):
+            await _run(_db(), conversation_id=uuid.uuid4(), room_prompt_id=prompt)
+        conversations.link_message_to_run.assert_not_called()
+        assert prepared.run.room_prompt_id == prompt
 
     async def test_the_prompt_is_stamped_with_the_run_that_answers_it(self):
         prepared = _prepared()
@@ -1446,6 +1518,25 @@ class TestTellingTheChatWhatThePersonCannotReach:
 
         with _runner(_prepared()):
             await _run(_db(), on_personal_gaps=sink)
+
+        sink.assert_not_awaited()
+
+    async def test_the_unavailable_skills_reach_their_sink_before_the_run(self):
+        prepared = _prepared()
+        notice = UnavailableSkillNotice(name="refunds", reason="version_deleted")
+        prepared.unavailable_skills = [notice]
+        sink = AsyncMock()
+
+        with _runner(prepared):
+            await _run(_db(), on_unavailable_skills=sink)
+
+        sink.assert_awaited_once_with([notice])
+
+    async def test_a_turn_with_every_skill_loaded_says_nothing_of_skills(self):
+        sink = AsyncMock()
+
+        with _runner(_prepared()):
+            await _run(_db(), on_unavailable_skills=sink)
 
         sink.assert_not_awaited()
 

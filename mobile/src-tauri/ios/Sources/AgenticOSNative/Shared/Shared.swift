@@ -3,6 +3,7 @@
 // on - where they keep what they share, and what a live activity is.
 
 import Foundation
+import Security
 
 #if canImport(ActivityKit)
   import ActivityKit
@@ -29,12 +30,95 @@ public enum AppGroup {
     public static let countedAt = "glance.countedAt"
   }
 
-  /// The agents pinned from the console, newest first: `[{id, name}]`.
-  public static let pinnedAgents = "pinnedAgents"
   /// Their faces, `<id>.png`.
   public static var faces: URL? { container?.appendingPathComponent("Faces", isDirectory: true) }
   /// What the share extension left for the console, a folder per share.
   public static var inbox: URL? { container?.appendingPathComponent("Inbox", isDirectory: true) }
+}
+
+/// The shipping build keeps its snapshots in its App Group. Dev has a separate
+/// signing identity and shares only these small values with its own extension.
+/// Its access group is never the app's default keychain group.
+enum WidgetStore {
+  enum Key: String {
+    case counts = "widgetCounts"
+    case recent = "recentChats"
+    case pinned = "pinnedAgents"
+  }
+
+  static let devGroup = Bundle.main.object(forInfoDictionaryKey: "WidgetDataGroup") as? String
+  private static func item(_ key: Key, group: String) -> [CFString: Any] {
+    [
+      kSecClass: kSecClassGenericPassword,
+      kSecAttrAccessGroup: group,
+      kSecAttrService: "AgenticOSDev.Widget",
+      kSecAttrAccount: key.rawValue,
+      kSecUseDataProtectionKeychain: true,
+    ]
+  }
+
+  static func read<T: Decodable>(_ key: Key, as type: T.Type) -> T? {
+    let data: Data?
+    if let group = devGroup {
+      var query = item(key, group: group)
+      query[kSecReturnData] = true
+      var result: CFTypeRef?
+      guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else { return nil }
+      data = result as? Data
+    } else {
+      data = AppGroup.defaults?.data(forKey: key.rawValue)
+    }
+    guard let data else { return nil }
+    return try? JSONDecoder().decode(type, from: data)
+  }
+
+  static func write(_ key: Key, _ value: some Encodable) throws {
+    let encoded = try JSONEncoder().encode(value)
+    if let group = devGroup {
+      var query = item(key, group: group)
+      let changes: [CFString: Any] = [kSecValueData: encoded]
+      var status = SecItemUpdate(query as CFDictionary, changes as CFDictionary)
+      if status == errSecItemNotFound {
+        query[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        query[kSecValueData] = encoded
+        status = SecItemAdd(query as CFDictionary, nil)
+      }
+      guard status == errSecSuccess else { throw failure(status) }
+    } else {
+      guard let defaults = AppGroup.defaults else { throw failure(errSecMissingEntitlement) }
+      defaults.set(encoded, forKey: key.rawValue)
+    }
+  }
+
+  static func remove(_ key: Key) throws {
+    if let group = devGroup {
+      let status = SecItemDelete(item(key, group: group) as CFDictionary)
+      guard status == errSecSuccess || status == errSecItemNotFound else { throw failure(status) }
+    } else {
+      guard let defaults = AppGroup.defaults else { throw failure(errSecMissingEntitlement) }
+      defaults.removeObject(forKey: key.rawValue)
+    }
+  }
+
+  private static func failure(_ status: OSStatus) -> NSError {
+    NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+  }
+}
+
+struct WidgetCounts: Codable {
+  let approvals: Int
+  let running: Int
+  let budgetLeft: Int?
+  let countedAt: Date
+}
+
+/// No conversation title, messages, credentials or arbitrary navigation target.
+struct WidgetChat: Codable, Identifiable, Equatable {
+  let id: UUID
+  let agent: String
+  let updated: Int64
+
+  var link: URL { ActivityLink.open("/chat?id=\(id.uuidString.lowercased())") }
 }
 
 /// An agent pinned to the phone, as the widgets and Shortcuts list it.
@@ -48,11 +132,13 @@ public struct PinnedAgent: Codable, Hashable, Identifiable {
   }
 
   public static func all() -> [PinnedAgent] {
-    guard let raw = AppGroup.defaults?.data(forKey: AppGroup.pinnedAgents) else { return [] }
-    return (try? JSONDecoder().decode([PinnedAgent].self, from: raw)) ?? []
+    WidgetStore.read(.pinned, as: [PinnedAgent].self) ?? []
   }
 
-  public var faceURL: URL? { AppGroup.faces?.appendingPathComponent("\(id).png") }
+  public var faceURL: URL? {
+    guard WidgetStore.devGroup == nil else { return nil }
+    return AppGroup.faces?.appendingPathComponent("\(id).png")
+  }
 }
 
 /// What the share extension leaves in the inbox beside the files it copied,
@@ -87,9 +173,11 @@ public struct InboxManifest: Codable {
 /// Rust crate): every button outside the app comes back through one, so what
 /// it asks goes through the app's lock.
 public enum ActivityLink {
+  private static let scheme = Bundle.main.object(forInfoDictionaryKey: "ActivityScheme") as? String ?? "agenticos"
+
   public static func open(_ path: String) -> URL {
     var link = URLComponents()
-    link.scheme = "agenticos"
+    link.scheme = scheme
     link.host = "activity"
     link.path = "/open"
     link.queryItems = [URLQueryItem(name: "path", value: path)]
@@ -99,7 +187,7 @@ public enum ActivityLink {
   /// `call` or `dictate`.
   public static func start(_ mode: String) -> URL {
     var link = URLComponents()
-    link.scheme = "agenticos"
+    link.scheme = scheme
     link.host = "activity"
     link.path = "/start"
     link.queryItems = [URLQueryItem(name: "mode", value: mode)]

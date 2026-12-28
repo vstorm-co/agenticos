@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
+import { useEdgeSwipe } from "@/hooks/use-edge-swipe";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import {
@@ -9,6 +13,7 @@ import {
   Building2,
   Globe,
   Lock,
+  MessageSquare,
   MoreHorizontal,
   Pencil,
   ShieldOff,
@@ -16,21 +21,27 @@ import {
   GitPullRequest,
   Trash2,
   UserPlus,
-  SlidersHorizontal,
-  X,
+  AppWindow,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
   Badge,
   Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
   IconButton,
+  IconTooltip,
   InlineRename,
 } from "@/components/ui";
+import { AppMode } from "./app-mode";
+import { UseTemplateButton } from "./use-template-button";
 import { ArtifactActionsMenu } from "@/components/artifacts/artifact-actions-menu";
 import { LiveBadge, type LiveHealth } from "@/components/artifacts/live-badge";
 import { RestartTourButton } from "@/components/onboarding/restart-tour-button";
@@ -57,7 +68,7 @@ function AccessBadge({ artifact }: { artifact: ArtifactDetail }) {
         : [Lock, t("accessRestricted")];
   return (
     <span
-      className="text-muted-foreground hidden shrink-0 items-center sm:inline-flex"
+      className="text-muted-foreground max-md:bg-background inline-flex shrink-0 items-center max-md:absolute max-md:-end-1 max-md:-bottom-1 max-md:size-5 max-md:justify-center max-md:rounded-full"
       role="img"
       aria-label={label}
       title={label}
@@ -75,11 +86,11 @@ interface ArtifactViewerBarProps {
   live?: LiveHealth;
   /** What the page may ask to run for this viewer; the menu is drawn only when there is some. */
   actions?: readonly ArtifactActionView[];
-  /** The task strip needs room below the header on narrow screens. */
-  hasTaskBar?: boolean;
   /** The version picker, which only the loaded page has. */
   children?: React.ReactNode;
   onShare?: () => void;
+  onEdit?: () => void;
+  onComments?: () => void;
   onArchive?: () => void;
   onDelete?: () => void;
   /** Stops the audience reading the page's data; offered while it does. */
@@ -105,9 +116,10 @@ export function ArtifactViewerBar({
   artifact,
   live,
   actions = [],
-  hasTaskBar = false,
   children,
   onShare,
+  onEdit,
+  onComments,
   onArchive,
   onDelete,
   onWithdrawConsent,
@@ -117,8 +129,10 @@ export function ArtifactViewerBar({
   onRequests,
   onRename,
 }: ArtifactViewerBarProps) {
+  useEdgeSwipe();
   const t = useTranslations("artifacts");
   const tc = useTranslations("common");
+  const phone = usePhoneLayout();
   const [controlsOpen, setControlsOpen] = useState(false);
   const controlsId = useId();
   const controlsButton = useRef<HTMLButtonElement>(null);
@@ -127,7 +141,7 @@ export function ArtifactViewerBar({
   const renamable =
     artifact !== null && artifact.can_edit && artifact.archived_at === null && onRename;
   useEffect(() => {
-    if (!controlsOpen) return;
+    if (!controlsOpen || phone) return;
     const close = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       setControlsOpen(false);
@@ -135,40 +149,119 @@ export function ArtifactViewerBar({
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [controlsOpen]);
+  }, [controlsOpen, phone]);
+
+  const focusRename = (event: Event) => {
+    if (!titleField.current) return;
+    event.preventDefault();
+    titleField.current.focus();
+  };
+  const work = useTranslations("appWorkspace");
+  const toolbar = (
+    <>
+      {children}
+      <ArtifactActionsMenu actions={actions} />
+    </>
+  );
+  const command = (run?: () => void) => () => {
+    setControlsOpen(false);
+    run?.();
+  };
+  const commands = artifact &&
+    (artifact.can_edit ||
+      artifact.may_change_owner ||
+      (artifact.discussion && artifact.current_version)) && (
+      <>
+        {artifact.discussion && artifact.current_version && !artifact.archived_at && (
+          <UseTemplateButton artifactId={artifact.id} />
+        )}
+        {renamable && (
+          <AppCommand onSelect={command(() => setRenaming(true))}>
+            <Pencil aria-hidden /> {tc("rename")}
+          </AppCommand>
+        )}
+        {artifact.consent?.may_withdraw === true && artifact.consent.shared && (
+          <AppCommand onSelect={command(onWithdrawConsent)}>
+            <ShieldOff aria-hidden /> {t("consent.withdraw")}
+          </AppCommand>
+        )}
+        {artifact.may_change_owner && (
+          <AppCommand onSelect={command(onChangeOwner)}>
+            <UserRoundCog aria-hidden /> {t("changeOwner.menu")}
+          </AppCommand>
+        )}
+        {artifact.can_edit && artifact.archived_at === null && (
+          <AppCommand onSelect={command(onArchive)}>
+            <Archive aria-hidden /> {t("archive")}
+          </AppCommand>
+        )}
+        {artifact.can_edit && (
+          <AppCommand onSelect={command(onDelete)} destructive>
+            <Trash2 aria-hidden /> {tc("delete")}
+          </AppCommand>
+        )}
+      </>
+    );
+  const sharing = artifact && (
+    <>
+      {onComments && (
+        <Button size="sm" variant="ghost" onClick={command(onComments)}>
+          <MessageSquare aria-hidden />
+          {work("comments")}
+        </Button>
+      )}
+      {waitingRequests > 0 && (
+        <Button
+          size="sm"
+          variant="outline"
+          aria-label={t("requests.waiting", { count: waitingRequests })}
+          data-tour="artifact-requests"
+          onClick={command(onRequests)}
+        >
+          <GitPullRequest className="size-4" aria-hidden />
+          <span aria-hidden>{t("requests.title")}</span>
+          <Badge variant="warning" aria-hidden>
+            {waitingRequests}
+          </Badge>
+        </Button>
+      )}
+      {artifact.archived_at === null && (
+        <Button variant={phone ? "ghost" : "default"} size="sm" onClick={command(onShare)}>
+          <UserPlus className="size-4" aria-hidden />
+          {t("share")}
+        </Button>
+      )}
+    </>
+  );
   return (
     <header
       data-tour="artifact-strip"
-      className={cn(
-        "flex shrink-0 items-center gap-2 border-b max-sm:z-40 max-sm:justify-between sm:min-h-12 sm:px-3 sm:py-1.5",
-        hasTaskBar
-          ? "max-sm:relative max-sm:px-3 max-sm:pt-[calc(max(var(--shell-inset-top,0px),env(safe-area-inset-top))+0.5rem)] max-sm:pb-2"
-          : "max-sm:pointer-events-none max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(max(var(--shell-inset-top,0px),env(safe-area-inset-top))+0.75rem)] max-sm:border-0",
-      )}
+      className="relative flex shrink-0 items-center gap-2 border-b px-3 pt-3 pb-2 max-md:z-40 max-md:flex-wrap max-md:border-transparent max-md:py-3 md:min-h-12 md:py-1.5"
     >
       <IconButton
         asChild
         aria-label={backHref ? t("backToConversation") : t("backToArtifacts")}
-        className="max-sm:bg-background/95 max-sm:pointer-events-auto max-sm:size-9 max-sm:rounded-full max-sm:border max-sm:shadow-sm"
+        className="max-md:bg-background max-md:size-11 max-md:rounded-full max-md:border"
       >
-        <Link href={backHref ?? ROUTES.ARTIFACTS}>
+        <Link data-phone-back href={backHref ?? ROUTES.ARTIFACTS}>
           <ArrowLeft className="h-4 w-4" />
         </Link>
       </IconButton>
-      {/* Hidden on a phone, where the strip is floating buttons - except while
-          the title is a field, which then sits between them. */}
-      <div
-        className={cn(
-          "flex min-w-0 flex-1 items-center gap-3",
-          renaming
-            ? "max-sm:bg-background/95 max-sm:pointer-events-auto max-sm:rounded-xl max-sm:border max-sm:p-1.5 max-sm:shadow-sm"
-            : "max-sm:sr-only",
-        )}
-      >
+      {/* Keep the controls outside the frame. An embedded app can put a target
+          or title at either top corner, even while the strip is collapsed. */}
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         {artifact !== null && (
           <>
-            <h1 className="text-foreground min-w-0 truncate text-sm font-semibold">
-              {renamable ? (
+            {phone && !renaming && (
+              <span className="relative shrink-0">
+                <PhoneResourceIcon>
+                  <AppWindow />
+                </PhoneResourceIcon>
+                <AccessBadge artifact={artifact} />
+              </span>
+            )}
+            <h1 className="text-foreground min-w-0 truncate text-sm font-semibold max-md:text-[1.0625rem] max-md:tracking-tight">
+              {renamable && (!phone || renaming) ? (
                 <InlineRename
                   value={artifact.title}
                   maxLength={MAX_TITLE}
@@ -176,7 +269,7 @@ export function ArtifactViewerBar({
                   editing={renaming}
                   onEditingChange={setRenaming}
                   fieldRef={titleField}
-                  className="mx-0 px-0"
+                  className="mx-0 max-w-full px-0 max-md:min-h-11"
                 />
               ) : (
                 artifact.title
@@ -191,15 +284,23 @@ export function ArtifactViewerBar({
                 {artifact.environment_name}
               </Badge>
             )}
-            <AccessBadge artifact={artifact} />
+            {!phone && <AccessBadge artifact={artifact} />}
           </>
         )}
       </div>
-      <RestartTourButton />
+      {!phone && <RestartTourButton />}
       {live !== undefined && (
-        <span className="max-sm:bg-background/95 shrink-0 max-sm:rounded-full max-sm:border max-sm:px-3 max-sm:py-2 max-sm:shadow-sm">
+        <span className="max-md:bg-background/95 shrink-0 max-md:rounded-full max-md:border max-md:px-3 max-md:py-2 max-md:shadow-sm">
           <LiveBadge health={live} />
         </span>
+      )}
+      {!renaming && artifact && onEdit && (
+        <AppMode
+          preview
+          change={(preview) => {
+            if (!preview) onEdit();
+          }}
+        />
       )}
       {artifact !== null && (
         <IconButton
@@ -209,9 +310,10 @@ export function ArtifactViewerBar({
           aria-controls={controlsId}
           aria-describedby={waitingRequests > 0 ? `${controlsId}-waiting` : undefined}
           onClick={() => setControlsOpen(!controlsOpen)}
-          className="bg-background/95 pointer-events-auto relative size-11 rounded-full border shadow-sm sm:hidden"
+          aria-haspopup="dialog"
+          className="bg-background/95 pointer-events-auto relative size-11 rounded-full border shadow-sm md:hidden"
         >
-          {controlsOpen ? <X aria-hidden /> : <SlidersHorizontal aria-hidden />}
+          <MoreHorizontal aria-hidden />
           {waitingRequests > 0 && (
             <>
               <span id={`${controlsId}-waiting`} className="sr-only">
@@ -224,107 +326,77 @@ export function ArtifactViewerBar({
           )}
         </IconButton>
       )}
-      {artifact !== null && (
-        <div
-          id={controlsId}
-          className={cn(
-            "max-sm:bg-background flex min-w-0 items-center justify-start gap-1 overflow-x-auto max-sm:pointer-events-auto max-sm:absolute max-sm:inset-x-0 max-sm:flex-wrap max-sm:rounded-xl max-sm:border max-sm:p-2 max-sm:shadow-lg sm:max-w-full sm:shrink-0 sm:justify-end",
-            hasTaskBar ? "max-sm:inset-x-3 max-sm:top-full" : "max-sm:top-14",
-            !controlsOpen && "max-sm:hidden",
-          )}
-        >
-          <p className="w-full truncate px-1 pb-1 text-sm font-medium sm:hidden">
-            {artifact.title}
-          </p>
-          {children}
-          <ArtifactActionsMenu actions={actions} />
-          {waitingRequests > 0 && (
-            <Button
-              size="sm"
-              variant="outline"
-              aria-label={t("requests.waiting", { count: waitingRequests })}
-              data-tour="artifact-requests"
-              onClick={onRequests}
+      {artifact !== null &&
+        (phone ? (
+          <Dialog open={controlsOpen} onOpenChange={setControlsOpen}>
+            <DialogContent
+              id={controlsId}
+              mobilePresentation="sheet"
+              className={DIALOG_CONFIRM}
+              onCloseAutoFocus={focusRename}
             >
-              <GitPullRequest className="h-3.5 w-3.5" />
-              <span className="sr-only sm:not-sr-only" aria-hidden>
-                {t("requests.title")}
-              </span>
-              <Badge variant="warning" aria-hidden>
-                {waitingRequests}
-              </Badge>
-            </Button>
-          )}
-          {artifact.archived_at === null && (
-            <Button size="sm" className="max-sm:size-9 max-sm:p-0" onClick={onShare}>
-              <UserPlus className="h-3.5 w-3.5" />
-              {/* The word goes on a phone, where the version it shares would not fit beside it. */}
-              <span className="sr-only sm:not-sr-only">{t("share")}</span>
-            </Button>
-          )}
-          {(artifact.can_edit || artifact.may_change_owner) && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <IconButton
-                  aria-label={t("moreActions")}
-                  data-tour={artifact.may_change_owner ? "artifact-change-owner" : undefined}
+              <DialogHeader>
+                <DialogTitle>{t("viewerControls")}</DialogTitle>
+              </DialogHeader>
+              <div data-action-rows className="min-h-0 overflow-y-auto overscroll-contain">
+                {sharing}
+                {toolbar}
+                {commands && <div className="mt-1 border-t pt-1">{commands}</div>}
+              </div>
+            </DialogContent>
+          </Dialog>
+        ) : (
+          <div
+            id={controlsId}
+            className="flex max-w-full min-w-0 shrink-0 items-center justify-end gap-1 overflow-x-auto max-md:hidden"
+          >
+            {toolbar}
+            {sharing}
+            {commands && (
+              <DropdownMenu>
+                <IconTooltip
+                  label={t("moreActions")}
+                  contentClassName="border-border/60 bg-popover text-muted-foreground rounded-lg border px-2 py-1 text-[11px] leading-4 shadow-sm"
                 >
-                  <MoreHorizontal className="h-4 w-4" />
-                </IconButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                // "Rename" opens the title as a field: focus goes there, not
-                // back to this menu's button, which would close it at once.
-                onCloseAutoFocus={(event) => {
-                  if (!titleField.current) return;
-                  event.preventDefault();
-                  titleField.current.focus();
-                }}
-              >
-                {renamable && (
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      setControlsOpen(false);
-                      setRenaming(true);
-                    }}
-                  >
-                    <Pencil className="h-4 w-4" />
-                    {tc("rename")}
-                  </DropdownMenuItem>
-                )}
-                {artifact.consent?.may_withdraw === true && artifact.consent.shared && (
-                  <DropdownMenuItem onSelect={onWithdrawConsent}>
-                    <ShieldOff className="h-4 w-4" />
-                    {t("consent.withdraw")}
-                  </DropdownMenuItem>
-                )}
-                {artifact.may_change_owner && (
-                  <DropdownMenuItem onSelect={onChangeOwner}>
-                    <UserRoundCog className="h-4 w-4" />
-                    {t("changeOwner.menu")}
-                  </DropdownMenuItem>
-                )}
-                {artifact.can_edit && artifact.archived_at === null && (
-                  <DropdownMenuItem onSelect={onArchive}>
-                    <Archive className="h-4 w-4" />
-                    {t("archive")}
-                  </DropdownMenuItem>
-                )}
-                {artifact.can_edit && (
-                  <DropdownMenuItem
-                    className="text-destructive focus:text-destructive"
-                    onSelect={onDelete}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    {tc("delete")}
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-      )}
+                  <DropdownMenuTrigger asChild>
+                    <IconButton
+                      aria-label={t("moreActions")}
+                      tooltip={false}
+                      className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground active:bg-foreground/10 aria-expanded:bg-foreground/[0.07] aria-expanded:text-foreground focus-visible:-outline-offset-2"
+                      data-tour={artifact.may_change_owner ? "artifact-change-owner" : undefined}
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </IconButton>
+                  </DropdownMenuTrigger>
+                </IconTooltip>
+                <DropdownMenuContent align="end" onCloseAutoFocus={focusRename}>
+                  {commands}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        ))}
     </header>
+  );
+}
+
+function AppCommand({
+  children,
+  onSelect,
+  destructive,
+}: {
+  children: React.ReactNode;
+  onSelect?: () => void;
+  destructive?: boolean;
+}) {
+  const className = cn("[&_svg]:size-4", destructive && "text-destructive focus:text-destructive");
+  return usePhoneLayout() ? (
+    <button type="button" className={cn("flex", className)} onClick={onSelect}>
+      {children}
+    </button>
+  ) : (
+    <DropdownMenuItem className={className} onSelect={onSelect}>
+      {children}
+    </DropdownMenuItem>
   );
 }

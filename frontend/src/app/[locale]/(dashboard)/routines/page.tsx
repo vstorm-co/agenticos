@@ -45,12 +45,12 @@ export default function RoutinesPage() {
           canCreate || canWatch ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button data-tour="routines-create">
+                <Button data-phone-create data-tour="routines-create">
                   <Plus className="h-4 w-4" />
-                  {t("newRoutine")}
+                  <span className="max-md:sr-only">{t("newRoutine")}</span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" data-phone-actions>
                 {canCreate && (
                   <DropdownMenuItem onSelect={() => setCreatingSchedule(true)}>
                     <CalendarClock className="h-4 w-4" />

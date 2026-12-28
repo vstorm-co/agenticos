@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Lock, MoreHorizontal, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { BookMarked, Lock, MoreHorizontal, Pencil, Plus, Trash2, Users } from "lucide-react";
 import {
   Button,
   ConfirmDialog,
@@ -26,6 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { NO_FAILURE, submitFailure } from "@/lib/api-error";
+import { VIEW_KIND_ICON } from "./view-kind-icon";
 import type { RecordCount, TableViewRead, ViewKind, ViewVisibility } from "@/types/tables";
 
 const NAME_FORM = { fields: ["name"], identifiedBy: "name" } as const;
@@ -200,19 +201,23 @@ export function ViewSelect({
       <span className="sr-only">{t("label")}</span>
       <div className="flex min-w-0 flex-wrap items-center gap-1">
         {/* The view and saving the screen as a new one read as one control. */}
-        <div className="border-input bg-field touch:min-h-10 flex h-10 min-w-0 flex-1 items-stretch rounded-lg sm:h-9 sm:flex-none">
+        <div className="border-input bg-field touch:min-h-10 flex h-11 min-w-0 flex-1 items-stretch rounded-lg sm:h-9 sm:flex-none">
           <Select
             value={activeViewId ?? "__default__"}
             onValueChange={(id) => onSelect(id === "__default__" ? null : id)}
           >
             <SelectTrigger
               className={cn(
-                "h-full min-w-0 flex-1 bg-transparent text-[13px] shadow-none sm:w-40 sm:flex-none",
+                "h-full min-w-0 flex-1 gap-1.5 bg-transparent px-2.5 text-[13px] shadow-none sm:w-40 sm:flex-none",
                 menu && "rounded-r-none",
               )}
               aria-label={t("selectViewFor", { kind })}
             >
-              <SelectValue placeholder={t("unsavedView")} />
+              <BookMarked
+                aria-hidden
+                className="text-muted-foreground size-4 shrink-0 max-[359px]:hidden"
+              />
+              <SelectValue>{active?.name ?? t("unsavedView")}</SelectValue>
               {/* How many records this view shows - the page's only count of them. On
                   the narrowest phone the view's name needs the room more. */}
               {matching && (
@@ -222,12 +227,23 @@ export function ViewSelect({
               )}
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__default__">{t("unsavedView")}</SelectItem>
-              {views.map((view) => (
-                <SelectItem key={view.id} value={view.id}>
-                  {view.name}
-                </SelectItem>
-              ))}
+              <SelectItem value="__default__">
+                <span className="flex items-center gap-1.5">
+                  <BookMarked aria-hidden className="text-muted-foreground size-4 shrink-0" />
+                  {t("unsavedView")}
+                </span>
+              </SelectItem>
+              {views.map((view) => {
+                const Icon = VIEW_KIND_ICON[view.kind];
+                return (
+                  <SelectItem key={view.id} value={view.id}>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+                      <span className="truncate">{view.name}</span>
+                    </span>
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
           {menu && (

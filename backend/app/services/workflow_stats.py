@@ -38,6 +38,7 @@ from app.schemas.workflow_stats import (
     WorkflowSummaryRow,
 )
 from app.services.access import WORKFLOW, resolve_access, visible_resource_ids
+from app.services.authz import PrincipalService
 from app.services.workflow_execution.limits import month_start
 from app.workflows.graph.model import NodeInstance, WorkflowGraph
 
@@ -111,7 +112,7 @@ class WorkflowStatsService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
             shared_ids=shared or [],
             since=datetime.combine(first, datetime.min.time(), tzinfo=UTC),
             until=datetime.combine(last + timedelta(days=1), datetime.min.time(), tzinfo=UTC),
@@ -139,7 +140,7 @@ class WorkflowStatsService:
                 self.db,
                 organization_id=ctx.organization_id,
                 user_id=ctx.subject_id,
-                see_all=shared is None,
+                view_scope=PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
                 shared_ids=shared or [],
             ),
             workflows=busiest[:5],
@@ -160,6 +161,7 @@ class WorkflowStatsService:
             "until": datetime.combine(last + timedelta(days=1), datetime.min.time(), tzinfo=UTC),
             # A caller whose role reaches every workflow is not narrowed.
             "visible_to_user_id": None if shared is None else ctx.subject_id,
+            "view_scope": PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
             "shared_ids": shared,
         }
         (total,) = await workflow_approval_repo.outcome_figures(self.db, **scope, level="total")

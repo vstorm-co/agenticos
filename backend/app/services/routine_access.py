@@ -28,7 +28,7 @@ from app.core.exceptions import AuthorizationError, BadRequestError, ConflictErr
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.mcp_connection import McpConnection
-from app.repositories import agent_trigger_repo, mcp_connection_repo, member_repo, organization_repo
+from app.repositories import agent_trigger_repo, mcp_connection_repo, organization_repo
 from app.schemas.mcp_connection import McpToolRead
 from app.schemas.routine_access import (
     RoutineAccessReview,
@@ -56,6 +56,7 @@ from app.schemas.routine_tool_keys import (
     RoutineToolSettingValue,
 )
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.routine_sources import (
     PlatformRoutineIdentityRequired,
     RoutineSourceService,
@@ -349,7 +350,7 @@ async def allow_blocked(db: AsyncSession, ctx: AuthContext) -> AllowBlockedReaso
     """
     if not in_console(ctx):
         return "console"
-    if not ctx.has(Perm.APPROVALS_DECIDE):
+    if not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE):
         return "permission"
     organization = await organization_repo.get_by_id(db, ctx.organization_id)
     if organization is None or not organization.chat_may_waive_approvals:
@@ -359,10 +360,11 @@ async def allow_blocked(db: AsyncSession, ctx: AuthContext) -> AllowBlockedReaso
 
 async def allow_holds(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> bool:
     """Whether a routine's creator may still let its effectful tools run, at call time."""
-    member = await member_repo.get_active(db, organization_id=organization_id, user_id=user_id)
-    if member is None:
+    ctx = await PrincipalService(db).for_deferred_member(
+        organization_id=organization_id, user_id=user_id
+    )
+    if ctx is None:
         return False
-    ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=member.role)
     return await allow_blocked(db, ctx) is None
 
 
@@ -375,12 +377,10 @@ class RoutineAccessService:
     @staticmethod
     def _human(ctx: AuthContext, trigger: AgentTrigger) -> None:
         """The creator in person: a session, or a key they issued for `personal:consent`."""
-        if (
-            ctx.organization_id != trigger.organization_id
-            or ctx.user_id is None
-            or ctx.user_id != trigger.created_by_user_id
-            or not ctx.acts_in_person
-            or current_impersonator() is not None
+        from app.services.personal_policy import is_person_for
+
+        if ctx.organization_id != trigger.organization_id or not is_person_for(
+            ctx, trigger.created_by_user_id
         ):
             raise AuthorizationError(message="Only the routine's owner can review its access")
 

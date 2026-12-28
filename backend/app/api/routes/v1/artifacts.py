@@ -19,16 +19,22 @@ public link.
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import JsonValue, TypeAdapter, ValidationError
+from starlette.datastructures import UploadFile
 
 from app.api.deps import (
     ArtifactPublicDataSvc,
     ArtifactRequestSvc,
+    ArtifactStreamScope,
     ArtifactSvc,
     Auth,
+    DBSession,
     McpAppSvc,
     limit_artifact_content,
     limit_artifact_data,
+    limit_artifact_file,
     limit_map_tiles,
     limit_mcp_app_page,
     limit_public_artifact,
@@ -36,6 +42,7 @@ from app.api.deps import (
 )
 from app.api.public_api import PUBLIC
 from app.api.routes.v1._artifact_bytes import (
+    app_file_response,
     artifact_response,
     embed_response,
     library_response,
@@ -43,6 +50,7 @@ from app.api.routes.v1._artifact_bytes import (
     mcp_app_page_response,
     visual_frame_response,
 )
+from app.core.exceptions import BadRequestError
 from app.core.permissions import Perm
 from app.schemas.artifact import (
     ArtifactActionRun,
@@ -65,6 +73,8 @@ from app.schemas.artifact import (
     ArtifactView,
     PublicArtifactRead,
     PublicArtifactUnlock,
+    PublicFormSubmission,
+    VisitorReceipt,
 )
 from app.schemas.artifact_share_request import (
     ArtifactAccessRequestCreate,
@@ -73,9 +83,12 @@ from app.schemas.artifact_share_request import (
     ArtifactShareRequestRead,
     ArtifactVersionReview,
 )
-from app.services import tile_proxy
+from app.schemas.workflow_exposure import WorkflowFormSubmitted
+from app.services import public_app, tile_proxy
 from app.services.artifact import library_file
 from app.services.visual import frame_document
+from app.services.workflow_execution.resume import read_workflow_body
+from app.services.workflow_execution.staged_files import Upload
 
 router = APIRouter(dependencies=[PUBLIC])
 public_router = APIRouter()
@@ -601,6 +614,41 @@ async def unlock_public_artifact(
     return await service.public_view(public_key, password=data.password)
 
 
+@public_router.post(
+    "/{public_key}/form",
+    response_model=WorkflowFormSubmitted,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_public_artifact)],
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/json": {"schema": PublicFormSubmission.model_json_schema()}},
+        }
+    },
+)
+async def submit_public_artifact_form(
+    public_key: str, request: Request, service: ArtifactSvc
+) -> Any:
+    """Send a public page's values to the form its version declares, as the form's publisher.
+
+    Posted by the public page or the embed document for the page in their frame. Counted
+    against the link's limit, and against the form's own per-minute allowance. Values that
+    do not fit the form's fields are `422` with `details.problems`, as on the form's own
+    page; a link that opens nothing, another version than `version`, or no open form is
+    `404`, whichever it is.
+    """
+    body = await read_workflow_body(request.stream())
+    try:
+        data = PublicFormSubmission.model_validate_json(body)
+    except ValidationError as exc:
+        problems = [
+            {**problem, "loc": ("body", *problem["loc"])}
+            for problem in exc.errors(include_url=False, include_input=False, include_context=False)
+        ]
+        raise RequestValidationError(problems) from exc
+    return await service.submit_public_form(public_key, data)
+
+
 @content_router.get("/lib/{name:path}", response_class=Response)
 async def get_artifact_library_file(name: str) -> Response:
     """One file of the library set pages may load. Static, versioned by name."""
@@ -643,6 +691,25 @@ async def get_mcp_app_page(token: str, service: McpAppSvc) -> Response:
 
 
 @content_router.get(
+    "/{token}/files/{file_id}",
+    response_class=Response,
+    response_model=None,
+    dependencies=[Depends(limit_artifact_file)],
+)
+async def get_app_file(
+    token: str,
+    file_id: UUID,
+    service: ArtifactSvc,
+    scope: ArtifactStreamScope,
+    cover: bool = False,
+    range_header: str | None = Header(default=None, alias="Range"),
+) -> Any:
+    """Serve only a referenced file of this signed, still-accessible version."""
+    file = await service.view_file(token, file_id, cover=cover)
+    return await app_file_response(file, range_header, scope=scope, caller=token)
+
+
+@content_router.get(
     "/{token}", response_class=Response, dependencies=[Depends(limit_artifact_content)]
 )
 async def get_artifact_content(token: str, service: ArtifactSvc) -> Response:
@@ -662,3 +729,74 @@ async def get_artifact_content(token: str, service: ArtifactSvc) -> Response:
 async def get_artifact_embed(public_key: str, service: ArtifactSvc) -> Response:
     """The document another site puts in an `<iframe>` for a public link."""
     return embed_response(await service.embed(public_key))
+
+
+@embed_router.post(
+    "/{public_key}/tasks",
+    response_model=VisitorReceipt,
+    dependencies=[Depends(limit_public_artifact)],
+)
+async def start_public_app_task(
+    public_key: str,
+    db: DBSession,
+    request: Request,
+    generation: UUID = Header(alias="X-App-Generation"),
+) -> Any:
+    """Submit one anonymous multipart task. Pair each file with its declared field."""
+    # A FastAPI File/Form parameter would parse and spool the whole request
+    # before checking the link. Admit first and cap even the multipart parser.
+    grant = await public_app.admit(db, public_key, generation)
+    uploads: list[Upload] = []
+    remaining = grant.max_mb * 1024 * 1024
+    async with request.form(
+        max_files=grant.max_files, max_fields=1 + grant.max_files, max_part_size=65536
+    ) as form:
+        files = form.getlist("files")
+        fields = form.getlist("fields")
+        payload = form.get("payload")
+        if len(files) != len(fields) or not isinstance(payload, str):
+            raise BadRequestError(message="Check the file fields.")
+        try:
+            values = TypeAdapter(dict[str, JsonValue]).validate_json(payload)
+        except ValidationError as exc:
+            raise BadRequestError(message="Check the inputs.") from exc
+        for field, file in zip(fields, files, strict=True):
+            if not isinstance(field, str) or not isinstance(file, UploadFile):
+                raise BadRequestError(message="Check the file fields.")
+            data = await file.read(remaining + 1)
+            remaining -= len(data)
+            if remaining < 0:
+                raise BadRequestError(message="The files are too large.")
+            uploads.append(Upload(field=field, filename=file.filename, data=data))
+    return await public_app.start(db, public_key, generation, values, uploads)
+
+
+@embed_router.post(
+    "/{public_key}/tasks/state",
+    response_model=ArtifactActionRun,
+    dependencies=[Depends(limit_public_artifact)],
+)
+async def public_app_task_state(public_key: str, receipt: VisitorReceipt, db: DBSession) -> Any:
+    """Read only this receipt's status and final answer, never the workflow log."""
+    return await public_app.state(db, public_key, receipt)
+
+
+@embed_router.post(
+    "/{public_key}/tasks/files/{file_id}",
+    response_class=Response,
+    dependencies=[Depends(limit_public_artifact)],
+)
+async def public_app_task_file(
+    public_key: str, file_id: UUID, receipt: VisitorReceipt, db: DBSession
+) -> Response:
+    """Fetch an output of the visitor's task as inert bytes."""
+    return Response(
+        content=await public_app.download(db, public_key, receipt, file_id),
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": "attachment",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+        },
+    )

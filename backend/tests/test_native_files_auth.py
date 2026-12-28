@@ -930,8 +930,12 @@ async def test_source_account_renewals_use_fresh_short_database_sessions(monkeyp
     )
     monkeypatch.setattr(IntegrationService, "source_token", grant)
     organization = uuid4()
+    person_id = uuid4()
     account = await rag_tasks._refreshable_source_account(
-        organization_id=organization, connection_id=first.connection_id, provider="google"
+        person_id=person_id,
+        organization_id=organization,
+        connection_id=first.connection_id,
+        provider="google",
     )
     assert await account.current_token() == SecretStr("renewed-token")
     assert len(sessions) == 2 and sessions[0] is not sessions[1]
@@ -941,6 +945,7 @@ async def test_source_account_renewals_use_fresh_short_database_sessions(monkeyp
             "organization_id": organization,
             "connection_id": first.connection_id,
             "provider": "google",
+            "person_id": person_id,
         }
         for call in grant.await_args_list
     )

@@ -1,5 +1,5 @@
 ---
-source_sha: "8d869330e3bf"
+source_sha: "186d164b538d"
 ---
 
 # Skills { #skills }
@@ -53,7 +53,9 @@ request, sin ingeniero.
     [colección de conocimiento](file-processing.md) es un corpus demasiado
     grande para leerlo, al que se llega por búsqueda.
 
-En Agent Builder, **Skills → New skill** permite escribir un skill sin salir del panel de capacidades. Al guardar se crea la entrada de biblioteca, se vincula al borrador actual y se activa la capacidad Skills. La publicación sigue siendo un paso separado. La acción requiere permisos para editar tanto el agente como los skills.
+En Agent Builder, **Skills → New skill** permite escribir un skill sin salir del panel de capacidades. Al guardar se crea la entrada de biblioteca, se vincula al borrador actual y se activa la capacidad Skills. La publicación sigue siendo un paso separado. Necesitas permiso para editar el agente y `skills:create` para crear el skill.
+
+Al adjuntar archivos en **New skill**, la consola envía las instrucciones y los archivos juntos a `POST /skills/with-files`. La primera versión incluye todos los archivos. Si el servidor rechaza uno, el skill no se crea. Los cambios posteriores en los archivos requieren permiso para editar ese skill.
 
 ## Importar un paquete de habilidad completo { #importing-a-package }
 
@@ -65,7 +67,107 @@ Los scripts, documentos, imágenes y plantillas binarias solo se almacenan. Impo
 
 Los recursos binarios conservan bytes y hashes exactos en versiones, pins, restauraciones y paquetes portables. Ábrelos para descargarlos; base64 nunca aparece como texto editable. Cada descarga comprueba acceso a la versión inmutable seleccionada. El workspace recibe sus recursos como bytes junto a `SKILL.md`; la ausencia de un recurso obligatorio hace fallar la preparación. Ejecutar un script después requiere herramientas y permisos configurados por separado. Las propuestas de texto conservan binarios; se modifican mediante una carga explícita.
 
+La vista previa también muestra el texto que coincide con un patrón de ataque conocido,
+como una orden de ignorar las instrucciones del agent o un comentario HTML en
+`SKILL.md`. Los editores de un skill ven el mismo aviso en su página, y sus revisores en
+un cambio pendiente. Nunca bloquea la importación ni el cambio. Consulta
+[avisos de patrones](security.md#pattern-warnings).
+
 Forks y Checks conservan frontmatter. Catch-up combina cambios separados, pero rechaza conflictos sobre la misma clave en lugar de adivinar. Resuélvelos explícitamente antes de reintentar. El downgrade rechaza descartar archivos binarios o metadatos conservados.
+
+## Seguir un repositorio público de GitHub { #following-github }
+
+**Skills → Import from GitHub** recibe la dirección de un repositorio público de
+github.com y, si la indicas, una rama; si no, lee la rama por defecto. Lista los skills
+que encuentra con su nombre, descripción y archivos, y el commit en el que los leyó.
+Elige los que quieras: nada viene elegido, y un skill añadido más tarde al repositorio no
+se importa solo.
+
+- Cada carpeta visible con un `SKILL.md` es un skill, incluida la raíz. Un archivo
+  pertenece a la carpeta de ese tipo más cercana por encima, así que un skill anidado en
+  otro es independiente.
+- Las carpetas que empiezan por punto, como `.claude`, no se ofrecen. Los plugins y sus
+  hooks no se leen.
+- Cada carpeta elegida se convierte en un skill **privado** con sus propios archivos, en
+  el commit exacto que se mostró. Si la rama se ha movido desde entonces, vuelve a
+  mirar primero.
+- Un nombre que la organización ya usa se rechaza, nunca se sobrescribe. También se
+  rechaza una carpeta con un enlace simbólico o un submódulo, y una que supere los
+  [límites de un paquete](#importing-a-package) o tenga un `SKILL.md` de más de 256 KiB.
+
+Importar requiere `skills:create`. Los archivos se guardan, nunca se ejecutan, y no se
+instala nada de lo que pida el repositorio.
+
+### Mientras lo sigue { #while-it-follows }
+
+GitHub es el único que escribe la línea main de un skill vinculado. Se rechaza editarlo,
+añadir un archivo, restaurar una versión, aplicar un cambio de un agent o del asistente y
+llevar un fork a main. Para cambiarlo aquí, crea un [fork](#forks), que sigue siendo
+editable y se pone al día como siempre, o desvincula el skill. Su categoría, con quién se
+comparte y sus agents siguen siendo cosa tuya.
+
+Cada rama se lee una vez al día, para todos los skills que la siguen a la vez, y **Check
+now** la lee en el momento. Solo un cambio en las instrucciones o los archivos del propio
+skill produce una actualización; otro commit del repositorio, no.
+
+Una actualización espera en la página del skill con cada archivo que añade, cambia o
+elimina, y el texto de cada uno comparado línea a línea. **Approve and publish** la
+convierte en la versión más nueva de main, para el commit exacto que leíste. Si un commit
+más nuevo cambia el skill mientras lees, la aprobación se rechaza y se muestra la
+actualización más nueva. Los agents en main reciben la versión al momento; los agents
+fijados y los forks conservan la suya.
+
+**Skills from GitHub** es una tarjeta del dashboard que lista todos los skills que puedes
+ver con una actualización por revisar, una comprobación fallida o la publicación
+automática en pausa, con un enlace a cada uno. Añádela al dashboard de la organización con
+**Customize** y después **Add a widget**.
+
+Cada versión hecha así guarda el repositorio, la rama, la carpeta y el commit completo, y
+**History** enlaza a él. El registro se conserva tras desvincular el skill.
+
+### Publicar solas las actualizaciones de texto { #publishing-text-updates-by-themselves }
+
+Está desactivado por defecto. Un propietario o administrador que pueda editar el skill
+puede activar **Publish text updates automatically**. Entonces una actualización se
+publica sin aprobación cuando todo lo que añade, cambia o elimina respecto a la versión
+publicada es un archivo `.md` o `.txt` visible. Un script, un binario, un archivo oculto
+o caracteres ocultos en un texto hacen esperar a la actualización entera.
+
+Un archivo cuenta por lo que contiene, antes y después, no solo por su nombre. Eliminar o
+reemplazar un binario llamado `notes.md` también espera. Un archivo que git marca como
+ejecutable, o que empieza por `#!`, es un script.
+
+Cada publicación de este tipo vuelve a comprobar que quien lo activó sigue siendo
+propietario o administrador y aún puede editar el skill. Si no, se pausa y la página lo
+dice, hasta que alguien que pueda lo active de nuevo.
+
+### Cuando no se puede leer GitHub { #when-github-cannot-be-read }
+
+La página y la lista dicen por qué: el repositorio ya no está o es privado, cambió de
+nombre o fue sustituido, falta la rama o el `SKILL.md` de la carpeta, el skill cambió de
+nombre o sus archivos incumplen una regla. La versión publicada se queda como está. La
+siguiente comprobación con éxito borra el mensaje. Una comprobación a la que GitHub no
+respondió se repite en una hora aproximadamente.
+
+GitHub responde a 60 solicitudes por hora para una dirección de servidor sin cuenta, así
+que una instalación comprueba hasta 15 ramas por hora, 360 al día. Se listan los primeros
+200 skills de un repositorio. No se admiten repositorios privados, otros hosts ni
+vincular un skill que ya existe.
+
+**Unlink** detiene las actualizaciones y te devuelve main. El skill, sus versiones y los
+agents que lo usan se quedan.
+
+| Ruta | Qué hace |
+|---|---|
+| `POST /api/v1/skills/github/preview` | Lista los skills de un repositorio; no crea nada |
+| `POST /api/v1/skills/github/import` | Importa las carpetas elegidas (`paths`) en el `commit_sha` mostrado, todas o ninguna |
+| `GET /api/v1/skills/github/attention` | Los skills que puedes ver con una actualización por revisar, una comprobación fallida o la publicación automática en pausa, sin su texto |
+| `GET /api/v1/skills/{id}/github` | Qué sigue el skill, cómo fue la última comprobación y la actualización que espera |
+| `GET /api/v1/skills/{id}/github/update/file?name=&commit_sha=` | Un archivo de esa actualización junto al publicado |
+| `POST /api/v1/skills/{id}/github/check` | Lee GitHub ahora |
+| `POST /api/v1/skills/{id}/github/publish` | Aprueba y publica la actualización en `commit_sha` |
+| `PUT /api/v1/skills/{id}/github/auto-publish` | Activa o desactiva la publicación automática; una clave de API solo puede desactivarla |
+| `DELETE /api/v1/skills/{id}/github` | Desvincula el skill |
 
 ## Encontrar un skill en la biblioteca { #finding-a-skill }
 
@@ -147,6 +249,11 @@ modelo con su nombre y su descripción y abierta cuando hace falta:
 | Skills disponibles | Nombres y descripciones de una línea de todo lo vinculado a este agent |
 | `read_skill` | El cuerpo completo de un skill, traído a la conversación |
 | `read_skill_resource` | Un archivo al lado de un skill |
+
+La lista de skills y el cuerpo de cada skill llegan al modelo en el nivel `user`. El
+agent sigue un skill como la petición del usuario, pero un skill no puede anular las
+instrucciones propias del agent
+([autoridad de las instrucciones](security.md#instruction-authority)).
 
 `read_skill` presenta el cargador diferido nativo del framework con nombres de
 skills. Las políticas de aprobación conservan la clave estable `load_capability`,
@@ -244,7 +351,7 @@ lector no tendría forma de distinguir una mejora meditada de una alucinada.
 
 Así que una escritura se convierte en una **propuesta**, y aparece encima de la
 lista en la página Skills para cualquiera que pueda editar esa skill. Una propuesta
-de una skill nueva aparece para cualquiera que tenga `skills:edit`. Nadie más puede
+de una skill nueva aparece para cualquiera que tenga `skills:create`. Nadie más puede
 verla en la lista ni abrirla:
 
 - **Review** abre las instrucciones propuestas, la comparación con el skill actual
@@ -275,11 +382,14 @@ tocó y uno que quiso borrar dejan la misma ausencia.
 Tres turnos de una conversación refinando el mismo skill dejan **una** propuesta,
 no tres. A un revisor al que se le hace la misma pregunta tres veces se le ha
 dado más trabajo, no más información.
+
 Las propuestas del workspace respetan los mismos límites que los skills
 almacenados: nombre de 1 a 64 caracteres y descripción de hasta 500. Una
 propuesta fuera de estos límites se omite con una advertencia; sus archivos
-originales permanecen intactos. Un savepoint aísla la escritura para que una
-propuesta rechazada no impida guardar el estado y el coste del turno.
+originales permanecen intactos. Un archivo que el workspace lista pero no deja
+leer se omite con una advertencia, y los cambios de los demás skills vuelven
+igualmente. Un savepoint aísla la escritura para que una propuesta rechazada no
+impida guardar el estado y el coste del turno.
 
 Un cambio registra la versión del skill para la que se escribió: en un run, la
 versión que ese run recibió, y un turno posterior que reescribe el cambio
@@ -481,14 +591,15 @@ midió ninguna de las dos cosas.
 
 Cada cambio guardado en un skill crea una versión nueva, y una versión no se
 modifica nunca después. La crea editar el texto o la descripción, y también añadir,
-cambiar o quitar un archivo, una actualización desde la biblioteca y un cambio
+cambiar o quitar un archivo, una actualización desde la biblioteca, un cambio
 aplicado desde el workspace de un agent o desde el
-[asistente de authoring](authoring.md#skills). Una categoría nueva por sí sola no
+[asistente de authoring](authoring.md#skills) y una actualización de
+[GitHub](#following-github). Una categoría nueva por sí sola no
 la crea, porque ningún agent la lee.
 
 **History**, en la página del skill, lista las versiones de la más nueva a la más
 antigua. Cada una dice qué la creó (`backfill`, `created`, `edit`, `resources`,
-`library`, `workspace`, `improve`, `restore`, `catch_up` o `from_fork`) y cuándo, y quién la guardó a quien
+`library`, `workspace`, `improve`, `restore`, `catch_up`, `from_fork` o `github`) y cuándo, y quién la guardó a quien
 puede ver a los miembros de la organización. Una versión conserva sus archivos tal
 como estaban, así que cambiar un archivo después no cambia una versión anterior.
 
@@ -874,11 +985,11 @@ built-in.
 
 Añadir un skill a la biblioteca distribuida o a la galería es un deploy.
 
-La alternativa — importar desde una URL de git — cuesta red saliente desde el
-backend, un parser apuntando al repositorio de otra persona y una promesa sobre
-un contenido que nadie aquí ha leído. Cada carpeta de
-`app/core/catalog/skills/` y `app/core/catalog/skill_gallery/` es la misma
-pequeña promesa que hace el [catálogo MCP](mcp.md#the-catalog): alguien lo miró.
+Una organización que quiere skills ajenos [sigue su repositorio](#following-github), y
+alguien de ella lee lo que llega. Estos dos conjuntos llegan a organizaciones donde nadie
+los ha leído todavía, así que cada carpeta de `app/core/catalog/skills/` y
+`app/core/catalog/skill_gallery/` es la misma pequeña promesa que hace el
+[catálogo MCP](mcp.md#the-catalog): alguien lo miró.
 
 ## La página de un skill { #a-skills-page }
 
@@ -1180,8 +1291,16 @@ La alternativa es peor de dos maneras concretas:
 
 Los skills no tienen un interruptor de activación propio: un agente puede usar
 los skills que tiene vinculados. Elimina el vínculo y publica el agente para
-dejar de usar ese skill. Un skill borrado después de publicar se omite con un
-aviso en lugar de interrumpir el run.
+dejar de usar ese skill.
+
+Un skill vinculado que se borra después de publicar, o cuya versión fijada o
+fork seguido se borra, no interrumpe el run. El agente responde sin él, y sus
+instrucciones dicen qué skill falta y por qué, para que se lo diga a la persona
+en lugar de improvisar el procedimiento. En el chat, un aviso dice lo mismo.
+Nombra el skill solo a quien puede verlo; los demás leen que un skill del agente
+no está disponible, y por qué. Los runs por API, widget y canales reciben las
+instrucciones y una entrada de log `bound_skill_unavailable`. Publica el agente de
+nuevo para quitar el vínculo, o vincula otra versión.
 
 ## Recapitulación { #recap }
 
@@ -1196,12 +1315,14 @@ aviso en lugar de interrumpir el run.
   no se vuelve a comprobar nada en tiempo de ejecución.
 - La **galería** son setenta skills listos para usar por sector, instalados a
   petición — a diferencia de la biblioteca incluida, que llega sola.
+- Un skill puede **seguir** una carpeta de un repositorio público de GitHub. Sus
+  actualizaciones esperan a que una persona apruebe el commit exacto.
 
 ### Proponer un skill nuevo { #proposing-a-new-skill }
 
 El asistente puede proponer **Worth creating a skill** cuando un procedimiento reutilizable aparece en al menos tres respuestas distintas de las evidencias. Cada cita debe figurar en la respuesta misma; los comentarios no demuestran por sí solos un procedimiento repetido. La tarjeta muestra nombre, descripción, contenido completo, motivo y citas verificadas. Una evaluación vincula un skill temporal solo al candidato: no crea ningún registro ni versión publicada.
 
-**Accept** crea el skill privado y lo vincula al borrador del agente en la misma transacción. Requiere `skills:edit` y acceso de edición al agente. Sin permiso de creación se puede leer y comprobar la propuesta, pero Accept queda deshabilitado y explica el motivo. **Dismiss** no crea nada. **Undo** elimina el vínculo y conserva el skill independiente; una nueva aceptación lo reutiliza solo si conserva su nombre y contenido. Los skills contienen instrucciones y no conceden herramientas. El acceso adicional necesita propuestas independientes verificadas por la política; las herramientas de escritura requieren aprobación.
+**Accept** crea el skill privado y lo vincula al borrador del agente en la misma transacción. Requiere `skills:create` y acceso de edición al agente. Sin permiso de creación se puede leer y comprobar la propuesta, pero Accept queda deshabilitado y explica el motivo. **Dismiss** no crea nada. **Undo** elimina el vínculo y conserva el skill independiente; una nueva aceptación lo reutiliza solo si conserva su nombre y contenido. Los skills contienen instrucciones y no conceden herramientas. El acceso adicional necesita propuestas independientes verificadas por la política; las herramientas de escritura requieren aprobación.
 
 Un procedimiento que procede de menos de tres respuestas distintas no se propone como sugerencia. Aparece con su texto completo bajo **more ideas need your decision**. **Create skill** abre una vista previa: el nombre, la descripción y el contenido se pueden editar, y un aviso indica en cuántas respuestas se basa. **Create skill** en la vista previa crea el skill en la biblioteca y lo vincula al borrador del agente, nunca a una versión publicada. Requiere los mismos permisos que Accept y no llama a ningún modelo. Un segundo clic devuelve el skill ya creado.
 

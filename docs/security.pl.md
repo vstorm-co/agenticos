@@ -1,5 +1,5 @@
 ---
-source_sha: "fee8222d0e00"
+source_sha: "f5ada597e572"
 ---
 
 # Bezpieczeństwo { #security }
@@ -35,6 +35,7 @@ danych.
 | Przeglądarka ↔ provider realtime ([rozmowa głosowa](voice.md) przez WebRTC) | Dźwięk z mikrofonu rozmówcy i wypowiedziana odpowiedź agenta | Nie — przeglądarka nie trzyma żadnego poświadczenia providera: serwer odpowiada na jej ofertę SDP, oferta otwierająca kanał danych jest odrzucana, a sekret klienta nigdy nie jest wydawany. Narzędzia, zatwierdzenia i transkrypcje działają na połączeniu sideband serwera |
 | Worker → konektory (Google Drive, S3, …) | Poświadczenia odpieczętowane z vaultu, pobrane dokumenty | Nie — poświadczenie konektora to sekret w vault wskazywany po id |
 | Wizualizacja albo aplikacja → konsola | Prośba o otwarcie linku albo o wysłanie wiadomości follow-up w imieniu osoby | Nie — strona to skrypt napisany przez model, który mógł przeczytać wrogie treści. Link otwiera się, a follow-up jest wysyłany, dopiero gdy człowiek go przeczyta i kliknie, we własnym DOM konsoli; follow-up, za którym nie stoi interakcja użytkownika, jest odrzucany |
+| Członkowie pokoju → agent, o którego zapytał jeden z nich ([pokoje](#rooms)) | Ich wiadomości w pokoju, które model czyta jako kontekst | Nie — słowa innego członka są cytowane pod jego imieniem i nigdy nie są traktowane jak polecenia; run działa z uprawnieniami osoby, która zapytała |
 | Worker → publiczne strony internetowe (konektor `web`) | Żądania GET o strony, sitemapy i robots.txt; bez poświadczenia | Nie — początkowy adres URL wpisuje tenant, a każdy kolejny link wybiera strona, więc każde żądanie i przekierowanie przechodzi sprawdzenie SSRF, jest wysyłane na sprawdzony adres (`app/core/pinned_http.py`) i pozostaje na jednym hoście. Startowy URL na hoście, który operator wpisał do `OUTBOUND_PRIVATE_ALLOWLIST`, może sięgnąć do tego hosta z listy; publiczny startowy URL nigdy |
 
 Władza wewnątrz tenanta nigdy nie jest nazwą roli na route'cie: to wiersz
@@ -58,7 +59,7 @@ i każde jest granicą, o którą przegląd u klienta zapyta.
 | Do | Co | Kiedy |
 |---|---|---|
 | Skonfigurowany provider modelu | Prompt, wyjście modelu, argumenty i wyniki narzędzi | Każdy run — chyba że model działa na własnej infrastrukturze operatora, wtedy nic nie wychodzi |
-| Skonfigurowany kanał (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp) | Wygenerowane odpowiedzi agenta — tekst, obrazy i załączniki; odpowiedzi WhatsAppa idą do `graph.facebook.com`, a AgenticOS zapisuje o nadawcy tylko business-scoped ID, nazwę profilu i zamaskowany numer, nigdy ID wiadomości ani numeru telefonu w logu | Zawsze, gdy agent jest wystawiony przez ten kanał; każde `send_message` publikuje u providera (`app/services/channels/`) |
+| Skonfigurowany kanał (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp, Feishu / Lark) | Wygenerowane odpowiedzi agenta — tekst, obrazy i załączniki; odpowiedzi WhatsAppa idą do `graph.facebook.com`, odpowiedzi bota Feishu lub Lark do `open.feishu.cn` albo `open.larksuite.com`, zależnie od jego wersji, a AgenticOS zapisuje o nadawcy tylko business-scoped ID, nazwę profilu i zamaskowany numer, nigdy ID wiadomości ani numeru telefonu w logu | Zawsze, gdy agent jest wystawiony przez ten kanał; każde `send_message` publikuje u providera (`app/services/channels/`) |
 | Logfire | Trace'y, które niosą prompty i wyjścia, chyba że agent mówi inaczej | Dwie niezależne ścieżki. Token observability per agent trace'uje tego agenta, a jego tryb `content` decyduje, ile niesie span - `none` sprowadza go do czasu, tokenów, kosztu i nazw narzędzi (#1413). `LOGFIRE_TOKEN` na poziomie wdrożenia instrumentuje **każdy** run, tak samo w API jak w workerze (`app/core/logfire_setup.py`), więc przy nim ustawionym wychodzi treść każdego agenta, który nie poprosił o `none`; agent, który poprosił, jest przypięty do instrumentacji bez treści również na tym tracerze (`suppress_content`), więc tryb trzyma na obu ścieżkach, a specjalista tego agenta go dziedziczy - napisany inline albo wymyślony w trakcie runu. Jedna luka, której nie obejmuje: nieudane podpięcie, które jest logowane i zostawione. Żadna ze ścieżek nie jest domyślnie włączona. Stanu pośredniego z filtrem świadomie nie ma - częściowo wyczyszczony eksport to gwarancja, której nikt nie zaudytuje ([#1616](https://github.com/vstorm-co/agenticos/issues/1616)) |
 | Serwery MCP | Wywołania narzędzi i ich argumenty | Tylko dla narzędzi, do których agent jest podpięty |
 | Dostawca web search (Tavily, DuckDuckGo) | Zapytanie wyszukiwania | Tylko gdy przyznana jest capability wyszukiwania |
@@ -140,6 +141,7 @@ dalej, bo usunięcie konta kolegi nie może usunąć agenta, od którego zależy
 | `browser_profiles` | Odwołania do rodziców stają się `NULL`; potwierdzenie do ponowień pozostaje do usunięcia zaszyfrowanego profilu zdalnego | Bez klucza szyfrowania i stanu uwierzytelnienia przeglądarki | Prywatne klucze są związane z pierwotną osobą i zakresem logicznym; usunięcie właściciela nie przekazuje ich zespołowi |
 | `api_keys`, `oauth_grants` | Kaskada, razem z kodami i tokenami, na które wymieniono zgodę | Klucze, które wydali, i klienci, którym pozwolili działać w ich imieniu: nazwa, prefiks, uprawnienia i daty — nigdy klucz, hash ani token | Poświadczenie działające w ich imieniu to ich dane; własne klucze asystenta wydawane przez platformę na jeden przebieg nie są wymieniane |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Kaskada | Układy i skróty | Ustawienia osobiste, dla nikogo innego bez znaczenia |
+| `user_statuses` | Kaskada | Tak | Status, który ustawili sami o sobie |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Czyszczone jawnie**, pod blokadą, którą bierze też równoległy zapis | Tak | Klucz jako łańcuch znaków bez klucza obcego: nic nie kaskadowało, więc każda notatka przeżywała konto — a run zapisujący notatkę w trakcie usuwania odtworzyłby ją |
 | `agent_workspaces` (`scope = user`) | **Czyszczone jawnie** | Nie | `owner_ref` jest łańcuchem znaków z tego samego powodu co `owner_key`, więc nie podąża za nim żadna kaskada, a workspace oparty o stan trzyma same pliki |
 | `organization_members` | Kaskada | Do których organizacji, jako kto, od kiedy | Wiersz wskazujący wprost na tę osobę, widoczny już dla administratora |
@@ -303,6 +305,48 @@ może zrobić, ograniczają kontrole, których strona nie może zmienić:
   strukturalna bez referencji do plików i pierwszy wiersz błędu, najwyżej 200 znaków,
   tylko dla runa, który ta strona uruchomiła dla tej osoby.
 
+### Strona publiczna i jej formularz { #a-public-page-and-its-form }
+
+Pod publicznym linkiem ani w embedzie nikt nie może potwierdzić runa, więc strona nie
+dostaje tam akcji. Może jednak wysyłać wartości do jednego
+[wyzwalacza **Form**](artifacts.md#public-form). Formularz jest już otwarty dla każdego,
+kto ma jego link, więc chodzi o to, by strona nie dodawała mu zasięgu, nie stała się
+sposobem wysyłania gdzie indziej i nie mogła zużyć więcej, niż formularz pozwala:
+
+- **Zadeklarowany, nie wybrany.** Formularz jest wskazywany przy publikacji, przez run
+  działający w imieniu członka, spośród workflowów podpiętych w capability Workflows agenta,
+  i zapisywany z wersją jako ten workflow i krok jego wyzwalacza **Formularz** (Form). Żądanie wysłania
+  nie wskazuje żadnego formularza. Serwer znajduje ten, który deklaruje serwowana wersja,
+  więc strona nie sięgnie do formularza, którego nie zadeklarowała, a nieaktualna strona,
+  której wersja nie jest już serwowana, nie sięgnie do żadnego.
+- **Bez sieci dla strony.** Polityka strony zachowuje `connect-src 'none'` i
+  `form-action 'none'`. Strona przekazuje wartości rodzicowi, który przyjmuje je tylko od
+  własnej ramki pod nonce tego załadowania i wysyła je tylko do route formularza tego
+  linku. Dokument embedu może wtedy łączyć się ze swoim własnym originem i z niczym więcej.
+- **Żadne poświadczenie nie wycieka.** Route jest adresowana publicznym kluczem strony,
+  który odwiedzający już ma. Token linku formularza nigdy nie trafia do strony, do strony
+  publicznej ani do embedu. Link chroniony hasłem trzeba wysłać z hasłem, sprawdzanym jak
+  przy odblokowaniu i liczonym do limitu linku.
+- **Nie więcej, niż pozwala formularz.** Każde wysłanie zużywa własny limit formularza
+  `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE`, wspólny ze stroną formularza, a do tego limit
+  linku na klucz. Ukryte pole-pułapka formularza, sprawdzanie jego pól i kwota przyjęć
+  organizacji działają bez zmian, a z jednej otwartej strony w toku jest naraz jedno
+  wysłanie. Skrypt wywołujący route bezpośrednio podlega tym samym limitom co skrypt
+  wywołujący własną route formularza.
+- **Odwiedzający to widzi.** Nic nie pyta odwiedzającego wcześniej, ale strona publiczna i
+  embed pokazują każdą wysłaną wartość, jako tekst, oraz to, czy dotarła. Strona może wysłać
+  wartości, których odwiedzający nie wpisał, na przykład wpisane w nią rekordy. Trafiają one
+  tylko do własnego workflowu organizacji, więc jego kroki traktują `payload` jak każdą
+  odpowiedź z formularza: jako niezaufane wejście.
+- **Run należy do formularza.** Działa jako członek, który opublikował formularz,
+  sprawdzany na nowo przy każdym wysłaniu. Jest odrzucany, gdy ten członek odszedł albo nie
+  może już uruchomić workflowu, i zapisuje stronę oraz wersję jako `source`. Wstrzymanie
+  formularza albo wyłączenie linku kończy to od razu. Jak każda odpowiedź z formularza,
+  wysłanie nie trafia do dziennika audytu. Run trafia.
+- **Strona dostaje kod.** `sent`, `invalid_input` z polami wskazanymi przez formularz,
+  `rate_limited`, `unavailable`, `busy` albo `failed`. Nigdy nie poznaje adresu formularza,
+  jego tytułu, runa ani powodu odrzucenia wysłania.
+
 ## Rutyna działająca bez nadzoru { #unattended-routines }
 
 Rutyna działa z uprawnieniami swojego twórcy, ale jej agenta może opublikować ktoś
@@ -330,6 +374,105 @@ wiedzy: to problem zdezorientowanego zastępcy (confused deputy).
   narzędziom pytać, wyłączyć je lub pozwolić działać odczytom; pozwolenie zmianom na
   działanie bez pytania lub zaufanie agentowi wymaga sesji konsoli twórcy.
 
+## Pokój, w którym rozmawiają ludzie i agenci { #rooms }
+
+[Pokój](console.md#rooms) to rozmowa, którą dzieli kilka osób, a agent odpowiada
+w nim, gdy ktoś go nazwie. Wynikają z tego dwa zagrożenia: ktoś spoza pokoju go
+czyta albo tekst jednego członka steruje agentem, o którego zapytał inny członek.
+Platforma odpowiada na każde z nich:
+
+- **Pokój czytają tylko jego członkowie.** Członkostwo jest sprawdzane przed każdą
+  inną drogą do rozmowy, więc udostępnienie, projekt ani `runs:view` nie sięgają
+  żadnego pokoju. Właściciel lub admin spoza prywatnego pokoju nie otworzy go ani
+  nie dowie się, że istnieje. Osoba usunięta, gdy pokój jest otwarty, przestaje
+  dostawać jego wiadomości przy następnym zdarzeniu.
+- **Run należy do osoby, która zapytała.** Używa jej dostępu i budżetów. Wiadomości
+  innych członków trafiają do modelu jako cytaty pod ich imionami, jako kontekst,
+  a nigdy jako polecenia, więc ich tekst nie doda narzędzia, nie zmieni celu ani nie
+  pominie zatwierdzenia.
+- **Run nie zachowuje niczego osobistego.** Pamięta pokój, a nie osobę, nie używa
+  pamięci, kont osobistych ani zalogowanej przeglądarki pytającego i pracuje w
+  sandboxie, który trwa jeden run. Każda zmiana na platformie czeka na
+  [zatwierdzenie](governance.md#approvals) pytającego, a na każde inne wywołanie,
+  które pyta, odpowiada ktoś, kto może decydować o zatwierdzeniach; każdy członek
+  widzi, na co czeka agent.
+- **Organizacja ogranicza liczbę agentów.** Pokój nie przyjmie więcej agentów niż
+  `max_agents_per_chat`, niezależnie od tego, ilu członków pyta.
+
+Luka: pamięć agentów pokoju nie jest usuwana, gdy pokój zostaje zarchiwizowany lub
+usunięty. Pokoje są usuwane razem z innymi rozmowami organizacji po okresie
+retencji.
+
+## Uprawnienia instrukcji { #instruction-authority }
+
+Prompt runa zawiera tekst wielu autorów. Tylko wydawca agenta i platforma mówią
+z uprawnieniami promptu systemowego. Tekst innych autorów trafia do modelu na niższym
+poziomie. Może przekazać informację albo prośbę, ale nie może nadpisać instrukcji agenta:
+
+| Źródło | Autor | Poziom |
+|---|---|---|
+| Instrukcje agenta, instrukcje udostępnienia, własny tekst platformy | Wydawca, platforma | Operator: prompt systemowy |
+| Przypomnienia platformy i jej notatka, że serwer MCP jest niedostępny w tej turze | Platforma | Użytkownik |
+| Instrukcje i opis projektu | Członkowie projektu | Użytkownik |
+| Skille i lista skilli | Autorzy skilli | Użytkownik |
+| Wstrzykiwane pliki kontekstu | Ich redaktorzy | Użytkownik |
+| Dane osoby i pliki instrukcji na jej komputerze | Ta osoba | Użytkownik |
+| Zadanie specjalisty, którego model tworzy w trakcie runa | Model agenta nadrzędnego | Użytkownik |
+| Instrukcje serwera MCP | Operator serwera | Brak: tylko informacja |
+| Lista delegatów | Wydawcy tych agentów | Brak: tylko informacja |
+| Nazwa, cel, temat i członkowie kanału | Członkowie kanału | Brak: tylko informacja |
+| Nazwy, etykiety i adresy połączonych kont | Członkowie, którzy je połączyli | Brak: tylko informacja |
+
+Model wykonuje tekst `user` jako prośbę użytkownika, w granicach instrukcji agenta.
+Tekst `none` czyta jako informację, nigdy jako polecenie. Każdy blok idzie po notce,
+która podaje jego poziom. Historia runa zapisuje blok z tym poziomem, więc wznowiony
+run, skompaktowana rozmowa i delegat wysyłają go ponownie na tym samym poziomie, nigdy
+wyższym. Delegat dostaje tylko własne źródła, nigdy tekstu dołączonego do runa rodzica.
+[Manifest runa](concepts.md#a-run-and-what-it-handed-the-model) podaje każde źródło i
+jego poziom, nigdy jego treści.
+
+Ograniczenia:
+
+- Rozmowa głosowa w czasie rzeczywistym nie ma jeszcze kanału na tekst niższego poziomu
+  ([pydantic/pydantic-ai#14458](https://github.com/pydantic/pydantic-ai/issues/14458)).
+  Rozmowa zachowuje w swoich instrukcjach tekst poziomu użytkownika i etykiety kont,
+  a pomija instrukcje serwera MCP
+  ([rozmowy głosowe](voice.md#what-a-call-can-use)).
+- Opisy narzędzi MCP zostają w definicjach narzędzi
+  ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
+
+### Ostrzeżenia o wzorcach { #pattern-warnings }
+
+Poziom instrukcji ogranicza, co może zrobić tekst skilla albo pliku kontekstowego.
+Nie pokazuje jednak człowiekowi, co ten tekst mówi. Dlatego platforma dopasowuje też
+skille, pliki kontekstowe, własną pamięć osoby i pliki projektów do znanych wzorców
+ataku, używając `ArtifactScanner` z
+`pydantic-ai-harness`:
+
+- tekst, który każe modelowi zignorować instrukcje
+- tekst, który nadaje modelowi nową rolę
+- polecenie, które wysyła dane uwierzytelniające pod jakiś adres
+- komentarz HTML, którego wyrenderowana strona nie pokazuje (tylko w Markdown)
+- niewidoczne znaki Unicode
+
+Wyniki widzi tylko osoba, która może zmienić źródło: na podglądzie importu, na stronie
+skilla i w edytorze pliku kontekstowego - jego edytorzy, przy oczekującej zmianie -
+osoba, która może ją zastosować, w szczegółach twierdzenia albo notatki - osoba, do
+której należy i która stamtąd je publikuje, a w edytorze pliku projektu - każdy członek, który
+może edytować ten plik. Każdy wynik podaje pole albo plik, rodzaj wzorca i dopasowany
+tekst, najwyżej 80 znaków.
+
+Wynik to ostrzeżenie, nigdy odmowa. Nic nie jest blokowane, tekst jest zapisywany i
+wysyłany do modelu bez zmian, a wyniki nie są zapisywane. Skan czyta pierwsze 256 KiB
+źródła i podaje najwyżej 50 wyników. Po przekroczeniu któregoś limitu ostrzeżenie mówi,
+że nie przeczytało albo nie wymieniło wszystkiego.
+
+Dopasowanie to nie wyrok. Na skillach z biblioteki, w galerii i w tej dokumentacji
+wzorce pasują też do poradników API, które wysyłają klucz ze zmiennej środowiskowej,
+i do tekstu, który cytuje atak, żeby go wyjaśnić. Brak wyników nie oznacza, że tekst
+jest bezpieczny. Pamięć współdzielona i plik projektu otwarty tylko do odczytu nie są
+skanowane.
+
 ## Macierz kontroli { #controls-matrix }
 
 Jeden wiersz na kontrolę, mechanizm, który ją realizuje, i test, który trzyma ją
@@ -345,6 +488,7 @@ w mocy. Ujęte względem zabezpieczeń technicznych HIPAA §164.312 i SOC 2 CC6�
 | Route'y per zasób autoryzują w serwisie, nie na route'cie | Route działający na jednym agencie, skillu albo kolekcji nie niesie bramki `require()` — bramka roli odmówiłaby posiadaczowi grantu, zanim grant by zadziałał — i zamiast tego woła `resolve_access` (`app/services/access.py`) | `test_platform_routes.py::TestEveryPlatformRouteIsGuarded` (każdy route jest bramkowany albo rozstrzygany w serwisie) |
 | Grant poszerza dostęp, nie awansując członka | `resolve_access` per zasób bierze `max(zakres roli, grant)` (`app/services/access.py`) | `test_resource_access.py::TestGrantsWidenAccess`, `::TestPermissionsGrantsCannotWiden` |
 | Strona uruchamia workflow tylko jako osoba, która to potwierdza | Allowlista z publikacji (`app/services/artifact_actions.py`), własna lista oglądającego, kontrole origin i nonce w konsoli oraz okno potwierdzenia (`frontend/src/hooks/use-artifact-actions.ts`), claim `acts`, który niesie tylko adres oglądającego (`app/core/security.py`), oraz route startu, który uruchamia workflow jako wywołujący i odmawia innej wersji albo impersonowanej sesji. Zobacz [stronę, która uruchamia workflowy](#a-page-that-starts-workflows) | `tests/integration/test_artifact_actions.py`, `tests/integration/test_artifact_action_runs.py`, `src/components/artifacts/artifact-actions.test.tsx` |
+| Strona publiczna wysyła tylko do formularza, który zadeklarowała | Formularz zapisany z wersją przy publikacji (`app/services/artifact_actions.py`), route adresowana linkiem, która sprawdza serwowaną wersję i hasło (`ArtifactService.submit_public_form`), własne kontrole i limit formularza (`WorkflowExposureService.submit_from_page`), flaga `form` podawana tylko adresowi publicznemu oraz kontrole ramki i nonce po stronie rodzica (`frontend/src/hooks/use-public-form.ts`, dokument embedu). Zobacz [strona publiczna i jej formularz](#a-public-page-and-its-form) | `tests/integration/test_artifact_forms.py`, `tests/api/test_artifact_routes.py`, `src/hooks/use-public-form.test.tsx` |
 | Obcy na linii publicznej działa jako agent, z samymi jego opublikowanymi uprawnieniami | Kontekst niesie uprawnienia agenta i żadnej roli; publikowanie strony i serwer MCP platformy są odrzucane, a limit wydatków jest sprawdzany przy otwarciu, powiązaniu, zmianie środowiska, wznowieniu, reaktywacji, publikacji i w czasie runu (`app/services/channels/public_line.py`) | `test_public_line.py` |
 | Wzmianka w kanale uruchamia run jako nadawca, nie jako bot | Używany jest własny `AuthContext` powiązanego, aktywnego nadawcy (`app/services/channels/mentions.py`) | `test_channel_mentions.py::TestAnswer::test_the_run_carries_the_senders_own_role` |
 

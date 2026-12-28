@@ -12,6 +12,7 @@ from app.db.models.eval_run import EvalRun, EvalRunArm, EvalRunCase
 from app.db.models.organization import OrganizationMember
 from app.repositories import improvement_repo
 from app.schemas.scoring import CaseVerdict, RescoreRequest
+from app.services.authz import PrincipalService
 from app.services.eval_run import EvalRunService
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.scoring import ScoringService, ungraded
@@ -111,7 +112,7 @@ async def test_a_departed_requester_cannot_leave_a_cached_green_verdict_after_re
     # reviewer who is already authorized to decide this dataset score.
     from unittest.mock import AsyncMock
 
-    with patch("app.services.improvement_pipeline.job_context", new=AsyncMock(return_value=None)):
+    with patch.object(PrincipalService, "for_job", new=AsyncMock(return_value=None)):
         await ImprovementPipelineService(db).recompute_after_review(ctx, [check_id])
     assert row is not None
     current = await ImprovementPipelineService(db).read(ctx, agent.id, ready.id)

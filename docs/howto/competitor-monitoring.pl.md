@@ -8,7 +8,7 @@ description: "Pobieraj dwie strony według harmonogramu, porównuj każdą z tym
 
 Zbuduj agenta, który pobiera niewielki zestaw stron, przechowuje krótkie podsumowanie tego, co zobaczył, i przy następnym runie mówi, co się zmieniło - albo że nic się nie zmieniło. Przykład obserwuje dwie strony, których nie kontrolujesz, ale które zmieniają się rzadko: stronę wydań GitHuba pewnego projektu oraz `example.com`. To instrukcja wykonania, z dwoma zapisanymi odpaleniami jako punktem odniesienia.
 
-Dwa odpalenia dowodzą dwóch różnych rzeczy. **Run now** dowodzi, że logika porównania działa. Nie dowodzi, że *prawdziwa* zmiana zostanie kiedykolwiek wychwycona - pokazuje to dopiero odpalenie, które nastąpi już po faktycznej zmianie strony, a tej strony nie da się zapisać na żądanie.
+Dwa odpalenia dowodzą dwóch różnych rzeczy. **Uruchom teraz** (Run now) dowodzi, że logika porównania działa. Nie dowodzi, że *prawdziwa* zmiana zostanie kiedykolwiek wychwycona - pokazuje to dopiero odpalenie, które nastąpi już po faktycznej zmianie strony, a tej strony nie da się zapisać na żądanie.
 
 ## Czego potrzebujesz { #what-you-need }
 
@@ -36,10 +36,10 @@ Workspace [sandboksa](../sandbox.md) zakresowany na **conversation** przetrwa ka
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Read web pages**. Ogranicz `allowed_domains` do `github.com` i `example.com`, żeby nie dało się poprosić agenta o pobranie czegokolwiek innego.
-3. Włącz **Sandbox**. Zostaw backend na **Files** (backend `state` - bez powłoki, bez połączenia sandboksa) i zakres na **This conversation** - domyślne ustawienia to dokładnie to, czego potrzebuje ten przepis.
+2. W **Narzędzia** (Toolbox) włącz **Czytanie stron** (Read web pages). Ogranicz `allowed_domains` do `github.com` i `example.com`, żeby nie dało się poprosić agenta o pobranie czegokolwiek innego.
+3. Włącz **Sandbox**. Zostaw backend na **Pliki** (Files, backend `state` - bez powłoki, bez połączenia sandboksa) i zakres na **Ta rozmowa** (This conversation) - domyślne ustawienia to dokładnie to, czego potrzebuje ten przepis.
 4. Ustaw budżet i limit kroków na czas próby. Każde zapisane odpalenie kosztowało około 0,07-0,14 USD.
-5. Wpisz poniższe instrukcje, a potem **Publish**.
+5. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You watch two pages for changes, once per run:
@@ -63,7 +63,7 @@ Never say a page changed unless the two lines you compared actually differ.
 
 ## Utwórz harmonogram { #create-the-schedule }
 
-Otwórz **Routines → New schedule** albo zakładkę **Availability** agenta, wybierz agenta i ustaw dzienną kadencję. Prompt musi tylko nazwać zadanie:
+Otwórz **Routines → New schedule** albo zakładkę **Dostępność** (Availability) agenta, wybierz agenta i ustaw dzienną kadencję. Prompt musi tylko nazwać zadanie:
 
 ```text
 Run today's page check.
@@ -71,7 +71,7 @@ Run today's page check.
 
 ## Uruchom { #run-it }
 
-Naciśnij **Run now** na harmonogramie dwa razy, w odstępie kilku minut. Pierwsze odpalenie nie znajduje `watch-state.txt` i zapisuje punkt odniesienia. Drugie odczytuje go z powrotem i porównuje.
+Naciśnij **Uruchom teraz** na harmonogramie dwa razy, w odstępie kilku minut. Pierwsze odpalenie nie znajduje `watch-state.txt` i zapisuje punkt odniesienia. Drugie odczytuje go z powrotem i porównuje.
 
 !!! warning "Opublikowanie poprawki nie przenosi na nią działającego harmonogramu"
 
@@ -79,28 +79,28 @@ Naciśnij **Run now** na harmonogramie dwa razy, w odstępie kilku minut. Pierws
     z którego czyta harmonogram, chyba że to środowisko śledzi najnowszą wersję - a
     `production` domyślnie tego nie robi. Jeśli edytujesz agenta po utworzeniu
     triggera, przenieś nową wersję na to środowisko (**Promote v2 to…**,
-    z Twoim numerem wersji) przed kolejnym **Run now**,
+    z Twoim numerem wersji) przed kolejnym **Uruchom teraz**,
     albo odpalenie nadal uruchomi wersję, którą właśnie zastąpiłeś.
 
 ## Sprawdź wynik { #check-the-result }
 
 | Sprawdzenie | Kryterium |
 | --- | --- |
-| Pierwsze **Run now** | Zgłasza punkt odniesienia, nie zmianę, i żadna strona nie jest opisana jako różna |
+| Pierwsze **Uruchom teraz** | Zgłasza punkt odniesienia, nie zmianę, i żadna strona nie jest opisana jako różna |
 | `watch-state.txt` po pierwszym odpaleniu | Istnieje, z jedną linią na stronę |
-| Drugie **Run now** | Odczytuje ten sam plik z powrotem i zgłasza „no change” dla obu stron |
+| Drugie **Uruchom teraz** | Odczytuje ten sam plik z powrotem i zgłasza „no change” dla obu stron |
 | Strona, którą edytowałeś między dwoma odpaleniami | Zgłasza starą i nową wartość tylko dla tej strony |
 | Powierzchnia runa w Activity | `schedule` dla obu odpaleń, ten sam trigger, ta sama rozmowa dziennika runów |
 | Run z `web_fetch` skierowanym na trzecią domenę | Odrzucony - `allowed_domains` jej nie obejmuje |
 
 !!! example "Zapisano na v0.0.504, 25 września 2026"
 
-    Model: Claude Sonnet 4.6 przez OpenRouter. Pierwsze **Run now** wywołało
+    Model: Claude Sonnet 4.6 przez OpenRouter. Pierwsze **Uruchom teraz** wywołało
     `web_fetch` na obu stronach, potem `read_file` na `watch-state.txt`, co się
     nie powiodło, bo plik jeszcze nie istniał, a potem `write_file`. Zgłosiło
     najnowsze wydanie strony GitHuba jako `v0.0.504` oraz nagłówek i akapit
     example.com, i powiedziało, że to punkt odniesienia. Koszt: 0,13 USD. Drugie
-    **Run now**, około minutę później, odczytało ten sam plik z powrotem,
+    **Uruchom teraz**, około minutę później, odczytało ten sam plik z powrotem,
     dopasowało oba podsumowania i zgłosiło „No change” dla obu stron, a potem
     nadpisało plik tą samą treścią. Koszt: 0,14 USD.
 
@@ -111,7 +111,7 @@ Naciśnij **Run now** na harmonogramie dwa razy, w odstępie kilku minut. Pierws
 
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
-- **Każde odpalenie mówi „no prior state”, nigdy porównania.** Workspace się nie utrzymuje. Sprawdź, czy zakres to **This conversation**, a nie **Nobody** - zakres `run` otwiera przy każdym odpaleniu świeży, pusty workspace.
+- **Każde odpalenie mówi „no prior state”, nigdy porównania.** Workspace się nie utrzymuje. Sprawdź, czy zakres to **Ta rozmowa**, a nie **Nikt** (Nobody) - zakres `run` otwiera przy każdym odpaleniu świeży, pusty workspace.
 - **W transkrypcie w ogóle pojawia się `read_memory` albo `write_memory`.** Pliki pamięci są nadal przypisane. Usuń je; nie mogą wykonać tego zadania w harmonogramie.
 - **Prawdziwa zmiana strony nie jest zgłaszana.** Wychwytuje ją dopiero odpalenie, które nastąpi po zmianie i po odpaleniu, które zapisało wcześniejszy stan. Sprawdź w Activity oba odpalenia po obu stronach zmiany, nie tylko ostatnie.
 - **Każde odpalenie zgłasza zmianę, nawet gdy nic się nie ruszyło.** Podsumowanie jest zbyt szerokie - surowe pobranie strony obejmuje liczby gwiazdek, względne znaczniki czasu albo zmieniający się nonce, który różni się przy każdym pobraniu. Zawęź w instrukcjach to, co ma znaczenie, do jednego istotnego faktu.

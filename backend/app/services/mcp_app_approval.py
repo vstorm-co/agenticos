@@ -22,8 +22,8 @@ from app.db.session import get_db_context
 from app.repositories import agent_run_repo
 from app.repositories import conversation as conversation_repo
 from app.schemas.mcp_app import McpAppApprovalRead
-from app.services.access import decider_context
 from app.services.approvals import ApprovalService
+from app.services.authz import PrincipalService
 
 APP_APPROVAL_LIFETIME = timedelta(hours=settings.APPROVAL_EXPIRY_HOURS)
 
@@ -44,12 +44,15 @@ async def approval_status(
     if approval.created_at + APP_APPROVAL_LIFETIME <= datetime.now(UTC):
         status = ApprovalStatus.EXPIRED.value
     current = (
-        await decider_context(db, organization_id=ctx.organization_id, user_id=ctx.user_id)
+        await PrincipalService(db).for_continuation(
+            organization_id=ctx.organization_id, user_id=ctx.user_id
+        )
         if ctx.user_id is not None
         else None
     )
     return McpAppApprovalRead(
-        status=status, can_decide=current is not None and current.has(Perm.APPROVALS_DECIDE)
+        status=status,
+        can_decide=current is not None and PrincipalService.holds(current, Perm.APPROVALS_DECIDE),
     )
 
 
@@ -131,10 +134,10 @@ async def authorize_app_action(
                 or approval.decided_by_user_id is None
             ):
                 raise AuthorizationError(message="This page action has not been approved")
-            decider = await decider_context(
-                db, organization_id=ctx.organization_id, user_id=approval.decided_by_user_id
+            decider = await PrincipalService(db).for_continuation(
+                organization_id=ctx.organization_id, user_id=approval.decided_by_user_id
             )
-            if decider is None or not decider.has(Perm.APPROVALS_DECIDE):
+            if decider is None or not PrincipalService.holds(decider, Perm.APPROVALS_DECIDE):
                 raise AuthorizationError(
                     message="The member who approved this action may no longer decide approvals"
                 )
@@ -156,7 +159,7 @@ async def authorize_app_action(
             details={
                 "approval_required": True,
                 "approval_id": str(pending.id),
-                "can_decide": ctx.has(Perm.APPROVALS_DECIDE),
+                "can_decide": PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE),
                 "account": account,
             },
         )

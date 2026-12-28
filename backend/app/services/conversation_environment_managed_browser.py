@@ -99,7 +99,7 @@ async def purge_ephemeral(resource: BrowserEnvironmentResource) -> None:
         # Session credentials are intentionally not durable across sandboxd
         # restarts. Teardown can resolve this exact connection, but never open it.
         async with get_worker_db_context() as db:
-            actor = AuthContext(user_id=None, organization_id=resource.organization_id, role="")
+            actor = AuthContext.anonymous(resource.organization_id)
             connection = await SandboxConnectionService(db).resolve_for_teardown(
                 actor, managed.connection_id
             )

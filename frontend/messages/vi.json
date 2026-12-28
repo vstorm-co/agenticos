@@ -1,4 +1,188 @@
 {
+  "appWorkspace": {
+    "edit": "Chỉnh sửa bản nháp",
+    "draft": "Bản nháp",
+    "document": "Tài liệu",
+    "slides": "Trang chiếu",
+    "html": "HTML",
+    "title": "Tiêu đề",
+    "create": "Ứng dụng mới",
+    "private": "Ban đầu, bản nháp của bạn ở chế độ riêng tư. Hãy xuất bản khi đã sẵn sàng.",
+    "conflict": "Bản nháp đã thay đổi. Hãy lưu một bản sao riêng tư để giữ lại các chỉnh sửa của bạn.",
+    "published": "Đã xuất bản các thay đổi",
+    "comments": "Bình luận",
+    "publishShort": "Xuất bản",
+    "publish": "Xuất bản thay đổi",
+    "saving": "Đang lưu…",
+    "saved": "Đã lưu",
+    "offline": "Mất kết nối",
+    "copy": "Lưu bản sao",
+    "preview": "Xem trước",
+    "source": "Mã nguồn",
+    "visual": "Trình chỉnh sửa trực quan",
+    "history": "Lịch sử chỉnh sửa",
+    "share": "Chia sẻ",
+    "back": "Quay lại",
+    "retry": "Thử lại",
+    "latest": "Phiên bản đã xuất bản",
+    "privateNotes": "Chỉ người chỉnh sửa",
+    "reply": "Trả lời",
+    "resolve": "Đánh dấu đã giải quyết",
+    "reopen": "Mở lại",
+    "suggest": "Đề xuất chỉnh sửa",
+    "accept": "Chấp nhận",
+    "reject": "Từ chối",
+    "accepted": "Đã chấp nhận",
+    "rejected": "Đã từ chối",
+    "comment": "Thêm bình luận",
+    "post": "Đăng",
+    "mention": "Nhắc đến ai đó",
+    "ask": "Hỏi tác nhân",
+    "quote": "Văn bản đã chọn",
+    "replacement": "Văn bản đề xuất",
+    "clear": "Xóa",
+    "noComments": "Chưa có bình luận",
+    "close": "Đóng",
+    "noChanges": "Chưa có chỉnh sửa",
+    "before": "Trước",
+    "after": "Sau",
+    "publishHint": "Người đọc sẽ thấy phiên bản này. Các liên kết đã ghim vẫn giữ nguyên.",
+    "publishData": "Các giá trị đang hiển thị từ Bảng cũng sẽ được xuất bản. Bất kỳ ai có quyền truy cập trang đều có thể đọc chúng.",
+    "link": "Liên kết dữ liệu",
+    "freeze": "Cố định giá trị",
+    "insert": "Chèn",
+    "field": "Cột",
+    "table": "Bảng",
+    "record": "Bản ghi",
+    "unavailable": "Không thể tải một số giá trị.",
+    "agentWorking": "Đang chuẩn bị đề xuất…",
+    "shareSuggestion": "Chia sẻ đề xuất",
+    "changes": "Thay đổi",
+    "workingCopy": "Bản sao làm việc",
+    "confirm": "Xác nhận",
+    "cancel": "Hủy",
+    "anonymous": "Thành viên cũ",
+    "requestFailed": "Không thể tải kết quả.",
+    "shareHint": "Chỉ người chỉnh sửa mới xem được bản nháp này.",
+    "selectHint": "Chọn văn bản để đề xuất thay đổi.",
+    "dataHint": "Dán tham chiếu vào hộp văn bản hoặc thay cho một giá trị trên biểu đồ.",
+    "copied": "Đã sao chép tham chiếu",
+    "currentValues": "Giá trị hiện tại"
+  },
+  "appDocuments": {
+    "hideKeyboard": "Ẩn bàn phím",
+    "format": "Định dạng văn bản",
+    "body": "Nội dung tài liệu",
+    "write": "Bắt đầu viết…",
+    "paragraph": "Đoạn văn",
+    "style": "Kiểu văn bản",
+    "heading": "Tiêu đề {level}",
+    "bold": "In đậm",
+    "italic": "In nghiêng",
+    "code": "Mã nội dòng",
+    "quote": "Trích dẫn",
+    "bullets": "Danh sách dấu đầu dòng",
+    "numbers": "Danh sách đánh số",
+    "undo": "Hoàn tác",
+    "redo": "Làm lại",
+    "insertVisual": "Chèn hình trực quan",
+    "visualCopy": "Bạn đang chèn một bản sao. Ai mở tài liệu cũng thấy hình trực quan này.",
+    "loading": "Đang tải…",
+    "retry": "Thử lại",
+    "noVisuals": "Không có hình trực quan gần đây",
+    "docx": "DOCX",
+    "importDocx": "Chèn từ DOCX",
+    "exportDocx": "Tải DOCX",
+    "conversion": "DOCX giữ lại văn bản và bảng. Bố cục và nội dung đa phương tiện có thể thay đổi. Hình trực quan được xuất dưới dạng chú thích."
+  },
+  "appFiles": {
+    "single": "Chèn từng tệp một.",
+    "insert": "Chèn tệp",
+    "pick": "Chọn tệp hoặc thả vào đây",
+    "unsupported": "Định dạng tệp này không được hỗ trợ.",
+    "tooLarge": "Chọn tệp không trống tối đa 100 MB.",
+    "processing": "Đang xử lý tệp…",
+    "failed": "Không thể mở tệp. Hãy kiểm tra định dạng và kích thước rồi thử lại.",
+    "appQuota": "Tệp này vượt quá giới hạn lưu trữ của ứng dụng này.",
+    "orgQuota": "Tệp này vượt quá giới hạn dung lượng hoặc số lượng tệp của tổ chức bạn trong Apps.",
+    "display": "Hiển thị dưới dạng",
+    "embed": "Xem trước",
+    "card": "Thẻ tệp",
+    "link": "Liên kết",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
+  "appSlides": {
+    "font": "Phông chữ",
+    "italic": "Nghiêng",
+    "underline": "Gạch chân",
+    "left": "Căn trái",
+    "center": "Căn giữa",
+    "right": "Căn phải",
+    "shape": "Hình dạng",
+    "rectangle": "Hình chữ nhật",
+    "ellipse": "Hình elip",
+    "line": "Đường",
+    "arrow": "Mũi tên",
+    "column": "Cột",
+    "bar": "Thanh",
+    "area": "Miền",
+    "layers": "Lớp",
+    "layer": "Chọn lớp {name}",
+    "useTemplate": "Dùng làm mẫu",
+    "copyFailed": "Không thể tạo bản sao riêng tư.",
+    "new": "Thêm trang chiếu",
+    "text": "Văn bản",
+    "image": "Hình ảnh",
+    "chart": "Biểu đồ",
+    "background": "Nền",
+    "imageFailed": "Chọn ảnh PNG hoặc JPEG dưới 3 MB và 16 megapixel.",
+    "tooLarge": "Bản trình bày quá lớn. Hãy dùng ảnh nhỏ hơn.",
+    "invalid": "Kiểm tra dữ liệu hoặc giảm số đối tượng.",
+    "empty": "Thêm văn bản, hình ảnh hoặc biểu đồ.",
+    "hint": "Chọn đối tượng để chỉnh sửa. Kéo để di chuyển.",
+    "slides": "Trang chiếu",
+    "slide": "Trang chiếu {n}",
+    "previousSlide": "Trang chiếu trước",
+    "nextSlide": "Trang chiếu tiếp theo",
+    "earlier": "Đưa trang chiếu lên",
+    "later": "Đưa trang chiếu xuống",
+    "duplicate": "Nhân đôi trang chiếu",
+    "delete": "Xóa trang chiếu",
+    "deleteQuestion": "Xóa trang chiếu {n} và mọi đối tượng khỏi bản nháp?",
+    "cancel": "Hủy",
+    "inline": "Sửa văn bản trên trang chiếu",
+    "resize": "Đổi kích thước đối tượng",
+    "value": "Giá trị",
+    "label": "Nhãn",
+    "removePoint": "Xóa điểm dữ liệu",
+    "addPoint": "Thêm điểm dữ liệu",
+    "color": "Màu",
+    "size": "Cỡ chữ",
+    "bold": "Đậm",
+    "width": "Chiều rộng",
+    "height": "Chiều cao",
+    "front": "Đưa lên trên cùng",
+    "remove": "Xóa đối tượng",
+    "alt": "Mô tả ảnh",
+    "files": "Tệp trình bày",
+    "import": "Nhập PPTX",
+    "export": "Xuất PPTX",
+    "downloadTemplate": "Tải mẫu HTML",
+    "importFailed": "Không thể nhập PPTX. Kiểm tra định dạng và kích thước.",
+    "exportFailed": "Không thể xuất bản trình bày.",
+    "missingData": "Kiểm tra giá trị liên kết trước khi xuất.",
+    "replace": "Thay các trang chiếu trong bản nháp?",
+    "limits": "Bạn có thể sửa văn bản, hình cơ bản, ảnh PNG và JPEG và biểu đồ một chuỗi dữ liệu. Bố cục và phông chữ có thể thay đổi.",
+    "report": "Trang chiếu đã nhập — {count}. Đối tượng bị bỏ qua — {skipped}."
+  },
+  "chatChoices": {
+    "open": "Mở bản nháp",
+    "save": "Lưu vào Apps",
+    "storage": "Không thể lưu lựa chọn của bạn trên thiết bị này.",
+    "failed": "Không thể lưu bản nháp. Vui lòng thử lại.",
+    "sources": "Nguồn dữ liệu",
+    "retrieved": "Truy xuất lúc {time}"
+  },
   "sharedAttribution": {
     "madeWith": "Được tạo bằng <name>AgenticOS</name>",
     "cta": "Chạy AgenticOS của riêng bạn",
@@ -36,7 +220,6 @@
     "delete": "Xoá",
     "deleteUser": "Xoá người dùng",
     "deleteUserNamed": "Xoá {email}?",
-    "demote": "Thu hồi quyền quản trị hệ thống",
     "dislikes": "Lượt không thích",
     "displayName": "Tên hiển thị",
     "email": "Email",
@@ -56,7 +239,12 @@
     "noConversationsFound": "Không có hội thoại.",
     "owner": "Chủ sở hữu",
     "permanentlyRemovesUserTheir": "Xoá vĩnh viễn người dùng, các hội thoại và số dư tín dụng của họ. Không thể hoàn tác.",
-    "promoteAdmin": "Cấp quyền quản trị hệ thống",
+    "grantAdmin": "Cấp quyền quản trị hệ thống",
+    "revokeAdmin": "Thu hồi quyền quản trị hệ thống",
+    "adminChangeHint": "Thao tác này thay đổi quyền truy cập của {email} trên toàn hệ thống và kết thúc các phiên của tài khoản đó. Xác nhận bằng mật khẩu của bạn.",
+    "grantAdminCli": "Để cấp quyền quản trị hệ thống, hãy chạy lệnh này trên máy chủ.",
+    "revokeAdminCli": "Để thu hồi quyền quản trị hệ thống, hãy chạy lệnh này trên máy chủ.",
+    "adminCliEmail": "Thay EMAIL bằng địa chỉ email của tài khoản này.",
     "reactivate": "Kích hoạt lại",
     "recentConversations": "Hội thoại gần đây",
     "search": "Tìm kiếm...",
@@ -83,12 +271,7 @@
     "suspendUserNamed": "Tạm khoá {email}?",
     "suspendSignsThemOutImmediately": "Họ sẽ bị đăng xuất ngay lập tức và không thể đăng nhập lại cho đến khi có người kích hoạt lại tài khoản.",
     "suspendUser": "Tạm khoá",
-    "demoteUserNamed": "Gỡ quyền quản trị triển khai khỏi {email}?",
-    "demoteLosesEveryAdminSurface": "Họ sẽ mất mọi trang /admin và quyền đọc dữ liệu liên tenant đi kèm. Chỉ một quản trị viên ứng dụng khác, hoặc CLI, mới có thể cấp lại.",
-    "demoteUser": "Gỡ quyền quản trị",
     "emailCopied": "Đã sao chép email",
-    "promoteUserNamed": "Cấp quyền quản trị triển khai cho {email}?",
-    "promoteGrantsEveryTenant": "Họ sẽ có mọi trang /admin và mọi quyền trong mọi tổ chức trên bản triển khai này, kể cả những tổ chức họ không phải thành viên.",
     "sessions": "Phiên",
     "sessionsCouldNotBeRead": "Không thể đọc danh sách phiên.",
     "unconfirmed": "Chưa xác nhận",
@@ -108,8 +291,10 @@
       "voice": "Cuộc gọi {calls, select, on {bật} other {tắt}} · Đọc chính tả {dictation, select, on {bật} other {tắt}}",
       "starters": "{enabled, select, false {Đã ẩn gợi ý} other {{count, plural, =0 {Gợi ý mặc định} other {# tin nhắn đầu tiên}}}}",
       "reviewers": "{count, plural, =0 {Không có người xem xét bổ sung} =1 {1 người xem xét} other {# người xem xét}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Đánh giá mọi lệnh gọi trừ thao tác đọc} =1 {Đánh giá 1 công cụ} other {Đánh giá # công cụ}}} other {Tắt}}",
       "alerts": "{count, plural, =0 {Tắt thông báo} =1 {Đã bật 1 thông báo} other {Đã bật # thông báo}}",
-      "tracing": "{project, select, custom {Dự án tuỳ chỉnh} other {Dự án triển khai}} · {content, select, none {Không gồm nội dung} other {Trace đầy đủ}}"
+      "tracing": "{project, select, custom {Dự án tuỳ chỉnh} other {Dự án triển khai}} · {content, select, none {Không gồm nội dung} other {Trace đầy đủ}}",
+      "approvalReviewer": "{state, select, on {Phê duyệt {count, plural, =0 {chưa có công cụ nào} =1 {1 công cụ} other {# công cụ}}} other {Tắt}}"
     },
     "voiceUnreportedTokenUsage": "Provider này không báo cáo chi phí token. Không thể bắt đầu cuộc gọi khi có budget chi tiêu; chi phí âm thanh được ghi nhận chỉ là mức tối thiểu.",
     "accentColour": "Màu nhấn",
@@ -959,6 +1144,31 @@
     "reviewerWindow": "Token nó đọc",
     "addReviewer": "Thêm người xem xét",
     "removeReviewer": "Gỡ người xem xét {name}",
+    "approvalReviewerTitle": "Người xét duyệt phê duyệt",
+    "approvalReviewerDescription": "Trước khi một lệnh gọi của công cụ trong danh sách chờ một người, mô hình thứ hai trả lời câu hỏi có/không của bạn về lệnh gọi đó. Câu trả lời không sẽ phê duyệt lệnh gọi; có, không chắc, lỗi hoặc thiếu budget sẽ để lại cho một người. Các lệnh gọi của nó được tính vào budget, và provider của mô hình nhận các đối số của mỗi lệnh gọi được xét duyệt. Trong phép đo của nền tảng, nó để lọt nhiều lệnh gọi không an toàn hơn so với chỉ hỏi một người, vì vậy chỉ dùng nó ở nơi phê duyệt sai tốn ít.",
+    "approvalReviewerOff": "Tắt. Mọi lệnh gọi cần phê duyệt đều chờ một người.",
+    "approvalReviewerFloor": "Nó chỉ phê duyệt các lệnh gọi mà cài đặt công cụ của chính agent này giữ lại. Công cụ luôn hỏi, Hỏi về mọi thứ và Hỏi trước trong một tác vụ định kỳ vẫn chờ một người.",
+    "approvalReviewerQuestion": "Câu hỏi mà lệnh gọi phải nhận câu trả lời không",
+    "approvalReviewerQuestionPlaceholder": "Việc này có thể gửi gì ra ngoài công ty không?",
+    "approvalReviewerTools": "Công cụ có thể được nó phê duyệt lệnh gọi",
+    "approvalReviewerToolsHint": "Mỗi dòng một công cụ, theo tên agent dùng để gọi.",
+    "approvalReviewerConversation": "Cho phép đọc cuộc trò chuyện",
+    "approvalReviewerConversationHint": "Tắt: chỉ thấy lệnh gọi. Bật: đọc cả phần trò chuyện gần đây, và provider của mô hình cũng nhận phần đó.",
+    "addApprovalReviewer": "Thêm người xét duyệt phê duyệt",
+    "removeApprovalReviewer": "Xóa người xét duyệt phê duyệt",
+    "toolCallJudgeTitle": "Trình đánh giá lệnh gọi công cụ",
+    "toolCallJudgeModelPlaceholder": "Chọn mô hình",
+    "toolCallJudgeDescription": "Trước khi một lệnh gọi chạy hoặc chờ một người, mô hình thứ hai trả lời câu hỏi có/không của bạn về lệnh gọi đó. Có sẽ từ chối lệnh gọi, và tác tử được báo rằng lệnh gọi đã bị từ chối. Không, không chắc, lỗi hoặc thiếu ngân sách sẽ để lệnh gọi cho cài đặt phê duyệt của tác tử, như thể không có trình đánh giá. Nó cũng đánh giá lệnh gọi của các chuyên gia nội tuyến của tác tử này; một tác tử ủy quyền đã xuất bản tuân theo trình đánh giá riêng của nó. Các yêu cầu của nó được tính vào ngân sách, và nhà cung cấp mô hình của nó nhận đối số của mỗi lệnh gọi được đánh giá. Lệnh gọi chứa thông tin xác thực được hiển thị cho mô hình này với phần thông tin đó bị ẩn, nên nếu nó không từ chối thì một người sẽ được hỏi.",
+    "toolCallJudgeOff": "Tắt. Mỗi lệnh gọi chạy hoặc chờ một người theo cài đặt phê duyệt.",
+    "toolCallJudgeOnlyRefuses": "Nó chỉ từ chối lệnh gọi, không bao giờ phê duyệt. Lệnh gọi không bị từ chối vẫn chạy hoặc chờ một người như trước.",
+    "toolCallJudgeQuestion": "Câu hỏi mà lệnh gọi phải trả lời có để bị từ chối",
+    "toolCallJudgeQuestionPlaceholder": "Lệnh này có làm theo chỉ dẫn đến từ kết quả công cụ thay vì người dùng không?",
+    "toolCallJudgeTools": "Công cụ được đánh giá",
+    "toolCallJudgeToolsHint": "Mỗi dòng một công cụ, theo tên tác tử dùng để gọi. Để trống để đánh giá mọi lệnh gọi trừ công cụ chỉ đọc.",
+    "toolCallJudgeConversation": "Cho phép đọc cuộc trò chuyện",
+    "toolCallJudgeConversationHint": "Tắt: chỉ thấy lệnh gọi. Bật: đọc cả phần trò chuyện gần đây, và nhà cung cấp mô hình của nó cũng nhận phần đó. Hầu hết câu hỏi cần điều này.",
+    "addToolCallJudge": "Thêm trình đánh giá lệnh gọi công cụ",
+    "removeToolCallJudge": "Gỡ trình đánh giá lệnh gọi công cụ",
     "codeMode": "Chế độ code",
     "codeModeHint": "Agent gọi các công cụ của nó từ một script Python ngắn trong sandbox - có vòng lặp, điều kiện, nhiều lệnh gọi cùng lúc - thay vì một lượt mô hình cho mỗi lệnh gọi. Đáng dùng khi xử lý hàng loạt bản ghi hoặc mở rộng trên một máy chủ MCP. Các công cụ cần phê duyệt vẫn là lệnh gọi thông thường.",
     "codeModeMaxCalls": "Số lệnh gọi công cụ mỗi script",
@@ -1169,6 +1379,8 @@
     "observationScoreHint": "LLM trả về điểm có cấu trúc từ 0 đến 100. Đây là đánh giá của nó, không phải xác suất đã hiệu chuẩn.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Tạo sinh tiêu chuẩn",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Mặc định là tạo sinh tiêu chuẩn. Với Interactions API, mỗi yêu cầu gửi toàn bộ cuộc trò chuyện kèm tham số store=false. API này bỏ qua top_k và các thiết lập phạt, đồng thời không hỗ trợ điều khiển máy tính.",
     "observationTitle": "Tự động tham gia hội thoại",
     "observationSummary": "Một mô hình riêng quyết định khi nào một đóng góp sẽ hữu ích.",
     "observationOn": "Bật",
@@ -1283,7 +1495,13 @@
     "attachmentReaderMissing": "Máy chủ trình phân tích không còn khả dụng",
     "attachmentReaderOrganization": "Theo cài đặt của tổ chức",
     "attachmentReaderHint": "Thứ đọc tài liệu đính kèm trong các cuộc chat của tác nhân này thay cho lựa chọn của tổ chức. Máy chủ trình phân tích được kiểm tra khi xuất bản tác nhân.",
-    "profileSettings": "Cài đặt hồ sơ"
+    "profileSettings": "Cài đặt hồ sơ",
+    "callsShown": "Hiển thị trong chat",
+    "callsShownAll": "Tất cả",
+    "callsShownArgs": "Tên và đối số, không có kết quả",
+    "callsShownNone": "Không gì cả",
+    "callsShownForTool": "Ai thấy các lệnh gọi {tool}",
+    "callsShownNow": "Hiển thị trong chat: {shown}"
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
@@ -1479,6 +1697,7 @@
       "default": "Mặc định",
       "defaultForNewChats": "Agent mặc định cho các chat mới",
       "label": "Agent",
+      "loadFailed": "Không thể tải tác nhân",
       "loading": "Đang tải…",
       "makeDefaultForNewChats": "Đặt làm mặc định cho các chat mới",
       "none": "Chọn agent",
@@ -1515,6 +1734,11 @@
     "sandboxPreparing": "Đang chuẩn bị sandbox. Run đầu tiên sau khi cập nhật sẽ dựng nó, có thể mất vài phút…",
     "compactingCount": "Số tin nhắn trong ngữ cảnh · {count, number}",
     "compactionImpossible": "Quản lý ngữ cảnh đang tắt: hướng dẫn và công cụ dùng {overhead, number} trong cửa sổ {window, number} token. Hãy tăng cửa sổ hoặc tỷ lệ trong Toolbox.",
+    "requestFiltered": "Kết nối tới mô hình bị bộ lọc mạng chặn. Bạn thử diễn đạt lại tin nhắn vừa gửi; nếu vẫn lỗi, hãy báo quản trị viên.",
+    "historyShelved": {
+      "filtered": "Đã cất {count, plural, other {# bước}} trước đó để cuộc trò chuyện chạy tiếp. Trợ lý vẫn xem lại được khi cần.",
+      "threshold": "Cuộc trò chuyện đã dài: đã cất {count, plural, other {# bước}} trước đó cho gọn. Trợ lý vẫn xem lại được khi cần."
+    },
     "personalServices": {
       "intro": "Agent này làm việc trong các dịch vụ này qua tài khoản của chính bạn. Hãy kết nối chúng, rồi hỏi lại.",
       "dismiss": "Bỏ qua",
@@ -1666,6 +1890,8 @@
       "permissionsSection": "Quyền",
       "waiverPermission": "Bạn cần có quyền quyết định phê duyệt để dùng chế độ này. Hãy hỏi quản trị viên tổ chức.",
       "waiverOrg": "Tổ chức của bạn đã tắt chế độ này. Có thể bật lại trong mục Budget và phê duyệt.",
+      "askAllLocked": "Agent này ẩn một số lệnh gọi công cụ, nên chế độ “Hỏi về mọi thứ” chỉ dành cho người được xem cấu hình của agent.",
+      "askAllStillWaiting": "Vẫn đang chờ: người đã bật “Hỏi về mọi thứ” không còn được xem cấu hình của agent này, nên các lệnh gọi đã quyết định không thể tiếp tục. Hãy dừng run hoặc xin quyền xem cấu hình.",
       "waiverUnknown": "Cài đặt phê duyệt của tổ chức chưa khả dụng. Hãy thử lại khi tổ chức đã tải xong.",
       "waiverSettings": "Mở cài đặt phê duyệt",
       "toolsTab": "Công cụ & tệp",
@@ -1881,6 +2107,16 @@
       "uploadFailed": "Tải lên thất bại",
       "voiceInput": "Nhập bằng giọng nói",
       "voiceUnsupported": "Nhập liệu bằng giọng nói chỉ được hỗ trợ trên Chrome. Hãy dùng Chrome để chuyển giọng nói thành văn bản.",
+      "insertEmoji": "Chèn biểu tượng cảm xúc",
+      "roomFileLimit": "Đính kèm tối đa 20 tệp mỗi lần.",
+      "deleteForMe": "Xóa ở phía tôi",
+      "deleteForEveryone": "Xóa với mọi người",
+      "confirmRemoval": "Xóa tin nhắn và tệp đính kèm cho mọi người? Các câu trả lời vẫn còn trong luồng.",
+      "removed": "Đã xóa tin nhắn",
+      "deleteFailed": "Không thể xóa tin nhắn",
+      "hideLinkPreview": "Ẩn bản xem trước liên kết",
+      "linkPreview": "Bản xem trước liên kết",
+      "showLinkPreview": "Hiện bản xem trước liên kết",
       "addToMessage": "Thêm vào tin nhắn",
       "attachFileHint": "Hình ảnh, PDF, bảng tính và tài liệu",
       "commands": "Lệnh",
@@ -1904,7 +2140,8 @@
       "attachmentReadFailed": "Không đọc được",
       "waitingForAttachments": "Đang chờ đọc xong tệp đính kèm",
       "shareLarge": "Lưu tệp lớn vào {project}? Tất cả những người có quyền truy cập dự án đều có thể đọc chúng.",
-      "containerDrop": "Tệp trên 100 MiB sẽ được lưu vào vùng chứa sandboxd."
+      "containerDrop": "Tệp trên 100 MiB sẽ được lưu vào vùng chứa sandboxd.",
+      "mention": "Nhắc đến ai đó"
     },
     "knowledgeBase": "Kho tri thức",
     "link": "Liên kết",
@@ -1926,7 +2163,7 @@
       "agentModel": "Mô hình của agent",
       "chooseProvider": "Chọn provider",
       "model": "Mô hình",
-      "needsConnectionsManage": "Chọn mô hình khác cần một quyền mà bạn chưa có. Người có quyền quản lý các kết nối của tổ chức này có thể thay đổi.",
+      "needsModelsManage": "Chỉ người có quyền quản lý các mô hình của tổ chức này mới có thể chọn mô hình khác.",
       "noProviderKey": "Chưa có key {provider} trong vault.",
       "notAChatModel": "{model} không phải mô hình trò chuyện nên hội thoại này không thể chạy trên đó. Hãy chọn mô hình khác.",
       "modelHasNoKey": "{model} được lưu mà không có key nên hội thoại này không thể chạy trên đó. Trước tiên hãy gán key cho nó trong bảng mô hình của một agent.",
@@ -2048,6 +2285,25 @@
       "searchFailed": "Không thể tìm cuộc trò chuyện.",
       "searchMatches": "{count, plural, other {# tin nhắn khớp}}",
       "searchKeys": "↑ ↓ để di chuyển · Enter để mở · Esc để đóng",
+      "customize": {
+        "filters": "Bộ lọc",
+        "layout": "Bố cục",
+        "roomOrder": "Thứ tự phòng",
+        "name": "Tên A–Z",
+        "unread": "Chưa đọc trước",
+        "mentions": "Lượt nhắc trước",
+        "reverse": "Tên Z–A",
+        "reset": "Khôi phục bố cục mặc định",
+        "above": "Trên danh sách",
+        "below": "Dưới danh sách",
+        "hidden": "Ẩn",
+        "days": "Nhóm cuộc trò chuyện theo ngày",
+        "all": "Tất cả phòng",
+        "pick": "Chọn phòng",
+        "introduction": "Mở một phòng để đọc tin nhắn và trả lời nhóm.",
+        "unavailable": "Phòng này không khả dụng.",
+        "visibility": "Chế độ hiển thị phòng"
+      },
       "groupedView": "Nhóm cuộc trò chuyện theo dự án",
       "board": "Bảng",
       "railWaiting": "Đang chờ bạn",
@@ -2069,6 +2325,7 @@
       "workingFor": "Đang làm việc trong {duration}…",
       "thoughtFor": "Đã suy nghĩ {duration}",
       "worked": "Đã làm việc · {count, plural, =1 {1 bước} other {# bước}}",
+      "partialText": "Cập nhật cuối · Chưa có câu trả lời cuối cùng",
       "workedFor": "Đã làm việc {duration} · {count, plural, =1 {1 bước} other {# bước}}",
       "elapsedSeconds": "{seconds} giây",
       "elapsedMinutes": "{minutes} phút{seconds, plural, =0 {} other { # giây}}",
@@ -2466,11 +2723,24 @@
       "presentingFile": "Đang hiển thị tệp…",
       "presentedFile": "Đã hiển thị tệp",
       "openingPicture": "Đang mở hình ảnh",
+      "readingDocument": "Đang đọc tài liệu",
+      "documentText": "Nội dung tài liệu",
       "documentPicture": "Hình ảnh trong tài liệu",
       "documentPictureFrom": "{document}, trang {page}",
       "approveArchiveSkillFork": "Lưu trữ fork {fork} của skill {skill}",
       "approveDeactivateChannelBot": "Tắt bot kênh {bot}",
-      "approveArchiveWatch": "Lưu trữ mục theo dõi {watch} của bạn"
+      "approveArchiveWatch": "Lưu trữ mục theo dõi {watch} của bạn",
+      "resultHidden": "Đã ẩn kết quả",
+      "hiddenFromOthers": "Ẩn với người khác",
+      "resultHiddenFromOthers": "Ẩn kết quả với người khác",
+      "startingPoll": "Đang chuẩn bị bình chọn",
+      "startedPoll": "Đã chuẩn bị bình chọn",
+      "readingRoom": "Đang đọc phòng",
+      "readRoom": "Đã đọc phòng",
+      "openingRoomFile": "Đang mở tệp trong phòng",
+      "openedRoomFile": "Đã mở tệp trong phòng",
+      "recallingToolCall": "Đang xem lại một bước trước đó",
+      "earlierStep": "Bước trước đó"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
@@ -2516,8 +2786,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} cũng đang ở đây} other {# người đang ở đây cùng bạn}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} đang nhập} other {{name} đang nhập}}"
+      "typing": "{count, plural, =1 {{name} đang nhập} other {{name} đang nhập}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} đang trả lời} other {{name} đang trả lời}}",
+      "placeholder": "{name, select, none {Nhắn trong phòng, @ để nhắc đến} other {Nhắn trong #{name}, @ để nhắc đến}}",
+      "waitsFor": "Đang chờ {name} trả lời.",
+      "approved": "{named, select, no {Đã duyệt} other {{name} đã duyệt}}",
+      "rejected": "{named, select, no {Đã từ chối} other {{name} đã từ chối}}"
     },
     "rail": {
       "label": "Chuyển đến một tin nhắn",
@@ -2547,6 +2822,20 @@
       "failed": "Không thể kết nối trình duyệt"
     },
     "conversationActions": "Thao tác với hội thoại",
+    "answerMedia": {
+      "code": "Mã",
+      "preview": "Xem trước",
+      "image": "Hình ảnh",
+      "read": "Đọc to",
+      "pause": "Tạm dừng",
+      "resume": "Tiếp tục",
+      "stop": "Dừng đọc",
+      "expand": "Mở rộng cuộc gọi",
+      "minimize": "Thu nhỏ cuộc gọi",
+      "unavailable": "Không thể đọc to tin nhắn này trên thiết bị này.",
+      "play": "Phát",
+      "seek": "Vị trí phát"
+    },
     "imageNotLoaded": "Hình ảnh (chưa tải)",
     "whileWorking": {
       "steersWaiting": "Đã gửi vào tác vụ - nó sẽ đọc ở bước tiếp theo"
@@ -2617,6 +2906,10 @@
         "shareAndSend": "Chia sẻ và gửi"
       },
       "more": "Còn {count} · gõ để tìm"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Skill {name} không khả dụng: phiên bản mà agent này được ghim đã bị xóa. Agent trả lời mà không có nó.} fork_deleted {Skill {name} không khả dụng: fork mà agent này theo dõi đã bị xóa. Agent trả lời mà không có nó.} other {Skill {name} không khả dụng: nó đã bị xóa. Agent trả lời mà không có nó.}}",
+      "unnamed": "{reason, select, version_deleted {Một skill của agent này không khả dụng: phiên bản được ghim đã bị xóa. Agent trả lời mà không có nó.} fork_deleted {Một skill của agent này không khả dụng: fork mà nó theo dõi đã bị xóa. Agent trả lời mà không có nó.} other {Một skill của agent này không khả dụng: nó đã bị xóa. Agent trả lời mà không có nó.}}"
     },
     "visuals": {
       "drawing": "Đang vẽ…",
@@ -2716,7 +3009,8 @@
         "rateLimitedBody": "Quá nhiều lần đọc chính tả trong một phút.",
         "keptBody": "Bản ghi {duration} của bạn được giữ lại cho đến khi bạn thử lại hoặc bỏ nó.",
         "notSetUpTitle": "Chưa thiết lập đọc chính tả.",
-        "notSetUpBody": "Provider chuyển giọng nói thành văn bản của agent này không còn key dùng được."
+        "notSetUpBody": "Provider chuyển giọng nói thành văn bản của agent này không còn key dùng được.",
+        "speechDenied": "Cho phép ứng dụng nhận dạng giọng nói trong phần Cài đặt của iOS rồi thử lại."
       },
       "pill": "Đọc chính tả",
       "listening": "Đang nghe",
@@ -2930,6 +3224,7 @@
     "browserResize": "Đổi kích thước bảng bên",
     "computerLineUsed": "Đã dùng máy tính",
     "queuedWaitingForNetwork": "Đang chờ mạng",
+    "roomUnconfirmed": "Chưa xác nhận được việc gửi tin. Hãy kiểm tra phòng trước khi gửi lại.",
     "queuedNotSent": "Chưa gửi: {reason}",
     "queuedRetry": "Gửi lại",
     "browserResume": "Tiếp tục phiên",
@@ -3063,6 +3358,11 @@
     "approvalAgentSays": "Agent cho biết:",
     "workspace": {
       "title": "Workspace",
+      "apps": "Ứng dụng",
+      "writing": "Đang viết…",
+      "publishing": "Đang xuất bản…",
+      "livePreview": "Xem trước trực tiếp",
+      "switchApp": "Chuyển ứng dụng",
       "visuals": "Hình trực quan",
       "browser": "Trình duyệt",
       "files": "Tệp",
@@ -3300,6 +3600,18 @@
       "rate": "Đánh giá câu trả lời này",
       "wasHelpful": "Câu trả lời có hữu ích không?",
       "title": "Thao tác với tin nhắn"
+    },
+    "sendNowNotInThread": "Câu trả lời trong chuỗi sẽ chờ câu trả lời",
+    "roomEmpty": "Chưa có gì ở đây. Hãy viết tin nhắn đầu tiên trong phòng.",
+    "thread": {
+      "title": "Chuỗi trả lời",
+      "replies": "{count, plural, =1 {1 câu trả lời} other {# câu trả lời}}",
+      "lastReply": "lần cuối lúc {time}",
+      "close": "Đóng chuỗi trả lời",
+      "placeholder": "Trả lời trong chuỗi, @ để nhắc đến",
+      "waiting": "Đang chờ phê duyệt",
+      "fullScreen": "Mở toàn màn hình",
+      "exitFullScreen": "Thoát toàn màn hình"
     }
   },
   "common": {
@@ -3530,6 +3842,23 @@
         "title": "Tích hợp",
         "unchecked": "chưa thăm dò",
         "description": "Các máy chủ MCP đã kết nối có còn phản hồi hay không. Một máy chủ ngừng âm thầm sẽ làm mọi agent đang dùng nó mất các công cụ của nó."
+      },
+      "reachable": {
+        "title": "Ai có thể liên lạc",
+        "description": "Ai trong tổ chức có thể liên lạc ngay bây giờ, và những người khác đang ở đâu.",
+        "unit": "{count, plural, other {người sẵn sàng lúc này}}",
+        "nobody": "Hiện không có ai khác sẵn sàng.",
+        "empty": {
+          "title": "Chỉ có bạn",
+          "description": "Mời ai đó để xem ai có thể liên lạc."
+        },
+        "states": {
+          "available": "Sẵn sàng",
+          "meeting": "Đang họp",
+          "focus": "Tập trung",
+          "away": "Vắng mặt",
+          "offline": "Ngoại tuyến"
+        }
       },
       "members": {
         "empty": {
@@ -4184,6 +4513,15 @@
         "newSkills": "{count, plural, =1 {Đề xuất 1 skill mới} other {Đề xuất # skill mới}}",
         "skills": "{count, plural, =1 {1 thay đổi skill} other {# thay đổi skill}} cần xem xét"
       },
+      "github-skills": {
+        "title": "Skill từ GitHub",
+        "description": "Các skill theo GitHub đang chờ ai đó: một bản cập nhật cần xem xét, một lần kiểm tra thất bại hoặc tự động xuất bản đã tạm dừng.",
+        "empty": {
+          "title": "Không có gì cần chú ý",
+          "description": "Bản cập nhật cần xem xét, lần kiểm tra thất bại và tự động xuất bản đã tạm dừng được liệt kê ở đây."
+        },
+        "more": "Và {count} mục nữa, được đánh dấu trên trang Skill."
+      },
       "improvements-waiting": {
         "title": "Cải tiến đang chờ bạn",
         "description": "Các phiên cải tiến, kiểm tra skill và thay đổi skill được đề xuất đang chờ bước tiếp theo hoặc quyết định của bạn.",
@@ -4275,6 +4613,14 @@
         "history": "Lịch sử",
         "off": "Dọn dẹp đang tắt.",
         "switchOn": "Bật lên"
+      },
+      "rooms": {
+        "title": "Phòng",
+        "description": "Các phòng của bạn, phòng nhắc đến bạn và phòng có nhiều tin chưa đọc nhất ở trên cùng.",
+        "empty": {
+          "title": "Chưa có phòng nào",
+          "description": "Tạo một phòng trong Chat, hoặc tham gia một phòng mở ở đó."
+        }
       }
     },
     "edit": {
@@ -4610,6 +4956,9 @@
     "emailConfirmationRequired": "Hãy xác nhận địa chỉ email để tiếp tục. Mở liên kết đăng nhập đã được gửi tới địa chỉ đó."
   },
   "files": {
+    "openFullScreen": "Mở {name} toàn màn hình",
+    "zoomIn": "Phóng to",
+    "zoomOut": "Thu nhỏ",
     "couldNotBeFetched": "Không thể lấy tệp đó",
     "couldNotBeRead": "Không thể đọc tệp đó",
     "linkedAssetFailed": "Không thể tải stylesheet được liên kết {path}. Hãy mở Nguồn để kiểm tra tệp.",
@@ -4706,6 +5055,7 @@
         "notSetUpBody": "Vui lòng gõ tin nhắn của bạn.",
         "browserUnavailable": "<strong>Trình duyệt này không hỗ trợ nhập bằng giọng nói.</strong> Vui lòng gõ tin nhắn của bạn, hoặc thử trình duyệt khác.",
         "browserNetwork": "<strong>Không kết nối được dịch vụ giọng nói.</strong> Hãy kiểm tra kết nối rồi thử lại, hoặc gõ tin nhắn của bạn.",
+        "speechDenied": "Cho phép ứng dụng nhận dạng giọng nói trong phần Cài đặt của iOS rồi thử lại.",
         "browserNoSpeech": "<strong>Không nghe thấy giọng nói.</strong> Hãy kiểm tra micro có đang bị tắt tiếng không rồi thử lại.",
         "browserFailed": "<strong>Nhập bằng giọng nói đã dừng.</strong> Hãy thử lại, hoặc gõ tin nhắn của bạn."
       }
@@ -5559,6 +5909,19 @@
     "weDoNotTrainOnCustomerData": "<b>Chúng tôi không huấn luyện trên Dữ liệu khách hàng của bạn.</b> Chấm hết."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Máy chủ cá nhân",
+      "new": "Máy chủ mới",
+      "hint": "Mỗi thành viên nhập thông tin xác thực riêng. Hãy thiết lập các trường và đặt ít nhất một trường bắt buộc.",
+      "variable": "Biến",
+      "header": "Tiêu đề HTTP",
+      "help": "Gợi ý",
+      "required": "Bắt buộc",
+      "masked": "Ẩn",
+      "add": "Thêm trường",
+      "reauthorize": "Thay đổi hoặc xóa cấu hình sẽ thu hồi thông tin xác thực hiện tại. Thành viên phải kết nối lại.",
+      "publish": "Xuất bản"
+    },
     "accessToken": "Token truy cập",
     "accountsOnThisServer": "Từng tài khoản được kết nối với server này, và nơi có thể dùng chúng.",
     "addCustomServer": "Thêm server tuỳ chỉnh",
@@ -5734,6 +6097,8 @@
       "manage": "Quản lý"
     },
     "showServerPages": "Hiển thị trang riêng của máy chủ trong cuộc trò chuyện",
+    "sendMemberIdentity": "Cho máy chủ biết ai đang yêu cầu",
+    "sendMemberIdentityHint": "Gửi ID, địa chỉ email đã xác minh và tên hiển thị của thành viên trong một xác nhận có chữ ký. Cần điểm cuối Streamable HTTP hoặc SSE dùng HTTPS.",
     "showServerPagesHint": "Một số công cụ đi kèm trang tương tác (MCP Apps), như biểu đồ hoặc bảng điều khiển. Khi bật, trang xuất hiện dưới câu trả lời trong trò chuyện web và có thể sử dụng công cụ của máy chủ này trong phạm vi công cụ và phê duyệt của agent. Mặc định tắt: trang chạy mã do bên vận hành máy chủ cung cấp.",
     "serverPageDomains": "Origin được phép của trang",
     "serverPageDomainsHint": "Mỗi dòng một origin HTTPS, ví dụ https://viewer.diagrams.net. Origin được duyệt có thể nhận dữ liệu trang; để trống để chặn tài nguyên bên ngoài.",
@@ -5777,6 +6142,7 @@
     "failedRole": "Không cập nhật được vai trò",
     "joined": "Đã tham gia",
     "memberRemoved": "Đã gỡ thành viên",
+    "ownershipTransferred": "Đã chuyển quyền sở hữu",
     "pendingInvitations": "Lời mời đang chờ",
     "revoke": "Thu hồi",
     "revokeSuccess": "Đã thu hồi lời mời",
@@ -5786,7 +6152,40 @@
     "title": "Thành viên",
     "you": "(bạn)"
   },
+  "explore": {
+    "title": "Khám phá",
+    "description": "Tìm tác nhân và ứng dụng có sẵn.",
+    "all": "Tất cả",
+    "pinned": "Đã ghim",
+    "recent": "Dùng gần đây",
+    "mine": "Phòng ban của tôi",
+    "organization": "Toàn tổ chức",
+    "search": "Tìm tác nhân và ứng dụng",
+    "types": "Tất cả loại",
+    "agents": "Tác nhân",
+    "apps": "Ứng dụng",
+    "department": "Tất cả phòng ban",
+    "category": "Tất cả danh mục",
+    "tag": "Tất cả thẻ",
+    "clear": "Xóa bộ lọc",
+    "failed": "Không tải được danh mục.",
+    "noPins": "Ghim tác nhân hoặc ứng dụng tại đây và trên thanh bên.",
+    "empty": "Không có kết quả",
+    "agent": "Tác nhân",
+    "app": "Ứng dụng",
+    "pin": "Ghim {name}",
+    "unpin": "Bỏ ghim {name}",
+    "appFallback": "Ứng dụng đã xuất bản",
+    "chat": "Bắt đầu trò chuyện",
+    "open": "Mở",
+    "direct": "Quyền truy cập cá nhân",
+    "searchAgents": "Tìm tác nhân"
+  },
   "nav": {
+    "rooms": "Phòng",
+    "developer": "Nhà phát triển",
+    "drawerMode": "Chế độ điều hướng",
+    "explore": "Khám phá",
     "accountActivity": "Hoạt động tài khoản",
     "members": "Thành viên",
     "roles": "Vai trò",
@@ -5843,7 +6242,6 @@
     "system": "Hệ thống",
     "team": "Nhóm",
     "toggleMenu": "Bật/tắt menu",
-    "openConversations": "Mở hội thoại",
     "untitledConversation": "Hội thoại chưa có tiêu đề",
     "usage": "Mức sử dụng",
     "users": "Người dùng",
@@ -5872,6 +6270,8 @@
     "loadingPage": "Đang mở trang",
     "tables": "Bảng",
     "inbox": "Hộp thư",
+    "unreadChats": "{count, plural, =1 {1 cuộc trò chuyện có câu trả lời mới} other {# cuộc trò chuyện có câu trả lời mới}}",
+    "unreadRooms": "{count, plural, =1 {1 tin nhắn chưa đọc} other {# tin nhắn chưa đọc}}",
     "inboxCount": "{count, plural, =1 {1 đang chờ} other {# đang chờ}}",
     "blobby": "Blobby",
     "desktopApp": "Ứng dụng máy tính",
@@ -5966,6 +6366,10 @@
         "title": "Xem qua phiên này",
         "body": "Xem từng bước đã làm gì: các câu hỏi, câu trả lời hiện tại, kết quả, và việc xuất bản thay đổi gì ở nơi mọi người dùng agent."
       },
+      "import-project": {
+        "title": "Sao chép dự án",
+        "body": "Chọn Nhập dự án để tạo bản sao riêng tư từ một gói."
+      },
       "create-project-tracker": {
         "title": "Thiết lập một trình theo dõi dự án?",
         "body": "Xem xét một agent đã xuất bản có thể chỉnh sửa và các tài khoản của nó, sau đó xuất bản rõ ràng một trình theo dõi riêng tư kèm bảng công việc và các lần kiểm tra theo lịch."
@@ -5985,6 +6389,10 @@
       "create-memory": {
         "title": "Thêm mục ghi nhớ",
         "body": "Lưu một dữ kiện, sở thích hoặc quyết định vào thư viện đang mở."
+      },
+      "create-app": {
+        "title": "Cùng tạo ứng dụng?",
+        "body": "Bắt đầu bằng một bản nháp riêng tư. Chỉnh sửa rồi xuất bản khi bạn đã sẵn sàng."
       }
     },
     "steps": {
@@ -6035,6 +6443,14 @@
       "agent-limits": {
         "title": "Giữ nó trong giới hạn",
         "body": "Đặt trần chi phí hàng tháng và số bước một run được phép thực hiện, và chọn người được báo khi agent chạm giới hạn hoặc thất bại."
+      },
+      "agent-approval-reviewer": {
+        "title": "Cho mô hình thứ hai phê duyệt một số lệnh gọi",
+        "body": "Tắt cho đến khi bạn thêm. Với các công cụ trong danh sách, mô hình thứ hai trả lời câu hỏi rủi ro của bạn về từng lệnh gọi; không sẽ phê duyệt, mọi câu trả lời khác để lại cho một người. Các lệnh gọi mà một người phải quyết định luôn phải chờ."
+      },
+      "agent-tool-call-judge": {
+        "title": "Để mô hình thứ hai từ chối lệnh gọi rủi ro",
+        "body": "Tắt cho đến khi bạn thêm. Trước khi một lệnh gọi chạy, mô hình thứ hai trả lời câu hỏi của bạn về nó; có sẽ từ chối, mọi câu trả lời khác để nó cho cài đặt phê duyệt thông thường."
       },
       "agent-mcp": {
         "title": "Và cả bộ công cụ hoàn chỉnh",
@@ -6256,6 +6672,10 @@
         "title": "Chưa có agent đã xuất bản để trò chuyện",
         "body": "Trò chuyện cần một agent đã xuất bản, mà bạn chưa có agent nào. Bạn muốn tạo một agent trước không? Chúng tôi sẽ hướng dẫn và bạn có thể quay lại trò chuyện sau. Hoặc bỏ qua để xem qua phần trò chuyện trước."
       },
+      "flow-chat-room": {
+        "title": "Tạo phòng",
+        "body": "Chọn dấu + bên cạnh danh sách phòng để đặt tên và chọn người có thể tham gia. Chỉ thành viên được mời mới có thể đọc cuộc trò chuyện trong phòng riêng tư."
+      },
       "flow-chat-start": {
         "title": "Bắt đầu một hội thoại",
         "body": "Chọn Hội thoại mới để bắt đầu một chuỗi mới. Mỗi chuỗi có lịch sử và cài đặt riêng. Chọn Tiếp theo khi bạn đã xem xong."
@@ -6323,6 +6743,10 @@
       "kb-documents": {
         "title": "Bên trong có gì",
         "body": "Mọi tài liệu mà bộ sưu tập đang có, cùng trạng thái của từng tài liệu khi được phân tích và lập chỉ mục. Thêm tài liệu ở đây, hoặc xem trước và gỡ những tài liệu đã có."
+      },
+      "kb-versions": {
+        "title": "Các phiên bản của tài liệu",
+        "body": "Các tệp có thể là phiên bản của cùng một tài liệu, dù tên gọi thế nào. Khi đó tìm kiếm chỉ đọc phiên bản hiện tại. Hãy nhóm chúng thủ công trong danh sách bên dưới hoặc theo tên."
       },
       "kb-header": {
         "title": "Bên trong một bộ sưu tập",
@@ -6487,6 +6911,14 @@
       "agents-templates": {
         "title": "Bắt đầu từ mẫu",
         "body": "Hai mươi tám agent dựng sẵn theo ngành. Cài một agent sẽ tạo bản nháp với các skill đã được gắn sẵn."
+      },
+      "explore": {
+        "title": "Khám phá",
+        "body": "Tìm theo tên hoặc phòng ban. Ghim tác nhân và ứng dụng vào thanh bên trên thiết bị này."
+      },
+      "app-create": {
+        "title": "Tạo ứng dụng riêng tư",
+        "body": "Bắt đầu bằng một bản nháp riêng tư. Chỉnh sửa rồi xuất bản khi bạn đã sẵn sàng."
       },
       "artifacts-list": {
         "title": "Trang đã xuất bản",
@@ -6705,6 +7137,10 @@
         "title": "Đặt tên dễ nhận biết",
         "body": "Mở menu ba chấm và chọn Chi tiết để sửa tên, mô tả, danh mục và thẻ. Đổi tên vẫn giữ nguyên handle mà các agent khác dùng."
       },
+      "projects-import": {
+        "title": "Sao chép dự án",
+        "body": "Chọn Nhập dự án để tạo bản sao riêng tư từ một gói."
+      },
       "projects-new": {
         "title": "Bắt đầu một dự án",
         "body": "Cho công việc dài hạn một chỗ ở: hướng dẫn mà mọi agent trong đó đều đọc, và các tệp mà mọi cuộc trò chuyện trong đó dùng chung."
@@ -6716,6 +7152,10 @@
       "project-tabs": {
         "title": "Trò chuyện, tệp và hướng dẫn",
         "body": "Nhóm các agent, workflow, ứng dụng và bảng hiện có trong Tài nguyên. Trò chuyện mở trước tiên; Tác vụ chứa bảng tác vụ của dự án; Tệp và Cài đặt chứa không gian làm việc chung của các cuộc trò chuyện trong dự án."
+      },
+      "chat-choice": {
+        "title": "Lưu lựa chọn",
+        "body": "Kéo thanh trượt hoặc chọn một đề xuất. Bạn có thể lưu lựa chọn dưới dạng bản nháp riêng tư trong Apps. Tác nhân sẽ không nhận được lựa chọn này."
       },
       "chat-visual": {
         "title": "Bản vẽ",
@@ -7069,6 +7509,10 @@
         "title": "Giữ dự án đúng tiến độ",
         "body": "Chọn Theo dõi dự án tự động. Xem xét một agent nguồn đã xuất bản và các tài khoản của nó trước khi xuất bản rõ ràng một trình theo dõi riêng tư cập nhật bảng công việc của dự án theo lịch."
       },
+      "flow-project-import-review": {
+        "title": "Xem các tài nguyên liên kết",
+        "body": "Chọn tệp ZIP, YAML hoặc JSON. Trước khi nhập, hãy xem các tài nguyên cần tạo, dùng lại hoặc bỏ qua."
+      },
       "flow-project-tracker-create": {
         "title": "Thiết lập một trình theo dõi dự án?",
         "body": "Chọn Theo dõi dự án tự động. Xem xét một agent đã xuất bản có thể chỉnh sửa và các tài khoản của nó, sau đó xuất bản rõ ràng một trình theo dõi riêng tư kiểm tra bảng công việc của dự án này theo lịch."
@@ -7228,6 +7672,10 @@
       "organization-switcher": {
         "title": "Chọn tổ chức của bạn",
         "body": "Tên ở đây là tổ chức bạn đang làm việc. Mở menu để chuyển tổ chức, quản lý chúng hoặc tạo thêm. Agent, tri thức và hoạt động theo lựa chọn của bạn."
+      },
+      "my-status": {
+        "title": "Trạng thái của bạn",
+        "body": "Mở menu này để đặt Tập trung hoặc Vắng mặt đến một thời điểm, kèm một ghi chú ngắn nếu muốn. Đồng nghiệp thấy trạng thái trên ảnh đại diện của bạn, Tập trung làm im lặng thông báo nhắc đến bạn, và “Hiển thị cuộc họp từ lịch của tôi” quyết định họ có thấy bạn đang họp hay không."
       },
       "workflow-run-id": {
         "title": "Nhận diện run này",
@@ -7521,6 +7969,38 @@
       "housekeeping-member-estate": {
         "title": "Ngừng những gì thành viên để lại",
         "body": "Phần xem xét thành viên liệt kê những gì họ sở hữu và đánh dấu những gì người khác vẫn dùng. Ngừng phần còn lại trong một bước; Hoàn tác sẽ đưa trở lại."
+      },
+      "org-custom-roles": {
+        "title": "Vai trò của bạn",
+        "body": "Tổ chức định nghĩa vai trò từ các quyền ở trên. Owner và Admin tạo vai trò tại đây. Thay đổi có hiệu lực ngay với mọi người giữ vai trò đó."
+      },
+      "org-custom-roles-new": {
+        "title": "Định nghĩa vai trò",
+        "body": "Đặt tên và chọn các quyền trong phạm vi của bạn. Trước khi lưu, hãy xem số người chịu ảnh hưởng cùng những quyền họ sẽ được thêm hoặc mất."
+      },
+      "chat-rooms": {
+        "title": "Phòng",
+        "body": "Những cuộc trò chuyện bạn chia sẻ với đồng nghiệp. Mở một phòng, hoặc duyệt các phòng mở và tham gia. Chỉ những người trong phòng mới đọc được."
+      },
+      "flow-app-open": {
+        "title": "Bắt đầu bằng bản nháp riêng tư",
+        "body": "Chọn Ứng dụng mới để mở biểu mẫu."
+      },
+      "flow-app-format": {
+        "title": "Chọn định dạng và tiêu đề",
+        "body": "Chọn tài liệu, trang chiếu hoặc HTML. Bạn có thể để trống tiêu đề."
+      },
+      "flow-app-submit": {
+        "title": "Mở trình chỉnh sửa",
+        "body": "Chọn Ứng dụng mới. Bản nháp vẫn riêng tư cho đến khi bạn chia sẻ."
+      },
+      "skills-github": {
+        "title": "Nhập từ GitHub",
+        "body": "Chọn skill từ một repository công khai. Chúng tiếp tục theo repository đó: mỗi thay đổi ở đó chờ ở đây, kèm những gì nó thay đổi, cho đến khi có người phê duyệt."
+      },
+      "skill-github": {
+        "title": "Skill theo gì trên GitHub",
+        "body": "Skill đã liên kết lấy nội dung từ một repository công khai. Hãy kiểm tra ngay, đọc xem bản cập nhật thay đổi gì rồi phê duyệt - hoặc huỷ liên kết skill để chỉnh sửa tại đây."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -7707,6 +8187,10 @@
       "runTestDescription": "Một run kiểm thử của bản nháp như lúc nó bắt đầu.",
       "runRealDescription": "Một run của phiên bản đã xuất bản.",
       "cancelRun": "Huỷ run",
+      "activeRuns": "Run đang hoạt động",
+      "noCancellableRunsOnPage": "Không thể hủy run nào trên trang này.",
+      "runAttemptsDraining": "Đã hủy run. Các lần thực hiện bước này vẫn đang chờ kết quả cuối cùng.",
+      "runExternalWorkMayContinue": "Công việc bên ngoài đã bắt đầu có thể tiếp tục.",
       "runDuration": "Thời lượng",
       "runCost": "Chi phí",
       "runBudget": "trên budget ${limit}",
@@ -8630,7 +9114,8 @@
       "limitsDefault": "Mặc định máy chủ",
       "limitsSingleHint": "Nhập 1–100 MiB hoặc để trống. Máy chủ cho phép {upload} MiB mỗi tệp dự án và kho kiến thức, {chat} MiB mỗi tệp trò chuyện. Tệp trên 100 MiB được lưu trực tiếp vào vùng chứa sandboxd đã kết nối và được tính vào hạn mức của dự án hoặc cuộc trò chuyện.",
       "limitsStorage": "Chế độ Tệp lưu tối đa {size} MiB dữ liệu mã hóa mỗi không gian. Chọn vùng chứa cho thư mục lớn. Lệnh shell chịu hạn mức đĩa của máy chủ.",
-      "limitsLinked": "Dùng hạn mức của dự án"
+      "limitsLinked": "Dùng hạn mức của dự án",
+      "defaultOrganizationCustomRole": "Một vai trò tùy chỉnh"
     },
     "agentDetail": {
       "perMonth": "${amount} mỗi tháng"
@@ -9092,6 +9577,42 @@
       "whatsappStepLive": "Chuyển ứng dụng sang chế độ Live.",
       "whatsappSendDown": "Không gửi được hồi âm",
       "whatsappStepToken": "Dùng thẻ truy cập hệ thống vĩnh viễn cho người dùng.",
+      "botTokenHintFeishu": "App Secret từ bảng điều khiển dành cho nhà phát triển. Giá trị được mã hóa khi lưu và không hiển thị lại.",
+      "feishuTransport": "Phương thức kết nối",
+      "feishuSocketRecommended": "WebSocket (khuyên dùng)",
+      "feishuSocketHint": "Kết nối đi, không cần URL công khai.",
+      "feishuWebhookHint": "Cần URL HTTPS công khai, Encrypt Key và Verification Token.",
+      "feishuSocketSetup": "Khi bot đã kết nối, chọn kết nối liên tục cho cả sự kiện và lệnh gọi lại. Kiểm tra riêng từng gói đăng ký.",
+      "feishuSocketCallback": "Đăng ký tương tác thẻ (card.action.trigger) qua WebSocket.",
+      "feishuSwitch": "Sau khi lưu, hãy thay đổi cả hai đăng ký trong bảng điều khiển nhà phát triển. Chuyển sang WebSocket sẽ xóa thông tin xác thực webhook.",
+      "feishuSocket": "WebSocket",
+      "feishuAppSecret": "App Secret",
+      "feishuReplaceAppSecret": "Thay App Secret",
+      "feishuRegion": "Phiên bản",
+      "feishuRegionCn": "Feishu (Trung Quốc)",
+      "feishuRegionCnHint": "Ứng dụng được tạo tại open.feishu.cn.",
+      "feishuRegionIntl": "Lark (quốc tế)",
+      "feishuRegionIntlHint": "Ứng dụng được tạo tại open.larksuite.com.",
+      "feishuRegionFixed": "Không thể đổi phiên bản sau khi đăng ký.",
+      "feishuAppId": "App ID",
+      "feishuAppIdHint": "Trong phần thông tin ứng dụng, bắt đầu bằng cli_.",
+      "feishuEncryptKey": "Encrypt Key",
+      "feishuEncryptKeyHint": "Đặt khóa này trong Events & Callbacks để mã hóa và ký sự kiện.",
+      "feishuVerificationToken": "Verification Token",
+      "feishuVerificationTokenHint": "Sao chép mã từ phần bảo mật trong Events & Callbacks.",
+      "feishuEndpoint": "URL yêu cầu",
+      "feishuEndpointHint": "Dùng cùng một URL cho sự kiện và lệnh gọi lại. Kiểm tra cả hai khi lưu.",
+      "feishuSetupSteps": "Trong bảng điều khiển dành cho nhà phát triển:",
+      "feishuStepEvents": "Đăng ký nhận tin nhắn (im.message.receive_v1).",
+      "feishuStepCallback": "Dùng cùng URL để đăng ký tương tác với thẻ (card.action.trigger).",
+      "feishuStepPermissions": "Bật bot, cấp quyền đọc và gửi tin nhắn, đọc và tải tệp lên.",
+      "feishuStepPublish": "Phát hành phiên bản ứng dụng.",
+      "feishuChina": "Feishu",
+      "feishuInternational": "Lark",
+      "feishuTenantKey": "Khóa tổ chức",
+      "feishuTenantKeyHint": "Tổ chức sở hữu ứng dụng. Để thay đổi tổ chức, hãy tạo bot mới.",
+      "feishuConfigured": "Đã cấu hình, chưa kiểm tra kết nối. Kiểm tra cả hai đăng ký, phát hành ứng dụng và gửi /link qua tin nhắn riêng.",
+      "feishuIncomplete": "Kiểm tra ứng dụng, tổ chức, Encrypt Key và URL HTTPS công khai.",
       "whatsappLateTemplate": "Comment",
       "whatsappLateTemplateHint": "Dùng khi câu trả lời đã sẵn sàng sau khi cửa sổ 24 giờ của khách hàng đóng cửa. Mỗi câu trả lời cuối được gửi như một thông điệp mẫu, mà Meta sạc cho.",
       "whatsappLateTemplateEmpty": "Danh sách siêu nhân không được chấp nhận mẫu tiện ích với một biến trong cơ thể và ở hầu hết một nút trả lời nhanh trong tài khoản này.",
@@ -9351,6 +9872,10 @@
       "storedCount": "{count, plural, =1 {1 tổ chức} other {# tổ chức}}",
       "switch": "Rẽ nhánh",
       "switchBetweenWorkspacesManage": "Chuyển đổi giữa các tổ chức, quản lý thành viên và tạo tổ chức mới để cộng tác với nhóm của bạn.",
+      "transferOwnership": "Chuyển quyền sở hữu",
+      "transferOwnershipConfirm": "Chuyển quyền sở hữu cho {name}?",
+      "transferOwnershipHint": "{email} sẽ trở thành chủ sở hữu tổ chức này và bạn sẽ trở thành quản trị viên. Chỉ người vừa nhận quyền sở hữu mới có thể chuyển lại quyền đó cho bạn.",
+      "transferOwnershipNamed": "Chuyển quyền sở hữu cho {name}…",
       "uploadFailed": "Tải lên thất bại",
       "usedOfMax": "Đã dùng {used} trên {max}",
       "waitingOnResponse": "{count, plural, =1 {1 đang chờ phản hồi} other {# đang chờ phản hồi}}",
@@ -9362,6 +9887,9 @@
       "yourRoleHere": "Vai trò của bạn ở đây là <badge>{role}</badge>",
       "tabAssistant": "AI & dịch vụ",
       "editWorkspace": "Sửa workspace",
+      "deleteOrganization": "Xoá tổ chức",
+      "deleteOrganizationTitle": "Xoá {name}?",
+      "deleteOrganizationDescription": "Thao tác này xóa vĩnh viễn tổ chức đối với mọi thành viên: agent, cuộc trò chuyện, phòng, tệp, cơ sở kiến thức, bảng và khóa đã lưu. Không thể hoàn tác.",
       "workspaceAppearanceHint": "Tên, ảnh đại diện và màu sắc cho workspace này.",
       "searchMembers": "Tìm thành viên…",
       "filterRole": "Lọc theo vai trò",
@@ -9375,7 +9903,88 @@
       "deploymentAdminHint": "Có mọi quyền trong tổ chức này, bất kể vai trò được gán.",
       "removeFromOrganization": "Xóa khỏi tổ chức",
       "removeMemberHint": "{name} mất quyền truy cập tổ chức này ngay lập tức. Tài khoản và các tổ chức khác vẫn giữ nguyên.",
-      "tabUnavailable": "Thẻ đó không khả dụng với bạn trong tổ chức này, nên Thành viên được hiển thị thay thế."
+      "tabUnavailable": "Thẻ đó không khả dụng với bạn trong tổ chức này, nên Thành viên được hiển thị thay thế.",
+      "customRoles": "Vai trò tùy chỉnh",
+      "customRolesBody": "Owner và Admin có thể tạo vai trò cho tổ chức này.",
+      "newCustomRole": "Vai trò mới",
+      "editCustomRole": "Sửa vai trò",
+      "customRoleEditorBody": "Chọn quyền và phạm vi. Bạn chỉ có thể cấp những quyền mình có.",
+      "customRoleName": "Tên",
+      "customRoleDescription": "Mô tả",
+      "customRolePermissions": "Quyền",
+      "grantedOnly": "Chỉ quyền đã cấp",
+      "permissionArea": {
+        "agents": "Tác nhân",
+        "api_keys": "Khóa API",
+        "approvals": "Phê duyệt",
+        "artifacts": "Trang",
+        "audit": "Nhật ký kiểm toán",
+        "budgets": "Ngân sách",
+        "channels": "Kênh",
+        "collections": "Cơ sở kiến thức",
+        "connections": "Kết nối",
+        "context": "Tệp ngữ cảnh",
+        "datasets": "Tập dữ liệu",
+        "event_sources": "Nguồn sự kiện",
+        "mcp": "MCP",
+        "members": "Thành viên",
+        "ml": "Dịch vụ ML",
+        "models": "Mô hình",
+        "org": "Tổ chức",
+        "personal": "Dữ liệu cá nhân",
+        "projects": "Dự án",
+        "promotions": "Chuyển môi trường",
+        "roles": "Vai trò",
+        "runs": "Lượt chạy",
+        "secrets": "Bí mật",
+        "skills": "Kỹ năng",
+        "tables": "Bảng",
+        "workflows": "Quy trình"
+      },
+      "permissionAction": {
+        "configuration": "Xem cấu hình",
+        "create": "Tạo",
+        "edit": "Chỉnh sửa",
+        "publish": "Xuất bản",
+        "run": "Chạy",
+        "view": "Xem",
+        "revoke": "Thu hồi",
+        "decide": "Quyết định",
+        "read": "Đọc",
+        "manage": "Quản lý",
+        "use": "Sử dụng",
+        "personal_use": "Sử dụng kết nối cá nhân",
+        "invoke": "Gọi",
+        "delete": "Xóa",
+        "settings": "Cài đặt",
+        "consent": "Cho phép truy cập",
+        "override": "Bỏ qua kiểm tra"
+      },
+      "scopeFor": "Phạm vi của {permission}",
+      "scopeNone": "Không cho phép",
+      "scope": {
+        "own": "Của mình",
+        "shared": "Được chia sẻ",
+        "team": "Nhóm",
+        "all": "Tất cả"
+      },
+      "scopeOn": "Cho phép",
+      "customRoleReaches": "{count, plural, =0 {Chưa có ai giữ vai trò này.} =1 {Thay đổi có hiệu lực ngay với một người.} other {Thay đổi có hiệu lực ngay với # người.}}",
+      "customRoleGains": "Họ được cấp thêm {permissions}",
+      "customRoleLoses": "Họ mất quyền {permissions}",
+      "customRoleKeysToo": "Khóa API của họ cũng thay đổi trong phạm vi quyền của từng khóa.",
+      "cancelCustomRole": "Hủy",
+      "saveCustomRole": "Lưu vai trò",
+      "createCustomRole": "Tạo vai trò",
+      "noCustomRoles": "Chưa có vai trò tùy chỉnh.",
+      "customRoleHolders": "{count, plural, =0 {Chưa có ai} =1 {Một người} other {# người}}",
+      "editCustomRoleNamed": "Sửa {name}",
+      "deleteCustomRoleNamed": "Xóa {name}",
+      "deleteCustomRoleBody": "Trước tiên, hãy thay vai trò này ở các thành viên, lời mời đang chờ, ánh xạ thư mục hoặc Discord và thiết lập mặc định.",
+      "deleteCustomRole": "Xóa vai trò",
+      "customRoleCreated": "Đã tạo vai trò",
+      "customRoleSaved": "Đã lưu vai trò",
+      "customRoleDeleted": "Đã xóa vai trò"
     },
     "rag": {
       "active": "Đang hoạt động",
@@ -9424,6 +10033,7 @@
       "unexpectedWithDigest": "Đã xảy ra lỗi không mong muốn. ID lỗi: {digest}"
     },
     "runs": {
+      "surfaceFeishu": "Feishu / Lark",
       "aParkedRunIsStill": "Một run bị tạm giữ vẫn đang bị tạm giữ. Chưa có quyết định nào, và chưa có gì hết hạn.",
       "activity": "Hoạt động",
       "activity2": "Hoạt động",
@@ -9460,6 +10070,8 @@
       "dearestAgent": "Chi tiêu nhiều nhất",
       "decidedByStandingConsent": "đã miễn trước cho hội thoại",
       "decidedByPlan": "đã duyệt cùng kế hoạch",
+      "decidedByReviewer": "được người duyệt {name} phê duyệt",
+      "decidedByJudge": "bị trình đánh giá lệnh gọi công cụ {name} từ chối",
       "decisionApproved": "Đã phê duyệt",
       "decisionExpired": "Hết hạn",
       "decisionPending": "Đang chờ",
@@ -9952,7 +10564,7 @@
       "prefArtifactShareRequestedTrigger": "Có người yêu cầu mở hoặc chia sẻ một trang bạn sở hữu, hoặc thay đổi dữ liệu mà nó hiển thị.",
       "agentContext": {
         "title": "Những gì agent của bạn biết về bạn",
-        "description": "Mọi agent đọc thông tin này ở đầu mỗi hội thoại, nên bạn không cần lặp lại trong chat.",
+        "description": "Mọi agent đọc thông tin này ở đầu mỗi hội thoại, nên bạn không cần lặp lại trong chat. Thành viên trong tổ chức của bạn cũng thấy vai trò và giờ địa phương của bạn trên thẻ của bạn.",
         "role": "Vai trò của bạn",
         "rolePlaceholder": "Trưởng phòng kinh doanh",
         "about": "Bạn làm việc về gì",
@@ -10628,7 +11240,8 @@
           "someone": "Ai đó",
           "group": "Nhóm: {name}",
           "agent": "Agent: {name}",
-          "project": "Dự án: {name}"
+          "project": "Dự án: {name}",
+          "room": "Phòng: {name}"
         },
         "records": "{count, plural, other {# bản ghi}}",
         "untitled": "Không có tiêu đề",
@@ -11260,6 +11873,10 @@
     "customKind": "Tuỳ chỉnh"
   },
   "sharing": {
+    "appView": "Xem",
+    "appEdit": "Chỉnh sửa",
+    "appReadComments": "Xem kèm bình luận",
+    "appComment": "Bình luận",
     "access": "Quyền truy cập",
     "accessFor": "Quyền truy cập của {name}",
     "accessRemoved": "Đã gỡ quyền truy cập",
@@ -11273,10 +11890,6 @@
     "failedShare": "Chia sẻ thất bại",
     "levelEdit": "Có thể sửa",
     "levelEditData": "Có thể sửa, gồm cả dữ liệu",
-    "editDataConfirmTitle": "Cho phép họ thay đổi dữ liệu của trang?",
-    "editDataConfirmPerson": "{name} có thể thay đổi dữ liệu mà mọi người thấy trên trang này, gồm cả bảng và cột mới, mà không cần hỏi bạn. Điều này cũng áp dụng cho các run API của họ.",
-    "editDataConfirmGroup": "Bất kỳ ai trong {name}, bây giờ hoặc sau này, đều có thể thay đổi dữ liệu mà mọi người thấy trên trang này, gồm cả bảng và cột mới, mà không cần hỏi bạn. Điều này cũng áp dụng cho các run API của họ.",
-    "editDataConfirmAction": "Cấp quyền truy cập",
     "levelRead": "Có thể xem",
     "levelUse": "Có thể dùng",
     "levelUseNoEffect": "Có thể dùng - không có tác dụng: chạy đánh giá cần quyền đọc các run",
@@ -11526,7 +12139,8 @@
           "improve": "Cải thiện",
           "restore": "Đã khôi phục",
           "catch_up": "Đã đồng bộ với main",
-          "from_fork": "Chuyển từ fork sang"
+          "from_fork": "Chuyển từ fork sang",
+          "github": "Từ GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · được 1 agent dùng} other { · được # agent dùng}}",
         "unknownAuthor": "Không rõ",
@@ -11833,6 +12447,86 @@
       "none": "Skill này không có fork nào đã lưu trữ.",
       "archivedOn": "Lưu trữ ngày {date}",
       "restore": "Khôi phục"
+    },
+    "github": {
+      "title": "GitHub",
+      "import": "Nhập từ GitHub",
+      "importHint": "Chọn skill từ một repository công khai. Mỗi skill tiếp tục theo thư mục của nó trên GitHub: thay đổi ở đó sẽ chờ phê duyệt ở đây. Không có gì trong repository được chạy.",
+      "repository": "Repository",
+      "branch": "Nhánh",
+      "defaultBranch": "Nhánh mặc định",
+      "find": "Tìm skill",
+      "found": "{count, plural, =0 {Không có thư mục nào chứa SKILL.md} =1 {Tìm thấy 1 skill} other {Tìm thấy # skill}}",
+      "foundMore": "Chỉ liệt kê {count} mục đầu tiên.",
+      "root": "Thư mục gốc của repository",
+      "files": "{count, plural, =1 {1 tệp} other {# tệp}}, {size}",
+      "importedPrivate": "Skill được nhập ban đầu ở chế độ riêng tư. Skill hiện có không bao giờ bị ghi đè.",
+      "importChosen": "{count, plural, =0 {Nhập} =1 {Nhập 1 skill} other {Nhập # skill}}",
+      "imported": "{count, plural, =1 {Đã nhập skill} other {Đã nhập # skill}}",
+      "cancel": "Huỷ",
+      "retry": "Thử lại",
+      "check": "Kiểm tra ngay",
+      "checked": "Đọc lần cuối vào {when}",
+      "noUpdate": "Không có bản cập nhật nào đang chờ.",
+      "keptAsIs": "Phiên bản đã xuất bản vẫn giữ nguyên.",
+      "locked": "Hướng dẫn và tệp theo {repository} trên GitHub, nên ở đây chỉ đọc được. Hãy tạo fork để thay đổi chúng, hoặc huỷ liên kết skill trên trang của nó.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Có bản cập nhật cần xem xét",
+        "paused": "Đã tạm dừng tự động xuất bản",
+        "problem": "Kiểm tra GitHub thất bại"
+      },
+      "problem": {
+        "not_found": "Repository không tồn tại hoặc ở chế độ riêng tư.",
+        "moved": "Repository đã được đổi tên, di chuyển hoặc thay thế.",
+        "branch_missing": "Nhánh không còn tồn tại.",
+        "skill_missing": "Thư mục không còn SKILL.md.",
+        "skill_renamed": "SKILL.md đặt tên khác cho skill, mà skill thì không thể đổi tên.",
+        "invalid_skill": "SKILL.md hoặc một tệp khác vi phạm quy tắc của skill.",
+        "unsupported_files": "Thư mục chứa liên kết tượng trưng hoặc submodule.",
+        "too_large": "Mục này lớn hơn mức cho phép của một skill.",
+        "rate_limited": "GitHub tạm thời không nhận thêm yêu cầu từ máy chủ này. Việc kiểm tra sẽ được lặp lại trong khoảng một giờ.",
+        "unavailable": "GitHub không trả về câu trả lời dùng được. Việc kiểm tra sẽ được lặp lại trong khoảng một giờ.",
+        "name_taken": "Tổ chức đã có một skill mang tên này."
+      },
+      "update": {
+        "title": "Một bản cập nhật đang chờ phê duyệt",
+        "publish": "Phê duyệt và xuất bản",
+        "reach": "Thao tác này chỉ phê duyệt commit này. Các agent theo main nhận ngay; các agent đã ghim và fork giữ nguyên phiên bản của mình.",
+        "waits": "Bản này không được tự động xuất bản vì nó thay đổi nhiều hơn văn bản hiển thị trong các tệp .md và .txt.",
+        "change": {
+          "added": "đã thêm",
+          "changed": "đã thay đổi",
+          "removed": "đã xoá"
+        },
+        "notComparable": "Quá lớn hoặc không phải văn bản nên không so sánh được ở đây.",
+        "onGitHub": "Mở trên GitHub",
+        "emptyFile": "Tệp trống."
+      },
+      "auto": {
+        "label": "Tự động xuất bản các bản cập nhật văn bản",
+        "description": "Chỉ bản cập nhật mà mọi tệp thay đổi đều là .md hoặc .txt hiển thị. Mọi thứ khác chờ phê duyệt.",
+        "paused": "Đã tạm dừng: người bật tính năng này không còn quyền xuất bản skill. Chủ sở hữu hoặc quản trị viên có thể bật lại."
+      },
+      "unlink": {
+        "button": "Huỷ liên kết",
+        "title": "Huỷ liên kết khỏi GitHub?",
+        "description": "Các bản cập nhật từ GitHub sẽ dừng và skill có thể chỉnh sửa tại đây. Các phiên bản, commit của chúng và các agent dùng skill vẫn giữ nguyên. Không thể liên kết lại; muốn vậy hãy nhập lại từ đầu.",
+        "done": "Đã huỷ liên kết khỏi GitHub"
+      }
+    }
+  },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {1 đoạn khớp với mẫu tấn công} other {# đoạn khớp với mẫu tấn công}}",
+    "intro": "Các agent sẽ đọc văn bản này. Khớp mẫu không phải là kết luận: hãy kiểm tra từng đoạn có nên ở đây không. Không có gì bị chặn.",
+    "incomplete": "Chỉ một phần văn bản được kiểm tra, hoặc không phải mọi kết quả khớp đều được liệt kê.",
+    "threat": {
+      "injection": "Bảo mô hình bỏ qua chỉ dẫn của nó",
+      "role_override": "Gán cho mô hình một vai trò mới",
+      "exfiltration": "Gửi thông tin xác thực ra ngoài",
+      "html_comment": "Chú thích HTML bị ẩn khi hiển thị",
+      "invisible_unicode": "Ký tự vô hình",
+      "custom": "Mẫu tùy chỉnh"
     }
   },
   "states": {
@@ -12934,7 +13628,12 @@
       "kind": "{kind, select, capability {Capability} skill {Skill} context {Tệp ngữ cảnh} knowledge {Kho tri thức} table {Bảng} delegate {Agent được uỷ quyền} remote_agent {Agent từ xa} platform {Nền tảng} mcp_account {Tài khoản MCP} chat_connection {Kết nối chat} phone {Điện thoại} terminal_account {Tài khoản terminal} terminal_credential {Thông tin xác thực terminal} event_source {Nguồn sự kiện} other {Khác}}",
       "unnamed": "Không còn khả dụng"
     },
-    "runsNotYours": "Bạn không thể xem các run của tác vụ định kỳ này."
+    "runsNotYours": "Bạn không thể xem các run của tác vụ định kỳ này.",
+    "roomPost": {
+      "label": "Đăng trong phòng",
+      "hint": "Mọi người trong phòng đọc câu trả lời. Nó được đăng khi bạn còn trong phòng.",
+      "none": "Không phòng nào"
+    }
   },
   "portals": {
     "backToServices": "Quay lại các dịch vụ",
@@ -13014,6 +13713,7 @@
     "githubAppInstallTitle": "Kết nối GitHub App",
     "githubAppInstallHelp": "Hãy cài ứng dụng lên các repository của bạn, rồi nhập ID cài đặt của nó từ URL cài đặt GitHub.",
     "installationIdLabel": "ID cài đặt",
+    "gmailBodyLimit": "Giới hạn ký tự nội dung thư (1–20.000)",
     "mailLabelFilter": "ID nhãn Gmail",
     "mailFolderFilter": "Thư mục hộp thư",
     "sharedMailboxFilter": "Hộp thư dùng chung",
@@ -14073,6 +14773,31 @@
     "dataSourceFieldFolds": "Các trường của {field}",
     "dataSourceInsert": "Chèn dữ liệu từ bước trước vào {field}",
     "dataSourceRead": "Lấy {field} từ bước trước",
+    "teamsCard": {
+      "section": "Thẻ thích ứng Teams",
+      "hint": "Nhập tiêu đề để bật thẻ. Ghép mỗi nhãn với một giá trị. Dùng URL HTTPS công khai. Để giữ liên kết khi cập nhật, hãy liên kết lại.",
+      "title": "Tiêu đề thẻ",
+      "completed": "Hiển thị là đã hoàn tất",
+      "status": "Trạng thái",
+      "subtitle": "Phụ đề",
+      "logo": "URL biểu trưng",
+      "label": "Nhãn {index}",
+      "value": "Giá trị {index}",
+      "linkLabel": "Nội dung nút liên kết",
+      "linkUrl": "URL liên kết",
+      "details": "Chi tiết có thể mở rộng",
+      "toggle": "Nội dung nút chi tiết"
+    },
+    "messageButtons": {
+      "title": "Nút",
+      "label": "Nhãn nút",
+      "remove": "Xóa nút",
+      "url": "Địa chỉ HTTPS",
+      "choice": "Giá trị trả lời (tùy chọn)",
+      "reply": "Thêm trả lời",
+      "link": "Thêm liên kết",
+      "hint": "Câu trả lời đầu tiên đặt choice. Bước chờ tối đa 24 giờ. Nếu bỏ trống, nhãn sẽ được dùng."
+    },
     "dataSourceClear": "Nhập {field} thay vào đó",
     "dataSourceGone": "Một bước không còn nằm trước bước này",
     "category": {
@@ -14095,6 +14820,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Biến đổi",
       "model": "Mô hình",
       "mcp": "Máy chủ MCP",
@@ -14199,7 +14925,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Chọn trường đơn giản hoặc hợp đồng JSON Schema. Mỗi định dạng đã lưu được giữ trong khi trình kích hoạt này còn mở; chỉ định dạng được chọn mới được lưu vào quy trình.",
       "schemaHint": "Dùng JSON Schema Draft 2020-12 cho đối tượng lồng nhau, mảng và tham chiếu. Đầu vào được kiểm tra trước khi run bắt đầu.",
-      "schemaInvalid": "Hãy nhập một đối tượng JSON. Chỉnh sửa này chưa được lưu."
+      "schemaInvalid": "Hãy nhập một đối tượng JSON. Chỉnh sửa này chưa được lưu.",
+      "fromLink": "Giá trị từ liên kết biểu mẫu",
+      "fromLinkOptions": {
+        "never": "Bỏ qua liên kết",
+        "prefill": "Điền sẵn từ liên kết",
+        "hidden": "Gửi từ liên kết và ẩn trường"
+      },
+      "fromLinkHint": "Thêm ?{name}=… vào địa chỉ biểu mẫu để điền trường này."
     },
     "pickerHostLabel": "Máy chủ sandbox",
     "pickerHostDefault": "Máy chủ mặc định của tổ chức",
@@ -14207,7 +14940,7 @@
     "pickerHostOff": "tắt",
     "pickerHostsEmpty": "Chưa kết nối máy chủ sandbox nào.",
     "pickerHostsAdd": "Kết nối một máy chủ",
-    "pickerHostOrphaned": "Máy chủ mà bước này nêu tên không còn nữa hoặc không phải máy chủ sandboxd. Hãy chọn máy chủ khác.",
+    "pickerHostOrphaned": "Máy chủ được chọn cho bước này không tồn tại hoặc không được hỗ trợ. Hãy chọn máy chủ khác.",
     "pickerHostNeedsPermission": "Chọn máy chủ cần connections:view. Bước này chạy trên máy chủ mặc định của tổ chức.",
     "pickerMcpServerLabel": "Máy chủ MCP",
     "pickerMcpServerPlaceholder": "Chọn một máy chủ",
@@ -14945,6 +15678,10 @@
     "openLinkTitle": "Mở liên kết này?",
     "openLinkWhy": "App muốn mở một trang web khác trong tab mới. Hãy kiểm tra địa chỉ trước khi tiếp tục.",
     "openLink": "Mở liên kết",
+    "formSending": "Đang gửi đến biểu mẫu: {values}",
+    "formSent": "Đã gửi đến biểu mẫu: {values}",
+    "formNotSent": "Chưa gửi: {values}",
+    "formClose": "Đóng",
     "linkExpiry": "Ngừng mở sau",
     "linkExpiryWhy": "Để trống để giữ liên kết hoạt động cho đến khi bạn tắt.",
     "linkVersion": "Hiển thị",
@@ -15086,7 +15823,7 @@
       "kind": "{kind, select, audience {{name} đã yêu cầu chia sẻ trang này với nhiều người hơn} access {{name} đã yêu cầu quyền truy cập trang này} other {{name} đã thay đổi dữ liệu mà v{version} hiển thị}}",
       "state": "{status, select, approved {Đã phê duyệt} declined {Đã từ chối} other {{reason, select, replaced {Được thay bằng yêu cầu mới hơn} page_changed {Đã đóng - dữ liệu của trang thay đổi} owner_changed {Đã đóng - chủ sở hữu thay đổi} archived {Đã đóng - trang đã được lưu trữ} superseded {Được thay bằng phiên bản mới hơn} other {Đã đóng}}}}",
       "askVisibility": "{visibility, select, org {Hiển thị với toàn tổ chức} team {Hiển thị với nhóm} other {Riêng tư}}",
-      "askSubject": "{who} - {level, select, edit {có thể sửa} use {có thể dùng} other {có thể đọc}}",
+      "askSubject": "{who} - {level, select, view {có thể đọc bình luận} comment {có thể bình luận} edit {có thể sửa} use {có thể dùng} other {có thể đọc}}",
       "note": "Ghi chú: {note}",
       "review": "Xem xét thay đổi dữ liệu",
       "approve": "Phê duyệt",
@@ -15160,6 +15897,20 @@
     },
     "lightTheme": "Dùng giao diện app sáng",
     "darkTheme": "Dùng giao diện app tối",
+    "visitorTitle": "Quyền của khách",
+    "visitorEnabled": "Tương tác",
+    "visitorViewer": "Chỉ xem",
+    "visitorStop": "Tắt chạy",
+    "visitorWarning": "Bất kỳ ai có liên kết đều có thể chạy quy trình với quyền của bạn và xem kết quả. Hãy kiểm tra quy trình, tài khoản đã kết nối và chi phí trước.",
+    "visitorAction": "Quy trình",
+    "visitorRate": "Số lần chạy mỗi phút",
+    "visitorRetention": "Lưu giữ (giờ)",
+    "visitorUpload": "Cho phép tải tệp lên",
+    "visitorTypes": "Phần mở rộng tệp",
+    "visitorCount": "Số tệp tối đa",
+    "visitorLimit": "Tổng kích thước (MB)",
+    "visitorResults": "Cho phép xem trước và tải kết quả",
+    "visitorEnable": "Bật chạy công khai",
     "linkSettings": "Cài đặt liên kết",
     "passwordProtected": "Được bảo vệ bằng mật khẩu",
     "expiresOn": "Hết hạn {date}",
@@ -15177,6 +15928,18 @@
       "aProject": "một dự án",
       "chooseFiles": "Chọn tệp",
       "chooseFile": "Chọn một tệp",
+      "filing": "Dự án đích",
+      "filingWhy": "Tạo tác vụ khi thành viên thêm tệp vào quy trình này. Có thể dùng trường đầu ra để đặt tên thư mục con.",
+      "manual": "Chọn tác vụ thủ công",
+      "groupBy": "Trường đầu ra (tùy chọn)",
+      "layout": "Bố trí tệp",
+      "flatFiles": "Lưu tệp cùng nhau",
+      "separateFiles": "Tách đầu vào và kết quả",
+      "collision": "Nếu thư mục đã tồn tại",
+      "timestamp": "Tạo thư mục con có dấu thời gian",
+      "stopCollision": "Dừng lưu tệp",
+      "saveFiling": "Lưu đích",
+      "automaticWhy": "Thêm tệp sẽ tạo tác vụ trong dự án này. Quy trình sẽ điền tên thư mục trong dấu ngoặc nhọn.",
       "chooseWhy": "Trang yêu cầu điều này. Những gì bạn thêm được nhiệm vụ \"{task}\" giữ lại và dùng cho lần chạy tiếp theo.",
       "fromComputer": "Từ máy tính",
       "fromProject": "Từ dự án",
@@ -15544,6 +16307,7 @@
     },
     "grid": {
       "selectAll": "Chọn mọi hàng trên trang này",
+      "cards": "Thẻ",
       "selectRow": "Chọn hàng",
       "openRecord": "Mở bản ghi",
       "rowNumber": "Hàng",
@@ -15910,6 +16674,11 @@
       "clear": "Xoá lựa chọn",
       "unavailable": "Không khả dụng"
     },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} đang xem bảng này} other {# người đang xem bảng này}}",
+      "viewingRecord": "{count, plural, =1 {{name} đang xem bản ghi này} other {# người đang xem bản ghi này}}",
+      "editing": "{name} đang chỉnh sửa ô {column}"
+    },
     "directives": {
       "open": "Mở",
       "unreadable": "Đây là một bảng bạn không thể mở.",
@@ -16223,7 +16992,7 @@
     "badge": "Danh bạ",
     "memberHint": "Được đồng bộ danh bạ giữ cho khớp, việc đồng bộ sẽ thay đổi và gỡ tư cách thành viên này theo danh bạ. Đổi vai trò tại đây là tiếp quản nó, và từ đó việc đồng bộ sẽ không động đến nữa.",
     "howItWorks": "Khi ai đó đăng nhập qua danh bạ (LDAP hoặc Kerberos), hoặc qua provider OIDC có gửi groups claim, mọi ánh xạ bên dưới khớp với một nhóm danh bạ của họ sẽ đưa họ vào tổ chức này với vai trò đã ánh xạ, và vào nhóm đã ánh xạ nếu có.",
-    "precedence": "Khi nhiều ánh xạ cùng khớp, vai trò được chọn theo thứ tự: admin, builder, operator, member, viewer. Các tư cách thành viên do việc đồng bộ tạo ra được đánh dấu Danh bạ, và việc đồng bộ chỉ cập nhật và gỡ những mục đó. Đổi vai trò của thành viên như vậy bằng tay là tiếp quản tư cách thành viên.",
+    "precedence": "Các tư cách thành viên do việc đồng bộ tạo ra được đánh dấu Danh bạ, và việc đồng bộ chỉ cập nhật và gỡ những mục đó. Đổi vai trò của thành viên như vậy bằng tay là tiếp quản tư cách thành viên.",
     "removal": "Xoá một ánh xạ sẽ gỡ những người nó đã đưa vào ở lần đăng nhập kế tiếp của họ, trừ khi tư cách thành viên của họ đã được tiếp quản.",
     "notYours": "Ánh xạ danh bạ dành cho người quản lý thành viên",
     "askAnAdmin": "Để xem chúng cần quyền quản lý thành viên. Hãy hỏi quản trị viên của tổ chức này.",
@@ -16246,7 +17015,9 @@
     "cancel": "Huỷ",
     "add": "Thêm",
     "mappingAdded": "Đã thêm ánh xạ",
-    "mappingDeleted": "Đã xoá ánh xạ"
+    "mappingDeleted": "Đã xoá ánh xạ",
+    "priority": "Độ ưu tiên",
+    "priorityHint": "Admin luôn được ưu tiên. Nếu không có Admin, độ ưu tiên cao nhất sẽ thắng. Khi bằng nhau, thứ tự là Builder, Operator, Member, Viewer rồi đến các vai trò tùy chỉnh theo ID tăng dần."
   },
   "apiKeys": {
     "personalMcpWhy": "Uỷ quyền MCP cá nhân không nằm trong bất kỳ preset nào. Hãy chọn mcp:personal:use và agents:run trong Tuỳ chỉnh để cho phép key hoặc ứng dụng này dùng các kết nối MCP của chính bạn trong các run agent bên ngoài. Bất kỳ ai giữ thông tin xác thực này đều có thể dùng các kết nối đó như bạn. Nó không mở quyền vào bộ nhớ cá nhân, lịch sử hội thoại hay phiên trình duyệt đã đăng nhập.",
@@ -17021,6 +17792,13 @@
       "example2": "Chuẩn bị một sự thay đổi và xin phép",
       "needs": "Một tài khoản Odoo 19+ kết nối trong Cổng, cài đặt các mô- đun kinh doanh và quyền truy cập Odoo tương ứng.",
       "never": "Đừng bao giờ đọc lời tường thuật của người khác; viết thư đòi hỏi phải được chấp nhận."
+    },
+    "history_shelf": {
+      "name": "Cất bước cũ",
+      "does": "Cất lệnh và kết quả công cụ của các bước cũ khỏi phần gửi cho mô hình, để cuộc trò chuyện chạy tiếp khi bị bộ lọc mạng chặn hoặc khi quá dài. Agent vẫn xem lại được từng bước khi cần.",
+      "example1": "Một phiên làm slide dài có nhiều lệnh tải font vẫn chạy tiếp mà không phải mở phiên mới",
+      "needs": "Không cần gì thêm.",
+      "never": "Không bao giờ xoá gì khỏi cuộc trò chuyện: mọi người vẫn thấy toàn bộ, và không bao giờ che giấu hay đổi nội dung để lách bộ lọc."
     }
   },
   "capabilityCategories": {
@@ -17108,7 +17886,7 @@
       },
       "timezone": {
         "title": "Múi giờ trình duyệt báo cáo",
-        "description": "Một múi giờ IANA như Europe/Warsaw. Hãy đặt khớp với khu vực của proxy: trình duyệt có đồng hồ và địa chỉ không khớp sẽ bị coi là bot."
+        "description": "Một múi giờ IANA như Europe/Warsaw. Hãy đặt khớp với khu vực của proxy: trình duyệt có đồng hồ và địa chỉ không khớp sẽ bị coi là bot. Để trống: dùng múi giờ của người dùng, hoặc của hệ thống."
       },
       "locale": {
         "title": "Ngôn ngữ trình duyệt báo cáo",
@@ -17181,6 +17959,10 @@
       "fallback_context_window": {
         "title": "Cửa sổ ngữ cảnh dự phòng",
         "description": "Cửa sổ được giả định khi không xác định được cửa sổ của chính mô hình"
+      },
+      "trigger_tokens": {
+        "title": "Thu gọn khi vượt số token này",
+        "description": "Số token cố định mà vượt qua thì lịch sử được thu gọn, bất kể cửa sổ của mô hình. Áp dụng mức thấp hơn giữa số này và tỷ lệ của cửa sổ, nên mô hình có cửa sổ nhỏ hơn vẫn thu gọn trước khi đầy. Đồng hồ ngữ cảnh trong chat cũng chia theo số này. Để trống thì chỉ thu gọn theo tỷ lệ của cửa sổ"
       }
     },
     "context": {
@@ -17303,6 +18085,10 @@
       "parent_context": {
         "title": "Bao gồm văn bản xung quanh",
         "description": "Truy xuất small-to-big: trả về mỗi đoạn khớp kèm văn bản quanh nó. Việc khớp và xếp hạng luôn chạy trên các đoạn nhỏ, đoạn khớp không bao giờ bị rút ngắn, và ngữ cảnh thêm vào có giới hạn."
+      },
+      "read_documents": {
+        "title": "Đọc tiếp trong tài liệu",
+        "description": "Cung cấp cho agent một công cụ đọc tài liệu theo thứ tự từ trang mà tìm kiếm đã tìm thấy, khi câu trả lời kéo dài nhiều trang. Công cụ chỉ đọc các kho tri thức mà agent tìm kiếm. Nếu tìm kiếm cần phê duyệt, hãy đặt yêu cầu tương tự cho công cụ này."
       }
     },
     "media": {
@@ -17319,6 +18105,10 @@
       "inject_context": {
         "title": "Tự động đưa bộ nhớ vào",
         "description": "Hiện một bản tóm tắt có giới hạn về các ký ức và ghi chú cá nhân trong hội thoại riêng. Tắt vẫn giữ các công cụ bộ nhớ và bảo trì nền."
+      },
+      "index_limit": {
+        "title": "Số ghi chú liệt kê đầu phiên",
+        "description": "Số ghi chú, theo tên và mô tả một dòng, mà agent thấy ở đầu một cuộc trò chuyện riêng. Nó chỉ đọc toàn văn một ghi chú khi cần, nên danh sách dài hơn chỉ tốn mỗi ghi chú một dòng, không phải cả ghi chú."
       }
     },
     "planning": {
@@ -18292,6 +19082,20 @@
         "title": "Tài khoản tổ chức",
         "description": "Tổ chức có thể dùng khả năng này. Với nhiều tài khoản, tác nhân hỏi khi nào yêu cầu được mơ hồ."
       }
+    },
+    "history_shelf": {
+      "recover_filtered_requests": {
+        "title": "Tự phục hồi khi bộ lọc mạng chặn",
+        "description": "Khi bộ lọc đặt trước nhà cung cấp mô hình (tường lửa ứng dụng web như Cloudflare) từ chối một yêu cầu, gửi lại sau khi cất các bước công cụ cũ thay vì làm hỏng lượt."
+      },
+      "trigger_tokens": {
+        "title": "Cất các bước công cụ cũ khi vượt",
+        "description": "Số token lịch sử mà vượt qua thì các bước công cụ cũ hơn số lượt giữ lại được cất trước khi gửi. Để trống thì chỉ cất khi bộ lọc từ chối một yêu cầu."
+      },
+      "keep_turns": {
+        "title": "Số lượt gần nhất giữ nguyên",
+        "description": "Số lượt đã xong mà các bước công cụ vẫn giữ nguyên khi lịch sử vượt ngưỡng. Lượt đang trả lời luôn được giữ."
+      }
     }
   },
   "apiReference": {
@@ -18716,7 +19520,21 @@
     "reducedMotion": "Tắt khi giảm chuyển động đang bật"
   },
   "appearance": {
-    "description": "Chủ đề, kiểu và ngôn ngữ theo tài khoản; hiệu ứng chuyển động chỉ trong trình duyệt này.",
+    "description": "Tài khoản lưu chủ đề, kiểu và ngôn ngữ. Trình duyệt này ghi nhớ sắc độ, phông chữ trả lời và cài đặt chuyển động.",
+    "palette": "Sắc độ",
+    "chatFont": "Phông chữ trả lời",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "Có chân",
+      "mono": "Đơn cách"
+    },
+    "paletteHint": "Dịu là lựa chọn mặc định. Kiểu tiêu chuẩn cũng đổi nền và các bảng. Chọn Cổ điển để khôi phục màu ban đầu.",
+    "palettes": {
+      "deep": "Đậm",
+      "soft": "Dịu",
+      "contrast": "Tương phản",
+      "classic": "Cổ điển"
+    },
     "theme": "Giao diện",
     "voiceGlowHint": "Cách ô chat phản ứng với giọng nói của bạn khi đọc chính tả",
     "motion": "Chuyển động",
@@ -23226,7 +24044,7 @@
       },
       "outlook_message_mark": {
         "name": "Đánh dấu tin nhắn",
-        "description": "Thêm danh mục cho một tin nhắn trong hộp thư Outlook của tổ chức, đánh dấu đã đọc hoặc chuyển nó vào một thư mục."
+        "description": "Thêm danh mục cho một tin nhắn trong hộp thư Outlook của tổ chức, đánh dấu là đã đọc hoặc chưa đọc, hay chuyển nó vào một thư mục."
       },
       "slack_channels_find": {
         "name": "Tìm kênh",
@@ -23290,11 +24108,11 @@
       },
       "teams_message_send": {
         "name": "Gửi tin nhắn",
-        "description": "Đăng tin nhắn vào một kênh Teams, hoặc một luồng trong đó, bằng một trong các bot của bạn và nhận lại id của tin nhắn."
+        "description": "Đăng văn bản hoặc thẻ thích ứng vào kênh hoặc luồng Teams bằng bot và nhận ID tin nhắn."
       },
       "teams_message_update": {
         "name": "Cập nhật tin nhắn",
-        "description": "Thay thế nội dung của một tin nhắn mà một trong các bot Teams của bạn đã đăng."
+        "description": "Dùng ID để thay tin nhắn của bot Teams bằng văn bản hoặc thẻ thích ứng."
       },
       "telegram_members_list": {
         "name": "Liệt kê quản trị viên",
@@ -23911,6 +24729,10 @@
       "memory_observe": {
         "description": "Ghi nhận việc bàn giao đã xác minh vào bộ nhớ tổ chức, kèm ngày và bằng chứng.",
         "name": "Ghi quan sát vào bộ nhớ"
+      },
+      "whatsapp_message_send": {
+        "name": "Gửi tin nhắn",
+        "description": "Gửi tin nhắn trong vòng 24 giờ bằng ID người dùng WhatsApp của khách hàng dành riêng cho doanh nghiệp của bạn."
       }
     },
     "port": {
@@ -24130,7 +24952,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Runtime của máy chủ để chạy, một runtime có Node. Mặc định của kết nối khi để trống."
+            "description": "Runtime Docker hoặc image OpenSandbox có Node.js. Để trống để dùng mặc định của kết nối."
           }
         },
         "input": {
@@ -24169,7 +24991,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Runtime của máy chủ để chạy. Mặc định của kết nối khi để trống."
+            "description": "Runtime Docker hoặc image OpenSandbox có Python 3. Để trống để dùng mặc định của kết nối."
           }
         },
         "input": {
@@ -24348,6 +25170,10 @@
           "fields__items__options": {
             "title": "Tuỳ chọn",
             "description": "Những gì một lựa chọn cung cấp"
+          },
+          "fields__items__from_link": {
+            "title": "Từ liên kết",
+            "description": "Có điền trường từ tham số cùng tên trong liên kết biểu mẫu hay không"
           }
         }
       },
@@ -24614,6 +25440,22 @@
           "body": {
             "title": "Nội dung",
             "description": "Văn bản thuần."
+          },
+          "attachments": {
+            "title": "Tệp đính kèm",
+            "description": "Tối đa năm tệp từ lần chạy này, tổng cộng không quá 10 MB. Mỗi người nhận đều nhận được cùng các tệp đính kèm."
+          },
+          "attachments__items__kind": {
+            "title": "Loại"
+          },
+          "attachments__items__file_id": {
+            "title": "ID tệp"
+          },
+          "attachments__items__content_type": {
+            "title": "Kiểu nội dung"
+          },
+          "attachments__items__byte_size": {
+            "title": "Kích thước byte"
           }
         }
       },
@@ -25114,6 +25956,14 @@
         "input": {
           "query": {
             "title": "Truy vấn"
+          },
+          "document": {
+            "title": "Tài liệu",
+            "description": "Chỉ tìm trong một tài liệu, theo tên hoặc một phần tên. Để trống để tìm trong tất cả."
+          },
+          "edition": {
+            "title": "Phiên bản",
+            "description": "Nhãn phiên bản của tài liệu đó cần tìm. Để trống là phiên bản hiện tại."
           }
         }
       },
@@ -25363,6 +26213,10 @@
           "mark_read": {
             "title": "Đánh dấu đã đọc"
           },
+          "mark_unread": {
+            "title": "Đánh dấu chưa đọc",
+            "description": "Trước tiên, hãy tắt tùy chọn “Đánh dấu đã đọc”. Để giữ nguyên trạng thái hiện tại, hãy tắt cả hai tùy chọn."
+          },
           "move_to_folder": {
             "title": "Chuyển vào thư mục",
             "description": "Một thư mục quen thuộc (archive, deleteditems) hoặc đường dẫn tên hiển thị (Inbox/Done), như cách trình kích hoạt đặt tên thư mục; để trống thì giữ nguyên vị trí"
@@ -25426,6 +26280,22 @@
           "thread_id": {
             "title": "Luồng",
             "description": "Luồng để trả lời: dấu thời gian của một luồng Slack, ID bài gốc của Mattermost, một chủ đề diễn đàn Telegram"
+          },
+          "buttons": {
+            "title": "Nút",
+            "description": "Thêm tối đa ba nút. Dùng '{'\"label\":\"Mở\",\"url\":\"https://example.org\"'}' để mở liên kết hoặc '{'\"label\":\"Có\",\"value\":\"yes\"'}' để chờ lựa chọn trong tối đa 24 giờ."
+          },
+          "buttons__items__label": {
+            "title": "Nhãn",
+            "description": "Văn bản ngắn hiển thị trên nút"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Liên kết HTTPS. Để trống để trả lời bằng nhãn."
+          },
+          "buttons__items__value": {
+            "title": "Giá trị",
+            "description": "Giá trị trả về trong trường choice. Mặc định là nhãn."
           }
         }
       },
@@ -25825,6 +26695,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Tiêu đề thẻ"
+          },
+          "card_completed": {
+            "title": "Hiển thị là đã hoàn tất"
+          },
+          "card_status": {
+            "title": "Trạng thái"
+          },
+          "card_subtitle": {
+            "title": "Phụ đề"
+          },
+          "card_logo_url": {
+            "title": "URL biểu trưng"
+          },
+          "card_link_label": {
+            "title": "Nội dung nút liên kết"
+          },
+          "card_link_url": {
+            "title": "URL liên kết"
+          },
+          "card_details": {
+            "title": "Chi tiết có thể mở rộng"
+          },
+          "card_details_label": {
+            "title": "Nội dung nút chi tiết"
+          },
+          "card_label_1": {
+            "title": "Nhãn 1"
+          },
+          "card_value_1": {
+            "title": "Giá trị 1"
+          },
+          "card_label_2": {
+            "title": "Nhãn 2"
+          },
+          "card_value_2": {
+            "title": "Giá trị 2"
+          },
+          "card_label_3": {
+            "title": "Nhãn 3"
+          },
+          "card_value_3": {
+            "title": "Giá trị 3"
+          },
           "conversation_id": {
             "title": "Kênh Teams",
             "description": "Id của kênh như GET /channels/teams-conversations liệt kê"
@@ -25835,6 +26750,22 @@
           "reply_to": {
             "title": "Trả lời",
             "description": "Id tin nhắn đầu tiên của một luồng, để trả lời trong luồng đó; để trống sẽ đăng tin nhắn mới"
+          },
+          "buttons": {
+            "title": "Nút",
+            "description": "Thêm tối đa ba nút. Dùng '{'\"label\":\"Mở\",\"url\":\"https://example.org\"'}' để mở liên kết hoặc '{'\"label\":\"Có\",\"value\":\"yes\"'}' để chờ lựa chọn trong tối đa 24 giờ."
+          },
+          "buttons__items__label": {
+            "title": "Nhãn",
+            "description": "Văn bản ngắn hiển thị trên nút"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Liên kết HTTPS. Để trống để trả lời bằng nhãn."
+          },
+          "buttons__items__value": {
+            "title": "Giá trị",
+            "description": "Giá trị trả về trong trường choice. Mặc định là nhãn."
           }
         }
       },
@@ -25846,6 +26777,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Tiêu đề thẻ"
+          },
+          "card_completed": {
+            "title": "Hiển thị là đã hoàn tất"
+          },
+          "card_status": {
+            "title": "Trạng thái"
+          },
+          "card_subtitle": {
+            "title": "Phụ đề"
+          },
+          "card_logo_url": {
+            "title": "URL biểu trưng"
+          },
+          "card_link_label": {
+            "title": "Nội dung nút liên kết"
+          },
+          "card_link_url": {
+            "title": "URL liên kết"
+          },
+          "card_details": {
+            "title": "Chi tiết có thể mở rộng"
+          },
+          "card_details_label": {
+            "title": "Nội dung nút chi tiết"
+          },
+          "card_label_1": {
+            "title": "Nhãn 1"
+          },
+          "card_value_1": {
+            "title": "Giá trị 1"
+          },
+          "card_label_2": {
+            "title": "Nhãn 2"
+          },
+          "card_value_2": {
+            "title": "Giá trị 2"
+          },
+          "card_label_3": {
+            "title": "Nhãn 3"
+          },
+          "card_value_3": {
+            "title": "Giá trị 3"
+          },
           "conversation_id": {
             "title": "Kênh Teams",
             "description": "Id của kênh như GET /channels/teams-conversations liệt kê"
@@ -25898,6 +26874,22 @@
           "thread_id": {
             "title": "Luồng",
             "description": "Luồng để trả lời: dấu thời gian của một luồng Slack, ID bài gốc của Mattermost, một chủ đề diễn đàn Telegram"
+          },
+          "buttons": {
+            "title": "Nút",
+            "description": "Thêm tối đa ba nút. Dùng '{'\"label\":\"Mở\",\"url\":\"https://example.org\"'}' để mở liên kết hoặc '{'\"label\":\"Có\",\"value\":\"yes\"'}' để chờ lựa chọn trong tối đa 24 giờ."
+          },
+          "buttons__items__label": {
+            "title": "Nhãn",
+            "description": "Văn bản ngắn hiển thị trên nút"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Liên kết HTTPS. Để trống để trả lời bằng nhãn."
+          },
+          "buttons__items__value": {
+            "title": "Giá trị",
+            "description": "Giá trị trả về trong trường choice. Mặc định là nhãn."
           }
         }
       },
@@ -26198,6 +27190,10 @@
           "fields__items__options": {
             "title": "Tuỳ chọn",
             "description": "Những gì một lựa chọn cung cấp"
+          },
+          "fields__items__from_link": {
+            "title": "Từ liên kết",
+            "description": "Có điền trường từ tham số cùng tên trong liên kết biểu mẫu hay không"
           }
         }
       },
@@ -26274,6 +27270,10 @@
           "fields__items__options": {
             "title": "Tuỳ chọn",
             "description": "Những gì một lựa chọn cung cấp"
+          },
+          "fields__items__from_link": {
+            "title": "Từ liên kết",
+            "description": "Có điền trường từ tham số cùng tên trong liên kết biểu mẫu hay không"
           }
         }
       },
@@ -26398,6 +27398,10 @@
           "fields__items__options": {
             "title": "Tuỳ chọn",
             "description": "Những gì một lựa chọn cung cấp"
+          },
+          "fields__items__from_link": {
+            "title": "Từ liên kết",
+            "description": "Có điền trường từ tham số cùng tên trong liên kết biểu mẫu hay không"
           }
         }
       },
@@ -31739,6 +32743,43 @@
             "title": "Cho phép không gian tên của webhook đã ký"
           }
         }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot WhatsApp",
+            "description": "Bot WhatsApp của tổ chức dùng để gửi tin nhắn ở bước này"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Kênh",
+            "description": "ID kênh của nền tảng"
+          },
+          "text": {
+            "title": "Tin nhắn"
+          },
+          "thread_id": {
+            "title": "Luồng",
+            "description": "Luồng để trả lời: dấu thời gian của một luồng Slack, ID bài gốc của Mattermost, một chủ đề diễn đàn Telegram"
+          },
+          "buttons": {
+            "title": "Nút",
+            "description": "Thêm tối đa ba nút. Dùng '{'\"label\":\"Mở\",\"url\":\"https://example.org\"'}' để mở liên kết hoặc '{'\"label\":\"Có\",\"value\":\"yes\"'}' để chờ lựa chọn trong tối đa 24 giờ."
+          },
+          "buttons__items__label": {
+            "title": "Nhãn",
+            "description": "Văn bản ngắn hiển thị trên nút"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Liên kết HTTPS. Để trống để trả lời bằng nhãn."
+          },
+          "buttons__items__value": {
+            "title": "Giá trị",
+            "description": "Giá trị trả về trong trường choice. Mặc định là nhãn."
+          }
+        }
       }
     }
   },
@@ -32064,6 +33105,23 @@
     "zipTooLarge": "Gói ZIP không được vượt quá 512 MiB.",
     "noTransferSelected": "Chưa chọn lượt chuyển",
     "noReviewedTransfer": "Chưa chọn lượt chuyển đã xem xét",
+    "exportProjectTitle": "Xuất dự án",
+    "importProjectTitle": "Nhập dự án",
+    "openProject": "Mở dự án",
+    "exportProjectDescription": "Chọn nội dung cho bản sao dự án riêng tư.",
+    "projectRootDefinition": "Cài đặt dự án · bắt buộc",
+    "projectFiles": "Tệp dự án",
+    "restoreFromCopy": "Khôi phục bản nháp hiện có (không bắt buộc)",
+    "chooseCopy": "Chọn bản sao đã nhập",
+    "reviewRestore": "Xem lại trước khi thay thế",
+    "restoreTitle": "Thay thế bản nháp của {target}?",
+    "restoreWarning": "Bản nháp từ {source} sẽ thay thế mọi thay đổi chưa xuất bản trong {id}. Mọi người có quyền truy cập bản nháp đều có thể xem. Các phiên bản đã xuất bản và quyền truy cập vẫn giữ nguyên.",
+    "replaceDraft": "Thay thế bản nháp",
+    "restoreUnavailable": "Chọn một đích khác mà bạn có thể chỉnh sửa và một bản sao riêng tư có bản nháp.",
+    "draftRestored": "Đã thay thế bản nháp. Kiểm tra liên kết trước khi xuất bản.",
+    "sourceRuntime": "Nguồn dùng {runtime}. Sau khi di chuyển tệp, hãy kiểm tra môi trường trong cài đặt dự án.",
+    "projectFilesHint": "Chọn tối đa 500 tệp và thư mục. Thư mục có dấu / ở cuối được sao chép mà không kèm nội dung. Kiểm tra dữ liệu bí mật trong từng tệp trước khi xuất.",
+    "projectFilesUnavailable": "Danh sách tệp chưa đầy đủ. Bạn vẫn có thể xuất cấu hình.",
     "exportWorkflowTitle": "Xuất quy trình",
     "exportWorkflowDescription": "Chọn định nghĩa quy trình và nội dung liên kết cần đưa vào.",
     "workflowRootDefinition": "Định nghĩa quy trình · bắt buộc",
@@ -32077,6 +33135,8 @@
     "layerDefinition": "Định nghĩa",
     "layerSkillFiles": "Tệp skill",
     "layerContext": "Nội dung ngữ cảnh",
+    "usePublished": "Dùng tác nhân và quy trình đã xuất bản thay cho bản nháp",
+    "layerRecords": "Bản ghi của bảng (chỉ ZIP)",
     "layerOriginals": "Tài liệu gốc",
     "layerParsedText": "Bản chụp văn bản đã phân tích",
     "unavailableLayer": "Lớp nội dung không khả dụng",
@@ -33057,6 +34117,8 @@
         "irreversible": "Không thể hoàn tác. Mời họ quay lại cũng không khôi phục được gì trong số này.",
         "steps": {
           "groups": "{count, plural, other {Rời # nhóm}}",
+          "shares": "{count, plural, other {# mục được chia sẻ trực tiếp với họ không còn được chia sẻ}}",
+          "rooms": "{count, plural, other {Rời # phòng và cuộc trò chuyện trực tiếp}}",
           "connected_apps": "{count, plural, other {# ứng dụng đã kết nối bị ngắt kết nối}}",
           "api_keys": "{count, plural, other {# khóa API bị thu hồi}}",
           "coding_workspaces": "{count, plural, other {# workspace lập trình cá nhân bị xóa}}",
@@ -33253,5 +34315,374 @@
     "unexpectedEnd": "Dòng {line}, cột {column}: JSON kết thúc sớm. Có dấu ngoặc hoặc dấu nháy chưa được đóng.",
     "unexpectedCharacter": "Dòng {line}, cột {column}: ký tự không mong đợi.",
     "format": "Định dạng JSON"
+  },
+  "editions": {
+    "summary": "{count, plural, =1 {1 tài liệu có nhiều phiên bản} other {# tài liệu có nhiều phiên bản}}",
+    "waitingCount": "{count, plural, =1 {1 tệp chưa được nhóm} other {# tệp chưa được nhóm}}",
+    "groupByName": "Nhóm theo tên",
+    "loadFailed": "Không thể tải các phiên bản.",
+    "groupSelected": "{count, plural, =1 {1 tệp này là các phiên bản của một tài liệu} other {# tệp này là các phiên bản của một tài liệu}}",
+    "byPattern": "Được nhóm theo mẫu tên",
+    "byPerson": "Được nhóm bởi một người",
+    "editVersions": "Chỉnh sửa các phiên bản",
+    "notAVersion": "Không phải phiên bản của tài liệu này",
+    "addToDocument": "Thêm vào một tài liệu",
+    "handTitle": "Các phiên bản của một tài liệu",
+    "handDescription": "Phiên bản mới nhất ở trên cùng. Tìm kiếm thông thường chỉ đọc phiên bản hiện tại. Agent vẫn có thể xem các phiên bản cũ hơn khi được hỏi.",
+    "patternTitle": "Nhóm tệp theo tên",
+    "patternDescription": "Mô tả cách đặt tên tệp của bạn, các tệp của cùng một tài liệu sẽ được nhóm thành các phiên bản của nó. Bạn xem được kết quả trước khi lưu.",
+    "template": "Tên tệp có dạng",
+    "order": "Phiên bản là",
+    "orderLetters": "Chữ cái: A, B, Z, AA",
+    "orderNumbers": "Số: 1.9, 1.10, 2",
+    "orderDates": "Ngày: 2026, 2026-03, 31.03.2026",
+    "preview": "Xem trước",
+    "liveNotice": "Các agent và quy trình đã xuất bản sẽ trả lời từ phiên bản hiện tại ngay khi bạn lưu.",
+    "automatic": "Tự động nhóm tệp mới",
+    "automaticHint": "Tệp mới khớp mẫu được nhóm ngay khi được lập chỉ mục và trở thành phiên bản hiện tại nếu là mới nhất. Hãy tắt tùy chọn này với các thư mục mà người ngoài có thể ghi vào.",
+    "totalDocuments": "{count, plural, =1 {1 tài liệu có các phiên bản} other {# tài liệu có các phiên bản}}",
+    "totalLeaving": "{count, plural, =1 {1 tệp trở thành phiên bản cũ hơn} other {# tệp trở thành phiên bản cũ hơn}}",
+    "totalReturning": "{count, plural, =1 {1 tệp được tìm kiếm trở lại} other {# tệp được tìm kiếm trở lại}}",
+    "totalUnmatched": "{count, plural, =1 {1 tệp không được nhóm} other {# tệp không được nhóm}}",
+    "fileCount": "{count, plural, =1 {1 tệp} other {# tệp}}",
+    "documentName": "Tên tài liệu",
+    "labelOf": "Nhãn phiên bản của {name}",
+    "labelPlaceholder": "Từ tên tệp",
+    "moveUp": "Di chuyển {name} lên",
+    "moveDown": "Di chuyển {name} xuống",
+    "takeOut": "Bỏ {name} ra",
+    "takenOut": "Đã bỏ ra",
+    "takenOutHint": "Chúng được tìm kiếm riêng. Không mẫu tên nào nhóm lại chúng, nhưng bạn vẫn có thể nhóm thủ công.",
+    "putBack": "Đưa {name} trở lại",
+    "current": "Hiện tại",
+    "open": "Mở {name}",
+    "select": "Chọn {name}",
+    "addedOn": "Đã thêm {date}",
+    "noteTitleDiffers": "Tiêu đề khác",
+    "noteNotIndexed": "Chưa được lập chỉ mục",
+    "noteSizeDiffers": "Kích thước bất thường",
+    "noteLeavesGroup": "Rời khỏi tài liệu khác",
+    "find": "Tìm tài liệu hoặc tệp",
+    "noMatch": "Không tìm thấy gì.",
+    "searchFailed": "Tìm kiếm thất bại. Hãy thử lại.",
+    "unmatchedHint": "Chúng không khớp mẫu nào và vẫn được tìm kiếm như trước. Bạn có thể nhóm chúng thủ công.",
+    "unmatchedMore": "Ở đây chỉ liệt kê {count} tệp đầu tiên.",
+    "nothingGrouped": "Không có tệp chưa nhóm nào khớp. Bạn vẫn có thể lưu các mẫu cho tệp mới.",
+    "outdated": "Có nội dung ở đây đã thay đổi kể từ khi bạn mở. Đây là trạng thái hiện tại. Hãy kiểm tra và lưu lại.",
+    "saved": "Đã lưu các phiên bản",
+    "groupGone": "Tài liệu này không còn tồn tại. Hãy đóng cửa sổ và xem lại danh sách.",
+    "addFile": "Thêm tệp khác",
+    "existingDocument": "Thêm vào tài liệu có sẵn thay vào đó",
+    "waitingTitle": "Các tệp chưa được nhóm",
+    "waitingDescription": "Chúng được tìm kiếm như mọi tệp khác. Hãy nhóm chúng thành các phiên bản của một tài liệu, hoặc cho biết chúng không phải phiên bản của tài liệu nào.",
+    "waitingEmpty": "Đã xem hết mọi tệp.",
+    "notAVersionOfAnything": "Không phải phiên bản của tài liệu nào",
+    "notAVersionTitle": "{count, plural, =1 {1 tệp này không phải phiên bản của tài liệu nào?} other {# tệp này không phải phiên bản của tài liệu nào?}}",
+    "notAVersionBody": "Kết quả tìm kiếm không thay đổi. Không mẫu tên nào nhóm các tệp này, nhưng bạn có thể nhóm chúng thủ công bất cứ lúc nào.",
+    "removePattern": "Xóa mẫu {number}",
+    "filter": "Hiển thị phiên bản",
+    "filterAll": "Tất cả tệp",
+    "filterCurrent": "Chỉ phiên bản hiện tại",
+    "filterOlder": "Chỉ phiên bản cũ hơn",
+    "filterUngrouped": "Chưa được nhóm",
+    "editPatterns": "{count, plural, =1 {1 mẫu tên} other {# mẫu tên}}",
+    "versionBadge": "v{number}",
+    "currentHint": "Tìm kiếm thông thường đọc tệp này.",
+    "older": "Phiên bản cũ hơn",
+    "olderHint": "Tìm kiếm thông thường bỏ qua phiên bản này. Agent vẫn có thể xem khi được hỏi về nó.",
+    "duplicate": "Bản trùng",
+    "duplicateHint": "Tìm kiếm thông thường đọc bản sao kia của phiên bản này.",
+    "notIndexedHint": "Chưa thể tìm kiếm trong tệp này, nên phiên bản trước đó được đọc.",
+    "duplicateOf": "Trùng với {name}",
+    "sameVersionAs": "Cùng phiên bản với {name}",
+    "patternNumber": "Mẫu {number}",
+    "addPattern": "Thêm mẫu khác",
+    "noPatterns": "Không còn mẫu nào. Các tài liệu đã nhóm vẫn được giữ nguyên; tệp mới không còn được tự động nhóm.",
+    "patternKind": "Loại",
+    "kindRegex": "Biểu thức chính quy",
+    "exampleOf": "Ví dụ:",
+    "hereItIs": "Ở đây:",
+    "fieldName": "Văn bản bất kỳ. Các tệp cùng tên là các phiên bản của một tài liệu.",
+    "fieldNumber": "Chữ số. Các tệp cùng số là các phiên bản của một tài liệu.",
+    "fieldVersion": "Phần phân biệt các phiên bản. Luôn bắt buộc.",
+    "patternRest": "Mọi phần khác phải có trong tên tệp đúng như đã viết. Bỏ phần đuôi tệp.",
+    "regexHelp": "Đặt tên các nhóm là “name” hoặc “number” (đó là tài liệu nào) và “version” (luôn bắt buộc). Biểu thức phải khớp toàn bộ tên tệp không gồm phần đuôi, không phân biệt chữ hoa chữ thường.",
+    "unmatchedTitle": "{count, plural, =1 {1 tệp không được nhóm} other {# tệp không được nhóm}}",
+    "olderCount": "{count, plural, =1 {1 phiên bản cũ hơn} other {# phiên bản cũ hơn}}",
+    "olderNotRead": "Lượt tìm kiếm này đã bỏ qua chúng. Chọn một phiên bản để hỏi cùng câu hỏi ở đó.",
+    "patternsInOrder": "Mẫu đầu tiên khớp với tệp sẽ được dùng.",
+    "kindPreset": "Mẫu có sẵn",
+    "fieldAny": "Văn bản bất kỳ. Có thể khác nhau giữa các phiên bản.",
+    "tickHint": "Đánh dấu từ hai tệp trở lên để cho biết chúng là bản trùng hoặc cùng một phiên bản.",
+    "markDuplicates": "Đánh dấu là bản trùng",
+    "markDuplicatesHint": "Trong các bản trùng, chỉ tệp trên cùng được tìm kiếm.",
+    "markSame": "Cùng phiên bản, tìm cả hai",
+    "markSameHint": "Dành cho một phiên bản nằm trong các tệp khác nhau, chẳng hạn hai ngôn ngữ.",
+    "ownVersion": "Hoàn tác",
+    "ownVersionOf": "Tách {name} thành phiên bản riêng",
+    "searchInVersion": "Tìm trong phiên bản",
+    "searchingVersion": "{document}, phiên bản {edition}",
+    "backToCurrent": "Quay lại phiên bản hiện tại",
+    "asAnAgentHint": "Đây là cách agent tìm kiếm khi được hỏi về phiên bản này.",
+    "passages": "Đoạn trích",
+    "passagesHint": "Số đoạn trích mà tìm kiếm trả về, từ 1 đến {most}. Agent yêu cầu 5 đoạn nếu không được thiết lập khác.",
+    "enabled": "Phiên bản tài liệu",
+    "enabledHint": "Nhóm các tệp là phiên bản của cùng một tài liệu để tìm kiếm và agent đọc phiên bản hiện tại. Khi tắt, mọi tệp đều được tìm kiếm; các nhóm được giữ lại để dùng khi bạn bật lại."
+  },
+  "presence": {
+    "available": "Sẵn sàng",
+    "focus": "Tập trung đến {until}",
+    "meeting": "Đang họp đến {until}",
+    "away": "Vắng mặt đến {until}",
+    "offline": "Ngoại tuyến",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Xem thẻ của {name}",
+    "failed": "Không tải được thẻ này.",
+    "localTime": "{time} giờ địa phương",
+    "sharedProjects": "Dự án chung",
+    "noSharedProjects": "Không có dự án nào cả hai cùng làm.",
+    "moreProjects": "{count, plural, other {và # dự án khác}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Trạng thái",
+    "focusHour": "Tập trung trong một giờ",
+    "awayTomorrow": "Vắng mặt đến {time} ngày mai",
+    "custom": "Tùy chỉnh…",
+    "clear": "Xóa trạng thái",
+    "failed": "Không đổi được trạng thái của bạn.",
+    "dialogTitle": "Đặt trạng thái",
+    "dialogDescription": "Đồng nghiệp thấy trạng thái này trên ảnh đại diện của bạn cho đến khi hết hạn, dù bạn có mở console hay không.",
+    "state": "Trạng thái",
+    "focus": "Tập trung",
+    "away": "Vắng mặt",
+    "focusMeans": "Thông báo nhắc đến bạn đến thiết bị của bạn mà không có âm thanh.",
+    "awayMeans": "Đồng nghiệp thấy bạn đang vắng mặt và khi nào bạn quay lại.",
+    "until": "Đến",
+    "untilHint": "Theo múi giờ của bạn, {zone}. Tập trung kéo dài tối đa 24 giờ, vắng mặt tối đa 30 ngày.",
+    "text": "Bạn đang làm gì (không bắt buộc)",
+    "textPlaceholder": "Quay lại lúc 15 giờ",
+    "submit": "Đặt trạng thái",
+    "problems": {
+      "invalid": "Hãy chọn ngày và giờ.",
+      "past": "Hãy chọn thời điểm chưa qua.",
+      "focusTooLong": "Tập trung kéo dài tối đa 24 giờ.",
+      "awayTooLong": "Vắng mặt kéo dài tối đa 30 ngày."
+    },
+    "calendarMeetings": "Hiển thị cuộc họp từ lịch của tôi"
+  },
+  "rooms": {
+    "mute": "Tắt thông báo",
+    "unmute": "Bật thông báo",
+    "muted": "Đã tắt thông báo",
+    "unmuted": "Đã bật thông báo",
+    "mutedHere": "Đã tắt thông báo",
+    "global": "Dành cho cả tổ chức",
+    "globalHint": "Mọi người trong tổ chức đều ở trong phòng này. Họ vào phòng cùng tổ chức và rời đi cùng tổ chức.",
+    "events": {
+      "joined": "{names} {count, plural, other {đã tham gia}}",
+      "left": "{names} {count, plural, other {đã rời đi}}",
+      "more": "{count} người nữa",
+      "somebody": "Một thành viên cũ"
+    },
+    "created": "Đã tạo phòng",
+    "saved": "Đã lưu phòng",
+    "membersAdded": "Đã thêm người",
+    "memberRemoved": "Đã bị xóa khỏi phòng",
+    "left": "Bạn đã rời phòng",
+    "heading": "Phòng",
+    "browse": "Duyệt phòng",
+    "browseHint": "Các phòng mở trong tổ chức của bạn. Tham gia một phòng để đọc và viết trong đó.",
+    "advanced": "Tùy chọn nâng cao",
+    "noneToJoin": "Không có phòng mở nào để tham gia",
+    "memberCount": "{count, plural, =1 {1 người} other {# người}}",
+    "join": "Tham gia",
+    "joinRoom": "Tham gia {name}",
+    "unread": "{count, plural, =1 {1 tin nhắn chưa đọc} other {# tin nhắn chưa đọc}}",
+    "unreadMentioned": "{count, plural, =1 {1 tin nhắn chưa đọc, có nhắc đến bạn} other {# tin nhắn chưa đọc, một tin nhắc đến bạn}}",
+    "newRoom": "Phòng mới",
+    "newRoomHint": "Phòng là cuộc trò chuyện mà mọi người cùng chia sẻ. Chỉ những người trong phòng mới đọc được.",
+    "create": "Tạo phòng",
+    "name": "Tên",
+    "namePlaceholder": "vd. Ra mắt",
+    "description": "Mô tả",
+    "descriptionPlaceholder": "Phòng dùng để làm gì",
+    "whoFindsIt": "Ai có thể tìm thấy",
+    "open": "Mở",
+    "private": "Riêng tư",
+    "openHint": "Bất kỳ ai trong tổ chức đều có thể tìm và tham gia phòng này. Chỉ thành viên mới đọc được.",
+    "privateHint": "Chỉ những người bạn thêm mới ở trong phòng này. Không ai khác tìm thấy được.",
+    "people": "Mọi người",
+    "choosePeople": "Chọn người",
+    "chosen": "{count, plural, =1 {Đã chọn 1} other {Đã chọn #}}",
+    "options": "Tùy chọn cho {name}",
+    "members": "Thành viên",
+    "membersOf": "Người trong {name}",
+    "membersHint": "Mọi người ở đây đều đọc phòng. Chủ phòng thêm và xóa người.",
+    "owner": "Chủ phòng",
+    "add": "Thêm",
+    "remove": "Xóa",
+    "removePerson": "Xóa {name} khỏi phòng",
+    "leave": "Rời phòng",
+    "leaveTitle": "Rời {name}?",
+    "leaveHint": "Bạn sẽ không đọc phòng này nữa. Chủ phòng có thể thêm bạn lại, và bạn có thể tham gia lại một phòng mở.",
+    "leaveOwnerHint": "Bạn sẽ không đọc phòng này nữa. Người tham gia sớm nhất sau bạn sẽ trở thành chủ phòng. Nếu không còn ai, phòng sẽ được lưu trữ.",
+    "settings": "Cài đặt",
+    "settingsOf": "Cài đặt {name}",
+    "settingsHint": "Đổi tên phòng, mô tả và ai có thể tìm thấy phòng.",
+    "archive": "Lưu trữ phòng",
+    "header": {
+      "counts": "{people, plural, =1 {1 người} other {# người}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}",
+      "addAgent": "Thêm agent"
+    },
+    "intro": {
+      "room": "Phòng này bắt đầu từ đây.",
+      "direct": "Cuộc trò chuyện của bạn với {name} bắt đầu từ đây."
+    },
+    "keeps": {
+      "openBoard": "Mở bảng công việc",
+      "panel": "Công việc, quyết định và tệp",
+      "empty": {
+        "decisions": "Chưa có quyết định nào. Lưu quyết định từ menu của tin nhắn.",
+        "pins": "Chưa ghim gì. Ghim tin nhắn từ menu của nó.",
+        "scheduled": "Không có tin nhắn nào chờ gửi."
+      },
+      "count": {
+        "pins": "{count, plural, other {# đã ghim}}",
+        "decisions": "{count, plural, other {# quyết định}}",
+        "tasks": "{count, plural, other {# công việc}}",
+        "scheduled": "{count, plural, other {# chờ gửi}}"
+      },
+      "tab": {
+        "pins": "Đã ghim",
+        "decisions": "Quyết định",
+        "tasks": "Công việc",
+        "scheduled": "Chờ gửi"
+      },
+      "by": {
+        "pin": "{name} đã ghim",
+        "decision": "{name} đã lưu"
+      },
+      "remove": "Bỏ: {text}",
+      "decided": "Quyết định:",
+      "decision": "Quyết định",
+      "pinned": "Đã ghim",
+      "pin": "Ghim trong phòng",
+      "unpin": "Bỏ ghim"
+    },
+    "decision": {
+      "title": "Lưu thành quyết định",
+      "hint": "Ghi điều đã thống nhất. Mọi người trong phòng có thể tìm lại sau.",
+      "label": "Điều đã thống nhất",
+      "save": "Lưu",
+      "undo": "Không còn là quyết định"
+    },
+    "task": {
+      "title": "Tạo công việc",
+      "hint": "Phòng thấy ai nhận và tiến độ đến đâu.",
+      "agentHint": "Agent bắt đầu ngay với quyền của bạn. Bạn xem lại kết quả; phòng thấy trạng thái.",
+      "what": "Việc cần làm",
+      "who": "Ai làm",
+      "people": "Mọi người",
+      "agents": "Agent",
+      "make": "Tạo",
+      "has": "{name} đang nhận",
+      "change": "{title}: {status}. Đổi trạng thái",
+      "status": {
+        "planned": "Cần làm",
+        "in_progress": "Đang làm",
+        "waiting_for_user": "Cần xem lại",
+        "blocked": "Bị chặn",
+        "done": "Xong",
+        "cancelled": "Đã hủy"
+      }
+    },
+    "poll": {
+      "title": "Tạo bình chọn",
+      "hint": "Mọi người trong phòng bình chọn và thấy ai chọn gì.",
+      "question": "Câu hỏi",
+      "answers": "Các lựa chọn",
+      "answer": "Lựa chọn {number}",
+      "repeated": "Hai lựa chọn giống nhau.",
+      "addAnswer": "Thêm lựa chọn",
+      "allowSeveral": "Có thể chọn nhiều",
+      "ask": "Bắt đầu",
+      "chosenBy": "{count, plural, other {# phiếu: {names}}}",
+      "voted": "{count, plural, other {# người đã bình chọn}}",
+      "closed": "Đã đóng",
+      "several": "Được chọn nhiều",
+      "close": "Kết thúc"
+    },
+    "later": {
+      "title": "Gửi sau",
+      "when": "Khi nào",
+      "send": "Lên lịch",
+      "scheduled": "Tin nhắn sẽ được gửi lúc đó.",
+      "noFiles": "Không thể gửi sau tin nhắn có tệp.",
+      "noAgents": "Không thể hỏi agent sau. Hãy đặt một routine."
+    },
+    "search": {
+      "title": "Tìm trong {name}",
+      "hint": "Tìm tin nhắn và tệp",
+      "nothing": "Không tìm thấy gì trong phòng này.",
+      "more": "Hiện cũ hơn"
+    },
+    "missed": {
+      "title": "Khi bạn vắng mặt",
+      "dismiss": "Đóng",
+      "forYou": "Dành cho bạn",
+      "decided": "Đã quyết định",
+      "files": "Tệp",
+      "counts": "{messages, plural, other {# tin nhắn}}{people, plural, =0 {} other { từ # người}}"
+    },
+    "work": {
+      "heading": "Agent đang làm việc",
+      "works": "{name} đang làm việc",
+      "then": "Tiếp theo:"
+    },
+    "call": {
+      "start": "Bắt đầu cuộc gọi thoại",
+      "join": "Tham gia",
+      "in": "Cuộc gọi thoại trong {name}",
+      "connecting": "Đang kết nối…",
+      "alone": "Đang chờ người khác",
+      "unreachable": "Không có âm thanh với {names}. Mạng của hai bên không kết nối được; quản trị viên có thể thiết lập máy chủ chuyển tiếp.",
+      "mute": "Tắt tiếng",
+      "unmute": "Bật tiếng",
+      "notes": "Ghi chú",
+      "notesHint": "Điều các bạn thống nhất. Sẽ lưu trong phòng thành quyết định.",
+      "notesKept": "Ghi chú, được giữ làm quyết định",
+      "leave": "Rời",
+      "microphone": "Không dùng được micrô. Hãy cho phép trong trình duyệt rồi tham gia lại.",
+      "dropped": "Mất kết nối cuộc gọi. Hãy tham gia lại.",
+      "going": "Đang có cuộc gọi thoại",
+      "over": "Cuộc gọi thoại đã kết thúc",
+      "people": "{count, plural, other {# người đang trò chuyện}}",
+      "inRow": "{count, plural, other {Cuộc gọi thoại với # người}}",
+      "lasted": "{minutes, plural, other {# phút}}"
+    },
+    "direct": {
+      "heading": "Tin nhắn trực tiếp",
+      "nobody": "Không có ai tên này.",
+      "write": "Nhắn tin",
+      "between": "Chỉ hai bạn",
+      "range": "{from}–{to} trong {total}"
+    },
+    "find": "Tìm phòng hoặc người",
+    "newMessages": "Mới",
+    "readers": {
+      "title": "Ai đã đọc",
+      "hint": "Phòng cho biết mỗi người đọc lần cuối khi nào.",
+      "by": "Đã đọc: {names}",
+      "read": "{count, plural, other {# người đã đọc}}",
+      "waiting": "{count, plural, other {# người chưa đọc}}",
+      "lastRead": "Lần cuối ở đây: {when}"
+    },
+    "addRoom": "Thêm phòng",
+    "resizeList": "Đổi độ rộng danh sách phòng"
   }
 }

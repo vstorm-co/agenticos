@@ -1,7 +1,7 @@
 "use client";
 
 import { readMobilePushPreferences } from "@/lib/mobile/notifications";
-import { MobilePushFocus } from "./notification-preferences";
+import { MobilePushFocus, useMobilePreferences } from "./notification-preferences";
 import { MobileSetupGate } from "./mobile-setup";
 import { NativeChrome } from "./native-chrome";
 
@@ -9,6 +9,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { useShellEvent } from "@/hooks/use-desktop";
+import { useWidgetConversations } from "@/hooks/use-conversations";
 import { useAgents } from "@/hooks/use-agents";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useApprovals, useRuns, useSpend } from "@/hooks/use-runs";
@@ -25,7 +26,7 @@ import {
 import { useRouter } from "@/lib/locale-navigation";
 import { ActivitySync } from "@/lib/mobile/activity-sync";
 import { takeActivityAction, type LiveActivity } from "@/lib/mobile/live-activities";
-import { updateWidget } from "@/lib/mobile/widget";
+import { updateWidget, updateWidgetChats, widgetChats } from "@/lib/mobile/widget";
 import { iphonePush, syncIphonePush } from "@/lib/mobile/apns";
 import { phonePushStatus, syncPhonePush } from "@/lib/mobile/push";
 import { recordSessionApp } from "@/lib/session-app";
@@ -60,9 +61,24 @@ export function MobileBridge() {
       <Bridge shell={shell} />
       <MobileSetupGate />
       <MobilePushFocus />
+      {shell.widgetChats && <WidgetChats />}
       {shell.platform === "ios" && <NativeChrome />}
     </>
   ) : null;
+}
+
+// Clear independently of the counts, even when a run/approval read has failed.
+function WidgetChats() {
+  const userId = useAuthStore((state) => state.user?.id);
+  const { query } = useMobilePreferences();
+  const prefs = query.isError ? undefined : query.data;
+  const chats = useWidgetConversations(userId, prefs);
+  useEffect(() => {
+    updateWidgetChats(widgetChats(chats, prefs, userId)).catch((error: unknown) =>
+      reportShellFailure("could not update recent chats", error),
+    );
+  }, [userId, chats, prefs]);
+  return null;
 }
 
 function Bridge({ shell }: { shell: ShellInfo }) {

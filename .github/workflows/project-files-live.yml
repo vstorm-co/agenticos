@@ -51,7 +51,7 @@ jobs:
           ref: b0752956089786c13f5a34134161a5d87acceec4
           path: .acceptance-source/pydantic-ai-backend
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Build the reviewed service and private agent runtime
         run: |
           docker build -t agenticos-projectfs-acceptance:sandboxd .acceptance-source/pydantic-ai-backend

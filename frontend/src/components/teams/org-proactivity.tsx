@@ -320,7 +320,7 @@ function NightlyForm({
                 onCreationPendingChange={(pending) =>
                   setPendingCreations((count) => count + (pending ? 1 : -1))
                 }
-                allowAdd={can(Perm.connectionsManage)}
+                allowAdd={can(Perm.modelsManage)}
                 disabled={saving}
               />
             </SettingsRow>

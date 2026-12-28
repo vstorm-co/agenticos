@@ -1,0 +1,185 @@
+/* Each swatch previews the same surfaces as the console, including before hydration. */
+@custom-variant palette-night {
+  &:is(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:not(.light, .light *) {
+      @slot;
+    }
+  }
+}
+
+[data-palette] {
+  --swatch-ink: white;
+  @variant palette-night {
+    --swatch-ink: #090909;
+  }
+}
+
+[data-palette="classic"] {
+  --palette-page: #fafafa;
+  --palette-nav: #f4f4f6;
+  --palette-fill: #34343b;
+  --palette-bubble: #ededed;
+  --palette-composer: #ffffff;
+  @variant palette-night {
+    --palette-page: #17171b;
+    --palette-nav: #1f1f23;
+    --palette-fill: #dddde3;
+    --palette-bubble: #2c2c30;
+    --palette-composer: #212125;
+  }
+}
+
+[data-palette="soft"] {
+  --palette-page: #ffffff;
+  --palette-nav: #f7f7f7;
+  --palette-panel: #ffffff;
+  --palette-text: #0d0d0d;
+  --palette-muted: #555555;
+  --palette-fill: #0d0d0d;
+  --palette-link: #202020;
+  --palette-bubble: #f2f2f2;
+  --palette-composer: #f7f7f7;
+  --palette-line: #e1e1e1;
+  @variant palette-night {
+    --palette-page: #191919;
+    --palette-nav: #202020;
+    --palette-panel: #202020;
+    --palette-text: #eeeeee;
+    --palette-muted: #adadad;
+    --palette-fill: #efefef;
+    --palette-link: #efefef;
+    --palette-bubble: #242424;
+    --palette-composer: #303030;
+    --palette-line: #303030;
+  }
+}
+
+[data-palette="deep"] {
+  --palette-page: #ffffff;
+  --palette-nav: #f3f3f3;
+  --palette-panel: #fafafa;
+  --palette-text: #141413;
+  --palette-muted: #595853;
+  --palette-fill: #141413;
+  --palette-link: #3d3d3a;
+  --palette-bubble: #e9e9e7;
+  --palette-composer: #ffffff;
+  --palette-line: #dddddd;
+  @variant palette-night {
+    --palette-page: #0d0d0d;
+    --palette-nav: #131313;
+    --palette-panel: #1f1f1f;
+    --palette-text: #e7e6e1;
+    --palette-muted: #c4c3bd;
+    --palette-fill: #e7e6e1;
+    --palette-link: #e7e6e1;
+    --palette-bubble: #1e1e1e;
+    --palette-composer: #2c2c2c;
+    --palette-line: #414141;
+  }
+}
+
+[data-palette="contrast"] {
+  --palette-page: #fcfcfc;
+  --palette-nav: #f2f2f2;
+  --palette-panel: #ffffff;
+  --palette-text: #0b0b0b;
+  --palette-muted: #474747;
+  --palette-fill: #0b0b0b;
+  --palette-link: #0d0d0d;
+  --palette-bubble: #0d0d0d;
+  --palette-composer: #fcfcfc;
+  --palette-line: #d0d0d0;
+  @variant palette-night {
+    --palette-page: #000000;
+    --palette-nav: #0b0b0b;
+    --palette-panel: #1a1a1a;
+    --palette-text: #ffffff;
+    --palette-muted: #cccccc;
+    --palette-fill: #fcfcfc;
+    --palette-link: #ffffff;
+    --palette-bubble: #000000;
+    --palette-composer: #1a1a1a;
+    --palette-line: #343434;
+  }
+}
+
+/* Non-standard looks keep their own surfaces and window transparency. */
+:root[data-palette]:not([data-look]) {
+  --color-background: var(--palette-page);
+  --color-sidebar: var(--palette-nav);
+  --color-foreground: var(--palette-text);
+  --color-card: var(--palette-panel);
+  --color-card-foreground: var(--palette-text);
+  --color-popover: var(--palette-panel);
+  --color-popover-foreground: var(--palette-text);
+  --color-muted-foreground: var(--palette-muted);
+  --color-secondary: color-mix(in oklab, var(--palette-panel) 92%, var(--palette-text));
+  --color-secondary-foreground: var(--palette-text);
+  --color-muted: var(--color-secondary);
+  --color-border: var(--palette-line);
+  @variant palette-night {
+    --color-popover: color-mix(in oklab, var(--palette-panel) 94%, var(--palette-text));
+  }
+}
+
+:root[data-palette]:not([data-look]) .panel.composer-box {
+  background: var(--palette-composer);
+}
+
+/* Keep meaning-bearing status colours independent of the neutral surfaces. */
+:root[data-palette],
+:root[data-palette]:not(.light) {
+  --color-action: var(--palette-fill);
+  --color-action-foreground: var(--swatch-ink);
+  --color-action-hover: color-mix(in oklab, var(--palette-fill) 86%, var(--palette-page));
+  --color-action-active: color-mix(in oklab, var(--palette-fill) 78%, var(--palette-page));
+  --color-primary: var(--color-action);
+  --color-primary-foreground: var(--color-action-foreground);
+  --color-primary-hover: var(--color-action-hover);
+  --color-primary-active: var(--color-action-active);
+  --color-brand: var(--palette-link);
+  --color-brand-foreground: var(--swatch-ink);
+  --color-brand-hover: var(--color-action-hover);
+  --color-brand-active: var(--color-action-active);
+  --color-brand-subtle: color-mix(in oklab, var(--palette-fill) 9%, var(--palette-panel));
+  --color-brand-subtle-hover: color-mix(in oklab, var(--palette-fill) 14%, var(--palette-panel));
+  --color-brand-line: color-mix(in oklab, var(--palette-fill) 45%, var(--palette-panel));
+  --color-accent: color-mix(in oklab, var(--palette-fill) 14%, var(--palette-panel));
+  --color-accent-foreground: var(--palette-text);
+  --color-chart: var(--palette-fill);
+  --color-chart-fill: var(--palette-fill);
+  --color-track: var(--color-brand-subtle);
+  --color-ring: var(--palette-fill);
+}
+
+:root[data-palette="contrast"] {
+  --palette-bubble-ink: white;
+  @variant palette-night {
+    --bubble-outline: inset 0 0 0 1px var(--palette-line);
+  }
+}
+
+/* A black bubble also needs light quotes, links and focus rings in light mode. */
+:root[data-palette="contrast"] .chat-bubble-self {
+  box-shadow: var(--bubble-outline, none);
+  --color-foreground: var(--palette-bubble-ink);
+  --color-muted-foreground: #d0d0d0;
+  --color-brand: var(--palette-bubble-ink);
+  --color-brand-hover: var(--palette-bubble-ink);
+  --color-ring: var(--palette-bubble-ink);
+  --chat-link-ink: var(--palette-bubble-ink);
+  --chat-link-tint: var(--palette-bubble-ink);
+}
+
+:root[data-palette] .sidebar-nav-link[aria-current="page"] {
+  color: var(--palette-link);
+}
+
+:root[data-palette] ::selection {
+  color: var(--palette-text);
+  background: color-mix(in oklab, var(--palette-fill) 28%, var(--palette-panel));
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, Mail, Shield, ShieldOff, Trash2, UserX } from "lucide-react";
+import { KeyRound, Mail, Trash2, UserX } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import type { AdminUser } from "@/types";
 
+import { DeploymentAdminAccess } from "./deployment-admin-access";
 import { UserPasswordReset } from "./user-password-reset";
 
 export function UserAccountActions({
@@ -28,6 +29,7 @@ export function UserAccountActions({
   open,
   onClose,
   onUpdate,
+  onAccessChanged,
   onDelete,
   onImpersonate,
 }: {
@@ -35,7 +37,8 @@ export function UserAccountActions({
   isSelf: boolean;
   open: boolean;
   onClose: () => void;
-  onUpdate: (userId: string, patch: Partial<AdminUser>) => void;
+  onAccessChanged: () => void;
+  onUpdate: (userId: string, patch: Pick<AdminUser, "is_active">) => void;
   onDelete: (userId: string) => void;
   onImpersonate: (userId: string) => Promise<boolean>;
 }) {
@@ -95,34 +98,15 @@ export function UserAccountActions({
               </Button>
             </DetailAction>
           )}
-          {subject.is_app_admin ? (
-            <DetailAction description={t("demoteLosesEveryAdminSurface")}>
-              <Confirm
-                title={t("demoteUserNamed", { email: subject.email })}
-                description={t("demoteLosesEveryAdminSurface")}
-                confirmLabel={t("demoteUser")}
-                onConfirm={() => onUpdate(subject.id, { is_app_admin: false })}
-              >
-                <Button variant="outline" size="sm">
-                  <ShieldOff className="mr-1.5 h-3.5 w-3.5" />
-                  {t("demote")}
-                </Button>
-              </Confirm>
-            </DetailAction>
-          ) : (
-            <DetailAction description={t("promoteGrantsEveryTenant")}>
-              <Confirm
-                title={t("promoteUserNamed", { email: subject.email })}
-                description={t("promoteGrantsEveryTenant")}
-                confirmLabel={t("promoteAdmin")}
-                onConfirm={() => onUpdate(subject.id, { is_app_admin: true })}
-              >
-                <Button variant="outline" size="sm">
-                  <Shield className="mr-1.5 h-3.5 w-3.5" />
-                  {t("promoteAdmin")}
-                </Button>
-              </Confirm>
-            </DetailAction>
+          {open && (subject.is_active || subject.is_app_admin) && (
+            <DeploymentAdminAccess
+              key={String(subject.is_app_admin)}
+              subject={subject}
+              onChanged={() => {
+                onAccessChanged();
+                onClose();
+              }}
+            />
           )}
         </>
       )}
@@ -159,13 +143,6 @@ export function UserAccountActions({
   );
 }
 
-/**
- * An action that changes somebody's access, behind one question.
- *
- * The same `AlertDialog` Delete already used, given a name so that the two
- * account-level changes beside it can have one too - and so the sentence they
- * are confirmed with is the consequence rather than "are you sure".
- */
 function Confirm({
   title,
   description,

@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
+from app.db.models.dataset import DatasetCase
 from app.db.models.eval_run import EvalRunCase
 from app.db.models.knowledge_gap import KnowledgeGapEvalClassification, KnowledgeSearch
 from app.repositories import personal_data_repo
@@ -61,6 +62,26 @@ async def _answered(
 
 def _runs(asked: dict[str, EvalRunCase]) -> list[UUID]:
     return [run_id for attempt in asked.values() if (run_id := attempt.agent_run_id)]
+
+
+async def test_an_answer_from_a_removed_room_never_reaches_the_gap_classifier(
+    db: AsyncSession,
+) -> None:
+    ctx = await _owner(db)
+    agent, asked = await _answered(db, ctx)
+    kb = await _knowledge_base(db, ctx)
+    revision = await db.get(DatasetCase, asked["silent"].case_revision_id)
+    assert revision is not None
+    revision.from_room = True
+    revision.from_conversation = True
+    await db.flush()
+    with _classifier(await _classifier_run(db, ctx, agent)) as run_it:
+        await KnowledgeGapService(db).classify_batch(
+            ctx, kb.id, message_ids=[], eval_run_ids=_runs(asked)
+        )
+    prompt = run_it.await_args.kwargs["prompt"]
+    assert "Question 1" in prompt
+    assert "Question 0" not in prompt and _SILENT not in prompt
 
 
 async def test_a_failed_eval_answer_the_agent_did_not_know_becomes_a_gap_once(db) -> None:

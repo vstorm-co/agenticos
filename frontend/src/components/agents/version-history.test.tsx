@@ -31,6 +31,16 @@ const served: { versions: AgentVersion[]; total: number; asked: number[] } = {
   asked: [],
 };
 
+let directory = true;
+const memberQueries: string[] = [];
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => directory }),
+}));
+vi.mock("@/stores", () => ({
+  useOrgStore: (select: (state: { activeOrgId: string }) => string) =>
+    select({ activeOrgId: "org-1" }),
+}));
+
 vi.mock("@/hooks", () => ({
   useAgentVersion: (_agentId: string | null, versionId: string | null) => ({
     version: versionId && specs.has(versionId) ? { spec: specs.get(versionId) } : undefined,
@@ -54,10 +64,10 @@ vi.mock("@/hooks", () => ({
       ? { versions: [], total: 0, isLoading: false }
       : { versions: served.versions, total: served.total, isLoading: false },
   VERSIONS_PAGE_SIZE: 10,
-  // The publisher column looks a person up here, and falls back to the stored
-  // address when the list does not hold them - an account that has since left
-  // the organization, which is most of what this fixture serves.
-  useMembers: () => ({ members: knownMembers }),
+  useMembers: (orgId: string) => {
+    memberQueries.push(orgId);
+    return { members: knownMembers };
+  },
 }));
 
 /** Who the member list knows about, per test. Empty is the fallback path. */
@@ -128,6 +138,8 @@ function mount({
 }
 
 beforeEach(() => {
+  directory = true;
+  memberQueries.length = 0;
   served.versions = [];
   served.total = 0;
   served.asked = [];
@@ -170,13 +182,11 @@ describe("the version timeline", () => {
     knownMembers = [{ user_id: "u-1", email: "kacper@example.com", full_name: "Kacper W" }];
     mount({ versions: [version(1)] });
 
+    expect(memberQueries).toContain("org-1");
     expect(screen.getByText("Kacper W")).toBeInTheDocument();
   });
 
-  it("falls back to the stored address for somebody who has left", () => {
-    // `published_by_email` is frozen on the version, so it outlives the
-    // membership - which is the one case where the address is the answer
-    // rather than a worse way of writing a name.
+  it("uses the publisher address while the directory entry is loading", () => {
     knownMembers = [];
     mount({ versions: [version(1)] });
 
@@ -209,19 +219,38 @@ describe("the version timeline", () => {
 });
 
 describe("a promotion past the evals", () => {
+  const override = {
+    id: "o-1",
+    environment_id: "production-id",
+    environment_name: "production",
+    user_id: "u-2",
+    reason: "Hotfix for the refund outage.",
+    created_at: "2026-10-21T10:00:00Z",
+    guards: [
+      { suite_id: "s1", suite_name: "Refunds", state: "failed" as const, result_id: "r1" },
+      { suite_id: "s2", suite_name: "Tone", state: "passed" as const, result_id: "r2" },
+    ],
+  };
+
+  it("hides cached identities without directory access and keeps the reason for the override", () => {
+    directory = false;
+    knownMembers = [{ user_id: "u-1", email: "kacper@example.com", full_name: "Kacper W" }];
+    mount({
+      versions: [version(1, { overrides: [{ ...override, user_email: "admin@example.com" }] })],
+    });
+
+    expect(memberQueries).toContain("");
+    expect(memberQueries).not.toContain("org-1");
+    expect(screen.queryByText("Kacper W")).not.toBeInTheDocument();
+    expect(screen.queryByText("kacper@example.com")).not.toBeInTheDocument();
+    expect(screen.getByText("unknown author")).toBeInTheDocument();
+    expect(screen.getByText("Overridden on production")).toHaveAttribute(
+      "title",
+      "unknown author promoted it past Refunds: Hotfix for the refund outage.",
+    );
+  });
+
   it("is shown on the version it promoted, saying who, past what and why", () => {
-    const override = {
-      id: "o-1",
-      environment_id: "production-id",
-      environment_name: "production",
-      user_id: "u-2",
-      reason: "Hotfix for the refund outage.",
-      created_at: "2026-10-21T10:00:00Z",
-      guards: [
-        { suite_id: "s1", suite_name: "Refunds", state: "failed" as const, result_id: "r1" },
-        { suite_id: "s2", suite_name: "Tone", state: "passed" as const, result_id: "r2" },
-      ],
-    };
     mount({
       versions: [
         version(2, { overrides: [{ ...override, user_email: "admin@example.com" }] }),
