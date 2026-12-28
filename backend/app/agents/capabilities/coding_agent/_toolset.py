@@ -147,12 +147,13 @@ LOCAL_DOC = """Hand a software task to the coding agent, which works on it on th
         """
 
 MISSING_COMMAND = 127
+"""A shell's exit code for a program that is not installed."""
 NEAR_THE_CAP = (
     "{label} was not started: other work in this run is still spending, and together "
     "it could pass the run's budget cap. Try again once that work has finished, or "
     "tell the user."
 )
-"""A shell's exit code for a program that is not installed."""
+"""What a session refused admission near a budget cap answers, formatted with its `label`."""
 
 AUTH_ENV = "AGENTICOS_CODEX_AUTH"
 HOME_ENV = "CODEX_HOME"

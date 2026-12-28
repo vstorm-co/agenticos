@@ -53,8 +53,9 @@ Speech is sold per character, so a clip's price is known before it is made. The
 tool is admitted with that price (`ambient_call_admission(estimate,
 wait_seconds=0)`) and refuses a clip that would carry the run past a cap, counting
 what other calls in flight have reserved, rather than only refusing the call after
-a cap is reached. The admission holds the price until the clip's cost is booked. What was spoken is booked with `record_ambient_cost`
-piece by piece, as `synthesize` reports each one spoken: a long text that fails, or
+a cap is reached. The admission holds the price until the clip's cost is booked.
+What was spoken is booked with `record_ambient_cost` piece by piece, as
+`synthesize` reports each one spoken: a long text that fails, or
 a run cancelled partway through it, leaves nothing the provider billed unbooked,
 even though the half-clip is discarded. `max_characters` bounds what one call can
 cost at all. The tool runs one call at a time (`sequential`), so clips asked for

@@ -1279,9 +1279,9 @@ class BudgetGuard(AbstractCapability[Any]):
 
         Yields `False` without admitting when a cap is reached, or when no room
         opens within `wait_seconds` - at once for a `wait_seconds` of zero; the
-        caller then skips the call the way it would at an exhausted budget. Yields `True` once admitted, and settles
-        the admission on leaving the block - on an exception, a timeout or a
-        cancellation as on success.
+        caller then skips the call the way it would at an exhausted budget.
+        Yields `True` once admitted, and settles the admission on leaving the
+        block - on an exception, a timeout or a cancellation as on success.
 
         :meth:`can_afford_next_request` reserves nothing, so calls checked at
         once all see the same ledger and each can pass the cap. Here every
