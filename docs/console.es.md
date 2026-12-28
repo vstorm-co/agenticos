@@ -1,5 +1,5 @@
 ---
-source_sha: "de7389bd5d9d"
+source_sha: "700f50030737"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -102,11 +102,11 @@ Lo que un agente ejecuta o consulta también tiene su tarjeta. Una ejecución de
 
 Una respuesta de una base de conocimiento muestra el fragmento en el que se apoya junto a su página, y **Ver en el documento** abre el archivo en esa página. La última app de una respuesta funciona en el chat, o en el panel lateral mientras está abierto.
 
-En una pantalla ancha, las tarjetas empiezan con una imagen de lo que contienen: la cara de un agente, las primeras filas de una tabla, los tipos de archivo de una base de conocimiento, los primeros pasos de un workflow. Las aplicaciones empiezan con su propia página. Los proyectos y los datasets empiezan con un dibujo propio. El estado, o el número de documentos o chats, aparece en la esquina; en el móvil estas listas son filas sencillas y un anillo alrededor del avatar o del icono muestra el estado.
+En una pantalla ancha, las tarjetas comparten una forma compacta: un icono o la cara de un agente, el nombre, quién puede usarlo, una descripción de dos líneas y una línea de datos, como el número de registros, documentos o chats. Un borrador o algo archivado lo indica junto al acceso; lo que está en uso no lleva aviso. Las aplicaciones empiezan con su propia página. En el móvil estas listas son filas sencillas y un anillo alrededor del avatar o del icono muestra el estado.
 
 Un indicador ámbar pequeño señala lo que requiere atención y permite consultar el motivo al pasar el cursor, enfocar con el teclado o tocar. Las tarjetas de workflow se centran en nombre, descripción, acceso, publicación y acciones existentes; los disparadores, nodos, etiquetas y estadísticas siguen en el editor, los filtros o el historial. Las etiquetas se introducen en un solo campo, conservando el teclado y la prevención de duplicados.
 
-Los catálogos usan espaciado discreto, metadatos neutros y acciones coherentes. Proyectos, bases de conocimiento y datasets conservan acceso, tamaño y vínculos relevantes sin fechas en las tarjetas. Las tarjetas de servidores MCP muestran su estado con un anillo alrededor del icono en lugar de una insignia: verde en uso, ámbar si es un borrador o necesita atención, discontinuo si está archivado o desactivado. Al señalar una tarjeta, el estado aparece en una palabra bajo la imagen, y los lectores de pantalla leen la misma palabra. Las tarjetas se elevan un poco al señalarlas y se hunden al hacer clic.
+Los catálogos usan espaciado discreto, metadatos neutros y acciones coherentes. Proyectos, bases de conocimiento y datasets conservan acceso, tamaño y vínculos relevantes sin fechas en las tarjetas. Las tarjetas de servidores MCP muestran su estado con un anillo alrededor del icono en lugar de una insignia: verde en uso, ámbar si es un borrador o necesita atención, discontinuo si está archivado o desactivado. Al señalar una tarjeta, el estado aparece en una palabra bajo la imagen, y los lectores de pantalla leen la misma palabra. El borde de las tarjetas se oscurece al señalarlas y se hunden al hacer clic.
 
 Las tablas se abren en su propia página de inicio en lugar de una galería: una lista con un filtro según de quién son, plantillas, tablas fijadas con vista previa en vivo y una lista de cambios recientes; consulta [la página de inicio de Tablas](virtual-tables.md#tables-home).
 
@@ -1943,7 +1943,7 @@ Los grupos de la barra lateral se expanden y contraen con suavidad, igual que lo
 
 Abre **Ajustes → Perfil → Apariencia → Shades**. La opción predeterminada en modo claro y oscuro es **Soft**. Las demás opciones son **Deep**, **Contrast** y **Classic**. Elige **Classic** para recuperar los colores originales. Con el estilo **Standard** también cambian el fondo, la barra lateral y los paneles. Los demás estilos conservan sus propios fondos. Puedes cambiar los tonos en **Apariencia** en el menú de tu cuenta. El navegador o la aplicación recuerda tu elección en este dispositivo.
 
-Elige **Reply font** en **Apariencia** en el menú de la cuenta o en **Ajustes → Perfil → Apariencia**. Las respuestas del agente, incluidos los pasos y las tablas, usan **Geist** de forma predeterminada. Elige **Serif** o **Mono** para ver el cambio en el chat abierto. El navegador recuerda tu elección en este dispositivo. Los bloques de código y los informes conservan sus propias fuentes.
+Elige **Reply font** en **Apariencia** en el menú de la cuenta o en **Ajustes → Perfil → Apariencia**. Las respuestas del agente, incluidos los pasos y las tablas, usan **Inter** de forma predeterminada. Elige **Serif** o **Mono** para ver el cambio en el chat abierto. El navegador recuerda tu elección en este dispositivo. Los bloques de código y los informes conservan sus propias fuentes.
 
 **Reading and writing**, bajo **Apariencia** en los mismos ajustes, reúne otras tres opciones para este dispositivo. **Text size** hace el chat más pequeño o más grande. Con **Enter sends the message** desactivado, Enter empieza una línea nueva y Ctrl+Enter (⌘+Enter en un Mac) envía. Con **Follow an answer as it is written** desactivado, el chat se queda al principio de una respuesta larga y te desplazas tú.
 

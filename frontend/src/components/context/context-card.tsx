@@ -35,8 +35,6 @@ export function ContextCard({ file, onOpen }: ContextCardProps) {
       name={file.name}
       description={file.description}
       icon={ContextIcon}
-      excerpt={file.excerpt}
-      format={file.format === "md" || file.format === "markdown" ? "markdown" : "plain"}
       visibility={file.visibility}
       groups={file.shared_groups}
       usedBy={file.used_by}

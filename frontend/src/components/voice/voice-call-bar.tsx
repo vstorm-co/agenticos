@@ -263,7 +263,7 @@ export function VoiceCallBar({
           tabIndex={-1}
           className={cn(
             subtle
-              ? "bg-card text-foreground border-border flex w-full min-w-0 items-center gap-3 rounded-[1.25rem] border py-3 pr-3 pl-4 shadow-sm outline-none max-sm:gap-2 max-sm:p-2"
+              ? "bg-card text-foreground border-border flex w-full min-w-0 items-center gap-3 rounded-2xl border py-3 pr-3 pl-4 shadow-sm outline-none max-sm:gap-2 max-sm:p-2"
               : "bg-foreground text-background flex items-center gap-2 overflow-hidden rounded-full py-1.5 pr-1.5 pl-1.5 shadow-lg outline-none",
             call.approval !== null && "ring-warning ring-2",
           )}

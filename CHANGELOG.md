@@ -64,9 +64,9 @@ Two things are versioned separately from this file and worth knowing about:
   their state, schedule and last run. An agent can be asked from there, and a
   routine switched off or given a larger budget.
 - Inbox on phones is a list of cards, each with its answers under your thumb.
-- Cards on wide screens show what they hold: an agent's face and status, a
-  table's first rows, the kinds of file and number of documents in a knowledge
-  base, and a workflow's first steps. Phones keep the plain rows.
+- Cards on wide screens share one compact shape: an icon or an agent's face, the
+  name, who may use it, two lines of description and one line of details. A draft
+  or something put away says so beside its access. Phones keep the plain rows.
 - `GET /tables?previews=true` returns each table's first columns and newest
   records. Knowledge bases list their `file_types`, and workflows their
   `first_steps`.
@@ -141,20 +141,18 @@ Two things are versioned separately from this file and worth knowing about:
   a mail shows To, Subject and its text, with the service's own mark.
 - Integration cards put the logo and **Connect** on one line above the name and
   what the server does. Selecting a card opens its accounts or its settings.
-- Projects and datasets have the cards agents and tables have, and a routine's
-  edit, access and delete buttons appear when you point at its row.
-- **Apps** open with the page itself on a coloured band, then who may open them.
+- A routine's edit, access and delete buttons appear when you point at its row.
+- **Apps** open with the page itself, then who may open them.
 - **Activity → Approvals** keeps the period and the export inside the frame of its
   list, where **Runs** and **Spend** have them.
 - A knowledge base's documents have an **Open** button in their row.
-- Skills and context files have the cards agents, tables and knowledge bases have:
-  the first lines on a coloured band, then who may use them and which agents do.
-- The console has a softer look in light and dark: rounder controls and cards,
-  larger titles and fields, a rounded page beside the sidebar and a dark
-  **New chat** button. The other palettes and styles remain in **Appearance**;
-  **Contrast** keeps strong outlines on every control.
-- Text is set in Geist, which also replaces Inter as the default reply font.
-  Ukrainian and Vietnamese stay in Inter.
+- The console has a calmer look in light and dark: neutral greys instead of tints,
+  smaller titles and controls, thin edges instead of shadows, and a rounded page
+  beside the sidebar. **New chat** in the sidebar is a light button, so each page
+  has one dark button for its main step. The other palettes and styles remain in
+  **Appearance**; **Contrast** keeps strong outlines on every control.
+- Titles, controls and agent replies are all set in Inter, in every language but
+  Chinese.
 - On phones, page search takes the full line under the title, and the create
   button sits beside the title.
 

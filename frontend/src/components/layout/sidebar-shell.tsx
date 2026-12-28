@@ -50,7 +50,7 @@ export function SidebarShell({
       <div
         className={cn(
           "flex shrink-0",
-          chatOnly ? "pt-2 pb-1" : "py-3",
+          chatOnly ? "pt-2 pb-1" : "py-2",
           collapsed ? "justify-center px-1" : "px-3",
         )}
       >
@@ -60,9 +60,10 @@ export function SidebarShell({
           aria-label={collapsed ? t("newChat") : undefined}
           title={collapsed ? t("newChat") : undefined}
           className={cn(
-            buttonVariants({ variant: drawer ? "ghost" : "default" }),
-            collapsed ? "size-10.5 p-0" : "w-full justify-start gap-2 px-3.5",
-            !drawer && !collapsed && "h-10.5",
+            buttonVariants({ variant: drawer ? "ghost" : "outline" }),
+            // A page's own action is the one dark button on it.
+            !drawer && "border-border bg-background hover:bg-background hover:border-foreground/25",
+            collapsed ? "size-9 p-0" : "w-full justify-start gap-2 px-3",
           )}
           data-tour="chat-start"
         >

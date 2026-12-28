@@ -18918,7 +18918,7 @@
     "palette": "Graustufen",
     "chatFont": "Schrift für Antworten",
     "chatFonts": {
-      "sans": "Geist",
+      "sans": "Inter",
       "serif": "Serifen",
       "mono": "Mono"
     },

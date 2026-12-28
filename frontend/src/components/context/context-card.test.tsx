@@ -93,33 +93,6 @@ describe("ContextCard", () => {
     expect(screen.queryByText("Details")).toBeNull();
   });
 
-  it("reads a markdown body's opening as a page", () => {
-    renderCard();
-
-    expect(screen.getByText("Glossary")).toBeInTheDocument();
-    expect(screen.getByText("ARR - annual recurring revenue")).toBeInTheDocument();
-  });
-
-  it("shows a non-markdown body as it is, and a blank page for an empty one", () => {
-    const { rerender } = render(
-      <ContextCard
-        file={{ ...FILE, format: "csv", excerpt: "term,meaning\nARR,revenue" }}
-
-        onOpen={vi.fn()}
-      />,
-    );
-    expect(screen.getByText(/term,meaning/)).toBeInTheDocument();
-
-    rerender(
-      <ContextCard
-        file={{ ...FILE, excerpt: "" }}
-
-        onOpen={vi.fn()}
-      />,
-    );
-    expect(screen.queryByText(/term,meaning/)).toBeNull();
-    expect(screen.queryByText("Glossary")).toBeNull();
-  });
   it("offers to give the file to an agent", () => {
     renderCard();
     expect(screen.getByText("add-to-agent context c1")).toBeVisible();

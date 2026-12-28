@@ -75,7 +75,7 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
             <Skeleton className="mt-3 mb-7 h-4 w-2/3 max-w-sm" />
             <div className={first.cards}>
               {[0, 1, 2].map((card) => (
-                <Skeleton key={card} className="h-28 rounded-[1.25rem] sm:h-52" />
+                <Skeleton key={card} className="h-28 rounded-2xl sm:h-52" />
               ))}
             </div>
           </div>

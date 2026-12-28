@@ -639,7 +639,7 @@ it("keeps mute and end available on Minimal's subtle call surface", () => {
   expect(screen.getByRole("group", { name: "Voice call" })).toHaveClass(
     "bg-card",
     "text-foreground",
-    "rounded-[1.25rem]",
+    "rounded-2xl",
   );
   // Whose call it is, what it is doing and for how long.
   expect(screen.getByText("Support")).toBeVisible();

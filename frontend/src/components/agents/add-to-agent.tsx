@@ -32,6 +32,8 @@ interface AddToAgentProps {
   /** What the resource is called, for the confirmation. */
   name: string;
   size?: "sm" | "default";
+  /** `ghost` where the button repeats on every card of a list. */
+  variant?: "outline" | "ghost";
   className?: string;
   compactOnPhone?: boolean;
   /**
@@ -56,6 +58,7 @@ export function AddToAgent({
   name,
   compactOnPhone,
   size = "sm",
+  variant = "outline",
   className,
   has,
 }: AddToAgentProps) {
@@ -78,7 +81,7 @@ export function AddToAgent({
     return (
       <>
         <Button
-          variant="outline"
+          variant={variant}
           size={size}
           className={cn("gap-2", className)}
           onClick={() => setOpen(true)}
@@ -95,7 +98,7 @@ export function AddToAgent({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size={size} className={cn("gap-2", className)}>
+        <Button variant={variant} size={size} className={cn("gap-2", className)}>
           {contents}
         </Button>
       </PopoverTrigger>

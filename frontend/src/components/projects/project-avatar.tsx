@@ -20,7 +20,7 @@ export function splitLeadingEmoji(name: string): { emoji: string | null; rest: s
 }
 
 /** What stands for the project where its picture is wanted: its emoji, else its initial. */
-export function projectMark(name: string): string {
+function projectMark(name: string): string {
   return splitLeadingEmoji(name).emoji ?? Array.from(name.trim())[0]?.toUpperCase() ?? "·";
 }
 

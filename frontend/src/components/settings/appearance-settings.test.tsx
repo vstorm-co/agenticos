@@ -61,7 +61,7 @@ describe("AppearanceSettings", () => {
   it("lets a reader preview and pick a reply font with the keyboard", async () => {
     render(<AppearanceSettings />);
     const picker = within(group("Reply font"));
-    const initial = picker.getByRole("radio", { name: "Geist" });
+    const initial = picker.getByRole("radio", { name: "Inter" });
     expect(initial).toBeChecked();
     initial.focus();
     await userEvent.keyboard("{ArrowRight}");

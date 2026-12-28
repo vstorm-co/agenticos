@@ -7,7 +7,7 @@ import { CONTROL_DISABLED, CONTROL_FOCUS, SECONDARY_CONTROL } from "./control-st
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  `${CONTROL_FOCUS} ${CONTROL_DISABLED} pressable-control inline-flex touch-hit touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-[1.375rem] font-medium transition-colors duration-[var(--duration-fast)] disabled:pointer-events-none aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[loading=true]:opacity-100 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
+  `${CONTROL_FOCUS} ${CONTROL_DISABLED} pressable-control inline-flex touch-hit touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-xl font-medium transition-colors duration-[var(--duration-fast)] disabled:pointer-events-none aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[loading=true]:opacity-100 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
   {
     variants: {
       // Primary actions carry full contrast; repeated row actions use softer fills.
@@ -27,11 +27,11 @@ const buttonVariants = cva(
         link: "text-brand underline-offset-4 hover:text-brand-hover hover:underline",
       },
       size: {
-        default: "h-(--control-height) px-3.5 py-1.5 text-(length:--control-text)",
-        sm: "h-8.5 px-3.5 text-sm",
-        lg: "h-10 px-6 text-sm",
+        default: "h-(--control-height) px-3 py-1.5 text-(length:--control-text)",
+        sm: "h-8 px-3 text-sm",
+        lg: "h-10 px-4 text-sm",
         icon: "pressable-icon h-(--control-height) w-(--control-height) text-sm",
-        "icon-sm": "pressable-icon h-8.5 w-8.5 text-sm [&_svg]:size-3.5",
+        "icon-sm": "pressable-icon h-8 w-8 text-sm [&_svg]:size-3.5",
         "icon-lg": "pressable-icon h-10 w-10 text-sm",
       },
     },
@@ -42,7 +42,7 @@ const buttonVariants = cva(
       {
         variant: "outline",
         size: "sm",
-        class: "h-8.5 gap-2 px-3.5 text-sm [&_svg]:size-3.5",
+        class: "h-8 gap-2 px-3 text-sm [&_svg]:size-3.5",
       },
     ],
     defaultVariants: {

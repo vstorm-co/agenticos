@@ -5,14 +5,11 @@ point — `next/font/google` resolved the same families against `fonts.gstatic.c
 `next build` ran, so a 404 from the CDN failed the build on branches that had not touched
 the frontend at all (#572). A vendored file cannot 404.
 
-Geist draws the interface, titles included, and agent replies. Its two files,
-**latin** and **latin-ext**, cover every Latin language the console ships except
-Vietnamese. It has no Cyrillic or Vietnamese file here, so Inter supplies those
-glyphs: `layout.tsx` declares Inter's **cyrillic** and **vietnamese** files behind
-Geist by `unicode-range`, and Ukrainian and Vietnamese pages use Inter throughout
-(`html:lang(uk)`, `html:lang(vi)` in `globals.css`) rather than two faces in one
-word. Geist Mono has all four subsets. The browser only fetches a subset when it
-renders a matching glyph.
+Inter draws the interface, titles included, and agent replies. Its four files -
+**latin**, **latin-ext**, **cyrillic** and **vietnamese** - cover every language the
+console ships except Chinese, so no page mixes two faces. Geist Mono has the same four
+subsets. `layout.tsx` declares each by `unicode-range`, and the browser only fetches a
+subset when it renders a matching glyph.
 Chinese (`zh-hans`, `zh-hant`) ships no font file: a CJK face is several megabytes per weight,
 so the Chinese glyphs come from `system-ui` (PingFang, Microsoft YaHei, Noto Sans CJK),
 which the browser picks by the page's `lang`.
@@ -25,8 +22,6 @@ with nothing to re-download.
 
 | File                          | Family     | Declared | Axis in the file | Version          |
 | ----------------------------- | ---------- | -------- | ---------------- | ---------------- |
-| `geist-latin.woff2`           | Geist      | 400–700  | 100–900          | 1.401            |
-| `geist-latin-ext.woff2`       | Geist      | 400–700  | 100–900          | 1.401            |
 | `inter-cyrillic.woff2`        | Inter      | 400–700  | 100–900          | Google Fonts v20 |
 | `inter-latin.woff2`           | Inter      | 400–700  | 100–900          | Google Fonts v20 |
 | `inter-latin-ext.woff2`       | Inter      | 400–700  | 100–900          | Google Fonts v20 |
@@ -36,15 +31,12 @@ with nothing to re-download.
 | `geist-mono-latin-ext.woff2`  | Geist Mono | 400–500  | 100–900          | Google Fonts v6  |
 | `geist-mono-vietnamese.woff2` | Geist Mono | 400–500  | 100–900          | Google Fonts v6  |
 
-All three are SIL Open Font License 1.1 — see `OFL.txt`, which carries the copyright
+Both are SIL Open Font License 1.1 — see `OFL.txt`, which carries the copyright
 notice of each.
 
 ## Refreshing one
 
-The Geist files are the ones Next.js ships for its own dev tools
-(`node_modules/next/dist/next-devtools/server/font/`), copied byte for byte; the
-version is in the font's name table. Copy them again after a Next.js upgrade that
-changes them. Inter and Geist Mono come from Google Fonts.
+Both families come from Google Fonts.
 
 Ask the CSS API for the family with a browser user agent (it serves `.ttf` to anything it
 does not recognise), take the URLs from the corresponding subset blocks and download each under the same name. Ask for the family's full axis — any range returns

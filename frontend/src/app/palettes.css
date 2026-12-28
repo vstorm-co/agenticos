@@ -34,42 +34,42 @@
 
 [data-palette="soft"] {
   --palette-page: #ffffff;
-  --palette-nav: #e9eaee;
+  --palette-nav: #f7f7f8;
   --palette-nav-active: #ffffff;
   --palette-panel: #ffffff;
-  --palette-text: #17181c;
-  --palette-muted: #5b5e67;
-  --palette-fill: #17181c;
-  --palette-link: #17181c;
-  --palette-bubble: #f1f2f5;
-  --palette-composer: #f5f5f8;
-  --palette-line: #e4e5e9;
-  --palette-secondary: #f1f2f5;
-  --palette-accent: #e6e7ec;
-  --palette-control: #eff0f3;
-  --palette-control-hover: #e6e7ec;
-  --palette-control-active: #dcdde3;
-  --palette-field: #f5f5f8;
-  --palette-field-edge: #d3d5dc;
+  --palette-text: #18181b;
+  --palette-muted: #62626a;
+  --palette-fill: #18181b;
+  --palette-link: #18181b;
+  --palette-bubble: #f1f1f3;
+  --palette-composer: #ffffff;
+  --palette-line: #e8e8eb;
+  --palette-secondary: #f4f4f5;
+  --palette-accent: #efeff1;
+  --palette-control: #f1f1f3;
+  --palette-control-hover: #e9e9ec;
+  --palette-control-active: #e0e0e4;
+  --palette-field: #ffffff;
+  --palette-field-edge: #d9d9de;
   @variant palette-night {
-    --palette-page: #1a1b20;
-    --palette-nav: #0e0f12;
-    --palette-nav-active: #26282f;
-    --palette-panel: #212329;
-    --palette-text: #f0f1f4;
-    --palette-muted: #adb0ba;
-    --palette-fill: #f0f1f4;
-    --palette-link: #f0f1f4;
-    --palette-bubble: #282a31;
-    --palette-composer: #24262c;
-    --palette-line: #30323a;
-    --palette-secondary: #282a31;
-    --palette-accent: #30323a;
-    --palette-control: #282a31;
-    --palette-control-hover: #30323a;
-    --palette-control-active: #393c45;
-    --palette-field: #24262c;
-    --palette-field-edge: #474a54;
+    --palette-page: #18181a;
+    --palette-nav: #111113;
+    --palette-nav-active: #232326;
+    --palette-panel: #1d1d20;
+    --palette-text: #ededf0;
+    --palette-muted: #a3a3ab;
+    --palette-fill: #ededf0;
+    --palette-link: #ededf0;
+    --palette-bubble: #27272a;
+    --palette-composer: #212124;
+    --palette-line: #2b2b2f;
+    --palette-secondary: #252528;
+    --palette-accent: #2a2a2e;
+    --palette-control: #27272a;
+    --palette-control-hover: #2f2f33;
+    --palette-control-active: #39393e;
+    --palette-field: #1d1d20;
+    --palette-field-edge: #45454b;
   }
 }
 
@@ -206,6 +206,11 @@
 
 :root[data-palette] .sidebar-nav-link[aria-current="page"] {
   color: var(--palette-link);
+}
+
+/* The open page is lifted off a column almost its own colour by a hairline. */
+:root[data-palette="soft"] .sidebar-nav-link[aria-current="page"] {
+  box-shadow: 0 0 0 1px var(--palette-line);
 }
 
 :root[data-palette] ::selection {

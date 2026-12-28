@@ -18923,7 +18923,7 @@
     "palette": "色调",
     "chatFont": "回复字体",
     "chatFonts": {
-      "sans": "Geist",
+      "sans": "Inter",
       "serif": "衬线",
       "mono": "等宽"
     },

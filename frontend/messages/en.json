@@ -19315,7 +19315,7 @@
     "palette": "Shades",
     "chatFont": "Reply font",
     "chatFonts": {
-      "sans": "Geist",
+      "sans": "Inter",
       "serif": "Serif",
       "mono": "Mono"
     },

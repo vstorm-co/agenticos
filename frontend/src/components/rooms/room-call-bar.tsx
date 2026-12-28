@@ -68,7 +68,7 @@ function FloatingCall({ room }: { room: { id: string; name: string } }) {
     <section
       aria-label={t("in", { name: room.name })}
       data-page-float="call"
-      className="bg-popover fixed inset-x-3 bottom-[calc(5.5rem+var(--safe-bottom,0px))] z-40 mx-auto flex max-w-md flex-wrap items-center gap-3 rounded-[1.25rem] border p-3 ps-3.5 shadow-lg md:right-6 md:bottom-28 md:left-auto md:mx-0 md:w-96"
+      className="bg-popover fixed inset-x-3 bottom-[calc(5.5rem+var(--safe-bottom,0px))] z-40 mx-auto flex max-w-md flex-wrap items-center gap-3 rounded-2xl border p-3 ps-3.5 shadow-lg md:right-6 md:bottom-28 md:left-auto md:mx-0 md:w-96"
     >
       <span className="flex -space-x-1.5 empty:hidden" aria-hidden>
         {peers.slice(0, FACES).map(({ peer, person, stream }) => (

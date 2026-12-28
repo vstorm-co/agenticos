@@ -56,7 +56,7 @@ export function ModelSource({
   return (
     <section
       aria-label={t("label")}
-      className={cn("bg-card w-full min-w-0 overflow-hidden rounded-[1.25rem] border", className)}
+      className={cn("bg-card w-full min-w-0 overflow-hidden rounded-2xl border", className)}
     >
       {step === null && <Sources onChoose={setStep} onReady={onReady} />}
       {step === "subscription" && <SubscriptionStep onBack={back} onReady={onReady} />}

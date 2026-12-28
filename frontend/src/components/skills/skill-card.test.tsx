@@ -118,21 +118,12 @@ describe("SkillCard", () => {
     expect(screen.queryByText("Details")).toBeNull();
   });
 
-  it("shows the body's opening on a page, with a sheet behind it per file", () => {
-    const { container } = render(<SkillCard skill={SKILL} />);
-
-    expect(screen.getByText("Refunds")).toBeInTheDocument();
-    expect(screen.getByText("Use the refund tool")).toBeInTheDocument();
+  it("counts the files beside the body, and says nothing where there are none", () => {
+    const { rerender } = render(<SkillCard skill={SKILL} />);
     expect(screen.getByText("+2 files")).toBeInTheDocument();
-    expect(container.querySelectorAll(".peek-sheet")).toHaveLength(2);
-  });
 
-  it("draws a blank page, not the description twice, for a skill with no body", () => {
-    const { container } = render(<SkillCard skill={{ ...SKILL, excerpt: "", file_count: 0 }} />);
-
-    expect(screen.getAllByText(SKILL.description)).toHaveLength(1);
+    rerender(<SkillCard skill={{ ...SKILL, file_count: 0 }} />);
     expect(screen.queryByText("+2 files")).toBeNull();
-    expect(container.querySelectorAll(".peek-sheet")).toHaveLength(0);
   });
   it("offers to give the skill to an agent, even to a reader who cannot edit it", () => {
     renderCard();
@@ -140,9 +131,8 @@ describe("SkillCard", () => {
   });
 });
 
-it("keeps preview and audience metadata visible without an expansion step", () => {
+it("keeps audience metadata visible without an expansion step", () => {
   renderCard();
-  expect(screen.getByText("Refunds")).toBeVisible();
   expect(screen.getByText("Everyone")).toBeVisible();
   expect(screen.queryByText("Details")).toBeNull();
 });

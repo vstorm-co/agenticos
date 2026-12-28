@@ -58,7 +58,7 @@ export function PhoneResourceRow({
     "aria-busy": busy,
     "data-slot": "phone-resource-row",
     className:
-      "phone-resource-row focus-visible:ring-ring flex w-full min-w-0 shrink-0 snap-start items-center gap-4 rounded-[1.25rem] p-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset aria-busy:pointer-events-none aria-busy:opacity-50",
+      "phone-resource-row focus-visible:ring-ring flex w-full min-w-0 shrink-0 snap-start items-center gap-4 rounded-2xl p-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset aria-busy:pointer-events-none aria-busy:opacity-50",
   };
   const content = (
     <>

@@ -3,13 +3,7 @@
 import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
-import {
-  ProjectAvatar,
-  projectMark,
-  splitLeadingEmoji,
-} from "@/components/projects/project-avatar";
-import { FolderPreview, PreviewBand, PreviewChip } from "@/components/ui/preview-band";
-import { seedPastel } from "@/lib/avatar-blob";
+import { ProjectAvatar, splitLeadingEmoji } from "@/components/projects/project-avatar";
 
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -42,39 +36,37 @@ export function ProjectCard({ project }: { project: Project }) {
     );
   }
   return (
-    <ResourceCard className="min-h-52 p-0 max-sm:min-h-0">
+    <ResourceCard className="p-0">
       <Link
         href={ROUTES.PROJECT_DETAIL(project.id)}
-        className="flex h-full flex-1 flex-col rounded-[inherit] p-6 focus-visible:outline-offset-[-2px]"
+        className="flex h-full flex-1 flex-col rounded-[inherit] p-4 focus-visible:outline-offset-[-2px]"
       >
-        <PreviewBand
-          tint={seedPastel(project.id)}
-          chip={
-            project.chat_count > 0 ? (
-              <PreviewChip>{t("chatCount", { count: project.chat_count })}</PreviewChip>
-            ) : undefined
-          }
-        >
-          <FolderPreview mark={projectMark(project.name)} />
-        </PreviewBand>
         <ResourceCardHeader>
-          <div className="min-w-0 flex-1 space-y-2">
-            <h3 className="line-clamp-2 text-base font-[650] break-words">
+          <ProjectAvatar name={project.name} size="lg" />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <h3 className="truncate text-sm leading-5 font-semibold">
               {splitLeadingEmoji(project.name).rest}
             </h3>
             <AudienceChip visibility={project.visibility} groups={project.shared_groups} />
           </div>
         </ResourceCardHeader>
         {project.description && (
-          <ResourceCardDescription className="my-3 line-clamp-2 flex-none sm:mb-0">
+          <ResourceCardDescription className="mb-0 flex-none">
             {project.description}
           </ResourceCardDescription>
         )}
-        {project.default_agent_name && (
-          <ResourceCardFooter className="text-muted-foreground border-0 pt-3 text-xs">
-            <span className="min-w-0 truncate">
-              {t("startsWith", { agent: project.default_agent_name })}
-            </span>
+        {(project.default_agent_name || project.chat_count > 0) && (
+          <ResourceCardFooter className="text-muted-foreground text-xs">
+            {project.default_agent_name && (
+              <span className="min-w-0 truncate">
+                {t("startsWith", { agent: project.default_agent_name })}
+              </span>
+            )}
+            {project.chat_count > 0 && (
+              <span className="ms-auto shrink-0">
+                {t("chatCount", { count: project.chat_count })}
+              </span>
+            )}
           </ResourceCardFooter>
         )}
       </Link>

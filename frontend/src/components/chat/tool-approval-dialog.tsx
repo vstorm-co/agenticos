@@ -212,7 +212,7 @@ export function ToolApprovalDialog({
       {waitsFor ? t("room.waitsFor", { name: waitsFor.name }) : t("decidingNeedsPermission")}
     </p>
   );
-  const frame = "border-border bg-card flex flex-col rounded-[1.25rem] border shadow-sm";
+  const frame = "border-border bg-card flex flex-col rounded-2xl border shadow-sm";
 
   if (small) {
     return (

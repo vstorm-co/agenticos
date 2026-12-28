@@ -29,6 +29,7 @@ export function StatusRing({
   tone,
   label,
   shape = "circle",
+  quietLive = false,
   children,
   className,
 }: {
@@ -37,6 +38,8 @@ export function StatusRing({
   label: string;
   /** Follows the picture inside: a round avatar or a rounded icon tile. */
   shape?: "circle" | "tile";
+  /** In a list where nearly everything is in use, only the exceptions get a ring. */
+  quietLive?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -46,7 +49,7 @@ export function StatusRing({
       className={cn(
         "relative inline-flex shrink-0 outline-2 outline-offset-2",
         shape === "circle" ? "rounded-full" : "rounded-xl",
-        TONE[tone],
+        quietLive && tone === "live" ? "outline-transparent" : TONE[tone],
         className,
       )}
     >

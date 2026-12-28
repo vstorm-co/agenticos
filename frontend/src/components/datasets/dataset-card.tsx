@@ -8,9 +8,8 @@ import { Building2, FlaskConical, Lock, Puzzle, Trash2, Users } from "lucide-rea
 import { useTranslations } from "next-intl";
 
 import { Button, ResourceCard, ResourceCardHeader, ResourceCardDescription } from "@/components/ui";
-import { CasesPreview, PreviewBand, PreviewChip } from "@/components/ui/preview-band";
+import { ResourceState } from "@/components/ui/resource-card";
 import { StatusRing, type RingTone } from "@/components/ui/status-ring";
-import { seedPastel } from "@/lib/avatar-blob";
 import { ROUTES } from "@/lib/constants";
 import { DatasetIcon } from "./dataset-chip";
 import { datasetNextStep, type DatasetNextStep } from "./dataset-journey";
@@ -42,7 +41,7 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
   const VisibilityIcon = VISIBILITY_ICON[dataset.visibility];
   const next = datasetNextStep(dataset);
   const ring = (
-    <StatusRing tone={STEP_RING[next]} label={t(`journey.status.${next}`)} shape="tile">
+    <StatusRing quietLive tone={STEP_RING[next]} label={t(`journey.status.${next}`)} shape="tile">
       <DatasetIcon tone="gray" icon={FlaskConical} className="size-10 rounded-xl" />
     </StatusRing>
   );
@@ -71,24 +70,17 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
   }
 
   return (
-    <ResourceCard className="group min-h-52">
+    <ResourceCard className="group">
       <Link
         href={ROUTES.DATASET_DETAIL(dataset.id)}
         data-tour="dataset-card-open"
         className="focus-visible:ring-ring absolute inset-0 rounded-xl outline-none focus-visible:ring-2"
         aria-label={tc("openNamed", { name: dataset.name })}
       />
-      <PreviewBand
-        tint={seedPastel(dataset.id)}
-        chip={<PreviewChip tone={STEP_RING[next]}>{t(`journey.status.${next}`)}</PreviewChip>}
-      >
-        <CasesPreview graded={next === "evals"} />
-      </PreviewBand>
       <ResourceCardHeader className="pointer-events-none">
-        <div className="min-w-0 flex-1 space-y-2">
-          <p className="text-foreground line-clamp-2 text-base font-[650] break-words">
-            {dataset.name}
-          </p>
+        <DatasetIcon tone="gray" icon={FlaskConical} className="size-10 rounded-xl" />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="text-foreground truncate text-sm leading-5 font-semibold">{dataset.name}</p>
           <span
             role="img"
             aria-label={t(`visibility.${dataset.visibility}`)}
@@ -98,10 +90,11 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
             <VisibilityIcon className="size-3 shrink-0" aria-hidden />
             <span>{t(`visibility.${dataset.visibility}`)}</span>
           </span>
+          <ResourceState tone={STEP_RING[next]}>{t(`journey.status.${next}`)}</ResourceState>
         </div>
       </ResourceCardHeader>
       {dataset.description && (
-        <ResourceCardDescription className="pointer-events-none my-4 line-clamp-2">
+        <ResourceCardDescription className="pointer-events-none">
           {dataset.description}
         </ResourceCardDescription>
       )}

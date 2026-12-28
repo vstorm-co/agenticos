@@ -27,11 +27,18 @@
 @custom-variant motion-reduce (&:where([data-motion="reduce"], [data-motion="reduce"] *));
 @custom-variant motion-safe (&:where(:root:not([data-motion="reduce"]) *));
 
-/* Four sizes: 12px for detail, 14 for body, 16 for what a card is called, 28 for
-   a page's title and its figures. The one figure a page leads with is `text-4xl`. */
+/* Four sizes: 12px for detail, 14 for body, 16 for a section, 22 for a page's title
+   and its figures. The one figure a page leads with is `text-4xl`. Weight and ink
+   carry the hierarchy, so the steps stay small. */
 @theme {
-  --text-2xl: 1.75rem;
-  --text-2xl--line-height: 1.2;
+  --text-2xl: 1.375rem;
+  --text-2xl--line-height: 1.75rem;
+  --text-4xl: 1.75rem;
+  --text-4xl--line-height: 2.125rem;
+  /* Three corners: 8px inside a control, 10 on a control or a row, 14 on a card or a panel. */
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1.125rem;
 }
 
 :root {
@@ -44,7 +51,8 @@
 /* Portalled dialogs and page actions share the same button size. */
 @media (width >= 48rem) {
   :root {
-    --control-height: 2.375rem;
+    --control-height: 2.125rem;
+    --field-height: 2.125rem;
     --control-text: 0.875rem;
   }
 }
@@ -97,11 +105,16 @@
 }
 
 @utility console-page-title {
-  font-size: 1.75rem;
-  line-height: 1.2;
-  font-weight: 650;
-  letter-spacing: -0.025em;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.019em;
   text-wrap: balance;
+  /* A phone's page opens on a large title, as its own apps do. */
+  @media (width < 48rem) {
+    font-size: 1.625rem;
+    line-height: 2rem;
+  }
 }
 
 @utility console-section-title {
@@ -394,7 +407,7 @@
 
   /* Radius */
   --radius: 0.5rem;
-  --radius-card: 1.25rem;
+  --radius-card: 0.875rem;
   --radius-pill: 999px;
 
   /* Elevation, only for what floats (menus, dialogs): a resting card is
@@ -404,7 +417,7 @@
 
   /* Typography */
   --font-display: var(--font-body);
-  --font-body: var(--font-geist), "Geist", system-ui, sans-serif;
+  --font-body: var(--font-inter), "Inter", system-ui, sans-serif;
   --font-mono: var(--font-mono), "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Motion */
@@ -834,12 +847,6 @@
 
 :root {
   --font-reading: Charter, Georgia, Cambria, serif;
-}
-
-/* Geist's vendored files hold neither script. Inter draws every letter of these
-   locales, so no word mixes two faces. */
-html:is(:lang(uk), :lang(vi)) {
-  --font-body: var(--font-inter), var(--font-geist), system-ui, sans-serif;
 }
 
 /* =========================================================================
@@ -2422,14 +2429,11 @@ body .tour-spotlight {
       0 12px 40px -12px rgb(0 0 0 / 0.3);
   }
   /* The resting version, for a card that sits *in* the page rather than over
-     it - the dashboard's widgets. Same surface, quieter edge, a shadow that
-     lifts rather than throws. */
+     it - the dashboard's widgets. An edge is enough; only what floats has a
+     shadow. */
   .panel-card {
     border: 1px solid var(--color-border);
     background: var(--color-card);
-    box-shadow:
-      0 1px 2px 0 rgb(0 0 0 / 0.04),
-      0 8px 24px -16px rgb(0 0 0 / 0.25);
   }
 }
 
@@ -2716,21 +2720,7 @@ body .tour-spotlight {
   }
 }
 
-/* A dashboard card answers the pointer with depth rather than movement: it is
-   read, not pressed, and a grid of cards that shifted under the cursor would
-   make the numbers on them hard to hold. */
-.dash-widget {
-  transition:
-    box-shadow var(--duration-base) var(--ease-out),
-    border-color var(--duration-base) var(--ease-out);
-}
-@media (hover: hover) {
-  .dash-widget:hover {
-    border-color: color-mix(in oklch, var(--color-foreground) 16%, transparent);
-    box-shadow: var(--shadow-float);
-  }
-}
-
+/* A dashboard card is read, not pressed, so it lies still under the pointer. */
 .dash-widget[data-widget-surface="plain"],
 .dash-widget[data-widget-surface="plain"]:hover {
   border-color: transparent;
@@ -3991,7 +3981,7 @@ body .tour-spotlight {
   height: var(--tab-height);
   transform: translate(var(--tab-x), var(--tab-y));
   border: 1px solid transparent;
-  border-radius: 1.375rem;
+  border-radius: var(--radius-xl);
   background: var(--color-accent);
 }
 [data-tab-indicator="pill"][data-indicator-ready]::before {

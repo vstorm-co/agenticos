@@ -19199,7 +19199,7 @@
     "palette": "Tons",
     "chatFont": "Fonte das respostas",
     "chatFonts": {
-      "sans": "Geist",
+      "sans": "Inter",
       "serif": "Serifada",
       "mono": "Mono"
     },

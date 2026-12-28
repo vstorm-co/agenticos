@@ -94,11 +94,11 @@ Work an agent runs or reads gets a card too. A workflow run lists its steps, say
 
 An answer from a knowledge base shows the passage it rests on beside its page, and **Show in document** opens the file on that page. The last app of an answer runs in the chat, or in the side panel while that is open.
 
-On a wide screen, cards open with a picture of what they hold: an agent's face, a table's first rows, the kinds of file in a knowledge base, a workflow's first steps. Apps open with the page itself. Projects and datasets open with a drawing of their own. The status, or the number of documents or chats, sits in the corner; on a phone these lists are plain rows, where a ring round the avatar or icon shows the status.
+On a wide screen, cards share one compact shape: an icon or an agent's face, the name, who may use it, a two-line description and one line of details such as the number of records, documents or chats. A draft, or something archived, says so beside its access; what is in use says nothing. Apps open with the page itself. On a phone these lists are plain rows, where a ring round the avatar or icon shows the status.
 
 Needs attention uses a small amber indicator whose reason is available on hover, keyboard focus or tap. Workflow cards focus on name, description, access, publication and existing actions; triggers, nodes, tags and run statistics remain in their editor, filters or history. Tag entry uses one field and preserves keyboard and duplicate handling.
 
-Resource galleries use restrained spacing, neutral metadata and consistent actions. Projects, knowledge bases and datasets retain access, size and relevant resource links without gallery timestamps. MCP server cards show their state as a ring round the icon instead of a status badge: green in use, amber a draft or needing attention, dashed archived or off. Pointing at a card shows the state in a word under the picture, and screen readers read the same word. Cards lift a little when pointed at and press in when clicked.
+Resource galleries use restrained spacing, neutral metadata and consistent actions. Projects, knowledge bases and datasets retain access, size and relevant resource links without gallery timestamps. MCP server cards show their state as a ring round the icon instead of a status badge: green in use, amber a draft or needing attention, dashed archived or off. Pointing at a card shows the state in a word under the picture, and screen readers read the same word. Cards darken their edge when pointed at and press in when clicked.
 
 Tables open on their own home instead of a gallery: one list with a filter by whose they are, templates, pinned tables with a live preview and a list of recent changes; see [the Tables home](virtual-tables.md#tables-home).
 
@@ -1845,7 +1845,7 @@ Sidebar groups expand and collapse smoothly, and so do the chat list's groups an
 
 In **Settings → Profile → Appearance**, choose **Shades**. **Soft** is the default in light and dark modes. The other options are **Deep**, **Contrast** and **Classic**. Choose **Classic** to restore the original colors. In the **Standard** style, shades also change the background, sidebar and panels. Other styles keep their own surfaces. You can change shades from **Appearance** in the account menu. Your browser or app remembers your choice on this device.
 
-Choose **Reply font** in the account menu under **Appearance** or in **Settings → Profile → Appearance**. Agent replies, including steps and tables, use **Geist** by default. Switch to **Serif** or **Mono** to see the change in the open chat. The browser remembers your choice on this device. Code blocks and reports keep their own fonts.
+Choose **Reply font** in the account menu under **Appearance** or in **Settings → Profile → Appearance**. Agent replies, including steps and tables, use **Inter** by default. Switch to **Serif** or **Mono** to see the change in the open chat. The browser remembers your choice on this device. Code blocks and reports keep their own fonts.
 
 **Reading and writing**, under **Appearance** in the same settings, holds three more choices for this device. **Text size** makes the chat smaller or larger. With **Enter sends the message** off, Enter starts a new line and Ctrl+Enter (⌘+Enter on a Mac) sends. With **Follow an answer as it is written** off, the chat stays at the start of a long answer and you scroll yourself.
 

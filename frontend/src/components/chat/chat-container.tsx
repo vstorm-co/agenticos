@@ -2460,7 +2460,7 @@ function ChatUIContent({
                 className="absolute inset-x-0 bottom-full mx-(--chat-scroll-gutter) pb-2"
               >
                 <div className={contentRail}>
-                  <div className="chat-composer-width pointer-events-auto rounded-[1.25rem] shadow-lg">
+                  <div className="chat-composer-width pointer-events-auto rounded-2xl shadow-lg">
                     <ToolApprovalDialog
                       savedDecisions={pendingApproval.savedDecisions}
                       actionRequests={pendingApproval.actionRequests}

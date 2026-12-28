@@ -17267,7 +17267,7 @@
     "palette": "Tonlar",
     "chatFont": "Yanıt yazı tipi",
     "chatFonts": {
-      "sans": "Geist",
+      "sans": "Inter",
       "serif": "Serif",
       "mono": "Mono"
     },

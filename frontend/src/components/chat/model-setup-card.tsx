@@ -127,7 +127,7 @@ function SetupLinks({ agentId }: { agentId: string }) {
   return (
     <ul
       aria-label={t("label")}
-      className="bg-card divide-border/70 divide-y overflow-hidden rounded-[1.25rem] border"
+      className="bg-card divide-border/70 divide-y overflow-hidden rounded-2xl border"
     >
       <SetupLink
         href={ROUTES.SETTINGS_SUBSCRIPTIONS}

@@ -121,7 +121,7 @@ export function BackgroundWork({
       {issues.length > 0 && (
         <section
           aria-labelledby="background-issues"
-          className="border-warning/40 bg-warning/5 rounded-[1.25rem] border p-4 sm:px-6"
+          className="border-warning/40 bg-warning/5 rounded-2xl border p-4 sm:px-6"
         >
           <h3 id="background-issues" className="flex items-center gap-2 text-sm font-medium">
             <AlertTriangle className="text-warning-ink size-4" aria-hidden />
