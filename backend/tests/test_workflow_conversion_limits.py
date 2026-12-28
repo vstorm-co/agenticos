@@ -70,6 +70,8 @@ def test_csv_reader_refuses_excess_cells_before_materializing_the_next_row(
 def test_csv_reader_refuses_a_quote_left_open_to_the_end() -> None:
     with pytest.raises(_files.ParseError):
         _files.csv_rows('name\n"Ada\nBob\n')
+    with pytest.raises(_files.ParseError):
+        _files.csv_rows('name\n"x"y\n')
     assert _files.csv_rows('name\n"Ada\nBob"\nCy\n') == ({"name": "Ada\nBob"}, {"name": "Cy"})
 
 
