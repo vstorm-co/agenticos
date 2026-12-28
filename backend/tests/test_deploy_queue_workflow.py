@@ -129,6 +129,16 @@ class TestItCancelsAndReportsAndNothingElse:
         assert "getLatestRelease" in script
         assert "${latest.tag_name}" in script
 
+    def test_a_repository_without_releases_is_not_an_unhandled_error(
+        self, watcher: dict[str, Any]
+    ) -> None:
+        """A repository may legitimately have no stable release, so a 404 must
+        stop only release-lag reporting and let queue cancellation continue."""
+        script = watcher["jobs"]["queue"]["steps"][0]["with"]["script"]
+        assert "let latest = null;" in script
+        assert "if (error.status !== 404) throw error;" in script
+        assert "latest === null" in script
+
     def test_it_creates_the_label_its_own_dedup_reads(self, watcher: dict[str, Any]) -> None:
         """Nothing else sets `deploy-queue`, and an issue that could not be
         filed is the silence this workflow exists to end."""

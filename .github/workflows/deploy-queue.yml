@@ -141,8 +141,15 @@ jobs:
             const lastSuccess = (await runsOf('success'))[0];
             const succeeded = lastSuccess?.event === 'release' ? lastSuccess : null;
             let behind = null;
-            const { data: latest } = await github.rest.repos.getLatestRelease({ owner, repo });
-            if (succeeded) {
+            let latest = null;
+            try {
+              const response = await github.rest.repos.getLatestRelease({ owner, repo });
+              latest = response.data;
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              core.info('No stable release exists in this repository yet.');
+            }
+            if (succeeded && latest) {
               const { data } = await github.rest.repos.compareCommitsWithBasehead({
                 owner, repo, basehead: `${succeeded.head_sha}...${latest.tag_name}`,
               });
@@ -173,8 +180,10 @@ jobs:
               ),
               '',
               behind === null
-                ? 'No successful Deploy run from a release to compare against - the last one ' +
-                  'was a manual dispatch, whose deployed commit is not the run\'s own.'
+                ? latest === null
+                  ? 'No stable release exists to compare against or dispatch in this report.'
+                  : 'No successful Deploy run from a release to compare against - the last one ' +
+                    'was a manual dispatch, whose deployed commit is not the run\'s own.'
                 : `\`${latest.tag_name}\` is **${behind} commit(s)** ahead of the last successful deploy ` +
                   `(\`${succeeded.head_sha.slice(0, 7)}\`).`,
               '',
@@ -183,9 +192,13 @@ jobs:
               "an older one from the environment's queue, which is what approving from",
               'there gives you:',
               '',
-              '```bash',
-              `gh workflow run deploy.yml --repo ${owner}/${repo} --ref main -f ref=${latest.tag_name}`,
-              '```',
+              ...(latest === null
+                ? []
+                : [
+                    '```bash',
+                    `gh workflow run deploy.yml --repo ${owner}/${repo} --ref main -f ref=${latest.tag_name}`,
+                    '```',
+                  ]),
               '',
               `Detected by: ${run}`,
             ].join('\n');
