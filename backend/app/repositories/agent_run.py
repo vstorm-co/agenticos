@@ -648,7 +648,7 @@ class RunFilters:
         exclude_surface: Where it did not come from - the eval traffic,
             which outnumbers people by a hundred cases a run.
         include_background: `False` leaves out what the platform does on its own
-            to look after people (`platform_work`).
+            to look after people (`background_work`).
         user_id: Who it ran as, which is not always who asked - a widget's runs
             carry the widget owner's id, because the visitor is anonymous.
         started_from: Inclusive lower bound on `started_at`.
@@ -739,7 +739,7 @@ class RunFilters:
         if self.exclude_surface is not None:
             clauses.append(AgentRun.surface != self.exclude_surface)
         if not self.include_background:
-            clauses.append(~platform_work())
+            clauses.append(~background_work())
         if self.user_id is not None:
             clauses.append(AgentRun.user_id == self.user_id)
         if self.conversation_id is not None:
@@ -1325,6 +1325,18 @@ def platform_work() -> ColumnElement[bool]:
     )
 
 
+_PARKED = (RunStatus.AWAITING_APPROVAL.value, RunStatus.AWAITING_ANSWER.value)
+
+
+def background_work() -> ColumnElement[bool]:
+    """Platform work that a view of what agents are doing leaves out.
+
+    All of it except a run parked on a person's decision: whatever started that
+    one, it goes no further until somebody finds it.
+    """
+    return and_(platform_work(), AgentRun.status.not_in(_PARKED))
+
+
 def own_use() -> ColumnElement[bool]:
     """Runs the person a run names asked for themselves.
 
@@ -1601,7 +1613,8 @@ async def average_cost(
 
     Over its latest `sample` completed top-level runs, on one model when
     `model_label` is given - the basis of an eval's estimate, which is asked
-    before anything runs and so can only lean on what already did.
+    before anything runs and so can only lean on what already did. Not the
+    platform's own work, which says little about what an answer costs.
     """
     recent = (
         select(AgentRun.cost_usd)
@@ -1611,6 +1624,7 @@ async def average_cost(
             AgentRun.parent_run_id.is_(None),
             AgentRun.status == RunStatus.COMPLETED.value,
             AgentRun.cost_usd.is_not(None),
+            ~platform_work(),
             *([AgentRun.model_label == model_label] if model_label is not None else []),
         )
         .order_by(AgentRun.started_at.desc())
@@ -1627,8 +1641,8 @@ async def recent_usage(
     """How many of this agent's recent finished runs, and their average input and output tokens.
 
     Over its latest `sample` completed top-level runs that served somebody - not
-    an eval's or a Builder test's - which is the traffic a change of model would
-    reprice.
+    an eval's, a Builder test's or the platform's own work - which is the traffic
+    a change of model would reprice.
     """
     recent = (
         select(AgentRun.input_tokens, AgentRun.output_tokens)
@@ -1639,6 +1653,7 @@ async def recent_usage(
             AgentRun.status == RunStatus.COMPLETED.value,
             AgentRun.surface != RunSurface.EVAL.value,
             AgentRun.is_test.is_(False),
+            ~platform_work(),
         )
         .order_by(AgentRun.started_at.desc())
         .limit(sample)
@@ -3806,14 +3821,16 @@ def served_runs(*, organization_id: UUID, since: datetime) -> list[ColumnElement
     Never an eval run: the assistant is checked by evals, so the runs those
     produce - the cases, their reruns, the judge and the assistant's own - stay
     out of what it reads. Never a Builder test run, which is the author trying
-    things rather than a reader being served, and never a delegate's run, whose
-    prompt is its parent's wording rather than a person's.
+    things rather than a reader being served, never a delegate's run, whose
+    prompt is its parent's wording rather than a person's, and never the
+    platform's own work, which runs on instructions the agent's author cannot change.
     """
     return [
         AgentRun.organization_id == organization_id,
         AgentRun.surface != RunSurface.EVAL.value,
         AgentRun.is_test.is_(False),
         AgentRun.parent_run_id.is_(None),
+        ~platform_work(),
         AgentRun.started_at >= since,
     ]
 

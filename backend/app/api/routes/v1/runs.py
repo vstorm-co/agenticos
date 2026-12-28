@@ -98,7 +98,8 @@ async def list_runs(
         description=(
             "`false` leaves out what the platform does on its own to look after people: "
             "looking for something to tell them, tidying their memory, suggesting follow-ups "
-            "and deciding whether to answer in a watched channel"
+            "and deciding whether to answer in a watched channel. A run waiting for somebody's "
+            "decision is listed either way"
         ),
     ),
     user_id: UUID | None = Query(None, description="Who the run ran as"),
@@ -265,7 +266,10 @@ async def export_runs(
     include_delegations: bool = Query(False),
     surface: RunSurface | None = Query(None),
     exclude_surface: RunSurface | None = Query(None),
-    include_background: bool = Query(True),
+    include_background: bool = Query(
+        True,
+        description="As on `GET /runs`: `false` leaves out what the platform does on its own",
+    ),
     user_id: UUID | None = Query(None),
     model_label: str | None = Query(None, max_length=255),
     environment_id: UUID | None = Query(None),
