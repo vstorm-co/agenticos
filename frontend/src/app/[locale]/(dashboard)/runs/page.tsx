@@ -120,10 +120,8 @@ export default function RunsPage() {
     setFilters(next);
     writeRunFilters(next);
   };
-  // Beside the filters rather than one of them: a filter counts on the phone's button
-  // and takes the blame for an empty list, and this choice does neither. Held as they
-  // are, because closing a run goes Back to an address older than what was chosen
-  // beside it.
+  // Not one of the filters: those count on the phone's button and take the blame for an
+  // empty list. Held like them, because closing a run goes Back to an older address.
   const [background, setBackground] = useState(() => searchParams.get("background"));
   const platformWorkShown = showsPlatformWork(background, filters.surface);
   const showPlatformWork = (shown: boolean) => {
