@@ -36,6 +36,7 @@ from app.services.organization import OrganizationService
 from app.services.service_connection import ServiceConnectionService
 from tests.integration.test_deletion_reconciliation import _org, _user
 from tests.integration.test_document_delete_mid_ingest import _until_a_statement_waits_on_a_lock
+from tests.integration.test_foreign_key_lock_order import _until
 
 pytestmark = pytest.mark.anyio
 
@@ -429,3 +430,41 @@ async def test_two_patches_swapping_two_servers_take_them_in_one_order(
             .order_by(Organization.id == orgs[1].id)
         )
         assert list(named) == [high, low]
+
+
+async def test_a_patch_of_other_settings_waits_for_a_speech_patch_holding_the_row(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The speech settings re-read under the organization's row stay the row's
+    until the PATCH commits: a PATCH naming no speech field writes the same row,
+    and waits from the re-read on, not only from the speech PATCH's own write."""
+    world = _World(engine)
+    await world.open(chosen=True)
+    other: list[asyncio.Task[None]] = []
+    waited: list[bool] = []
+    hold = organization_repo.hold_speech_settings
+
+    async def held_then_raced(db: AsyncSession, org: Organization) -> Organization | None:
+        held = await hold(db, org)
+        if not other:
+            other.append(asyncio.create_task(world.patch(OrganizationUpdate(name="Renamed"))))
+            await _until(world.factory, other[0].done)
+            waited.append(not other[0].done())
+        return held
+
+    monkeypatch.setattr(organization_repo, "hold_speech_settings", held_then_raced)
+    try:
+        await asyncio.wait_for(
+            world.patch(OrganizationUpdate(speech_to_text_language="fr")), timeout=15
+        )
+        await asyncio.wait_for(other[0], timeout=15)
+    finally:
+        for task in other:
+            if not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+
+    assert waited == [True]
+    org = await world.organization()
+    assert (org.name, org.speech_to_text_language) == ("Renamed", "fr")
