@@ -181,7 +181,7 @@ jobs:
               '',
               behind === null
                 ? latest === null
-                  ? 'No stable release exists to compare against or dispatch in this report.'
+                  ? 'No stable release exists yet, so there is nothing to compare the last deploy against.'
                   : 'No successful Deploy run from a release to compare against - the last one ' +
                     'was a manual dispatch, whose deployed commit is not the run\'s own.'
                 : `\`${latest.tag_name}\` is **${behind} commit(s)** ahead of the last successful deploy ` +
