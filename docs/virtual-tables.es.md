@@ -1,5 +1,5 @@
 ---
-source_sha: "dadc2cc3732b"
+source_sha: "68fb01a3a415"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -651,8 +651,9 @@ marca, y solo un nuevo relleno la sobrescribe.
 
 Cuando un relleno termina con celdas por revisar o que el agente no pudo rellenar, el
 miembro cuyo cambio o **Start** lo inició recibe una notificación **Cells to review** al
-día por columna. Una celda suelta no envía ninguna notificación propia, ni cuando se
-rellena ni cuando falla.
+día por columna. Un relleno que se detiene antes, por el límite diario, un presupuesto
+agotado, un lote fallido o **Stop**, avisa igual; las celdas a las que no llegó no cuentan.
+Una celda suelta no envía ninguna notificación propia, ni cuando se rellena ni cuando falla.
 
 La notificación abre la revisión de la columna, que también abre **Review** en la franja:
 cada respuesta insegura con su nota y sus fuentes, y luego cada celda que el agente no

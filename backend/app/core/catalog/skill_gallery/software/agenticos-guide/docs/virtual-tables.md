@@ -619,7 +619,9 @@ over it.
 
 When a fill ends with cells to review or cells the agent could not fill, the member whose
 change or **Start** began it gets one **Cells to review** notification a day for the
-column. A single cell sends nothing of its own when it is filled or fails.
+column. A fill that stops early, at the day's limit, at a spent budget, after a failed batch
+or by **Stop**, reports the same way; the cells it never reached are not counted. A single
+cell sends nothing of its own when it is filled or fails.
 
 The notification opens the column's review, which **Review** on the strip opens too: each
 unsure answer with its note and sources, then each cell the agent could not fill. **Keep**

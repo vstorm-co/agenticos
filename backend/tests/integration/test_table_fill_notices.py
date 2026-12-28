@@ -11,20 +11,22 @@ from decimal import Decimal
 import pytest
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.model_resolver import ModelRequestSpec
 from app.agents.spec import AgentSpec
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
+from app.db.models.background_job import BackgroundJob
 from app.db.models.credential import ModelProfile
 from app.db.models.notification import Notification
 from app.db.models.organization import Organization
 from app.db.models.table_column_fill import TableColumnFill
+from app.db.models.user import User
 from app.schemas.virtual_table import ColumnInput, FillStart, RecordCreate, SchemaUpdate
 from app.services.virtual_tables import VirtualTableService
-from app.services.virtual_tables.fills import fill_batch
+from app.services.virtual_tables.fills import fill_batch, settle_lost_batch
 from app.worker.jobs import FillColumn
 from tests.integration._keys import provider_key
 from tests.integration.virtual_table_support import (
@@ -152,13 +154,7 @@ async def test_a_column_filled_without_a_problem_sends_nothing(
     assert await _notices(db) == []
 
 
-async def test_a_column_its_budget_stops_sends_the_budget_notice_alone(
-    db: AsyncSession, model: list[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The cells a spent budget leaves stay queued: they did not fail, and none asks for a review."""
-    monkeypatch.setattr("app.services.virtual_tables.fills.CELLS_PER_JOB", 1)
-    org, agent, payload = await _started_fill(db, ["Broken One", "Acme", "Globex"])
-    await fill_batch(payload)
+async def _spend_the_budget(db: AsyncSession, org: Organization, agent: Agent) -> None:
     org.monthly_budget_usd = Decimal("1")
     db.add(
         AgentRun(
@@ -172,10 +168,103 @@ async def test_a_column_its_budget_stops_sends_the_budget_notice_alone(
     )
     await db.commit()
 
-    await fill_batch(payload)
+
+async def _stopped(db: AsyncSession, payload: FillColumn) -> tuple[str | None, int, int, int]:
+    """Why the fill stopped, then its cells to review, failed and never reached."""
+    fill = await db.get_one(TableColumnFill, payload.fill_id, populate_existing=True)
+    return fill.stop_reason, fill.review, fill.failed, len(fill.pending)
+
+
+async def test_a_column_its_budget_stops_sends_the_budget_notice_alone(
+    db: AsyncSession, model: list[str]
+) -> None:
+    """The cells a spent budget leaves stay queued: they did not fail, and none asks for a review."""
+    org, agent, payload = await _started_fill(db, ["Acme", "Globex"])
+    await _spend_the_budget(db, org, agent)
+
     await fill_batch(payload)
 
-    fill = await db.get_one(TableColumnFill, payload.fill_id, populate_existing=True)
-    assert (fill.stop_reason, fill.failed, len(fill.pending)) == ("budget", 1, 2)
-    assert len(model) == 1
+    assert await _stopped(db, payload) == ("budget", 0, 0, 2)
+    assert model == []
     assert [event for event, _summary in await _notices(db)] == ["budget_exceeded"]
+
+
+async def test_a_budget_stop_still_reports_the_cells_that_failed_before_it(
+    db: AsyncSession, model: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.services.virtual_tables.fills.CELLS_PER_JOB", 2)
+    org, agent, payload = await _started_fill(db, ["Broken One", "Broken Two", "Acme"])
+    await fill_batch(payload)
+    await _spend_the_budget(db, org, agent)
+
+    await fill_batch(payload)
+
+    assert await _stopped(db, payload) == ("budget", 0, 2, 1)
+    notices = await _notices(db)
+    assert sorted(event for event, _summary in notices) == ["budget_exceeded", "table_cells_review"]
+    assert (
+        "table_cells_review",
+        "2 cells of 'Quantity' in 'Orders' need your review.",
+    ) in notices
+
+
+async def test_the_days_limit_reports_the_cells_asked_and_not_the_ones_never_reached(
+    db: AsyncSession, model: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.services.virtual_tables.fills.CELLS_PER_DAY", 3)
+    _org, _agent, payload = await _started_fill(
+        db, ["Broken One", "Unsure Ltd", "Broken Two", "Acme", "Globex"]
+    )
+
+    await fill_batch(payload)
+
+    assert await _stopped(db, payload) == ("limit", 1, 2, 2)
+    assert await _notices(db) == [
+        ("table_cells_review", "3 cells of 'Quantity' in 'Orders' need your review.")
+    ]
+
+
+async def test_a_batch_lost_for_good_reports_the_cells_that_failed_before_it(
+    db: AsyncSession, model: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.services.virtual_tables.fills.CELLS_PER_JOB", 2)
+    _org, _agent, payload = await _started_fill(db, ["Broken One", "Broken Two", "Acme"])
+    await fill_batch(payload)
+    await db.execute(delete(BackgroundJob))
+    await db.commit()
+
+    await settle_lost_batch(payload)
+
+    assert await _stopped(db, payload) == ("failed", 0, 2, 1)
+    assert await _notices(db) == [
+        ("table_cells_review", "2 cells of 'Quantity' in 'Orders' need your review.")
+    ]
+
+
+async def test_a_fill_a_person_stops_reports_the_cells_that_failed_before_it(
+    db: AsyncSession, model: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.services.virtual_tables.fills.CELLS_PER_JOB", 2)
+    org, _agent, payload = await _started_fill(db, ["Broken One", "Broken Two", "Acme"])
+    await fill_batch(payload)
+    fill = await db.get_one(TableColumnFill, payload.fill_id, populate_existing=True)
+    member = await db.get_one(User, fill.runs_as_user_id)
+
+    await VirtualTableService(db).stop_fill(ctx_for(member, org), fill.table_id, fill.column_id)
+
+    assert await _stopped(db, payload) == ("asked", 0, 2, 1)
+    assert await _notices(db) == [
+        ("table_cells_review", "2 cells of 'Quantity' in 'Orders' need your review.")
+    ]
+
+
+async def test_an_early_end_with_every_answer_sure_sends_nothing(
+    db: AsyncSession, model: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.services.virtual_tables.fills.CELLS_PER_DAY", 1)
+    _org, _agent, payload = await _started_fill(db, ["Acme", "Globex"])
+
+    await fill_batch(payload)
+
+    assert await _stopped(db, payload) == ("limit", 0, 0, 1)
+    assert await _notices(db) == []

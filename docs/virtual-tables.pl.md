@@ -1,5 +1,5 @@
 ---
-source_sha: "dadc2cc3732b"
+source_sha: "68fb01a3a415"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -642,7 +642,9 @@ nadpisuje ją tylko ponowne wypełnienie.
 
 Gdy wypełnianie kończy się komórkami do sprawdzenia albo takimi, których agent nie
 wypełnił, członek, którego zmiana lub **Start** je rozpoczęły, dostaje jedno powiadomienie
-**Komórki do sprawdzenia** (Cells to review) dziennie na kolumnę. Pojedyncza komórka nie
+**Komórki do sprawdzenia** (Cells to review) dziennie na kolumnę. Tak samo zgłasza je
+wypełnianie zatrzymane wcześniej: przez dzienny limit, wyczerpany budżet, nieudaną partię
+albo **Zatrzymaj**; komórki, do których nie doszło, się nie liczą. Pojedyncza komórka nie
 wysyła własnego powiadomienia, ani gdy zostanie wypełniona, ani gdy się nie uda.
 
 Powiadomienie otwiera przegląd kolumny, który otwiera też
