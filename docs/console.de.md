@@ -1,5 +1,5 @@
 ---
-source_sha: "4de438369163"
+source_sha: "07333ae86dc2"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1610,7 +1610,8 @@ Evals** oder **System-Agents** ein. Er beginnt bei jeder Herkunft, damit ein
 Link aus einem Entwurf oder einer Sitzung zu ihrem Run auf einer Zeile landet,
 die die Liste zeigt. **Unterhaltungen** umfasst alles Übrige, auch Routinen,
 Workflows und Tabellen, aber nicht die
-[Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show).
+[Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show). Keine
+Auswahl zeigt diese Arbeit: Sie erscheint nur, wenn keine Herkunft gewählt ist.
 
 Die Adresse der Seite behält die Filter der Liste, den offenen Tab und die
 Aufteilung der Kosten unter **Ausgaben**, sodass ein geteilter Link dieselbe Ansicht

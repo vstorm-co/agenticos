@@ -1,5 +1,5 @@
 ---
-source_sha: "22ad9d1d681b"
+source_sha: "6372e3215b07"
 ---
 
 # Governance { #governance }
@@ -1076,7 +1076,7 @@ agent_, wraz z pracą delegatów:
 | `GET /runs` | Runy, które ktoś uruchomił. `parent_run_id IS NULL` |
 | `GET /runs?agent_id=<id>&include_delegations=true` | Własna historia jednego agenta. O to pytają panel Recent runs w Builderze i `?agent=` na stronie **Aktywność** (Activity), bo wiersze delegata to jedyny zapis tego, co on sam zrobił |
 | `GET /runs?parent_run_id=<id>` | Co ten run zdelegował — zapytanie, dla którego istnieje `agent_runs_parent_run_id_idx`. Ma pierwszeństwo przed `include_delegations` |
-| `GET /runs?include_background=false` | Ta sama lista bez [pracy platformy w tle](#what-the-dashboards-aggregates-show). Run, który czeka na decyzję człowieka, jest na niej zawsze. `background_left_out` podaje liczbę pominiętych runów i ich koszt. Bez tego parametru lista je zawiera, a pole ma wartość null |
+| `GET /runs?include_background=false` | Ta sama lista bez [pracy platformy w tle](#what-the-dashboards-aggregates-show). Run, który czeka na decyzję człowieka, jest na niej zawsze. `background_left_out` podaje liczbę pominiętych runów, ich koszt i to, ilu z nich nie dało się w pełni wycenić. Bez tego parametru lista je zawiera, a pole ma wartość null |
 | `GET /runs/<id>` | Jeden run, zdelegowany albo nie. Tu ląduje link z transkryptu |
 | `GET /runs/<id>/transcript` | Tury tego runa, po kolei — to, co widok szczegółów runa rysuje jako kroki. Autoryzowane, nie posiadane (niżej) |
 
@@ -1310,7 +1310,7 @@ początku.
 | --- | --- |
 | `status` | Po przecinku. `?status=failed,budget_exceeded` to zapytanie „pokaż mi problemy”, a te dwa są osobnymi statusami właśnie po to, żeby pytanie o jeden nie było pytaniem o drugi |
 | `surface` | Skąd przyszedł run |
-| `source` | `evaluation`: agenci organizacji odpowiadający w ewaluacjach. `system`: własni agenci platformy, na przykład sędzia. `conversation`: cała reszta, także rutyny, workflow i tabele, ale bez [pracy platformy w tle](#what-the-dashboards-aggregates-show), nawet takiej, która czeka na decyzję człowieka |
+| `source` | `evaluation`: agenci organizacji odpowiadający w ewaluacjach. `system`: własni agenci platformy, na przykład sędzia. `conversation`: cała reszta, także rutyny, workflow i tabele, ale bez [pracy platformy w tle](#what-the-dashboards-aggregates-show), nawet takiej, która czeka na decyzję człowieka. Żadna wartość jej nie pokazuje: aby ją zobaczyć, pomiń `source` |
 | `user_id` | Jako **kto** run działał, co nie zawsze jest tym, kto zapytał — runy widgetu niosą tożsamość właściciela widgetu, bo odwiedzający jest anonimowy |
 | `model_label` | Model **tak, jak zapisał go run**, dopasowywany dokładnie. Nierozstrzygany przez katalog modeli: kolumna jest tym, co odpowiedziało, a profil, z którego pochodziła, mógł od tego czasu zostać przemianowany albo usunięty. Karta modeli na dashboardzie liczy te same ciągi znaków, więc „runy stojące za tym słupkiem” to jeden zbiór na obu ekranach |
 | `started_from`, `started_to` | Włącznie z obiema granicami, bo wybierak zakresu podaje całe dni |

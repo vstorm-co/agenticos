@@ -1,5 +1,5 @@
 ---
-source_sha: "4de438369163"
+source_sha: "07333ae86dc2"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1574,7 +1574,8 @@ El filtro **Source** reduce la lista a **Conversations**, **Improve and evals**
 o **System agents**. Empieza en todas las fuentes, así que un enlace desde un
 borrador o una sesión a su run llega a una fila que la lista muestra. **Conversations**
 reúne todo lo demás, también rutinas, workflows y tablas, pero no el
-[trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show).
+[trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show). Ninguna
+opción muestra ese trabajo: solo aparece cuando no se elige ninguna fuente.
 
 La dirección de la página conserva los filtros de la lista, la pestaña abierta y cómo
 reparte el coste **Spend**, así que un enlace compartido abre la misma vista. Por ejemplo,
