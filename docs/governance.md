@@ -219,15 +219,22 @@ to the new hour's.
     at 60% of. The organization's cap double-counted identically.
 
 Inside one run, the auxiliary model calls a capability makes through the
-platform's shared path - a tool-call judge asking once per call, the approval
-reviewer, a run reviewer, the completion check, a system reminder and a
-tool-output summary - are checked the same way, and concurrent ones hold their
-estimated cost until they finish. Near a cap they take turns, so sibling tool
-calls pass it by at most one request between them rather than one each.
+platform's shared path are checked the same way:
+
+- a tool-call judge, asking once per call;
+- the approval reviewer and a run reviewer;
+- the completion check and a system reminder;
+- a tool-output summary and a compaction summary;
+- a knowledge search's query expansion and filter inference.
+
+Concurrent ones hold their estimated cost until they finish. Near a cap they take
+turns, so sibling tool calls pass it by at most one request between them rather
+than one each.
 
 A call that waits for room longer than its request timeout is skipped, as at an
-exhausted budget. Image, video and speech tools do not hold their price yet:
-several at once can each pass the cap.
+exhausted budget. Image, video and speech tools, and tools that run an agent of
+their own - the browser, a coding agent, a remote A2A agent - do not hold their
+cost yet: several at once can each pass the cap.
 
 The guard is a hard stop for a run that _sees_ the spend, and a run's own cost only
 lands on its row when it finishes.

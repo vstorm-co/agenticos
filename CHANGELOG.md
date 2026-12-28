@@ -23,12 +23,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Concurrent auxiliary model calls in one run - a tool-call judge asking once
   per sibling tool call, the approval and run reviewers, the completion check,
-  a system reminder, a tool-output summary - can no longer spend past a budget
-  cap by one request each. Each holds its estimated cost until it
+  a system reminder, a tool-output or compaction summary, a knowledge search's
+  query expansion and filter inference - can no longer spend past a budget cap
+  by one request each. Each holds its estimated cost until it
   finishes, and near a cap they take turns, so together they pass it by at most
   one request. A call that cannot get room within its request timeout is
-  skipped, as at an exhausted budget. Image, video and speech tools are not
-  covered yet (#4378). See
+  skipped, as at an exhausted budget. Image, video and speech tools, and tools
+  that run an agent of their own, are not covered yet (#4378). See
   [Enforcement is before the request](docs/governance.md#enforcement-is-before-the-request).
   (#4324)
 

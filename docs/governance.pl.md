@@ -1,5 +1,5 @@
 ---
-source_sha: "886d9ba7d72e"
+source_sha: "fb66b05d56e5"
 ---
 
 # Governance { #governance }
@@ -232,16 +232,23 @@ ale nie do nowej godziny.
     którego wykorzystał w 60%. Limit organizacji dubluje się identycznie.
 
 W obrębie jednego runa pomocnicze wywołania modelu, które capability wykonuje
-wspólną ścieżką platformy - sędzia wywołań narzędzi pytany raz na każde
-wywołanie, recenzent zatwierdzeń, recenzent runa, sprawdzenie ukończenia,
-przypomnienie systemowe i streszczenie wyniku narzędzia - są sprawdzane tak
-samo, a równoległe trzymają swój szacowany koszt, dopóki się nie zakończą.
-Blisko limitu czekają na swoją kolej, więc sąsiednie wywołania narzędzi
-przekraczają go łącznie najwyżej o jedno żądanie, a nie o jedno każde.
+wspólną ścieżką platformy, są sprawdzane tak samo:
+
+- sędzia wywołań narzędzi, pytany raz na każde wywołanie;
+- recenzent zatwierdzeń i recenzent runa;
+- sprawdzenie ukończenia i przypomnienie systemowe;
+- streszczenie wyniku narzędzia i streszczenie kompakcji;
+- rozwinięcie zapytania i wnioskowanie filtrów w wyszukiwaniu wiedzy.
+
+Równoległe trzymają swój szacowany koszt, dopóki się nie zakończą. Blisko limitu
+czekają na swoją kolej, więc sąsiednie wywołania narzędzi przekraczają go łącznie
+najwyżej o jedno żądanie, a nie o jedno każde.
 
 Wywołanie, które czeka na miejsce dłużej niż timeout swojego żądania, zostaje
 pominięte, tak jak przy wyczerpanym budżecie. Narzędzia do obrazów, wideo i mowy
-jeszcze nie trzymają swojej ceny: kilka naraz może każde przekroczyć limit.
+oraz narzędzia uruchamiające własnego agenta - przeglądarka, agent
+programistyczny, zdalny agent A2A - jeszcze nie trzymają swojego kosztu: kilka
+naraz może każde przekroczyć limit.
 
 Bramka jest twardym stopem dla runa, który _widzi_ wydatki, a własny koszt runa
 ląduje w jego wierszu dopiero wtedy, gdy run się kończy.
