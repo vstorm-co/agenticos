@@ -688,4 +688,9 @@ async def _listed(
             _cache.move_to_end(cache_key)
             while len(_cache) > MAX_CACHED_CATALOGS:
                 _cache.popitem(last=False)
+    elif refresh and entry is not None:
+        async with _lock:
+            # A concurrent refresh may already have replaced the old catalog.
+            if _cache.get(cache_key) is entry:
+                del _cache[cache_key]
     return models
