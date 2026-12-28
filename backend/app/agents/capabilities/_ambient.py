@@ -18,8 +18,8 @@ things wrong, because each built its own `Agent(ctx.model, ...)`:
 :func:`run_ambient_agent` is the one place those four are handled, so a site
 adopts them by calling it instead of building its own agent. The two knowledge
 sites keep their own agent: each holds its nested run to a request limit of its
-own, meters per response through `MeteredModel`, and lets a budget refusal reach
-the runner rather than degrading - so they take only :func:`run_model_settings` and
+own, meters per response through `MeteredModel`, and degrades in its own way at a
+cap (the plain query, no filters) - so they take only :func:`run_model_settings` and
 :func:`ambient_wait_seconds` from here, and are admitted through
 `ambient_call_admission` themselves.
 """

@@ -233,11 +233,19 @@ async def infer_filters_from_query(
         if not admitted:
             logger.info("self_query_skipped_at_budget_cap")
             return None
-        return await _infer(agent, model, query, instructions, model_settings, organizational_units)
+        return await _infer(
+            agent,
+            model=model,
+            query=query,
+            instructions=instructions,
+            model_settings=model_settings,
+            organizational_units=organizational_units,
+        )
 
 
 async def _infer(
     agent: Agent[None, RetrievalFilters],
+    *,
     model: Model,
     query: str,
     instructions: str,
