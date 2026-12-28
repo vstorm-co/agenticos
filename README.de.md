@@ -1,4 +1,4 @@
-<!-- source_sha: c171b50faa1b -->
+<!-- source_sha: 5ca7f999a132 -->
 
 <div align="center">
 
@@ -13,7 +13,7 @@
 <p>
   <b>AgenticOS Cloud</b><br>
   Kein eigener Server? Wir betreiben einen privaten für deine Firma, 29 USD pro Person und Monat.<br>
-  <a href="https://vstorm-co.github.io/vstormos-landing/cloud/"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Workspace bestellen"></a>
+  <a href="https://buy.stripe.com/4gMcN4awwgkZcwPelm73G00?locale=en"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Workspace bestellen"></a>
 </p>
 
 <p>
