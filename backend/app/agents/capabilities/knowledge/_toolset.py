@@ -17,11 +17,11 @@ from pydantic_ai.models import Model
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.usage import UsageLimits
 
-from app.agents.capabilities._ambient import run_model_settings
+from app.agents.capabilities._ambient import ambient_wait_seconds, run_model_settings
 from app.agents.capabilities._failures import steer
 from app.agents.capabilities._generated import admit, store_generated
 from app.agents.capabilities._metered import MeteredModel
-from app.agents.capabilities.budget import BudgetExceeded
+from app.agents.capabilities.budget import BudgetExceeded, ambient_call_admission
 from app.agents.capabilities.knowledge._log import KnowledgeSearchLog
 from app.agents.capabilities.knowledge._read import read_knowledge_document
 from app.agents.capabilities.knowledge._search import (
@@ -113,7 +113,9 @@ def _model_generate(ctx: RunContext[AgentDeps]) -> GenerateText | None:
     wrapper never sees it, so `MeteredModel` books each response to the run's
     ledger itself, once, whatever else is in flight - two parallel searches each
     book exactly what they spent. `MeteredModel` also checks the budget before
-    every request, since the host guard only refuses the host's *next* request.
+    every request, since the host guard only refuses the host's *next* request,
+    and parallel searches are admitted as ambient calls, so near a cap their
+    expansions take turns rather than each spending past it.
 
     It runs under the host run's model settings, which `ctx.model` does not carry:
     the factory merges them onto the host agent, so an agent built on the bare model
@@ -134,6 +136,14 @@ def _model_generate(ctx: RunContext[AgentDeps]) -> GenerateText | None:
     model_settings = run_model_settings(ctx)
 
     async def generate(prompt: str) -> str:
+        async with ambient_call_admission(
+            wait_seconds=ambient_wait_seconds(model_settings)
+        ) as admitted:
+            if not admitted:
+                raise QueryExpansionFailed("BudgetExceeded")
+            return await _expand(prompt)
+
+    async def _expand(prompt: str) -> str:
         async with single_call(
             "query_expansion",
             model.model_name,
