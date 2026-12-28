@@ -2745,6 +2745,7 @@
       "agent": "агент",
       "answering": "{count, plural, =1 {{name} відповідає} other {{name} відповідають}}",
       "placeholder": "{name, select, none {Написати в кімнату, @ щоб згадати} other {Написати в #{name}, @ щоб згадати}}",
+      "directPlaceholder": "Написати: {name}",
       "waitsFor": "Очікує на відповідь: {name}.",
       "approved": "{named, select, no {Схвалено} other {Схвалено: {name}}}",
       "rejected": "{named, select, no {Відхилено} other {Відхилено: {name}}}"

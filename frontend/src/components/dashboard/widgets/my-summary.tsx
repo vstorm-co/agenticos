@@ -124,7 +124,7 @@ function WaitingParts({ waiting }: { waiting: [WaitingKind, number][] }) {
       <Link
         key={index}
         href={kind === "approvals" ? `${ROUTES.RUNS}?tab=approvals` : ROUTES.INBOX}
-        className="hover:text-foreground underline underline-offset-2"
+        className="hover:text-foreground touch-hit underline underline-offset-2"
       >
         {part.value}
       </Link>

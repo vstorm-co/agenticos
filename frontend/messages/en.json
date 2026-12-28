@@ -2772,6 +2772,7 @@
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} is answering} other {{name} are answering}}",
       "placeholder": "{name, select, none {Message the room, @ to mention} other {Message #{name}, @ to mention}}",
+      "directPlaceholder": "Message {name}",
       "waitsFor": "Waiting for {name} to answer this.",
       "approved": "{named, select, no {Approved} other {Approved by {name}}}",
       "rejected": "{named, select, no {Rejected} other {Rejected by {name}}}"

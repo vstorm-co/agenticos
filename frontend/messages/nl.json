@@ -2772,6 +2772,7 @@
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} antwoordt} other {{name} antwoorden}}",
       "placeholder": "{name, select, none {Bericht aan de ruimte, @ om te vermelden} other {Bericht aan #{name}, @ om te vermelden}}",
+      "directPlaceholder": "Bericht aan {name}",
       "waitsFor": "Wacht op het antwoord van {name}.",
       "approved": "{named, select, no {Goedgekeurd} other {Goedgekeurd door {name}}}",
       "rejected": "{named, select, no {Afgewezen} other {Afgewezen door {name}}}"

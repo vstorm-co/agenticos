@@ -136,7 +136,10 @@ function RoomWorkspace() {
                 )}
               />
             )}
-            <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3 pb-3">
+            <div
+              data-tab-scroller
+              className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3 pb-3"
+            >
               <RoomsSection
                 currentConversationId={id}
                 onOpenRoom={(next) =>

@@ -3458,6 +3458,33 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(editor).toHaveTextContent("@");
   });
 
+  it("asks for a message to a person by their name, without a room's sign", async () => {
+    openRoomWithAgent(null);
+    const read = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url === "/rooms?joined=true&skip=0&limit=100"
+        ? Promise.resolve({
+            items: [
+              roomFixture({
+                id: "c-theirs",
+                name: "Tomasz Wrona",
+                direct: {
+                  user_id: "u-2",
+                  name: "Tomasz Wrona",
+                  has_avatar: false,
+                  avatar_color: null,
+                },
+              }),
+            ],
+            total: 1,
+          })
+        : read(url),
+    );
+    expect(
+      await screen.findByRole("textbox", { name: "Message Tomasz Wrona" }, SETTLE),
+    ).toBeInTheDocument();
+  });
+
   it("keeps a phone draft when an explicit room mention needs consent", async () => {
     shell.ios = true;
     shell.consented = false;
@@ -3944,8 +3971,9 @@ describe("starting a new chat", () => {
     await screen.findByText("Quiet agent", { selector: ".chat-empty-state p span" });
     expect(screen.queryByRole("button", { name: "Hidden suggested prompt" })).toBeNull();
     expect(document.querySelector("[data-chat-welcome-hints]")).toBeNull();
-    expect(await screen.findByRole("region", { name: "Inbox" })).toBeVisible();
+    // The item first: until it is in, the region is a placeholder that gives way.
     expect(await screen.findByText("Review the weekly summary")).toBeVisible();
+    expect(screen.getByRole("region", { name: "Inbox" })).toBeVisible();
   });
 });
 

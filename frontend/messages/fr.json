@@ -2720,6 +2720,7 @@
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} répond} other {{name} répondent}}",
       "placeholder": "{name, select, none {Écrire dans le salon, @ pour mentionner} other {Écrire dans #{name}, @ pour mentionner}}",
+      "directPlaceholder": "Écrire à {name}",
       "waitsFor": "En attente de la réponse de {name}.",
       "approved": "{named, select, no {Approuvé} other {Approuvé par {name}}}",
       "rejected": "{named, select, no {Refusé} other {Refusé par {name}}}"

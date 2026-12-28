@@ -92,6 +92,10 @@ Two things are versioned separately from this file and worth knowing about:
   of the other lists, a workflow opens on its first steps at a readable size, and
   the dashboard's period sits beside the greeting. What's new after an update opens
   on a computer only.
+- Going back opens a page where it was left, on every page rather than on lists
+  alone, and tapping the open tab of the phone's bar returns to the top.
+- On phones, a notice in a chat shows all its buttons, Integrations has its add
+  button beside the title, and a message to one person is addressed by name.
 - The chat's agent picker finds an agent by its department in the search field
   instead of a filter of its own.
 - The dashboard's list of settings that keep a default is called **Settings to

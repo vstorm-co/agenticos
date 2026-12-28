@@ -2498,7 +2498,7 @@ function ChatUIContent({
                 <div className={cn(contentRail, "pointer-events-auto")}>
                   <OutcomeCards
                     conversationId={conversationId}
-                    className="chat-composer-width max-h-40 overflow-y-auto overscroll-contain pb-2"
+                    className="chat-composer-width max-h-40 overflow-y-auto overscroll-contain pb-2 max-md:max-h-[45dvh]"
                   />
                 </div>
               )}
@@ -2731,7 +2731,9 @@ function ChatUIContent({
                                 agentName={inRoom ? undefined : callAgent?.name}
                                 placeholder={
                                   inRoom
-                                    ? t("room.placeholder", { name: room?.name ?? "none" })
+                                    ? room?.direct
+                                      ? t("room.directPlaceholder", { name: room.direct.name })
+                                      : t("room.placeholder", { name: room?.name ?? "none" })
                                     : undefined
                                 }
                                 roomMentions={inRoom}

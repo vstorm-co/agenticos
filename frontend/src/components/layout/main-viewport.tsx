@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
+import { useBackScroll } from "@/hooks/use-back-scroll";
 import { useConsoleTitle } from "@/hooks/use-console-title";
 import { usePhoneRowReturn } from "@/hooks/use-phone-row-return";
 import { usePathname } from "next/navigation";
@@ -11,8 +12,10 @@ import { cn } from "@/lib/utils";
 export function MainViewport({ children }: { children: ReactNode }) {
   const main = useRef<HTMLElement>(null);
   useConsoleTitle(main);
-  const pathname = stripLocale(usePathname());
+  const address = usePathname();
+  const pathname = stripLocale(address);
   const rememberRow = usePhoneRowReturn(main, pathname);
+  useBackScroll(main, address);
   const chat = pathname === "/chat" || pathname === "/room";
   const settings = /^\/(?:settings|admin)(?:\/|$)|^\/orgs\/[^/]+\//.test(pathname);
   return (

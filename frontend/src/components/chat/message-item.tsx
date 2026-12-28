@@ -483,11 +483,13 @@ export const MessageItem = memo(function MessageItem({
         <div className="text-muted-foreground touch:opacity-100 absolute top-0.5 left-[var(--chat-content-padding,0.625rem)] w-9 text-center text-xs leading-6 tabular-nums opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
           <span className="sr-only">{authorName} </span>
           <time dateTime={message.timestamp.toISOString()}>
-            {message.timestamp.toLocaleTimeString(locale, {
-              hour: "2-digit",
-              minute: "2-digit",
-              hourCycle: "h23",
-            })}
+            {/* The gutter has no room for "PM", which the message above already says. */}
+            {new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" })
+              .formatToParts(message.timestamp)
+              .filter((part) => part.type !== "dayPeriod")
+              .map((part) => part.value)
+              .join("")
+              .trim()}
           </time>
           {reachable && (
             <button

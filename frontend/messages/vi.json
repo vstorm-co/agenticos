@@ -2745,6 +2745,7 @@
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} đang trả lời} other {{name} đang trả lời}}",
       "placeholder": "{name, select, none {Nhắn trong phòng, @ để nhắc đến} other {Nhắn trong #{name}, @ để nhắc đến}}",
+      "directPlaceholder": "Nhắn cho {name}",
       "waitsFor": "Đang chờ {name} trả lời.",
       "approved": "{named, select, no {Đã duyệt} other {{name} đã duyệt}}",
       "rejected": "{named, select, no {Đã từ chối} other {{name} đã từ chối}}"

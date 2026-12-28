@@ -13119,6 +13119,7 @@
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} yanıtlıyor} other {{name} yanıtlıyor}}",
       "placeholder": "{name, select, none {Odaya yaz, bahsetmek için @} other {#{name} odasına yaz, bahsetmek için @}}",
+      "directPlaceholder": "Mesaj yaz: {name}",
       "waitsFor": "{name} adlı kişinin yanıtı bekleniyor.",
       "approved": "{named, select, no {Onaylandı} other {{name} onayladı}}",
       "rejected": "{named, select, no {Reddedildi} other {{name} reddetti}}"

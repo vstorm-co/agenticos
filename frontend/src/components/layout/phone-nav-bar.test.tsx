@@ -120,6 +120,44 @@ describe("PhoneNavBar", () => {
     expect(screen.getByRole("navigation")).toBeInTheDocument();
   });
 
+  it.each([
+    ["the page", "/en/inbox", "Inbox", '<main id="main"></main>', "#main"],
+    [
+      "the page's own list",
+      "/en/room",
+      "Rooms",
+      '<main id="main"><div data-tab-scroller></div></main>',
+      "[data-tab-scroller]",
+    ],
+  ])("returns to the top of %s when its tab is tapped again", (_, path, name, page, target) => {
+    const shell = document.createElement("div");
+    shell.innerHTML = page;
+    document.body.append(shell);
+    const scrollTo = vi.fn();
+    shell.querySelector<HTMLElement>(target)!.scrollTo = scrollTo;
+    env.pathname = path;
+    mount();
+    const tab = screen.getByRole("link", { name: new RegExp(`^${name}`) });
+    expect(fireEvent.click(tab)).toBe(false);
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: "smooth" });
+    shell.remove();
+  });
+
+  it("opens a tab's plain page while it is filtered, or while another is open", () => {
+    const follow = vi.fn((event: Event) => {
+      expect(event.defaultPrevented).toBe(false);
+      event.preventDefault();
+    });
+    window.addEventListener("click", follow);
+    env.pathname = "/en/inbox";
+    env.search = "view=approvals";
+    mount();
+    fireEvent.click(screen.getByRole("link", { name: /^Inbox/ }));
+    fireEvent.click(screen.getByRole("link", { name: "Rooms" }));
+    window.removeEventListener("click", follow);
+    expect(follow).toHaveBeenCalledTimes(2);
+  });
+
   it("belongs to the phone alone", () => {
     env.phone = false;
     expect(mount().container).toBeEmptyDOMElement();

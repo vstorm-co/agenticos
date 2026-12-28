@@ -12,6 +12,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { stripLocale } from "@/lib/active-route";
 import { ROUTES } from "@/lib/constants";
+import { glideOrJump } from "@/lib/motion";
 import { NAV_GROUPS, isActive, presentedNavigation } from "@/lib/nav-sections";
 import { cn } from "@/lib/utils";
 import { useConversationStore, useSidebarStore } from "@/stores";
@@ -19,6 +20,13 @@ import { useConversationStore, useSidebarStore } from "@/stores";
 const ENTRY =
   "phone-press relative flex h-13.5 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[1.625rem] px-1 text-xs leading-tight font-medium text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring [&_svg]:size-5.5";
 const CURRENT = "bg-control text-foreground";
+
+/** The open tab tapped again returns to the top of its page, as a phone's own apps do. */
+function backToTop() {
+  const main = document.getElementById("main");
+  const list = main?.querySelector<HTMLElement>("[data-tab-scroller]") ?? main;
+  list?.scrollTo({ top: 0, behavior: glideOrJump() });
+}
 
 /** The sidebar's own entry, so a destination keeps one icon, name and permission. */
 function destination(labelKey: string) {
@@ -46,7 +54,10 @@ export function PhoneNavBar() {
   const pathname = stripLocale(usePathname());
   const reading = useConversationStore((state) => state.currentConversationId !== null);
   // A room keeps its conversation in a scope of its own; the address says which is open.
-  const inRoom = useSearchParams().has("id") && pathname === ROUTES.ROOM;
+  const search = useSearchParams();
+  const inRoom = search.has("id") && pathname === ROUTES.ROOM;
+  // A filtered page goes back to its plain address; only then is there a top to return to.
+  const filtered = search.size > 0;
   const { isOpen, open } = useSidebarStore();
   const { can } = usePermissions();
   const { navigation } = useConsolePresentation();
@@ -66,6 +77,11 @@ export function PhoneNavBar() {
         key={href}
         href={href}
         aria-current={isActive(pathname, href) ? "page" : undefined}
+        onClick={(event) => {
+          if (pathname !== href || filtered) return;
+          event.preventDefault();
+          backToTop();
+        }}
         className={cn(ENTRY, isActive(pathname, href) && CURRENT)}
       >
         <Glyph icon={Icon} />

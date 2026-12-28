@@ -2,6 +2,7 @@
 
 import { normalizeIdentifier } from "@/lib/normalize-identifier";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Plug, Plus, Settings2, ListPlus } from "lucide-react";
 import { McpTemplateDialog } from "./mcp-template-dialog";
 import { toast } from "sonner";
@@ -150,6 +151,8 @@ interface McpServerListProps {
   persistSelection?: boolean;
   /** Disable only when the enclosing page already owns the initial organization read. */
   retryOrganizationOnMount?: boolean;
+  /** A place in the page's own header for the add buttons, where a phone looks for them. */
+  actionSlot?: HTMLElement | null;
 }
 
 /**
@@ -188,6 +191,7 @@ export function McpServerList({
   initialServerKey,
   persistSelection = true,
   retryOrganizationOnMount = true,
+  actionSlot,
 }: McpServerListProps) {
   const t = useTranslations("mcp");
   const integrationText = useTranslations("pages.mcp-servers");
@@ -752,6 +756,36 @@ export function McpServerList({
       },
       null,
     );
+  const actions = (
+    <>
+      {canManageTemplates && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="max-md:bg-control max-md:size-11 max-md:rounded-full max-md:border-0 max-md:px-0"
+          title={t("personalTemplates.title")}
+          onClick={() => setTemplatesOpen(true)}
+        >
+          <ListPlus className="size-3.5 max-md:size-5" aria-hidden />
+          <span className="max-lg:sr-only">{t("personalTemplates.title")}</span>
+        </Button>
+      )}
+      {canManageOrganization && allowMcpServers && (
+        <Button
+          size="sm"
+          variant="outline"
+          data-tour="mcp-add"
+          data-phone-create={includeBuiltIn || undefined}
+          className="max-md:size-11 max-md:px-0"
+          title={t("addCustomServer")}
+          onClick={() => openCustom("organization")}
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden />
+          <span className="max-md:sr-only">{t("addCustomServer")}</span>
+        </Button>
+      )}
+    </>
+  );
   const loadError =
     showMcp &&
     (featured ? accountsError : (listing.error ?? (includeBuiltIn ? accountsError : null)));
@@ -893,32 +927,7 @@ export function McpServerList({
                     </Select>
                   </div>
                 </ListFilters>
-                {canManageTemplates && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="max-md:size-11 max-md:rounded-full max-md:border-0 max-md:bg-transparent"
-                    title={t("personalTemplates.title")}
-                    onClick={() => setTemplatesOpen(true)}
-                  >
-                    <ListPlus className="size-3.5" aria-hidden />
-                    <span className="max-lg:sr-only">{t("personalTemplates.title")}</span>
-                  </Button>
-                )}
-                {canManageOrganization && allowMcpServers && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    data-tour="mcp-add"
-                    data-phone-create={includeBuiltIn || undefined}
-                    className="max-md:data-[phone-create]:bg-action max-md:data-[phone-create]:text-action-foreground max-md:data-[phone-create]:active:bg-action-active max-md:size-11 max-md:px-0"
-                    title={t("addCustomServer")}
-                    onClick={() => openCustom("organization")}
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden />
-                    <span className="max-md:sr-only">{t("addCustomServer")}</span>
-                  </Button>
-                )}
+                {actionSlot ? createPortal(actions, actionSlot) : actions}
               </div>
               <div
                 data-slot="list-count"

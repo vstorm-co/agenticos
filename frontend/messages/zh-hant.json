@@ -2583,6 +2583,7 @@
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} 正在回覆} other {{name} 正在回覆}}",
       "placeholder": "{name, select, none {向房間傳送訊息，輸入 @ 可提及} other {向 #{name} 傳送訊息，輸入 @ 可提及}}",
+      "directPlaceholder": "向 {name} 傳送訊息",
       "waitsFor": "正在等待 {name} 回應。",
       "approved": "{named, select, no {已核准} other {{name} 已核准}}",
       "rejected": "{named, select, no {已拒絕} other {{name} 已拒絕}}"

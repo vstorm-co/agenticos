@@ -502,7 +502,7 @@ function AgentIdentity({ agentId }: { agentId: string }) {
   return (
     <Link
       href={`${ROUTES.AGENTS}/${agentId}`}
-      className="flex items-center gap-2 text-sm font-medium hover:underline"
+      className="touch-hit flex items-center gap-2 text-sm font-medium hover:underline"
       aria-label={t("openTheAgent")}
     >
       <span aria-hidden>

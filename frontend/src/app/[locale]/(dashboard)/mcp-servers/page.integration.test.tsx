@@ -3,7 +3,9 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { Perm } from "@/types/permissions";
 import McpServersPage from "./page";
 
-const state = vi.hoisted(() => ({ can: vi.fn(), list: vi.fn(), oauth: vi.fn() }));
+const state = vi.hoisted(() => ({ can: vi.fn(), list: vi.fn(), oauth: vi.fn(), phone: false }));
+
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => state.phone }));
 
 vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: state.can }),
@@ -55,4 +57,13 @@ it("keeps MCP discovery under its existing permission", () => {
       canManageOrganization: true,
     }),
   );
+});
+
+it("gives a phone's add buttons a place beside the title", () => {
+  state.can.mockReturnValue(true);
+  state.phone = true;
+  const { container } = render(<McpServersPage />);
+  state.phone = false;
+  const { actionSlot } = state.list.mock.lastCall![0];
+  expect(container.querySelector(".page-actions")).toContainElement(actionSlot);
 });
