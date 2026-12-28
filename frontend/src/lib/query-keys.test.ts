@@ -147,6 +147,12 @@ describe("the query key factory", () => {
     expect(qk.runs.list({ startedFrom: "2026-08-01T00:00:00.000Z" })).not.toEqual(qk.runs.list());
   });
 
+  it("keys a run list by whether the platform's own work is in it", () => {
+    expect(qk.runs.list({ includeBackground: false })).not.toEqual(qk.runs.list());
+    // Listing it is the server's default, said or not.
+    expect(qk.runs.list({ includeBackground: true })).toEqual(qk.runs.list());
+  });
+
   it("keys a run list by its sort", () => {
     // The slowest runs and the newest runs are two answers over one window, so
     // they must not share a cache entry. The minimum-duration filter that used

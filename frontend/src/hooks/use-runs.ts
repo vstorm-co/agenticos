@@ -69,6 +69,12 @@ export function useRuns(
     surface?: string;
     /** Conversations, an agent answering evals, or a platform agent's own work. */
     source?: RunSource;
+    /**
+     * `false` leaves out what the platform does on its own to look after people,
+     * where the question is what an agent is doing. A run waiting for a decision
+     * is listed either way.
+     */
+    includeBackground?: boolean;
     /** Voice calls or text runs (#54); a call is one row, however often it reconnected. */
     modality?: "text" | "voice";
     /** The model as the run recorded it - the dashboard's bars count these. */
@@ -96,6 +102,7 @@ export function useRuns(
     partial,
     surface,
     source,
+    includeBackground,
     modality,
     modelLabel,
     userId,
@@ -117,6 +124,7 @@ export function useRuns(
       partial,
       surface,
       source,
+      includeBackground,
       modality,
       modelLabel,
       userId,
@@ -144,6 +152,7 @@ export function useRuns(
       if (partial !== undefined) params.partial = String(partial);
       if (surface) params.surface = surface;
       if (source) params.source = source;
+      if (includeBackground === false) params.include_background = "false";
       if (modality) params.modality = modality;
       if (modelLabel) params.model_label = modelLabel;
       if (userId) params.user_id = userId;

@@ -528,6 +528,7 @@ export const qk = {
         partial?: boolean;
         surface?: string;
         source?: string;
+        includeBackground?: boolean;
         modality?: string;
         modelLabel?: string;
         userId?: string;
@@ -558,6 +559,7 @@ export const qk = {
         opts.isTest ?? "tests-included",
         opts.skip ?? 0,
         ...(opts.triggerId ? ["trigger", opts.triggerId] : []),
+        ...(opts.includeBackground === false ? ["without-background"] : []),
       ] as const,
     detail: (id: string) => ["runs", id] as const,
     // One run's transcript, where the run-detail surface reads the answers
