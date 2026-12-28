@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent, AgentKind, AgentVersion
-from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
+from app.db.models.agent_run import AgentRun, RunSource, RunStatus, RunSurface
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.group import Group, GroupMember
@@ -622,6 +622,29 @@ async def test_what_a_list_leaves_out_is_never_another_persons_or_organizations(
     assert everybody == RunsLeftOut(run_count=2, cost_usd=Decimal("0.30"))
     assert mine == RunsLeftOut(run_count=1, cost_usd=Decimal("0.10"))
     assert foreigners == RunsLeftOut(run_count=0, cost_usd=Decimal(0))
+
+
+async def test_conversations_hold_everything_but_evals_and_platform_work(
+    db: AsyncSession,
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    sort_of = {(await _run(db, agent, owner, **marks)).id: name for name, marks, _whose in _kinds()}
+    await _run(db, agent, owner, status=RunStatus.AWAITING_APPROVAL, surface=RunSurface.PROACTIVE)
+    conversations = RunFilters(source=RunSource.CONVERSATION)
+    quiet = replace(conversations, include_background=False)
+
+    listed = await _listed(db, org, conversations)
+    left_out = await agent_run_repo.background_left_out(db, organization_id=org.id, filters=quiet)
+
+    assert {sort_of[run] for run in listed} == {
+        name
+        for name, marks, whose in _kinds()
+        if whose != PLATFORM and marks["surface"] is not RunSurface.EVAL
+    }
+    assert await _listed(db, org, quiet) == listed
+    assert left_out == RunsLeftOut(run_count=0, cost_usd=Decimal(0))
 
 
 def _ago(minutes: int) -> datetime:

@@ -241,8 +241,9 @@ class RunRating(enum.StrEnum):
 class RunSource(enum.StrEnum):
     """Whose work a run was, as Activity's Source filter asks.
 
-    `CONVERSATION` is every surface a person, a client or a schedule reaches an
-    agent through. `EVALUATION` is one of the organization's agents answering an
+    `CONVERSATION` is what a person, a client, a schedule, a workflow or a table asked
+    an agent for: every run but an eval's and what the platform does on its own to look
+    after people. `EVALUATION` is one of the organization's agents answering an
     eval case - an eval run, or Improve measuring a candidate. `SYSTEM` is a
     platform agent (`AgentKind` other than `AGENT`) at work: the judge, the
     improver, the knowledge-gap classifier and drafter, the case generator.

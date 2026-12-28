@@ -779,7 +779,7 @@ class RunFilters:
         if self.is_test is not None:
             clauses.append(AgentRun.is_test.is_(self.is_test))
         if self.source is RunSource.CONVERSATION:
-            clauses.append(AgentRun.surface != RunSurface.EVAL.value)
+            clauses.extend((AgentRun.surface != RunSurface.EVAL.value, ~platform_work()))
         elif self.source is not None:
             platform = AgentRun.agent_id.in_(
                 select(Agent.id).where(Agent.kind != AgentKind.AGENT.value)

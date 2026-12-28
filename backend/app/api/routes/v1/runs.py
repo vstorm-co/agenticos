@@ -131,8 +131,9 @@ async def list_runs(
     source: RunSource | None = Query(
         None,
         description=(
-            "Conversations, the organization's agents answering evals, or the "
-            "platform's own agents at work - the judge, the assistant, the "
+            "`conversation` leaves out evals and what the platform does on its own to look "
+            "after people. `evaluation` is the organization's agents answering evals, "
+            "`system` the platform's own agents at work - the judge, the assistant, the "
             "knowledge-gap and case helpers"
         ),
     ),
