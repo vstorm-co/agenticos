@@ -19,6 +19,17 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Concurrent auxiliary model calls in one run - a tool-call judge asking once
+  per sibling tool call, an approval reviewer - can no longer spend past a
+  budget cap by one request each. Each holds its estimated cost until it
+  finishes, and near a cap they take turns, so together they pass it by at most
+  one request. A call that cannot get room within its request timeout is
+  skipped, as at an exhausted budget. See
+  [Enforcement is before the request](docs/governance.md#enforcement-is-before-the-request).
+  (#4324)
+
 ## [1.134.0] - 2026-12-25
 
 ### Added
