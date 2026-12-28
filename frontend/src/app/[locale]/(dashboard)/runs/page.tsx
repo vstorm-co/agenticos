@@ -34,6 +34,7 @@ import { PAGE_CLEARANCE } from "@/lib/page-clearance";
 import {
   parseRunFilters,
   parseRunsTab,
+  parseSpendFacet,
   writeRunFilters,
   type RunFilters,
 } from "@/lib/runs/filter-params";
@@ -123,6 +124,9 @@ export default function RunsPage() {
   // (#935). Resolved against the permission below rather than trusted, so a
   // link naming a tab the reader may not open lands on one they may.
   const [tabParam, changeTab] = useUrlState("tab");
+  // Which slice of the bill the Spend tab shows, so a card counting people can
+  // link to them.
+  const [spendFacet, changeSpendFacet] = useUrlState("by");
   const [approvalId, changeApproval] = useUrlState("approval");
   const {
     can,
@@ -254,6 +258,8 @@ export default function RunsPage() {
               // tab's content stayed hidden and switching appeared to do
               // nothing at all (#934).
               runView.replace(null);
+              // The slice belongs to the Spend tab in the same way.
+              changeSpendFacet(null);
             }}
           >
             <TabsList className="shrink-0" data-tour="activity-overview">
@@ -358,7 +364,13 @@ export default function RunsPage() {
                 </TabsContent>
 
                 <TabsContent value="spend" data-tour="activity-spend" className="mt-0">
-                  <SpendTab period={period} periodControl={periodControl} />
+                  <SpendTab
+                    period={period}
+                    periodControl={periodControl}
+                    facet={parseSpendFacet(spendFacet)}
+                    // The default writes nothing, like every other choice in this address.
+                    onFacetChange={(next) => changeSpendFacet(next === "agent" ? null : next)}
+                  />
                 </TabsContent>
               </div>
 

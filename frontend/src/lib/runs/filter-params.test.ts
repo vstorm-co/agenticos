@@ -6,6 +6,7 @@ import {
   isNarrowed,
   parseRunFilters,
   parseRunsTab,
+  parseSpendFacet,
   runFilterParams,
   runsHref,
   runStatusQuery,
@@ -95,6 +96,11 @@ describe("a link to a slice", () => {
     expect(runsHref({ tab: "runs" })).toBe("/runs");
   });
 
+  it("names the slice of the bill a card counts, and leaves the default one out", () => {
+    expect(runsHref({ tab: "spend", by: "person" })).toBe("/runs?tab=spend&by=person");
+    expect(runsHref({ tab: "spend", by: "agent" })).toBe("/runs?tab=spend");
+  });
+
   it("carries an agent and a sort where a card hands those over", () => {
     const href = runsHref({ period, agentId: "agent-1", sort: "duration" });
 
@@ -128,6 +134,18 @@ describe("which tab a link opens", () => {
     expect(parseRunsTab("approvals", false)).toBe("runs");
     // And only that tab is gated - spend is not.
     expect(parseRunsTab("spend", false)).toBe("spend");
+  });
+});
+
+describe("which slice of the bill a link opens", () => {
+  it("reads back the slice it names", () => {
+    expect(parseSpendFacet("person")).toBe("person");
+    expect(parseSpendFacet(" key ")).toBe("key");
+  });
+
+  it("opens on the agents when nothing names one, or this build does not have it", () => {
+    expect(parseSpendFacet(null)).toBe("agent");
+    expect(parseSpendFacet("team")).toBe("agent");
   });
 });
 

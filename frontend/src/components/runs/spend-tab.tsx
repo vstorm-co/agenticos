@@ -4,7 +4,7 @@ import { useMoney } from "@/components/providers/currency-provider";
 
 import type { ReactNode } from "react";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Activity, KeyRound } from "lucide-react";
@@ -39,20 +39,19 @@ import { ProviderIcon } from "@/components/vault/provider-icon";
 import { usePermissions, useSpend } from "@/hooks";
 import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import { cn, formatDate } from "@/lib/utils";
+import { SPEND_FACETS, type SpendFacet } from "@/lib/runs/filter-params";
 import { dailySpend, hasPartialMonthSpend } from "@/lib/spend-series";
 import { TrendChart } from "@/components/dashboard/primitives/trend-chart";
 import { Perm } from "@/types/permissions";
 import type { CostByAgent, CostByKey, CostByProvider, CostSummary } from "@/types/runs";
 
-/** The four ways the same money is sliced, as one switch. */
-const FACETS = [
-  { id: "agent", labelKey: "byAgent" },
-  { id: "provider", labelKey: "byProvider" },
-  { id: "key", labelKey: "byKey" },
-  { id: "person", labelKey: "byPerson" },
-] as const;
-
-type SpendFacet = (typeof FACETS)[number]["id"];
+/** What the switch calls each of the ways the same money is sliced. */
+const FACET_LABEL = {
+  agent: "byAgent",
+  provider: "byProvider",
+  key: "byKey",
+  person: "byPerson",
+} as const satisfies Record<SpendFacet, string>;
 
 /**
  * What window these figures cover, in the terms it was asked for.
@@ -157,6 +156,8 @@ function shareColumn<T extends { cost_usd: string }>(
 export function SpendTab({
   period,
   periodControl,
+  facet,
+  onFacetChange,
 }: {
   period: Period;
   /**
@@ -164,6 +165,9 @@ export function SpendTab({
    * the same table they do, so it sits with them rather than in a band above.
    */
   periodControl?: ReactNode;
+  /** The slice on screen. The page's, because its address says which one. */
+  facet: SpendFacet;
+  onFacetChange: (facet: SpendFacet) => void;
 }) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("pages.runs");
@@ -174,7 +178,6 @@ export function SpendTab({
   // is not asked for - the 403 would be drawn as a failure on a tab that never
   // had anything to show them.
   const canView = can(Perm.runsView);
-  const [facet, setFacet] = useState<SpendFacet>("agent");
   const facetLabelId = useId();
   const range = { from: periodStart(period), to: periodEnd(period) };
   const { spend, isLoading, error, refetch } = useSpend(range, { enabled: canView });
@@ -439,25 +442,25 @@ export function SpendTab({
               <ChoiceGroup
                 labelledBy={facetLabelId}
                 value={facet}
-                options={FACETS.map((entry) => ({ value: entry.id, label: t(entry.labelKey) }))}
-                onChange={setFacet}
+                options={SPEND_FACETS.map((id) => ({ value: id, label: t(FACET_LABEL[id]) }))}
+                onChange={onFacetChange}
               />
             </div>
             <div className="min-w-0 flex-1 sm:hidden">
               <Select
                 value={facet}
                 onValueChange={(value) => {
-                  const next = FACETS.find((entry) => entry.id === value);
-                  if (next) setFacet(next.id);
+                  const next = SPEND_FACETS.find((id) => id === value);
+                  if (next) onFacetChange(next);
                 }}
               >
                 <SelectTrigger aria-labelledby={facetLabelId} className="h-(--field-height) w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {FACETS.map((entry) => (
-                    <SelectItem key={entry.id} value={entry.id}>
-                      {t(entry.labelKey)}
+                  {SPEND_FACETS.map((id) => (
+                    <SelectItem key={id} value={id}>
+                      {t(FACET_LABEL[id])}
                     </SelectItem>
                   ))}
                 </SelectContent>
