@@ -85,6 +85,10 @@ function row(label: string): HTMLElement {
   return found;
 }
 
+function cells(label: string): (string | null)[] {
+  return [...row(label).querySelectorAll("td")].slice(1).map((cell) => cell.textContent);
+}
+
 async function facet(name: string) {
   // findBy, because the facet choice renders only once /spend has answered.
   await userEvent.click(await screen.findByRole("radio", { name }));
@@ -109,9 +113,8 @@ describe("the vendor and key facets", () => {
     await facet("By provider");
 
     expect(await screen.findByText("openai")).toBeVisible();
-    expect(row("openai")).toHaveTextContent("$1.50");
-    expect(row("openai")).toHaveTextContent("12");
-    expect(row("anthropic")).toHaveTextContent("$0.25");
+    expect(cells("openai")).toEqual(["12", "86%", "$1.50"]);
+    expect(cells("anthropic")).toEqual(["3", "14%", "$0.25"]);
   });
 
   it("keeps spend from before the vendor was recorded, and says so", async () => {
@@ -141,7 +144,7 @@ describe("the vendor and key facets", () => {
     await facet("By key");
 
     expect(await screen.findByText("OpenAI · production")).toBeVisible();
-    expect(row("OpenAI · production")).toHaveTextContent("$2.00");
+    expect(cells("OpenAI · production")).toEqual(["8", "100%", "$2.00"]);
   });
 
   it("shows where the prompt cache did not hold, under the breakdown", async () => {
@@ -349,10 +352,6 @@ function tile(label: string): HTMLElement | null {
   return screen.getByTitle(label).parentElement;
 }
 
-function cells(label: string): (string | null)[] {
-  return [...row(label).querySelectorAll("td")].slice(1).map((cell) => cell.textContent);
-}
-
 describe("platform work on the agent facet", () => {
   const clerk = agentRow({
     cost_usd: "1.2500",
@@ -456,6 +455,13 @@ describe("platform work on the agent facet", () => {
       by_agent: [
         { ...clerk, partial_run_count: 1, background_partial_run_count: 1 },
         { ...starter, cost_usd: "3.5000", run_count: 41, partial_run_count: 2 },
+        {
+          ...clerk,
+          agent_id: "agent-3",
+          agent_name: "Both",
+          partial_run_count: 7,
+          background_partial_run_count: 3,
+        },
       ],
     });
 
@@ -464,12 +470,21 @@ describe("platform work on the agent facet", () => {
     await screen.findAllByText("Starter");
     expect(cells("Billing clerk").slice(2)).toEqual(["$1.00", "$0.25 +"]);
     expect(cells("Starter").slice(2)).toEqual(["$0.50 +", "$3.00"]);
-    expect(screen.getByTitle(/^1 run behind this amount could not be priced/)).toBeVisible();
-    expect(screen.getByTitle(/^2 runs behind this amount could not be priced/)).toBeVisible();
+    expect(cells("Both").slice(2)).toEqual(["$1.00 +", "$0.25 +"]);
+    const unpriced = (label: string) =>
+      [...row(label).querySelectorAll("[title]")].map((mark) => mark.getAttribute("title"));
+    expect(unpriced("Billing clerk")).toEqual([
+      "1 run behind this amount could not be priced, so it is a floor.",
+    ]);
+    expect(unpriced("Both")).toEqual([
+      "4 runs behind this amount could not be priced, so it is a floor.",
+      "3 runs behind this amount could not be priced, so it is a floor.",
+    ]);
   });
 
   it("says that the month beside a budget includes it, where there is one", async () => {
-    serve({ by_agent: [{ ...clerk, monthly_cap_usd: "10.0", month_to_date_usd: "1.2500" }] });
+    const capped = { ...clerk, monthly_cap_usd: "10.0", month_to_date_usd: "1.2500" };
+    serve({ by_agent: [capped, starter] });
     const { unmount } = render(<Tab />, { wrapper });
 
     expect(await screen.findByText("$1.25 of $10.00 this month")).toBeVisible();
