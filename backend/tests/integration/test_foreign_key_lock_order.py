@@ -22,7 +22,10 @@ cycle Postgres broke with `deadlock detected`:
   while a security notice held the chain and waited for the organization;
 - a member's account deletion nulled the creator of a connection the
   organization's deletion held, while holding the memberships the
-  organization's cascade then waited for.
+  organization's cascade then waited for;
+- deleting a vault key held the key and nulled the key of each connection
+  carrying it, which an account's deletion held while it nulled the creator of
+  that key, or an organization's deletion held while its cascade deleted it.
 
 Two more were a wait rather than a cycle: a PATCH, and an edit of the server
 itself, held a transcription server `FOR UPDATE`, waiting for every uncommitted
@@ -45,7 +48,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.background import discard_deferred
-from app.core.exceptions import ConcurrentChangeError
+from app.core.exceptions import ConcurrentChangeError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.chat_file import ChatFile
@@ -53,6 +56,7 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.ml_service_call import MLServiceCall
 from app.db.models.notification import Notification
 from app.db.models.organization import Organization
+from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.service_connection import ServiceConnection
 from app.db.models.user import User
 from app.repositories import organization_repo, service_connection_repo
@@ -158,13 +162,47 @@ class _World:
             user_id=admin.id, organization_id=self.organization_id, role="viewer", is_app_admin=True
         )
 
-    async def add_connection_created_by(self, user_id: uuid.UUID) -> uuid.UUID:
+    async def add_connection_created_by(
+        self, user_id: uuid.UUID, *, secret_id: uuid.UUID | None = None
+    ) -> uuid.UUID:
         async with self.factory() as s:
             row = _connection(self.organization_id, "document_parser", "docling")
             row.created_by_user_id = user_id
+            row.secret_id = secret_id
+            row.requires_key = secret_id is not None
             s.add(row)
             await s.commit()
         return row.id
+
+    async def add_key_created_by(self, user_id: uuid.UUID) -> uuid.UUID:
+        """A vault key of the organization's that this person stored."""
+        async with self.factory() as s:
+            key = OrganizationSecret(
+                organization_id=self.organization_id,
+                name=f"parser-{uuid.uuid4().hex[:6]}",
+                purpose="docling",
+                visibility="org",
+                kind="api_key",
+                sealed_secret="{}",
+                hint="1234",
+                created_by_user_id=user_id,
+            )
+            s.add(key)
+            await s.commit()
+        return key.id
+
+    async def delete_key(self, secret_id: uuid.UUID) -> None:
+        owner = AuthContext(
+            user_id=self.owner_id, organization_id=self.organization_id, role="owner"
+        )
+        async with self.factory() as s:
+            await OrganizationSecretService(s).delete(owner, secret_id)
+            await s.commit()
+            discard_deferred(s)
+
+    async def key(self, secret_id: uuid.UUID) -> OrganizationSecret | None:
+        async with self.factory() as s:
+            return await s.get(OrganizationSecret, secret_id)
 
     async def patch(self, data: OrganizationUpdate) -> None:
         async with self.factory() as s:
@@ -737,6 +775,66 @@ async def test_a_members_account_deletion_and_the_deletion_of_the_organization_b
     assert leaving.exception() is None
     assert await world.organization() is None
     assert await world.user(member_id) is None
+
+
+async def test_a_key_deletion_and_the_account_deletion_of_its_connections_creator_both_finish(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The member stored a vault key and created a connection using it. Their
+    account's deletion holds the connection from before any other row and then
+    nulls the key's `created_by_user_id`; deleting the key nulled the
+    connection's `secret_id` once it held the key's row - a deadlock, and a 500
+    for whichever of the two Postgres aborted."""
+    world = _World(engine)
+    await world.open()
+    member_id = await world.add_member()
+    key_id = await world.add_key_created_by(member_id)
+    connection_id = await world.add_connection_created_by(member_id, secret_id=key_id)
+    started: list[asyncio.Task[None]] = []
+    lock = UserService._lock_account
+
+    async def locked_then_key_deleted(self: UserService, user_id: uuid.UUID) -> Any:
+        locked = await lock(self, user_id)
+        if not started:
+            started.append(asyncio.create_task(world.delete_key(key_id)))
+            await _until_a_statement_waits_on_a_lock(world.factory)
+        return locked
+
+    monkeypatch.setattr(UserService, "_lock_account", locked_then_key_deleted)
+    leaving = asyncio.create_task(world.delete_account(member_id))
+    try:
+        await asyncio.wait({leaving}, timeout=15)
+    finally:
+        await _settled(leaving, *started)
+
+    assert len(started) == 1
+    assert leaving.exception() is None
+    assert started[0].exception() is None
+    assert await world.user(member_id) is None
+    assert await world.key(key_id) is None
+    async with world.factory() as s:
+        connection = await s.get(ServiceConnection, connection_id)
+    assert connection is not None
+    assert (connection.secret_id, connection.created_by_user_id) == (None, None)
+
+
+async def test_a_key_deletion_waits_for_the_deletion_of_its_organization_and_finds_it_gone(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One of the organization's connections carries the key. The organization's
+    deletion holds that connection from before its row and deletes the key in its
+    cascade; deleting the key held the key's row and waited for the connection."""
+    world = _World(engine)
+    await world.open()
+    key_id = await world.add_key_created_by(world.owner_id)
+    await world.add_connection_created_by(world.owner_id, secret_id=key_id)
+
+    deleting, removing = await _deleted_while(world, monkeypatch, lambda: world.delete_key(key_id))
+
+    assert deleting.exception() is None
+    assert isinstance(removing.exception(), NotFoundError)
+    assert await world.organization() is None
+    assert await world.key(key_id) is None
 
 
 async def test_a_connection_created_while_the_account_deletion_locks_refuses_nothing(

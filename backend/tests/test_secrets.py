@@ -621,6 +621,29 @@ class TestDeletingASecret:
         assert audit.call_args.kwargs["details"] == {"name": row.name, "kind": row.kind}
 
     @pytest.mark.anyio
+    async def test_one_gone_while_its_connections_were_awaited_is_not_found(self):
+        """The repository reads the secret again once it holds the connections
+        carrying it; an organization's deletion may have taken both meanwhile."""
+        ctx = _ctx()
+        row = _row(ctx, ApiKeySecret(api_key="wx-key-0000"))
+
+        with (
+            patch(
+                "app.services.organization_secret.organization_secret_repo.get",
+                new=AsyncMock(return_value=row),
+            ),
+            patch(
+                "app.services.organization_secret.organization_secret_repo.delete",
+                new=AsyncMock(return_value=False),
+            ),
+            patch("app.services.organization_secret.record_audit", new=AsyncMock()) as audit,
+            pytest.raises(NotFoundError),
+        ):
+            await OrganizationSecretService(_db()).delete(ctx, row.id)
+
+        assert audit.await_count == 0
+
+    @pytest.mark.anyio
     async def test_deleting_one_that_is_not_ours_is_not_found(self):
         with (
             patch(

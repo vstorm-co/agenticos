@@ -512,6 +512,10 @@ class OrganizationSecretService:
         deleted out from under - they fail loudly at their next run, the same
         way a model profile whose key was deleted does. Silently substituting
         another secret is the alternative, and it is worse.
+
+        Raises:
+            NotFoundError: If the secret is not one the caller may edit, or went
+                with its organization before it could be deleted.
         """
         secret = await self._get(ctx, secret_id, perm=Perm.SECRETS_EDIT)
         previous_authorization = (
@@ -519,9 +523,11 @@ class OrganizationSecretService:
             if secret.kind == SecretKind.DROPBOX_APP.value
             else None
         )
-        await organization_secret_repo.delete(
+        if not await organization_secret_repo.delete(
             self.db, secret_id, organization_id=ctx.organization_id
-        )
+        ):
+            # Gone with its organization while the connections carrying it were awaited.
+            raise NotFoundError(message="Secret not found", details={"secret_id": str(secret_id)})
         notifications = NotificationService(self.db)
         # Before the audit entry, never after it: `record_audit` holds the
         # chain lock to the end of the transaction, and the notification

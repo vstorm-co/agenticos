@@ -187,8 +187,9 @@ async def hold_owned(db: AsyncSession, organization_ids: list[UUID]) -> None:
     organization; it waited for one held here while holding the person's
     memberships, which the organization's cascade then waited for, so the
     account's deletion takes those locks before any organization or user row
-    (`hold_owned_or_created`). Deleting a vault key nulls `secret_id` once it
-    holds the key's own row, in no order taken here.
+    (`hold_owned_or_created`). Deleting a vault key nulls `secret_id` on each
+    connection carrying it, which it holds the same way before the key's row
+    (`hold_keyed_by`).
     """
     await db.execute(
         select(ServiceConnection.id)
@@ -230,13 +231,34 @@ async def lock_created_nowait(db: AsyncSession, *, user_id: UUID) -> None:
     connection naming the user as its creator can be inserted: one created since
     `hold_owned_or_created` may be held by somebody this deletion never ordered
     itself against. Raises `DBAPIError` with SQLSTATE `55P03` where another transaction
-    holds a lock on one of them.
+    holds a lock on one of them that conflicts with this one - an edit's, a
+    deletion's, a PATCH's, a purge's - but not for the `FOR KEY SHARE` of a write
+    merely referencing it.
     """
     await db.execute(
         select(ServiceConnection.id)
         .where(ServiceConnection.created_by_user_id == user_id)
         .order_by(ServiceConnection.id)
         .with_for_update(key_share=True, nowait=True)
+    )
+
+
+async def hold_keyed_by(db: AsyncSession, secret_id: UUID) -> None:
+    """Lock `FOR NO KEY UPDATE`, sorted by id, every connection carrying this vault key.
+
+    What deleting the key reaches through `secret_id`'s `SET NULL`, taken before the
+    key's row. An account's deletion holds the connections its person created
+    before any other row and then, through `created_by_user_id`'s `SET NULL`,
+    writes the keys they stored; an organization's deletion holds its connections
+    before its cascade deletes its keys. Left to the cascade, the key's deletion
+    held the key and waited for the connection, while either of those held the
+    connection and waited for the key.
+    """
+    await db.execute(
+        select(ServiceConnection.id)
+        .where(ServiceConnection.secret_id == secret_id)
+        .order_by(ServiceConnection.id)
+        .with_for_update(key_share=True)
     )
 
 
