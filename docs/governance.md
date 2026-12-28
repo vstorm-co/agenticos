@@ -673,8 +673,10 @@ A prompt a guardrail redacted passes, and the job reads it as stored, unredacted
 
 On top of that, each person's proactive runs in a calendar month are capped by
 the organization's **proactive limit** - $1 by default, set on the same card
-(`proactive_limit_usd`). A person nothing new happened to costs nothing: the job
-only calls the model when there is something to read.
+(`proactive_limit_usd`). The nightly look and the person's own watches count toward
+it. An agent's [automatic replies in a channel](channels.md#automatic-channel-participation)
+do not: that agent's budget and the organization's limit them. A person nothing new
+happened to costs nothing: the job only calls the model when there is something to read.
 
 **Watches** run through the published agent the person selects, using the same
 runner as chat and routines and the agent's own instructions and model. Enable
@@ -2534,7 +2536,9 @@ report people filter into a folder, and then the one that mattered goes there to
 The figure in that report is the organization's spend over the window - the same
 arithmetic the cap is enforced with, ingestion included and delegated runs counted
 once. A report whose total disagrees with the limit the platform enforces is worse
-than no report, because both numbers look authoritative.
+than no report, because both numbers look authoritative. The runs and agents it counts
+are the ones the dashboard counts, so eval runs and delegated runs are in the figure but
+not in the number of runs.
 
 Sending never blocks and never raises into the caller: a run that has already
 ended must not fail again because SMTP was down.

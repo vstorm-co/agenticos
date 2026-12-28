@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "a31f68ebdeb5"
 ---
 
 # Governance { #governance }
@@ -768,7 +768,10 @@ wie er gespeichert ist, also ungeschwärzt
 
 Darüber hinaus begrenzt das **Limit für Arbeit aus eigener Initiative** der
 Organisation die Runs jeder Person in einem Kalendermonat - standardmäßig 1 $,
-auf derselben Karte eingestellt (`proactive_limit_usd`). Eine Person, bei der
+auf derselben Karte eingestellt (`proactive_limit_usd`). Dazu zählen der nächtliche
+Blick und die eigenen Beobachtungen der Person. Nicht dazu zählen die
+[automatischen Antworten eines Agenten in einem Kanal](channels.md#automatic-channel-participation):
+Für sie gelten das Budget dieses Agenten und das der Organisation. Eine Person, bei der
 nichts Neues passiert ist, kostet nichts: Der Job ruft das Modell nur, wenn es
 etwas zu lesen gibt.
 
@@ -2848,7 +2851,9 @@ Die Zahl in diesem Bericht sind die Ausgaben der Organisation über das Fenster 
 dieselbe Arithmetik, mit der das Cap durchgesetzt wird, Ingestion eingeschlossen
 und delegierte Runs einmal gezählt. Ein Bericht, dessen Summe dem Limit
 widerspricht, das die Plattform durchsetzt, ist schlimmer als kein Bericht, denn
-beide Zahlen sehen maßgeblich aus.
+beide Zahlen sehen maßgeblich aus. Runs und Agenten zählt er so, wie das Dashboard sie
+zählt: Eval-Runs und delegierte Runs stecken also im Betrag, aber nicht in der Zahl der
+Runs.
 
 Das Senden blockiert nie und löst nie in den Aufrufer hinein aus: Ein Run, der
 bereits geendet hat, darf nicht noch einmal scheitern, weil SMTP ausgefallen war.

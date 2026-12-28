@@ -1,5 +1,5 @@
 ---
-source_sha: "d6aced28bc8e"
+source_sha: "dadc2cc3732b"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -649,9 +649,12 @@ estaba seguro y la columna pide revisión, o fallida. Al abrirla se ven la nota 
 sus fuentes y un enlace a la ejecución. La edición de una persona siempre gana: borra la
 marca, y solo un nuevo relleno la sobrescribe.
 
-Cuando hay celdas por revisar, el miembro
-cuyo cambio o **Start** inició el relleno recibe una notificación **Cells to review** al día
-por columna. Abre la revisión de la columna, que también abre **Review** en la franja:
+Cuando un relleno termina con celdas por revisar o que el agente no pudo rellenar, el
+miembro cuyo cambio o **Start** lo inició recibe una notificación **Cells to review** al
+día por columna. Una celda suelta no envía ninguna notificación propia, ni cuando se
+rellena ni cuando falla.
+
+La notificación abre la revisión de la columna, que también abre **Review** en la franja:
 cada respuesta insegura con su nota y sus fuentes, y luego cada celda que el agente no
 pudo rellenar. **Keep** acepta una respuesta tal cual y solo cambia su marca;
 **Open to correct** abre el registro; **Fill the empty cells again** inicia

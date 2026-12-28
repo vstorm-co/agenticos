@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "a31f68ebdeb5"
 ---
 
 # Governance { #governance }
@@ -722,7 +722,10 @@ zapisany, bez redakcji
 
 Ponadto runy z własnej inicjatywy każdej osoby w miesiącu kalendarzowym ogranicza
 **limit pracy z własnej inicjatywy** organizacji - domyślnie 1 $, ustawiany na tej
-samej karcie (`proactive_limit_usd`). Osoba, u której nic nowego się nie
+samej karcie (`proactive_limit_usd`). Wliczają się do niego nocny przegląd i własne
+obserwacje tej osoby. Nie wliczają się
+[automatyczne odpowiedzi agenta na kanale](channels.md#automatic-channel-participation):
+ograniczają je budżet tego agenta i budżet organizacji. Osoba, u której nic nowego się nie
 wydarzyło, nic nie kosztuje: zadanie woła model tylko wtedy, gdy jest co czytać.
 
 **Obserwacje** wykonuje wybrany przez osobę opublikowany agent, tym samym
@@ -2688,7 +2691,8 @@ Liczba w tym raporcie to wydatki organizacji w danym oknie — ta sama arytmetyk
 którą egzekwuje się limit, z ingestią włącznie i ze zdelegowanymi runami
 policzonymi raz. Raport, którego suma nie zgadza się z ograniczeniem
 egzekwowanym przez platformę, jest gorszy niż brak raportu, bo obie liczby
-wyglądają wiarygodnie.
+wyglądają wiarygodnie. Runy i agenci są w nim liczeni tak samo jak na dashboardzie, więc
+runy ewaluacji i runy zdelegowane są w kwocie, ale nie w liczbie runów.
 
 Wysyłka nigdy nie blokuje i nigdy nie podnosi wyjątku do wołającego: run, który
 już się skończył, nie może przewrócić się ponownie dlatego, że SMTP był

@@ -1,5 +1,5 @@
 ---
-source_sha: "d6aced28bc8e"
+source_sha: "dadc2cc3732b"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -640,9 +640,12 @@ pewny, a kolumna prosi o sprawdzenie, albo nieudana. Po otwarciu widać notatkę
 jego źródła i link do przebiegu. Edycja człowieka zawsze wygrywa: usuwa znacznik, a
 nadpisuje ją tylko ponowne wypełnienie.
 
-Gdy komórki czekają na sprawdzenie, członek,
-którego zmiana lub **Start** rozpoczęły wypełnianie, dostaje jedno powiadomienie
-**Komórki do sprawdzenia** (Cells to review) dziennie na kolumnę. Otwiera ono przegląd kolumny, który otwiera też
+Gdy wypełnianie kończy się komórkami do sprawdzenia albo takimi, których agent nie
+wypełnił, członek, którego zmiana lub **Start** je rozpoczęły, dostaje jedno powiadomienie
+**Komórki do sprawdzenia** (Cells to review) dziennie na kolumnę. Pojedyncza komórka nie
+wysyła własnego powiadomienia, ani gdy zostanie wypełniona, ani gdy się nie uda.
+
+Powiadomienie otwiera przegląd kolumny, który otwiera też
 **Przejrzyj** na pasku: każdą niepewną odpowiedź z notatką i źródłami, potem każdą
 komórkę, której agent nie wypełnił. **Zostaw** przyjmuje odpowiedź bez zmian, zmieniając
 tylko jej znacznik; **Otwórz, by poprawić** otwiera rekord; **Wypełnij ponownie puste

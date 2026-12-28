@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "a31f68ebdeb5"
 ---
 
 # Governance { #governance }
@@ -732,7 +732,10 @@ sin redactar ([#2655](https://github.com/vstorm-co/agenticos/issues/2655)).
 
 Además, los runs por iniciativa propia de cada persona en un mes natural los
 limita el **límite de trabajo por iniciativa propia** de la organización - 1 $ por
-defecto, que se fija en la misma tarjeta (`proactive_limit_usd`). Una persona a la
+defecto, que se fija en la misma tarjeta (`proactive_limit_usd`). Cuentan para él la
+mirada nocturna y las vigilancias propias de la persona. No cuentan las
+[respuestas automáticas de un agent en un canal](channels.md#automatic-channel-participation):
+las limitan el budget de ese agent y el de la organización. Una persona a la
 que no le pasó nada nuevo no cuesta nada: la tarea solo llama al modelo cuando hay
 algo que leer.
 
@@ -2705,7 +2708,9 @@ también.
 La cifra de ese informe es el gasto de la organización en la ventana — la misma
 aritmética con la que se aplica el tope, ingesta incluida y runs delegados contados
 una vez. Un informe cuyo total discrepa del límite que la plataforma aplica es peor
-que ningún informe, porque los dos números parecen autoritativos.
+que ningún informe, porque los dos números parecen autoritativos. Los runs y los agents
+que cuenta son los que cuenta el panel, así que los runs de eval y los delegados están
+en la cifra pero no en el número de runs.
 
 El envío nunca bloquea y nunca lanza hacia quien llama: un run que ya ha terminado no
 debe fallar otra vez porque SMTP estuviera caído.
