@@ -79,7 +79,7 @@ export function RoomRow({
         onClick={onOpen}
         aria-current={current ? "page" : undefined}
         className={cn(
-          "hover:bg-foreground/5 touch:min-h-11 flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
+          "hover:bg-foreground/5 touch:min-h-11 flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] max-md:min-h-13 max-md:gap-3 max-md:text-base",
           current && "bg-accent hover:bg-accent font-medium",
           room.unread_count > 0 && !current && "font-semibold",
           // The menu takes the count's place, so the count stands at the edge until then.
@@ -87,7 +87,7 @@ export function RoomRow({
             "touch:pr-9 group-focus-within:pr-9 group-hover:pr-9 group-has-[[data-state=open]]:pr-9",
         )}
       >
-        <RoomIcon room={room} className="text-muted-foreground size-4" />
+        <RoomIcon room={room} className="text-muted-foreground size-4 max-md:size-5" />
         <span className="min-w-0 flex-1 truncate">{room.name}</span>
         {room.muted && !room.is_global && (
           <BellOff

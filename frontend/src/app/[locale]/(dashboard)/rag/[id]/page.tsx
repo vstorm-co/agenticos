@@ -368,10 +368,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         onValueChange={(next) => setTab(next as KBTab)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList
-          className="max-sm:grid max-sm:shrink-0 max-sm:grid-cols-2 max-md:[&_svg]:hidden max-sm:[&>button]:min-w-0 max-sm:[&>button]:[overflow-wrap:anywhere] max-sm:[&>button]:whitespace-normal!"
-          data-tour="kb-tabs"
-        >
+        <TabsList className="shrink-0 max-md:[&_svg]:hidden" data-tour="kb-tabs">
           <TabsTrigger
             aria-description={t("documentCount", { count: collectionTotal })}
             value="documents"

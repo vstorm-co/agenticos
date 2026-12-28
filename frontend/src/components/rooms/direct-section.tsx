@@ -102,7 +102,10 @@ function People({
   const turn = (to: number) => setAsked({ term, page: to });
   return (
     <section aria-labelledby="direct-heading" className="pt-4">
-      <h3 id="direct-heading" className="flex min-h-9 items-center px-2 text-sm font-semibold">
+      <h3
+        id="direct-heading"
+        className="flex min-h-9 items-center px-2 text-sm font-semibold max-md:text-base"
+      >
         {t("heading")}
       </h3>
       {shown.length > 0 ? (
@@ -166,13 +169,16 @@ function Rows({
               aria-current={current ? "page" : undefined}
               onClick={() => onChoose(colleague)}
               className={cn(
-                "hover:bg-foreground/5 touch:min-h-11 flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
+                "hover:bg-foreground/5 touch:min-h-11 flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] max-md:min-h-13 max-md:gap-3 max-md:text-base",
                 current && "bg-accent hover:bg-accent font-medium",
                 room && room.unread_count > 0 && !current && "font-semibold",
               )}
             >
               <span className="relative shrink-0">
-                <PersonFace person={person} className="size-6 text-[9px]" />
+                <PersonFace
+                  person={person}
+                  className="size-6 text-[9px] max-md:size-9 max-md:text-xs"
+                />
                 <PresenceDot presence={presence.get(person.user_id) ?? null} surface="sidebar" />
               </span>
               <span className="min-w-0 flex-1 truncate">{person.name}</span>

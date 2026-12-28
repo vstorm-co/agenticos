@@ -115,12 +115,13 @@ test("reveals the phone menu from the greeting and remembers Developer", async (
     await drag("touchmove", 160 + distance);
     await expect(drawer).toBeVisible();
     expect((await content.boundingBox())?.x).toBeCloseTo(distance, 0);
-    const width = await drawer.evaluate((el) => el.getBoundingClientRect().width);
-    expect(width).toBeCloseTo(390 * 0.86, 0);
-    const clipped = await drawer.evaluate((el) =>
-      parseFloat(getComputedStyle(el).clipPath.split(" ")[1] ?? ""),
-    );
-    expect(clipped).toBeCloseTo(width - distance, 0);
+    // The menu travels with the page: its far edge is where the page begins.
+    const menu = await drawer.evaluate((el) => {
+      const { width, right } = el.getBoundingClientRect();
+      return { width, right };
+    });
+    expect(menu.width).toBeCloseTo(390 * 0.86, 0);
+    expect(menu.right).toBeCloseTo(distance, 0);
   }
   await drag("touchend", 352);
   const developer = drawer.getByRole("button", { name: "Developer", exact: true });

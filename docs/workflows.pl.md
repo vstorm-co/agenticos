@@ -1,5 +1,5 @@
 ---
-source_sha: "b3664943408f"
+source_sha: "9aa753ff74de"
 ---
 
 # Workflows { #workflows }
@@ -90,7 +90,7 @@ pokazują tę samą listę.
 
 Picker aplikacji pokazuje serwery z katalogu MCP także przed połączeniem; ogólna pozycja Call an MCP tool jest ukryta, a te, których nikt nie połączył, czekają pod **aplikacjami do połączenia** na końcu swojej sekcji. Połącz usługę na miejscu, a następnie wybierz wykryte narzędzie. Lista dozwolonych narzędzi połączenia nadal obowiązuje.
 
-Kanwa domyślnie pokazuje kolorowe kroki i minimapę. Na telefonie otwiera się z całym przepływem w widoku i ukrytą minimapą; **Opcje kanwy** pokazuje ją z powrotem.
+Kanwa domyślnie pokazuje kolorowe kroki i minimapę. Na telefonie otwiera się na pierwszych krokach przepływu, z ukrytą minimapą; **Opcje kanwy** pokazuje ją z powrotem.
 
 Kroki modeli AI odsłaniają instrukcje, temperaturę i effort; puste ustawienia zachowują domyślne wartości dostawcy. Kroki **Decyzje**, na które odpowiada model decyzyjny Jev, pokazują model, pytanie i próg pewności. Send an email używa nadawcy platformy albo łączy Gmail lub Outlook i po potwierdzeniu zmienia krok na rzeczywiste narzędzie MCP tej skrzynki. Zmiana usuwa niezgodne mapowania wejścia i można ją cofnąć.
 
@@ -144,8 +144,7 @@ szerokości się nie pokazuje.
 Kanwa otwiera się w rozmiarze, w którym karty da się przeczytać. Przepływ zbyt długi,
 by zmieścić się w tym rozmiarze, otwiera się na swoim początku - wyzwalaczu i krokach
 za nim, które się mieszczą - a resztę widać po przesunięciu; **Dopasuj do widoku** obejmuje
-całość. Na telefonie pierwszy widok pokazuje cały przepływ, a resztę czyta się gestem
-przybliżenia.
+całość. Telefon otwiera kanwę tak samo, zwykle na pierwszym kroku lub dwóch.
 
 Każdy węzeł to karta z ikoną kroku, jego nazwą i jedną linią pod nią: co krok ma
 robić - warunek, URL, liczba zmapowanych pól - po agencie, modelu albo tabeli,

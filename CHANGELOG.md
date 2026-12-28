@@ -88,6 +88,10 @@ Two things are versioned separately from this file and worth knowing about:
 - On phones, the menu opens and pages change faster. The menu lists your agents and
   chats on **Rooms** too, and the line over a new chat swipes only its text while
   the button stays in place.
+- On phones, **Explore** is a list of cards, **Rooms** has the title, search and rows
+  of the other lists, a workflow opens on its first steps at a readable size, and
+  the dashboard's period sits beside the greeting. What's new after an update opens
+  on a computer only.
 - The chat's agent picker finds an agent by its department in the search field
   instead of a filter of its own.
 - The dashboard's list of settings that keep a default is called **Settings to

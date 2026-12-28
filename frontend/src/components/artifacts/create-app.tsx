@@ -59,9 +59,9 @@ export function CreateApp() {
   }
   return (
     <>
-      <Button size="sm" data-tour="app-create" onClick={() => setOpen(true)}>
+      <Button size="sm" data-phone-create data-tour="app-create" onClick={() => setOpen(true)}>
         <Plus aria-hidden />
-        {t("create")}
+        <span className="max-md:sr-only">{t("create")}</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent mobilePresentation="sheet" className="sm:max-w-md">

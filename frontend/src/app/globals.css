@@ -4381,8 +4381,9 @@ button[data-press-feedback="surface"]:active {
     inline-size: 2.75rem;
     block-size: 2.75rem;
   }
-  /* The title sits on the line of its 44px actions, one line or two. */
-  [data-drawer-page] [data-page-heading]:not([data-detail-heading] *):has([data-phone-create]) {
+  /* The title sits on the line of its 44px actions, one line or two, and at the
+     same height on a page that has none: titles jumped between pages. */
+  [data-drawer-page] [data-page-heading]:not([data-detail-heading] *) {
     align-items: center;
     min-height: 2.75rem;
   }
@@ -4541,14 +4542,6 @@ button[data-press-feedback="surface"]:active {
     font-size: 1.25rem;
     line-height: 1.5rem;
   }
-  [data-phone-period] button {
-    box-shadow:
-      0 0 0 1px color-mix(in oklab, var(--color-foreground) 10%, transparent),
-      var(--shadow-float);
-    background: color-mix(in oklab, var(--color-card) 72%, transparent);
-    -webkit-backdrop-filter: blur(24px);
-    backdrop-filter: blur(24px);
-  }
   [data-page-navigation] {
     border: 1px solid var(--color-border);
     border-radius: 999px;
@@ -4559,19 +4552,6 @@ button[data-press-feedback="surface"]:active {
   }
   [data-page-navigation] button {
     border-radius: 50%;
-  }
-  .phone-deck-pager {
-    position: fixed;
-    z-index: 20;
-    inset-inline: 0;
-    bottom: calc(0.75rem + var(--safe-bottom, 0px));
-    pointer-events: none;
-  }
-  .phone-deck-pager [data-page-navigation] {
-    pointer-events: auto;
-  }
-  :root[data-typing] .phone-deck-pager {
-    visibility: hidden;
   }
   [data-list-layout] > .sticky.bottom-0:has([data-page-navigation]) {
     border: 0;
@@ -4621,9 +4601,6 @@ button[data-press-feedback="surface"]:active {
   [data-drawer-page] {
     --phone-nav-bottom: max(0.875rem, calc(var(--device-safe-bottom) - 0.25rem));
     --phone-foot: var(--device-safe-bottom);
-    --phone-dock-height: 3rem;
-    --phone-dock-end: max(1rem, env(safe-area-inset-right));
-    --phone-dock-bottom: calc(1rem + var(--phone-foot));
   }
   :root:not([data-typing], [data-test-panel]) [data-drawer-page]:has(> [data-phone-nav]) {
     --phone-foot: calc(var(--phone-nav-bottom) + 4.625rem);
@@ -4653,7 +4630,7 @@ button[data-press-feedback="surface"]:active {
     grid-auto-columns: minmax(0, 1fr);
     align-items: center;
     border-radius: 2.0625rem;
-    background: color-mix(in oklab, var(--color-card) 72%, transparent);
+    background: color-mix(in oklab, var(--color-card) 96%, transparent);
     -webkit-backdrop-filter: blur(24px);
     backdrop-filter: blur(24px);
     box-shadow:

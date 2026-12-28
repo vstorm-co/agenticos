@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it, expect, vi } from "vitest";
 import { ExploreCatalog, SidebarPins } from "./catalog";
@@ -231,7 +231,7 @@ it("shows private agents without optional metadata and retries only permissions 
 
 const viewport = vi.hoisted(() => ({ phone: false }));
 vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => viewport.phone }));
-it("tracks phone swipes and resets the deck when searching", async () => {
+it("lists every card on a phone, with the filters behind one button", async () => {
   viewport.phone = true;
   try {
     can.mockReturnValue(true);
@@ -247,11 +247,7 @@ it("tracks phone swipes and resets the deck when searching", async () => {
       </QueryClientProvider>,
     );
     await screen.findByText("Weekly reports");
-    const track = screen.getAllByRole("article")[0]?.parentElement;
-    if (!track) throw Error("Missing slide track");
-    Object.defineProperty(track, "clientWidth", { value: 350 });
-    fireEvent.scroll(track, { target: { scrollLeft: 700 } });
-    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+    expect(screen.getAllByRole("article").length).toBeGreaterThan(1);
     expect(screen.queryByLabelText("All types")).toBeNull();
     expect(screen.queryByLabelText("All departments")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
@@ -261,7 +257,6 @@ it("tracks phone swipes and resets the deck when searching", async () => {
     await userEvent.keyboard("{Escape}");
     await userEvent.type(screen.getByLabelText("Search agents and apps"), "sales");
     expect(screen.getAllByRole("article")).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
   } finally {
     viewport.phone = false;
   }

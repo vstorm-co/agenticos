@@ -28,7 +28,7 @@ import { Perm } from "@/types/permissions";
 const ROOMS_BAND = "presence:rooms";
 
 const ICON_BUTTON =
-  "text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch-hit inline-flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-2";
+  "text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch-hit inline-flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 max-md:bg-control max-md:text-foreground max-md:size-11 max-md:rounded-full max-md:[&_svg]:size-5";
 
 /**
  * The reader's joined rooms, ordered separately from their chats.
@@ -83,15 +83,20 @@ export function RoomsSection({
 
   return (
     <section aria-labelledby="rooms-heading" data-joined={joined.length > 0} className="pb-2">
-      <div className="flex min-h-12 items-center gap-0.5" data-tour="chat-rooms">
+      <div
+        className="flex min-h-12 items-center gap-0.5 max-md:mb-2 max-md:gap-2"
+        data-tour="chat-rooms"
+      >
         <h3 id="rooms-heading" className="min-w-0 flex-1">
           <button
             type="button"
             aria-expanded={!folded}
             onClick={() => toggle(ROOMS_BAND, folded)}
-            className="group/band text-muted-foreground hover:text-foreground hover:bg-foreground/5 flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+            className="group/band text-muted-foreground hover:text-foreground hover:bg-foreground/5 flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] max-md:px-0"
           >
-            <span className="text-foreground text-sm font-semibold">{t("heading")}</span>
+            <span className="text-foreground text-sm font-semibold max-md:text-[1.375rem] max-md:font-[650] max-md:tracking-tight">
+              {t("heading")}
+            </span>
             {folded && <span className="text-muted-foreground/70 tabular-nums">{mine.length}</span>}
             <ChevronDown
               className={cn(
@@ -163,7 +168,7 @@ export function RoomsSection({
       </div>
       <div className="relative mb-2">
         <Search
-          className="text-muted-foreground pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2"
+          className="text-muted-foreground pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 max-md:start-4 max-md:size-4.5"
           aria-hidden
         />
         <Input
@@ -172,7 +177,7 @@ export function RoomsSection({
           aria-label={t("find")}
           placeholder={t("find")}
           onChange={(event) => setSearch(event.target.value)}
-          className="bg-foreground/[0.04] h-9 border-transparent ps-8 text-sm shadow-none"
+          className="bg-foreground/[0.04] h-9 border-transparent ps-8 text-sm shadow-none max-md:h-11 max-md:rounded-full max-md:ps-11 max-md:text-base"
         />
       </div>
       {!folded && !isLoading && !error && !mine.length && (

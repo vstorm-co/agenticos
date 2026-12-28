@@ -351,7 +351,12 @@ export default function DashboardPage() {
       </div>
     ) : null;
 
-  const headerActions = !phone && (
+  // Beside the greeting on a phone: floating over the cards, it hid their controls.
+  const headerActions = phone ? (
+    <div data-tour="dashboard-filters" data-phone-period>
+      <PeriodControl period={period} onChange={changePeriod} variant="menu" />
+    </div>
+  ) : (
     // Wrapping, because three buttons are wider than a phone (#2075).
     <div className="flex flex-wrap items-center gap-2">
       {can(Perm.agentsRun) ? (
@@ -494,15 +499,6 @@ export default function DashboardPage() {
         <MeHeader period={period} canRun={can(Perm.agentsRun)} actions={headerActions} />
       ) : (
         <DashboardHeader description={t(`views.${view}.description`)} actions={headerActions} />
-      )}
-      {phone && (
-        <div
-          data-tour="dashboard-filters"
-          data-phone-period
-          className="fixed end-[var(--phone-dock-end)] bottom-[var(--phone-dock-bottom)] z-25 max-w-[calc(100vw-2rem)]"
-        >
-          <PeriodControl period={period} onChange={changePeriod} variant="menu" />
-        </div>
       )}
       <ViewSwitcher
         views={available}

@@ -1,5 +1,5 @@
 ---
-source_sha: "b3664943408f"
+source_sha: "9aa753ff74de"
 ---
 
 # Workflows { #workflows }
@@ -98,7 +98,7 @@ un enlace compartido muestran la misma lista.
 
 El selector muestra servidores del catálogo MCP antes de conectarlos; la entrada genérica Call an MCP tool está oculta, y los que nadie ha conectado esperan bajo **apps para conectar** al final de su sección. Conecta un servicio y elige una de sus herramientas descubiertas. Se mantiene la lista de herramientas permitidas.
 
-Los pasos de colores y el minimapa están activos por defecto. En el teléfono, el lienzo se abre con todo el flujo a la vista y el minimapa oculto; **Canvas options** lo vuelve a mostrar.
+Los pasos de colores y el minimapa están activos por defecto. En el teléfono, el lienzo se abre por los primeros pasos del flujo, con el minimapa oculto; **Canvas options** lo vuelve a mostrar.
 
 Los pasos de modelos muestran instrucciones, temperatura y esfuerzo; los ajustes vacíos conservan los valores del proveedor. Los pasos de **Decisions**, que responde el modelo de decisión Jev, muestran modelo, pregunta y umbral de confianza. Send an email usa el remitente de la plataforma o conecta Gmail u Outlook y, tras confirmar, cambia a la herramienta MCP real del buzón. El cambio elimina asignaciones incompatibles y se puede deshacer.
 
@@ -153,8 +153,7 @@ de ancho no se muestra.
 El lienzo se abre a un tamaño en el que sus tarjetas se pueden leer. Un flujo
 demasiado largo para caber a ese tamaño se abre por su inicio - el disparador y los
 pasos siguientes que caben - y el resto queda a un desplazamiento; **Fit to view** lo
-encuadra entero. En un teléfono, la primera vista muestra todo el flujo y se lee
-ampliando con dos dedos.
+encuadra entero. Un teléfono lo abre igual, normalmente por el primer paso o los dos primeros.
 
 Cada nodo es una tarjeta con el icono del paso, su nombre y una línea debajo: lo que
 está configurado para hacer - una condición, una URL, el número de campos mapeados -

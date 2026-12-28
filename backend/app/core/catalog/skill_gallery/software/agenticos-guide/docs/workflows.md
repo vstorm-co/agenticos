@@ -88,7 +88,7 @@ the same list.
 
 The app picker includes catalog MCP servers before they are connected; its generic Call an MCP tool entry is hidden, and those nobody has connected wait under **more apps to connect** at the end of their section. Connect a service in place, then choose one of its discovered tools. The connection's allowlist remains enforced.
 
-The canvas starts with colored steps and a minimap. On a phone it opens with the whole flow in view and the minimap hidden; **Canvas options** shows it again.
+The canvas starts with colored steps and a minimap. On a phone it opens on the flow's first steps with the minimap hidden; **Canvas options** shows it again.
 
 AI model steps expose instructions, temperature and reasoning effort; unset controls retain provider defaults. **Decisions** steps, answered by the Jev decision model, expose their model, question and confidence threshold. Send an email uses the platform sender, or connects Gmail or Outlook and switches to that mailbox's actual MCP tool after confirmation. Switching clears incompatible input mappings and is undoable.
 
@@ -139,8 +139,8 @@ browser. Below 1280 px wide it is not shown.
 
 The canvas opens at a size its cards can be read at. A flow too long to fit at
 that size opens on its start - the trigger and the steps after it that fit - and
-the rest is a pan away; **Fit to view** frames all of it. On a phone the first look
-shows the whole flow and a pinch reads it.
+the rest is a pan away; **Fit to view** frames all of it. A phone opens
+the same way, usually on the first step or two.
 
 Each node is a card with the step's icon, its name and one line under it: what it
 is set up to do - a condition, a URL, the number of mapped fields - after the

@@ -1,5 +1,5 @@
 ---
-source_sha: "b3664943408f"
+source_sha: "9aa753ff74de"
 ---
 
 # Workflows { #workflows }
@@ -96,7 +96,7 @@ Neuladen oder ein geteilter Link dieselbe Liste zeigt.
 
 Die App-Auswahl zeigt MCP-Katalogserver bereits vor dem Verbinden; der allgemeine Eintrag Call an MCP tool ist ausgeblendet, und Dienste, die niemand verbunden hat, warten unter **Apps zum Verbinden** am Ende ihres Abschnitts. Verbinde einen Dienst direkt und wähle anschließend eines seiner erkannten Werkzeuge. Die Werkzeug-Freigabeliste bleibt wirksam.
 
-Farbige Schritte und Minimap sind standardmäßig aktiv. Auf einem Telefon öffnet sich der Canvas mit dem ganzen Ablauf im Blick und ausgeblendeter Minimap; **Zeichenflächenoptionen** (Canvas options) blendet sie wieder ein.
+Farbige Schritte und Minimap sind standardmäßig aktiv. Auf einem Telefon öffnet sich der Canvas bei den ersten Schritten des Ablaufs, mit ausgeblendeter Minimap; **Zeichenflächenoptionen** (Canvas options) blendet sie wieder ein.
 
 KI-Modellschritte zeigen Anweisungen, Temperatur und Reasoning-Aufwand; leere Einstellungen behalten die Anbieterstandards. **Decisions**-Schritte, die das Entscheidungsmodell Jev beantwortet, zeigen Modell, Frage und Konfidenzschwelle. Send an email verwendet den Plattformabsender oder verbindet Gmail beziehungsweise Outlook und wechselt nach Bestätigung zum tatsächlichen MCP-Werkzeug des Postfachs. Dabei werden inkompatible Eingabezuordnungen entfernt; der Wechsel lässt sich rückgängig machen.
 
@@ -152,8 +152,7 @@ wird es nicht angezeigt.
 Die Zeichenfläche öffnet in einer Größe, in der ihre Karten lesbar sind. Ein Ablauf,
 der dabei nicht ganz passt, öffnet an seinem Anfang - dem Auslöser und den Schritten
 danach, die passen - und der Rest ist einen Schwenk entfernt; **An Ansicht anpassen** zeigt
-alles. Auf einem Telefon zeigt der erste Blick den ganzen Ablauf, und Zoomen mit zwei
-Fingern macht ihn lesbar.
+alles. Ein Telefon öffnet sie ebenso, meist beim ersten Schritt oder den ersten beiden.
 
 Jeder Knoten ist eine Karte mit dem Symbol des Schritts, seinem Namen und einer Zeile
 darunter: was er tun soll - eine Bedingung, eine URL, die Zahl der zugeordneten

@@ -1,10 +1,9 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { useTabIndicator } from "@/components/ui/use-tab-indicator";
 import { ListFilters } from "@/components/ui/list-filters";
-import { PageNavigation } from "@/components/ui/pagination-bar";
-import { glideOrJump } from "@/lib/motion";
+import { SCROLL_FADE, useScrollFade } from "@/components/ui/scroll-fade";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -90,41 +89,6 @@ function Filter({
   );
 }
 
-function CatalogDeck({ children, count }: { children: ReactNode; count: number }) {
-  const track = useRef<HTMLDivElement>(null);
-  const phone = usePhoneLayout();
-  const [index, setIndex] = useState(0);
-  const page = Math.min(index, count - 1);
-  return (
-    <>
-      <div
-        ref={track}
-        className="grid min-w-0 max-md:snap-x max-md:snap-mandatory max-md:[scrollbar-width:none] max-md:auto-cols-[100%] max-md:grid-flow-col max-md:overflow-x-auto max-md:overscroll-x-contain md:grid-cols-2 md:gap-4 xl:grid-cols-3 2xl:grid-cols-4 max-md:[&>article]:snap-start"
-        onScroll={({ currentTarget: el }) => {
-          if (phone && el.clientWidth)
-            setIndex(Math.round(Math.abs(el.scrollLeft) / el.clientWidth));
-        }}
-      >
-        {children}
-      </div>
-      {phone && count > 1 && (
-        <div className="phone-deck-pager">
-          <PageNavigation
-            page={page}
-            pageCount={count}
-            hasNext={page + 1 < count}
-            onPage={(next) =>
-              track.current?.children
-                .item(next)
-                ?.scrollIntoView({ block: "nearest", inline: "start", behavior: glideOrJump() })
-            }
-          />
-        </div>
-      )}
-    </>
-  );
-}
-
 export function ExploreCatalog() {
   const t = useTranslations("explore");
   const common = useTranslations("common");
@@ -136,6 +100,7 @@ export function ExploreCatalog() {
   const [tag, setTag] = useState("");
   const strip = useRef<HTMLDivElement>(null);
   useTabIndicator(strip);
+  useScrollFade(strip);
   const [section, setSection] = useState("all");
   const departments = choices(items.flatMap((item) => item.departments));
   const categories = choices(items.flatMap((item) => item.agent?.categories ?? []));
@@ -210,7 +175,7 @@ export function ExploreCatalog() {
         a.name.localeCompare(b.name),
   );
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-6 max-md:gap-3 max-md:pb-20 max-md:has-[.phone-deck-pager]:pb-36">
+    <div className="flex min-w-0 flex-1 flex-col gap-6 max-md:gap-3">
       <PageHeader title={t("title")} description={t("description")} />
       <div data-tour="explore" className="flex flex-wrap items-center gap-2 max-md:gap-3">
         <div
@@ -218,7 +183,10 @@ export function ExploreCatalog() {
           data-tab-indicator="line"
           role="group"
           aria-label={t("title")}
-          className="flex gap-1 overflow-x-auto max-md:basis-full"
+          className={cn(
+            "flex min-w-0 scrollbar-none gap-1 overflow-x-auto max-md:basis-full [&>*]:shrink-0",
+            SCROLL_FADE,
+          )}
         >
           {(["all", "pinned", "recent", "mine"] as const).map((key) => (
             <button
@@ -275,13 +243,8 @@ export function ExploreCatalog() {
           )}
         </div>
       ) : null}
-      {/* Whole or not at all: a phone stays on the card it opened with, and the
-          first list to answer is not the first card. */}
       {!loading && (
-        <CatalogDeck
-          key={JSON.stringify([section, query, type, department, category, tag])}
-          count={visible.length}
-        >
+        <div className="grid min-w-0 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
           {visible.map((item) => {
             const pinned = shortcuts.pinned.includes(item.key);
             const teams = item.departments.length ? item.departments : item.groups;
@@ -325,7 +288,7 @@ export function ExploreCatalog() {
                     </span>
                   </span>
                   <Link
-                    className="max-md:bg-primary max-md:text-primary-foreground inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline max-md:min-h-11 max-md:rounded-xl max-md:px-4"
+                    className="max-md:bg-primary max-md:text-primary-foreground inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline max-md:min-h-11 max-md:rounded-full max-md:px-4"
                     href={item.href}
                     onClick={() => shortcuts.visit(item.key)}
                   >
@@ -336,7 +299,7 @@ export function ExploreCatalog() {
               </article>
             );
           })}
-        </CatalogDeck>
+        </div>
       )}
     </div>
   );

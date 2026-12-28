@@ -292,9 +292,9 @@ export function WorkflowGraphView({ catalog, readOnly, triggerActive }: Workflow
   }, [revealNodeId, graph, clearReveal, flowToScreenPosition, fitView, getZoom, fitOptions]);
 
   // A different scope is a different drawing: frame it, or entering a loop body
-  // leaves the viewport where the outer graph was and the body off-screen. On a
-  // wide screen it opens at a size its cards read at, on the flow's start when
-  // the whole of it would not fit (`entryFitOptions`).
+  // leaves the viewport where the outer graph was and the body off-screen. It
+  // opens at a size its cards read at, on the flow's start when the whole of it
+  // would not fit (`entryFitOptions`).
   const scopeKey = scopePath.join("/");
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
