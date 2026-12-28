@@ -40,7 +40,7 @@ from pydantic_ai.toolsets import FunctionToolset
 from app.agents.capabilities._choices import Choice, schema_for
 from app.agents.capabilities._failures import steer
 from app.agents.capabilities._generated import admit, store_generated
-from app.agents.capabilities.budget import can_afford_ambient_call, record_ambient_cost
+from app.agents.capabilities.budget import ambient_call_admission, record_ambient_cost
 from app.agents.deps import AgentDeps
 from app.services.text_to_speech import (
     ACCOUNT_VOICE_ID,
@@ -196,84 +196,85 @@ def build_speech_toolset(
         today = datetime.now(UTC).date()
         price = price_per_character(chosen, on=today)
         estimate = _cost(price, len(spoken))
-        if not await can_afford_ambient_call(estimate or Decimal(0)):
-            if estimate is None:
-                return "Not spoken: this run has spent its budget."
-            return (
-                f"Not spoken: this clip would cost about ${estimate:.4f}, more than the "
-                "budget this run has left."
-            )
-
-        slot = await admit(
-            ctx, estimate_bytes=len(spoken) * RESERVED_BYTES_PER_CHARACTER, verdict="Not spoken"
-        )
-        if isinstance(slot, str):
-            return slot
-        async with slot:
-            try:
-                speech = await synthesize(
-                    entry,
-                    model=model,
-                    voice=speaker,
-                    text=spoken,
-                    audio_format=audio_format,
-                    api_key=api_key,
-                    instructions=instructions,
-                    # Booked piece by piece, as each one's audio arrives, so a failure
-                    # or a cancelled run partway through a long text still books the
-                    # pieces that came back - and from the audio itself where the
-                    # model bills by it, since a slow delivery costs more (#2351).
-                    on_spoken=lambda piece: record_ambient_cost(
-                        ledger_name,
-                        piece_cost(
-                            chosen, on=today, characters=piece.characters, seconds=piece.seconds
-                        ),
-                    ),
+        async with ambient_call_admission(estimate or Decimal(0), wait_seconds=0) as admitted:
+            if not admitted:
+                if estimate is None:
+                    return "Not spoken: this run has spent its budget."
+                return (
+                    f"Not spoken: this clip would cost about ${estimate:.4f}, more than the "
+                    "budget this run has left."
                 )
-            except SpeechProviderError as exc:
-                match exc.failure:
-                    case SpeechFailure.CREDENTIALS:
-                        return (
-                            "Not spoken: the speech provider refused this agent's API key. Its "
-                            "author needs to replace the key in the vault."
-                        )
-                    case SpeechFailure.NOT_FOUND if speaker != usual_voice:
-                        # A voice the model chose - an id it made up, on a binding that
-                        # leaves the account's voices open - is the model's to fix.
-                        return steer(
-                            ctx,
-                            f"The speech provider has no voice {speaker!r}. Use a voice id the user "
-                            "gave you, or leave `voice` out to speak in the usual one.",
-                        )
-                    case SpeechFailure.NOT_FOUND:
-                        return (
-                            "Not spoken: the speech provider does not know this agent's voice "
-                            "or model. Its author needs to choose another in the agent's settings."
-                        )
-                    case SpeechFailure.REJECTED:
-                        return steer(
-                            ctx,
-                            "The speech provider refused this request - the text, the voice or a "
-                            "setting. Rephrase or shorten the text, or answer without audio.",
-                        )
-                    case _:
-                        return steer(ctx, f"{exc.message} Try once more, or answer without audio.")
-
-            stored = await store_generated(
-                ctx, speech.data, filename=f"speech.{speech.audio_format}", slot=slot
+            slot = await admit(
+                ctx, estimate_bytes=len(spoken) * RESERVED_BYTES_PER_CHARACTER, verdict="Not spoken"
             )
-            return GeneratedSpeech(
-                filename=stored.filename,
-                url=stored.url,
-                media_type=MEDIA_TYPES[speech.audio_format],
-                voice=speaker,
-                characters=speech.characters,
-                workspace_path=stored.workspace_path,
-            ).model_dump_json()
+            if isinstance(slot, str):
+                return slot
+            async with slot:
+                try:
+                    speech = await synthesize(
+                        entry,
+                        model=model,
+                        voice=speaker,
+                        text=spoken,
+                        audio_format=audio_format,
+                        api_key=api_key,
+                        instructions=instructions,
+                        # Booked piece by piece, as each one's audio arrives, so a failure
+                        # or a cancelled run partway through a long text still books the
+                        # pieces that came back - and from the audio itself where the
+                        # model bills by it, since a slow delivery costs more (#2351).
+                        on_spoken=lambda piece: record_ambient_cost(
+                            ledger_name,
+                            piece_cost(
+                                chosen, on=today, characters=piece.characters, seconds=piece.seconds
+                            ),
+                        ),
+                    )
+                except SpeechProviderError as exc:
+                    match exc.failure:
+                        case SpeechFailure.CREDENTIALS:
+                            return (
+                                "Not spoken: the speech provider refused this agent's API key. Its "
+                                "author needs to replace the key in the vault."
+                            )
+                        case SpeechFailure.NOT_FOUND if speaker != usual_voice:
+                            # A voice the model chose - an id it made up, on a binding that
+                            # leaves the account's voices open - is the model's to fix.
+                            return steer(
+                                ctx,
+                                f"The speech provider has no voice {speaker!r}. Use a voice id the user "
+                                "gave you, or leave `voice` out to speak in the usual one.",
+                            )
+                        case SpeechFailure.NOT_FOUND:
+                            return (
+                                "Not spoken: the speech provider does not know this agent's voice "
+                                "or model. Its author needs to choose another in the agent's settings."
+                            )
+                        case SpeechFailure.REJECTED:
+                            return steer(
+                                ctx,
+                                "The speech provider refused this request - the text, the voice or a "
+                                "setting. Rephrase or shorten the text, or answer without audio.",
+                            )
+                        case _:
+                            return steer(
+                                ctx, f"{exc.message} Try once more, or answer without audio."
+                            )
+
+                stored = await store_generated(
+                    ctx, speech.data, filename=f"speech.{speech.audio_format}", slot=slot
+                )
+                return GeneratedSpeech(
+                    filename=stored.filename,
+                    url=stored.url,
+                    media_type=MEDIA_TYPES[speech.audio_format],
+                    voice=speaker,
+                    characters=speech.characters,
+                    workspace_path=stored.workspace_path,
+                ).model_dump_json()
 
     toolset: FunctionToolset[AgentDeps] = FunctionToolset()
-    # One clip at a time: the budget is asked with a clip's price and reserves
-    # nothing, so two clips priced at once could each fit and together pass a cap.
+    # One clip at a time, so clips asked for together reach the provider in order.
     toolset.add_function(
         generate_speech,
         takes_ctx=True,

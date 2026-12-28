@@ -12,6 +12,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
+import anyio
 import pytest
 from pydantic import ValidationError
 from pydantic_ai._run_context import RunContext
@@ -60,9 +61,12 @@ class _FakeSynthesis:
         self.spoken_before_error = 0
         # How long each piece's audio runs, where the client knows it (raw PCM).
         self.seconds: float | None = None
+        self.gate: anyio.Event | None = None
 
     async def __call__(self, provider: Any, **kwargs: Any) -> Speech:
         self.calls.append({"provider": provider.provider, **kwargs})
+        if self.gate is not None:
+            await self.gate.wait()
         if self.error is not None:
             if self.spoken_before_error:
                 kwargs["on_spoken"](SpokenPiece(self.spoken_before_error, self.seconds))
@@ -675,6 +679,38 @@ class TestRefusingBeforeSpending:
             await _speak(_toolset(), _ctx(uuid4()))
 
         assert ledger.has_unpriced_models is True
+
+    async def test_clips_asked_for_at_once_with_room_for_one_speak_one(self, synthesis):
+        """Each clip holds its price until it is booked, so siblings cannot all fit."""
+        price = _price("openai", "gpt-4o-mini-tts")
+        text = "x" * 100
+        guard = BudgetGuard(
+            ledger=SpendLedger(),
+            limits=[SpendLimit(scope=BudgetScope.RUN, limit_usd=price * 150)],
+        )
+        synthesis.gate = anyio.Event()
+        results: list[str] = []
+        toolset = _toolset()
+
+        async def speak() -> None:
+            results.append(await _speak(toolset, _ctx(uuid4()), text))
+
+        with guarded_by(guard), metered_by(guard.ledger):
+            async with anyio.create_task_group() as tasks:
+                for _ in range(3):
+                    tasks.start_soon(speak)
+                await anyio.wait_all_tasks_blocked()
+                synthesis.gate.set()
+
+        refusal = (
+            f"Not spoken: this clip would cost about ${price * 100:.4f}, more than the "
+            "budget this run has left."
+        )
+        assert len(synthesis.calls) == 1
+        assert results.count(refusal) == 2
+        assert len(guard.ledger.entries) == 1
+        assert guard.run_state.in_flight == 0
+        assert guard.run_state.reserved == 0
 
 
 class TestAFailedCall:

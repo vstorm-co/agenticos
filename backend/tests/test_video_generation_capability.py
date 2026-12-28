@@ -73,6 +73,7 @@ class _FakeGeneration:
         self.stages: tuple[str, ...] = ("submitted",)
         self.bills: tuple[Decimal, ...] = ()
         self.hang = False
+        self.gate: anyio.Event | None = None
 
     async def __call__(self, provider: Any, **kwargs: Any) -> Clip:
         self.calls.append({"provider": provider.provider, **kwargs})
@@ -80,6 +81,8 @@ class _FakeGeneration:
             kwargs["reached"](stage)
         for bill in self.bills:
             kwargs["billed"](bill)
+        if self.gate is not None:
+            await self.gate.wait()
         if self.hang:
             await anyio.sleep_forever()
         if self.error is not None:
@@ -1043,6 +1046,53 @@ class TestRefusingBeforeSubmitting:
             result = await _make(_toolset(), _ctx(uuid4()))
 
         assert result == "Not made: this run has spent its budget."
+
+    async def test_clips_asked_for_at_once_with_room_for_one_make_one(self, generation):
+        """Each clip holds its price until it is booked, so siblings cannot all fit."""
+        price = _price("byteplus", "dreamina-seedance-2-0-260128", "720p")
+        guard = BudgetGuard(
+            ledger=SpendLedger(),
+            limits=[SpendLimit(scope=BudgetScope.RUN, limit_usd=price * 8)],
+        )
+        generation.gate = anyio.Event()
+        results: list[str] = []
+        toolset = _toolset()
+
+        async def make() -> None:
+            results.append(await _make(toolset, _ctx(uuid4())))
+
+        with guarded_by(guard), metered_by(guard.ledger):
+            async with anyio.create_task_group() as tasks:
+                for _ in range(3):
+                    tasks.start_soon(make)
+                await anyio.wait_all_tasks_blocked()
+                generation.gate.set()
+
+        refusal = (
+            f"Not made: this clip would cost about ${price * 5:.2f}, more than the budget "
+            "this run has left."
+        )
+        assert len(generation.calls) == 1
+        assert results.count(refusal) == 2
+        assert len(guard.ledger.entries) == 1
+        assert guard.run_state.in_flight == 0
+        assert guard.run_state.reserved == 0
+
+    async def test_a_cancelled_clip_books_its_estimate_and_gives_its_place_back(self, generation):
+        price = _price("byteplus", "dreamina-seedance-2-0-260128", "720p")
+        guard = BudgetGuard(
+            ledger=SpendLedger(),
+            limits=[SpendLimit(scope=BudgetScope.RUN, limit_usd=price * 100)],
+        )
+        generation.hang = True
+        with guarded_by(guard), metered_by(guard.ledger):
+            with anyio.move_on_after(0.05):
+                await _make(_toolset(), _ctx(uuid4()))
+
+        [entry] = guard.ledger.entries
+        assert entry.cost_usd == price * 5
+        assert guard.run_state.in_flight == 0
+        assert guard.run_state.reserved == 0
 
 
 class TestAFailedJob:

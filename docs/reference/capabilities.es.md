@@ -1,5 +1,5 @@
 ---
-source_sha: "c3c14c13e4aa"
+source_sha: "6b3ae72f80a2"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1955,8 +1955,10 @@ duplicación de precios de Gemini el 01-01-2027.
 
 **Se registra mientras se dice, un clip cada vez.** Cada trozo de un texto largo
 se registra cuando llega su audio, así que un fallo o un run cancelado a medias
-sigue registrando los trozos que volvieron. La comprobación del budget no reserva
-nada, así que la herramienta hace una llamada cada vez. `instructions` tiene un
+sigue registrando los trozos que volvieron. Un clip reserva su precio en el budget
+hasta que se registra, así que uno pedido junto a otras llamadas de pago se rechaza
+cuando juntas pasarían un tope. La herramienta hace una llamada cada vez, así que
+los clips llegan al provider en orden. `instructions` tiene un
 límite de 1000 caracteres, va al provider con cada trozo y no se tarifica.
 
 **Tiene efectos secundarios**, por las mismas razones que la generación de

@@ -1,5 +1,5 @@
 ---
-source_sha: "c3c14c13e4aa"
+source_sha: "6b3ae72f80a2"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2034,10 +2034,12 @@ Sprechweise kostet, was der Provider dafür abrechnet. Ein datierter Preis gilt 
 
 **Gebucht beim Sprechen, ein Clip nach dem anderen.** Jedes Stück eines langen
 Textes wird gebucht, sobald sein Audio ankommt, sodass ein Fehler oder ein
-abgebrochener Run mittendrin die zurückgekommenen Stücke trotzdem bucht. Die
-Budget-Prüfung reserviert nichts, also führt das Tool einen Aufruf nach dem
-anderen aus. `instructions` ist auf 1.000 Zeichen begrenzt, geht mit jedem Stück
-an den Provider und wird nicht bepreist.
+abgebrochener Run mittendrin die zurückgekommenen Stücke trotzdem bucht. Ein
+Clip hält seinen Preis im Budget, bis er gebucht ist, daher wird einer neben
+anderen bepreisten Aufrufen abgelehnt, wenn sie zusammen einen Cap überschreiten
+würden. Das Tool führt einen Aufruf nach dem anderen aus, sodass Clips der Reihe
+nach beim Provider ankommen. `instructions` ist auf 1.000 Zeichen begrenzt, geht
+mit jedem Stück an den Provider und wird nicht bepreist.
 
 **Sie hat Nebenwirkungen**, aus denselben Gründen wie die Bilderzeugung: Sie gibt
 Geld aus und erzeugt eine Aufnahme, die jemand veröffentlichen kann.
