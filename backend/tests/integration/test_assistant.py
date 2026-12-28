@@ -750,7 +750,6 @@ async def test_refresh_publishes_new_instructions_and_guide_without_changing_con
     assert again.published_version is None and copy.version == 2
 
 
-@pytest.mark.security
 async def test_refresh_leaves_an_archived_guide_as_it_is_and_says_so(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -801,6 +800,7 @@ async def test_refresh_leaves_an_archived_guide_as_it_is_and_says_so(
     assert (guide.content, guide.version) == (newer.content, 2)
 
 
+@pytest.mark.security
 async def test_refresh_protects_organization_edits_and_pending_configuration(
     db: AsyncSession,
 ) -> None:

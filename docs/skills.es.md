@@ -1,5 +1,5 @@
 ---
-source_sha: "e94771b8ea95"
+source_sha: "3f7346cf6d2c"
 ---
 
 # Skills { #skills }
@@ -932,6 +932,10 @@ reembolsos editada sobrevive a un reseed; `--replace` es la única forma de toma
 la versión incluida por encima de esas ediciones, y la entrada de auditoría lo
 dice. Una copia hecha antes de que se registraran las versiones y distinta de la
 incluida también se informa y se deja, porque nada puede decir si se editó.
+
+Una copia [archivada](#archiving-a-skill) también se deja como está, incluso con
+`--replace`. Una vez restaurada, el comando la actualiza como cualquier otra, sin
+esperar a la siguiente actualización de la plataforma.
 
 El comando imprime qué hizo con cada skill, y `--dry-run` imprime el mismo plan
 sin escribir.

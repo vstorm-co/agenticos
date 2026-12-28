@@ -882,6 +882,10 @@ and the audit entry says it did. A copy made before versions were recorded and
 different from the bundled one is reported and left alone too, since nothing can
 tell whether it was edited.
 
+An [archived](#archiving-a-skill) copy is left alone too, even with `--replace`.
+Once it is restored, the command refreshes it like any other copy, without waiting
+for the next platform update.
+
 The command prints what it did with each skill, and `--dry-run` prints the same
 plan without writing.
 

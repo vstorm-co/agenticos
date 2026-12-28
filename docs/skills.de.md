@@ -1,5 +1,5 @@
 ---
-source_sha: "e94771b8ea95"
+source_sha: "3f7346cf6d2c"
 ---
 
 # Skills { #skills }
@@ -984,6 +984,10 @@ Weg, die mitgelieferte Version über solche Bearbeitungen zu legen, und der
 Audit-Eintrag hält fest, dass es geschah. Eine Kopie von vor der
 Versionserfassung, die von der mitgelieferten abweicht, wird ebenfalls gemeldet
 und in Ruhe gelassen, denn nichts kann sagen, ob sie bearbeitet wurde.
+
+Auch eine [archivierte](#archiving-a-skill) Kopie bleibt unverändert, selbst mit
+`--replace`. Nach dem Wiederherstellen aktualisiert der Befehl sie wie jede andere,
+ohne auf das nächste Update der Plattform zu warten.
 
 Der Befehl gibt für jeden Skill aus, was er getan hat, und `--dry-run` gibt
 denselben Plan aus, ohne zu schreiben.

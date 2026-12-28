@@ -1,5 +1,5 @@
 ---
-source_sha: "e94771b8ea95"
+source_sha: "3f7346cf6d2c"
 ---
 
 # Skille { #skills }
@@ -913,6 +913,10 @@ polityka zwrotów przeżywa ponowny seed; `--replace` to jedyny sposób, żeby w
 dołączoną wersję zamiast takich edycji, a wpis audytu to odnotowuje. Kopia
 zrobiona, zanim wersje były zapisywane, i różna od dołączonej też jest zgłaszana i
 zostawiana, bo nic nie powie, czy ktoś ją edytował.
+
+[Zarchiwizowana](#archiving-a-skill) kopia też zostaje bez zmian, nawet z
+`--replace`. Po przywróceniu komenda odświeża ją jak każdą inną, bez czekania na
+następną aktualizację platformy.
 
 Komenda wypisuje, co zrobiła z każdym skillem, a `--dry-run` wypisuje ten sam plan
 bez zapisywania.
