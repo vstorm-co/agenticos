@@ -40,7 +40,12 @@ from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm, Sco
 from app.db.models.ml_service_call import MLServiceCall
 from app.db.models.resource_grant import Visibility
 from app.main import app
-from app.repositories.agent_run import ApprovalRow, WindowAggregates, WindowBreakdown
+from app.repositories.agent_run import (
+    ApprovalRow,
+    PeopleUsage,
+    WindowAggregates,
+    WindowBreakdown,
+)
 from app.schemas.agent import AgentRunResult, ParkedCall, ParkedQuestion
 from app.services.agent_runner import RunSegment
 from app.services.ml import MLService
@@ -2003,7 +2008,7 @@ class TestStatsScopeIsDecidedInTheService:
             ("sum_cost_window", Decimal(0)),
             ("count_distinct_users", 0),
             ("count_pending_approval_runs", 0),
-            ("usage_by_user", []),
+            ("usage_by_user", PeopleUsage(rows=[])),
             (
                 "window_aggregates",
                 WindowAggregates(
@@ -2015,7 +2020,7 @@ class TestStatsScopeIsDecidedInTheService:
                     eval_cost_usd=Decimal(0),
                 ),
             ),
-            ("window_totals", (0, Decimal(0), Decimal(0), Decimal(0))),
+            ("window_totals", (0, Decimal(0), Decimal(0), Decimal(0), Decimal(0))),
             ("runs_by_bin", []),
             (
                 "window_breakdown",

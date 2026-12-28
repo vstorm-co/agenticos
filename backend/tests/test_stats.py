@@ -17,7 +17,12 @@ import pytest
 
 from app.core.exceptions import AuthorizationError, ValidationError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
-from app.repositories.agent_run import WindowAggregates, WindowBreakdown
+from app.repositories.agent_run import (
+    PeopleUsage,
+    PersonUsage,
+    WindowAggregates,
+    WindowBreakdown,
+)
 from app.services.stats import StatsService, plan_timeline, resolve_window
 
 pytestmark = pytest.mark.anyio
@@ -42,7 +47,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
         ("count_distinct_users", 0),
         ("count_pending_approval_runs", 0),
         ("usage_by_version", []),
-        ("usage_by_user", []),
+        ("usage_by_user", PeopleUsage(rows=[])),
         ("runs_by_hour", []),
         ("runs_by_bin", []),
     ):
@@ -81,6 +86,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
             p95_ms=p95,
             eval_cost_usd=await mocks["eval_cost_window"](db, **kwargs),
             authoring_cost_usd=await mocks["authoring_cost_window"](db, **kwargs),
+            background_cost_usd=await mocks["background_cost_window"](db, **kwargs),
             first_started_at=await mocks["first_started_at"](db, **kwargs),
         )
 
@@ -94,15 +100,17 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
     # the production figures above stay what a test set.
     mocks["eval_cost_window"] = AsyncMock(return_value=Decimal(0))
     mocks["authoring_cost_window"] = AsyncMock(return_value=Decimal(0))
+    mocks["background_cost_window"] = AsyncMock(return_value=Decimal(0))
 
     async def _window_totals(
         db: object = None, **kwargs: object
-    ) -> tuple[int, Decimal, Decimal, Decimal]:
+    ) -> tuple[int, Decimal, Decimal, Decimal, Decimal]:
         return (
             await mocks["count_runs"](db, **kwargs),
             await mocks["sum_cost_window"](db, **kwargs),
             await mocks["eval_cost_window"](db, **kwargs),
             await mocks["authoring_cost_window"](db, **kwargs),
+            await mocks["background_cost_window"](db, **kwargs),
         )
 
     window_totals = AsyncMock(side_effect=_window_totals)
@@ -294,6 +302,19 @@ class TestTheComposedAnswer:
         assert result.cost.authoring_usd == Decimal("0.05")
         assert result.cost.period_usd == Decimal("2.35")
         assert result.cost.previous_period_usd == Decimal("1.12")
+
+    async def test_the_platforms_own_work_is_billed_apart_and_adds_up(self, repos) -> None:
+        repos["sum_cost_window"].side_effect = [Decimal("2.00"), Decimal("1.00")]
+        repos["background_cost_window"].side_effect = [Decimal("0.70"), Decimal("0.40")]
+        repos["ingestion_sum_cost_window"].side_effect = [Decimal(0), Decimal(0)]
+
+        result = await StatsService(MagicMock()).usage(_ctx())
+
+        assert result.cost is not None
+        assert result.cost.model_usd == Decimal("2.00")
+        assert result.cost.background_usd == Decimal("0.70")
+        assert result.cost.period_usd == Decimal("2.70")
+        assert result.cost.previous_period_usd == Decimal("1.40")
 
     async def test_own_scope_is_not_billed_for_the_organizations_indexing(self, repos) -> None:
         # `ingestion_spend` records no user - a document is indexed by a worker -
@@ -490,10 +511,30 @@ class TestHourGrouping:
 class TestPersonGrouping:
     async def test_rows_carry_the_person_and_what_they_cost(self, repos) -> None:
         first, second = uuid4(), uuid4()
-        repos["usage_by_user"].return_value = [
-            (first, "k.nowak@example.com", "Katarzyna Nowak", 381, Decimal("15.60"), _AT),
-            (second, "j.wisniewski@example.com", None, 300, Decimal("12.32"), _AT),
-        ]
+        repos["usage_by_user"].return_value = PeopleUsage(
+            rows=[
+                PersonUsage(
+                    user_id=first,
+                    email="k.nowak@example.com",
+                    full_name="Katarzyna Nowak",
+                    runs=381,
+                    cost_usd=Decimal("15.60"),
+                    background_usd=Decimal("0.40"),
+                    last_run_at=_AT,
+                ),
+                PersonUsage(
+                    user_id=second,
+                    email="j.wisniewski@example.com",
+                    full_name=None,
+                    runs=0,
+                    cost_usd=Decimal("12.32"),
+                    background_usd=Decimal(0),
+                    last_run_at=None,
+                ),
+            ],
+            idle_people=3,
+            idle_cost_usd=Decimal("14.10"),
+        )
 
         result = await StatsService(MagicMock()).usage_by_user(_ctx(), limit=10)
 
@@ -501,9 +542,13 @@ class TestPersonGrouping:
         busiest, next_one = result.by_user
         assert (busiest.user_id, busiest.email) == (first, "k.nowak@example.com")
         assert (busiest.runs, busiest.cost_usd) == (381, Decimal("15.60"))
+        assert (busiest.background_usd, busiest.last_run_at) == (Decimal("0.40"), _AT)
         assert busiest.full_name == "Katarzyna Nowak"
         assert next_one.full_name is None
-        assert next_one.last_run_at == _AT
+        assert (next_one.runs, next_one.last_run_at) == (0, None)
+        assert result.people_without_use is not None
+        assert result.people_without_use.people == 3
+        assert result.people_without_use.cost_usd == Decimal("14.10")
 
     async def test_the_envelope_skips_the_composed_blocks(self, repos) -> None:
         result = await StatsService(MagicMock()).usage_by_user(_ctx(), limit=10)

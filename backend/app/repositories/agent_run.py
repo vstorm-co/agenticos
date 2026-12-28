@@ -10,7 +10,6 @@ from uuid import UUID, uuid4
 from sqlalchemy import (
     BigInteger,
     ColumnElement,
-    DateTime,
     Text,
     and_,
     case,
@@ -20,6 +19,7 @@ from sqlalchemy import (
     null,
     or_,
     select,
+    true,
     tuple_,
     type_coerce,
 )
@@ -37,10 +37,12 @@ from app.db.models.agent import Agent, AgentKind, AgentVersion
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import (
     CHANNEL_SURFACES,
+    KIND_OF_SURFACE,
     AgentRun,
     ApprovalDecidedVia,
     ApprovalStatus,
     PartialReason,
+    RunKind,
     RunOrder,
     RunRating,
     RunSource,
@@ -643,6 +645,8 @@ class RunFilters:
         surface: Where the run came from.
         exclude_surface: Where it did not come from - the eval traffic,
             which outnumbers people by a hundred cases a run.
+        include_background: `False` leaves out what the platform does on its own
+            to look after people (`platform_work`).
         user_id: Who it ran as, which is not always who asked - a widget's runs
             carry the widget owner's id, because the visitor is anonymous.
         started_from: Inclusive lower bound on `started_at`.
@@ -693,6 +697,7 @@ class RunFilters:
     statuses: Sequence[str] | None = None
     surface: str | None = None
     exclude_surface: str | None = None
+    include_background: bool = True
     user_id: UUID | None = None
     conversation_id: UUID | None = None
     trigger_id: UUID | None = None
@@ -731,6 +736,8 @@ class RunFilters:
             clauses.append(AgentRun.surface == self.surface)
         if self.exclude_surface is not None:
             clauses.append(AgentRun.surface != self.exclude_surface)
+        if not self.include_background:
+            clauses.append(~platform_work())
         if self.user_id is not None:
             clauses.append(AgentRun.user_id == self.user_id)
         if self.conversation_id is not None:
@@ -1278,6 +1285,60 @@ async def rated_answers(
         )
         for message_id, conversation_id, down, owner in result.all()
     ]
+
+
+def _surfaces(kind: RunKind) -> list[str]:
+    return [surface.value for surface, of in KIND_OF_SURFACE.items() if of is kind]
+
+
+def _channel_turn() -> ColumnElement[bool]:
+    """An agent's own message in a channel it watches, written without being asked.
+
+    It names the member who turned that on only as a stand-in. The marker says so
+    rather than `exposure_id`, which deleting the channel's binding clears; the
+    check whether to answer at all carries the marker too, and a role.
+    """
+    return and_(
+        AgentRun.surface == RunSurface.PROACTIVE.value,
+        AgentRun.system_role.is_(None),
+        AgentRun.initiated_by_publisher_fallback.is_(True),
+    )
+
+
+def platform_work() -> ColumnElement[bool]:
+    """Runs the platform made on its own to look after people, which nobody uses.
+
+    Looking for something worth telling a person, keeping their memory tidy,
+    suggesting a next question, deciding whether a channel wants an answer. Its cost
+    is real and stays in every bill; it is not a run, a person or a latency. A watch
+    and a message in a watched channel are an agent's own work on the same surface.
+    The platform's work never delegates, so a delegated run here is one of theirs.
+    """
+    agents_own = or_(
+        AgentRun.routine_kind == "watch", AgentRun.parent_run_id.is_not(None), _channel_turn()
+    )
+    return and_(
+        AgentRun.surface.in_(_surfaces(RunKind.PLATFORM)),
+        or_(AgentRun.surface != RunSurface.PROACTIVE.value, ~agents_own),
+    )
+
+
+def own_use() -> ColumnElement[bool]:
+    """Runs the person a run names asked for themselves.
+
+    What counts as somebody using an agent, and when they last did. Their routines,
+    watches, table columns and triggered workflows run in their name while they are
+    away, and a visitor a widget's publisher stands in for is not the publisher.
+    """
+    return and_(
+        or_(
+            AgentRun.surface.in_(_surfaces(RunKind.USE)),
+            AgentRun.workflow_started_by_person.is_(True),
+        ),
+        AgentRun.initiated_by_publisher_fallback.is_(False),
+        AgentRun.trigger_id.is_(None),
+        AgentRun.routine_origin_id.is_(None),
+    )
 
 
 def _counts_for_a_department() -> list[ColumnElement[bool]]:
@@ -2165,15 +2226,17 @@ def _window_conditions(
     end: datetime,
     where: RunFilter | None,
     include_delegations: bool = False,
-    split_evals: bool = False,
+    whole_bill: bool = False,
 ) -> list[ColumnElement[bool]]:
-    """The window every dashboard aggregate shares, delegations and evals out by default.
+    """The window every dashboard aggregate shares: the work agents did in it.
 
-    Eval traffic - an eval run answering a dataset's cases, and the judge
-    grading them - is measurement, not use: counted in, one eval of a hundred
-    cases outweighs a week of people. So every aggregate here reads production
-    alone. `split_evals` keeps the eval traffic in, for an aggregate that
-    separates the two itself in the same scan to report its cost beside the rest.
+    Delegations are out by default, and so are two kinds of run nobody asked an
+    agent for. Eval traffic - an eval run answering a dataset's cases, and the judge
+    grading them - is measurement: counted in, one eval of a hundred cases outweighs
+    a week of people. The platform's own background work (`platform_work`) goes on
+    for people who never open the product. `whole_bill` keeps both in, for an
+    aggregate that separates them itself in the same scan to report their cost
+    beside the rest.
     """
     filters = where or RunFilter()
     conditions: list[ColumnElement[bool]] = [
@@ -2193,9 +2256,19 @@ def _window_conditions(
         )
     if not include_delegations:
         conditions.append(AgentRun.parent_run_id.is_(None))
-    if not split_evals:
-        conditions.append(~_EVAL)
+    if not whole_bill:
+        conditions += [~_EVAL, ~platform_work()]
     return conditions
+
+
+def _counted(where: RunFilter | None) -> ColumnElement[bool]:
+    """Which of the window's runs a count reads: one person's own use, or everybody's runs.
+
+    An organization's or an agent's count holds the agent's unattended work too. Asked
+    of a person, "how many runs" means the ones they made; what their routines and
+    watches cost is still theirs, so a cost is never narrowed by this.
+    """
+    return true() if where is None or where.user_id is None else own_use()
 
 
 async def count_runs(
@@ -2210,7 +2283,7 @@ async def count_runs(
     conditions = _window_conditions(
         organization_id=organization_id, start=start, end=end, where=where
     )
-    result = await db.scalar(select(func.count(AgentRun.id)).where(*conditions))
+    result = await db.scalar(select(func.count(AgentRun.id)).where(*conditions, _counted(where)))
     return int(result or 0)
 
 
@@ -2222,10 +2295,10 @@ async def count_distinct_users(
     end: datetime,
     where: RunFilter | None = None,
 ) -> int:
-    """How many distinct people started a run in the window.
+    """How many distinct people used an agent in the window (`own_use`).
 
-    COUNT(DISTINCT) ignores NULL, so runs with no subject - an embedded
-    widget's anonymous visitors - do not count as a person.
+    Nobody is counted for work done in their name while they were away, nor a
+    publisher for their widget's visitors.
 
     Filterable like the rest, which is what makes "how many people used *this
     agent*" answerable; a `user_id` filter answers 1 or 0, and honestly.
@@ -2233,7 +2306,9 @@ async def count_distinct_users(
     conditions = _window_conditions(
         organization_id=organization_id, start=start, end=end, where=where
     )
-    result = await db.scalar(select(func.count(func.distinct(AgentRun.user_id))).where(*conditions))
+    result = await db.scalar(
+        select(func.count(func.distinct(AgentRun.user_id))).where(*conditions, own_use())
+    )
     return int(result or 0)
 
 
@@ -2260,7 +2335,7 @@ async def latency_percentiles_ms(
         select(
             func.percentile_cont(0.5).within_group(duration_ms),
             func.percentile_cont(0.95).within_group(duration_ms),
-        ).where(*conditions, AgentRun.ended_at.is_not(None))
+        ).where(*conditions, _counted(where), AgentRun.ended_at.is_not(None))
     )
     row = result.one()
     p50, p95 = row[0], row[1]
@@ -2281,6 +2356,7 @@ class WindowAggregates:
     p95_ms: float | None
     eval_cost_usd: Decimal
     authoring_cost_usd: Decimal = Decimal(0)
+    background_cost_usd: Decimal = Decimal(0)
     first_started_at: datetime | None = None
     """When the window's first run started - where its timeline begins."""
 
@@ -2303,25 +2379,31 @@ async def window_aggregates(
     null and `percentile_cont` ignores a null the way the standalone function's
     explicit filter did - the same distribution, one query.
 
-    Every figure is production traffic; `eval_cost_usd` is the eval traffic's
-    cost from the same scan, so the bill can name it beside the rest, and
+    Every figure is the agents' own work; `eval_cost_usd` is the eval traffic's
+    cost from the same scan, so the bill can name it beside the rest,
     `authoring_cost_usd` the authoring assistant's, which runs on the same
-    surface but improves agents rather than measuring them.
+    surface but improves agents rather than measuring them, and
+    `background_cost_usd` the platform's own work. Counts and percentiles read the
+    runs `_counted` names; the first run is any agent work's, so a person's timeline
+    starts early enough to hold what their routines spent.
     """
     conditions = _window_conditions(
-        organization_id=organization_id, start=start, end=end, where=where, split_evals=True
+        organization_id=organization_id, start=start, end=end, where=where, whole_bill=True
     )
     duration_ms = func.extract("epoch", AgentRun.ended_at - AgentRun.started_at) * 1000
+    work = and_(~_EVAL, ~platform_work())
+    counted = and_(work, _counted(where))
     result = await db.execute(
         select(
-            func.count(AgentRun.id).filter(~_EVAL),
-            func.coalesce(func.sum(AgentRun.cost_usd).filter(~_EVAL), 0),
-            func.count(func.distinct(AgentRun.user_id)).filter(~_EVAL),
-            func.percentile_cont(0.5).within_group(duration_ms).filter(~_EVAL),
-            func.percentile_cont(0.95).within_group(duration_ms).filter(~_EVAL),
+            func.count(AgentRun.id).filter(counted),
+            func.coalesce(func.sum(AgentRun.cost_usd).filter(work), 0),
+            func.count(func.distinct(AgentRun.user_id)).filter(own_use()),
+            func.percentile_cont(0.5).within_group(duration_ms).filter(counted),
+            func.percentile_cont(0.95).within_group(duration_ms).filter(counted),
             func.coalesce(func.sum(AgentRun.cost_usd).filter(_MEASURING), 0),
             func.coalesce(func.sum(AgentRun.cost_usd).filter(_EVAL, _AUTHORING), 0),
-            func.min(AgentRun.started_at).filter(~_EVAL),
+            func.coalesce(func.sum(AgentRun.cost_usd).filter(platform_work()), 0),
+            func.min(AgentRun.started_at).filter(work),
         ).where(*conditions)
     )
     (
@@ -2332,6 +2414,7 @@ async def window_aggregates(
         p95,
         eval_cost,
         authoring_cost,
+        background_cost,
         first_started_at,
     ) = result.one()
     return WindowAggregates(
@@ -2342,6 +2425,7 @@ async def window_aggregates(
         p95_ms=float(p95) if p95 is not None else None,
         eval_cost_usd=Decimal(eval_cost or 0),
         authoring_cost_usd=Decimal(authoring_cost or 0),
+        background_cost_usd=Decimal(background_cost or 0),
         first_started_at=first_started_at,
     )
 
@@ -2353,9 +2437,9 @@ async def window_totals(
     start: datetime,
     end: datetime,
     where: RunFilter | None = None,
-) -> tuple[int, Decimal, Decimal, Decimal]:
-    """The count and cost of a window's production traffic, its eval traffic's
-    cost and the authoring assistant's, in one SELECT and nothing more.
+) -> tuple[int, Decimal, Decimal, Decimal, Decimal]:
+    """The count and cost of a window's agent work, then the cost of its evals, of the
+    authoring assistant and of the platform's background work, in one SELECT.
 
     The previous window is a delta against the current one - it reports only how
     many runs and how much they cost - so it does not pay for
@@ -2363,23 +2447,21 @@ async def window_totals(
     which make PostgreSQL sort the window's durations for numbers nobody reads.
     """
     conditions = _window_conditions(
-        organization_id=organization_id, start=start, end=end, where=where, split_evals=True
+        organization_id=organization_id, start=start, end=end, where=where, whole_bill=True
     )
+    work = and_(~_EVAL, ~platform_work())
     result = await db.execute(
         select(
-            func.count(AgentRun.id).filter(~_EVAL),
-            func.coalesce(func.sum(AgentRun.cost_usd).filter(~_EVAL), 0),
+            func.count(AgentRun.id).filter(work, _counted(where)),
+            func.coalesce(func.sum(AgentRun.cost_usd).filter(work), 0),
             func.coalesce(func.sum(AgentRun.cost_usd).filter(_MEASURING), 0),
             func.coalesce(func.sum(AgentRun.cost_usd).filter(_EVAL, _AUTHORING), 0),
+            func.coalesce(func.sum(AgentRun.cost_usd).filter(platform_work()), 0),
         ).where(*conditions)
     )
-    total, cost, eval_cost, authoring_cost = result.one()
-    return (
-        int(total or 0),
-        Decimal(cost or 0),
-        Decimal(eval_cost or 0),
-        Decimal(authoring_cost or 0),
-    )
+    total, *costs = result.one()
+    cost, eval_cost, authoring_cost, background_cost = (Decimal(each or 0) for each in costs)
+    return int(total or 0), cost, eval_cost, authoring_cost, background_cost
 
 
 @dataclass(frozen=True)
@@ -2422,17 +2504,26 @@ async def window_breakdown(
     caller reads the ones its slice needs. Days are bucketed in UTC explicitly
     rather than in the session's timezone, so the same row lands on the same day
     whatever the connection is configured to.
+
+    Asked of one person, the counts read their own use and the costs everything that
+    ran in their name (`_counted`), so a day can cost money and hold no run. A
+    surface, status or model with no counted run is left out.
     """
     day = func.date(func.timezone("UTC", AgentRun.started_at))
     conditions = _window_conditions(
         organization_id=organization_id, start=start, end=end, where=where
     )
-    runs = func.count(AgentRun.id)
-    completed = func.count(AgentRun.id).filter(AgentRun.status == RunStatus.COMPLETED.value)
+    counted = _counted(where)
+    runs = func.count(AgentRun.id).filter(counted)
+    completed = func.count(AgentRun.id).filter(
+        counted, AgentRun.status == RunStatus.COMPLETED.value
+    )
     cost = func.coalesce(func.sum(AgentRun.cost_usd), 0)
-    repaired = func.coalesce(func.sum(AgentRun.tool_args_repaired), 0)
+    repaired = func.coalesce(func.sum(AgentRun.tool_args_repaired).filter(counted), 0)
     partial = func.count(AgentRun.id).filter(
-        AgentRun.status == RunStatus.COMPLETED.value, AgentRun.partial_reason.is_not(None)
+        counted,
+        AgentRun.status == RunStatus.COMPLETED.value,
+        AgentRun.partial_reason.is_not(None),
     )
     result = await db.execute(
         select(
@@ -2475,6 +2566,10 @@ async def window_breakdown(
         run_count, completed_count, cost_usd, repaired_count = row[10], row[11], row[12], row[13]
         if g_day == 0:
             by_day.append((day_value, run_count, completed_count, Decimal(cost_usd), int(row[14])))
+        elif g_provider == 0 and g_model == 1:
+            by_provider.append((provider, Decimal(cost_usd)))
+        elif run_count == 0:
+            continue
         elif g_surface == 0:
             by_surface.append((surface, run_count))
         elif g_status == 0:
@@ -2483,8 +2578,6 @@ async def window_breakdown(
             partial_runs += int(row[14])
         elif g_model == 0:
             by_model.append((model_label, provider, run_count, int(repaired_count)))
-        elif g_provider == 0:
-            by_provider.append((provider, Decimal(cost_usd)))
     # Largest group first, ties broken by the label so the order is the same
     # every run: the old per-dimension ORDER BY had no tiebreaker and left tied
     # rows in whatever order the scan produced, which a byte-identical caller
@@ -2525,14 +2618,17 @@ async def runs_by_bin(
     conditions = _window_conditions(
         organization_id=organization_id, start=start, end=end, where=where
     )
+    counted = _counted(where)
     result = await db.execute(
         select(
             bucket,
-            func.count(AgentRun.id),
-            func.count(AgentRun.id).filter(AgentRun.status == RunStatus.COMPLETED.value),
+            func.count(AgentRun.id).filter(counted),
+            func.count(AgentRun.id).filter(counted, AgentRun.status == RunStatus.COMPLETED.value),
             func.coalesce(func.sum(AgentRun.cost_usd), 0),
             func.count(AgentRun.id).filter(
-                AgentRun.status == RunStatus.COMPLETED.value, AgentRun.partial_reason.is_not(None)
+                counted,
+                AgentRun.status == RunStatus.COMPLETED.value,
+                AgentRun.partial_reason.is_not(None),
             ),
         )
         .where(*conditions)
@@ -2568,7 +2664,7 @@ async def runs_by_hour(
     )
     result = await db.execute(
         select(weekday, hour, func.count(AgentRun.id))
-        .where(*conditions)
+        .where(*conditions, _counted(where))
         .group_by(weekday, hour)
         .order_by(weekday, hour)
     )
@@ -2608,7 +2704,7 @@ async def runs_by_agent(
     result = await db.execute(
         select(AgentRun.agent_id, Agent.name, func.count(AgentRun.id))
         .join(Agent, Agent.id == AgentRun.agent_id)
-        .where(*conditions)
+        .where(*conditions, _counted(where))
         .group_by(AgentRun.agent_id, Agent.name)
         .order_by(func.count(AgentRun.id).desc())
     )
@@ -2660,10 +2756,12 @@ async def usage_by_version(
     executes as somebody's delegate would otherwise have nothing to compare
     across versions. Leaves eval runs out: an eval of a draft is attributed to
     no version and would read as "version deleted", and an eval of a version
-    is a test of it, not the use of it this strip reports. `avg_cost_usd` is safe here because it averages one
-    agent's rows rather than summing a parent together with its children -
-    unless an agent delegates to itself, which nothing in the product does and
-    which would show up as one version's average, not as a double bill.
+    is a test of it, not the use of it this strip reports. An agent's own message in
+    a watched channel runs on instructions written for that turn, attributed to no
+    version either. `avg_cost_usd` is safe here because it averages one agent's
+    rows rather than summing a parent together with its children - unless an agent
+    delegates to itself, which nothing in the product does and which would show up
+    as one version's average, not as a double bill.
     """
     duration_ms = func.extract("epoch", AgentRun.ended_at - AgentRun.started_at) * 1000
     conditions = _window_conditions(
@@ -2688,7 +2786,7 @@ async def usage_by_version(
             func.avg(AgentRun.cost_usd),
         )
         .join(AgentVersion, AgentVersion.id == AgentRun.agent_version_id, isouter=True)
-        .where(*conditions, AgentRun.agent_id == agent_id)
+        .where(*conditions, _counted(where), ~_channel_turn(), AgentRun.agent_id == agent_id)
         .group_by(AgentRun.agent_version_id, AgentVersion.version)
         .order_by(AgentVersion.version.asc().nullsfirst())
     )
@@ -2706,6 +2804,31 @@ async def usage_by_version(
     ]
 
 
+@dataclass(frozen=True, slots=True)
+class PersonUsage:
+    """One person's window: what they used, and what ran in their name."""
+
+    user_id: UUID
+    email: str
+    full_name: str | None
+    runs: int
+    cost_usd: Decimal
+    background_usd: Decimal
+    last_run_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class PeopleUsage:
+    """The busiest people of a window, and everybody it cost money without using an agent.
+
+    `idle_people` and `idle_cost_usd` cover the whole window, not the rows returned.
+    """
+
+    rows: list[PersonUsage]
+    idle_people: int = 0
+    idle_cost_usd: Decimal = Decimal(0)
+
+
 async def usage_by_user(
     db: AsyncSession,
     *,
@@ -2714,11 +2837,15 @@ async def usage_by_user(
     end: datetime,
     where: RunFilter | None = None,
     limit: int,
-) -> list[tuple[UUID, str, str | None, int, Decimal, datetime]]:
+) -> PeopleUsage:
     """Per-person aggregates for the window, busiest first.
 
-    Returns (user_id, email, full_name, runs, cost_usd, last_run_at). The
-    inner JOIN drops runs with no user behind them - a channel message from
+    The runs and the last one are the person's own use (`own_use`); the cost is all
+    the agent work in their name, routines and watches included, with the platform's
+    background work for them apart. Somebody only that work names has a row with no
+    runs and no last one, after everybody who used an agent.
+
+    The inner JOIN drops runs with no user behind them - a channel message from
     somebody with no account, or a run whose user was deleted - which is what
     keeps this table consistent with `count_distinct_users`, since SQL's
     COUNT(DISTINCT ...) ignores nulls the same way.
@@ -2727,27 +2854,47 @@ async def usage_by_user(
     two requests for the same window.
     """
     conditions = _window_conditions(
-        organization_id=organization_id, start=start, end=end, where=where
+        organization_id=organization_id, start=start, end=end, where=where, whole_bill=True
     )
-    runs = func.count(AgentRun.id)
-    # `started_at` is nullable, but the window bounds it, so every group's
-    # latest is a time - `type_coerce` says so to the type checker.
-    result = await db.execute(
+    people = (
         select(
             User.id,
             User.email,
             User.full_name,
-            runs,
-            func.coalesce(func.sum(AgentRun.cost_usd), 0),
-            type_coerce(func.max(AgentRun.started_at), DateTime(timezone=True)),
+            func.count(AgentRun.id).filter(own_use()).label("runs"),
+            func.coalesce(func.sum(AgentRun.cost_usd).filter(~platform_work()), 0).label("cost"),
+            func.coalesce(func.sum(AgentRun.cost_usd).filter(platform_work()), 0).label(
+                "background"
+            ),
+            func.max(AgentRun.started_at).filter(own_use()).label("last_run_at"),
         )
         .join(User, User.id == AgentRun.user_id)
-        .where(*conditions)
+        .where(*conditions, ~_EVAL)
         .group_by(User.id, User.email, User.full_name)
-        .order_by(runs.desc(), User.email.asc())
+        .subquery()
+    )
+    total = people.c.cost + people.c.background
+    idle = and_(people.c.runs == 0, total > 0)
+    result = await db.execute(
+        select(
+            *people.c,
+            func.count().filter(idle).over(),
+            func.coalesce(func.sum(total).filter(idle).over(), 0),
+        )
+        .order_by(people.c.runs.desc(), people.c.email.asc())
         .limit(limit)
     )
-    return [(row[0], row[1], row[2], row[3], Decimal(row[4]), row[5]) for row in result.all()]
+    rows = result.all()
+    if not rows:
+        return PeopleUsage(rows=[])
+    return PeopleUsage(
+        rows=[
+            PersonUsage(row[0], row[1], row[2], row[3], Decimal(row[4]), Decimal(row[5]), row[6])
+            for row in rows
+        ],
+        idle_people=rows[0][7],
+        idle_cost_usd=Decimal(rows[0][8]),
+    )
 
 
 async def count_unfinished_in_environment(

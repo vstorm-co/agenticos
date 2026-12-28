@@ -6,6 +6,11 @@ eight half-loaded answers drifting apart. Every block is a slice of the same
 set of runs, which is what keeps the numbers mutually consistent - the status
 counts sum to `total_runs` because they are the same rows counted twice.
 
+The set is the work agents did: evals measure an agent and the platform's own
+background work looks after people, so neither is a run here and each has its own
+part of `cost`. Narrowed to one person, the counts hold the runs they made and the
+cost everything agents did in their name, their routines and watches included.
+
 That set is **top-level runs only**: a delegated run's tokens are already
 inside its parent's row, so counting both would bill one run twice, and a
 delegated row copies its parent's `user_id` and `surface`, so counting both
@@ -131,11 +136,12 @@ class LatencyMs(BaseSchema):
 
 
 class ActiveUsers(BaseSchema):
-    """How many members ran anything, against how many there are.
+    """How many members used an agent themselves, against how many there are.
 
     A count, deliberately not a table of names: adoption is answerable without
-    shipping a surveillance table. Anonymous runs (an embedded widget's
-    visitors) carry no user and are not counted as people.
+    shipping a surveillance table. A routine, a watch or a triggered workflow
+    working in a member's name while they are away does not make them active, and
+    an embedded widget's visitors are not its publisher.
     """
 
     active: int
@@ -150,7 +156,7 @@ class ProviderCost(BaseSchema):
 
 
 class CostBlock(BaseSchema):
-    """The window's whole bill, and the two halves it is made of.
+    """The window's whole bill, and the parts it is made of.
 
     `period_usd` is models **plus ingestion**, which is the same arithmetic
     `spend.organization_spend_since` measures a monthly cap on. It used to be
@@ -158,20 +164,24 @@ class CostBlock(BaseSchema):
     it were two different definitions of cost sitting on one card with nothing
     saying so - on a deployment that indexes documents they simply disagreed.
 
-    `model_usd`, `eval_usd`, `authoring_usd` and `ingestion_usd` sum to it. They are separate fields rather
-    than a computed split because the two are answered by different tables and
-    a reader deciding where the money went should not have to subtract.
+    `model_usd`, `eval_usd`, `authoring_usd`, `background_usd` and `ingestion_usd`
+    sum to it. They are separate fields rather than a computed split because
+    ingestion is answered by a table of its own and a reader deciding where the
+    money went should not have to subtract.
 
     `previous_period_usd` is the whole bill too, so the change against the last
     window compares like with like.
 
     `eval_usd` is what eval runs and their judge cost - inside `period_usd`,
-    because it is money spent, but outside `model_usd`, which is production
-    traffic as every other figure on the dashboard is. `authoring_usd` is what
+    because it is money spent, but outside `model_usd`, which is the agents' work
+    as every other figure on the dashboard is. `authoring_usd` is what
     the platform's improvers cost - the authoring assistant proposing changes to
     agents, and the knowledge-gap classifier and drafter finding and filling what
     a knowledge base lacks: they run on the eval surface too, but are not
-    measurement, so they are named apart from `eval_usd`.
+    measurement, so they are named apart from `eval_usd`. `background_usd` is what
+    the platform spent on its own to look after people: checking for something
+    worth telling them, keeping their memory tidy, suggesting a next question and
+    deciding whether a watched channel wants an answer.
 
     The calendar month-to-date figure still lives on `GET /spend`: it
     reconciles against an invoice and must not move with a period filter.
@@ -182,6 +192,7 @@ class CostBlock(BaseSchema):
     model_usd: Decimal
     eval_usd: Decimal
     authoring_usd: Decimal = Decimal(0)
+    background_usd: Decimal = Decimal(0)
     ingestion_usd: Decimal
     by_provider: list[ProviderCost]
 
@@ -233,6 +244,12 @@ class PersonUsageRow(BaseSchema):
     what keeps the card consistent with the `active_users` count it sits
     under, which counts distinct non-null users over the same rows.
 
+    `runs` and `last_run_at` are what the person did themselves. `cost_usd` is all
+    the agent work in their name, routines, watches, table columns and workflows
+    included; `background_usd` is what the platform spent on its own for them.
+    Somebody with a cost and no use of their own has a row last, with no runs and
+    no date.
+
     Ordered by `runs`, deliberately not by cost - the same rows sorted by
     spend read as a league table, and the question the card answers is
     adoption. Cost rides along as a column because the alternative is the
@@ -244,7 +261,18 @@ class PersonUsageRow(BaseSchema):
     full_name: str | None
     runs: int
     cost_usd: Decimal
-    last_run_at: datetime
+    background_usd: Decimal = Decimal(0)
+    last_run_at: datetime | None = None
+
+
+class PeopleWithoutUse(BaseSchema):
+    """People a window cost money who used no agent in it, all of them together.
+
+    Over the whole window, however few rows `by_user` was asked for.
+    """
+
+    people: int
+    cost_usd: Decimal
 
 
 class HourCount(BaseSchema):
@@ -304,6 +332,13 @@ class UsageStats(BaseSchema):
     agent_id: UUID | None = None
     by_version: list[VersionUsageRow] | None = None
     by_user: list[PersonUsageRow] | None = None
+    people_without_use: PeopleWithoutUse | None = Field(
+        default=None,
+        description=(
+            "With `group_by=user`: how many people agents or the platform worked for in "
+            "the window without them using an agent themselves, and what that cost"
+        ),
+    )
     by_hour: list[HourCount] | None = None
 
 

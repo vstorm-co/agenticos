@@ -168,6 +168,40 @@ CHANNEL_SURFACES = frozenset(
 )
 
 
+class RunKind(enum.StrEnum):
+    """Whose work a run is, as far as its surface alone can say.
+
+    `USE` is a person asking an agent for something. `AUTOMATION` is an agent
+    working because somebody set it up to: a routine, a table column, a workflow.
+    `PLATFORM` is what the platform does on its own to look after people, and
+    `MEASUREMENT` an eval. The marks on the run refine it - a watch works in the
+    background on the platform's surface and is still an agent's own work - so
+    ask `platform_work` and `own_use` in `app.repositories.agent_run` rather than
+    this mapping.
+    """
+
+    USE = "use"
+    AUTOMATION = "automation"
+    PLATFORM = "platform"
+    MEASUREMENT = "measurement"
+
+
+KIND_OF_SURFACE: dict[RunSurface, RunKind] = {
+    RunSurface.WEB: RunKind.USE,
+    RunSurface.EMBED: RunKind.USE,
+    RunSurface.API: RunKind.USE,
+    RunSurface.A2A: RunKind.USE,
+    **dict.fromkeys(CHANNEL_SURFACES, RunKind.USE),
+    RunSurface.SCHEDULE: RunKind.AUTOMATION,
+    RunSurface.WORKFLOW: RunKind.AUTOMATION,
+    RunSurface.TABLE: RunKind.AUTOMATION,
+    RunSurface.PROACTIVE: RunKind.PLATFORM,
+    RunSurface.FOLLOW_UPS: RunKind.PLATFORM,
+    RunSurface.EVAL: RunKind.MEASUREMENT,
+}
+"""Every surface has a kind: one without would leave its runs out of what people use."""
+
+
 class RunOrder(enum.StrEnum):
     """What run history is sorted by.
 

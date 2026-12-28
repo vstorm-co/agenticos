@@ -93,6 +93,14 @@ async def list_runs(
     exclude_surface: RunSurface | None = Query(
         None, description="Leave out runs from this surface - the eval traffic, say"
     ),
+    include_background: bool = Query(
+        True,
+        description=(
+            "`false` leaves out what the platform does on its own to look after people: "
+            "looking for something to tell them, tidying their memory, suggesting follow-ups "
+            "and deciding whether to answer in a watched channel"
+        ),
+    ),
     user_id: UUID | None = Query(None, description="Who the run ran as"),
     conversation_id: UUID | None = Query(None, description="Runs that ran inside this thread"),
     trigger_id: UUID | None = Query(
@@ -179,6 +187,7 @@ async def list_runs(
             partial=partial,
             surface=None if surface is None else surface.value,
             exclude_surface=None if exclude_surface is None else exclude_surface.value,
+            include_background=include_background,
             user_id=user_id,
             conversation_id=conversation_id,
             trigger_id=trigger_id,
@@ -256,6 +265,7 @@ async def export_runs(
     include_delegations: bool = Query(False),
     surface: RunSurface | None = Query(None),
     exclude_surface: RunSurface | None = Query(None),
+    include_background: bool = Query(True),
     user_id: UUID | None = Query(None),
     model_label: str | None = Query(None, max_length=255),
     environment_id: UUID | None = Query(None),
@@ -287,6 +297,7 @@ async def export_runs(
             partial=partial,
             surface=None if surface is None else surface.value,
             exclude_surface=None if exclude_surface is None else exclude_surface.value,
+            include_background=include_background,
             user_id=user_id,
             model_label=model_label,
             started_from=started_from,

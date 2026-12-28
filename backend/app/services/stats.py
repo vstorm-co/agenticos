@@ -46,6 +46,7 @@ from app.schemas.stats import (
     HourCount,
     LatencyMs,
     ModelCount,
+    PeopleWithoutUse,
     PersonUsageRow,
     ProviderCost,
     ScopedRatingSummary,
@@ -267,6 +268,7 @@ class StatsService:
             previous_model_usd,
             previous_eval_usd,
             previous_authoring_usd,
+            previous_background_usd,
         ) = await agent_run_repo.window_totals(
             self.db, organization_id=org, start=prev_start, end=prev_end, where=where
         )
@@ -338,14 +340,17 @@ class StatsService:
             period_usd=model_usd
             + current.eval_cost_usd
             + current.authoring_cost_usd
+            + current.background_cost_usd
             + ingestion_usd,
             previous_period_usd=previous_model_usd
             + previous_eval_usd
             + previous_authoring_usd
+            + previous_background_usd
             + previous_ingestion_usd,
             model_usd=model_usd,
             eval_usd=current.eval_cost_usd,
             authoring_usd=current.authoring_cost_usd,
+            background_usd=current.background_cost_usd,
             ingestion_usd=ingestion_usd,
             by_provider=[
                 ProviderCost(provider=provider, cost_usd=cost_usd)
@@ -547,14 +552,14 @@ class StatsService:
         runs:view, and `scope=own` narrows to the caller, which answers with
         their own single row rather than with everybody's.
 
-        Fills only the envelope and `by_user`, for the same reason
-        usage_by_version() does: the card asking this question already holds
+        Fills only the envelope, `by_user` and `people_without_use`, for the same
+        reason usage_by_version() does: the card asking this question already holds
         the composed response, and the count it sits under comes from there.
         """
         where = await self._narrow(ctx, scope, agent_id=agent_id, user_id=None, group_id=group_id)
         window = resolve_window(from_date, to_date)
 
-        rows = await agent_run_repo.usage_by_user(
+        people = await agent_run_repo.usage_by_user(
             self.db,
             organization_id=ctx.organization_id,
             start=window.start,
@@ -568,15 +573,19 @@ class StatsService:
             scope=scope,
             by_user=[
                 PersonUsageRow(
-                    user_id=row_user_id,
-                    email=email,
-                    full_name=full_name,
-                    runs=runs,
-                    cost_usd=cost,
-                    last_run_at=last_run_at,
+                    user_id=person.user_id,
+                    email=person.email,
+                    full_name=person.full_name,
+                    runs=person.runs,
+                    cost_usd=person.cost_usd,
+                    background_usd=person.background_usd,
+                    last_run_at=person.last_run_at,
                 )
-                for row_user_id, email, full_name, runs, cost, last_run_at in rows
+                for person in people.rows
             ],
+            people_without_use=PeopleWithoutUse(
+                people=people.idle_people, cost_usd=people.idle_cost_usd
+            ),
         )
 
     async def ratings_summary(
