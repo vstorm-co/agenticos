@@ -81,6 +81,7 @@ describe("pageMetadata", () => {
       vi: `${siteOrigin()}/vi/legal/terms`,
       "zh-hans": `${siteOrigin()}/zh-hans/legal/terms`,
       "zh-hant": `${siteOrigin()}/zh-hant/legal/terms`,
+      bg: `${siteOrigin()}/bg/legal/terms`,
     });
   });
 
@@ -100,6 +101,7 @@ describe("pageMetadata", () => {
       vi: `${siteOrigin()}/vi`,
       "zh-hans": `${siteOrigin()}/zh-hans`,
       "zh-hant": `${siteOrigin()}/zh-hant`,
+      bg: `${siteOrigin()}/bg`,
     });
   });
 
@@ -173,6 +175,7 @@ describe("pageMetadata", () => {
       OG_LOCALE.vi,
       OG_LOCALE["zh-hans"],
       OG_LOCALE["zh-hant"],
+      OG_LOCALE.bg,
     ]);
   });
 

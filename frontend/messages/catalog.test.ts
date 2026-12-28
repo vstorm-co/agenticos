@@ -619,8 +619,8 @@ describe("Bulgarian catalogue", () => {
   it("formats counts with the two Bulgarian plural forms", () => {
     const t = createTranslator({ locale: "bg", messages: { inboxCount: bg.nav.inboxCount } });
 
-    expect(t("inboxCount", { count: 1 })).toContain("1");
-    expect(t("inboxCount", { count: 2 })).toContain("2");
+    expect(t("inboxCount", { count: 1 })).toBe("1 чака");
+    expect(t("inboxCount", { count: 2 })).toBe("2 чакат");
   });
 });
 

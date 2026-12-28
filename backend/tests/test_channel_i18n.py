@@ -176,7 +176,8 @@ class TestWhileTheAgentWorks:
 
     def test_a_language_without_the_phrase_reads_english(self) -> None:
         untranslated = next(
-            (locale for locale in sorted(LOCALES) if locale not in ("en", "fr")), None
+            (locale for locale in sorted(LOCALES) if locale not in PHRASES["status.tool.web_search"]),
+            None,
         )
         if untranslated is None:
             pytest.skip("every console language is translated")

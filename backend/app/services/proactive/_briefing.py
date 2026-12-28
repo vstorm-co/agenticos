@@ -88,7 +88,7 @@ OPEN = {
     "vi": "Xem tất cả trong hộp thư của bạn: {url}",
     "zh-hans": "在收件箱中查看全部：{url}",  # noqa: RUF001 - Chinese full-width punctuation
     "zh-hant": "在收件匣中檢視全部：{url}",  # noqa: RUF001 - Chinese full-width punctuation
-    "bg": "Всичко е във Входящи: {url}",
+    "bg": "Всичко е във Входящи: {url}",  # noqa: RUF001 - Bulgarian Cyrillic
 }
 
 
@@ -104,7 +104,7 @@ NEEDS_MODEL = {
     "vi": "Gợi ý đã bật nhưng chưa chọn mô hình. Chọn một mô hình: {url}",
     "zh-hans": "建议功能已开启，但尚未选择模型。请选择一个：{url}",  # noqa: RUF001 - Chinese full-width punctuation
     "zh-hant": "建議功能已開啟，但尚未選擇模型。請選擇一個：{url}",  # noqa: RUF001 - Chinese full-width punctuation
-    "bg": "Предложенията са включени, но още не е избран модел. Изберете модел: {url}",
+    "bg": "Предложенията са включени, но още не е избран модел. Изберете модел: {url}",  # noqa: RUF001 - Bulgarian Cyrillic
 }
 """Said to whoever may choose the suggestions' model, while there is none."""
 
