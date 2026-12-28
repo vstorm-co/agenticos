@@ -2842,8 +2842,9 @@ async def usage_by_user(
 
     The runs and the last one are the person's own use (`own_use`); the cost is all
     the agent work in their name, routines and watches included, with the platform's
-    background work for them apart. Somebody only that work names has a row with no
-    runs and no last one, after everybody who used an agent.
+    background work for them apart. Somebody who only cost money has a row with no
+    runs and no last one, after everybody who used an agent; somebody with neither a
+    use nor a cost, as when a free model did the platform's work, has none.
 
     The inner JOIN drops runs with no user behind them - a channel message from
     somebody with no account, or a run whose user was deleted - which is what
@@ -2874,13 +2875,14 @@ async def usage_by_user(
         .subquery()
     )
     total = people.c.cost + people.c.background
-    idle = and_(people.c.runs == 0, total > 0)
+    idle = people.c.runs == 0
     result = await db.execute(
         select(
             *people.c,
             func.count().filter(idle).over(),
             func.coalesce(func.sum(total).filter(idle).over(), 0),
         )
+        .where(or_(people.c.runs > 0, total > 0))
         .order_by(people.c.runs.desc(), people.c.email.asc())
         .limit(limit)
     )
