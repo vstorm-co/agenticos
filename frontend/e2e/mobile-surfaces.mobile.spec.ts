@@ -912,7 +912,7 @@ for (const platform of ["ios", "android"] as const) {
         from_date: "2026-11-01T00:00:00Z",
         to_date: null,
         month_to_date_usd: "1.25",
-        partial_run_count: 0,
+        partial_run_count: 1,
         by_agent: [
           {
             agent_id: "00000000-0000-4000-8000-000000000001",
@@ -969,9 +969,11 @@ for (const platform of ["ios", "android"] as const) {
               .boundingBox();
             if (!cost) throw new Error("Expected the spend cost column");
             expect(cost.x + cost.width).toBeLessThanOrEqual(width);
-            const platformWork = page.getByRole("cell", { name: "$0.25 +", exact: true });
-            await platformWork.scrollIntoViewIfNeeded();
-            await expect(platformWork).toBeInViewport({ ratio: 1 });
+            const platformWork = await page
+              .getByRole("cell", { name: "$0.25 +", exact: true })
+              .boundingBox();
+            if (!platformWork) throw new Error("Expected the platform work figure");
+            expect(platformWork.x + platformWork.width).toBeLessThanOrEqual(width);
           }
         }
         await page.screenshot({ path: test.info().outputPath(`activity-${width}.png`) });
