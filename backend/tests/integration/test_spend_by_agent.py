@@ -173,6 +173,21 @@ class TestTheTwoFiguresAreDifferentQuestions:
         assert rows["Researcher"].cost_usd == Decimal("0.00")
         assert sum(row.cost_usd for row in rows.values()) == Decimal("1.00")
 
+    async def test_platform_work_handed_on_stays_with_the_agent_that_handed_it_on(self, db) -> None:
+        """On the delegate's row as well, it would be more than that row's whole cost."""
+        org, owner = await _org(db)
+        orchestrator = await _agent(db, org, name="Orchestrator")
+        researcher = await _agent(db, org, name="Researcher")
+        look = RunSurface.PROACTIVE.value
+        parent = await _run(db, org, orchestrator, cost="1.00", surface=look)
+        await _run(db, org, researcher, cost="0.40", surface=look, parent_run_id=parent.id)
+
+        rows = await _rows(db, org, owner)
+
+        assert rows["Orchestrator"].background_usd == Decimal("1.00")
+        delegate = rows["Researcher"]
+        assert (delegate.background_usd, delegate.background_run_count) == (0, 0)
+
     async def test_the_month_column_includes_them_because_a_cap_is_a_cap_on_them(self, db) -> None:
         """A delegate's rows are the only record of what it itself did, and its own
         cap is a cap on exactly that. Excluded, an agent used only as somebody's
