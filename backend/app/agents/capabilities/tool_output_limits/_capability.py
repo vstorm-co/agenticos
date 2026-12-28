@@ -424,9 +424,10 @@ class MeteredToolOutputLimits(WrapperCapability[AgentDepsT]):
     makes that request: its reductions go through
     :func:`~app.agents.capabilities.budget.ambient_call_admission`, so concurrent
     summaries of sibling results hold their estimated cost and, near a cap, take
-    turns. A `spill` or `truncate` binding calls no model and never waits. Content-suppression (agenticos#1809) and
-    the run's model settings (agenticos#1810) for this summary are the follow-up the
-    module docstring names - the harness exposes no clean knob for either here.
+    turns. A `spill` or `truncate` binding calls no model and never waits.
+    Content-suppression (agenticos#1809) and the run's model settings
+    (agenticos#1810) for this summary are the follow-up the module docstring names -
+    the harness exposes no clean knob for either here.
     `BudgetGuard` still refuses the next real request the same as for compaction.
 
     It also carries the `pack` action, which is not a reduction of a return but a
