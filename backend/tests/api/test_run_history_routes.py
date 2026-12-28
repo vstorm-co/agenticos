@@ -3,9 +3,9 @@
 The filters themselves are proven against a real database in
 `tests/integration/test_run_history_filters.py` - which rows a `WHERE` returns is
 not a question this layer can answer. What belongs here is the wiring: that each
-query parameter reaches the service as the filter it names, that a repeated
-`status` arrives as several rather than as the last one, and that a value outside
-the enum is refused instead of quietly matching nothing.
+query parameter reaches the service as the filter it names, that a comma-separated
+`status` arrives as several, and that a value outside the enum is refused instead
+of quietly matching nothing.
 
 That last one matters more than it looks. `status` and `surface` are string
 columns, so an unvalidated `?status=complete` would return an empty page - and an
@@ -109,14 +109,15 @@ class TestTheFiltersReachTheService:
         assert (filters.started_from, filters.started_to) == (None, None)
 
     async def test_a_list_without_platform_work_says_what_it_left_out(self):
+        agent_id, parent_run_id = uuid4(), uuid4()
         service = _service()
         service.background_left_out = AsyncMock(
             return_value=RunsLeftOut(run_count=31, cost_usd=Decimal("0.42"))
         )
         async with _client(service) as client:
             response = await client.get(
-                f"/api/v1/runs?include_background=false&agent_id={uuid4()}"
-                "&include_delegations=true&status=failed"
+                f"/api/v1/runs?include_background=false&agent_id={agent_id}"
+                f"&parent_run_id={parent_run_id}&include_delegations=true&status=failed"
             )
 
         assert response.json() == {
@@ -125,11 +126,15 @@ class TestTheFiltersReachTheService:
             "background_left_out": {"run_count": 31, "cost_usd": "0.42"},
         }
         listed = service.list_runs.await_args.kwargs
-        asked = ("agent_id", "parent_run_id", "include_delegations", "filters")
-        assert service.background_left_out.await_args.kwargs == {
-            name: listed[name] for name in asked
-        }
         assert listed["filters"].include_background is False
+        same_rows = {
+            "agent_id": agent_id,
+            "parent_run_id": parent_run_id,
+            "include_delegations": True,
+            "filters": listed["filters"],
+        }
+        assert service.background_left_out.await_args.kwargs == same_rows
+        assert {name: listed[name] for name in same_rows} == same_rows
 
     async def test_a_list_that_leaves_nothing_out_does_not_count_it(self):
         service = _service()

@@ -609,7 +609,7 @@ async def test_what_a_list_leaves_out_is_never_another_persons_or_organizations(
     owner, colleague = await make_user(db), await make_user(db)
     org, elsewhere = await make_org(db, owner=owner), await make_org(db, owner=owner)
     agent, foreign = await _agent(db, org, owner), await _agent(db, elsewhere, owner)
-    await _run(db, agent, owner, "0.10", **LOOK)
+    look = await _run(db, agent, owner, "0.10", **LOOK)
     await _run(db, agent, colleague, "0.20", **FOLLOW_UPS)
     await _run(db, foreign, owner, "0.40", **LOOK)
     runner, ctx = AgentRunnerService(db), ctx_for(owner, org)
@@ -618,10 +618,12 @@ async def test_what_a_list_leaves_out_is_never_another_persons_or_organizations(
     everybody = await runner.background_left_out(ctx, filters=quiet)
     mine = await runner.background_left_out(ctx, filters=replace(quiet, user_id=owner.id))
     foreigners = await runner.background_left_out(ctx, agent_id=foreign.id, filters=quiet)
+    delegated = await runner.background_left_out(ctx, parent_run_id=look.id, filters=quiet)
 
+    nothing = RunsLeftOut(run_count=0, cost_usd=Decimal(0))
     assert everybody == RunsLeftOut(run_count=2, cost_usd=Decimal("0.30"))
     assert mine == RunsLeftOut(run_count=1, cost_usd=Decimal("0.10"))
-    assert foreigners == RunsLeftOut(run_count=0, cost_usd=Decimal(0))
+    assert (foreigners, delegated) == (nothing, nothing)
 
 
 async def test_conversations_hold_everything_but_evals_and_platform_work(
