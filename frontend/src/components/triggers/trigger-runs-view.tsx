@@ -83,17 +83,17 @@ export function TriggerRunsView({
       {!locallySettled && receipt.error && (
         <ErrorState
           title={t("runsCouldNotBeRead")}
-          className="m-5"
+          className="m-6"
           cta={{ label: t("attemptsRetry"), onClick: () => void receipt.refetch() }}
         />
       )}
       {receipt.data?.state === "not_started" && (
-        <p className="text-muted-foreground p-5 text-sm">{t("fireNotStarted")}</p>
+        <p className="text-muted-foreground p-6 text-sm">{t("fireNotStarted")}</p>
       )}
       {query.error ? (
         <ErrorState
           title={t("attemptsError")}
-          className="m-5"
+          className="m-6"
           cta={{ label: t("attemptsRetry"), onClick: () => void query.refetch() }}
         />
       ) : attempts && attempts.total > 0 ? (
@@ -125,7 +125,7 @@ function AttemptHistory({
 }) {
   const t = useTranslations("triggers");
   return (
-    <section className="border-border max-h-64 shrink-0 overflow-y-auto border-b px-5 py-3">
+    <section className="border-border max-h-64 shrink-0 overflow-y-auto border-b px-6 py-3">
       <h3 className="text-sm font-medium">{t("attemptsTitle")}</h3>
       <p className="text-muted-foreground mt-1 text-xs">{t("attemptsHint")}</p>
       <ul className="mt-2 space-y-3" aria-live="polite" aria-relevant="additions">
@@ -191,10 +191,10 @@ function RunHistory({
   }, [onSettled, activationId, recorded]);
 
   if (isLoading) {
-    return <LoadingState variant="skeleton-table" columns={1} rows={4} className="m-5" />;
+    return <LoadingState variant="skeleton-table" columns={1} rows={4} className="m-6" />;
   }
   if (error !== null) {
-    return <ErrorState title={t("runsCouldNotBeRead")} className="m-5" />;
+    return <ErrorState title={t("runsCouldNotBeRead")} className="m-6" />;
   }
 
   // A row for the fire that has been dispatched and has not recorded itself yet:
@@ -203,14 +203,14 @@ function RunHistory({
   const starting = polling && activationId !== null && !recorded;
 
   if (runs.length === 0 && !starting) {
-    return <p className="text-muted-foreground p-5 text-sm">{t("noMessagesDescription")}</p>;
+    return <p className="text-muted-foreground p-6 text-sm">{t("noMessagesDescription")}</p>;
   }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ul className="min-h-0 flex-1 divide-y overflow-y-auto">
         {starting && (
-          <li className="text-muted-foreground flex items-center gap-2 px-5 py-3 text-sm">
+          <li className="text-muted-foreground flex items-center gap-2 px-6 py-3 text-sm">
             <Loader2 className="h-4 w-4 animate-spin" />
             {t("fireStarting")}
           </li>
@@ -219,7 +219,7 @@ function RunHistory({
           <FireRow key={run.id} run={run} trigger={trigger} />
         ))}
       </ul>
-      <div className="border-border border-t px-5 py-3">
+      <div className="border-border border-t px-6 py-3">
         <Pager
           page={page}
           pageCount={Math.max(1, Math.ceil(total / PAGE))}
@@ -262,7 +262,7 @@ function FireRow({ run, trigger }: { run: AgentRun; trigger: Trigger }) {
   const Mark = failed ? XCircle : done ? CheckCircle2 : PlayCircle;
 
   return (
-    <li className="flex items-center gap-3 px-5 py-3 text-sm">
+    <li className="flex items-center gap-3 px-6 py-3 text-sm">
       <Mark
         className={cn(
           "h-4 w-4 shrink-0",
@@ -345,7 +345,7 @@ export function TriggerRunsSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="bg-background w-full sm:max-w-xl">
-        <SheetHeader className="px-5">
+        <SheetHeader className="px-6">
           <SheetTitle className="text-sm">
             {trigger.name ?? trigger.agent_name ?? t("runsTitle")}
           </SheetTitle>

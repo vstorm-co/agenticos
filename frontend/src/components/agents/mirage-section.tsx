@@ -92,7 +92,7 @@ export function MirageSection({
         <p className="text-muted-foreground text-xs">{t("notInstalled")}</p>
       )}
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label>{t("folders")}</Label>
         <p className="text-muted-foreground text-xs">{t("foldersDetail")}</p>
       </div>
@@ -186,7 +186,7 @@ function MountRow({ index, mount, backends, disabled, errors, onChange, onRemove
   return (
     <div className="space-y-3 py-4 first:pt-0 last:pb-0">
       <div className="grid gap-3 sm:grid-cols-[1fr_1.4fr_auto]">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${id}-path`}>{t("folder")}</Label>
           <Input
             id={`${id}-path`}
@@ -197,7 +197,7 @@ function MountRow({ index, mount, backends, disabled, errors, onChange, onRemove
             onChange={(event) => onChange({ ...mount, path: event.target.value })}
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${id}-backend`}>{t("service")}</Label>
           <Select
             value={info ? mount.backend : ""}
@@ -371,7 +371,7 @@ function SecretPicker({
         (secret.purpose !== undefined && purposes.includes(secret.purpose))),
   );
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id}>{kind === "entra_app" ? t("entraApp") : t("secretFor", { field })}</Label>
       <Select
         // Only a reference that resolves is handed over, so a deleted secret shows
@@ -431,7 +431,7 @@ function AccountPicker({ id, mount, disabled, onChange }: AccountPickerProps) {
         ? mount.account.connection_id
         : "";
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={`${id}-account`}>{t("account")}</Label>
       <Select
         value={value}

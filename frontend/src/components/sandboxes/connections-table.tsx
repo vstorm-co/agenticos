@@ -72,7 +72,7 @@ export function ConnectionsTable({
         // Takes what the others leave and cuts a long name short, rather than
         // pushing the actions off a phone.
         // Bound the name on wider screens instead of separating it from its metadata.
-        className: "w-[28%] pl-5 @max-md/table:w-full",
+        className: "w-[28%] pl-6 @max-md/table:w-full",
         header: t("name"),
         sortable: true,
         sortValue: (connection) => connection.name,
@@ -144,7 +144,7 @@ export function ConnectionsTable({
       },
       {
         key: "actions",
-        className: "pr-5 @max-md/table:w-full @max-md/table:text-left",
+        className: "pr-6 @max-md/table:w-full @max-md/table:text-left",
         header: t("actions"),
         align: "right",
         cell: (connection) => (

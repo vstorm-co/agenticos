@@ -140,7 +140,7 @@ export function ArtifactShareDialog({
           <DialogTitle>{t("shareTitle", { title: artifact.title })}</DialogTitle>
           <DialogDescription>{t("shareWhy")}</DialogDescription>
         </DialogHeader>
-        <div className={cn(DIALOG_BODY, "space-y-5")}>
+        <div className={cn(DIALOG_BODY, "space-y-6")}>
           {hasPendingRequests && requestsPanel}
           {needsConsent && (
             <Alert>

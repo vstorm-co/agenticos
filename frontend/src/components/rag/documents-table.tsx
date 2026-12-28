@@ -102,7 +102,7 @@ function VersionMark({
   const { document, number, searched } = edition;
   const label = givenLabel(edition.label, filename);
   return (
-    <div className="flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+    <div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       <Badge
         variant="secondary"
         title={t(edition.decided_by === "pattern" ? "byPattern" : "byPerson")}
@@ -253,7 +253,7 @@ export function DocumentsTable({
       className:
         "min-w-0 ps-4 @max-md/table:w-auto @max-md/table:pb-0 [&>[data-slot=stacked-column-label]]:sr-only",
       cell: (doc) => (
-        <div className="flex min-w-0 items-center gap-2.5 py-1.5">
+        <div className="flex min-w-0 items-center gap-2 py-1.5">
           {checkable.length > 0 &&
             (checkable.includes(doc) ? (
               <Checkbox
@@ -306,7 +306,7 @@ export function DocumentsTable({
       className:
         "w-[37%] @3xl/table:w-[30%] @max-md/table:w-auto @max-md/table:min-w-0 @max-md/table:pt-0 @max-md/table:ps-[2.875rem] @max-md/table:pe-2 [&>[data-slot=stacked-column-label]]:sr-only",
       cell: (doc) => (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 @max-md/table:flex-nowrap @max-md/table:gap-x-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 @max-md/table:flex-nowrap @max-md/table:gap-x-2">
           <div className="flex min-w-0 flex-col items-start gap-1 text-xs wrap-anywhere whitespace-normal [&_span]:max-w-full [&_span]:whitespace-normal">
             {doc.parse_state === "parsing" ? (
               <span className="flex items-center gap-1">

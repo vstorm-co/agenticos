@@ -112,7 +112,7 @@ function RunDialogContent({ pending, pageTitle, onCancel, onConfirm }: ContentPr
                             // Two inputs may share a name; their order is theirs.
                             key={`${index}-${name}`}
                             dir="auto"
-                            className="bg-muted flex items-center gap-1.5 rounded-md px-2 py-1 text-xs break-all [unicode-bidi:plaintext]"
+                            className="bg-muted flex items-center gap-2 rounded-md px-2 py-1 text-xs break-all [unicode-bidi:plaintext]"
                           >
                             <Paperclip className="h-3 w-3 shrink-0" aria-hidden />
                             {showValue(name)}
@@ -159,7 +159,7 @@ function TaskDestination({ task }: { task: PendingTask }) {
       <p dir="auto" className="font-medium break-words [unicode-bidi:plaintext]">
         {showValue(task.title)}
       </p>
-      <p className="text-muted-foreground flex items-start gap-1.5 text-xs">
+      <p className="text-muted-foreground flex items-start gap-2 text-xs">
         {where.kind === "project" ? (
           <>
             <FolderOpen className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />

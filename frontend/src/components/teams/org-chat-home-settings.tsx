@@ -187,7 +187,7 @@ function OrganizationChatHome({ org }: { org: OrganizationExperience }) {
         description={t("costs.organizationHint")}
       >
         {data?.costs?.availability === false && (
-          <p className="text-muted-foreground mt-2 text-[13px]">{t("unavailable")}</p>
+          <p className="text-muted-foreground mt-2 text-sm">{t("unavailable")}</p>
         )}
       </ServiceCard>
       <ServiceCard

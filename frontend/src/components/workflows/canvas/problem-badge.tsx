@@ -53,7 +53,7 @@ export function ProblemBadge({
             )}
           </button>
         </TooltipTrigger>
-        <TooltipContent side="top" className="max-w-xs space-y-1.5 py-2">
+        <TooltipContent side="top" className="max-w-xs space-y-2 py-2">
           <ul className="space-y-1">
             {problems.slice(0, SHOWN).map((problem, index) => (
               <li key={index} className="flex items-start gap-1.5">

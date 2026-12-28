@@ -203,7 +203,7 @@
   color: var(--color-popover-foreground);
   border: 0.5px solid color-mix(in oklab, var(--color-foreground) 14%, transparent);
   border-radius: 11px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   box-shadow:
     0 0.5px 1px oklch(0% 0 0 / 0.12),
@@ -214,7 +214,7 @@
 .blobby-new-chat {
   background: var(--color-primary);
   color: var(--color-primary-foreground);
-  font-size: 11.5px;
+  font-size: 0.75rem;
   font-weight: 600;
   box-shadow: 0 4px 12px oklch(0% 0 0 / 0.2);
 }

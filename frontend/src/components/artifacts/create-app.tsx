@@ -70,18 +70,18 @@ export function CreateApp() {
             <DialogDescription>{t("private")}</DialogDescription>
           </DialogHeader>
           <form
-            className="space-y-5"
+            className="space-y-6"
             onSubmit={(event) => {
               event.preventDefault();
               void submit();
             }}
           >
-            <div className="space-y-5" data-tour="app-create-fields">
+            <div className="space-y-6" data-tour="app-create-fields">
               <div className="grid grid-cols-3 gap-2">
                 {kinds.map(([key, Icon]) => (
                   <button
                     type="button"
-                    className="border-border text-muted-foreground hover:bg-muted aria-pressed:border-foreground aria-pressed:text-foreground aria-pressed:bg-muted flex flex-col items-center gap-3 rounded-xl border py-5 text-xs font-medium"
+                    className="border-border text-muted-foreground hover:bg-muted aria-pressed:border-foreground aria-pressed:text-foreground aria-pressed:bg-muted flex flex-col items-center gap-3 rounded-xl border py-6 text-xs font-medium"
                     key={key}
                     aria-pressed={kind === key}
                     onClick={() => setKind(key)}

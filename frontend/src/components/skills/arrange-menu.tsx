@@ -51,7 +51,7 @@ export function ArrangeMenu({
             FILTER_CONTROL,
             // An icon alone on a phone, like the Filters button beside it, so the
             // search keeps the room it needs on one row.
-            "touch-hit shrink-0 touch-manipulation max-sm:min-w-11 max-sm:px-2.5",
+            "touch-hit shrink-0 touch-manipulation max-sm:min-w-11 max-sm:px-3",
             fullLabel && "max-md:h-11 max-md:w-full max-md:justify-start",
           )}
           title={t("arrangeBy")}

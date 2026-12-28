@@ -81,7 +81,7 @@ function WorkflowCard({ workflow }: { workflow: WorkflowDetail }) {
           <Link href={href}>{t("workflow.open")}</Link>
         </Button>
         {workflow.step_count > steps.length && steps.length > 0 && (
-          <span className="text-muted-foreground ml-auto text-[13px]">
+          <span className="text-muted-foreground ml-auto text-sm">
             {t("workflow.steps", { count: workflow.step_count })}
           </span>
         )}

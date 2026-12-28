@@ -88,7 +88,7 @@ export function SidebarMore({
           className={cn(
             SIDEBAR_NAV_LINK,
             "data-[state=open]:bg-accent data-[state=open]:text-foreground",
-            collapsed ? "touch:min-w-10 w-10.5 justify-center" : "gap-2.5 px-2.5 text-left",
+            collapsed ? "touch:min-w-10 w-10.5 justify-center" : "gap-2 px-3 text-left",
           )}
         >
           <Ellipsis className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
@@ -126,7 +126,7 @@ export function SidebarMore({
                 <DropdownMenuItem
                   key={item.href}
                   asChild
-                  className="min-h-8 gap-2.5 rounded-lg py-1.5"
+                  className="min-h-8 gap-2 rounded-lg py-1.5"
                 >
                   <Link href={item.href} onClick={onNavigate}>
                     <item.icon className="text-muted-foreground size-4" aria-hidden />

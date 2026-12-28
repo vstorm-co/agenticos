@@ -196,15 +196,15 @@ export function WorkflowCard({
         <ResourceCardHeader className="pointer-events-none">
           {/* Only an icon somebody chose: the band already says it is a workflow. */}
           {workflow.icon && <ResourceIcon kind="workflow" icon={workflow.icon} />}
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <h3 className="text-foreground line-clamp-2 text-[1.0625rem] font-[650] break-words">
+          <div className="min-w-0 flex-1 space-y-2">
+            <h3 className="text-foreground line-clamp-2 text-base font-[650] break-words">
               {workflow.name}
             </h3>
             <span
               role="img"
               aria-label={t(`visibility.${visibility}`)}
               title={t(`visibility.${visibility}`)}
-              className="text-muted-foreground flex items-center gap-1.5 text-xs"
+              className="text-muted-foreground flex items-center gap-2 text-xs"
             >
               <VisibilityIcon className="size-3 shrink-0" aria-hidden />
               <span>{t(`visibility.${visibility}`)}</span>

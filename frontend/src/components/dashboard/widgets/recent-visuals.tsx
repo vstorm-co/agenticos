@@ -68,7 +68,7 @@ function VisualTile({ visual }: { visual: VisualListItem }) {
   return (
     <Link
       href={`${ROUTES.CHAT}?id=${visual.conversation_id}`}
-      className="group hover:bg-accent/40 flex min-w-0 flex-col gap-1.5 rounded-xl p-1.5"
+      className="group hover:bg-accent/40 flex min-w-0 flex-col gap-2 rounded-xl p-1.5"
     >
       {/* Named above the picture: under it, a picture taller than the card's row
           took the name and the date past the card's edge. */}
@@ -98,7 +98,7 @@ function VisualTile({ visual }: { visual: VisualListItem }) {
           />
         )}
         {visual.artifact_id !== null && (
-          <span className="bg-background/90 text-foreground absolute top-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium">
+          <span className="bg-background/90 text-foreground absolute top-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-xs font-medium">
             {t("app")}
           </span>
         )}

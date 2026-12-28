@@ -60,7 +60,7 @@ export function DocPeek({
       <div
         className={cn(
           "peek-paper bg-peek-paper",
-          size === "compact" ? "px-2.5 py-2" : "px-4 py-3.5",
+          size === "compact" ? "px-3 py-2" : "px-4 py-3.5",
           paperClassName,
         )}
       >

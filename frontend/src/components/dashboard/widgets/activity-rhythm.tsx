@@ -54,7 +54,7 @@ export function ActivityRhythmWidget({
         // card width. `min-h-40` is the floor a week of rectangles needs to
         // still be readable; above it the cells take whatever the card has.
         <div
-          className="grid min-h-40 flex-1 gap-x-2.5 gap-y-1.5"
+          className="grid min-h-40 flex-1 gap-x-2.5 gap-y-2"
           style={{
             // i18n-exempt: CSS grid templates, not words on screen
             gridTemplateColumns: "auto minmax(0, 1fr)",

@@ -221,7 +221,7 @@ export function ShareDialog({
     : null;
 
   const content = (
-    <div className={cn(DIALOG_BODY, "space-y-5")}>
+    <div className={cn(DIALOG_BODY, "space-y-6")}>
       <div className="space-y-2">
         <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
           <div className="col-span-2 min-w-0 sm:col-span-1 [&>button]:min-h-10 [&>button]:w-full [&>button]:justify-start pointer-coarse:[&>button]:min-h-9">

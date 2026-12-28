@@ -59,7 +59,7 @@ function ProjectCard({ project }: { project: Project }) {
         </div>
       )}
       <ResultFooter>
-        <span className="text-muted-foreground min-w-0 flex-1 truncate text-[13px]">
+        <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm">
           {t(`audience.${project.visibility}`)}
         </span>
         <ShareResourceButton
@@ -67,7 +67,7 @@ function ProjectCard({ project }: { project: Project }) {
           resourceId={project.id}
           name={project.name}
           canManage={project.can_edit}
-          className="h-8.5 text-[13px]"
+          className="h-8.5 text-sm"
         />
       </ResultFooter>
     </ResultCard>

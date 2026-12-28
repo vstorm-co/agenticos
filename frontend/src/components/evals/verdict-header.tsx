@@ -100,7 +100,7 @@ export function VerdictHeader({
   const setupFailed = !live && candidate?.failed_alike != null;
   return (
     <Card data-tour="eval-verdict" className={cn(setupFailed && "border-destructive/25")}>
-      <CardContent className="space-y-3 p-4 sm:p-5">
+      <CardContent className="space-y-3 p-4 sm:p-6">
         {!live && candidate && comparison && !setupFailed && (
           <ResultOverview comparison={comparison} candidate={candidate} />
         )}
@@ -217,7 +217,7 @@ export function VerdictHeader({
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                       <div>
                         <p className="text-muted-foreground text-xs">{t("arms.passRate")}</p>
-                        <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                        <p className="text-2xl font-semibold tracking-tight tabular-nums">
                           {comparison.baseline && (
                             <span className="text-muted-foreground font-normal">
                               {percent(comparison.baseline_summary?.pass_rate ?? null, locale)}{" "}

@@ -98,7 +98,7 @@ function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[
         header: t("columnChat"),
         // The title takes whatever the other columns leave: they fit their
         // contents, so a wide page shows more of the title, not a gap on the right.
-        className: "w-full max-w-0 pl-3 sm:pl-5",
+        className: "w-full max-w-0 pl-3 sm:pl-6",
         sortable: true,
         sortValue: (chat) => (chat.title || "").toLowerCase(),
         cell: (chat) => (
@@ -157,7 +157,7 @@ function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[
           chat.working ? (
             // Who is at work in it, before how long: in a shared project the
             // question is whether somebody is already on it.
-            <span className="flex items-center gap-1.5 text-xs">
+            <span className="flex items-center gap-2 text-xs">
               <PersonFace person={chat.working} className="h-4 w-4 shrink-0 text-[7px]" />
               <span className="text-foreground">{t("isWorking", { name: chat.working.name })}</span>
               {chat.running_since && (
@@ -186,7 +186,7 @@ function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[
         key: "open",
         header: "",
         align: "right",
-        className: "w-0 px-1 sm:pe-5",
+        className: "w-0 px-1 sm:pe-6",
         cell: (chat) => (
           <Button
             variant="ghost"

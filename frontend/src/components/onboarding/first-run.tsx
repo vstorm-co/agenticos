@@ -211,7 +211,7 @@ function CompanyStep({ onAlone }: { onAlone: () => void }) {
       }}
     >
       <StepTitle title={t("ask")} hint={t("hint")} />
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="first-company">{t("label")}</Label>
         <Input
           id="first-company"

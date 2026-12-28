@@ -2673,7 +2673,7 @@ function ChatUIContent({
                           )}
                           <div
                             className={cn(
-                              "chat-composer-body px-2.5 pt-1 pb-0.5",
+                              "chat-composer-body px-3 pt-1 pb-0.5",
                               !compact && "sm:px-4 sm:pb-1",
                               !compact && !inRoom && (showDailyBriefing ? "sm:pt-3" : "sm:pt-4"),
                             )}
@@ -3106,7 +3106,7 @@ function ChatUIContent({
 function RoomHeaderSkeleton({ phoneBar }: { phoneBar: HTMLElement | null }) {
   if (phoneBar) {
     return createPortal(
-      <div aria-hidden className="flex h-11 min-w-0 flex-col items-center justify-center gap-1.5">
+      <div aria-hidden className="flex h-11 min-w-0 flex-col items-center justify-center gap-2">
         <div className="bg-foreground/10 h-3 w-28 max-w-full rounded-full" />
         <div className="bg-foreground/6 h-2.5 w-12 rounded-full" />
       </div>,
@@ -3116,10 +3116,10 @@ function RoomHeaderSkeleton({ phoneBar }: { phoneBar: HTMLElement | null }) {
   return (
     <div
       aria-hidden
-      className="border-border flex shrink-0 items-center gap-2.5 border-b px-3 py-2.5 sm:px-5"
+      className="border-border flex shrink-0 items-center gap-2 border-b px-3 py-3 sm:px-6"
     >
       <div className="bg-control size-9 rounded-xl" />
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="bg-foreground/10 h-3 w-28 rounded-full" />
         <div className="bg-foreground/6 h-2.5 w-44 rounded-full" />
       </div>
@@ -3135,7 +3135,7 @@ function ComposerSkeleton() {
         {t("accessChecking")}
       </span>
       {/* Reuse the room's container query so a narrow composer reserves both lines. */}
-      <div aria-hidden className="chat-composer-body px-2.5 pt-1 pb-0.5 sm:px-4 sm:pb-1">
+      <div aria-hidden className="chat-composer-body px-3 pt-1 pb-0.5 sm:px-4 sm:pb-1">
         <div data-room-composer>
           <div className="chat-input-line">
             <div className="grid size-11 place-items-center">

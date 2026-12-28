@@ -75,11 +75,11 @@ export function CallControls({ roomId, compact = false }: { roomId: string; comp
   const t = useTranslations("rooms.call");
   const { joined, muted, leave, toggleMute } = useRoomCallStore();
   const [noting, setNoting] = useState(false);
-  const button = cn("touch:min-h-11 gap-1.5", compact && "size-9 p-0");
+  const button = cn("touch:min-h-11 gap-2", compact && "size-9 p-0");
   const word = compact ? "sr-only" : "max-sm:sr-only";
   return (
     <>
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-2">
         <Button
           variant={muted ? "default" : "outline"}
           size="sm"

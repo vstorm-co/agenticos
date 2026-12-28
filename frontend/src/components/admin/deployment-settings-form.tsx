@@ -437,7 +437,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 />
               </FormField>
               {/* Two short pickers side by side: the logo and the tab icon are one decision. */}
-              <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
+              <div className="grid max-w-2xl gap-6 sm:grid-cols-2">
                 <BrandingImageField
                   kind="logo"
                   version={settings?.logo_version ?? null}
@@ -623,7 +623,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 }
               >
                 {!verified && (
-                  <p className="text-muted-foreground text-[13px]">{mfa("policyEditorHint")}</p>
+                  <p className="text-muted-foreground text-sm">{mfa("policyEditorHint")}</p>
                 )}
               </SettingsRow>
             </SectionCard>

@@ -79,9 +79,7 @@ export function PhoneResourceRow({
         )}
       </span>
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-        <span className="text-foreground line-clamp-2 text-[15px] leading-5 font-[550]">
-          {name}
-        </span>
+        <span className="text-foreground line-clamp-2 text-base leading-5 font-[550]">{name}</span>
         {subtitle && (
           <span id={subtitleId} className="text-muted-foreground mt-0.5 block text-xs leading-4">
             {subtitle}

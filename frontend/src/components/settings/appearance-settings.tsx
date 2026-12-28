@@ -78,7 +78,7 @@ export function AppearanceSettings() {
   return (
     <div data-tour="settings-appearance">
       <SectionCard framed title={tTheme("appearance")} description={t("description")}>
-        <div className="space-y-5">
+        <div className="space-y-6">
           <Setting id="appearance-theme" label={t("theme")}>
             <ChoiceGroup
               labelledBy="appearance-theme"
@@ -121,12 +121,12 @@ export function AppearanceSettings() {
             <summary className="focus-visible:outline-ring flex cursor-pointer list-none items-center gap-3 rounded-lg py-2 [&::-webkit-details-marker]:hidden">
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{t("advancedTitle")}</span>
-                <span className="text-muted-foreground mt-1 block text-[13px] font-normal">
+                <span className="text-muted-foreground mt-1 block text-sm font-normal">
                   {t("advancedHint")}
                 </span>
               </span>
             </summary>
-            <div className="space-y-5 pt-4">
+            <div className="space-y-6 pt-4">
               <Setting id="appearance-motion" label={t("motion")} hint={t("motionHint")}>
                 <ChoiceGroup
                   labelledBy="appearance-motion"
@@ -144,9 +144,7 @@ export function AppearanceSettings() {
                   disabled={reduced}
                 />
                 {reduced && (
-                  <p className="text-muted-foreground mt-1.5 text-[13px]">
-                    {tGlow("reducedMotion")}
-                  </p>
+                  <p className="text-muted-foreground mt-1.5 text-sm">{tGlow("reducedMotion")}</p>
                 )}
               </Setting>
               <Setting

@@ -35,7 +35,7 @@ export function LogAlerts({
         title={t("alertsTitle")}
         counted={isLoading ? null : error !== null ? "" : t("alertsCount", { count: rules.length })}
         headerTour="workflow-log-alerts"
-        contentClassName={rules.length === 0 && !isLoading ? "px-5 py-4" : undefined}
+        contentClassName={rules.length === 0 && !isLoading ? "px-6 py-4" : undefined}
         controls={
           canEdit ? (
             <Button variant="outline" size="sm" onClick={() => setEditing(null)}>

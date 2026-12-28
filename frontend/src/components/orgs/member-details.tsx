@@ -59,7 +59,7 @@ export function MemberRole({ member }: { member: OrganizationMember }) {
   const directory = useTranslations("directory");
   const discord = useTranslations("discordRoles");
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       <MemberRoleBadge role={member.role} name={member.custom_role_name} />
       {member.source === "directory" && <DirectoryBadge explanation={directory("memberHint")} />}
       {member.source === "discord" && <DiscordBadge explanation={discord("memberHint")} />}
@@ -137,7 +137,7 @@ export function MemberDetails({
           the facts as rows in one card, and the account actions on a tab of
           their own, each beside the sentence that says what it does. */}
       <SheetContent side="right" className="bg-background w-full sm:max-w-xl">
-        <SheetHeader className="bg-card px-5 py-4">
+        <SheetHeader className="bg-card px-6 py-4">
           <SheetTitle className="flex min-w-0 items-center gap-3 text-base">
             <EntityAvatar
               seed={member.user_id}
@@ -159,14 +159,14 @@ export function MemberDetails({
         </SheetHeader>
         <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
           {canManage && (
-            <TabsList aria-label={name} className="shrink-0 px-4 sm:px-5">
+            <TabsList aria-label={name} className="shrink-0 px-4 sm:px-6">
               <TabsTrigger value="overview">{nav("overview")}</TabsTrigger>
               <TabsTrigger value="actions">{admin("accountActions")}</TabsTrigger>
             </TabsList>
           )}
           <TabsContent
             value="overview"
-            className="mt-0 min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-5"
+            className="mt-0 min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-6"
           >
             <DetailList label={t("role2")}>
               <DetailRow label={t("role2")}>
@@ -230,7 +230,7 @@ export function MemberDetails({
           {canManage && (
             <TabsContent
               value="actions"
-              className="mt-0 min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-5"
+              className="mt-0 min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-6"
             >
               <DetailActions>
                 <DetailAction description={memory("forgetMemberConfirm", { name })}>

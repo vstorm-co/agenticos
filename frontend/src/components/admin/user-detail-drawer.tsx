@@ -144,7 +144,7 @@ export function UserDetailDrawer({
       {/* The same drawer dialect as the run detail: SheetHeader with the
           title and its close, the body scrolling under it, standard tokens. */}
       <SheetContent side="right" className="bg-background w-full sm:max-w-xl">
-        <SheetHeader className="bg-card px-5 py-4">
+        <SheetHeader className="bg-card px-6 py-4">
           <SheetTitle className="flex min-w-0 items-center gap-3 text-base">
             <EntityAvatar
               seed={subject.id}
@@ -168,16 +168,16 @@ export function UserDetailDrawer({
         <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
           <TabsList
             aria-label={t("user")}
-            className="shrink-0 px-4 max-md:mx-4 max-md:mt-3 max-md:w-auto sm:px-5"
+            className="shrink-0 px-4 max-md:mx-4 max-md:mt-3 max-md:w-auto sm:px-6"
           >
             <TabsTrigger value="overview">{nav("overview")}</TabsTrigger>
             <TabsTrigger value="actions">{t("accountActions")}</TabsTrigger>
           </TabsList>
           <TabsContent
             value="overview"
-            className="mt-0 min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-5"
+            className="mt-0 min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-6"
           >
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               <Badge variant={subject.is_active ? "secondary" : "warning"} className="text-xs">
                 {subject.is_active ? t("active") : t("suspended")}
               </Badge>
@@ -341,7 +341,7 @@ export function UserDetailDrawer({
 
           <TabsContent
             value="actions"
-            className="mt-0 min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-5"
+            className="mt-0 min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-6"
           >
             <UserAccountActions
               key={subject.id}

@@ -52,7 +52,7 @@ export function WorkflowStats({ workflowId }: { workflowId: string }) {
               aria-pressed={window === days}
               onClick={() => setDays(window)}
               className={cn(
-                "rounded-md px-2.5 py-1 text-xs",
+                "rounded-md px-3 py-1 text-xs",
                 window === days ? "bg-background shadow-sm" : "text-muted-foreground",
               )}
             >
@@ -143,7 +143,7 @@ function StatsBody({ stats, locale }: { stats: Stats; locale: string }) {
                 aria-pressed={showRemoved}
                 onClick={() => setShowRemoved((shown) => !shown)}
                 className={cn(
-                  "rounded-md border px-2.5 py-1 text-xs",
+                  "rounded-md border px-3 py-1 text-xs",
                   showRemoved ? "bg-muted" : "text-muted-foreground",
                 )}
               >

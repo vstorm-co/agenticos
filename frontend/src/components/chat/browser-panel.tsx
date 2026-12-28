@@ -153,7 +153,7 @@ function OpenBrowser({
             <button
               type="button"
               onClick={onResume}
-              className="hover:bg-muted flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-2 text-xs"
+              className="hover:bg-muted flex shrink-0 items-center gap-2 rounded-lg px-2 py-2 text-xs"
             >
               <Play className="size-3" aria-hidden />
               {chat("browserResume")}

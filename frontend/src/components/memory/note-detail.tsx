@@ -91,7 +91,7 @@ export function NoteDetail({
           </DialogHeader>
           <div className={`${DIALOG_BODY} space-y-4`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+              <p className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
                 <MemoryAgentAvatar agent={agent} />
                 <span className="min-w-0 wrap-anywhere">
                   {manual

@@ -89,7 +89,7 @@ function FileRelationNote({
   const [first] = version;
   if (!file.joined || !first) return null;
   return (
-    <span className="flex max-w-full min-w-0 items-center gap-1.5">
+    <span className="flex max-w-full min-w-0 items-center gap-2">
       <span className="truncate" title={first.filename}>
         {t(isCopy(file, version) ? "duplicateOf" : "sameVersionAs", { name: first.filename })}
       </span>
@@ -148,7 +148,7 @@ function FileRow({
   return (
     <li
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:flex-nowrap",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:flex-nowrap",
         !current && "bg-muted/40",
         file.joined && "ps-8",
       )}

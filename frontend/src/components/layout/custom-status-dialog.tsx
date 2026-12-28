@@ -87,7 +87,7 @@ function CustomStatusForm({ userId, onDone }: { userId: string; onDone: () => vo
   };
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form onSubmit={submit} className="space-y-6">
       <DialogHeader>
         <DialogTitle>{t("dialogTitle")}</DialogTitle>
         <DialogDescription>{t("dialogDescription")}</DialogDescription>

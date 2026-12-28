@@ -168,7 +168,7 @@ export function SubscriptionModelForm({
               t("unavailable")
             ) : connected ? (
               <>
-                <Badge variant="success" className="gap-1.5">
+                <Badge variant="success" className="gap-2">
                   <CircleCheck aria-hidden className="size-3.5" />
                   {t("connected")}
                 </Badge>

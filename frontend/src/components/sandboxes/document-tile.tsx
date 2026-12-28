@@ -78,7 +78,7 @@ export function DocumentTile({
           )}
         </DocPeek>
         <span className="flex flex-col gap-1 px-4 pt-3 pb-3">
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 items-center gap-2">
             <FileIcon name={file.path} className="text-muted-foreground h-4 w-4 shrink-0" />
             <span title={file.path} className="text-foreground truncate text-sm font-medium">
               {name}
@@ -104,7 +104,7 @@ export function DocumentTile({
         </Link>
         <span
           className={cn(
-            "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium",
+            "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
             file.from_upload
               ? "bg-accent text-foreground"
               : "bg-foreground/[0.04] text-muted-foreground",

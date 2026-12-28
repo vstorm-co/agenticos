@@ -186,10 +186,10 @@ function DelegationPanel({
           thinking={delegation.status === "running"}
           className="h-5 w-5"
         />
-        <span className="text-foreground/80 min-w-0 truncate text-[13px] font-medium">
+        <span className="text-foreground/80 min-w-0 truncate text-sm font-medium">
           {delegate.name}
         </span>
-        <span className={cn("shrink-0 text-[13px]", TONE[delegation.status])}>
+        <span className={cn("shrink-0 text-sm", TONE[delegation.status])}>
           {t(STATUS_KEY[delegation.status])}
         </span>
         {delegation.steps.length > 0 && (
@@ -232,12 +232,12 @@ function DelegationPanel({
         <div className="space-y-2 pb-2">
           {/* What it was asked, first: a delegation whose brief nobody can see is a
               black box that costs money. */}
-          <p className="text-muted-foreground border-foreground/10 border-l pl-2.5 text-[12px] leading-relaxed">
+          <p className="text-muted-foreground border-foreground/10 border-l pl-3 text-xs leading-relaxed">
             {delegation.prompt}
           </p>
 
           {delegation.thinking !== "" && (
-            <pre className="text-muted-foreground border-foreground/10 max-h-40 overflow-y-auto border-l pl-2.5 text-xs leading-relaxed whitespace-pre-wrap">
+            <pre className="text-muted-foreground border-foreground/10 max-h-40 overflow-y-auto border-l pl-3 text-xs leading-relaxed whitespace-pre-wrap">
               {delegation.thinking}
             </pre>
           )}
@@ -267,13 +267,13 @@ function DelegationPanel({
           )}
 
           {delegation.text !== "" && (
-            <div className="prose-sm max-w-none text-[13px] leading-relaxed">
+            <div className="prose-sm max-w-none text-sm leading-relaxed">
               <MarkdownContent content={delegation.text} />
             </div>
           )}
 
           {delegation.error !== null && (
-            <p className="text-destructive text-[12px] leading-relaxed">{delegation.error}</p>
+            <p className="text-destructive text-xs leading-relaxed">{delegation.error}</p>
           )}
 
           {/* The run this delegation produced, which is the only place its cost,
@@ -289,7 +289,7 @@ function DelegationPanel({
           {delegation.runId !== null && can(Perm.runsView) && (
             <Link
               href={`${ROUTES.RUNS}?run=${delegation.runId}`}
-              className="text-muted-foreground hover:text-foreground inline-block text-[12px] underline underline-offset-4"
+              className="text-muted-foreground hover:text-foreground inline-block text-xs underline underline-offset-4"
             >
               {t("openInRunHistory")}
             </Link>
@@ -387,9 +387,9 @@ function PromoteDynamicSpecialist({
         {t("promoteSpecialist")}
       </Button>
       {nameError !== null ? (
-        <p className="text-destructive mt-1 text-[12px] leading-relaxed">{tAgents(nameError)}</p>
+        <p className="text-destructive mt-1 text-xs leading-relaxed">{tAgents(nameError)}</p>
       ) : (
-        <p className="text-muted-foreground mt-1 text-[12px] leading-relaxed">
+        <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
           {t("promoteSpecialistDetail")}
         </p>
       )}

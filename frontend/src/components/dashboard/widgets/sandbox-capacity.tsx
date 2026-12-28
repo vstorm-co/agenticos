@@ -74,7 +74,7 @@ function HostCapacity({ connection }: { connection: SandboxConnectionRecord }) {
   const share = listing === null ? null : tenantShare(listing);
 
   return (
-    <li className="space-y-1.5 text-xs">
+    <li className="space-y-2 text-xs">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-foreground truncate font-medium">{connection.name}</span>
         {share !== null ? (

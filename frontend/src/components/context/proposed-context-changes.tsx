@@ -48,7 +48,7 @@ export function ProposedContextChanges({ canEdit }: { canEdit: boolean }) {
 
   return (
     <Card>
-      <CardHeader className="space-y-1 border-b px-5 py-4">
+      <CardHeader className="space-y-1 border-b px-6 py-4">
         <CardTitle className="flex items-center gap-2 text-sm">
           <GitPullRequest className="h-4 w-4" aria-hidden />
           {t("title")}
@@ -87,7 +87,7 @@ function ChangeRow({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="space-y-3 px-5 py-4">
+    <div className="space-y-3 px-6 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2">

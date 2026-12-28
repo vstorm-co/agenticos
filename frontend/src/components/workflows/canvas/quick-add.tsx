@@ -89,7 +89,7 @@ export function QuickAdd({
           onClick={(event) => event.stopPropagation()}
           className={
             appearance === "row"
-              ? "nodrag nopan text-muted-foreground hover:text-foreground hover:bg-accent/60 focus-visible:ring-ring flex h-9 w-full items-center gap-3 rounded-b-[11px] px-3.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-inset"
+              ? "nodrag nopan text-muted-foreground hover:text-foreground hover:bg-accent/60 focus-visible:ring-ring flex h-9 w-full items-center gap-3 rounded-b-[11px] px-3.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset"
               : cn(
                   "nodrag nopan bg-background text-muted-foreground hover:text-foreground hover:border-foreground/40 focus-visible:ring-ring flex size-5 items-center justify-center rounded-full border shadow-sm transition-opacity outline-none focus-visible:ring-2",
                   next.length === 0 || open

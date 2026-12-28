@@ -64,7 +64,7 @@ export function AgentSteps({ children, showAll = false, done = false }: AgentSte
           id={toggleId}
           onClick={() => setOpened(!opened)}
           aria-expanded={opened}
-          className="text-muted-foreground hover:text-foreground relative flex min-h-8 items-center gap-2 rounded-md px-1.5 py-1 text-[13px]"
+          className="text-muted-foreground hover:text-foreground relative flex min-h-8 items-center gap-2 rounded-md px-1.5 py-1 text-sm"
         >
           <span className="bg-background relative flex size-5 shrink-0 items-center justify-center">
             <ChevronRight
@@ -196,7 +196,7 @@ export function AgentStep({
       </span>
       <span
         className={cn(
-          "min-w-0 truncate text-[13px] leading-5",
+          "min-w-0 truncate text-sm leading-5",
           state === "error"
             ? "text-destructive"
             : state === "stopped"
@@ -208,17 +208,15 @@ export function AgentStep({
         {label}
       </span>
       {state === "stopped" && (
-        <span className="text-muted-foreground shrink-0 text-[11px] leading-4">
-          {t("noResult")}
-        </span>
+        <span className="text-muted-foreground shrink-0 text-xs leading-4">{t("noResult")}</span>
       )}
       {state === "parked" && parkedOn === "approval" && (
-        <span className="border-border bg-muted text-foreground/80 shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] leading-4">
+        <span className="border-border bg-muted text-foreground/80 shrink-0 rounded-md border px-1.5 py-0.5 text-xs leading-4">
           {t("awaitingApproval")}
         </span>
       )}
       {hiddenNote !== null && hiddenNote !== undefined && (
-        <span className="border-border text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] leading-4">
+        <span className="border-border text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs leading-4">
           <EyeOff className="size-3" aria-hidden />
           {hiddenNote}
         </span>
@@ -300,7 +298,7 @@ function StepsDone() {
       <span className="bg-background relative flex size-5 shrink-0 items-center justify-center">
         <Check className="text-muted-foreground size-3.5" aria-hidden />
       </span>
-      <span className="text-muted-foreground text-[13px]">{t("done")}</span>
+      <span className="text-muted-foreground text-sm">{t("done")}</span>
     </div>
   );
 }

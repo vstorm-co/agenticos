@@ -378,7 +378,7 @@ export const ThinkingBlock = memo(function ThinkingBlock({
   const t = useTranslations("chat");
   if (bare) {
     return (
-      <div className="text-muted-foreground border-border/70 ml-4 max-h-72 overflow-y-auto border-l pl-5 text-[13px] leading-relaxed">
+      <div className="text-muted-foreground border-border/70 ml-4 max-h-72 overflow-y-auto border-l pl-6 text-sm leading-relaxed">
         <MarkdownContent content={text} />
       </div>
     );
@@ -388,7 +388,7 @@ export const ThinkingBlock = memo(function ThinkingBlock({
       {/* A line, not a box. The reasoning is an aside on the way to an answer, and a
           bordered panel around it gives it more weight on the page than the answer
           itself - which is backwards, and was the loudest thing in every turn. */}
-      <summary className="text-muted-foreground hover:text-foreground/80 flex min-h-8 cursor-pointer items-center gap-2 px-1.5 text-[13px] select-none">
+      <summary className="text-muted-foreground hover:text-foreground/80 flex min-h-8 cursor-pointer items-center gap-2 px-1.5 text-sm select-none">
         {/* A bulb, not the orb. The orb is the turn at work, and it sits on the
             line above while the turn runs - two of them stacked read as the same
             thing said twice. This row is an aside you can open, drawn like the
@@ -404,7 +404,7 @@ export const ThinkingBlock = memo(function ThinkingBlock({
           and the underscores literally, in a face that says "this is output"
           about the one part of a turn that is prose. Still the muted, smaller,
           scrollable aside it was; only the text is read properly now. */}
-      <div className="text-muted-foreground border-border/70 mt-2 ml-4 max-h-72 overflow-y-auto border-l pl-5 text-[13px] leading-relaxed">
+      <div className="text-muted-foreground border-border/70 mt-2 ml-4 max-h-72 overflow-y-auto border-l pl-6 text-sm leading-relaxed">
         <MarkdownContent content={text} />
       </div>
     </NativeDisclosure>
@@ -527,7 +527,7 @@ export function TextBubble({
   // message there is in Slack, with no bubble to say whose they are (#3902).
   if (isUser && voice?.kind === "room")
     return (
-      <p className="chat-answer-copy text-[0.9375rem] break-words whitespace-pre-wrap">
+      <p className="chat-answer-copy text-base break-words whitespace-pre-wrap">
         <RichText text={text} mentions={mentions ?? []} />
       </p>
     );
@@ -544,7 +544,7 @@ export function TextBubble({
         className={cn(
           "relative",
           voice ? personBubble(voice) : ["rounded-2xl", personBubble(voice)],
-          compact ? "px-3 py-1.5" : "px-3 py-2 sm:px-4 sm:py-2.5",
+          compact ? "px-3 py-1.5" : "px-3 py-2 sm:px-4 sm:py-3",
           replyTo && "max-w-[min(85%,28rem)] min-w-[min(100%,12rem)]",
         )}
       >
@@ -554,7 +554,7 @@ export function TextBubble({
           className={cn(
             "break-words whitespace-pre-wrap",
             compact
-              ? "text-[13px]"
+              ? "text-sm"
               : "text-[calc(0.9375rem*var(--chat-text-scale,1))] leading-relaxed font-normal",
           )}
         >
@@ -575,7 +575,7 @@ export function TextBubble({
       data-message-text
       className={cn(
         "prose-sm max-w-none leading-relaxed",
-        compact ? "text-[13.5px]" : "chat-answer-copy text-[0.9375rem]",
+        compact ? "text-sm" : "chat-answer-copy text-base",
         // A little more air after the steps than between two rows of them: the
         // answer starts here, and set as tight as a step it read as one more.
         afterWork && !compact && "pt-1",

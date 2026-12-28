@@ -41,7 +41,7 @@ export function CellFillBadge({ meta, className }: { meta: CellMeta; className?:
         {meta.sources.length > 0 && <span className="tabular-nums">{meta.sources.length}</span>}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 space-y-2 text-sm">
-        <p className={cn("flex items-center gap-1.5 font-medium", tone)}>
+        <p className={cn("flex items-center gap-2 font-medium", tone)}>
           <Icon className="size-4" aria-hidden /> {label}
         </p>
         {meta.note && <p className="text-muted-foreground">{meta.note}</p>}

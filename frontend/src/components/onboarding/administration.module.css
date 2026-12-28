@@ -27,7 +27,7 @@
 }
 .topActions {
   gap: 24px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-muted-foreground);
 }
 .topActions > a {
@@ -40,7 +40,7 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--color-muted-foreground);
   margin-bottom: 12px;
 }
@@ -76,7 +76,7 @@
   outline: none;
 }
 .stageHint {
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.75;
   color: var(--color-muted-foreground);
   max-width: 800px;
@@ -111,7 +111,7 @@
     margin-bottom: 28px;
   }
   .stageHint {
-    font-size: 13px;
+    font-size: 0.875rem;
     margin-bottom: 24px;
   }
 }
@@ -134,14 +134,14 @@
 }
 .createWorkspace > p {
   color: var(--color-muted-foreground);
-  font-size: 13px;
+  font-size: 0.875rem;
   line-height: 1.7;
   margin-bottom: 24px;
 }
 .explanation {
   grid-column: 1 / -1;
   max-width: 650px;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.75;
   color: var(--color-muted-foreground);
 }
@@ -149,7 +149,7 @@
   display: grid;
   gap: 24px;
   justify-items: start;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.75;
 }
 .actions {
@@ -163,14 +163,14 @@
   border-radius: 10px;
   color: var(--color-warning-ink);
   background: var(--color-table-yellow);
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .settingsLinks {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 24px;
   margin-top: 12px;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .settingsLinks a {
   display: inline-flex;
@@ -218,7 +218,7 @@
   min-width: 0;
 }
 .previewLabel {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--color-muted-foreground);
   margin-bottom: 14px;
 }
@@ -278,7 +278,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .previewTeam,
@@ -289,7 +289,7 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .previewTeam {
   left: calc(15% - 29px);
@@ -310,7 +310,7 @@
   color: var(--color-brand);
 }
 .previewHint {
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.6;
   margin-top: 16px;
   max-width: 280px;
@@ -360,14 +360,14 @@
   letter-spacing: -0.025em;
 }
 .stageArtwork p {
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.75;
   margin-top: 16px;
   color: var(--color-muted-foreground);
 }
 .stageArtwork .artworkFootnote {
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: 0.75rem;
   padding-top: 20px;
   border-top: 1px solid var(--color-border);
   margin-top: auto;
@@ -585,7 +585,7 @@
   }
   .stageArtwork p {
     margin: 8px 0 0;
-    font-size: 11px;
+    font-size: 0.75rem;
     line-height: 1.6;
   }
   .stageArtwork .artworkFootnote {
@@ -695,7 +695,7 @@
     min-block-size: 44px;
     block-size: auto;
     padding-inline: 8px;
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 1.25;
     white-space: normal;
   }

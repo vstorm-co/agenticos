@@ -60,8 +60,8 @@ export function VoiceCallSummary({
         <Icon className="h-4 w-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13.5px] font-semibold">{title}</p>
-        <p className="text-muted-foreground mt-0.5 text-[12.5px]">
+        <p className="text-sm font-semibold">{title}</p>
+        <p className="text-muted-foreground mt-0.5 text-xs">
           {view === "dropped"
             ? t("failure.dropped")
             : t("view.summary.turns", { count: call.savedTurns })}

@@ -23,7 +23,7 @@ export function DatasetChip({
   return (
     <span
       className={cn(
-        "inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
+        "inline-flex max-w-full min-w-0 items-center gap-2 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
         DATASET_TONES[tone],
         className,
       )}

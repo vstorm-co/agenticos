@@ -74,7 +74,7 @@ function ShortcutRow({ binding, mac }: { binding: ShortcutBinding; mac: boolean 
             onFocus={() => setRecording(true)}
             onBlur={() => setRecording(false)}
             onKeyDown={onKeyDown}
-            className="h-8 w-36 cursor-pointer px-2.5 text-center font-mono"
+            className="h-8 w-36 cursor-pointer px-3 text-center font-mono"
           />
           <Button
             size="sm"

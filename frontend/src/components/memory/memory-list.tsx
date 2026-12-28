@@ -36,7 +36,7 @@ export function MemoryRow({
           <Icon className="size-4" aria-hidden />
           {iconLabel && <span className="sr-only">{iconLabel}</span>}
         </span>
-        <span className="min-w-0 flex-1 space-y-1.5">
+        <span className="min-w-0 flex-1 space-y-2">
           <span
             className={`line-clamp-2 max-w-4xl text-sm leading-6 font-normal ${muted ? "text-muted-foreground" : "text-foreground"}`}
           >

@@ -135,7 +135,7 @@ function Frame({
       data-empty-create={action?.repeatsPageCreate || undefined}
       role={role}
       className={cn(
-        "flex min-h-56 shrink-0 flex-col items-center justify-center px-5 py-8 text-center",
+        "flex min-h-56 shrink-0 flex-col items-center justify-center px-6 py-8 text-center",
         className,
       )}
     >

@@ -27,7 +27,7 @@ function Chosen({
 }) {
   const t = useTranslations("tables.principals");
   return (
-    <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1.5">
+    <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-2">
       {ids.map((id) => (
         <RecordSourceBadge
           key={id}

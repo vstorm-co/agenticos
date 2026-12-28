@@ -363,7 +363,7 @@ function Files({
           >
             <FolderOpen className="size-4" aria-hidden />
             {count > 0 && (
-              <span className="bg-foreground text-background absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px]">
+              <span className="bg-foreground text-background absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-xs">
                 {count}
               </span>
             )}
@@ -506,7 +506,7 @@ function Files({
                     <button
                       type="button"
                       key={app.id}
-                      className="hover:bg-foreground/5 focus-visible:ring-ring border-foreground/10 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-colors focus-visible:ring-2"
+                      className="hover:bg-foreground/5 focus-visible:ring-ring border-foreground/10 flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm font-medium transition-colors focus-visible:ring-2"
                       onClick={() => host.showApp(app.id)}
                     >
                       <span className="bg-foreground/5 grid size-9 shrink-0 place-items-center rounded-lg">
@@ -660,7 +660,7 @@ function WorkspaceTiles({
   return (
     <div className="@container/tiles space-y-3" data-workspace-tiles>
       {folders.length > 1 && (
-        <div role="group" aria-label={t("fileLocation")} className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={t("fileLocation")} className="flex flex-wrap gap-2">
           {[null, ...folders].map((one) => (
             <button
               key={one ?? ""}
@@ -691,9 +691,9 @@ function WorkspaceTiles({
                 className="hover:border-foreground/25 focus-visible:ring-ring flex w-full flex-col overflow-hidden rounded-xl border text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 <WorkspaceTilePeek file={file} name={name} />
-                <span className="flex min-w-0 flex-col px-2.5 py-2">
+                <span className="flex min-w-0 flex-col px-3 py-2">
                   <span className="truncate text-xs font-medium">{name}</span>
-                  <span className="text-muted-foreground truncate text-[11px]">
+                  <span className="text-muted-foreground truncate text-xs">
                     {[
                       suffixOf(name).toUpperCase() || tFiles(`kinds.${resolveFileKind(name)}`),
                       file.size == null ? null : formatBytes(file.size),
@@ -796,7 +796,7 @@ function WorkspaceTree({
           <FileIcon name={node.label} className="text-muted-foreground size-4 shrink-0" />
           <span className="min-w-0">
             <span className="block truncate text-xs font-medium">{node.label}</span>
-            <span className="text-muted-foreground block text-[11px]">
+            <span className="text-muted-foreground block text-xs">
               {[
                 suffixOf(node.label).toUpperCase() ||
                   tFiles(`kinds.${resolveFileKind(node.label)}`),

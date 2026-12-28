@@ -142,7 +142,7 @@ export function SecretPicker({
         <p className="text-muted-foreground text-xs">{t("pickerSecretsEmpty")}</p>
       )}
       {orphaned && (
-        <p className="text-foreground/70 flex items-center gap-1.5 text-xs">
+        <p className="text-foreground/70 flex items-center gap-2 text-xs">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           {t("pickerSecretOrphaned")} <span className="font-mono break-all">{value}</span>
         </p>
@@ -166,7 +166,7 @@ export function SecretPicker({
           href={ROUTES.VAULT}
           target="_blank"
           rel="noreferrer noopener"
-          className="text-muted-foreground inline-flex items-center gap-1.5 text-xs underline underline-offset-4"
+          className="text-muted-foreground inline-flex items-center gap-2 text-xs underline underline-offset-4"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden />
           {t("pickerSecretStore")}

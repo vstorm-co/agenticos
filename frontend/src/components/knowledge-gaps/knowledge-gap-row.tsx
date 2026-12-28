@@ -26,7 +26,7 @@ export function KnowledgeGapRow({ topic, showKnowledgeBase, onOpen }: KnowledgeG
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-w-0 flex-1 flex-col gap-1.5 py-3 pl-4 text-left sm:pl-5"
+        className="flex min-w-0 flex-1 flex-col gap-2 py-3 pl-4 text-left sm:pl-6"
       >
         <span className="text-foreground text-sm font-medium break-words">{topic.label}</span>
         <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">

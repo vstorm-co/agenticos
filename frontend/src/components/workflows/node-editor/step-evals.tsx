@@ -71,7 +71,7 @@ export function StepEvals({
   const results = new Map(latest?.results.map((result) => [result.eval_id, result]) ?? []);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="space-y-1">
         <p className="text-muted-foreground text-xs">{t("intro")}</p>
       </div>
@@ -251,7 +251,7 @@ function CaseForm({
   return (
     <div className="space-y-3 rounded-lg border p-3">
       <p className="text-muted-foreground text-xs">{t("fromLastTest")}</p>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="eval-name">{t("name")}</Label>
         <Input
           id="eval-name"
@@ -262,7 +262,7 @@ function CaseForm({
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="eval-field">{t("field")}</Label>
           <Input
             id="eval-field"
@@ -273,7 +273,7 @@ function CaseForm({
             onChange={(event) => setField(event.target.value)}
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="eval-kind">{t("kindLabel")}</Label>
           <Select value={kind} onValueChange={(next) => setKind(next as EvalExpectation["kind"])}>
             <SelectTrigger id="eval-kind">
@@ -289,7 +289,7 @@ function CaseForm({
           </Select>
         </div>
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="eval-value">{t("value")}</Label>
         <Input
           id="eval-value"

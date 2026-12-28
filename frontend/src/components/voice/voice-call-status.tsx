@@ -96,8 +96,8 @@ export function VoiceCallStatus({
   if (titled) {
     return (
       <div className="min-w-0 flex-1 @md:flex-none">
-        <p className="truncate text-[15px] leading-5 font-semibold">{agentName}</p>
-        <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-[13px] leading-[1.125rem]">
+        <p className="truncate text-base leading-5 font-semibold">{agentName}</p>
+        <p className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm leading-[1.125rem]">
           {connecting && (
             <Loader2
               data-testid="voice-call-connecting"
@@ -123,7 +123,7 @@ export function VoiceCallStatus({
   }
   if (compact) {
     return (
-      <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
+      <div className="flex min-w-0 items-center gap-2 text-sm">
         {connecting && (
           <Loader2
             data-testid="voice-call-connecting"
@@ -149,7 +149,7 @@ export function VoiceCallStatus({
   }
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+      <p className="flex min-w-0 items-center gap-2 text-sm font-semibold">
         {connecting && (
           <Loader2
             data-testid="voice-call-connecting"

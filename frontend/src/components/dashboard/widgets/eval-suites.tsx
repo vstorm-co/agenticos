@@ -56,7 +56,7 @@ export function EvalSuitesWidget({ title, hint, options }: DashboardWidgetProps)
               <li key={suite.id}>
                 <Link
                   href={`${ROUTES.AGENTS}/${suite.agent_id}?tab=evals`}
-                  className="hover:bg-accent/40 flex items-center justify-between gap-3 rounded-md px-2 py-2.5"
+                  className="hover:bg-accent/40 flex items-center justify-between gap-3 rounded-md px-2 py-3"
                 >
                   <span className="min-w-0 truncate text-sm">
                     {t("row", { suite: suite.name, agent: suite.agent_name })}

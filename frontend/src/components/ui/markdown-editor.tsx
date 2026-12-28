@@ -113,7 +113,7 @@ export function MarkdownEditor({
     );
 
   return (
-    <div className="min-w-0 space-y-1.5">
+    <div className="min-w-0 space-y-2">
       {/* The toggle sits above the field rather than in a bar inside it: a
           strip reading "Markdown | Source Preview" boxed the text a second
           time, inside whatever card already held it. A caller with a header

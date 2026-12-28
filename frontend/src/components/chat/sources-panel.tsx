@@ -61,7 +61,7 @@ function Passage({ item, highlighted }: { item: SourceItem; highlighted: boolean
       ref={ref}
       data-highlighted={highlighted || undefined}
       className={cn(
-        "flex items-start gap-2.5 px-3 py-2.5 transition-colors",
+        "flex items-start gap-2 px-3 py-3 transition-colors",
         highlighted && "bg-foreground/[0.05]",
       )}
     >
@@ -75,7 +75,7 @@ function Passage({ item, highlighted }: { item: SourceItem; highlighted: boolean
       </span>
       <div className="min-w-0 flex-1">
         {(item.subtitle || item.score !== undefined) && (
-          <div className="text-muted-foreground flex items-center gap-2 font-mono text-[11px] tracking-wide uppercase">
+          <div className="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-wide uppercase">
             {item.subtitle && <span>{item.subtitle}</span>}
             {item.score !== undefined && <ScoreDot score={item.score} />}
           </div>
@@ -85,7 +85,7 @@ function Passage({ item, highlighted }: { item: SourceItem; highlighted: boolean
             <div
               className={cn(
                 "text-foreground/75 mt-1 text-xs leading-relaxed",
-                "[&_h1]:mt-1 [&_h1]:mb-1 [&_h1]:text-[13px] [&_h2]:mt-1 [&_h2]:mb-1 [&_h2]:text-xs [&_h3]:mb-1 [&_h3]:text-xs [&_li]:text-xs [&_p]:mb-1.5 [&_p]:text-xs",
+                "[&_h1]:mt-1 [&_h1]:mb-1 [&_h1]:text-sm [&_h2]:mt-1 [&_h2]:mb-1 [&_h2]:text-xs [&_h3]:mb-1 [&_h3]:text-xs [&_li]:text-xs [&_p]:mb-1.5 [&_p]:text-xs",
                 !open &&
                   "max-h-28 overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent)]",
               )}
@@ -131,10 +131,10 @@ function DocumentCard({
   const t = useTranslations("chat");
   return (
     <section className="border-foreground/10 overflow-hidden rounded-xl border">
-      <div className="bg-foreground/[0.025] flex items-center gap-2.5 px-3 py-2.5">
+      <div className="bg-foreground/[0.025] flex items-center gap-2 px-3 py-3">
         <SourceMark type="rag" title={doc.title} />
         <div className="min-w-0 flex-1">
-          <p className="text-foreground truncate text-[13px] font-medium" title={doc.title}>
+          <p className="text-foreground truncate text-sm font-medium" title={doc.title}>
             {doc.title}
           </p>
           {base && <p className="text-muted-foreground truncate text-xs">{base}</p>}
@@ -144,7 +144,7 @@ function DocumentCard({
             type="button"
             onClick={onOpenFile}
             aria-label={t("openOriginalNamed", { name: doc.title })}
-            className="border-foreground/12 text-foreground/80 hover:bg-foreground/[0.05] inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-medium"
+            className="border-foreground/12 text-foreground/80 hover:bg-foreground/[0.05] inline-flex shrink-0 items-center gap-2 rounded-lg border px-2 py-1 text-xs font-medium"
           >
             <FileSearch className="h-3.5 w-3.5" aria-hidden />
             {t("openOriginal")}
@@ -171,14 +171,14 @@ function WebSourceRow({ item, highlighted }: { item: SourceItem; highlighted: bo
       ref={ref}
       data-highlighted={highlighted || undefined}
       className={cn(
-        "border-foreground/10 flex items-start gap-2.5 rounded-xl border p-3 transition-colors",
+        "border-foreground/10 flex items-start gap-2 rounded-xl border p-3 transition-colors",
         highlighted && "border-foreground/30 bg-foreground/[0.04]",
         item.url && "hover:border-foreground/25",
       )}
     >
       <SourceMark type="web" title={item.title} url={item.url} />
       <div className="min-w-0 flex-1">
-        <p className="text-foreground truncate text-[13px] font-medium" title={item.title}>
+        <p className="text-foreground truncate text-sm font-medium" title={item.title}>
           {item.title}
         </p>
         {item.subtitle && (
@@ -269,7 +269,7 @@ export function SourcesPanel({
               closeLabel={t("closeSourcesPanel")}
               onClose={close}
             />
-            <div className="min-h-0 flex-1 scrollbar-thin space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
+            <div className="min-h-0 flex-1 scrollbar-thin space-y-6 overflow-y-auto overscroll-contain px-4 py-4">
               {files.length > 0 && (
                 <section className="space-y-2.5">
                   {webSources.length > 0 && (

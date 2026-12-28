@@ -61,14 +61,14 @@ export function ContentReportsSection() {
       contentClassName="p-0"
     >
       {reports.isError ? (
-        <div className="p-4 sm:p-5">
+        <div className="p-4 sm:p-6">
           <ErrorState
             title={t("failedLoad")}
             cta={{ label: t("retry"), onClick: () => void reports.refetch() }}
           />
         </div>
       ) : !reports.data ? (
-        <div className="p-4 sm:p-5">
+        <div className="p-4 sm:p-6">
           <LoadingState variant="skeleton-list" rows={3} />
         </div>
       ) : items.length === 0 ? (
@@ -81,7 +81,7 @@ export function ContentReportsSection() {
             ))}
           </ul>
           {reports.hasNextPage && (
-            <div className="border-t p-3 sm:px-5">
+            <div className="border-t p-3 sm:px-6">
               <Button
                 variant="outline"
                 size="sm"
@@ -117,7 +117,7 @@ function Author({ report }: { report: ContentReport }) {
   if (report.reported_user)
     return (
       <>
-        <PersonFace person={report.reported_user} className="size-7 shrink-0 text-[11px]" />
+        <PersonFace person={report.reported_user} className="size-7 shrink-0 text-xs" />
         <span className="truncate">{report.reported_user.name}</span>
       </>
     );
@@ -152,8 +152,8 @@ function ReportRow({ report }: { report: ContentReport }) {
   };
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:px-5">
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:px-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-medium">
           <Author report={report} />
           <Badge variant="outline">{t(`reasons.${report.reason}`)}</Badge>

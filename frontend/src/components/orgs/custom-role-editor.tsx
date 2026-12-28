@@ -193,7 +193,7 @@ export function CustomRoleEditor({
                     placeholder={t("searchPermissions")}
                   />
                 </div>
-                <label className="flex cursor-pointer items-center gap-2 py-1 text-[13px]">
+                <label className="flex cursor-pointer items-center gap-2 py-1 text-sm">
                   <Checkbox
                     checked={grantedOnly}
                     onCheckedChange={(checked) => setGrantedOnly(checked === true)}
@@ -219,7 +219,7 @@ export function CustomRoleEditor({
                   return (
                     <li
                       key={permission}
-                      className="hover:bg-muted/40 flex scroll-mt-24 items-center justify-between gap-3 px-3 py-2.5 first:rounded-t-lg last:rounded-b-lg"
+                      className="hover:bg-muted/40 flex scroll-mt-24 items-center justify-between gap-3 px-3 py-3 first:rounded-t-lg last:rounded-b-lg"
                     >
                       <PermissionLabel permission={permission} label={label} />
                       <Select

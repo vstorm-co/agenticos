@@ -61,7 +61,7 @@ export function RemoteAgentList({
       <ul className="md:divide-border max-md:space-y-2 md:divide-y">
         {agents.map((agent) => {
           const card = (
-            <div className="flex items-start gap-3 max-md:flex-wrap md:px-5 md:py-4">
+            <div className="flex items-start gap-3 max-md:flex-wrap md:px-6 md:py-4">
               <span className="bg-foreground/[0.06] mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg">
                 <Network className="text-muted-foreground size-4" aria-hidden />
               </span>
@@ -83,7 +83,7 @@ export function RemoteAgentList({
                   {t("answersOn", { host: hostOf(agent.endpoint_url) })}
                 </p>
                 {agent.skills.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
+                  <div className="flex flex-wrap gap-2 pt-1">
                     {agent.skills.map((skill) => (
                       <span
                         key={skill.id}

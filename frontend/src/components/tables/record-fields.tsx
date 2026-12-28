@@ -201,8 +201,7 @@ export type RecordEditing = ReturnType<typeof useRecordEditing>;
  */
 const PROPERTY_ROW =
   "grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-x-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-4";
-const PROPERTY_LABEL =
-  "text-muted-foreground flex min-h-9 items-center gap-1.5 text-sm font-normal";
+const PROPERTY_LABEL = "text-muted-foreground flex min-h-9 items-center gap-2 text-sm font-normal";
 const QUIET_FIELDS = cn(
   "[&_:is(input,textarea,[role=combobox],[aria-haspopup])]:border-transparent",
   "[&_:is(input,textarea,[role=combobox],[aria-haspopup])]:bg-transparent",
@@ -276,7 +275,7 @@ export function RecordFieldList({
                 className={cn(
                   "min-w-0 [overflow-wrap:anywhere] [&_input]:max-w-full [&_input]:min-w-0 [&>*]:min-w-0",
                   column.type === "rich_text"
-                    ? cn("space-y-2 border-t pt-6", properties && "mt-5")
+                    ? cn("space-y-2 border-t pt-6", properties && "mt-6")
                     : properties
                       ? cn(PROPERTY_ROW, QUIET_FIELDS)
                       : "grid grid-cols-1 gap-3 space-y-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start",
@@ -285,7 +284,7 @@ export function RecordFieldList({
                 <Label
                   htmlFor={`cell-${column.id}`}
                   className={cn(
-                    "flex items-center gap-1.5",
+                    "flex items-center gap-2",
                     properties && column.type !== "rich_text" && PROPERTY_LABEL,
                   )}
                 >
@@ -305,8 +304,8 @@ export function RecordFieldList({
                   onChange={(next) => commitField(record, column.id, next)}
                 />
                 {isConflicted && (
-                  <div className="bg-destructive/10 text-destructive space-y-1.5 rounded-md p-2 text-xs">
-                    <div className="flex items-center gap-1.5">
+                  <div className="bg-destructive/10 text-destructive space-y-2 rounded-md p-2 text-xs">
+                    <div className="flex items-center gap-2">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                       <span>{t("conflict")}</span>
                     </div>

@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 const SIZES = {
   xs: "size-[18px] rounded-[5px] text-[10px]",
-  sm: "size-6 rounded-md text-[11px]",
+  sm: "size-6 rounded-md text-xs",
   md: "size-8 rounded-lg text-sm",
   lg: "size-10 rounded-xl text-base",
 };

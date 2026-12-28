@@ -90,7 +90,7 @@ export function AgentSelect({
             id={listId}
             className="max-h-[min(16rem,calc(var(--radix-popover-content-available-height)-3rem))] scrollbar-thin overflow-y-auto overscroll-contain p-1"
           >
-            <Command.Empty className="text-muted-foreground px-3 py-5 text-center text-sm">
+            <Command.Empty className="text-muted-foreground px-3 py-6 text-center text-sm">
               {t("empty")}
             </Command.Empty>
             {agents.map((agent) => (

@@ -31,7 +31,7 @@ function line(row: MdLine, key: number, showLinkDestinations: boolean): ReactNod
       return <hr key={key} className="border-foreground/10 my-3" />;
     case "code":
       return (
-        <pre key={key} className="overflow-x-hidden font-mono text-[12.5px] whitespace-pre">
+        <pre key={key} className="overflow-x-hidden font-mono text-xs whitespace-pre">
           {row.pieces[0]?.text || " "}
         </pre>
       );
@@ -53,7 +53,7 @@ function line(row: MdLine, key: number, showLinkDestinations: boolean): ReactNod
     case "list": {
       const marker = row.pieces[0]?.text.trim() ?? "";
       return (
-        <p key={key} className="pl-5 -indent-3.5">
+        <p key={key} className="pl-6 -indent-3.5">
           {/^\d/.test(marker) ? `${marker} ` : "• "}
           {row.pieces.slice(1).map(render)}
         </p>

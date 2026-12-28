@@ -73,8 +73,8 @@ export function PersonalCodingAccount({
     >
       {!compact && (
         <>
-          <h3 className="text-[13px] font-medium">{t("chatTitle", { name: t(harness) })}</h3>
-          <p className="text-muted-foreground mt-1 text-[13px] leading-5">{t("chatHelp")}</p>
+          <h3 className="text-sm font-medium">{t("chatTitle", { name: t(harness) })}</h3>
+          <p className="text-muted-foreground mt-1 text-sm leading-5">{t("chatHelp")}</p>
         </>
       )}
       <CodingAccountList harnesses={[harness]} />

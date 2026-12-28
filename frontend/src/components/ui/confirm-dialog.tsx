@@ -80,7 +80,7 @@ export function ConfirmDialog({
         {children}
 
         {confirmText && (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label
               htmlFor="confirm-phrase"
               className="text-muted-foreground block text-xs leading-6 [overflow-wrap:anywhere]"

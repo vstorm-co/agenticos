@@ -9,13 +9,14 @@ export function SpendSkeleton() {
   return (
     <div className="space-y-4">
       <Card>
-        <div className="border-b px-4 py-3 sm:px-5">
+        <div className="border-b px-4 py-3 sm:px-6">
           <Skeleton className="h-9 w-36" />
         </div>
-        <CardContent className="grid grid-cols-2 gap-5 p-5 lg:grid-cols-4">
+        <CardContent className="grid grid-cols-2 gap-6 p-6 lg:grid-cols-4">
           {(["spendWindow", "monthToDate", "perRun", "dearestAgent"] as const).map((label) => (
             <Figure
               key={label}
+              size={label === "spendWindow" ? "lg" : "md"}
               label={t(label)}
               value={
                 <span
@@ -34,7 +35,7 @@ export function SpendSkeleton() {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader className="space-y-1 px-5 pt-4 pb-2">
+        <CardHeader className="space-y-1 px-6 pt-4 pb-2">
           <CardTitle className="text-sm">{t("spendOverTime")}</CardTitle>
           <CardDescription className="text-xs">{t("spendOverTimeHint")}</CardDescription>
         </CardHeader>
@@ -43,15 +44,15 @@ export function SpendSkeleton() {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader className="border-b px-5 py-4">
+        <CardHeader className="border-b px-6 py-4">
           <CardTitle className="text-sm">{t("whereTheMoneyWent")}</CardTitle>
           <Skeleton className="h-4 w-32" />
         </CardHeader>
         <CardContent className="p-0">
-          <div className="border-b px-5 py-3">
+          <div className="border-b px-6 py-3">
             <Skeleton className="h-8 w-64 max-w-full" />
           </div>
-          <LoadingState variant="skeleton-table" columns={4} rows={6} className="px-5" />
+          <LoadingState variant="skeleton-table" columns={4} rows={6} className="px-6" />
         </CardContent>
       </Card>
     </div>

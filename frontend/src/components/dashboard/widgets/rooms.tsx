@@ -51,7 +51,7 @@ export function RoomsWidget({ title, hint, seeAll, options }: DashboardWidgetPro
             <li key={room.id}>
               <Link
                 href={`${ROUTES.ROOM}?id=${room.id}`}
-                className="hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-3 rounded-lg px-1 py-2.5 text-sm outline-none focus-visible:ring-2"
+                className="hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-3 rounded-lg px-1 py-3 text-sm outline-none focus-visible:ring-2"
               >
                 <span
                   className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-full"

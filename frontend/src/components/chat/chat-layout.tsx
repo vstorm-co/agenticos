@@ -148,7 +148,7 @@ export function ComposerModel({
       data-tour={inMenu ? undefined : "chat-model-open"}
       title={open ? undefined : [current.caption, current.identity].filter(Boolean).join(" · ")}
       className={cn(
-        "group/model focus-visible:ring-ring hover:bg-muted inline-flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-2.5 text-sm outline-none focus-visible:ring-2",
+        "group/model focus-visible:ring-ring hover:bg-muted inline-flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-3 text-sm outline-none focus-visible:ring-2",
         inMenu && "min-h-12 w-full gap-3 rounded-none px-4",
       )}
     >
@@ -405,7 +405,7 @@ export function ChatComposerControls({
       className={
         phone
           ? "chat-conversation-action"
-          : "hover:bg-muted focus-visible:ring-ring flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] outline-none focus-visible:ring-2"
+          : "hover:bg-muted focus-visible:ring-ring flex min-h-9 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm outline-none focus-visible:ring-2"
       }
     >
       <FolderOpen className="text-muted-foreground size-4 shrink-0" aria-hidden />

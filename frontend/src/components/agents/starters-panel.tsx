@@ -174,7 +174,7 @@ export function StartersPanel({
                   {title && title !== message && (
                     <span
                       id={`${cardId}-${index}`}
-                      className="text-muted-foreground block text-[13px] leading-relaxed [overflow-wrap:anywhere]"
+                      className="text-muted-foreground block text-sm leading-relaxed [overflow-wrap:anywhere]"
                     >
                       {message}
                     </span>

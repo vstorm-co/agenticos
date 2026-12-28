@@ -392,9 +392,9 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
       </DialogHeader>
 
       <div className={DIALOG_BODY}>
-        <fieldset disabled={isPending} className="min-w-0 space-y-5">
+        <fieldset disabled={isPending} className="min-w-0 space-y-6">
           <legend className="sr-only">{t("editChannel")}</legend>
-          <div className="text-muted-foreground flex items-center gap-2.5 text-sm">
+          <div className="text-muted-foreground flex items-center gap-2 text-sm">
             <ChannelPlatformIcon platform={bot.platform} />
             <span>
               {feishu && bot.feishu_region
@@ -1004,7 +1004,7 @@ function WhatsAppSetup({ bot }: { bot: ChannelBot }) {
       )}
       <div className="space-y-1">
         <p className="text-muted-foreground text-sm">{t("whatsappSetupSteps")}</p>
-        <ol className="text-muted-foreground list-decimal space-y-0.5 pl-5 text-sm">
+        <ol className="text-muted-foreground list-decimal space-y-0.5 pl-6 text-sm">
           <li>{t("whatsappStepCallback")}</li>
           <li>{t("whatsappStepSubscribe")}</li>
           <li>{t("whatsappStepLive")}</li>

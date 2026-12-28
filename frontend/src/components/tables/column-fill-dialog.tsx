@@ -125,7 +125,7 @@ export function ColumnFillDialog({
             onSave(column, { ...draft, instruction: draft.instruction.trim() });
           }}
         >
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="fill-agent">{t("agent")}</Label>
             <AgentSelect
               id="fill-agent"
@@ -137,7 +137,7 @@ export function ColumnFillDialog({
             />
             <p className="text-muted-foreground text-xs">{t("agentHint")}</p>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="fill-instruction">{t("instruction")}</Label>
             <Textarea
               id="fill-instruction"
@@ -148,10 +148,10 @@ export function ColumnFillDialog({
               onChange={(event) => update({ instruction: event.target.value })}
             />
           </div>
-          <fieldset className="space-y-1.5">
+          <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-medium">{t("reads")}</legend>
             <p className="text-muted-foreground text-xs">{t("readsHint")}</p>
-            <div className="grid gap-1.5 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               {readable.map((candidate) => {
                 const chosen = draft.reads.includes(candidate.id);
                 return (
@@ -167,7 +167,7 @@ export function ColumnFillDialog({
               })}
             </div>
           </fieldset>
-          <fieldset className="space-y-1.5">
+          <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-medium">{t("when")}</legend>
             {(
               [

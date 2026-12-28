@@ -167,7 +167,7 @@ export function ApprovalsTab({
           title={t("queueCouldNotBeRead")}
           description={t("aParkedRunIsStill")}
           cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
-          className="m-5"
+          className="m-6"
         />
       ) : (
         <>
@@ -175,7 +175,7 @@ export function ApprovalsTab({
               of what was answered, as lines - one card for both, because they
               are the same calls in two states. */}
           {isLoading ? (
-            <div className="space-y-3 p-5">
+            <div className="space-y-3 p-6">
               <Skeleton className="h-24 w-full" />
               <Skeleton className="h-24 w-full" />
             </div>
@@ -210,7 +210,7 @@ export function ApprovalsTab({
           )}
           {decided.length > 0 && (
             <section aria-label={t("decidedSection")} className="border-t">
-              <h3 className="text-muted-foreground px-5 pt-4 pb-1 text-xs font-medium">
+              <h3 className="text-muted-foreground px-6 pt-4 pb-1 text-xs font-medium">
                 {t("decidedSection")}
               </h3>
               <ul className="divide-y">

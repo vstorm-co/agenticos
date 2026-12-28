@@ -271,7 +271,7 @@ function EmbedRow({
       )}
 
       {embed.kind !== "page" && (
-        <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs">
+        <p className="text-muted-foreground mt-2 flex items-center gap-2 text-xs">
           <Code2 className="h-3 w-3 shrink-0" />
           <span
             className={cn("truncate", embed.allowed_origins.length === 0 && "text-destructive")}

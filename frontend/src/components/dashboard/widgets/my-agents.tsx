@@ -54,7 +54,7 @@ export function MyAgentsWidget({ title, hint, period, seeAll, options }: Dashboa
           {rows.map((agent) => {
             return (
               <li key={agent.id} className="flex min-w-0 flex-col gap-2">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   {/* The agent's own face, the same one the catalog, the run
                       table and the chat picker draw - a list of agents told
                       apart by six lines of text is a list nobody scans. */}

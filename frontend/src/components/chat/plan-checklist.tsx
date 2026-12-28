@@ -147,7 +147,7 @@ export function PlanChecklist({
   const timing = (transition: Transition) => (reduced || !live ? INSTANT : transition);
 
   return (
-    <ol className={cn("space-y-1.5", className)}>
+    <ol className={cn("space-y-2", className)}>
       {steps.map((step, index) => {
         const look = LOOK[step.status];
         const Icon = step.status === "in_progress" && live ? Loader2 : look.icon;
@@ -157,7 +157,7 @@ export function PlanChecklist({
           <li
             key={step.id ?? `${index}-${step.content}`}
             className={cn(
-              "flex items-start gap-2.5 text-[13px] leading-relaxed",
+              "flex items-start gap-2 text-sm leading-relaxed",
               live && !reduced && "step-in",
             )}
             style={{ animationDelay: `${Math.min(index, 8) * 24}ms` }}

@@ -183,7 +183,7 @@ export function DiscoverTips() {
 
   return (
     <Card>
-      <CardContent className="space-y-3 p-5">
+      <CardContent className="space-y-3 p-6">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold">{t("title")}</h2>
@@ -294,7 +294,7 @@ function TipTile({ tip, lit, onDismiss }: { tip: Tip; lit: boolean; onDismiss: (
           <X className="size-3.5" />
         </button>
       </IconTooltip>
-      <div className="flex flex-1 flex-col gap-1 px-3 py-2.5">
+      <div className="flex flex-1 flex-col gap-1 px-3 py-3">
         <h3 className="text-sm font-medium">{title}</h3>
         <p className="text-muted-foreground line-clamp-3 text-xs leading-relaxed">
           {t(`tips.${tip.id}.body`)}

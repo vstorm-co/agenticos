@@ -34,7 +34,7 @@ export function ArtifactFindings({
       <AlertTitle>{t("title", { count: scan.findings.length })}</AlertTitle>
       <AlertDescription className="space-y-2">
         <p>{t("intro")}</p>
-        <ul className="max-h-48 space-y-1.5 overflow-auto">
+        <ul className="max-h-48 space-y-2 overflow-auto">
           {scan.findings.map((finding, index) => (
             <li
               key={`${finding.location}-${finding.pattern}-${index}`}

@@ -36,9 +36,9 @@ export default async function MagicLinkSentPage({ searchParams }: PageProps) {
   const { email } = await searchParams;
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <AuthHeading>{auth("checkYourInbox")}</AuthHeading>
-      <p className="text-muted-foreground text-[13px] leading-5 wrap-anywhere">
+      <p className="text-muted-foreground text-sm leading-5 wrap-anywhere">
         {email
           ? t.rich("magicLinkSentTo", {
               email,

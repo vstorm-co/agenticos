@@ -65,7 +65,7 @@ export function StepName({
       value={draft}
       maxLength={64}
       placeholder={catalogName}
-      className="border-input focus-visible:border-foreground/50 h-8 w-full max-w-2xl min-w-0 rounded-none border-x-0 border-t-0 border-b bg-transparent px-0 text-base font-semibold shadow-none focus-visible:ring-0 md:text-base"
+      className="border-input focus-visible:border-foreground/50 h-8 w-full max-w-2xl min-w-0 rounded-none border-x-0 border-t-0 border-b bg-transparent px-0 text-base font-semibold shadow-none focus-visible:ring-0"
       onFocus={(event) => event.currentTarget.select()}
       // Opened by the click that asked for it, so taking focus is expected.
       // eslint-disable-next-line jsx-a11y/no-autofocus
@@ -147,7 +147,7 @@ export function StepNote({
   };
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor="step-notes">{t("stepNotes")}</Label>
       <Textarea
         id="step-notes"

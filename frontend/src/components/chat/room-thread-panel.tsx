@@ -185,7 +185,7 @@ export function RoomThreadPanel({
         {/* The room's own box: a thread is written in the same way the room is. */}
         <div className={cn("shrink-0 p-3", fullScreen && FULL_SCREEN_COLUMN)}>
           <TypingIndicator people={typing} />
-          <div className="panel composer-box focus-within:border-foreground/20 rounded-2xl px-2.5 pt-1 pb-0.5 transition-colors">
+          <div className="panel composer-box focus-within:border-foreground/20 rounded-2xl px-3 pt-1 pb-0.5 transition-colors">
             <ChatInput {...composer} dropArea={dropArea} onSend={sendReply} />
           </div>
         </div>

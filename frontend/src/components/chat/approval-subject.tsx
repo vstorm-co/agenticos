@@ -41,7 +41,7 @@ function SubjectRow({
       {mark}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium wrap-anywhere">{name}</p>
-        {detail && <p className="text-muted-foreground text-[13px] wrap-anywhere">{detail}</p>}
+        {detail && <p className="text-muted-foreground text-sm wrap-anywhere">{detail}</p>}
       </div>
       {outcome && (
         <Badge variant="secondary" className="capitalize">
@@ -115,7 +115,7 @@ function RoleChange({ args, fallback }: { args: Record<string, unknown>; fallbac
       name={name}
       detail={member.full_name ? member.email : undefined}
       outcome={
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-2">
           {roleLabel(member.role)}
           <ArrowRight className="size-3.5" aria-hidden />
           {roleLabel(String(args.role))}

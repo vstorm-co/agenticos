@@ -3,7 +3,7 @@
  * mark is drawn in.
  *
  * It exists because there was none. Across `components/dashboard` the spacing
- * classes in use were `p-0.5 p-1 p-2 p-3 p-4 p-5 p-6 p-8`, `gap-0.5`…`gap-5`
+ * classes in use were `p-0.5 p-1 p-2 p-3 p-4 p-6 p-6 p-8`, `gap-0.5`…`gap-6`
  * and eight `py-*` values - forty-one distinct numbers, none of them chosen
  * against the others. The rest of the product is no better, so "match the app"
  * was never an available fix: both were improvised, and a page of eleven cards

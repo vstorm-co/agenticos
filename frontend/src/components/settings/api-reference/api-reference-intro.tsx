@@ -17,7 +17,7 @@ export function ApiReferenceIntro({
 }) {
   const t = useTranslations("apiReference");
   return (
-    <section className="border-border bg-card space-y-4 rounded-xl border px-5 py-4">
+    <section className="border-border bg-card space-y-4 rounded-xl border px-6 py-4">
       <div className="space-y-1">
         <h2 className="text-sm font-semibold">{t("title")}</h2>
         {version === undefined ? (
@@ -27,11 +27,11 @@ export function ApiReferenceIntro({
         )}
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <h3 className="text-xs font-semibold">{t("baseUrl")}</h3>
           <CopyCode code={baseUrl} />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <h3 className="text-xs font-semibold">{t("authTitle")}</h3>
           <p className="text-muted-foreground text-xs leading-relaxed [overflow-wrap:anywhere]">
             {t.rich("authBody", {

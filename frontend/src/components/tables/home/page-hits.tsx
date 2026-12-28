@@ -26,7 +26,7 @@ export function PageHits({ search }: { search: string }) {
     <ListCard title={t("title")} aria-label={t("title")}>
       <ul className="divide-border divide-y text-sm">
         {hits.map((hit) => (
-          <li key={hit.record_id} className="px-4 py-2.5">
+          <li key={hit.record_id} className="px-4 py-3">
             <Link
               href={ROUTES.TABLE_RECORD(hit.table_id, hit.record_id)}
               className="hover:text-primary block truncate font-medium"
@@ -36,9 +36,7 @@ export function PageHits({ search }: { search: string }) {
             <span className="text-muted-foreground block truncate text-xs">{hit.table_name}</span>
           </li>
         ))}
-        {data?.has_more && (
-          <li className="text-muted-foreground px-4 py-2.5 text-xs">{t("more")}</li>
-        )}
+        {data?.has_more && <li className="text-muted-foreground px-4 py-3 text-xs">{t("more")}</li>}
       </ul>
     </ListCard>
   );

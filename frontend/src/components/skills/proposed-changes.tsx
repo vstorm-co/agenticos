@@ -71,7 +71,7 @@ export function ProposedChanges() {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-start justify-between space-y-0 border-b px-5 py-4">
+      <CardHeader className="flex-row items-start justify-between space-y-0 border-b px-6 py-4">
         <div className="space-y-1">
           <CardTitle className="flex items-center gap-2 text-sm">
             <GitPullRequest className="h-4 w-4" aria-hidden />
@@ -150,7 +150,7 @@ function ChangeRow({ change, disabled, onApply, onDiscard }: ChangeRowProps) {
   const quotesCredential = Boolean(change.contains_credential);
 
   return (
-    <div className="grid gap-3 px-5 py-4 @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-center">
+    <div className="grid gap-3 px-6 py-4 @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-center">
       <div className="min-w-0 space-y-2">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2">
@@ -165,7 +165,7 @@ function ChangeRow({ change, disabled, onApply, onDiscard }: ChangeRowProps) {
             {change.description || t("noDescriptionWorthAdding")}
           </p>
           <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-2">
               <Users className="size-3.5" aria-hidden />
               {t("reviewUpdates.agents", { count: change.reaches.length + change.reaches_hidden })}
             </span>
@@ -173,7 +173,7 @@ function ChangeRow({ change, disabled, onApply, onDiscard }: ChangeRowProps) {
               <span>{t("reviewUpdates.files", { count: resources.length })}</span>
             )}
             {change.source === "library" && (
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-2">
                 <BookOpen className="size-3.5" aria-hidden />
                 {t("reviewUpdates.library")}
               </span>

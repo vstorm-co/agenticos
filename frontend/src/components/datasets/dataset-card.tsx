@@ -85,15 +85,15 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
         <CasesPreview graded={next === "evals"} />
       </PreviewBand>
       <ResourceCardHeader className="pointer-events-none">
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="text-foreground line-clamp-2 text-[1.0625rem] font-[650] break-words">
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="text-foreground line-clamp-2 text-base font-[650] break-words">
             {dataset.name}
           </p>
           <span
             role="img"
             aria-label={t(`visibility.${dataset.visibility}`)}
             title={t(`visibility.${dataset.visibility}`)}
-            className="text-muted-foreground flex items-center gap-1.5 text-xs"
+            className="text-muted-foreground flex items-center gap-2 text-xs"
           >
             <VisibilityIcon className="size-3 shrink-0" aria-hidden />
             <span>{t(`visibility.${dataset.visibility}`)}</span>

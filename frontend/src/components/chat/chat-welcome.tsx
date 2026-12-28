@@ -93,7 +93,7 @@ export function ChatWelcome({
             : quiet
               ? "mt-4 auto-rows-fr gap-2 sm:grid-cols-2"
               : compact
-                ? "mt-4 auto-rows-fr gap-1.5"
+                ? "mt-4 auto-rows-fr gap-2"
                 : "mt-6 auto-rows-fr gap-2 sm:grid-cols-2",
         )}
       >
@@ -127,7 +127,7 @@ export function ChatWelcome({
                       : quiet
                         ? "bg-transparent"
                         : "bg-muted/60",
-                    quiet && compact ? "px-3 py-2" : compact ? "px-3 py-2.5" : "px-3 py-3",
+                    quiet && compact ? "px-3 py-2" : compact ? "px-3 py-3" : "px-3 py-3",
                   )}
                 >
                   {/* Off in a narrow column, where it took a third of a card's
@@ -156,7 +156,7 @@ export function ChatWelcome({
                     {suggestionsSlot === undefined && suggestion.description !== "" && (
                       <span
                         className={cn(
-                          "text-muted-foreground mt-0.5 block text-[13px] leading-relaxed",
+                          "text-muted-foreground mt-0.5 block text-sm leading-relaxed",
                           // A narrow window shows four cards and a composer at once only
                           // when each says its prompt in a line.
                           compact ? "line-clamp-1" : "line-clamp-1 md:line-clamp-2",
@@ -190,7 +190,7 @@ export function ChatWelcome({
       {footer && (
         // Keyboard hints, so not on a phone - where they also ran into the
         // caption under the composer.
-        <div className="text-muted-foreground mt-5 hidden flex-wrap items-center justify-start gap-x-2 gap-y-1 text-xs md:[@media(min-height:761px)]:flex">
+        <div className="text-muted-foreground mt-6 hidden flex-wrap items-center justify-start gap-x-2 gap-y-1 text-xs md:[@media(min-height:761px)]:flex">
           {footer}
         </div>
       )}
@@ -220,7 +220,7 @@ export function ChatWelcome({
             "text-foreground min-h-9 font-medium tracking-tight",
             !showGreeting && "invisible",
             quiet && "min-h-[2lh] md:min-h-9",
-            compact ? "text-lg" : "text-2xl md:text-3xl",
+            compact ? "text-base" : "text-2xl",
           )}
         >
           {title}
@@ -231,7 +231,7 @@ export function ChatWelcome({
             "text-muted-foreground line-clamp-2 max-w-xl leading-relaxed",
             !showLead && "invisible",
             quiet && "min-h-[2lh]",
-            compact ? "mt-1 text-[13px]" : "mt-2 text-sm",
+            compact ? "mt-1 text-sm" : "mt-2 text-sm",
           )}
         >
           {lead}

@@ -55,7 +55,7 @@ export function WatchAgentFields({
             )}
             {runnable.map((agent) => (
               <SelectItem key={agent.id} value={agent.id} textValue={agent.name}>
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-2">
                   <AgentAvatar
                     agentId={agent.id}
                     slug={agent.slug}

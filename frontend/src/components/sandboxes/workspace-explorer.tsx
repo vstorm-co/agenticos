@@ -65,7 +65,7 @@ const WorkspaceGraph = dynamic(() =>
 const FILE_ACTIONS_CLASS =
   "pointer-events-none flex w-16 touch:w-24 shrink-0 items-center justify-end gap-1 opacity-0 transition-opacity duration-[var(--duration-fast)] group-hover/file:pointer-events-auto group-hover/file:opacity-100 group-focus-within/file:pointer-events-auto group-focus-within/file:opacity-100 touch:pointer-events-auto touch:opacity-100";
 const PROJECT_FILE_ACTIONS = "max-sm:w-auto touch:max-sm:w-auto";
-const FILE_NAME = "min-w-0 flex-1 truncate text-[13px]";
+const FILE_NAME = "min-w-0 flex-1 truncate text-sm";
 const PROJECT_FILE_NAME = "max-sm:line-clamp-2 max-sm:wrap-anywhere max-sm:whitespace-normal";
 
 interface WorkspaceExplorerProps {
@@ -526,7 +526,7 @@ export function FileExplorer({
                     setQuery(event.target.value);
                     setChecked(new Set());
                   }}
-                  className="border-border bg-background/50 touch:min-h-11 h-8 rounded-lg pl-7 text-base md:text-[13px]"
+                  className="border-border bg-background/50 touch:min-h-11 h-8 rounded-lg pl-7 text-base md:text-sm"
                 />
               </div>
 
@@ -576,7 +576,7 @@ export function FileExplorer({
                           <Button
                             size="sm"
                             variant="outline"
-                            className="ms-auto h-7 min-w-0 gap-1.5 px-2 text-xs"
+                            className="ms-auto h-7 min-w-0 gap-2 px-2 text-xs"
                             disabled={selection.every((path) => moving.has(path))}
                           >
                             <FolderInput aria-hidden className="size-3.5" />
@@ -933,7 +933,7 @@ function FolderContents({
     "hover:text-foreground min-w-0 truncate rounded-md px-1 py-0.5 aria-[current=location]:text-foreground aria-[current=location]:font-medium";
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-border text-muted-foreground flex min-w-0 items-center gap-0.5 border-b px-3 py-2.5 text-[13px]">
+      <div className="border-border text-muted-foreground flex min-w-0 items-center gap-0.5 border-b px-3 py-3 text-sm">
         <button
           type="button"
           className={crumb}
@@ -965,7 +965,7 @@ function FolderContents({
               <button
                 type="button"
                 onClick={() => (node.isDir ? onOpenFolder(node.path) : onOpenFile(node.path))}
-                className="hover:bg-accent/60 flex w-full flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center"
+                className="hover:bg-accent/60 flex w-full flex-col items-center gap-2 rounded-xl px-2 py-3 text-center"
               >
                 {node.isDir ? (
                   <Folder className="text-muted-foreground size-9" strokeWidth={1.4} aria-hidden />
@@ -975,7 +975,7 @@ function FolderContents({
                 <span className="line-clamp-2 w-full text-xs break-all">{node.label}</span>
                 {node.isDir && " "}
                 {node.isDir && (
-                  <span className="text-muted-foreground text-[11px] tabular-nums">
+                  <span className="text-muted-foreground text-xs tabular-nums">
                     {t("fileCount", { count: countFiles(node.children) })}
                   </span>
                 )}

@@ -77,14 +77,14 @@ export function McpConnect() {
             </a>
           </>
         }
-        contentClassName="space-y-5"
+        contentClassName="space-y-6"
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <h3 className="text-sm font-medium">{t("serverUrl")}</h3>
             <CopyCode code={url} />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <h3 className="text-sm font-medium" id="mcp-auth">
               {t("signIn")}
             </h3>
@@ -110,7 +110,7 @@ export function McpConnect() {
               ))}
             </div>
             {auth === "key" && (
-              <p className="text-muted-foreground text-[13px] leading-5">{t("keyHint")}</p>
+              <p className="text-muted-foreground text-sm leading-5">{t("keyHint")}</p>
             )}
           </div>
         </div>
@@ -150,7 +150,7 @@ export function McpConnect() {
             const snippet = mcpSnippet(client, auth, url);
             return (
               <TabsContent key={client} value={client} className="space-y-2 pt-2">
-                <p className="text-muted-foreground text-[13px] leading-5">
+                <p className="text-muted-foreground text-sm leading-5">
                   {t(`note.${client}.${auth}`)}
                 </p>
                 {snippet && <CopyCode code={snippet} />}

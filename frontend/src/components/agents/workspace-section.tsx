@@ -165,7 +165,7 @@ export function WorkspaceSection({
                 disabled && "cursor-not-allowed opacity-60",
               )}
             >
-              <span className="flex items-center gap-1.5 text-sm font-medium">
+              <span className="flex items-center gap-2 text-sm font-medium">
                 <option.icon className="h-3.5 w-3.5" />
                 {t(`${option.words}Label`)}
               </span>
@@ -183,7 +183,7 @@ export function WorkspaceSection({
             </p>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="workspace-scope">{t("whoSharesByDefault")}</Label>
               <Select
                 value={scope}
@@ -232,13 +232,13 @@ export function WorkspaceSection({
               it ships without a permission of its own - so the consequence is
               made visible instead of gated. */}
           {scope === "agent" && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5">
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-3">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
               <p className="text-xs">{t("everyoneWhoTalksAgent")}</p>
             </div>
           )}
 
-          <div className="border-border flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2.5">
+          <div className="border-border flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-3">
             <div className="min-w-0">
               <p className="text-sm font-medium">{t("shellCommands")}</p>
               <p className="text-muted-foreground text-xs">
@@ -261,7 +261,7 @@ export function WorkspaceSection({
               )}
             </p>
           ) : !readOnly && onSkipDocumentTextCompanionsChange ? (
-            <div className="border-border flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2.5">
+            <div className="border-border flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-3">
               <div className="min-w-0">
                 <Label htmlFor={attachmentTextId}>{t("skipAttachmentText")}</Label>
                 <p id={`${attachmentTextId}-hint`} className="text-muted-foreground text-xs">
@@ -327,7 +327,7 @@ function ConnectionField({
   const usable = connections.filter((connection) => connection.is_active);
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor="workspace-connection">{t("runs2")}</Label>
       <Select
         value={connectionId ?? "default"}
@@ -389,7 +389,7 @@ function RuntimeField({ connection, runtime, disabled, onChange }: RuntimeFieldP
   const known = runtimes.some((entry) => entry.alias === runtime);
 
   return (
-    <div className="max-w-sm space-y-1.5">
+    <div className="max-w-sm space-y-2">
       <Label htmlFor="workspace-runtime">{t("runtime")}</Label>
       <Select
         value={runtime ?? "default"}

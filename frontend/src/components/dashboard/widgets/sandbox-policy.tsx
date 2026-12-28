@@ -97,7 +97,7 @@ function PolicyBody({ policy }: { policy: SandboxPolicy }) {
         // no agent can run code at all.
         <p className="text-destructive-ink text-xs">{t("noRuntime")}</p>
       ) : (
-        <ul className="min-h-0 flex-1 space-y-1.5 overflow-auto">
+        <ul className="min-h-0 flex-1 space-y-2 overflow-auto">
           {policy.runtimes.map((runtime) => (
             <li key={runtime.alias} className="flex items-center gap-2 text-xs">
               <span className="text-foreground shrink-0 font-mono">{runtime.alias}</span>

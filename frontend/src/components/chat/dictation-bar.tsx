@@ -159,7 +159,7 @@ export function DictationBar({
         >
           <X className="text-muted-foreground h-4 w-4" />
         </Button>
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[13px]">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
           {state.upload === null ? (
             <span className="font-medium motion-safe:animate-pulse">{t("transcribing")}</span>
           ) : (
@@ -205,7 +205,7 @@ export function DictationBar({
         role="timer"
         aria-label={t("timerLabel")}
         className={cn(
-          "inline-flex min-w-[46px] items-center gap-1.5 font-mono text-[13px] leading-none tabular-nums",
+          "inline-flex min-w-[46px] items-center gap-2 font-mono text-sm leading-none tabular-nums",
           live ? "text-foreground" : "text-muted-foreground",
         )}
       >
@@ -271,7 +271,7 @@ function Recording({ seconds, live }: { seconds: number; live: boolean }) {
     <span
       role="timer"
       aria-label={t("timerLabel")}
-      className="inline-flex items-center gap-1.5 font-mono text-[13px] leading-none tabular-nums"
+      className="inline-flex items-center gap-2 font-mono text-sm leading-none tabular-nums"
     >
       {live && (
         <span
@@ -350,7 +350,7 @@ export function DictationPill({
             key="transcribing"
             {...SWAP}
             transition={swap}
-            className="flex min-w-0 items-center gap-1.5 pr-3 text-[13px]"
+            className="flex min-w-0 items-center gap-2 pr-3 text-sm"
           >
             <Loader2
               className="h-3.5 w-3.5 shrink-0 opacity-70 motion-safe:animate-spin"
@@ -436,7 +436,7 @@ export function BrowserDictationPill({
       }}
     >
       {subtle && <LiveMic level={level} reduced={reduced} />}
-      <span className="inline-flex items-center gap-1.5 text-[13px] font-medium">
+      <span className="inline-flex items-center gap-2 text-sm font-medium">
         <span
           aria-hidden="true"
           className="bg-destructive h-[7px] w-[7px] rounded-full motion-safe:animate-[pulse_1.6s_ease-in-out_infinite]"

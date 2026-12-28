@@ -75,7 +75,7 @@ function WhatRan({
           {marks}
         </span>
         {about && (
-          <span className="text-muted-foreground block truncate text-[13px]" title={about}>
+          <span className="text-muted-foreground block truncate text-sm" title={about}>
             {about}
           </span>
         )}
@@ -132,10 +132,10 @@ function useCallCells(): Record<string, (call: RagCall) => ReactNode> {
     },
     user: () => nothing,
     surface: () => (
-      <span className="text-muted-foreground text-[13px] whitespace-nowrap">{t("rag.title")}</span>
+      <span className="text-muted-foreground text-sm whitespace-nowrap">{t("rag.title")}</span>
     ),
     model: (call) => (
-      <span className="flex items-center gap-1.5 text-xs">
+      <span className="flex items-center gap-2 text-xs">
         <ProviderIcon provider={call.provider} className="h-3.5 w-3.5 shrink-0" />
         <span className="max-w-[11rem] truncate" title={call.model}>
           {modelShortName(call.model)}
@@ -146,7 +146,7 @@ function useCallCells(): Record<string, (call: RagCall) => ReactNode> {
       call.input_tokens === null && call.output_tokens === null ? (
         nothing
       ) : (
-        <span className="text-[13px] tabular-nums">
+        <span className="text-sm tabular-nums">
           {((call.input_tokens ?? 0) + (call.output_tokens ?? 0)).toLocaleString(locale)}
         </span>
       ),
@@ -157,7 +157,7 @@ function useCallCells(): Record<string, (call: RagCall) => ReactNode> {
       ) : (
         <span
           className={cn(
-            "text-[13px] wrap-anywhere tabular-nums sm:whitespace-nowrap",
+            "text-sm wrap-anywhere tabular-nums sm:whitespace-nowrap",
             call.run_id !== null && "text-muted-foreground",
           )}
           title={call.run_id === null ? undefined : t("rag.inRunCost")}
@@ -166,7 +166,7 @@ function useCallCells(): Record<string, (call: RagCall) => ReactNode> {
         </span>
       ),
     duration: (call) => (
-      <span className="text-muted-foreground text-[13px] whitespace-nowrap tabular-nums">
+      <span className="text-muted-foreground text-sm whitespace-nowrap tabular-nums">
         {formatElapsed(call.duration_ms, locale)}
       </span>
     ),
@@ -253,7 +253,7 @@ export function RunTable({
         bot: chat.bot_name ?? "",
       });
       return (
-        <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs" title={description}>
+        <span className="flex min-w-0 flex-wrap items-center gap-2 text-xs" title={description}>
           <SurfaceIcon surface={chat.platform} />
           <span className="max-w-[10rem] truncate">{chat.name}</span>
           <Badge variant="outline" className="shrink-0">
@@ -325,7 +325,7 @@ export function RunTable({
       key: "agent",
       header: t("agentOrTask"),
       // Takes what the figures leave, and truncates rather than widening the table.
-      className: "w-full max-w-0 min-w-0 sm:min-w-56 sm:ps-5",
+      className: "w-full max-w-0 min-w-0 sm:min-w-56 sm:ps-6",
       cell: (run) => {
         const asked = promptPreview(run);
         const name = agentName(run);
@@ -366,7 +366,7 @@ export function RunTable({
             phone={
               <>
                 {(run.asked_in_chat || run.initiated_by_publisher_fallback) && personLabel(run)}
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <SurfaceIcon surface={run.surface} />
                   {surfaceLabel(run.surface, t)}
                   <ModalityBadge modality={run.modality} />
@@ -399,8 +399,8 @@ export function RunTable({
       // The mark and the name together: the mark is what makes a column of
       // fifty rows scannable, the name is what a screen reader hears.
       cell: (run) => (
-        <span className="text-muted-foreground block text-[13px]">
-          <span className="flex items-center gap-1.5 whitespace-nowrap">
+        <span className="text-muted-foreground block text-sm">
+          <span className="flex items-center gap-2 whitespace-nowrap">
             <SurfaceIcon surface={run.surface} />
             {surfaceLabel(run.surface, t)}
             <ModalityBadge modality={run.modality} />
@@ -420,7 +420,7 @@ export function RunTable({
       // wrapping over three lines makes every row in the list three rows tall,
       // and the list is narrow whenever the run detail is open beside it.
       cell: (run) => (
-        <span className="flex items-center gap-1.5 text-xs">
+        <span className="flex items-center gap-2 text-xs">
           {run.provider !== null && (
             <ProviderIcon provider={run.provider} className="h-3.5 w-3.5 shrink-0" />
           )}
@@ -437,7 +437,7 @@ export function RunTable({
       align: "right",
       sortable,
       cell: (run) => (
-        <span className="text-[13px] tabular-nums">
+        <span className="text-sm tabular-nums">
           {tokenCount.format(run.input_tokens + run.output_tokens)}
         </span>
       ),
@@ -450,7 +450,7 @@ export function RunTable({
       sortable,
       // A call is one row (#54): its reconnects' runs are summed into it.
       cell: (run) => (
-        <span className="text-[13px] wrap-anywhere tabular-nums sm:whitespace-nowrap">
+        <span className="text-sm wrap-anywhere tabular-nums sm:whitespace-nowrap">
           {formatMoney(run.voice_chain?.cost_usd ?? run.cost_usd, locale)}
           {run.cost_is_partial && (
             <span className="text-muted-foreground" title={t("modelRunHadNo")}>
@@ -471,7 +471,7 @@ export function RunTable({
       // duration yet, which is a different fact from having been fast.
       cell: (run) =>
         run.voice_chain ? (
-          <span className="text-muted-foreground text-[13px] whitespace-nowrap tabular-nums">
+          <span className="text-muted-foreground text-sm whitespace-nowrap tabular-nums">
             {clock(run.voice_chain.seconds)}
             {run.voice_chain.connections > 1 && (
               <span className="block font-sans">
@@ -480,7 +480,7 @@ export function RunTable({
             )}
           </span>
         ) : (
-          <span className="text-muted-foreground text-[13px] whitespace-nowrap tabular-nums">
+          <span className="text-muted-foreground text-sm whitespace-nowrap tabular-nums">
             {formatRunDuration(run.started_at, run.ended_at, locale)}
           </span>
         ),
@@ -510,7 +510,7 @@ export function RunTable({
       hideBelow: "sm",
       header: "",
       align: "right",
-      className: "pr-5",
+      className: "pr-6",
       // The chat behind the run, one click away (#765) - only when there is a
       // conversation to open, and only on the reader's own runs: the chat page
       // lists its owner's threads, so anybody else's link would land on an

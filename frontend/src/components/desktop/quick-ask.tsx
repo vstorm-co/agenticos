@@ -987,7 +987,7 @@ export function QuickAsk({
       ) : null}
 
       {!signedOut && (
-        <div className="text-muted-foreground flex shrink-0 items-center justify-between gap-3 px-4 pb-3 text-[11px]">
+        <div className="text-muted-foreground flex shrink-0 items-center justify-between gap-3 px-4 pb-3 text-xs">
           <span>{t("sendHint")}</span>
           <span>{!isConnected ? t("offline") : t("mentionHint")}</span>
         </div>
@@ -1004,7 +1004,7 @@ export function QuickAsk({
 }
 
 const CHIP =
-  "flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors";
+  "flex max-w-full items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors";
 
 /** One chip per thing found in front: on, it goes with the question; off, it does not. */
 function ContextChips({
@@ -1027,7 +1027,7 @@ function ContextChips({
         : "text-muted-foreground border-dashed hover:text-foreground",
     );
   return (
-    <div className="flex flex-wrap gap-1.5 px-3 pb-3">
+    <div className="flex flex-wrap gap-2 px-3 pb-3">
       {context.selection ? (
         <button
           type="button"

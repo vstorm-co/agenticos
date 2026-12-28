@@ -510,7 +510,7 @@ export function IngestionSettings({
             >
               <div className="space-y-2">
                 {value.docling_ocr_languages.length > 0 && (
-                  <ul className="flex flex-wrap gap-1.5">
+                  <ul className="flex flex-wrap gap-2">
                     {value.docling_ocr_languages.map((code) => (
                       <li key={code}>
                         <Badge variant="secondary" className="gap-1">
@@ -1098,7 +1098,7 @@ export function ParserCards({
 }) {
   const t = useTranslations("kb");
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div
         role="radiogroup"
         aria-label={t("pdfParser")}
@@ -1120,7 +1120,7 @@ export function ParserCards({
                   : "hover:bg-accent/50",
               )}
             >
-              <span className="flex items-center gap-1.5 text-sm font-medium">
+              <span className="flex items-center gap-2 text-sm font-medium">
                 {choice.Icon && <choice.Icon className="h-4 w-4 shrink-0" aria-hidden />}
                 {t(choice.labelKey)}
               </span>

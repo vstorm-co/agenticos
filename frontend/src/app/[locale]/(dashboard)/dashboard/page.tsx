@@ -343,12 +343,7 @@ export default function DashboardPage() {
         data-split-button
         className="inline-flex items-stretch [&>button:first-child]:rounded-r-none [&>button:first-child]:border-r-0"
       >
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-9 gap-1.5"
-          onClick={() => openEditor(false)}
-        >
+        <Button variant="outline" size="sm" className="h-9 gap-2" onClick={() => openEditor(false)}>
           <LayoutGrid className="size-4" aria-hidden />
           {t("edit.customize")}
         </Button>
@@ -360,7 +355,7 @@ export default function DashboardPage() {
     // Wrapping, because three buttons are wider than a phone (#2075).
     <div className="flex flex-wrap items-center gap-2">
       {can(Perm.agentsRun) ? (
-        <Button asChild className="gap-1.5">
+        <Button asChild className="gap-2">
           <Link href={ROUTES.CHAT}>
             <MessageSquarePlus className="size-4" aria-hidden />
             <span>{t("actions.newChat")}</span>
@@ -503,6 +498,7 @@ export default function DashboardPage() {
       {phone && (
         <div
           data-tour="dashboard-filters"
+          data-phone-period
           className="fixed end-[var(--phone-dock-end)] bottom-[var(--phone-dock-bottom)] z-25 max-w-[calc(100vw-2rem)]"
         >
           <PeriodControl period={period} onChange={changePeriod} variant="menu" />

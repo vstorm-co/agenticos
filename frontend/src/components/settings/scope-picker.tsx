@@ -74,7 +74,7 @@ export function ScopePicker({
   const custom = !catalog.presets.some((option) => option.id === choice.preset);
   return (
     <>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="flex items-center gap-1">
           <Label htmlFor={id}>{t("access")}</Label>
           <ContextHelp>
@@ -123,7 +123,7 @@ export function ScopePicker({
             {shown.map((scope) => (
               <label
                 key={scope}
-                className="hover:bg-accent/50 has-[[data-state=checked]]:bg-accent flex min-h-10 min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 font-mono text-xs"
+                className="hover:bg-accent/50 has-[[data-state=checked]]:bg-accent flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 font-mono text-xs"
               >
                 <Checkbox
                   disabled={disabled}
@@ -140,7 +140,7 @@ export function ScopePicker({
         </div>
       ) : (
         <MoreOptions label={t("permissionDetails", { count: choice.scopes.length })}>
-          <ul className="flex flex-wrap gap-1.5">
+          <ul className="flex flex-wrap gap-2">
             {choice.scopes.map((scope) => (
               <li
                 key={scope}

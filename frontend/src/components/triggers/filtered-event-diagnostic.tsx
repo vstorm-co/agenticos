@@ -16,18 +16,18 @@ export function FilteredEventDiagnostic({ trigger }: { trigger: Trigger }) {
   const portals = useTranslations("portals");
   const locale = useLocale();
   if (!enabled) return null;
-  if (query.isLoading) return <LoadingState variant="pending" className="m-5" />;
+  if (query.isLoading) return <LoadingState variant="pending" className="m-6" />;
   if (query.error)
     return (
       <ErrorState
         title={t("filteredEventError")}
-        className="m-5"
+        className="m-6"
         cta={{ label: t("attemptsRetry"), onClick: () => void query.refetch() }}
       />
     );
   const event = query.data?.last_event;
   return (
-    <section className="border-border border-b px-5 py-3">
+    <section className="border-border border-b px-6 py-3">
       <h3 className="text-sm font-medium">{t("filteredEventTitle")}</h3>
       <p className="text-muted-foreground mt-1 text-xs">{t("filteredEventHint")}</p>
       {event ? (

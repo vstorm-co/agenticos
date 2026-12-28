@@ -191,7 +191,7 @@ export function AgentMap({
             {tops.length > 0 && (
               <>
                 <div aria-hidden="true" />
-                <div className="grid grid-cols-2 gap-5">
+                <div className="grid grid-cols-2 gap-6">
                   {tops.map((node) => (
                     <CapabilityNode
                       key={node.key}
@@ -207,7 +207,7 @@ export function AgentMap({
               </>
             )}
 
-            <div className="space-y-5">
+            <div className="space-y-6">
               {lefts.map((node) => (
                 <CapabilityNode
                   key={node.key}
@@ -247,7 +247,7 @@ export function AgentMap({
               )}
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-6">
               {rights.map((node) => (
                 <CapabilityNode
                   key={node.key}
@@ -268,7 +268,7 @@ export function AgentMap({
             {(bottoms.length > 0 || delegates.length > 0) && (
               <>
                 <div aria-hidden="true" />
-                <div className="space-y-5">
+                <div className="space-y-6">
                   {bottoms.map((node) => (
                     <CapabilityNode
                       key={node.key}

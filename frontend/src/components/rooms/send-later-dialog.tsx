@@ -80,7 +80,7 @@ export function SendLaterDialog({
             <DialogTitle>{t("title")}</DialogTitle>
             <DialogDescription className="line-clamp-3 wrap-anywhere">{draft}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="room-send-at">{t("when")}</Label>
             <Input
               id="room-send-at"

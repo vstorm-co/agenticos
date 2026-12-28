@@ -99,7 +99,7 @@ function Publisher({
 
   return (
     <span
-      className="text-muted-foreground hidden max-w-full items-center gap-1.5 text-xs sm:flex"
+      className="text-muted-foreground hidden max-w-full items-center gap-2 text-xs sm:flex"
       title={member.email}
     >
       <EntityAvatar
@@ -302,7 +302,7 @@ export function VersionHistory({
             <li
               key={version.id}
               className={cn(
-                "relative flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5 pr-3 pl-11 text-sm",
+                "relative flex flex-wrap items-center gap-x-3 gap-y-2 py-3 pr-3 pl-11 text-sm",
                 index > 0 && "border-t",
                 live && "bg-brand-subtle/40",
               )}

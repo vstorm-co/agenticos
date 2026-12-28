@@ -113,7 +113,7 @@ export default function SystemHealthPage() {
       )}
       {loading && !health ? (
         <section
-          className="border-border bg-card flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5"
+          className="border-border bg-card flex flex-wrap items-center justify-between gap-4 rounded-xl border p-6"
           aria-hidden
         >
           <div className="flex items-center gap-3">
@@ -130,7 +130,7 @@ export default function SystemHealthPage() {
         </section>
       ) : (
         summary && (
-          <section className="border-border bg-card rounded-xl border p-5">
+          <section className="border-border bg-card rounded-xl border p-6">
             {/* The controls live on this card rather than floating above it: they
               are about the reading it holds - when it was taken and whether it
               refreshes itself - and a strip of buttons over an empty page had
@@ -230,7 +230,7 @@ export default function SystemHealthPage() {
                     </p>
                     <span
                       className={cn(
-                        "inline-flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap",
+                        "inline-flex shrink-0 items-center gap-2 text-xs font-medium whitespace-nowrap",
                         STATUS_TEXT[check.status],
                       )}
                     >

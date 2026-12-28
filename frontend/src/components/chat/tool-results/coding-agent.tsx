@@ -129,7 +129,7 @@ function Report({ report, fileSource }: { report: CodingReport; fileSource?: Tur
   const files = report.files_changed ?? [];
   const refused = report.refused ?? [];
   const names = files.length > 0 && (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+    <div className="flex flex-wrap items-center gap-2 text-xs">
       <span className="text-muted-foreground">{t("filesChanged", { count: files.length })}</span>
       {files.map((file) => (
         <span key={file} className="bg-foreground/[0.06] rounded px-1.5 py-0.5 font-mono">

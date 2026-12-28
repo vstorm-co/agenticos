@@ -51,7 +51,7 @@ export function ActivityFigures({
   const { finished, dead } = totals(activity);
   const slowest = slowestPickup(activity.kinds);
   return (
-    <div className={cn("grid grid-cols-2 gap-5", compact ? "lg:grid-cols-1" : "lg:grid-cols-4")}>
+    <div className={cn("grid grid-cols-2 gap-6", compact ? "lg:grid-cols-1" : "lg:grid-cols-4")}>
       <Figure
         label={t("finishedFigure")}
         value={finished.toLocaleString(locale)}
@@ -144,11 +144,11 @@ export function KindActivityTable({ kinds }: { kinds: KindActivity[] }) {
         <tbody className="divide-border divide-y">
           {kinds.map((kind) => (
             <tr key={kind.kind}>
-              <td className="px-1 py-2.5">
+              <td className="px-1 py-3">
                 <p className="truncate font-mono text-xs font-medium">{kind.kind}</p>
                 <p className="text-muted-foreground text-xs">{t(`pools.${kind.pool}`)}</p>
               </td>
-              <td className="w-1/3 px-1 py-2.5">
+              <td className="w-1/3 px-1 py-3">
                 <div className="flex items-center gap-2">
                   <div className="bg-track h-1.5 flex-1 overflow-hidden rounded-full">
                     <div
@@ -163,20 +163,20 @@ export function KindActivityTable({ kinds }: { kinds: KindActivity[] }) {
               </td>
               <td
                 className={cn(
-                  "px-1 py-2.5 text-right tabular-nums",
+                  "px-1 py-3 text-right tabular-nums",
                   kind.dead > 0 ? "text-destructive font-medium" : "text-muted-foreground",
                 )}
               >
                 {kind.dead.toLocaleString(locale)}
               </td>
-              <td className="px-1 py-2.5 text-right tabular-nums">
+              <td className="px-1 py-3 text-right tabular-nums">
                 {formatSeconds(kind.run_p50_seconds, locale)}
                 <span className="text-muted-foreground">
                   {" "}
                   / {formatSeconds(kind.run_p95_seconds, locale)}
                 </span>
               </td>
-              <td className="px-1 py-2.5 text-right tabular-nums">
+              <td className="px-1 py-3 text-right tabular-nums">
                 {formatSeconds(kind.wait_p95_seconds, locale)}
               </td>
             </tr>

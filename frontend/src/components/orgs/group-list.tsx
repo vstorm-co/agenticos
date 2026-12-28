@@ -96,7 +96,7 @@ export function GroupList({
     {
       key: "group",
       header: t("title"),
-      className: `pl-5 @max-md/table:w-full @max-md/table:ps-0 @max-md/table:pb-1 ${canManage ? "@max-md/table:pe-24" : ""}`,
+      className: `pl-6 @max-md/table:w-full @max-md/table:ps-0 @max-md/table:pb-1 ${canManage ? "@max-md/table:pe-24" : ""}`,
       cell: (group) => (
         <div className="flex min-w-0 items-center gap-3">
           <GroupIcon icon={group.icon} className="size-9 shrink-0 rounded-lg [&_svg]:size-4" />
@@ -129,7 +129,7 @@ export function GroupList({
       header: "",
       align: "right",
       className:
-        "w-0 pe-5 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
+        "w-0 pe-6 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
       cell: (group) => management(group),
     });
   }
@@ -163,7 +163,7 @@ export function GroupList({
         <ErrorState
           description={getErrorMessage(error, tErrors)}
           cta={onRetry ? { label: tc("retry"), onClick: onRetry } : undefined}
-          className="m-5"
+          className="m-6"
         />
       ) : (
         <DataTable<Group>

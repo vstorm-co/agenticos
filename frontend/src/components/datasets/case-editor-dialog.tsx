@@ -483,7 +483,7 @@ export function CaseEditorDialog({
               </FormField>
             )}
             {editing && json === null && (
-              <div className="grid items-start gap-5 lg:grid-cols-2">
+              <div className="grid items-start gap-6 lg:grid-cols-2">
                 {[
                   {
                     title: "conversation",

@@ -1196,7 +1196,7 @@ describe("what a person attached", () => {
     unmount();
 
     // Inside the open thread its composer is the reply.
-    room({ replies: () => [] }, { id: "m-5", role: "assistant", replyTo: reply });
+    room({ replies: () => [] }, { id: "m-6", role: "assistant", replyTo: reply });
     expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
     expect(screen.queryByText("Booked.")).toBeNull();
   });

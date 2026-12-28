@@ -113,7 +113,7 @@ function InboxRuleForm({
         {draft.mode !== "off" && (
           <>
             <SettingsRow label={t("sources")}>
-              <div className="flex flex-wrap gap-x-5 gap-y-2">
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
                 {MEMORY_INBOX_SOURCES.map((source) => (
                   <label key={source} className="flex items-center gap-2 text-sm">
                     <Checkbox

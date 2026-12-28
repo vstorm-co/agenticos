@@ -124,7 +124,7 @@ export function InlineRename({
           aria-describedby={hint}
           title={common("rename")}
           className={cn(
-            "group/rename hover:bg-foreground/5 focus-visible:outline-ring -mx-1 inline-flex max-w-[calc(100%+0.5rem)] min-w-0 cursor-text items-center gap-1.5 rounded-md px-1 text-left focus-visible:outline-2",
+            "group/rename hover:bg-foreground/5 focus-visible:outline-ring -mx-1 inline-flex max-w-[calc(100%+0.5rem)] min-w-0 cursor-text items-center gap-2 rounded-md px-1 text-left focus-visible:outline-2",
             className,
           )}
           onClick={() => {

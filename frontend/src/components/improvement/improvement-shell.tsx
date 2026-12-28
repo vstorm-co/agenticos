@@ -173,7 +173,7 @@ export function ImprovementShell({
         value={recordTab}
         activationMode="manual"
         onValueChange={setStepParam}
-        className="space-y-5"
+        className="space-y-6"
       >
         <SessionLine session={session} working={working} />
         {finished && (
@@ -393,7 +393,7 @@ function SessionLine({ session, working }: { session: Improvement; working: bool
       aria-label={t("sessionLine")}
       className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
     >
-      <span role="status" className="text-foreground inline-flex items-center gap-1.5">
+      <span role="status" className="text-foreground inline-flex items-center gap-2">
         {working ? (
           <Loader2 className="text-chart size-3.5 animate-spin" aria-hidden />
         ) : (

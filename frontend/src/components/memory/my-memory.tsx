@@ -119,7 +119,7 @@ function MemoryWorkspace({
                   size="sm"
                   variant="ghost"
                   aria-pressed={activeLibrary === scope}
-                  className="aria-pressed:bg-background h-7 rounded-md px-2.5 aria-pressed:shadow-sm"
+                  className="aria-pressed:bg-background h-7 rounded-md px-3 aria-pressed:shadow-sm"
                   onClick={() => pickLibrary(scope)}
                 >
                   {libraryText(scope)}

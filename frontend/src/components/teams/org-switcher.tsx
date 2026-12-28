@@ -63,7 +63,7 @@ export function OrganizationMenuItems({ onNavigate }: { onNavigate?: () => void 
           <DropdownMenuItem
             key={org.id}
             onSelect={() => pick(org.id)}
-            className="min-h-10 gap-2.5 px-2.5"
+            className="min-h-10 gap-2 px-3"
             aria-current={org.id === activeOrg?.id ? "true" : undefined}
           >
             <EntityAvatar
@@ -83,14 +83,11 @@ export function OrganizationMenuItems({ onNavigate }: { onNavigate?: () => void 
         ))}
       </div>
       <DropdownMenuSeparator />
-      <DropdownMenuItem onSelect={() => navigate("/orgs")} className="min-h-10 gap-2.5 px-2.5">
+      <DropdownMenuItem onSelect={() => navigate("/orgs")} className="min-h-10 gap-2 px-3">
         <Building2 className="h-4 w-4" aria-hidden />
         {t("manageOrganizations")}
       </DropdownMenuItem>
-      <DropdownMenuItem
-        onSelect={() => navigate("/orgs?create=1")}
-        className="min-h-10 gap-2.5 px-2.5"
-      >
+      <DropdownMenuItem onSelect={() => navigate("/orgs?create=1")} className="min-h-10 gap-2 px-3">
         <Plus className="h-4 w-4" aria-hidden />
         {t("newOrganization")}
       </DropdownMenuItem>

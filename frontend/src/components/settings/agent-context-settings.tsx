@@ -149,7 +149,7 @@ export function AgentContextSettings({
             void submit();
           }}
         >
-          <fieldset disabled={saving || disabled} className="grid min-w-0 gap-5 sm:grid-cols-2">
+          <fieldset disabled={saving || disabled} className="grid min-w-0 gap-6 sm:grid-cols-2">
             <legend className="sr-only">{t("title")}</legend>
             <FormField label={t("role")} htmlFor="agent-context-role">
               <Input

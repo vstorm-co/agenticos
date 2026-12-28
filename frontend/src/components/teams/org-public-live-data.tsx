@@ -65,7 +65,7 @@ function PublicLiveDataSwitch({ org }: { org: Organization }) {
         title={t("publicLiveData")}
         description={t("publicLiveDataDescription")}
       >
-        <p className="text-muted-foreground text-[13px] leading-5">{t("publicLiveDataHint")}</p>
+        <p className="text-muted-foreground text-sm leading-5">{t("publicLiveDataHint")}</p>
       </ServiceCard>
       <ConfirmDialog
         open={asking}

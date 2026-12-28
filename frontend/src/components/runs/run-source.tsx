@@ -59,7 +59,7 @@ export function RunSourceTag({ run }: { run: AgentRun }) {
   if (!run.origin && run.surface !== "eval") return null;
   const where = context(run);
   return (
-    <span className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+    <span className="flex items-center gap-2 text-xs whitespace-nowrap">
       <Badge variant="outline" title={run.origin?.agent_name}>
         {t(`kind.${run.origin?.kind ?? "eval"}`)}
       </Badge>

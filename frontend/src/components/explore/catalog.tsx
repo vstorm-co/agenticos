@@ -175,12 +175,12 @@ export function ExploreCatalog() {
         : quickRank(a.key, shortcuts) - quickRank(b.key, shortcuts) || a.name.localeCompare(b.name),
     );
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-5 max-md:gap-3 max-md:pb-20 max-md:has-[.phone-deck-pager]:pb-36">
+    <div className="flex min-w-0 flex-1 flex-col gap-6 max-md:gap-3 max-md:pb-20 max-md:has-[.phone-deck-pager]:pb-36">
       <PageHeader title={t("title")} description={t("description")} />
       {!loading && <TaskFinder items={items} shortcuts={shortcuts} />}
       {/* Divides the list from what the finder recommends; without agents there is no finder. */}
       {items.some((item) => item.agent) && (
-        <h2 className="text-[15px] font-semibold">
+        <h2 className="text-base font-semibold">
           {t("finder.everything", { count: items.length })}
         </h2>
       )}
@@ -217,7 +217,7 @@ export function ExploreCatalog() {
           />
           {phone ? (
             <ListFilters compact active={activeFilters + Number(Boolean(type))}>
-              <fieldset className="grid gap-1.5">
+              <fieldset className="grid gap-2">
                 <legend className="sr-only">{t("types")}</legend>
                 {(["", "agent", "app"] as const).map((value) => (
                   <button
@@ -304,7 +304,7 @@ export function ExploreCatalog() {
                 {item.description || t(item.agent ? "agent" : "appFallback")}
               </p>
               <div className="border-border mt-auto flex items-center justify-between gap-3 border-t pt-3">
-                <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+                <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
                   <UsersRound className="size-3.5 shrink-0" aria-hidden />
                   <span className="truncate" title={teams.join(", ")}>
                     {teams.join(", ") || t(item.organization ? "organization" : "direct")}

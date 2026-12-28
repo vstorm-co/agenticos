@@ -72,7 +72,7 @@ export function RoomTaskBoard({
             <span className="truncate">{t(`status.${status}`)}</span>
             <span className="text-muted-foreground tabular-nums">{tasks.length}</span>
           </h4>
-          <ul className="mt-2 space-y-1.5 empty:hidden">
+          <ul className="mt-2 space-y-2 empty:hidden">
             {tasks.map((task) => (
               <TaskCard
                 key={task.task_id}
@@ -114,7 +114,7 @@ function TaskCard({
       onDragStart={() => onDrag(task)}
       onDragEnd={() => onDrag(null)}
       className={cn(
-        "bg-background border-border/70 rounded-xl border px-3 py-2.5",
+        "bg-background border-border/70 rounded-xl border px-3 py-3",
         !readOnly && "cursor-grab active:cursor-grabbing",
       )}
     >
@@ -133,7 +133,7 @@ function TaskCard({
         </Link>
         <TaskStatusMenu roomId={roomId} task={task} readOnly={readOnly} inCard />
       </div>
-      <div className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs">
+      <div className="text-muted-foreground mt-2 flex items-center gap-2 text-xs">
         <TaskHolder task={task} />
         <span className="min-w-0 flex-1 truncate" aria-hidden>
           {name}

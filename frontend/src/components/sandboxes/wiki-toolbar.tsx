@@ -44,7 +44,7 @@ export function WikiToolbar({
         <Network className="hidden size-4 text-violet-500 sm:block" aria-hidden />
         <div className="min-w-0">
           <h2 className="truncate text-xs font-semibold">{t("title")}</h2>
-          <p className="text-muted-foreground truncate text-[10px]">
+          <p className="text-muted-foreground truncate text-xs">
             {t("counts", { pages: count, links })}
           </p>
         </div>

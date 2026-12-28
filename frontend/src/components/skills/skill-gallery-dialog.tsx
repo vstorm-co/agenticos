@@ -102,7 +102,7 @@ function IndustryCards({
               key={industry.id}
               type="button"
               onClick={() => onPick(industry.id)}
-              className="group bg-muted hover:bg-accent focus-visible:ring-ring/40 grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-lg border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none sm:flex sm:flex-col sm:gap-2 sm:p-5 sm:text-center"
+              className="group bg-muted hover:bg-accent focus-visible:ring-ring/40 grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-lg border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none sm:flex sm:flex-col sm:gap-2 sm:p-6 sm:text-center"
             >
               <Icon className="text-muted-foreground group-hover:text-primary row-span-3 size-7 transition-colors sm:size-8" />
               <span className="font-medium">{t(`industry.${industry.id}`)}</span>
@@ -176,13 +176,13 @@ function IndustrySkills({
                 {skill.installed && skill.installed_id ? (
                   <Link
                     href={ROUTES.SKILL_DETAIL(skill.installed_id)}
-                    className="text-muted-foreground hover:text-foreground flex shrink-0 items-center gap-1.5 text-sm underline-offset-4 hover:underline"
+                    className="text-muted-foreground hover:text-foreground flex shrink-0 items-center gap-2 text-sm underline-offset-4 hover:underline"
                   >
                     <Check className="size-4" />
                     {t("alreadyInstalled")}
                   </Link>
                 ) : skill.installed ? (
-                  <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-sm">
+                  <span className="text-muted-foreground flex shrink-0 items-center gap-2 text-sm">
                     <Check className="size-4" />
                     {t("alreadyInstalled")}
                   </span>

@@ -42,7 +42,7 @@ export function FilterColumnField({
   const unavailable = savedId !== null && !columns.some((column) => column.id === savedId);
   const savedColumn = table?.columns.find((column) => column.id === savedId);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id}>{t("nodeFormFilterColumn")}</Label>
       <Select
         value={typeof value === "string" ? value : ""}
@@ -112,7 +112,7 @@ export function SortColumnField({
     : (columns.find((item) => item.id === saved) ??
       columns.find((item) => item.label.toLowerCase() === saved.toLowerCase()));
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor="cfg-sort-by">{t("nodeSortBy")}</Label>
       <Select value={column?.id ?? saved} onValueChange={onChange} disabled={disabled}>
         <SelectTrigger

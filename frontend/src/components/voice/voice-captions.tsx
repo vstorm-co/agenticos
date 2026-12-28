@@ -80,12 +80,12 @@ function Meta({ live, user }: { live: boolean; user: boolean }) {
   return (
     <div
       className={cn(
-        "text-muted-foreground flex items-center gap-2.5 text-[11px]",
+        "text-muted-foreground flex items-center gap-2 text-xs",
         user && "flex-row-reverse",
       )}
     >
       {live && (
-        <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] tracking-wider uppercase">
+        <span className="inline-flex items-center gap-2 font-mono text-xs tracking-wider uppercase">
           <span className="bg-destructive h-1.5 w-1.5 rounded-full motion-safe:animate-pulse" />
           {t("live")}
         </span>
@@ -155,10 +155,10 @@ export function VoiceCaptions({
               <div className="bg-foreground text-background flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full sm:h-9 sm:w-9">
                 {callerAvatar ?? (user && <YouFace />)}
               </div>
-              <div className="flex max-w-[85%] flex-col items-end gap-1.5">
+              <div className="flex max-w-[85%] flex-col items-end gap-2">
                 <p
                   className={cn(
-                    "bg-secondary rounded-2xl rounded-tr-sm border px-3.5 py-2 text-[14.5px] leading-relaxed break-words",
+                    "bg-secondary rounded-2xl rounded-tr-sm border px-3.5 py-2 text-sm leading-relaxed break-words",
                     turn.live ? "border-foreground/30" : "border-border/60",
                   )}
                 >
@@ -184,13 +184,13 @@ export function VoiceCaptions({
                     <Bot className="h-4 w-4" />
                   ))}
               </div>
-              <div className="flex max-w-[85%] min-w-0 flex-col gap-1.5">
-                <p className="text-muted-foreground font-mono text-[11px] tracking-wider uppercase">
+              <div className="flex max-w-[85%] min-w-0 flex-col gap-2">
+                <p className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
                   {agentName}
                 </p>
                 <p
                   className={cn(
-                    "text-[14.5px] leading-relaxed break-words",
+                    "text-sm leading-relaxed break-words",
                     turn.live && "voice-live-rule",
                   )}
                 >

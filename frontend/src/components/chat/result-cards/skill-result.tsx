@@ -46,9 +46,9 @@ function SkillCard({ skill }: { skill: Skill }) {
         action={<Badge variant="secondary">{t("skill.version", { version: skill.version })}</Badge>}
       />
       {steps.length > 0 && (
-        <ol className="bg-muted/50 mx-4 mb-4 space-y-1.5 rounded-xl px-3.5 py-3 text-[13px] leading-5">
+        <ol className="bg-muted/50 mx-4 mb-4 space-y-2 rounded-xl px-3.5 py-3 text-sm leading-5">
           {steps.map((step, index) => (
-            <li key={index} className="flex min-w-0 gap-2.5">
+            <li key={index} className="flex min-w-0 gap-2">
               <span className="text-muted-foreground tabular-nums" aria-hidden>
                 {index + 1}
               </span>

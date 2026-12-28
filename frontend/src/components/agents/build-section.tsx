@@ -62,7 +62,7 @@ export const BuildSection = forwardRef<
           title={typeof summary === "string" ? summary : undefined}
           className={cn(
             "text-muted-foreground block font-normal",
-            framed ? "mt-0.5 text-sm leading-relaxed" : "text-[13px] leading-5",
+            framed ? "mt-0.5 text-sm leading-relaxed" : "text-sm leading-5",
             !framed && collapsible && "truncate",
           )}
         >
@@ -72,15 +72,15 @@ export const BuildSection = forwardRef<
     </span>
   );
   const content = (
-    <div className="min-w-0 space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
-      {description && <p className="text-muted-foreground text-[13px] leading-5">{description}</p>}
+    <div className="min-w-0 space-y-4 px-4 pb-4 sm:px-6 sm:pb-6">
+      {description && <p className="text-muted-foreground text-sm leading-5">{description}</p>}
       {children}
     </div>
   );
   if (!collapsible)
     return (
       <div ref={ref} data-slot="build-section" className={frame} {...props}>
-        <header className="flex items-center gap-3 px-4 py-3 sm:px-5">
+        <header className="flex items-center gap-3 px-4 py-3 sm:px-6">
           <h2 aria-label={title} className="min-w-0 flex-1">
             {heading}
           </h2>
@@ -102,7 +102,7 @@ export const BuildSection = forwardRef<
       >
         <summary
           aria-label={title}
-          className="hover:text-muted-foreground flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 transition-colors outline-none motion-reduce:transition-none sm:px-5 [&::-webkit-details-marker]:hidden"
+          className="hover:text-muted-foreground flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 transition-colors outline-none motion-reduce:transition-none sm:px-6 [&::-webkit-details-marker]:hidden"
         >
           {heading}
           {headerEnd}

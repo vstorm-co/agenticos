@@ -26,7 +26,7 @@
   min-inline-size: 0;
   block-size: 2.75rem;
   background: transparent;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   outline: none;
 }
 .chip {
@@ -34,7 +34,7 @@
   padding-inline: 0.75rem;
   border-radius: 999px;
   background: color-mix(in oklab, var(--color-card) 78%, transparent);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .chip:hover {

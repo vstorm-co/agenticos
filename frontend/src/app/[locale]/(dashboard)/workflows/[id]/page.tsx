@@ -377,7 +377,7 @@ export default function WorkflowEditorPage({ params }: PageProps) {
             <SheetTitle>{t("settings")}</SheetTitle>
             <SheetClose onClick={() => setSettingsOpen(false)} />
           </SheetHeader>
-          <div className="space-y-6 p-5">
+          <div className="space-y-6 p-6">
             <section className="space-y-4 border-b pb-6">
               <p className="text-muted-foreground text-xs">{t("detailsAutosave")}</p>
               <FormField
@@ -407,7 +407,7 @@ export default function WorkflowEditorPage({ params }: PageProps) {
                   }}
                 />
               </FormField>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="workflow-description">{t("detailsDescription")}</Label>
                 <Textarea
                   id="workflow-description"

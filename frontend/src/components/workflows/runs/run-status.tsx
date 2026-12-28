@@ -61,7 +61,7 @@ export function NodeRunStatusLabel({
   const t = useTranslations("pages.workflows.nodeStatus");
   const stoodIn = standIn !== null && (status === "running" || status === "succeeded");
   return (
-    <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
+    <span className="text-muted-foreground inline-flex items-center gap-2 text-xs">
       <Dot
         className={switchedOff ? NODE_DOT.skipped : stoodIn ? NODE_DOT.succeeded : NODE_DOT[status]}
       />

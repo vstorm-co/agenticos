@@ -163,7 +163,7 @@ export function VoiceCard({
             <AudioLines className="text-muted-foreground size-4" aria-hidden />
             {t("voiceTabCalls")}
           </h3>
-          <p className="text-muted-foreground text-[13px] leading-5">{t("voiceCallsLead")}</p>
+          <p className="text-muted-foreground text-sm leading-5">{t("voiceCallsLead")}</p>
           <VoiceConversationFields {...conversation} disabled={disabled} />
         </section>
       )}
@@ -179,7 +179,7 @@ export function VoiceCard({
           <Mic className="text-muted-foreground size-4" aria-hidden />
           {t("voiceTabDictation")}
         </h3>
-        <p className="text-muted-foreground text-[13px] leading-5">{t("voiceDictationLead")}</p>
+        <p className="text-muted-foreground text-sm leading-5">{t("voiceDictationLead")}</p>
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-0.5">
             <Label htmlFor="agent-voice-dictation-switch">{t("voiceDictationProvider")}</Label>
@@ -294,7 +294,7 @@ export function VoiceCard({
         <span className="bg-foreground/[0.05] text-foreground/80 flex size-10 shrink-0 items-center justify-center rounded-xl">
           <Headphones className="size-5" aria-hidden />
         </span>
-        <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="min-w-0 flex-1 space-y-2">
           <CardTitle>{t("voiceTitle")}</CardTitle>
           <CardDescription>{t("voiceDescription")}</CardDescription>
         </div>

@@ -128,7 +128,7 @@ export function CheckDialog({
         </DialogHeader>
         <div className={`${DIALOG_BODY} space-y-4`}>
           {agentId === null && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>{agentLabel}</Label>
               <Select
                 value={chosenAgent}
@@ -151,7 +151,7 @@ export function CheckDialog({
               </Select>
             </div>
           )}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label>{t("target")}</Label>
             <Select value={target} onValueChange={setTarget}>
               <SelectTrigger aria-label={t("target")}>

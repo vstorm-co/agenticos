@@ -138,7 +138,7 @@ function ExportResourceContent({
             )}
           </DialogDescription>
         </DialogHeader>
-        <div className={`${DIALOG_BODY} space-y-5`}>
+        <div className={`${DIALOG_BODY} space-y-6`}>
           <div className="bg-muted/40 text-muted-foreground flex gap-3 rounded-xl p-3 text-sm">
             <ShieldCheck className="size-5 shrink-0" aria-hidden="true" />
             <p>{t("secretsHint")}</p>

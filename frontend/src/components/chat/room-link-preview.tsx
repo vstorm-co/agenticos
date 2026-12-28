@@ -76,7 +76,7 @@ function LinkCard({ url, roomId, draft }: { url: URL; roomId: string; draft: boo
     return (
       <button
         type="button"
-        className="text-muted-foreground hover:text-foreground my-1 inline-flex max-w-full items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs"
+        className="text-muted-foreground hover:text-foreground my-1 inline-flex max-w-full items-center gap-2 rounded-lg px-1.5 py-1 text-xs"
         onClick={toggle}
       >
         <PanelTopOpen className="size-3.5 shrink-0" aria-hidden />
@@ -106,7 +106,7 @@ function LinkCard({ url, roomId, draft }: { url: URL; roomId: string; draft: boo
       role="group"
       aria-label={t("linkPreview")}
       className={cn(
-        "border-border bg-background/80 my-2 flex min-w-0 items-center gap-2.5 rounded-xl border p-2 text-sm",
+        "border-border bg-background/80 my-2 flex min-w-0 items-center gap-2 rounded-xl border p-2 text-sm",
         draft ? "mx-1" : "w-full max-w-md",
       )}
     >

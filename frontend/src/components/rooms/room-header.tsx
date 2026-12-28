@@ -87,7 +87,7 @@ export function RoomHeader({
             <button
               type="button"
               aria-label={t("options", { name: room.name })}
-              className="active:bg-accent focus-visible:ring-ring pointer-events-auto flex h-11 max-w-full min-w-0 items-center gap-1.5 rounded-xl px-1.5 focus-visible:ring-2 focus-visible:outline-none"
+              className="active:bg-accent focus-visible:ring-ring pointer-events-auto flex h-11 max-w-full min-w-0 items-center gap-2 rounded-xl px-1.5 focus-visible:ring-2 focus-visible:outline-none"
             >
               <span className="text-muted-foreground hidden min-[375px]:block">{visibility}</span>
               <span className="min-w-0">
@@ -113,7 +113,7 @@ export function RoomHeader({
           className="w-max max-w-[min(20rem,90vw)] min-w-44 max-md:[&_[role=menuitem]]:min-h-11"
         >
           {phoneBar && (
-            <div className="border-border mb-1 space-y-0.5 border-b px-2.5 py-2 text-sm wrap-anywhere">
+            <div className="border-border mb-1 space-y-0.5 border-b px-3 py-2 text-sm wrap-anywhere">
               <p className="flex items-center gap-2 font-medium">
                 {visibility}
                 {room.name}
@@ -171,11 +171,11 @@ export function RoomHeader({
   if (phoneBar) return createPortal(actions, phoneBar);
 
   return (
-    <header className="border-border flex min-h-14 min-w-0 shrink-0 items-center gap-1 border-b px-3 py-2 sm:px-5">
+    <header className="border-border flex min-h-14 min-w-0 shrink-0 items-center gap-1 border-b px-3 py-2 sm:px-6">
       <div className="min-w-0 flex-1 pe-3">
         <div className="flex min-w-0 items-center gap-2">
           <span className="text-muted-foreground shrink-0">{visibility}</span>
-          <h1 className="truncate text-[15px] font-semibold" title={room.name}>
+          <h1 className="truncate text-base font-semibold" title={room.name}>
             {room.name}
           </h1>
         </div>

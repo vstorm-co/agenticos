@@ -28,7 +28,7 @@ const strong = (chunks: ReactNode) => (
   <strong className="text-foreground font-semibold">{chunks}</strong>
 );
 const kbd = (chunks: ReactNode) => (
-  <kbd className="border-border bg-card text-foreground rounded border border-b-2 px-1 font-mono text-[11px]">
+  <kbd className="border-border bg-card text-foreground rounded border border-b-2 px-1 font-mono text-xs">
     {chunks}
   </kbd>
 );
@@ -48,7 +48,7 @@ function StripAction({
       size="sm"
       variant={primary ? "default" : "outline"}
       onClick={onClick}
-      className="touch-hit h-7 px-2.5 text-xs"
+      className="touch-hit h-7 px-3 text-xs"
     >
       {children}
     </Button>

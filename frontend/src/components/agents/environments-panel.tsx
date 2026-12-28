@@ -266,7 +266,7 @@ export function EnvironmentsPanel({
                 "Pinned", on for the safe default, so a new production reads as
                 held rather than as a switch somebody forgot to turn on. */}
               {canRelease && (
-                <label className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
+                <label className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
                   <Switch
                     checked={!environment.tracks_latest}
                     disabled={setReleaseMode.isPending}

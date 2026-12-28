@@ -121,7 +121,7 @@ function LocalToolControl({
   return (
     <div className="border-foreground/8 flex flex-wrap items-center justify-between gap-2 border-b py-3">
       <div className="flex items-center gap-1">
-        <p className="text-foreground/85 text-[13px] font-medium">
+        <p className="text-foreground/85 text-sm font-medium">
           {t(computer ? "computerUseTitle" : "browserTitle")}
         </p>
         <ContextHelp>{t(computer ? "computerUseIndependent" : "browserIndependent")}</ContextHelp>
@@ -295,7 +295,7 @@ function ComputerWorkOn({ agentEnabled }: { agentEnabled: boolean }) {
 
   return (
     <NativeDisclosure className="group border-foreground/8 border-b py-3">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
         <FolderOpen className="text-muted-foreground size-4" aria-hidden />
         <span>{t("title")}</span>
         <span
@@ -519,7 +519,7 @@ function ComputerWorkOn({ agentEnabled }: { agentEnabled: boolean }) {
               </div>
             )}
             <div className="border-foreground/10 space-y-3 border-t pt-3">
-              <label className="block space-y-1.5">
+              <label className="block space-y-2">
                 <span className="text-muted-foreground text-xs font-medium">
                   {t("folderAccess")}
                 </span>

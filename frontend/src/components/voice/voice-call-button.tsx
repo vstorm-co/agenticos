@@ -157,7 +157,7 @@ export function VoiceCallButton({
         ref={content}
         side="top"
         align="end"
-        className="w-[268px] text-[13px]"
+        className="w-[268px] text-sm"
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onPointerEnter={keepOpen}

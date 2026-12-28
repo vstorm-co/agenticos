@@ -25,7 +25,7 @@ export function PaginationFooter({
         className,
       )}
     >
-      <p className="text-muted-foreground min-w-0 text-center text-[13px] break-words tabular-nums sm:justify-self-start sm:text-start">
+      <p className="text-muted-foreground min-w-0 text-center text-sm break-words tabular-nums sm:justify-self-start sm:text-start">
         {count}
       </p>
       {children}
@@ -136,7 +136,7 @@ export function PageNavigation({
           className={
             numbered
               ? "sr-only"
-              : "text-foreground/80 min-w-12 px-2 text-center text-[13px] font-medium tabular-nums"
+              : "text-foreground/80 min-w-12 px-2 text-center text-sm font-medium tabular-nums"
           }
           aria-live="polite"
           aria-atomic="true"

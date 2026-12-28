@@ -204,7 +204,7 @@ export function SkillWorkbench({
           !metadataOpen && "max-md:hidden",
         )}
       >
-        <div className="min-w-0 flex-1 basis-72 space-y-1.5">
+        <div className="min-w-0 flex-1 basis-72 space-y-2">
           <div className="flex min-h-6 items-center gap-1">
             <Label htmlFor="skill-description">{t("description3")}</Label>
             <ContextHelp>
@@ -219,7 +219,7 @@ export function SkillWorkbench({
             readOnly={!writes}
           />
         </div>
-        <div className="w-full shrink-0 space-y-1.5 md:w-56">
+        <div className="w-full shrink-0 space-y-2 md:w-56">
           <div className="flex min-h-6 items-center gap-1">
             <Label htmlFor="skill-category">{t("category2")}</Label>
             <ContextHelp>{t("groupsListingNeverReaches")}</ContextHelp>
@@ -282,7 +282,7 @@ export function SkillWorkbench({
               }
               aria-current={openId === null && !adding}
               className={cn(
-                "flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-left transition-colors",
+                "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition-colors",
                 openId === null && !adding ? "bg-accent text-foreground" : "hover:bg-accent/60",
               )}
             >

@@ -17,7 +17,7 @@ export function CopyCode({ code }: { code: string }) {
 
   return (
     <div className="bg-muted relative min-w-0 rounded-lg max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-start max-md:gap-1 max-md:p-1.5">
-      <pre className="overflow-x-auto px-3 py-2.5 pr-20 font-mono text-xs leading-relaxed whitespace-pre max-md:px-1.5 max-md:py-2 max-md:[overflow-wrap:anywhere] max-md:whitespace-pre-wrap">
+      <pre className="overflow-x-auto px-3 py-3 pr-20 font-mono text-xs leading-relaxed whitespace-pre max-md:px-1.5 max-md:py-2 max-md:[overflow-wrap:anywhere] max-md:whitespace-pre-wrap">
         {code}
       </pre>
       <button

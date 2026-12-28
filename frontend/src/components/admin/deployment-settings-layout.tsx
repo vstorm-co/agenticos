@@ -78,7 +78,7 @@ export function DeploymentSettingsLayout({
           <div className="min-w-0 flex-1 basis-full sm:basis-auto">
             <h2 className="text-base font-semibold tracking-tight">{t("title")}</h2>
             <p
-              className="text-muted-foreground mt-1 text-[13px] leading-5 max-sm:sr-only"
+              className="text-muted-foreground mt-1 text-sm leading-5 max-sm:sr-only"
               role="status"
               aria-live="polite"
             >

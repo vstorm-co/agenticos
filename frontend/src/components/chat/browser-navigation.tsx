@@ -90,7 +90,7 @@ export function BrowserNavigation({
         autoComplete="off"
         spellCheck={false}
         readOnly={!interactive}
-        className="touch:min-h-10 h-8 flex-1 px-2.5 @min-[480px]/browser-window:text-sm"
+        className="touch:min-h-10 h-8 flex-1 px-3 @min-[480px]/browser-window:text-sm"
         value={
           interactive
             ? (draft ?? url ?? "")

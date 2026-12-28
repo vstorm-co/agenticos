@@ -44,7 +44,7 @@ export function ColumnFillStrip({
     return (
       <div
         role="alert"
-        className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-2.5 text-xs"
+        className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-3 text-xs"
       >
         <span className="text-destructive min-w-0 flex-1">
           {t("unreadable", { column: column.label })} {getErrorMessage(error, tErrors)}
@@ -76,7 +76,7 @@ export function ColumnFillStrip({
       role="status"
       // A quiet line over the records, not a banner: what the fill did and
       // what it cost, with Stop while it runs.
-      className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-2.5 text-xs"
+      className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-3 text-xs"
     >
       <Sparkles
         className={running ? "size-3.5 shrink-0 animate-pulse" : "size-3.5 shrink-0"}

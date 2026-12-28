@@ -125,7 +125,7 @@ export function JobsTable({
         key: "actions",
         header: <span className="sr-only">{t("actions")}</span>,
         align: "right",
-        className: "w-0 pr-3 sm:pr-5",
+        className: "w-0 pr-3 sm:pr-6",
         cell: (job) =>
           job.status === "dead" && job.retry_refusal ? (
             <span className="text-muted-foreground max-w-64 text-xs">{job.retry_refusal}</span>
@@ -170,7 +170,7 @@ export function JobsTable({
         loading={jobs.isPending}
         skeletonRows={5}
         error={
-          jobs.error ? <ErrorState description={t("jobsCouldNotBeRead")} className="m-5" /> : null
+          jobs.error ? <ErrorState description={t("jobsCouldNotBeRead")} className="m-6" /> : null
         }
         empty={t("noJobs")}
         className="rounded-none border-0 bg-transparent [&_table]:min-w-0 sm:[&_table]:min-w-[40rem]"

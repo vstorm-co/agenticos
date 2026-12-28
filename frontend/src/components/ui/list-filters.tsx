@@ -65,7 +65,7 @@ export function ListFilters({
             data-filters-active={count > 0 || undefined}
             className={cn(
               FILTER_CONTROL,
-              "touch-hit data-[state=open]:bg-accent inline-flex h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center gap-1 border px-2.5",
+              "touch-hit data-[state=open]:bg-accent inline-flex h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center gap-1 border px-3",
             )}
           >
             <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
@@ -96,7 +96,7 @@ export function ListFilters({
               FILTER_CONTROL,
               // The search field's height beside it, which grows to 40px on touch.
               "touch-hit touch:min-h-10 inline-flex shrink-0 touch-manipulation items-center justify-center border max-md:min-h-10",
-              compact && "max-sm:min-w-11 max-sm:px-2.5",
+              compact && "max-sm:min-w-11 max-sm:px-3",
             )}
           >
             <SlidersHorizontal className="size-4" aria-hidden />

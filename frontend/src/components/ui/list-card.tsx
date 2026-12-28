@@ -168,7 +168,7 @@ function PageList({
             // Unframed, the filters start where the rows do, at the page's edge.
             framed
               ? // One control and one action share a line on a phone too.
-                "flex-row flex-wrap items-center border-b px-4 sm:px-5"
+                "flex-row flex-wrap items-center border-b px-4 sm:px-6"
               : gallery
                 ? "px-0"
                 : "border-b px-0",
@@ -237,7 +237,7 @@ function SectionList({
       <div className={cn("min-w-0", fill && FILL, className)} {...rest}>
         <div
           data-tour={headerTour}
-          className="flex flex-wrap items-baseline gap-x-3 gap-y-2 px-4 pt-5 pb-1 sm:px-6"
+          className="flex flex-wrap items-baseline gap-x-3 gap-y-2 px-4 pt-6 pb-1 sm:px-6"
         >
           <h2 className="console-section-title leading-6">{title}</h2>
           {counted !== undefined && (
@@ -264,7 +264,7 @@ function SectionList({
           says what the card is. */}
       <CardHeader
         data-tour={headerTour}
-        className="shrink-0 flex-col gap-3 space-y-0 border-b px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+        className="shrink-0 flex-col gap-3 space-y-0 border-b px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
       >
         <div className="shrink-0 space-y-1">
           <CardTitle className="console-section-title leading-6">{title}</CardTitle>
@@ -289,7 +289,7 @@ function SectionList({
         data-list-layout={layout}
         className={cn(
           "list-card-content",
-          layout === "grid" ? cn("p-4 sm:p-5", contentClassName) : contentPadding(contentClassName),
+          layout === "grid" ? cn("p-4 sm:p-6", contentClassName) : contentPadding(contentClassName),
           fill && FILL,
         )}
       >
@@ -303,16 +303,16 @@ function SectionList({
  * The content's classes: tighter on a phone, where a card of cards spent a third
  * of the width on two paddings - unless the caller sets padding of its own.
  *
- * Not `cn("p-3 sm:p-5", own)`: merging drops `p-3` for the caller's `p-0` but
- * keeps `sm:p-5`, so a flush table regained a 20px inset from the small
+ * Not `cn("p-3 sm:p-6", own)`: merging drops `p-3` for the caller's `p-0` but
+ * keeps `sm:p-6`, so a flush table regained a 20px inset from the small
  * breakpoint up.
  */
 function contentPadding(own: string | undefined): string {
   // A caller that sets padding of its own keeps the plain default under it -
   // "pb-6" still wants the other three sides - and merges cleanly with it.
   return own !== undefined && /(^|\s)p[xytrbl]?-/.test(own)
-    ? cn("p-5", own)
-    : cn("p-3 sm:p-5", own);
+    ? cn("p-6", own)
+    : cn("p-3 sm:p-6", own);
 }
 
 /**
@@ -337,7 +337,7 @@ export function ListCardControlsRow({
       className={cn(
         // Wrapped on every screen: swiped sideways on a phone, the last
         // filter sat past the edge cut mid-word, and nobody found it.
-        "border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-3 sm:px-5",
+        "border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-3 sm:px-6",
         className,
       )}
       {...props}
@@ -362,7 +362,7 @@ export function ListCardFootRow({
     <div
       className={cn(
         // Empty when its pager has one page to show and draws nothing.
-        "border-border bg-card sticky bottom-0 z-20 mt-auto shrink-0 rounded-b-xl border-t px-4 py-3 empty:hidden sm:px-5",
+        "border-border bg-card sticky bottom-0 z-20 mt-auto shrink-0 rounded-b-xl border-t px-4 py-3 empty:hidden sm:px-6",
         className,
       )}
     >

@@ -182,7 +182,7 @@ function WithoutModel({ agent, children }: { agent: Agent; children: ReactNode }
     <ChatWelcome
       before={
         <ModelSource
-          className="chat-welcome-setup mt-5"
+          className="chat-welcome-setup mt-6"
           onReady={(profile) => void connected(profile)}
         />
       }

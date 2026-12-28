@@ -277,7 +277,7 @@ function VoiceForm({ org, collapsible }: { org: Organization; collapsible: boole
           />
         </fieldset>
         {!form.inBar && (
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:justify-end max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
+          <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:justify-end max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
             <Button
               variant="ghost"
               size="sm"
@@ -466,9 +466,9 @@ function DefaultFields(props: FieldsProps) {
 function AudioPath({ hops, note }: { hops: string[]; note: string }) {
   const t = useTranslations("teams");
   const hop =
-    "bg-card border-border inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5";
+    "bg-card border-border inline-flex items-center gap-2 rounded-full border px-2 py-0.5";
   return (
-    <div className="bg-muted flex flex-wrap items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs">
+    <div className="bg-muted flex flex-wrap items-center gap-2 rounded-xl px-3 py-3 text-xs">
       <span className={hop}>{t("voice.pathBrowser")}</span>
       {hops.map((label) => (
         <Fragment key={label}>
@@ -544,7 +544,7 @@ function LengthField({ draft, failure, lengthInvalid, onChange }: FieldsProps) {
     ? t("voice.maxLengthInvalid")
     : (failure.fields.dictation_max_seconds ?? null);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor="org-voice-max">{t("voice.maxLength")}</Label>
       <div className="flex gap-2">
         <Input
@@ -567,11 +567,11 @@ function LengthField({ draft, failure, lengthInvalid, onChange }: FieldsProps) {
         </Select>
       </div>
       {error ? (
-        <p id="org-voice-max-err" className="text-destructive text-[13px] leading-5">
+        <p id="org-voice-max-err" className="text-destructive text-sm leading-5">
           {error}
         </p>
       ) : (
-        <p id="org-voice-max-desc" className="text-muted-foreground text-[13px] leading-5">
+        <p id="org-voice-max-desc" className="text-muted-foreground text-sm leading-5">
           {t("voice.maxLengthHint")}
         </p>
       )}

@@ -290,7 +290,7 @@ export function AgentPresenceSection({
           type="button"
           aria-expanded={!folded}
           onClick={() => toggle(AGENTS_BAND, folded)}
-          className="group/band text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+          className="group/band text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
         >
           <span>{t("heading")}</span>
           {folded && <span className="text-muted-foreground/70 tabular-nums">{items.length}</span>}
@@ -428,7 +428,7 @@ function AgentRow({
               setOpen(true);
             }}
             className={cn(
-              "hover:bg-muted/60 flex min-h-10 w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
+              "hover:bg-muted/60 flex min-h-10 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
               // Room for the actions only while they show over the row.
               screen
                 ? "group-focus-within/agent:pr-28 group-hover/agent:pr-28"
@@ -460,7 +460,7 @@ function AgentRow({
                 {agent.runs.length > 1 && (
                   <span
                     data-agent-run-count
-                    className="bg-foreground/[0.07] text-muted-foreground shrink-0 rounded-full px-1.5 text-[11px] leading-4 font-medium tabular-nums"
+                    className="bg-foreground/[0.07] text-muted-foreground shrink-0 rounded-full px-1.5 text-xs leading-4 font-medium tabular-nums"
                   >
                     <span aria-hidden>×{agent.runs.length}</span>
                     <span className="sr-only">{t("runCount", { count: agent.runs.length })}</span>

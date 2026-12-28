@@ -49,7 +49,7 @@ function Pick({
       aria-checked={checked}
       onClick={onPick}
       className={cn(
-        "focus-visible:ring-ring flex flex-col items-center gap-1.5 rounded-lg border p-2.5 outline-none focus-visible:ring-2",
+        "focus-visible:ring-ring flex flex-col items-center gap-2 rounded-lg border p-3 outline-none focus-visible:ring-2",
         checked ? "border-foreground bg-accent" : "hover:bg-accent/60 border-transparent",
       )}
     >
@@ -149,7 +149,7 @@ export function CustomPicker({
   };
   return (
     <div className="space-y-4">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="blobby-seed" className="text-foreground text-sm font-medium">
           {t("seed")}
         </Label>

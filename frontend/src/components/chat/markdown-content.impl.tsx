@@ -496,7 +496,7 @@ export const MarkdownContent = memo(function MarkdownContent({
       ul({ children, node: _node, ...props }) {
         return (
           <ul
-            className="marker:text-muted-foreground mb-3 list-disc space-y-1 pl-5 last:mb-0"
+            className="marker:text-muted-foreground mb-3 list-disc space-y-1 pl-6 last:mb-0"
             {...props}
           >
             {children}

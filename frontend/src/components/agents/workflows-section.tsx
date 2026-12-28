@@ -84,7 +84,7 @@ export function WorkflowsSection({
 
   const controls = (
     <div className="space-y-4">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label>{t("workflowsGrantsLabel")}</Label>
         <p className="text-muted-foreground text-xs">{t("workflowsGrantsDetail")}</p>
       </div>
@@ -148,7 +148,7 @@ export function WorkflowsSection({
       )}
 
       {orphaned.map((id) => (
-        <p key={id} className="text-foreground/70 flex items-center gap-1.5 text-xs" role="status">
+        <p key={id} className="text-foreground/70 flex items-center gap-2 text-xs" role="status">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {t("workflowsOrphaned")}
           <Badge variant="outline" className="font-mono">
@@ -159,7 +159,7 @@ export function WorkflowsSection({
 
       <Link
         href={ROUTES.WORKFLOWS}
-        className="text-muted-foreground inline-flex items-center gap-1.5 text-xs underline underline-offset-4"
+        className="text-muted-foreground inline-flex items-center gap-2 text-xs underline underline-offset-4"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
         {t("workflowsManage")}

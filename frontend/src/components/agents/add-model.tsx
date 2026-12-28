@@ -964,7 +964,7 @@ export function AddModel({
           />
         </FormField>
         {showKey && (
-          <div className="col-span-full min-w-0 space-y-1.5">
+          <div className="col-span-full min-w-0 space-y-2">
             <div className="flex min-h-6 items-center justify-between gap-2">
               <Label htmlFor={`${fieldId}-add-model-key`}>{t("key")}</Label>
               <a
@@ -1044,7 +1044,7 @@ export function AddModel({
         onOpenChange={setConnectionOpen}
       >
         {provider !== undefined && !personal && !showKey && !listError && (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {loadingKeys ? (
               <p className="text-muted-foreground text-xs">{t("readingVault")}</p>
             ) : (
@@ -1143,7 +1143,7 @@ export function AddModel({
         )}
 
         {provider !== undefined && apiFromModel && (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label>{t("modelApi")}</Label>
             <p className="text-sm">
               {api === null
@@ -1343,7 +1343,7 @@ export function AddModel({
           </Button>
         )}
         {busy && (
-          <span className="text-muted-foreground inline-flex h-8 items-center gap-1.5 text-sm">
+          <span className="text-muted-foreground inline-flex h-8 items-center gap-2 text-sm">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             {t("savingModel")}
           </span>

@@ -174,7 +174,7 @@ export function CreateContextDialog({
     <Dialog open={open} onOpenChange={close}>
       <DialogContent dismissible={!create.isPending} className={cn(DIALOG_COLUMN, DIALOG_FORM)}>
         <DialogHeader>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <DialogTitle>{t("newContext")}</DialogTitle>
             <ContextHelp>{t("availableEveryAgentOrganization")}</ContextHelp>
           </div>
@@ -197,7 +197,7 @@ export function CreateContextDialog({
               hand side - and the wider the sheet, the bigger the hole. Name
               takes the slack because a name is the field that can be long. */}
             <div className="grid grid-cols-1 items-start gap-4">
-              <div className="min-w-0 space-y-1.5">
+              <div className="min-w-0 space-y-2">
                 <Label htmlFor="new-context-name">{t("name")}</Label>
                 <Input
                   id="new-context-name"
@@ -238,7 +238,7 @@ export function CreateContextDialog({
               />
             </button>
             <div id={metadataId} className={cn("space-y-4", !metadataOpen && "max-md:hidden")}>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="new-context-description">{t("description")}</Label>
                 <Input
                   id="new-context-description"
@@ -254,7 +254,7 @@ export function CreateContextDialog({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label>{t("whoCanUseIt")}</Label>
                 <AudiencePicker value={audience} onChange={setAudience} />
               </div>

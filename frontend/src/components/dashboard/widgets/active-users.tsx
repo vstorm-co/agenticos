@@ -27,7 +27,7 @@ export function ActiveUsersWidget({ title, hint, period, seeAll, options }: Dash
           const active = usage.active_users?.active ?? 0;
           const members = usage.active_users?.total_members ?? 0;
           return (
-            <div className="flex h-full flex-col gap-5">
+            <div className="flex h-full flex-col gap-6">
               <Figure
                 value={active.toLocaleString(locale)}
                 unit={t("ofMembers", { total: members })}

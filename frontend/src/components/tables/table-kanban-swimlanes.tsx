@@ -281,7 +281,7 @@ export function KanbanSwimlanes({
                 return (
                   <div
                     key={key}
-                    className="bg-foreground/[0.025] data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 min-h-20 space-y-2.5 rounded-2xl p-2.5 transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset"
+                    className="bg-foreground/[0.025] data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 min-h-20 space-y-2.5 rounded-2xl p-3 transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset"
                     data-kanban-archived={lane.archived || undefined}
                     {...(lane.archived || (row !== null && closedRows.has(row))
                       ? {}

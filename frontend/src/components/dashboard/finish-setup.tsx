@@ -103,7 +103,7 @@ export function FinishSetup({ orgId }: { orgId: string }) {
   // Only what is left, counted the way the sidebar's setup card counts it: a
   // finished step kept as a ticked row was a row that asked for nothing.
   return (
-    <section aria-label={t("title")} className="bg-card rounded-xl border p-5">
+    <section aria-label={t("title")} className="bg-card rounded-xl border p-6">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-2">
           <h2 className="font-semibold">{t("title")}</h2>
@@ -143,7 +143,7 @@ export function FinishSetup({ orgId }: { orgId: string }) {
           <li key={item.id} className={cn(index >= PHONE_ROWS && "max-sm:hidden")}>
             <Link
               href={item.href}
-              className="hover:bg-muted/40 -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5"
+              className="hover:bg-muted/40 -mx-2 flex items-center gap-3 rounded-lg px-2 py-3"
               onClick={() => {
                 if (!stored.opened.includes(item.id))
                   update({ ...stored, opened: [...stored.opened, item.id] });

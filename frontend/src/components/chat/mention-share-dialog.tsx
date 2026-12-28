@@ -68,7 +68,7 @@ export function MentionShareDialog({
           ))}
         </ul>
         {shareable.length > 0 && (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <span id={levelLabel} className="sr-only">
               {t("level")}
             </span>

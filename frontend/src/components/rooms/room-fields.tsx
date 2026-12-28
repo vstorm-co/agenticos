@@ -75,7 +75,7 @@ export function RoomFields({
       </FormField>
       {!creating && description}
       {!open && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label id={visibilityLabel}>{t("whoFindsIt")}</Label>
           <ChoiceGroup
             labelledBy={visibilityLabel}
@@ -94,7 +94,7 @@ export function RoomFields({
       {children}
       {creating && (
         <NativeDisclosure ref={advanced}>
-          <summary className="text-muted-foreground hover:text-foreground text-[13px]">
+          <summary className="text-muted-foreground hover:text-foreground text-sm">
             {t("advanced")}
           </summary>
           <div className="pt-2">{description}</div>

@@ -43,7 +43,7 @@ export function MobileHeader() {
         aria-hidden
         data-scrolled-title
         className={cn(
-          "pointer-events-none absolute inset-x-16 truncate text-center text-[15px] font-semibold transition-opacity duration-[var(--duration-fast)]",
+          "pointer-events-none absolute inset-x-16 truncate text-center text-base font-semibold transition-opacity duration-[var(--duration-fast)]",
           title === null && "opacity-0",
         )}
       >

@@ -20,7 +20,7 @@ function OperatorVersion({ collapsed }: { collapsed: boolean }) {
   const release = data?.latest;
   const update = release && isNewerRelease(version, release.version) ? release : null;
   const label = t("consoleVersion", { version });
-  const classes = cn("font-mono text-[11px] tabular-nums", !collapsed && "ml-auto");
+  const classes = cn("font-mono text-xs tabular-nums", !collapsed && "ml-auto");
   // The column shows only what asks for a hand - an update, with its green dot;
   // the number itself is in the account menu (`ConsoleVersionLine`).
   if (!update) return null;
@@ -36,7 +36,7 @@ function OperatorVersion({ collapsed }: { collapsed: boolean }) {
             aria-label={t("updateAvailable", { version: update.version })}
             title={`${label} · ${t("updateAvailable", { version: update.version })}`}
             className={cn(
-              "bg-success/10 text-foreground ring-success/25 focus-visible:ring-ring hover:bg-success/15 relative inline-flex min-h-8 items-center gap-1.5 rounded-md ring-1 transition-colors outline-none focus-visible:ring-2",
+              "bg-success/10 text-foreground ring-success/25 focus-visible:ring-ring hover:bg-success/15 relative inline-flex min-h-8 items-center gap-2 rounded-md ring-1 transition-colors outline-none focus-visible:ring-2",
               collapsed ? "size-8 justify-center" : "px-2",
             )}
           >
@@ -59,7 +59,7 @@ function OperatorVersion({ collapsed }: { collapsed: boolean }) {
             href={update.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-foreground focus-visible:ring-ring inline-flex min-h-9 items-center gap-1.5 rounded-md text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2"
+            className="text-foreground focus-visible:ring-ring inline-flex min-h-9 items-center gap-2 rounded-md text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2"
           >
             {t("viewRelease")}
             <ArrowUpRight className="size-4" aria-hidden />

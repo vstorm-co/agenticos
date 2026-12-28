@@ -75,7 +75,7 @@ export function ProjectSettings({ project }: { project: Project }) {
   return (
     <div className="space-y-4">
       <Card role="group" aria-labelledby="project-details">
-        <CardContent className="p-4 sm:p-5">
+        <CardContent className="p-4 sm:p-6">
           <MarkdownEditor
             id="project-instructions"
             label={t("instructions")}

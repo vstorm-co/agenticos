@@ -77,7 +77,7 @@ export function ModelSourceSelect({
   const frame = useRef<HTMLDivElement>(null);
   const options = modelSourceOptions(providers, subscriptions, t);
   return (
-    <div ref={frame} className="space-y-1.5">
+    <div ref={frame} className="space-y-2">
       <Select
         value={value === "subscription_accounts" ? "" : value}
         onValueChange={onChange}

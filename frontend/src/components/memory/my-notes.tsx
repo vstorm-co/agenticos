@@ -82,7 +82,7 @@ export function MyNotes({
               muted={Boolean(item.deactivated_at)}
               onOpen={() => setSelected(item.id)}
             >
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-2">
                 <MemoryAgentAvatar agent={agents.find((agent) => agent.id === item.agent_id)} />
                 {item.agent_name ?? t("anAgent")}
               </span>

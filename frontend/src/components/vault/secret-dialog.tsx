@@ -446,7 +446,7 @@ export function AddSecretDialog({
         }}
       >
         <DialogHeader>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <DialogTitle>
               {t(fixedKind === "smtp_account" ? "addSmtpAccount" : "addSecret")}
             </DialogTitle>
@@ -458,7 +458,7 @@ export function AddSecretDialog({
         </DialogHeader>
 
         <div className={DIALOG_BODY}>
-          <fieldset disabled={pending} className="min-w-0 space-y-5">
+          <fieldset disabled={pending} className="min-w-0 space-y-6">
             <legend className="sr-only">{t("addSecret")}</legend>
             {/* A caption over a group of buttons, not a `Label`: a label names
               one control, and this one names five. */}
@@ -490,7 +490,7 @@ export function AddSecretDialog({
                           : "border-input text-muted-foreground hover:text-foreground hover:bg-accent/60",
                       )}
                     >
-                      <span className="text-foreground flex h-5 items-center gap-1.5" aria-hidden>
+                      <span className="text-foreground flex h-5 items-center gap-2" aria-hidden>
                         {group.id === "other" ? (
                           <KeyRound className="h-4 w-4" />
                         ) : (

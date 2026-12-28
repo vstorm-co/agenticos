@@ -67,7 +67,7 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "touch:min-h-10 touch-manipulation rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+        "touch:min-h-10 touch-manipulation rounded-full border px-3 py-1 text-xs font-medium transition-colors",
         // Ink for the chosen chip, same register as the primary button - the
         // accent stays out of filter chrome.
         active
@@ -292,7 +292,7 @@ export default function SkillsPage() {
               }}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-muted-foreground text-xs">{t("sort")}</span>
             <Chip
               active={sort === "name"}

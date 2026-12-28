@@ -206,13 +206,13 @@ export function TurnRail({ entries, className }: TurnRailProps) {
         <ChevronUp className="h-3.5 w-3.5" aria-hidden />
       </button>
 
-      <ul className="flex flex-col items-start gap-1.5 py-1">
+      <ul className="flex flex-col items-start gap-2 py-1">
         {entries.map((entry, index) => (
           <li key={entry.id} className="relative flex items-center">
             {hovered === index && (
               // Opening away from the edge the rail is pinned to, which is the
               // only side with room for it.
-              <span className="bg-popover text-popover-foreground border-border absolute left-6 z-10 flex w-72 items-start gap-2.5 rounded-2xl border p-2.5 shadow-xl">
+              <span className="bg-popover text-popover-foreground border-border absolute left-6 z-10 flex w-72 items-start gap-2 rounded-2xl border p-3 shadow-xl">
                 {entry.agentId !== undefined ? (
                   <AgentAvatar
                     agentId={entry.agentId}
@@ -229,7 +229,7 @@ export function TurnRail({ entries, className }: TurnRailProps) {
                   </span>
                   {/* Two lines, and no more: the card is a label for a message,
                       not a second place to read it. */}
-                  <span className="text-foreground/90 mt-0.5 line-clamp-2 text-[12px] leading-snug">
+                  <span className="text-foreground/90 mt-0.5 line-clamp-2 text-xs leading-snug">
                     {previewOf(entry.preview) || t("empty")}
                   </span>
                 </span>

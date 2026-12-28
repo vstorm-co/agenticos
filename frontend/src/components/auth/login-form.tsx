@@ -142,9 +142,9 @@ export function LoginForm() {
   return (
     <div className="space-y-6">
       {invitation && <InvitationBanner invitation={invitation} action="signIn" />}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <AuthHeading>{t("signInHeading")}</AuthHeading>
-        <p className="text-muted-foreground text-[13px] leading-5">{t("signInLead")}</p>
+        <p className="text-muted-foreground text-sm leading-5">{t("signInLead")}</p>
       </div>
 
       {unconfirmedSession && (
@@ -160,8 +160,8 @@ export function LoginForm() {
         <DirectoryLoginForm onBack={() => setDirectory(false)} />
       ) : (
         <form method="post" onSubmit={handleSubmit} className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="email" className="text-foreground text-[13px] font-medium">
+          <div className="space-y-2">
+            <Label htmlFor="email" className="text-foreground text-sm font-medium">
               {t("email")}
             </Label>
             <Input
@@ -190,9 +190,9 @@ export function LoginForm() {
             )}
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="password" className="text-foreground text-[13px] font-medium">
+              <Label htmlFor="password" className="text-foreground text-sm font-medium">
                 {t("password")}
               </Label>
               <Link

@@ -58,7 +58,7 @@ export function OrganizationDetailDrawer({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="bg-background w-full sm:max-w-xl">
-        <SheetHeader className="bg-card px-5 py-4">
+        <SheetHeader className="bg-card px-6 py-4">
           <SheetTitle className="flex min-w-0 items-center gap-3 text-base">
             <EntityAvatar
               seed={organizationId ?? "organization"}
@@ -79,7 +79,7 @@ export function OrganizationDetailDrawer({
           </SheetTitle>
           <SheetClose onClick={() => onOpenChange(false)} />
         </SheetHeader>
-        <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-5">
+        <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto p-4 sm:p-6">
           {isLoading ? (
             <LoadingState variant="skeleton-list" rows={4} />
           ) : notFound || (!error && !organization) ? (
@@ -143,7 +143,7 @@ export function OrganizationDetailDrawer({
                             seed={member.user_id}
                             name={member.name ?? member.email}
                             imageSrc={`/api/users/avatar/${member.user_id}`}
-                            className="size-7 shrink-0 text-[11px]"
+                            className="size-7 shrink-0 text-xs"
                             ariaHidden
                           />
                           <span className="min-w-0 flex-1">

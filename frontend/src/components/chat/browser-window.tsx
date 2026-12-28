@@ -167,7 +167,7 @@ export function AgentCursor({ pointer }: { pointer: { x: number; y: number; step
           strokeLinejoin="round"
         />
       </svg>
-      <span className="border-border/60 bg-background/90 text-foreground absolute top-4 left-3 rounded-full border px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap shadow-sm">
+      <span className="border-border/60 bg-background/90 text-foreground absolute top-4 left-3 rounded-full border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap shadow-sm">
         {t("browserAgentCursor")}
       </span>
     </span>
@@ -180,7 +180,7 @@ function OutcomeBadge({ outcome }: { outcome: BrowseOutcome }) {
   return (
     <span
       className={cn(
-        "bg-foreground/[0.04] mr-1 rounded-md px-2 py-1 text-[11px] font-medium",
+        "bg-foreground/[0.04] mr-1 rounded-md px-2 py-1 text-xs font-medium",
         OUTCOME_TONE[outcome],
       )}
       data-testid="browse-outcome"
@@ -377,7 +377,7 @@ export function BrowserWindow({
           panelId={`${tabId}-page`}
         />
       )}
-      <div className="bg-muted/25 border-border flex shrink-0 flex-wrap items-center gap-1.5 border-b p-1.5 @min-[640px]/browser-window:flex-nowrap">
+      <div className="bg-muted/25 border-border flex shrink-0 flex-wrap items-center gap-2 border-b p-1.5 @min-[640px]/browser-window:flex-nowrap">
         <div className="flex min-w-0 flex-1 items-center">
           {showNavigation ? (
             <BrowserNavigation
@@ -411,7 +411,7 @@ export function BrowserWindow({
                 )}
               </span>
               {running && (
-                <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                <span className="flex shrink-0 items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                   <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
                   {t("browserLive")}
                 </span>
@@ -554,7 +554,7 @@ export function BrowserWindow({
           ) : (
             <div
               role="status"
-              className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 p-5 text-center text-xs"
+              className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-xs"
             >
               <span className="bg-muted/50 border-border/60 flex size-10 items-center justify-center rounded-xl border">
                 <Globe className="size-5 opacity-50" aria-hidden />
@@ -590,7 +590,7 @@ export function BrowserWindow({
                   setRemember(false);
                 }}
                 aria-pressed
-                className="bg-background text-foreground hover:bg-background/90 touch-hit inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium"
+                className="bg-background text-foreground hover:bg-background/90 touch-hit inline-flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-xs font-medium"
               >
                 <Undo2 className="size-3.5" aria-hidden />
                 {tb("giveBack")}
@@ -603,7 +603,7 @@ export function BrowserWindow({
                 disabled={hold.waiting}
                 title={hold.waiting ? tb("takingOverShort") : tb("takeOverHint")}
                 aria-pressed={false}
-                className="bg-background text-foreground hover:bg-background/90 touch-hit inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium disabled:opacity-60"
+                className="bg-background text-foreground hover:bg-background/90 touch-hit inline-flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-xs font-medium disabled:opacity-60"
               >
                 <Hand className="size-3.5" aria-hidden />
                 {hold.waiting ? tb("takingOverShort") : tb("takeOver")}

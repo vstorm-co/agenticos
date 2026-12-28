@@ -174,7 +174,7 @@ export function PlatformToolChecklist({
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t("toolsSearch")}
           aria-label={t("toolsSearch")}
-          className="h-8 rounded-lg pl-8 md:text-[13px]"
+          className="h-8 rounded-lg pl-8 md:text-sm"
         />
       </div>
       {tools.some((tool) => tool.conditional_approval) && (

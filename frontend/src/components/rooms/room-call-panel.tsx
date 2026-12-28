@@ -44,7 +44,7 @@ export function RoomCallPanel({ room }: { room: Room }) {
     <section
       aria-label={t("in", { name: room.name })}
       data-room-keeps
-      className="border-success/40 bg-success/10 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2 sm:px-5"
+      className="border-success/40 bg-success/10 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2 sm:px-6"
     >
       <span className="bg-success text-background relative grid size-7 shrink-0 place-items-center rounded-full">
         <span
@@ -70,9 +70,9 @@ export function RoomCallPanel({ room }: { room: Room }) {
               : t("people", { count: people.length })}
         </p>
       </div>
-      <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+      <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
         {people.map((person) => (
-          <li key={person.user_id} className="flex min-w-0 items-center gap-1.5 text-xs">
+          <li key={person.user_id} className="flex min-w-0 items-center gap-2 text-xs">
             <CallFace
               person={person}
               stream={inIt ? soundOf(person.user_id) : null}
@@ -87,7 +87,7 @@ export function RoomCallPanel({ room }: { room: Room }) {
         <CallControls roomId={room.id} />
       ) : (
         !room.is_archived && (
-          <Button size="sm" onClick={join} className="touch:min-h-11 shrink-0 gap-1.5">
+          <Button size="sm" onClick={join} className="touch:min-h-11 shrink-0 gap-2">
             <Phone aria-hidden />
             {t("join")}
           </Button>

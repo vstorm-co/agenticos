@@ -58,7 +58,7 @@ function RequestRow({
   const format = useFormatter();
   const name = requesterName(request, t("someone"));
   return (
-    <li className="space-y-1.5 rounded-md border p-3">
+    <li className="space-y-2 rounded-md border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium">
           {t("kind", { kind: request.kind, name, version: request.version_number ?? 0 })}

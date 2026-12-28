@@ -487,7 +487,7 @@ export function ImportCsvDialog({
                 <p className="text-sm">{t("updated", { count: step.updated })}</p>
               )}
               {step.failures.length > 0 && (
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <p className="text-destructive text-sm">
                     {t("failed", { count: step.failures.length })}
                   </p>

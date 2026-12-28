@@ -182,7 +182,7 @@ export function ArmsTable({
                   <metric.icon className="size-3.5 shrink-0" aria-hidden />
                   {metric.label}
                 </dt>
-                <dd className="text-xl font-semibold tracking-tight tabular-nums">
+                <dd className="text-2xl font-semibold tracking-tight tabular-nums">
                   {metric.value}
                 </dd>
               </div>

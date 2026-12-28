@@ -243,7 +243,7 @@ function AlertRow({
             {meta.audiences.map((audience) => {
               const id = `${meta.key}-${audience}`;
               return (
-                <div key={audience} className="flex items-start gap-2.5">
+                <div key={audience} className="flex items-start gap-2">
                   <Checkbox
                     id={id}
                     checked={alert.to.includes(audience)}
@@ -286,14 +286,14 @@ function AlertRow({
                 />
 
                 {alert.user_ids.length > 0 && (
-                  <ul className="space-y-1.5">
+                  <ul className="space-y-2">
                     {alert.user_ids.map((userId) => {
                       const member = members.find((entry) => entry.user_id === userId);
                       const label = member === undefined ? userId : displayName(member);
                       return (
                         <li
                           key={userId}
-                          className="border-border flex items-center gap-2 rounded-md border px-2.5 py-1.5"
+                          className="border-border flex items-center gap-2 rounded-md border px-3 py-1.5"
                         >
                           {/* A member the listing no longer has - removed from the
                               organization since this was saved - still has to be

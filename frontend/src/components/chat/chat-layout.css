@@ -171,7 +171,7 @@
   gap: 8px;
 }
 [data-chat-popover] [data-composer-menu-row] > span {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 [data-chat-popover] [data-composer-menu-row] > svg {
   width: 16px;
@@ -194,7 +194,7 @@
 }
 .chat-layout [data-chat-model] {
   max-inline-size: 17rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   border-radius: 0.625rem;
 }
 .chat-model-caption {
@@ -215,7 +215,7 @@
 }
 .chat-model-identity {
   color: var(--color-muted-foreground);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 /* A narrower chat keeps the model's logo alone, a square beside the shield. */
 @container chat (max-width: 820px) {
@@ -282,7 +282,7 @@
   overscroll-behavior: contain;
   padding: 0.5rem;
   color: var(--color-foreground);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   scrollbar-gutter: stable;
 }
 /* The open conversation's actions as tiles, an icon over its name: one row of
@@ -304,7 +304,7 @@
   gap: 0.375rem;
   border-radius: 0.75rem;
   padding: 0.625rem 0.125rem 0.5rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.2;
   text-align: center;
 }
@@ -356,7 +356,7 @@
   padding: 0.875rem 0.625rem;
 }
 .chat-settings-body [data-tour="chat-your-connections"] :is(p, span.text-xs) {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .chat-settings-section {
   border-block-start: 1px solid var(--color-border);
@@ -375,7 +375,7 @@
   padding: 0.5rem 0.625rem;
   border-radius: 0.75rem;
   color: var(--color-foreground);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 400;
   cursor: pointer;
   list-style: none;
@@ -417,7 +417,7 @@
   padding: 0.125rem 0.625rem 0.875rem;
 }
 .chat-settings-section-body .text-xs {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .chat-settings-section-body [data-tour="chat-coding-accounts"] {
   padding-block: 0;
@@ -965,7 +965,7 @@
   }
   .chat-layout .chat-home-column .chat-empty-state p {
     margin-block-start: 4px;
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 1.4;
     min-block-size: 1lh;
     -webkit-line-clamp: 2;
@@ -1240,7 +1240,7 @@
   }
   [data-reply-preview] p:last-child {
     -webkit-line-clamp: 1;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
   [data-reply-preview] button {
     border-radius: 50%;

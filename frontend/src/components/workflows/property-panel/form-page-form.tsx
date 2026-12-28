@@ -63,7 +63,7 @@ export function FormPageForm({ node, disabled, updateNodeConfig }: FormPageFormP
   };
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-6">
       {workflowId && (
         <FormLinks workflowId={workflowId} entryId={node.id} saving={isDirty} canTest={!disabled} />
       )}
@@ -72,7 +72,7 @@ export function FormPageForm({ node, disabled, updateNodeConfig }: FormPageFormP
         const value = typeof node.config[key] === "string" ? String(node.config[key]) : "";
         const Field = long ? Textarea : Input;
         return (
-          <div key={key} className="space-y-1.5">
+          <div key={key} className="space-y-2">
             <Label htmlFor={id}>{t(`${key}.label`)}</Label>
             <Field
               id={id}

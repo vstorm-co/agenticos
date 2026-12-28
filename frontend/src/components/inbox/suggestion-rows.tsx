@@ -97,7 +97,7 @@ export function SuggestionRows({
               aria-label={suggestion.title}
               className={cn(
                 dense
-                  ? "hover:bg-muted/40 grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-1 py-2.5 transition-colors @[48rem]/widget:grid-cols-[2rem_minmax(0,1fr)_auto]"
+                  ? "hover:bg-muted/40 grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-1 py-3 transition-colors @[48rem]/widget:grid-cols-[2rem_minmax(0,1fr)_auto]"
                   : styles.row,
               )}
             >
@@ -135,7 +135,7 @@ export function SuggestionRows({
                     )}
                   </p>
                   {suggestion.outcome_status === "acknowledged" && (
-                    <Badge variant="secondary" className="shrink-0 px-2 text-[11px]">
+                    <Badge variant="secondary" className="shrink-0 px-2 text-xs">
                       {t("acknowledged")}
                     </Badge>
                   )}
@@ -179,7 +179,7 @@ export function SuggestionRows({
                 className={cn(
                   styles.controls,
                   dense
-                    ? "col-start-2 mt-0.5 flex flex-wrap items-center gap-1.5 @[48rem]/widget:col-start-3 @[48rem]/widget:row-start-1 @[48rem]/widget:self-center"
+                    ? "col-start-2 mt-0.5 flex flex-wrap items-center gap-2 @[48rem]/widget:col-start-3 @[48rem]/widget:row-start-1 @[48rem]/widget:self-center"
                     : styles.actions,
                 )}
               >

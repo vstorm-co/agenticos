@@ -249,7 +249,7 @@ export function StartRunDialog({
         </DialogHeader>
         {liveNotice}
         <fieldset className="space-y-4" disabled={busy}>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="run-mode">{t("startRunMode")}</Label>
             <Select
               value={mode}
@@ -282,7 +282,7 @@ export function StartRunDialog({
             </Select>
           </div>
           {entries.length > 1 && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="run-entry">{t("startRunEntry")}</Label>
               <Select
                 value={entry?.id}
@@ -341,7 +341,7 @@ export function StartRunDialog({
               ))}
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <Label>{t("startRunInput")}</Label>
                 <JsonFormatButton text={text} onFormat={setText} />

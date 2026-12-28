@@ -68,7 +68,7 @@ export function SubscriptionUsage({
         <div className="space-y-3 py-2">
           {!compact && usage.status === "stale" && <p>{t("usageStale")}</p>}
           {usage.windows.map((window, index) => (
-            <div key={`${window.kind}:${index}`} className="space-y-1.5">
+            <div key={`${window.kind}:${index}`} className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <span>{windowLabel(window)}</span>
                 <span className="text-foreground font-medium">{remaining(window)}</span>

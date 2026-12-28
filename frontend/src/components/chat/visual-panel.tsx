@@ -536,7 +536,7 @@ function VisualPanel({ call }: { call: ToolCall }) {
             <button
               type="button"
               onClick={reload}
-              className="text-foreground inline-flex items-center gap-1.5 text-xs font-medium"
+              className="text-foreground inline-flex items-center gap-2 text-xs font-medium"
             >
               <RotateCw className="size-3.5" aria-hidden />
               {t("reload")}
@@ -654,9 +654,9 @@ export function FollowUpRequest({
     <div
       role="group"
       aria-label={t("followUpLabel")}
-      className="bg-foreground/[0.05] mt-2 rounded-2xl px-3 py-2.5"
+      className="bg-foreground/[0.05] mt-2 rounded-2xl px-3 py-3"
     >
-      <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+      <p className="text-muted-foreground flex items-center gap-2 text-xs">
         <CornerDownRight className="size-3.5 shrink-0" aria-hidden />
         {t("followUpAsks")}
       </p>
@@ -668,7 +668,7 @@ export function FollowUpRequest({
       >
         {text}
       </p>
-      <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+      <div className="mt-2 flex flex-wrap justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onDismiss}>
           {t("followUpDismiss")}
         </Button>

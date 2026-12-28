@@ -157,7 +157,7 @@ function FlatFiles() {
   );
   if (isLoading)
     return (
-      <div aria-busy="true" className="flex flex-1 flex-col space-y-5">
+      <div aria-busy="true" className="flex flex-1 flex-col space-y-6">
         <div aria-hidden="true" className="flex flex-wrap items-center gap-2">
           <Skeleton className="h-9 min-w-0 flex-1 sm:w-64 sm:flex-none" />
           {onPhone ? (
@@ -244,7 +244,7 @@ function FlatFiles() {
     </>
   );
   return (
-    <div className="flex flex-1 flex-col space-y-5 max-md:pb-[calc(5rem+var(--safe-bottom,0px))]">
+    <div className="flex flex-1 flex-col space-y-6 max-md:pb-[calc(5rem+var(--safe-bottom,0px))]">
       <div data-phone-search className="flex flex-wrap items-center gap-2">
         <SearchInput value={list.query} onChange={list.setQuery} placeholder={t("searchFiles")} />
         {onPhone ? (

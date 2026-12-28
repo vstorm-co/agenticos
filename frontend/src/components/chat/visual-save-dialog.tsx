@@ -104,7 +104,7 @@ export function VisualSaveDialog({
             <DialogTitle>{updates ? t("updateApp") : t("saveToApps")}</DialogTitle>
             <DialogDescription>{t("saveDescription")}</DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="visual-app-title">{t("saveTitleLabel")}</Label>
             <Input
               disabled={publish.isPending}

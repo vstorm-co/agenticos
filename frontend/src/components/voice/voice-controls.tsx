@@ -123,7 +123,7 @@ export function VoiceControls({
   };
 
   return (
-    <div className="flex shrink-0 items-center gap-0.5 @xl:gap-1.5">
+    <div className="flex shrink-0 items-center gap-0.5 @xl:gap-2">
       <Button
         type="button"
         variant="ghost"
@@ -162,7 +162,7 @@ export function VoiceControls({
           <span className="sr-only @xl:not-sr-only">{t("hold")}</span>
           <kbd
             aria-hidden
-            className="hidden rounded border border-b-2 border-current/30 px-1 font-mono text-[10.5px] @xl:inline"
+            className="hidden rounded border border-b-2 border-current/30 px-1 font-mono text-xs @xl:inline"
           >
             {/* i18n-exempt: the name printed on the key itself. */}
             Space
@@ -198,7 +198,7 @@ export function VoiceControls({
         aria-label={t("end")}
         onClick={onEnd}
         className={cn(
-          "touch-hit h-9 w-9 gap-1.5 px-0",
+          "touch-hit h-9 w-9 gap-2 px-0",
           labelled && "h-10 w-10",
           // The pill keeps End round and icon-only: its label is the call's.
           inverse ? "rounded-full" : "@xl:w-auto @xl:px-4",

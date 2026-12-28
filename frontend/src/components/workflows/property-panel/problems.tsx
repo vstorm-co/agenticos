@@ -149,7 +149,7 @@ export function ProblemsFooter({
     <div className="border-border/60 border-t pt-3">
       <button
         type="button"
-        className="text-muted-foreground flex w-full items-center gap-1.5 text-xs font-medium"
+        className="text-muted-foreground flex w-full items-center gap-2 text-xs font-medium"
         aria-expanded={open}
         onClick={() => setOpen((shown) => !shown)}
       >
@@ -157,18 +157,18 @@ export function ProblemsFooter({
         {t("panelProblemsCount", { count: problems.length })}
       </button>
       {open && (
-        <ul className="mt-2 space-y-1.5">
+        <ul className="mt-2 space-y-2">
           {problems.map((problem, index) => (
             <li key={index} className="text-xs">
               {problem.nodeId === null ? (
-                <span className="text-muted-foreground flex items-start gap-1.5">
+                <span className="text-muted-foreground flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   {problem.message}
                 </span>
               ) : (
                 <button
                   type="button"
-                  className="hover:text-foreground text-muted-foreground flex items-start gap-1.5 text-left"
+                  className="hover:text-foreground text-muted-foreground flex items-start gap-2 text-left"
                   onClick={() => onSelectNode(problem.nodeId as Uuid)}
                 >
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />

@@ -74,12 +74,12 @@ export function SpeechVoiceChoices({
   const full = value.length >= MAX_VOICES;
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label>{t("speechOtherVoices")}</Label>
       {provider.account_voices ? (
         <AccountVoices value={value} errors={errors} disabled={disabled} onChange={onChange} />
       ) : (
-        <div className="grid gap-1.5 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           {offered
             .filter((voice) => voice.id !== usualVoice)
             .map((voice) => {

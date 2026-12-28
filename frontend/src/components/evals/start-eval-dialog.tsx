@@ -189,7 +189,7 @@ export function StartEvalDialog({
         </DialogHeader>
         <div className={cn(DIALOG_BODY, "space-y-4")}>
           {givenAgent === null && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>{t("fields.agent")}</Label>
               <AgentSelect
                 aria-label={t("fields.agent")}
@@ -253,7 +253,7 @@ export function StartEvalDialog({
               <p>{getErrorMessage(failure, tErrors)}</p>
               {problems && (
                 <>
-                  <ul className="list-disc space-y-1 pl-5 break-words">
+                  <ul className="list-disc space-y-1 pl-6 break-words">
                     {problems.map((problem) => (
                       <li key={problem}>{problem}</li>
                     ))}

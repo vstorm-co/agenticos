@@ -82,7 +82,7 @@ export function Sidebar() {
               onClick={() => setDrawerMode(destination)}
               className="text-muted-foreground hover:text-foreground group flex min-h-11 shrink-0 items-center rounded-full text-xs font-medium"
             >
-              <span className="bg-control group-hover:bg-control-hover flex items-center gap-1.5 rounded-full px-3 py-2">
+              <span className="bg-control group-hover:bg-control-hover flex items-center gap-2 rounded-full px-3 py-2">
                 <ModeIcon className="size-4" aria-hidden />
                 {t(destination)}
               </span>

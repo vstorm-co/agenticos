@@ -170,9 +170,7 @@ function BoardGroup({ group, rows, total }: { group: Group; rows: Row[]; total: 
   return (
     <section aria-label={title} className="min-w-0">
       <header className="mb-2.5 flex min-h-8 items-center gap-2 px-1">
-        <h2 className={cn("text-[15px] font-semibold", !open && "text-muted-foreground")}>
-          {title}
-        </h2>
+        <h2 className={cn("text-base font-semibold", !open && "text-muted-foreground")}>{title}</h2>
         <Badge
           variant={TONE[group] ?? "secondary"}
           className={cn(
@@ -252,7 +250,7 @@ function BoardRow({ group, conversation, run }: Row & { group: Group }) {
         )}
       </span>
       <span className="pointer-events-none min-w-0 flex-1">
-        <span className="flex min-w-0 items-center gap-1.5">
+        <span className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-medium">{title}</span>
           {conversation.share_permission && (
             <span role="img" aria-label={t("shared")} title={t("shared")}>
@@ -260,14 +258,14 @@ function BoardRow({ group, conversation, run }: Row & { group: Group }) {
             </span>
           )}
         </span>
-        <span className="text-muted-foreground block truncate text-[13px]">
+        <span className="text-muted-foreground block truncate text-sm">
           {line ?? <span className="md:hidden">{agent}</span>}
         </span>
       </span>
-      <span className="text-muted-foreground pointer-events-none w-40 shrink-0 truncate text-[13px] max-md:hidden">
+      <span className="text-muted-foreground pointer-events-none w-40 shrink-0 truncate text-sm max-md:hidden">
         {agent}
       </span>
-      <span className="text-muted-foreground pointer-events-none w-24 shrink-0 truncate text-[13px] max-sm:hidden">
+      <span className="text-muted-foreground pointer-events-none w-24 shrink-0 truncate text-sm max-sm:hidden">
         {timeAgo(at, tTime, locale)}
       </span>
       <span className="pointer-events-none flex w-28 shrink-0 justify-end max-sm:hidden [&>a]:pointer-events-auto">

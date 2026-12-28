@@ -335,7 +335,7 @@ export function SyncSourceWizard({
                 type="button"
                 onClick={() => setMode("new")}
                 className={cn(
-                  "flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                  "flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                   mode === "new"
                     ? "bg-foreground text-background"
                     : "text-foreground/60 hover:text-foreground",
@@ -348,7 +348,7 @@ export function SyncSourceWizard({
                 type="button"
                 onClick={() => setMode("clone")}
                 className={cn(
-                  "flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                  "flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                   mode === "clone"
                     ? "bg-foreground text-background"
                     : "text-foreground/60 hover:text-foreground",
@@ -378,7 +378,7 @@ export function SyncSourceWizard({
         <div
           key={step}
           data-direction={direction}
-          className="wizard-step-in min-h-0 scrollbar-thin overflow-y-auto px-6 py-5"
+          className="wizard-step-in min-h-0 scrollbar-thin overflow-y-auto px-6 py-6"
         >
           {mode === "clone" ? (
             <CloneStep

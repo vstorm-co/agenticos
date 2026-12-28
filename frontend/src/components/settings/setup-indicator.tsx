@@ -47,7 +47,7 @@ export function SetupIndicator({
     );
   const description = hints.map((hint) => t(hint)).join(" ");
   const content = (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <p className="font-semibold">{t("title")}</p>
       {hints.map((hint) => (
         <p key={hint}>{t(hint)}</p>

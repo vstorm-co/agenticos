@@ -89,7 +89,7 @@ export function RoomsSection({
             type="button"
             aria-expanded={!folded}
             onClick={() => toggle(ROOMS_BAND, folded)}
-            className="group/band text-muted-foreground hover:text-foreground hover:bg-foreground/5 flex min-h-8 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+            className="group/band text-muted-foreground hover:text-foreground hover:bg-foreground/5 flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
           >
             <span className="text-foreground text-sm font-semibold">{t("heading")}</span>
             {folded && <span className="text-muted-foreground/70 tabular-nums">{mine.length}</span>}

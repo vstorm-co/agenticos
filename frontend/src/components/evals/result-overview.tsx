@@ -37,7 +37,7 @@ export function ResultOverview({
                   : "unchanged";
   return (
     <section className="space-y-2" aria-label={t("label")}>
-      <h2 className="text-lg font-medium">
+      <h2 className="text-base font-medium">
         {t(title, { passed: summary.passed, cases: summary.cases })}
       </h2>
       <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed">
@@ -66,7 +66,7 @@ export function ResultOverview({
           ].map((side) => (
             <div key={side.label} className="bg-muted/40 space-y-2 rounded-lg p-4">
               <dt className="text-muted-foreground text-sm">{side.label}</dt>
-              <dd className="text-xl font-medium tabular-nums">
+              <dd className="text-2xl font-medium tabular-nums">
                 {t("passedCount", { passed: side.summary.passed, cases: side.summary.cases })}
               </dd>
               <dd aria-hidden className="bg-muted h-1.5 overflow-hidden rounded-full">

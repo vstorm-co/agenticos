@@ -29,7 +29,7 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
       className="flex min-h-0 flex-1 scroll-mt-16 flex-col space-y-3 md:space-y-4 lg:scroll-mt-6"
     >
       <PageHeader title={t("settings")} help={t("help")} />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 md:gap-5">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 md:gap-6">
         <div data-tour="settings-tabs">
           <PageTabs phoneIndex tabs={SETTINGS_TABS} overflow="compact" ariaLabel={t("settings")} />
         </div>

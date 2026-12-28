@@ -71,7 +71,7 @@ export function SidebarUser({
             title={compact ? user.email : undefined}
             className={cn(
               "hover:bg-control-hover data-[state=open]:bg-control focus-visible:ring-ring flex items-center rounded-lg text-left transition-colors outline-none focus-visible:ring-2",
-              compact ? "touch-hit h-9 w-9 justify-center" : "w-full gap-2.5 px-2 py-1.5",
+              compact ? "touch-hit h-9 w-9 justify-center" : "w-full gap-2 px-2 py-1.5",
             )}
           >
             {/* Decoration: the initials repeat the address underneath, and read
@@ -100,7 +100,7 @@ export function SidebarUser({
           collisionPadding={12}
           className="w-[calc(var(--phone-drawer-width,100vw)-1.5rem)] p-1.5 max-md:max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(var(--app-height,100dvh)-var(--fullscreen-inset-top,0px)-var(--safe-bottom)-6rem))] md:w-68 [&_[role=menuitem]]:min-h-9 [&_[role=separator]]:opacity-60 max-md:[&_[role^=menuitem]]:min-h-11"
         >
-          <div className="flex min-w-0 items-center gap-3 px-2.5 py-3">
+          <div className="flex min-w-0 items-center gap-3 px-3 py-3">
             <EntityAvatar
               seed={user.id}
               name={user.full_name || user.email}

@@ -68,7 +68,7 @@ export function KnowledgeResult({ id, title }: { id: string; title: string | nul
                 </ResultRow>
               ))}
               {total > files.length && (
-                <ResultRow className="text-muted-foreground min-h-0 text-[13px]">
+                <ResultRow className="text-muted-foreground min-h-0 text-sm">
                   {t("knowledge.more", { count: total - files.length })}
                 </ResultRow>
               )}

@@ -431,7 +431,7 @@ export const MessageItem = memo(function MessageItem({
         // width: a column of avatars beside every turn spent a gutter on a face
         // that only needs saying once per turn.
         "group relative flex flex-col overflow-visible",
-        flat ? "gap-0.5" : compact ? "gap-1.5" : "gap-2",
+        flat ? "gap-0.5" : compact ? "gap-2" : "gap-2",
         // Each edge decided once, and never as `py-*` with a `pt-0` over it: two
         // utilities of equal specificity leave which one wins to the order of the
         // generated stylesheet, and a segment reading `py-3 pt-0 pb-0` kept its
@@ -480,7 +480,7 @@ export const MessageItem = memo(function MessageItem({
           with whatever is selected now. The version, where the transcript
           recorded one, because this turn was answered by one frozen spec. */}
       {followUp && (
-        <div className="text-muted-foreground touch:opacity-100 absolute top-0.5 left-[var(--chat-content-padding,0.625rem)] w-9 text-center text-[11px] leading-6 tabular-nums opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+        <div className="text-muted-foreground touch:opacity-100 absolute top-0.5 left-[var(--chat-content-padding,0.625rem)] w-9 text-center text-xs leading-6 tabular-nums opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
           <span className="sr-only">{authorName} </span>
           <time dateTime={message.timestamp.toISOString()}>
             {message.timestamp.toLocaleTimeString(locale, {
@@ -524,7 +524,7 @@ export const MessageItem = memo(function MessageItem({
               compact
                 ? "text-muted-foreground text-xs font-medium"
                 : flat
-                  ? "text-foreground text-[15px] font-semibold"
+                  ? "text-foreground text-base font-semibold"
                   : "text-muted-foreground text-sm font-normal",
             )}
           >
@@ -534,7 +534,7 @@ export const MessageItem = memo(function MessageItem({
             )}
           </span>
           {flat && !isUser && (
-            <span className="bg-muted text-muted-foreground rounded px-1.5 py-px text-[11px] leading-4">
+            <span className="bg-muted text-muted-foreground rounded px-1.5 py-px text-xs leading-4">
               {t("room.agent")}
             </span>
           )}
@@ -577,7 +577,7 @@ export const MessageItem = memo(function MessageItem({
           ref={measured}
           className={cn(
             "overflow-hidden",
-            compact ? "space-y-1.5" : "space-y-2",
+            compact ? "space-y-2" : "space-y-2",
             right ? "flex max-w-[85%] flex-col items-end" : "w-full",
             // Under the name, beside the face, as a room's messages are read.
             flat && "max-w-5xl pl-11",
@@ -586,7 +586,7 @@ export const MessageItem = memo(function MessageItem({
           )}
         >
           {isUser && unplaced.length > 0 && (
-            <div className={cn("flex flex-wrap gap-1.5", right && "justify-end")}>
+            <div className={cn("flex flex-wrap gap-2", right && "justify-end")}>
               {unplaced.map((item) => (
                 <MentionChip key={`${item.kind}:${item.id}`} item={item} />
               ))}
@@ -820,7 +820,7 @@ export const MessageItem = memo(function MessageItem({
                 {/* A turn spoken in a call (#54), and one the caller talked over -
                 whose text is cut to roughly what was heard. */}
                 {message.turnId !== undefined && (
-                  <span className="text-muted-foreground flex items-center gap-1 text-[11px]">
+                  <span className="text-muted-foreground flex items-center gap-1 text-xs">
                     <Mic className="h-3 w-3" aria-hidden />
                     {t("voice.view.voice")}
                   </span>
@@ -828,7 +828,7 @@ export const MessageItem = memo(function MessageItem({
                 {message.interrupted && (
                   <span
                     title={t("voice.view.interruptedTitle")}
-                    className="text-foreground flex items-center gap-1 text-[11px] font-medium"
+                    className="text-foreground flex items-center gap-1 text-xs font-medium"
                   >
                     <Pause className="text-warning h-3 w-3" aria-hidden />
                     {t("voice.view.interrupted")}
@@ -861,7 +861,7 @@ export const MessageItem = memo(function MessageItem({
           {asking && (
             <div
               className={cn(
-                "text-muted-foreground flex items-center gap-1.5 text-xs",
+                "text-muted-foreground flex items-center gap-2 text-xs",
                 // Asked by the pointer, unless the person asked to rate it from ⋯.
                 // Unseen rather than gone, so Tab still reaches the thumbs; a
                 // phone rates from the message's menu instead.

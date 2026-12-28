@@ -187,7 +187,7 @@ export function ReadableToolResult({
       )}
       {error !== null || (failed && output.kind === "empty") ? (
         <Section label={t("errorResult")} tone="error">
-          <p className="text-destructive text-[13px] leading-relaxed break-words">
+          <p className="text-destructive text-sm leading-relaxed break-words">
             {error ?? t("toolFailed")}
           </p>
         </Section>
@@ -326,11 +326,11 @@ function LongText({ text }: { text: string }) {
     <div className="min-w-0">
       <div className={cn("relative min-w-0", folded && "max-h-60 overflow-hidden")}>
         {MARKDOWN.test(text) ? (
-          <div className="text-foreground/90 min-w-0 text-[13px] leading-relaxed">
+          <div className="text-foreground/90 min-w-0 text-sm leading-relaxed">
             <MarkdownContent content={text} inertImages />
           </div>
         ) : (
-          <p className="text-foreground/90 text-[13px] leading-relaxed break-words whitespace-pre-wrap">
+          <p className="text-foreground/90 text-sm leading-relaxed break-words whitespace-pre-wrap">
             {text}
           </p>
         )}
@@ -358,7 +358,7 @@ function FieldList({ fields, depth }: { fields: Fields; depth: number }) {
   const shown = all ? entries : entries.slice(0, ENTRIES_SHOWN);
   return (
     <div className="min-w-0">
-      <dl className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-1 @md:grid-cols-[minmax(6rem,max-content)_minmax(0,1fr)] @md:gap-y-1.5">
+      <dl className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-1 @md:grid-cols-[minmax(6rem,max-content)_minmax(0,1fr)] @md:gap-y-2">
         {shown.map(([key, value]) => (
           <Field key={key} name={key} value={value} depth={depth} />
         ))}
@@ -390,7 +390,7 @@ function Field({ name, value, depth }: { name: string; value: unknown; depth: nu
         >
           {fieldLabel(name)}
         </dt>
-        <dd className="text-foreground/90 max-@md:mb-1.5 min-w-0 text-[13px] leading-6">
+        <dd className="text-foreground/90 max-@md:mb-1.5 min-w-0 text-sm leading-6">
           {tags && Array.isArray(value) ? <Tags items={value} /> : <ScalarValue value={value} />}
         </dd>
       </>
@@ -459,7 +459,7 @@ function ListValue({ items, depth }: { items: readonly unknown[]; depth: number 
         {shown.map((item, index) => (
           <li key={index} className="min-w-0 py-1.5 first:pt-0 last:pb-0">
             {isScalar(item) ? (
-              <span className="text-[13px]">
+              <span className="text-sm">
                 <ScalarValue value={item} />
               </span>
             ) : (
@@ -506,7 +506,7 @@ function RecordTable({ rows }: { rows: readonly Fields[] }) {
   return (
     <div className="min-w-0">
       <div className="border-foreground/10 min-w-0 overflow-x-auto rounded-lg border">
-        <table className="w-full border-collapse text-left text-[13px]">
+        <table className="w-full border-collapse text-left text-sm">
           <thead className="bg-foreground/[0.03]">
             <tr>
               {more && (
@@ -588,7 +588,7 @@ function RecordRow({
       </tr>
       {open && (
         <tr>
-          <td colSpan={columns.length + 1} className="bg-foreground/[0.015] px-3 pt-1 pb-2.5">
+          <td colSpan={columns.length + 1} className="bg-foreground/[0.015] px-3 pt-1 pb-3">
             {/* Opened on request, so what it holds opens with it. */}
             <FieldList fields={row} depth={0} />
           </td>

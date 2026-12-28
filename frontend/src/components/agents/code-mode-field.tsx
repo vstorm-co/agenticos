@@ -41,7 +41,7 @@ export function CodeModeField({
         />
       </div>
       {mode.enabled && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="code-mode-calls">{t("codeModeMaxCalls")}</Label>
           <Input
             id="code-mode-calls"

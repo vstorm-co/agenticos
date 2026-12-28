@@ -260,7 +260,7 @@ export function ArtifactViewerBar({
                 <AccessBadge artifact={artifact} />
               </span>
             )}
-            <h1 className="text-foreground min-w-0 truncate text-sm font-semibold max-md:text-[1.0625rem] max-md:tracking-tight">
+            <h1 className="text-foreground min-w-0 truncate text-sm font-semibold max-md:text-base max-md:tracking-tight">
               {renamable && (!phone || renaming) ? (
                 <InlineRename
                   value={artifact.title}
@@ -356,7 +356,7 @@ export function ArtifactViewerBar({
               <DropdownMenu>
                 <IconTooltip
                   label={t("moreActions")}
-                  contentClassName="border-border/60 bg-popover text-muted-foreground rounded-lg border px-2 py-1 text-[11px] leading-4 shadow-sm"
+                  contentClassName="border-border/60 bg-popover text-muted-foreground rounded-lg border px-2 py-1 text-xs leading-4 shadow-sm"
                 >
                   <DropdownMenuTrigger asChild>
                     <IconButton

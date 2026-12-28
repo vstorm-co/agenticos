@@ -86,7 +86,7 @@ export function IdeaSkillDialog({
               {t("fewAnswers", { count: answers })}
             </p>
           )}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="idea-skill-name">{t("name")}</Label>
             <Input
               id="idea-skill-name"
@@ -103,7 +103,7 @@ export function IdeaSkillDialog({
               {t("nameHint")}
             </p>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="idea-skill-description">{t("summary")}</Label>
             <Input
               id="idea-skill-description"
@@ -112,7 +112,7 @@ export function IdeaSkillDialog({
               onChange={(event) => setDescription(event.target.value)}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="idea-skill-content">{t("content")}</Label>
             <Textarea
               id="idea-skill-content"

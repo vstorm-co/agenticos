@@ -185,7 +185,7 @@ export function TextToSpeechSection({
           />
 
           {resolved.current !== undefined && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="speech-voice">{t("speechVoice")}</Label>
               {resolved.current.account_voices ? (
                 <Input
@@ -236,7 +236,7 @@ export function TextToSpeechSection({
           )}
 
           {resolved.current !== undefined && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="speech-format">{t("speechFormat")}</Label>
               <Select
                 value={

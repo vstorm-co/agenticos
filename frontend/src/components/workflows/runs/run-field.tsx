@@ -72,8 +72,8 @@ export function RunField({
 
   if (isFileField(field) && onFiles !== undefined) {
     return (
-      <div className="space-y-1.5">
-        <Label htmlFor={id} className="flex items-baseline gap-1.5">
+      <div className="space-y-2">
+        <Label htmlFor={id} className="flex items-baseline gap-2">
           {caption}
           {!field.required && (
             <span className="text-muted-foreground text-xs font-normal">
@@ -103,7 +103,7 @@ export function RunField({
   if (isFileField(field)) {
     // Without uploads, a file comes from an App task, which stages it for the run.
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <p className="text-sm font-medium">{caption}</p>
         <p className="text-muted-foreground text-xs">{t("startRunFileField")}</p>
         {problem !== undefined && (
@@ -114,9 +114,9 @@ export function RunField({
   }
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-baseline gap-1.5">
-        <Label htmlFor={id} className="flex items-baseline gap-1.5">
+    <div className="space-y-2">
+      <div className="flex items-baseline gap-2">
+        <Label htmlFor={id} className="flex items-baseline gap-2">
           {caption}
           {!field.required && (
             <span className="text-muted-foreground text-xs font-normal">

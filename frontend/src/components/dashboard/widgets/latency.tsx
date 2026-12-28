@@ -23,7 +23,7 @@ export function LatencyWidget({ title, hint, period, seeAll, options }: Dashboar
           const p50 = usage.latency_ms?.p50 ?? null;
           const p95 = usage.latency_ms?.p95 ?? null;
           return (
-            <div className="flex flex-1 flex-col gap-5">
+            <div className="flex flex-1 flex-col gap-6">
               <div className="grid grid-cols-2 gap-4">
                 <Figure label={t("p50")} value={formatMs(p50, locale)} />
                 {/* The number *and its evidence*: p95 links to the runs behind
@@ -51,7 +51,7 @@ export function LatencyWidget({ title, hint, period, seeAll, options }: Dashboar
                   so the gap between the median and the tail is seen before it
                   is read; the sentence below gives it as a ratio. */}
               {p50 !== null && p95 !== null && p95 > 0 ? (
-                <div aria-hidden className="my-auto space-y-1.5">
+                <div aria-hidden className="my-auto space-y-2">
                   <div className="bg-muted relative h-2.5 overflow-hidden rounded-full">
                     <span
                       className="absolute inset-y-0 left-0 opacity-35"
@@ -62,7 +62,7 @@ export function LatencyWidget({ title, hint, period, seeAll, options }: Dashboar
                       style={{ width: `${(p50 / p95) * 100}%`, background: "var(--series-1)" }}
                     />
                   </div>
-                  <p className="text-muted-foreground flex justify-between text-[11px] tabular-nums">
+                  <p className="text-muted-foreground flex justify-between text-xs tabular-nums">
                     <span>0</span>
                     <span>{formatMs(p95, locale)}</span>
                   </p>

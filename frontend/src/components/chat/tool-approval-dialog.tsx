@@ -208,7 +208,7 @@ export function ToolApprovalDialog({
     />
   );
   const cannotDecide = (
-    <p className="text-muted-foreground text-[13px]">
+    <p className="text-muted-foreground text-sm">
       {waitsFor ? t("room.waitsFor", { name: waitsFor.name }) : t("decidingNeedsPermission")}
     </p>
   );
@@ -217,13 +217,13 @@ export function ToolApprovalDialog({
   if (small) {
     return (
       <div className="@container" role="group" aria-label={t("toolApprovalRequired")}>
-        <div className={cn(frame, "gap-2.5 p-3.5")}>
+        <div className={cn(frame, "gap-2 p-3.5")}>
           <div className="flex flex-col gap-3 @lg:flex-row @lg:items-start">
             <div className="max-h-[min(36dvh,20rem)] min-w-0 flex-1 overflow-y-auto overscroll-contain">
               <SmallRequest action={actionRequests[0]!} />
             </div>
             {mayDecide && (
-              <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                 {askForChange}
                 {rejectButton}
                 {approveButtons}
@@ -231,11 +231,9 @@ export function ToolApprovalDialog({
             )}
           </div>
           {!mayDecide && cannotDecide}
-          {mayDecide && !mayApprove && (
-            <p className="text-muted-foreground text-[13px]">{whyNot}</p>
-          )}
+          {mayDecide && !mayApprove && <p className="text-muted-foreground text-sm">{whyNot}</p>}
           {mayDecide && mayAskAgain && (
-            <label className="text-muted-foreground flex min-h-8 items-center gap-2 text-[13px] @lg:ps-12">
+            <label className="text-muted-foreground flex min-h-8 items-center gap-2 text-sm @lg:ps-12">
               <Checkbox
                 checked={rememberChat}
                 disabled={disabled}
@@ -260,7 +258,7 @@ export function ToolApprovalDialog({
 
   return (
     <div className="@container" role="group" aria-label={t("toolApprovalRequired")}>
-      <div className={cn(frame, "gap-4 p-4 @lg:p-5")}>
+      <div className={cn(frame, "gap-4 p-4 @lg:p-6")}>
         {heading !== null && (
           <p className="text-base leading-6 font-semibold text-balance">{heading}</p>
         )}
@@ -292,7 +290,7 @@ export function ToolApprovalDialog({
           ))}
         </ul>
         {kind !== null && (
-          <p className="flex items-start gap-2 text-[13px] leading-5">
+          <p className="flex items-start gap-2 text-sm leading-5">
             <TriangleAlert className="text-warning-ink mt-0.5 size-4 shrink-0" aria-hidden />
             {words(`${kind}.effect`)}
           </p>
@@ -309,11 +307,9 @@ export function ToolApprovalDialog({
           </Button>
         ) : mayDecide ? (
           <div className="space-y-2">
-            {partial && (
-              <p className="text-muted-foreground text-[13px]">{t("approvalOthersWait")}</p>
-            )}
-            {!mayApprove && <p className="text-muted-foreground text-[13px]">{whyNot}</p>}
-            <div className="flex flex-wrap items-center gap-1.5">
+            {partial && <p className="text-muted-foreground text-sm">{t("approvalOthersWait")}</p>}
+            {!mayApprove && <p className="text-muted-foreground text-sm">{whyNot}</p>}
+            <div className="flex flex-wrap items-center gap-2">
               {approveButtons}
               {askForChange}
               {rejectButton}
@@ -381,12 +377,7 @@ export function RequestSubject({
     <div className="space-y-1">
       {/* A row asks an invitation by address and role, which is all it carries. */}
       {!(row && kind === "invite") && <KindRequest kind={kind} action={action} />}
-      <p
-        className={cn(
-          "flex items-start gap-2 text-[13px] leading-5",
-          row && "text-muted-foreground",
-        )}
-      >
+      <p className={cn("flex items-start gap-2 text-sm leading-5", row && "text-muted-foreground")}>
         {!row && <TriangleAlert className="text-warning-ink mt-0.5 size-4 shrink-0" aria-hidden />}
         {words(`${kind}.effect`)}
       </p>
@@ -478,7 +469,7 @@ function GeneralRequest({
         {summary !== null && (
           <p
             className={cn(
-              "text-muted-foreground line-clamp-2 text-[13px] break-words",
+              "text-muted-foreground line-clamp-2 text-sm break-words",
               ("command" in args || "cmd" in args) && "font-mono",
             )}
             title={summary}

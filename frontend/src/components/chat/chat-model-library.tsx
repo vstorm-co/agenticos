@@ -126,7 +126,7 @@ export function ChatModelLibrary(props: ChatModelLibraryProps) {
             .filter((group) => sorted.some((entry) => inGroup(entry, group)))
             .map((connected) => (
               <div key={String(connected)} className="mb-3">
-                <p className="text-muted-foreground px-2 py-2 text-[10px] font-medium">
+                <p className="text-muted-foreground px-2 py-2 text-xs font-medium">
                   {connected === "subscriptions" || connected === "custom"
                     ? sources(connected)
                     : t(
@@ -281,17 +281,17 @@ export function ChatModelPane(props: ChatModelPaneProps) {
       onSelect={onSelect}
       className={cn(
         COMMAND_ITEM_FOCUS,
-        "phone-press flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 max-md:min-h-14 max-md:rounded-[0.875rem] max-md:px-3",
+        "phone-press flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 max-md:min-h-14 max-md:rounded-[0.875rem] max-md:px-3",
       )}
     >
       <ModelIcon model={model} provider={props.providerId} />
-      <span className="min-w-0 flex-1 text-[13px] font-medium max-md:text-sm max-md:[overflow-wrap:anywhere] md:truncate">
+      <span className="min-w-0 flex-1 text-sm font-medium max-md:[overflow-wrap:anywhere] md:truncate">
         {label}
       </span>
       {selected ? (
         <Check className="phone-choice-check size-3.5 shrink-0" aria-label={t("selected")} />
       ) : context ? (
-        <span className="text-muted-foreground shrink-0 text-[10px]">
+        <span className="text-muted-foreground shrink-0 text-xs">
           {contextWindowLabel(context)}
         </span>
       ) : null}
@@ -433,7 +433,7 @@ export function ChatModelPane(props: ChatModelPaneProps) {
                       </div>
                     )}
                     {!props.loading && (
-                      <Command.Empty className="text-muted-foreground px-3 py-5 text-xs">
+                      <Command.Empty className="text-muted-foreground px-3 py-6 text-xs">
                         {t(query.trim() ? "noMatchingModels" : "searchOrType")}
                       </Command.Empty>
                     )}

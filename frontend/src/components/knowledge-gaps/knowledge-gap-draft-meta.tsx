@@ -28,7 +28,7 @@ export function KnowledgeGapDraftMeta({ draft }: { draft: KnowledgeGapDraft }) {
   return (
     <div className="space-y-2">
       {draft.sources.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label={t("draftSources")}>
+        <ul className="flex flex-wrap gap-2" aria-label={t("draftSources")}>
           {draft.sources.map((source) => {
             const Icon = SOURCE_ICON[source.kind];
             return (

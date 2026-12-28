@@ -204,7 +204,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
               dialog is the frame, and the explanations wait behind each label's
               mark rather than running five lines under a narrow field. */}
           <div className="grid gap-3 md:grid-cols-[14rem_minmax(0,1fr)_12rem]">
-            <div className="min-w-0 space-y-1.5" data-tour="skill-dialog-name">
+            <div className="min-w-0 space-y-2" data-tour="skill-dialog-name">
               <FieldLabel htmlFor="new-skill-name" help={t("howModelRefersSkill")}>
                 {t("name")}
               </FieldLabel>
@@ -230,7 +230,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
                 {t("howModelRefersSkill")}
               </FieldNote>
             </div>
-            <div className="min-w-0 space-y-1.5" data-tour="skill-dialog-description">
+            <div className="min-w-0 space-y-2" data-tour="skill-dialog-description">
               <FieldLabel htmlFor="new-skill-description" help={t("onlyPartModelReads")}>
                 {t("description")}
               </FieldLabel>
@@ -247,7 +247,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
                 {t("onlyPartModelReads")}
               </FieldNote>
             </div>
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 space-y-2">
               <FieldLabel htmlFor="new-skill-category" help={t("optionalGroupsListingNever")}>
                 {t("category")}
               </FieldLabel>
@@ -262,7 +262,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label>{t("whoCanUseIt")}</Label>
             <AudiencePicker value={audience} onChange={setAudience} />
           </div>
@@ -298,7 +298,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
                   }}
                   aria-current={openPath === null && !adding}
                   className={cn(
-                    "flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-left transition-colors",
+                    "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition-colors",
                     openPath === null && !adding
                       ? "bg-accent text-foreground"
                       : "hover:bg-accent/60",

@@ -196,7 +196,7 @@ export function ViewerNotice({ tone, icon: Icon, children, tour }: ViewerNoticeP
       role="status"
       data-tour={tour}
       className={cn(
-        "text-foreground flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b px-3 py-2 text-sm",
+        "text-foreground flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-2 text-sm",
         TONES[tone],
       )}
     >

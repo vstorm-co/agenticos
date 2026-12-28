@@ -77,7 +77,7 @@ export function ExposurePrompt({
         disabled={disabled}
       />
       {variables.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground text-xs">{t("channelPromptVariables")}</span>
           {variables.map((variable) => (
             <Button

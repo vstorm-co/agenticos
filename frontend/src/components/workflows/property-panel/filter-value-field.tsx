@@ -99,7 +99,7 @@ export function FilterValueField({
     };
     return (
       <fieldset
-        className="space-y-1.5"
+        className="space-y-2"
         aria-invalid={error !== undefined}
         aria-describedby={error === undefined ? undefined : `${id}-error`}
       >
@@ -123,7 +123,7 @@ export function FilterValueField({
   }
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id}>{t("nodeFormFilterValue")}</Label>
       <Select value={chosenIds[0] ?? ""} onValueChange={onChange} disabled={disabled}>
         <SelectTrigger

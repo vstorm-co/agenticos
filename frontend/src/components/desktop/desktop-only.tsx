@@ -90,7 +90,7 @@ export function OnlyInTheAppScreen() {
 function OnlyInTheApp({ title, hint }: { title: string; hint: string }) {
   const t = useTranslations("desktop.settings");
   return (
-    <div className="border-border bg-card flex flex-col items-start gap-2 rounded-xl border px-5 py-6">
+    <div className="border-border bg-card flex flex-col items-start gap-2 rounded-xl border px-6 py-6">
       <AppWindow className="text-muted-foreground size-5" aria-hidden />
       <p className="text-foreground text-sm font-medium">{title}</p>
       <p className="text-muted-foreground text-sm">{hint}</p>

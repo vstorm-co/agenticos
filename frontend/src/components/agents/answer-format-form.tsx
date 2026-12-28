@@ -92,7 +92,7 @@ export function AnswerFormatForm({
   return (
     <div className="space-y-4">
       {!fieldsOnly && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="answer-format">{t("label")}</Label>
           <Select
             value={value === null ? "text" : "structured"}
@@ -121,7 +121,7 @@ export function AnswerFormatForm({
       )}
 
       {structured && asJson && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
             <Label>{t("schema")}</Label>
             <JsonFormatButton text={text} onFormat={changeText} disabled={disabled} />

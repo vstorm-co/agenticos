@@ -48,7 +48,7 @@ export function DesktopInstallButton({
         <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{t("description")}</p>
         {/* Stacked at the panel's full width: side by side they did not fit,
             and wrapped into two buttons of different widths. */}
-        <div className="mt-3 grid gap-1.5">
+        <div className="mt-3 grid gap-2">
           <Button asChild size="sm" className="w-full">
             <a href={RELEASES} target="_blank" rel="noopener noreferrer">
               {t("download")}

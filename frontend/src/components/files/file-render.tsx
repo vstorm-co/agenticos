@@ -66,7 +66,7 @@ export function FileTextView({
   switch (kind) {
     case "markdown":
       return bare ? (
-        <div className="px-4 py-4 sm:px-6 sm:py-5">
+        <div className="px-4 py-4 sm:px-6 sm:py-6">
           <MarkdownContent content={text} />
         </div>
       ) : (
@@ -292,7 +292,7 @@ function PlainText({
       <CopyButton text={text} className="absolute top-2 right-2 z-10" />
 
       <div className="h-full overflow-auto">
-        <div className="flex min-h-full min-w-max font-mono text-[12.5px] leading-[1.7]">
+        <div className="flex min-h-full min-w-max font-mono text-xs leading-[1.7]">
           {numbered && (
             // Its own fill, so the code scrolling sideways passes under it rather
             // than showing through the numbers.
@@ -348,7 +348,7 @@ function DelimitedTable({ text }: { text: string }) {
               {header.map((cell, index) => (
                 <th
                   key={index}
-                  className="border-border border-b px-2.5 py-1.5 text-left font-mono text-xs font-semibold tracking-wider uppercase"
+                  className="border-border border-b px-3 py-1.5 text-left font-mono text-xs font-semibold tracking-wider uppercase"
                 >
                   {cell}
                 </th>
@@ -361,7 +361,7 @@ function DelimitedTable({ text }: { text: string }) {
                 {row.map((cell, cellIndex) => (
                   <td
                     key={cellIndex}
-                    className="border-border border-b px-2.5 py-1.5 align-top whitespace-nowrap"
+                    className="border-border border-b px-3 py-1.5 align-top whitespace-nowrap"
                   >
                     {cell}
                   </td>

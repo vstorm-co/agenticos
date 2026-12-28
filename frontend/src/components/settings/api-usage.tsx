@@ -30,10 +30,10 @@ export function ApiUsage() {
           </Button>
         }
       >
-        <div className="max-w-2xl space-y-1.5">
+        <div className="max-w-2xl space-y-2">
           <h3 className="text-foreground text-sm font-medium">{t("baseUrl")}</h3>
           <CopyCode code={apiUrl} />
-          <p className="text-muted-foreground text-[13px] leading-5">
+          <p className="text-muted-foreground text-sm leading-5">
             {t.rich("auth", {
               code: (chunks) => (
                 <code className="bg-muted rounded px-1 py-0.5 font-mono">{chunks}</code>

@@ -75,7 +75,7 @@ export function PromptVariablesPanel({
       headerEnd={<ContextHelp>{t("variablesHint")}</ContextHelp>}
       summary={t("buildSummary.variables", { count: custom.length })}
     >
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {[...system, ...custom].map((variable) => (
           <Button
             key={variable.name}
@@ -130,7 +130,7 @@ export function PromptVariablesPanel({
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-full space-y-1 sm:w-auto">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Label htmlFor="new-variable-name" className="text-xs">
               {t("promptVariableName")}
             </Label>

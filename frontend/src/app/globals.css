@@ -27,6 +27,13 @@
 @custom-variant motion-reduce (&:where([data-motion="reduce"], [data-motion="reduce"] *));
 @custom-variant motion-safe (&:where(:root:not([data-motion="reduce"]) *));
 
+/* Four sizes: 12px for detail, 14 for body, 16 for what a card is called, 28 for
+   a page's title and its figures. The one figure a page leads with is `text-4xl`. */
+@theme {
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 1.2;
+}
+
 :root {
   interpolate-size: allow-keywords;
   --control-height: 2.5rem;
@@ -811,7 +818,7 @@
     padding: 0.55rem 1rem;
     border-radius: 9999px;
     font-family: var(--font-mono);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -882,7 +889,7 @@ html:is(:lang(uk), :lang(vi)) {
     padding: 0.3rem 0.75rem;
     border-radius: 9999px;
     font-family: var(--font-mono);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -1941,7 +1948,7 @@ pre.markdown-text-diagram {
 /* The role row's question, under the languages (#2301). */
 .driver-popover.tour-popover .tour-role-label {
   margin-top: 0.75rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--color-muted-foreground);
 }
 
@@ -1949,7 +1956,7 @@ pre.markdown-text-diagram {
   border-radius: 9999px;
   border: 1px solid var(--color-border);
   padding: 0.2rem 0.7rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--color-muted-foreground);
   background: transparent;
 }
@@ -1999,7 +2006,7 @@ body.driver-active *:not(.driver-overlay, .tour-spotlight, .tour-spotlight *) {
 .driver-popover.tour-popover .driver-popover-footer button {
   border-radius: 9999px;
   padding: 0.3rem 0.85rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   text-shadow: none;
   border: 1px solid transparent;
@@ -2031,7 +2038,7 @@ body.driver-active *:not(.driver-overlay, .tour-spotlight, .tour-spotlight *) {
 
 .driver-popover.tour-popover .driver-popover-title {
   color: var(--color-popover-foreground);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -2426,12 +2433,74 @@ body .tour-spotlight {
   }
 }
 
-/* There was a wallpaper here: four fixed radial washes behind everything, so a
-   frosted sidebar and a frosted composer had something to pull colour through.
-   Both are opaque now, so it had nothing left to be *for* - and on its own it
-   was a page whose corners were a different shade from its middle, which is
-   the "why is the background a gradient" every flat console avoids. The page
-   is `--color-background`, one value, everywhere. */
+/* The light of the hour, behind the greeting on Overview and on the first chat
+   screen and nowhere else: every other page is `--color-background`, one value,
+   so its corners match its middle. It is paint alone - no blur, no motion - and
+   fades out before the content, so text always lies on the page's own colour. */
+[data-day] {
+  --day-near: transparent;
+  --day-far: transparent;
+  --day-strength: 34%;
+  --day-light:
+    radial-gradient(
+      60% 100% at 18% 0%,
+      color-mix(in oklab, var(--day-near) var(--day-strength), transparent),
+      transparent 100%
+    ),
+    radial-gradient(
+      70% 90% at 82% 0%,
+      color-mix(in oklab, var(--day-far) var(--day-strength), transparent),
+      transparent 100%
+    );
+}
+.dark [data-day] {
+  --day-strength: 20%;
+}
+[data-day="morning"] {
+  --day-near: oklch(84% 0.1 60);
+  --day-far: oklch(84% 0.08 230);
+}
+[data-day="afternoon"] {
+  --day-near: oklch(80% 0.1 240);
+  --day-far: oklch(80% 0.09 290);
+}
+[data-day="evening"] {
+  --day-near: oklch(78% 0.12 40);
+  --day-far: oklch(74% 0.12 310);
+}
+[data-day="night"] {
+  --day-near: oklch(68% 0.13 285);
+  --day-far: oklch(66% 0.1 245);
+}
+.day-light,
+.chat-home-timeline::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 20rem;
+  background: var(--day-light);
+  pointer-events: none;
+}
+/* The cards lying on it let a little through; behind them is one still colour,
+   so this costs no blur. */
+@media (width >= 48rem) {
+  .day-light ~ main [data-widget-surface] {
+    background: color-mix(in oklab, var(--color-card) 80%, transparent);
+  }
+}
+.chat-home-timeline {
+  isolation: isolate;
+}
+.chat-home-timeline::before {
+  z-index: -1;
+}
+/* What masks a transcript scrolling under it has none to mask on this screen. */
+.chat-home-timeline .chat-content-rail {
+  background-image: none;
+}
+[data-day]:has(.chat-home-timeline) {
+  --phone-chat-mask: none;
+}
 
 /* =========================================================================
    Section hues. The sidebar's five groups - Use (blue),
@@ -3095,7 +3164,7 @@ body .tour-spotlight {
     block-size: 2.25rem;
     text-align: center;
     padding-inline: 0.75rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   .page-actions :where(.pressable-icon) {
@@ -3743,7 +3812,7 @@ body .tour-spotlight {
   padding: 0.5rem 0.625rem;
   border: none;
   font-family: inherit;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: normal;
   text-transform: none;
 }
@@ -3755,7 +3824,7 @@ body .tour-spotlight {
 .chat-command-palette-row p:first-child {
   font-family: inherit;
   font-weight: 500;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 @media (prefers-reduced-motion: no-preference) {
   .chat-command-palette {
@@ -3935,7 +4004,7 @@ button[data-press-feedback="surface"]:active {
   border: 1px solid var(--color-border);
   background: var(--color-background);
   padding: 0 0.4rem;
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1rem;
   color: var(--color-foreground);
@@ -4046,7 +4115,7 @@ button[data-press-feedback="surface"]:active {
     flex: 1 0 auto;
     justify-content: center;
     padding: 0.375rem 0.75rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     white-space: nowrap;
   }
   [data-tab-indicator="line"]:not([aria-orientation="vertical"])[data-indicator-ready]::before {
@@ -4423,9 +4492,17 @@ button[data-press-feedback="surface"]:active {
     height: 1.5rem;
     padding-top: 0.25rem;
   }
-  [data-phone-summary] .font-semibold {
+  [data-phone-summary] > :not(:first-child) .font-semibold {
     font-size: 1.25rem;
-    line-height: 1.4rem;
+    line-height: 1.5rem;
+  }
+  [data-phone-period] button {
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--color-foreground) 10%, transparent),
+      var(--shadow-float);
+    background: color-mix(in oklab, var(--color-card) 72%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
   }
   [data-page-navigation] {
     border: 1px solid var(--color-border);
@@ -4529,9 +4606,9 @@ button[data-press-feedback="surface"]:active {
     grid-auto-columns: minmax(0, 1fr);
     align-items: center;
     border-radius: 2.0625rem;
-    background: color-mix(in oklab, var(--color-card) 94%, transparent);
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
+    background: color-mix(in oklab, var(--color-card) 72%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
     box-shadow:
       0 0 0 1px color-mix(in oklab, var(--color-foreground) 7%, transparent),
       0 10px 30px rgb(0 0 0 / 14%);
@@ -4741,7 +4818,7 @@ button[data-press-feedback="surface"]:active {
     border: 0;
     border-radius: 1rem;
     background: transparent;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     font-weight: 500;
     line-height: 1.4;
     box-shadow: none;
@@ -4816,7 +4893,7 @@ button[data-press-feedback="surface"]:active {
   }
   [data-detail-sheet] [data-slot="sheet-title"],
   .console-dialog [data-slot="dialog-title"] {
-    font-size: 1.0625rem;
+    font-size: 1rem;
     line-height: 1.3;
     letter-spacing: -0.02em;
   }

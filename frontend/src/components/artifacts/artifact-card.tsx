@@ -148,10 +148,10 @@ export function ArtifactCard({
         </PageStack>
       </PreviewBand>
       <ResourceCardHeader className="pointer-events-none">
-        <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="min-w-0 flex-1 space-y-2">
           <h3
             className={cn(
-              "text-foreground line-clamp-2 text-[1.0625rem] font-[650] break-words",
+              "text-foreground line-clamp-2 text-base font-[650] break-words",
               archived && "text-muted-foreground",
             )}
           >
@@ -167,7 +167,7 @@ export function ArtifactCard({
             )}
             {/* An archived page serves nothing, live data included. */}
             {artifact.live && !archived && (
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-2">
                 <StatusDot className="bg-success" />
                 {t("liveBadge")}
               </span>

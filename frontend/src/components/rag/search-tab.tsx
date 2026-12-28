@@ -49,7 +49,7 @@ function OlderVersions({
           type="button"
           className={cn(
             badgeVariants({ variant: "outline" }),
-            "touch:min-h-10 hover:bg-muted gap-1.5",
+            "touch:min-h-10 hover:bg-muted gap-2",
           )}
           title={t("olderNotRead")}
         >
@@ -231,7 +231,7 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
 
       {version && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge variant="secondary" className="max-w-full gap-1.5">
+          <Badge variant="secondary" className="max-w-full gap-2">
             <Layers className="size-3 shrink-0" aria-hidden />
             <span className="truncate">{tVersions("searchingVersion", { ...version })}</span>
           </Badge>
@@ -309,7 +309,7 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
                         setOpened({ kbId, filename: String(result.metadata.filename) })
                       }
                       title={t("openFile", { name: String(result.metadata.filename) })}
-                      className="text-foreground decoration-foreground/30 hover:decoration-foreground inline-flex items-center gap-1.5 text-xs font-medium underline underline-offset-2"
+                      className="text-foreground decoration-foreground/30 hover:decoration-foreground inline-flex items-center gap-2 text-xs font-medium underline underline-offset-2"
                     >
                       <FileIcon
                         name={String(result.metadata.filename)}
@@ -318,7 +318,7 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
                       {String(result.metadata.filename)}
                     </button>
                   ) : (
-                    <span className="text-foreground inline-flex items-center gap-1.5 text-xs font-medium">
+                    <span className="text-foreground inline-flex items-center gap-2 text-xs font-medium">
                       <FileIcon
                         name={String(result.metadata?.filename ?? "?")}
                         className="text-muted-foreground size-4"

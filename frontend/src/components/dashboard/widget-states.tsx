@@ -41,7 +41,7 @@ export function WidgetSkeleton({
         <div
           aria-hidden
           className={cn(
-            "grid gap-5",
+            "grid gap-6",
             columns === 3 ? "grid-cols-3" : "grid-cols-2 @[40rem]/widget:grid-cols-4",
           )}
         >
@@ -54,7 +54,7 @@ export function WidgetSkeleton({
           ))}
         </div>
       ) : variant === "bars" ? (
-        <div aria-hidden className="space-y-5">
+        <div aria-hidden className="space-y-6">
           {Array.from({ length: rows }, (_, index) => (
             <div key={index} className="space-y-2">
               <div className="flex items-center justify-between gap-4">
@@ -104,7 +104,7 @@ export function WidgetSkeleton({
           ))}
         </div>
       ) : variant === "chart" ? (
-        <div aria-hidden className="flex min-h-24 flex-1 flex-col gap-5">
+        <div aria-hidden className="flex min-h-24 flex-1 flex-col gap-6">
           <div className="bg-muted h-7 w-20 shrink-0 rounded" />
           <div className="border-foreground/8 flex min-h-16 flex-1 items-end gap-2 border-b pb-2">
             {[35, 55, 45, 70, 50, 80, 65, 90].map((height, index) => (

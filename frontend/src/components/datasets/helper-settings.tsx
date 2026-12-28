@@ -71,14 +71,14 @@ export function HelperSettings({
   });
   return (
     <Card className="flex min-w-0 flex-col" data-tour={`datasets-${kind}-settings`}>
-      <CardHeader className="space-y-1.5 p-4 sm:p-5">
+      <CardHeader className="space-y-2 p-4 sm:p-6">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           <DatasetIcon tone="gray" icon={Icon} />
           {t(`${kind}Title`)}
         </CardTitle>
         <CardDescription>{t(`${kind}Description`)}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-4 px-4 pb-4 sm:px-5 sm:pb-5">
+      <CardContent className="flex flex-1 flex-col gap-4 px-4 pb-4 sm:px-6 sm:pb-6">
         <p className="text-muted-foreground text-xs leading-5">{t("modelFallback")}</p>
         <PipelineModelPicker
           profiles={profiles}

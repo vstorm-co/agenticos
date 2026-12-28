@@ -66,9 +66,9 @@ export function ForgotPasswordForm() {
   if (submitted) {
     return (
       <div className="space-y-6">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <AuthHeading>{t("checkYourInbox")}</AuthHeading>
-          <p className="text-muted-foreground text-[13px] leading-5 wrap-anywhere">
+          <p className="text-muted-foreground text-sm leading-5 wrap-anywhere">
             {t.rich("resetLinkSent", {
               email,
               strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
@@ -82,14 +82,14 @@ export function ForgotPasswordForm() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <AuthHeading>{t("forgotHeading")}</AuthHeading>
-        <p className="text-muted-foreground text-[13px] leading-5">{t("dropYourEmailBelow")}</p>
+        <p className="text-muted-foreground text-sm leading-5">{t("dropYourEmailBelow")}</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3" aria-busy={isLoading}>
-        <div className="space-y-1.5">
-          <Label htmlFor="email" className="text-foreground text-[13px] font-medium">
+        <div className="space-y-2">
+          <Label htmlFor="email" className="text-foreground text-sm font-medium">
             {t("email")}
           </Label>
           <Input

@@ -219,7 +219,7 @@ export function VoiceCallBar({
             transition={{ duration: reduced ? 0 : 0.19, ease: "easeOut" }}
             className="overflow-hidden"
           >
-            <div className="bg-card/95 mb-2 flex h-[min(29dvh,15rem)] flex-col items-center justify-center gap-5 rounded-3xl px-6 backdrop-blur-md">
+            <div className="bg-card/95 mb-2 flex h-[min(29dvh,15rem)] flex-col items-center justify-center gap-6 rounded-3xl px-6 backdrop-blur-md">
               <div
                 className={cn(
                   "grid size-16 place-items-center rounded-full transition-[background-color,transform] duration-150 motion-reduce:transition-none",
@@ -236,7 +236,7 @@ export function VoiceCallBar({
                   {avatar ? <div className="scale-150">{avatar}</div> : <Mic />}
                 </div>
               </div>
-              <div className="line-clamp-3 max-w-full text-center text-lg leading-6 font-medium break-words">
+              <div className="line-clamp-3 max-w-full text-center text-base leading-6 font-medium break-words">
                 {phrase.length > 0 ? (
                   <>
                     <span className="text-muted-foreground">{phrase.slice(0, -3).join(" ")} </span>
@@ -335,7 +335,7 @@ export function VoiceCallBar({
             aria-label={tView("bar")}
             tabIndex={-1}
             className={cn(
-              "panel relative rounded-[18px] py-2.5 pr-2 pl-3 transition-colors outline-none @xl:pr-2.5 @xl:pl-4",
+              "panel relative rounded-[18px] py-3 pr-2 pl-3 transition-colors outline-none @xl:pr-3 @xl:pl-4",
               hint !== null && "rounded-b-none",
               call.approval !== null && "border-warning/55",
             )}

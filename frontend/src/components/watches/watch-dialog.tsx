@@ -439,7 +439,7 @@ export function WatchDialog({
             />
           </FormField>
         </div>
-        <div hidden={!watch && step !== "message"} className={cn("space-y-1.5", watch && "mt-5")}>
+        <div hidden={!watch && step !== "message"} className={cn("space-y-2", watch && "mt-6")}>
           <MarkdownEditor
             id="watch-instructions"
             toolbar={<Label htmlFor="watch-instructions">{t("instructions")}</Label>}
@@ -457,7 +457,7 @@ export function WatchDialog({
             {errors.instructions || t("instructionsHint")}
           </p>
         </div>
-        <div hidden={!watch && step !== "schedule"} className={cn("space-y-4", watch && "mt-5")}>
+        <div hidden={!watch && step !== "schedule"} className={cn("space-y-4", watch && "mt-6")}>
           <FormField
             label={t("howOften")}
             htmlFor="watch-interval"

@@ -83,11 +83,11 @@ export function WidgetFrame({
     >
       <div
         className={cn(
-          "flex items-center justify-between gap-2 px-5 pt-4 pb-0",
+          "flex items-center justify-between gap-2 px-6 pt-4 pb-0",
           surface === "plain" && "px-0 pt-1",
         )}
       >
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 items-center gap-2">
           <h3
             title={title}
             className="text-foreground truncate text-sm font-semibold tracking-tight"
@@ -112,7 +112,7 @@ export function WidgetFrame({
       <div
         ref={body}
         className={cn(
-          "flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-4 pb-5",
+          "flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-4 pb-6",
           surface === "plain" && "px-0 pb-0",
           SCROLL_FADE_Y,
         )}

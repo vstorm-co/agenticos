@@ -397,7 +397,7 @@ export function AppWorkspace({
               {showSource ? (
                 <textarea
                   ref={field}
-                  className="min-h-0 w-full flex-1 resize-none overflow-auto bg-transparent p-5 font-mono text-base leading-6 outline-none md:text-sm"
+                  className="min-h-0 w-full flex-1 resize-none overflow-auto bg-transparent p-6 font-mono text-base leading-6 outline-none md:text-sm"
                   spellCheck={false}
                   aria-label={t("source")}
                   value={text}

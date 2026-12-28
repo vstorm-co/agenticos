@@ -78,7 +78,7 @@ export function ClaimDetail({
     >
       <DialogContent className={DIALOG_WIDE + " " + DIALOG_COLUMN}>
         <DialogHeader>
-          <DialogTitle className="flex min-w-0 items-center gap-2.5">
+          <DialogTitle className="flex min-w-0 items-center gap-2">
             <Brain className="text-muted-foreground size-4 shrink-0" aria-hidden />
             {view(
               `type.${claim.kind === "fact" || claim.kind === "preference" || claim.kind === "decision" ? claim.kind : "other"}`,
@@ -89,7 +89,7 @@ export function ClaimDetail({
           </DialogTitle>
           <DialogDescription className="sr-only">{view("noteDetails")}</DialogDescription>
         </DialogHeader>
-        <div className={DIALOG_BODY + " space-y-5"}>
+        <div className={DIALOG_BODY + " space-y-6"}>
           <ArtifactFindings scan={detail?.scan} />
           {editing ? (
             <ClaimEditor
@@ -100,19 +100,19 @@ export function ClaimDetail({
               }}
             />
           ) : (
-            <p className="text-lg leading-relaxed font-normal break-words whitespace-pre-wrap">
+            <p className="text-base leading-relaxed font-normal break-words whitespace-pre-wrap">
               {claim.statement}
             </p>
           )}
           <section className="space-y-4">
             <h3 className="text-muted-foreground text-xs font-medium">{view("noteDetails")}</h3>
-            <dl className="bg-muted/40 grid grid-cols-1 gap-5 rounded-xl p-4 text-sm min-[380px]:grid-cols-2">
+            <dl className="bg-muted/40 grid grid-cols-1 gap-6 rounded-xl p-4 text-sm min-[380px]:grid-cols-2">
               <div>
-                <dt className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-xs">
+                <dt className="text-muted-foreground mb-1.5 flex items-center gap-2 text-xs">
                   <UsersRound className="size-3.5" aria-hidden />
                   {view("scopeLabel")}
                 </dt>
-                <dd className="flex min-w-0 items-center gap-1.5 wrap-anywhere">
+                <dd className="flex min-w-0 items-center gap-2 wrap-anywhere">
                   {claim.scope === "agent" && <MemoryAgentAvatar agent={agent} />}
                   {claim.scope === "profile"
                     ? t("scopeProfile")
@@ -120,14 +120,14 @@ export function ClaimDetail({
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-xs">
+                <dt className="text-muted-foreground mb-1.5 flex items-center gap-2 text-xs">
                   <Fingerprint className="size-3.5" aria-hidden />
                   {view("sourceLabel")}
                 </dt>
                 <dd>{t(`origin.${claim.origin}`)}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-xs">
+                <dt className="text-muted-foreground mb-1.5 flex items-center gap-2 text-xs">
                   <CalendarDays className="size-3.5" aria-hidden />
                   {view("recorded")}
                 </dt>
@@ -135,7 +135,7 @@ export function ClaimDetail({
               </div>
               {claim.effective_from && (
                 <div>
-                  <dt className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-xs">
+                  <dt className="text-muted-foreground mb-1.5 flex items-center gap-2 text-xs">
                     {t("effectiveFrom")}
                   </dt>
                   <dd>

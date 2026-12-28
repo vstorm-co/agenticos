@@ -81,7 +81,7 @@ export function NotificationBell({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={label}
-        className="text-muted-foreground hover:bg-accent/60 hover:text-foreground focus-visible:ring-ring flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors outline-none focus-visible:ring-1"
+        className="text-muted-foreground hover:bg-accent/60 hover:text-foreground focus-visible:ring-ring flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors outline-none focus-visible:ring-1"
       >
         {/* The bare bell here, not `BellGlyph`: this row already ends in a
                 count, and a badge orbiting the icon would sit on top of the
@@ -238,7 +238,7 @@ function NotificationPanel({
             <button
               type="button"
               onClick={() => void markAllRead().catch(() => {})}
-              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-10 min-h-8 rounded-md px-2 text-[13px] transition-colors outline-none focus-visible:ring-2"
+              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-10 min-h-8 rounded-md px-2 text-sm transition-colors outline-none focus-visible:ring-2"
             >
               {t("markAllRead")}
             </button>
@@ -247,7 +247,7 @@ function NotificationPanel({
             <button
               type="button"
               onClick={() => void clearAll().catch(() => {})}
-              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-10 min-h-8 rounded-md px-2 text-[13px] transition-colors outline-none focus-visible:ring-2"
+              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-10 min-h-8 rounded-md px-2 text-sm transition-colors outline-none focus-visible:ring-2"
             >
               {t("clearAll")}
             </button>
@@ -329,7 +329,7 @@ function NotificationRow({
   const unreadIds = repeats.filter((entry) => entry.read_at === null).map((entry) => entry.id);
   const unread = unreadIds.length > 0;
   const rowClassName =
-    "focus-visible:ring-ring flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 pr-9 text-left outline-none focus-visible:ring-2";
+    "focus-visible:ring-ring flex w-full items-start gap-2 rounded-lg px-3 py-3 pr-9 text-left outline-none focus-visible:ring-2";
 
   // A row's own click is fire-and-forget: nothing here needs to know its
   // outcome, but an unhandled rejection (a row the read-time gate has since

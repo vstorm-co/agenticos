@@ -66,7 +66,7 @@ export function CellReviewSheet({
           <SheetClose onClick={() => onOpenChange(false)} />
         </SheetHeader>
         {column && (
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-5 sm:p-6">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-6 sm:p-6">
             {error ? (
               <ListCardEmpty error={error} onRetry={() => void refetch()} />
             ) : !isLoading && records.length === 0 ? (
@@ -82,7 +82,7 @@ export function CellReviewSheet({
                   return (
                     <li
                       key={record.id}
-                      className="space-y-1.5 py-3 text-sm"
+                      className="space-y-2 py-3 text-sm"
                       data-review-record={record.id}
                     >
                       <div className="flex min-w-0 items-center gap-2">

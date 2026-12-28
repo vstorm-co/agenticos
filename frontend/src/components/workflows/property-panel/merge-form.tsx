@@ -83,7 +83,7 @@ export function MergeForm({ node, graph, catalog, disabled, updateNodeConfig }: 
             const source = sources.get(branch.source_node_id) as NodeInstance;
             const id = `merge-key-${node.id}-${index}`;
             return (
-              <div key={`${branch.source_node_id}/${branch.source_port}`} className="space-y-1.5">
+              <div key={`${branch.source_node_id}/${branch.source_port}`} className="space-y-2">
                 <Label htmlFor={id}>
                   {t("branchKey")} · {nameOf(source, branch.source_port)}
                 </Label>

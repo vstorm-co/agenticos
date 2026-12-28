@@ -91,7 +91,7 @@ export function McpServerCard({
             {description}
           </p>
           {status && (
-            <div className="text-muted-foreground mt-1 flex min-w-0 items-center gap-1.5 text-xs">
+            <div className="text-muted-foreground mt-1 flex min-w-0 items-center gap-2 text-xs">
               {status}
             </div>
           )}
@@ -157,16 +157,16 @@ export function McpServerCard({
         )}
       </div>
       <div className="mt-3.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="min-w-0 text-[15px] leading-5 font-semibold [overflow-wrap:anywhere]">
+        <span className="min-w-0 text-base leading-5 font-semibold [overflow-wrap:anywhere]">
           {name}
         </span>
         {badge}
       </div>
-      <ResourceCardDescription className="my-0 mt-1 line-clamp-2 flex-none text-[13px] leading-5">
+      <ResourceCardDescription className="my-0 mt-1 line-clamp-2 flex-none text-sm leading-5">
         {description}
       </ResourceCardDescription>
       {status && (
-        <div className="text-muted-foreground mt-auto flex min-w-0 items-center gap-1.5 pt-3 text-xs">
+        <div className="text-muted-foreground mt-auto flex min-w-0 items-center gap-2 pt-3 text-xs">
           {status}
         </div>
       )}
@@ -221,7 +221,7 @@ export function CardStatus({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="hover:text-foreground flex min-w-0 items-center gap-1.5 rounded-sm underline-offset-2 hover:underline"
+      className="hover:text-foreground flex min-w-0 items-center gap-2 rounded-sm underline-offset-2 hover:underline"
     >
       {body}
     </button>

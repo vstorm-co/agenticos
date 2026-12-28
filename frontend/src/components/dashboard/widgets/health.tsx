@@ -111,7 +111,7 @@ function ServiceTile({ check }: { check: SystemCheck }) {
   const word = t(`status.${check.status}`);
 
   return (
-    <li className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+    <li className="flex min-w-0 flex-col items-center gap-2 text-center">
       <Tooltip>
         <TooltipTrigger asChild>
           <span

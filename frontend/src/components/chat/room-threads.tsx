@@ -139,11 +139,11 @@ export function ThreadLink({
   if (open === undefined || last === undefined) return null;
   return (
     // Under the message's words, beside its author's face, as a room sets it.
-    <div className="flex flex-wrap items-center gap-x-1.5 pb-2 pl-11 text-xs">
+    <div className="flex flex-wrap items-center gap-x-2 pb-2 pl-11 text-xs">
       <button
         type="button"
         onClick={() => open(message.id)}
-        className="text-foreground hover:bg-control focus-visible:ring-ring touch:min-h-11 -ms-1.5 inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full px-1.5 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        className="text-foreground hover:bg-control focus-visible:ring-ring touch:min-h-11 -ms-1.5 inline-flex min-h-8 max-w-full items-center gap-2 rounded-full px-1.5 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
       >
         <span className="flex -space-x-1" aria-hidden>
           {repliers(replies, me).map((reply) => (

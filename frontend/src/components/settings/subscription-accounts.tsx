@@ -225,7 +225,7 @@ export function SubscriptionAccounts() {
                 />
               ) : undefined
             }
-            empty={<p className="text-muted-foreground p-5 text-sm">{t("noMatches")}</p>}
+            empty={<p className="text-muted-foreground p-6 text-sm">{t("noMatches")}</p>}
             className={`${styles.subscriptions} rounded-none border-0 bg-transparent`}
           />
         </>
@@ -325,7 +325,7 @@ export function SubscriptionSignInDialog({
           <form id={formId} onSubmit={submit(started)} className="space-y-4" aria-live="polite">
             {device && started.user_code && (
               <div className="flex flex-wrap items-center gap-3">
-                <code className="bg-muted rounded-md px-3 py-1.5 font-mono text-lg tracking-[0.2em] tabular-nums">
+                <code className="bg-muted rounded-md px-3 py-1.5 font-mono text-2xl tracking-[0.2em] tabular-nums">
                   {started.user_code}
                 </code>
                 <IconButton

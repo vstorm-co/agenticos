@@ -122,10 +122,10 @@ export function LocalStep({
         {!search.isFetching && (
           <div className={cn("space-y-3 p-4", model && "border-t")}>
             {model?.tools === false && (
-              <p className="text-warning-ink text-[13px] leading-[1.125rem]">{t("noTools")}</p>
+              <p className="text-warning-ink text-sm leading-[1.125rem]">{t("noTools")}</p>
             )}
             {(model === undefined || asking) && (
-              <form onSubmit={find} className="space-y-1.5">
+              <form onSubmit={find} className="space-y-2">
                 <Label htmlFor={`${id}-address`}>{t("address")}</Label>
                 <div className="flex gap-2">
                   <Input
@@ -191,7 +191,7 @@ function ModelChoice({
   const t = useTranslations("modelSource.local");
   const format = useFormatter();
   return (
-    <label className="hover:bg-muted/50 has-focus-visible:bg-muted/50 flex min-h-13 cursor-pointer items-center gap-3 px-4 py-2.5">
+    <label className="hover:bg-muted/50 has-focus-visible:bg-muted/50 flex min-h-13 cursor-pointer items-center gap-3 px-4 py-3">
       <input
         type="radio"
         name={name}
@@ -204,7 +204,7 @@ function ModelChoice({
       {recommended && <Badge variant="success">{t("recommended")}</Badge>}
       {model.tools === false && <Badge variant="secondary">{t("chatOnly")}</Badge>}
       {model.size_bytes !== null && (
-        <span className="text-muted-foreground shrink-0 text-[13px] tabular-nums">
+        <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
           {format.number(model.size_bytes / GIGABYTE, {
             style: "unit",
             unit: "gigabyte",

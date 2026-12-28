@@ -96,7 +96,7 @@ function PlanStep({ step }: { step: OperatorPlan["steps"][number] }) {
           })}
         </span>
         {step.summary !== null && (
-          <span className="text-muted-foreground block text-[13px]">{step.summary}</span>
+          <span className="text-muted-foreground block text-sm">{step.summary}</span>
         )}
       </span>
       {step.tool !== null && step.covered !== null && (
@@ -118,7 +118,7 @@ function PlanStep({ step }: { step: OperatorPlan["steps"][number] }) {
       )}
     </>
   );
-  const row = "-mx-2 flex items-start gap-2.5 rounded-lg px-2 py-1 text-left";
+  const row = "-mx-2 flex items-start gap-2 rounded-lg px-2 py-1 text-left";
   return (
     <li>
       {call ? (

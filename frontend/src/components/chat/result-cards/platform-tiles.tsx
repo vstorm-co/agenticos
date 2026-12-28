@@ -72,7 +72,7 @@ export function PlatformTiles({ items }: { items: PlatformObject[] }) {
               <Icon className="size-4" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="text-muted-foreground block text-[11px]">{t(item.kind)}</span>
+              <span className="text-muted-foreground block text-xs">{t(item.kind)}</span>
               <span className="text-foreground mt-0.5 block truncate text-sm font-medium">
                 {item.title ?? t(item.kind)}
               </span>

@@ -311,12 +311,12 @@ export function FocusedRun({
             settling && "opacity-60",
           )}
         >
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             <SurfaceIcon surface={run.surface} />
             {surfaceLabel(run.surface, t)}
             <ModalityBadge modality={run.modality} />
           </span>
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             {run.provider !== null && (
               <ProviderIcon provider={run.provider} className="h-3.5 w-3.5" />
             )}
@@ -363,7 +363,7 @@ export function FocusedRun({
         {run.outcomes && run.outcomes.length > 0 && <RunOutcomes outcomes={run.outcomes} />}
 
         {!!run.tool_args_repaired && (
-          <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+          <p className="text-muted-foreground flex items-center gap-2 text-xs">
             <Wrench className="size-3.5 shrink-0" aria-hidden />
             {t("toolArgsRepaired", { count: run.tool_args_repaired })}
           </p>
@@ -388,7 +388,7 @@ export function FocusedRun({
 
         {/* Hidden when it holds none of the three, rather than repeating all
             three conditions around it. */}
-        <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
           {run.parent_run_id !== null && (
             <Button
               variant="outline"
@@ -523,7 +523,7 @@ function AgentIdentity({ agentId }: { agentId: string }) {
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 space-y-0.5 px-3 py-2.5">
+    <div className="min-w-0 space-y-0.5 px-3 py-3">
       <dt className="text-muted-foreground text-xs">{label}</dt>
       <dd className="text-foreground truncate text-sm font-medium tabular-nums">{children}</dd>
     </div>
@@ -541,7 +541,7 @@ function RunOutcomes({ outcomes }: { outcomes: RunOutcome[] }) {
   const t = useTranslations("pages.runs");
   const locale = useLocale();
   return (
-    <section aria-label={t("outcomes")} className="space-y-1.5">
+    <section aria-label={t("outcomes")} className="space-y-2">
       <h3 className="text-muted-foreground text-xs">{t("outcomes")}</h3>
       <ul className="space-y-1 text-sm">
         {outcomes.map((outcome) => (
@@ -566,7 +566,7 @@ function RunOutcomes({ outcomes }: { outcomes: RunOutcome[] }) {
 function SkillsUsed({ uses }: { uses: RunSkillUse[] }) {
   const t = useTranslations("pages.runs");
   return (
-    <span className="flex flex-wrap items-center gap-1.5">
+    <span className="flex flex-wrap items-center gap-2">
       <Puzzle className="h-3.5 w-3.5" aria-hidden />
       {t("skillsUsed")}
       {uses.map((use) => (

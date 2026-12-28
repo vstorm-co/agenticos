@@ -25,7 +25,7 @@ export function NumberPrefixField({
   const t = useTranslations("tables.columnMenu");
   const invalid = !prefixReady(value);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id}>{t("prefix")}</Label>
       <Input
         id={id}

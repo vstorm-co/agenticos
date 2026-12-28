@@ -107,7 +107,7 @@ export function ProjectPickerDialog({
               />
             </li>
           ) : usable.length === 0 ? (
-            <li className="text-muted-foreground flex min-h-28 items-center justify-center px-5 py-6 text-center text-sm leading-6">
+            <li className="text-muted-foreground flex min-h-28 items-center justify-center px-6 py-6 text-center text-sm leading-6">
               {t(search.trim() ? "pickNoMatches" : "pickEmpty")}
             </li>
           ) : (

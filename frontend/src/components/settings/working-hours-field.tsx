@@ -53,7 +53,7 @@ export function WorkingHoursField({
         role="group"
         aria-label={t("workingDays")}
         aria-describedby={describedBy}
-        className="grid grid-cols-4 gap-1.5 sm:grid-cols-7"
+        className="grid grid-cols-4 gap-2 sm:grid-cols-7"
       >
         {WEEKDAYS.map((day) => (
           <Button
@@ -77,7 +77,7 @@ export function WorkingHoursField({
       </div>
       {value && (
         <div className="grid grid-cols-2 gap-3">
-          <label className="min-w-0 space-y-1.5">
+          <label className="min-w-0 space-y-2">
             <span className="text-muted-foreground text-xs">{t("workStart")}</span>
             <Input
               type="time"
@@ -89,7 +89,7 @@ export function WorkingHoursField({
               className="w-full min-w-0"
             />
           </label>
-          <label className="min-w-0 space-y-1.5">
+          <label className="min-w-0 space-y-2">
             <span className="text-muted-foreground text-xs">{t("workEnd")}</span>
             <Input
               type="time"

@@ -139,7 +139,7 @@ function passiveMarkup(code: string): ReactNode {
   const rendered = children(root, 0);
   return (
     rendered && (
-      <div className="[&_details]:bg-foreground/5 space-y-2 break-words [&_details]:rounded-xl [&_details]:p-3 [&_h1]:text-xl [&_h2]:text-lg [&_h3]:font-semibold [&_ol]:list-inside [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_summary]:cursor-pointer [&_summary]:font-medium [&_ul]:list-inside [&_ul]:list-disc">
+      <div className="[&_details]:bg-foreground/5 space-y-2 break-words [&_details]:rounded-xl [&_details]:p-3 [&_h1]:text-xl [&_h2]:text-xl [&_h3]:font-semibold [&_ol]:list-inside [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_summary]:cursor-pointer [&_summary]:font-medium [&_ul]:list-inside [&_ul]:list-disc">
         {rendered}
       </div>
     )

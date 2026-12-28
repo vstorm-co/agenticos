@@ -179,7 +179,7 @@ export function KeyStep({
         )}
         {can(Perm.secretsCreate) ? (
           <form onSubmit={submit} className="space-y-3">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`${id}-key`}>{t("paste", { provider: provider.name })}</Label>
               <div className="relative">
                 <Input
@@ -226,7 +226,7 @@ export function KeyStep({
                   href={help}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="text-muted-foreground hover:text-foreground touch:min-h-11 ml-auto inline-flex min-h-8 items-center gap-1.5 text-[13px] underline-offset-4 hover:underline"
+                  className="text-muted-foreground hover:text-foreground touch:min-h-11 ml-auto inline-flex min-h-8 items-center gap-2 text-sm underline-offset-4 hover:underline"
                 >
                   {t("where")}
                   <ExternalLink className="size-3.5" aria-hidden />
@@ -236,7 +236,7 @@ export function KeyStep({
           </form>
         ) : (
           <>
-            <p className="text-muted-foreground text-[13px]">{vault("storingNeedsPermission")}</p>
+            <p className="text-muted-foreground text-sm">{vault("storingNeedsPermission")}</p>
             {failure && <StepFailure>{failure}</StepFailure>}
           </>
         )}

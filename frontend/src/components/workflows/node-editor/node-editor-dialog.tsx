@@ -277,7 +277,7 @@ export function NodeEditorDialog({
         onDragOver={(event) => carriesField(event) && scrollNearEdge(event)}
         className={cn("gap-0 p-0 sm:p-0", withData ? DIALOG_WINDOW : [DIALOG_FORM, DIALOG_COLUMN])}
       >
-        <header className="border-border flex items-start gap-3 border-b px-3 pt-3 pr-14 pb-2 sm:px-6 sm:pt-5 sm:pr-14 sm:pb-4">
+        <header className="border-border flex items-start gap-3 border-b px-3 pt-3 pr-14 pb-2 sm:px-6 sm:pt-6 sm:pr-14 sm:pb-4">
           {node.definition_id === "mcp.call" ? (
             <McpStepIcon config={node.config} fallback={tile} />
           ) : pin?.kind === "agent" ? (
@@ -390,7 +390,7 @@ export function NodeEditorDialog({
           {withInput && (
             <div
               className={cn(
-                "bg-muted/20 min-h-0 min-w-0 overflow-auto border-b p-3 sm:p-5 lg:border-r lg:border-b-0 lg:p-6",
+                "bg-muted/20 min-h-0 min-w-0 overflow-auto border-b p-3 sm:p-6 lg:border-r lg:border-b-0 lg:p-6",
                 activePhonePane !== "input" && "max-lg:hidden",
               )}
             >
@@ -405,7 +405,7 @@ export function NodeEditorDialog({
           )}
           <div
             className={cn(
-              "bg-card min-h-0 min-w-0 space-y-5 p-3 sm:p-6",
+              "bg-card min-h-0 min-w-0 space-y-6 p-3 sm:p-6",
               withData && activePhonePane !== "settings" && "max-lg:hidden",
               withData && "overflow-auto border-b lg:border-r lg:border-b-0",
             )}
@@ -425,7 +425,7 @@ export function NodeEditorDialog({
                   </TabsTrigger>
                   {evaluable && <TabsTrigger value="evals">{t("stepTabEvals")}</TabsTrigger>}
                 </TabsList>
-                <TabsContent value="parameters" className="mt-5">
+                <TabsContent value="parameters" className="mt-6">
                   {node.definition_id === "email.send" && (
                     <EmailAccountSetup
                       nodeId={node.id}
@@ -436,11 +436,11 @@ export function NodeEditorDialog({
                   )}
                   {form}
                 </TabsContent>
-                <TabsContent value="settings" className="mt-5">
+                <TabsContent value="settings" className="mt-6">
                   {stepSettings}
                 </TabsContent>
                 {evaluable && workflowId !== undefined && (
-                  <TabsContent value="evals" className="mt-5">
+                  <TabsContent value="evals" className="mt-6">
                     <StepEvals workflowId={workflowId} graph={graph} node={node} />
                   </TabsContent>
                 )}
@@ -450,7 +450,7 @@ export function NodeEditorDialog({
           {withData && (
             <div
               className={cn(
-                "bg-muted/20 min-h-0 min-w-0 overflow-auto p-3 sm:p-5 lg:p-6",
+                "bg-muted/20 min-h-0 min-w-0 overflow-auto p-3 sm:p-6 lg:p-6",
                 activePhonePane !== "output" && "max-lg:hidden",
               )}
             >

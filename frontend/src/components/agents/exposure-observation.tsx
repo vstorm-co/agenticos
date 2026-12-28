@@ -114,7 +114,7 @@ function ObservationForm({
       </DialogHeader>
       <form
         aria-labelledby={`${id}-title`}
-        className="space-y-5"
+        className="space-y-6"
         onSubmit={async (event) => {
           event.preventDefault();
           if (config.enabled && !config.model_profile_id) {
@@ -148,7 +148,7 @@ function ObservationForm({
         </div>
         <fieldset disabled={disabled || saving} className="space-y-4">
           <legend className="mb-2 text-sm font-medium">{t("observationDecisionModel")}</legend>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={`${id}-engine`}>{t("observationEngine")}</Label>
             <Select
               value={config.decision_mode ?? "llm"}
@@ -186,7 +186,7 @@ function ObservationForm({
             onCreationPendingChange={setCreatingModel}
             onChange={(model_profile_id) => setConfig({ ...config, model_profile_id })}
           />
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor={`${id}-threshold`}>{t("observationThreshold")}</Label>
               <span className="shrink-0 text-sm font-medium tabular-nums">{threshold}%</span>
@@ -212,7 +212,7 @@ function ObservationForm({
               )}
             </p>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={`${id}-instructions`}>{t("observationFocus")}</Label>
             <Textarea
               id={`${id}-instructions`}
@@ -225,7 +225,7 @@ function ObservationForm({
           </div>
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-2 text-sm font-medium">{t("observationTiming")}</legend>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`${id}-cold`}>{t("observationUnmentioned")}</Label>
               <Input
                 id={`${id}-cold`}
@@ -242,7 +242,7 @@ function ObservationForm({
                 {t("observationUnmentionedHint")}
               </p>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`${id}-warm`}>{t("observationMentioned")}</Label>
               <Input
                 id={`${id}-warm`}

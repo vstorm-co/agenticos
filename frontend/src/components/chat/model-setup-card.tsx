@@ -112,7 +112,7 @@ function ConnectHere({ waits }: { waits: boolean }) {
         onReady={(profile, name) => void connected(profile).then(() => command.start(name))}
       />
       {waits && (
-        <p className="text-muted-foreground mt-2.5 flex items-center gap-2 text-[13px]">
+        <p className="text-muted-foreground mt-2.5 flex items-center gap-2 text-sm">
           <Clock className="size-3.5 shrink-0" aria-hidden />
           {t("waiting")}
         </p>
@@ -156,14 +156,14 @@ function SetupLink({
     <li>
       <Link
         href={href}
-        className="hover:bg-muted/50 focus-visible:ring-ring flex min-h-14 min-w-0 items-center gap-3 px-4 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="hover:bg-muted/50 focus-visible:ring-ring flex min-h-14 min-w-0 items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >
         <span className="bg-muted text-foreground/80 grid size-9 shrink-0 place-items-center rounded-xl">
           <Icon className="size-4.5" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{title}</span>
-          <span className="text-muted-foreground block text-[13px] leading-[1.125rem]">{hint}</span>
+          <span className="text-muted-foreground block text-sm leading-[1.125rem]">{hint}</span>
         </span>
         <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
       </Link>

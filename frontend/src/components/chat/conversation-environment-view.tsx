@@ -344,7 +344,7 @@ function EnvironmentView({
         )}
       {!hasView && (
         <div
-          className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto p-5 text-center sm:p-8"
+          className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto p-6 text-center sm:p-8"
           aria-busy={phase === "starting" || (phase === "connecting" && !blocked)}
         >
           <Icon className="text-muted-foreground size-8 shrink-0" aria-hidden />

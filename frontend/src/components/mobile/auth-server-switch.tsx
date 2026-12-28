@@ -33,7 +33,7 @@ function ServerButton({ platform }: { platform: ShellPlatform }) {
     <Button
       type="button"
       variant="outline"
-      className="h-9 max-w-[55%] gap-1.5 rounded-full px-3 font-medium"
+      className="h-9 max-w-[55%] gap-2 rounded-full px-3 font-medium"
       disabled={change.isPending}
       title={current?.url}
       aria-label={current ? `${t("servers")}: ${current.name}` : undefined}

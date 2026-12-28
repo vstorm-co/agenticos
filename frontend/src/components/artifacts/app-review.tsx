@@ -291,7 +291,7 @@ function CommentTime({ value }: { value: string }) {
   const date = new Date(value);
   return (
     <time
-      className="text-muted-foreground shrink-0 text-[11px] font-normal tabular-nums"
+      className="text-muted-foreground shrink-0 text-xs font-normal tabular-nums"
       dateTime={value}
       title={format.dateTime(date, { dateStyle: "full", timeStyle: "long" })}
     >

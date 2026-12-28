@@ -107,7 +107,7 @@ export function DataSourceMenu({
         title={label}
         disabled={disabled}
         className={cn(
-          "text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium outline-none focus-visible:ring-2 disabled:opacity-50",
+          "text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-6 items-center gap-1 rounded-md px-1.5 text-xs font-medium outline-none focus-visible:ring-2 disabled:opacity-50",
           pressed && "bg-accent text-foreground",
         )}
       >

@@ -327,7 +327,7 @@ export function ChatControls({
             >
               <div className="space-y-4" data-tour="chat-approval-mode">
                 <div className="mb-2 flex items-center gap-1">
-                  <h3 className="text-foreground/85 text-[13px] font-medium">
+                  <h3 className="text-foreground/85 text-sm font-medium">
                     {t("permissionsSection")}
                   </h3>
                   <ContextHelp>
@@ -371,7 +371,7 @@ export function ChatControls({
                           onApprovalModeChange?.(mode);
                         }}
                         className={cn(
-                          "focus-visible:ring-ring flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset",
+                          "focus-visible:ring-ring flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset",
                           approvalMode === mode
                             ? "border-border bg-control text-foreground"
                             : cn("text-foreground border-transparent", MENU_BUTTON_HOVER),
@@ -390,7 +390,7 @@ export function ChatControls({
                           {approvalMode === mode && <Check className="size-3" />}
                         </span>
                         <span className="min-w-0">
-                          <span className="block text-[13px] font-medium">{t(`mode.${mode}`)}</span>
+                          <span className="block text-sm font-medium">{t(`mode.${mode}`)}</span>
                           <span
                             id={`${waiverHintId}-${mode}`}
                             className="text-muted-foreground mt-1 block text-xs leading-relaxed"
@@ -444,7 +444,7 @@ export function ChatControls({
                       setOpen(false);
                       openPage();
                     }}
-                    className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs transition-colors"
+                    className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-xs transition-colors"
                   >
                     <CircleHelp className="h-3.5 w-3.5" aria-hidden />
                     {tOnboarding("pageHelp")}
@@ -455,8 +455,8 @@ export function ChatControls({
           </div>
         </Tabs>
 
-        <div className="text-muted-foreground border-border flex shrink-0 items-center justify-between border-t px-4 py-2 text-[11px]">
-          <span className="inline-flex items-center gap-1.5">{t("savedAutomatically")}</span>
+        <div className="text-muted-foreground border-border flex shrink-0 items-center justify-between border-t px-4 py-2 text-xs">
+          <span className="inline-flex items-center gap-2">{t("savedAutomatically")}</span>
           <span>{t("escToClose")}</span>
         </div>
         {usageSlot && <div className="border-border shrink-0 border-t px-4 py-3">{usageSlot}</div>}

@@ -48,7 +48,7 @@ export function AssistantHistory({ agentId, onClose }: AssistantHistoryProps) {
 
   return (
     <div className="bg-background absolute inset-0 z-30 flex flex-col">
-      <div className="flex items-center gap-1.5 px-2 pt-2 pb-1">
+      <div className="flex items-center gap-2 px-2 pt-2 pb-1">
         <button
           type="button"
           onClick={onClose}
@@ -63,7 +63,7 @@ export function AssistantHistory({ agentId, onClose }: AssistantHistoryProps) {
 
       {conversations.length > 0 && (
         <div className="px-3 pt-1 pb-2">
-          <label className="border-border bg-muted/40 focus-within:border-foreground/30 flex h-9 items-center gap-2 rounded-lg border px-2.5">
+          <label className="border-border bg-muted/40 focus-within:border-foreground/30 flex h-9 items-center gap-2 rounded-lg border px-3">
             <Search className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
             <input
               type="search"
@@ -153,7 +153,7 @@ function HistoryRow({
       aria-current={current || undefined}
       onClick={onOpen}
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1 text-left transition-colors",
+        "flex w-full items-center gap-2 rounded-lg px-3 py-1 text-left transition-colors",
         current ? "bg-accent" : "hover:bg-accent/60",
       )}
     >
@@ -180,7 +180,7 @@ function HistoryRow({
       <span className="min-w-0 flex-1 py-0.5">
         <span
           className={cn(
-            "block truncate text-[13px] leading-5",
+            "block truncate text-sm leading-5",
             unread ? "text-foreground font-semibold" : "font-medium",
           )}
         >

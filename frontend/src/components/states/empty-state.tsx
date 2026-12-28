@@ -34,7 +34,7 @@ export function EmptyState({
     <div
       className={cn(
         "border-border bg-card flex flex-col items-center justify-center rounded-xl border text-center",
-        fill ? "h-full px-5 py-6" : "px-5 py-6 sm:px-6 sm:py-8",
+        fill ? "h-full px-6 py-6" : "px-6 py-6 sm:px-6 sm:py-8",
         className,
       )}
     >

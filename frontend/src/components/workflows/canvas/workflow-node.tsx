@@ -649,7 +649,7 @@ function WorkflowCard({
         <span
           title={definition?.description}
           className={cn(
-            "min-w-0 flex-1 truncate text-[11px] leading-4 font-semibold tracking-[0.04em] uppercase",
+            "min-w-0 flex-1 truncate text-xs leading-4 font-semibold tracking-[0.04em] uppercase",
             familyLabelClass(family, style),
           )}
         >
@@ -716,7 +716,7 @@ function WorkflowCard({
                 {mcp !== null && (
                   <span
                     title={t("appMcpBadgeHint")}
-                    className="border-border rounded border px-1 text-[10px] font-medium tracking-wide"
+                    className="border-border rounded border px-1 text-xs font-medium tracking-wide"
                   >
                     {t("appMcpBadge")}
                   </span>
@@ -763,7 +763,7 @@ function WorkflowCard({
               <p
                 title={definition?.description}
                 className={cn(
-                  "text-muted-foreground text-[13px] leading-[18px]",
+                  "text-muted-foreground text-sm leading-[18px]",
                   mcp !== null && mcp.tool !== "" ? "break-words" : SUMMARY_LINES[lines.summary],
                   summary !== null && summaryIsCode(instance) && "font-mono",
                 )}
@@ -920,7 +920,7 @@ function WorkflowCard({
                 event.stopPropagation();
                 enterScope(instance.id);
               }}
-              className="hover:bg-accent text-foreground focus-visible:ring-ring flex h-7 w-full items-center justify-between rounded-md px-2.5 text-[13px] font-medium outline-none focus-visible:ring-2"
+              className="hover:bg-accent text-foreground focus-visible:ring-ring flex h-7 w-full items-center justify-between rounded-md px-2.5 text-sm font-medium outline-none focus-visible:ring-2"
             >
               <span>{readOnly ? t("openScopeLabel") : t("enterScopeLabel")}</span>
               <ArrowUpRight aria-hidden="true" className="text-muted-foreground size-4" />
@@ -950,9 +950,9 @@ function WorkflowCard({
         // Under the card, where it cannot be missed: the step's own error.
         <div
           role="alert"
-          className="border-destructive/40 bg-destructive/10 absolute inset-x-0 top-full mt-2 rounded-lg border px-2.5 py-1.5 text-[0.6875rem] leading-snug"
+          className="border-destructive/40 bg-destructive/10 absolute inset-x-0 top-full mt-2 rounded-lg border px-2.5 py-1.5 text-xs leading-snug"
         >
-          <span className="text-destructive block font-mono text-[0.625rem] font-semibold">
+          <span className="text-destructive block font-mono text-xs font-semibold">
             {run.problem.code}
           </span>
           <span className="line-clamp-3">{run.problem.message}</span>
@@ -961,7 +961,7 @@ function WorkflowCard({
 
       {pinStale && !(crashed && run?.problem) && (
         // Under the card, like a step's error: its pinned data no longer matches its settings.
-        <div className="absolute inset-x-0 top-full mt-2 flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[0.6875rem] leading-snug text-amber-700 dark:text-amber-400">
+        <div className="absolute inset-x-0 top-full mt-2 flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs leading-snug text-amber-700 dark:text-amber-400">
           <Pin aria-hidden="true" className="size-3 shrink-0" />
           {t("stepPinEdited")}
         </div>

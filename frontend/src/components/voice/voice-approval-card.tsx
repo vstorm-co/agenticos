@@ -46,7 +46,7 @@ function Arguments({ args, large }: { args: Record<string, unknown>; large: bool
             className={cn(
               "min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap",
               typeof value === "number" ? "font-mono" : "tracking-tight",
-              large ? "text-[17px] font-semibold" : "text-sm font-medium",
+              large ? "text-base font-semibold" : "text-sm font-medium",
             )}
           >
             {shown(value)}
@@ -61,7 +61,7 @@ function Arguments({ args, large }: { args: Record<string, unknown>; large: bool
 function Said({ said, warn }: { said: string; warn: boolean }) {
   const t = useTranslations("chat.voice.approval");
   return (
-    <div className="text-muted-foreground grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[12.5px]">
+    <div className="text-muted-foreground grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs">
       <Mic className="mt-0.5 h-3.5 w-3.5" aria-hidden />
       <span>
         {t.rich("youSaid", {
@@ -74,7 +74,7 @@ function Said({ said, warn }: { said: string; warn: boolean }) {
   );
 }
 
-const CARD = "bg-card flex w-full max-w-[460px] flex-col gap-2.5 rounded-[14px] border p-3.5";
+const CARD = "bg-card flex w-full max-w-[460px] flex-col gap-2 rounded-[14px] border p-3.5";
 
 /**
  * A gated tool, put to the person on the call (#54). The arguments come first
@@ -123,7 +123,7 @@ export function VoiceApprovalCard({
         "border-warning/60 shadow-[0_0_0_3px_color-mix(in_oklch,var(--color-warning)_16%,transparent),0_8px_30px_-12px_rgb(0_0_0/0.25)]",
       )}
     >
-      <div className="flex items-center gap-2 text-[13px] font-semibold">
+      <div className="flex items-center gap-2 text-sm font-semibold">
         <ShieldAlert className="text-warning h-4 w-4 shrink-0" aria-hidden />
         <span>{t("needed")}</span>
         <span className="text-muted-foreground ml-auto font-mono text-xs font-medium whitespace-nowrap tabular-nums">
@@ -152,7 +152,7 @@ export function VoiceApprovalCard({
         <summary className="text-muted-foreground w-fit cursor-pointer text-xs">
           {t("exactJson")}
         </summary>
-        <pre className="bg-muted mt-1.5 overflow-x-auto rounded-lg px-2.5 py-2 font-mono text-xs">
+        <pre className="bg-muted mt-1.5 overflow-x-auto rounded-lg px-3 py-2 font-mono text-xs">
           {JSON.stringify(approval.args, null, 2)}
         </pre>
       </NativeDisclosure>
@@ -180,7 +180,7 @@ export function VoiceApprovalCard({
           </Button>
         </div>
       )}
-      {canDecide && <p className="text-muted-foreground text-[11.5px]">{t("notByVoice")}</p>}
+      {canDecide && <p className="text-muted-foreground text-xs">{t("notByVoice")}</p>}
     </section>
   );
 }
@@ -197,7 +197,7 @@ export function VoiceApprovalSettled({ settled }: { settled: SettledVoiceApprova
     >
       <p
         className={cn(
-          "flex items-center gap-1.5 text-[12.5px] font-medium [&_svg]:h-3.5 [&_svg]:w-3.5",
+          "flex items-center gap-2 text-xs font-medium [&_svg]:h-3.5 [&_svg]:w-3.5",
           outcome === "approved" ? "[&_svg]:text-success" : "[&_svg]:text-destructive",
         )}
       >
@@ -241,13 +241,13 @@ export function VoiceApprovalUnavailable({
       aria-label={t("unavailableTitle")}
       className={cn(CARD, "border-input border-dashed")}
     >
-      <p className="flex items-center gap-2 text-[13px] font-semibold">
+      <p className="flex items-center gap-2 text-sm font-semibold">
         <Lock className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
         {t("unavailableTitle")}
       </p>
       <ToolLine tool={tool} />
       <Arguments args={args} large={false} />
-      <p className="text-muted-foreground text-[13px]">
+      <p className="text-muted-foreground text-sm">
         {t("unavailable", { tool: toolDisplayName(tool, tTools) })}
       </p>
       <div className="flex flex-wrap justify-end gap-2">

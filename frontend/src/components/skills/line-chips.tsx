@@ -41,7 +41,7 @@ export function LineChips({
   ];
   return (
     <div
-      className="flex flex-wrap items-center gap-1.5"
+      className="flex flex-wrap items-center gap-2"
       role="group"
       aria-label={t("show.label")}
       data-tour="skill-lines"
@@ -53,7 +53,7 @@ export function LineChips({
           aria-pressed={value === choice.value}
           onClick={() => onChange(choice.value)}
           className={cn(
-            "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
             value === choice.value
               ? "bg-primary text-primary-foreground border-transparent"
               : "text-muted-foreground hover:bg-accent hover:text-foreground border-border",

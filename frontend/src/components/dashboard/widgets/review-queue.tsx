@@ -20,7 +20,7 @@ const OUTCOMES = ["failed", "unscored", "passed"] as const;
 function Outcomes({ counts }: { counts: Record<(typeof OUTCOMES)[number], number> }) {
   const t = useTranslations("dashboard.widgets.review-queue");
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+    <div className="flex flex-wrap items-center gap-2 text-xs">
       {OUTCOMES.filter((outcome) => counts[outcome] > 0).map((outcome) => (
         <span key={outcome} className="bg-muted text-foreground/80 rounded px-1.5 py-0.5">
           {t(`outcome.${outcome}`, { count: counts[outcome] })}

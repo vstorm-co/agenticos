@@ -48,7 +48,7 @@ export function MfaChallengeForm({
   }
 
   return (
-    <div className="space-y-5 text-start">
+    <div className="space-y-6 text-start">
       <AuthHeading>{t("title")}</AuthHeading>
       <form method="post" ref={form} onSubmit={submit} className="space-y-4">
         <MfaCodeField recovery disabled={busy} errorId={error ? id : undefined} />

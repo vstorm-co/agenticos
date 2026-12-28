@@ -65,7 +65,7 @@ export function AgentDraftProposal({ draft }: { draft: DraftArgs }) {
         <div className="min-w-0">
           <p className="text-foreground font-medium">{draft.name}</p>
           {draft.description && (
-            <p className="text-muted-foreground text-[13px] leading-snug">{draft.description}</p>
+            <p className="text-muted-foreground text-sm leading-snug">{draft.description}</p>
           )}
           <p className="text-muted-foreground mt-1 text-xs">
             {organization === null
@@ -96,7 +96,7 @@ export function AgentDraftProposal({ draft }: { draft: DraftArgs }) {
             until somebody wants all of them. */}
         <p
           className={cn(
-            "text-foreground/85 mt-1 text-[13px] leading-relaxed whitespace-pre-line",
+            "text-foreground/85 mt-1 text-sm leading-relaxed whitespace-pre-line",
             !instructionsOpen && "line-clamp-4",
           )}
         >

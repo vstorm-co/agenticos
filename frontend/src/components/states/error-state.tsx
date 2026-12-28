@@ -27,7 +27,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "border-border bg-card flex flex-col items-center justify-center rounded-xl border px-5 py-6 text-center sm:px-6 sm:py-8",
+        "border-border bg-card flex flex-col items-center justify-center rounded-xl border px-6 py-6 text-center sm:px-6 sm:py-8",
         className,
       )}
     >
@@ -43,7 +43,7 @@ export function ErrorState({
         {description ?? t("checkConnection")}
       </p>
       {(cta || secondaryCta) && (
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           {cta && (
             <Button size="sm" variant="outline" type="button" onClick={cta.onClick}>
               {cta.label}

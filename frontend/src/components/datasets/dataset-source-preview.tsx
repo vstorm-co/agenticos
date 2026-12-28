@@ -10,7 +10,7 @@ export function DatasetSourcePreview({ question, answer }: { question: string; a
   const t = useTranslations("datasets");
   return (
     <NativeDisclosure className="rounded-lg border">
-      <summary className="cursor-pointer px-3 py-2.5 text-sm font-medium">
+      <summary className="cursor-pointer px-3 py-3 text-sm font-medium">
         {t("viewSourceMessages")}
       </summary>
       <div className="space-y-3 border-t p-3">

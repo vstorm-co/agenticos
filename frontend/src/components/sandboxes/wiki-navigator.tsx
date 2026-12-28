@@ -102,7 +102,7 @@ export function WikiNavigator({
           renderFile={(node) => (
             <>
               <FileIcon name={node.label} className="text-muted-foreground size-4 shrink-0" />
-              <span className="min-w-0 flex-1 truncate text-[13px]">{node.label}</span>
+              <span className="min-w-0 flex-1 truncate text-sm">{node.label}</span>
             </>
           )}
           renderFileMeta={(node) => {
@@ -128,7 +128,7 @@ export function WikiNavigator({
         />
         {tree.length === 0 && <p className="text-muted-foreground p-3 text-xs">{t("noMatches")}</p>}
       </div>
-      <p className="text-muted-foreground border-t px-4 py-3 text-[11px] leading-relaxed">
+      <p className="text-muted-foreground border-t px-4 py-3 text-xs leading-relaxed">
         {t("fileBrowserHint")}
       </p>
     </aside>

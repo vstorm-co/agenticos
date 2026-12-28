@@ -161,7 +161,7 @@ function SpendingLimitForm({ org }: { org: Organization }) {
           </Button>
         )}
       </div>
-      <p className="text-muted-foreground mt-3 text-[13px]">
+      <p className="text-muted-foreground mt-3 text-sm">
         {org.monthly_budget_usd === null
           ? tm("spentNoLimit", { spent: money.format(spend?.month_to_date_usd, locale) })
           : tm("spentOfLimit", {

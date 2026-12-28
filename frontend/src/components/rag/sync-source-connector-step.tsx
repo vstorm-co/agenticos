@@ -24,8 +24,8 @@ export function ConnectorStep({
 }) {
   const t = useTranslations("rag");
   return (
-    <div className="space-y-5">
-      <div className="space-y-1.5">
+    <div className="space-y-6">
+      <div className="space-y-2">
         <Label htmlFor="source-name">{t("sourceName")}</Label>
         <Input
           id="source-name"

@@ -63,7 +63,7 @@ export function KBDetailSkeleton({
       ) : (
         <div
           aria-hidden="true"
-          className="border-border bg-card flex-1 space-y-5 rounded-xl border p-5"
+          className="border-border bg-card flex-1 space-y-6 rounded-xl border p-6"
         >
           <Skeleton className="h-5 w-40" />
           <Skeleton className="h-4 w-full max-w-lg" />

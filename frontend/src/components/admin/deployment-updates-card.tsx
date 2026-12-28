@@ -78,7 +78,7 @@ function Command({ value }: { value: string }) {
   const { copy, copied } = useCopyToClipboard();
   return (
     <div className="bg-muted/50 relative rounded-md">
-      <pre className="overflow-x-auto py-2.5 pr-11 pl-3 font-mono text-xs leading-5 whitespace-pre select-all">
+      <pre className="overflow-x-auto py-3 pr-11 pl-3 font-mono text-xs leading-5 whitespace-pre select-all">
         {value}
       </pre>
       <Button
@@ -235,7 +235,7 @@ export function DeploymentUpdatesCard() {
             {method === "offline" ? (
               <Command value={CHECK_COMMANDS} />
             ) : method === "none" ? (
-              <div className="space-y-3 text-[13px]">
+              <div className="space-y-3 text-sm">
                 <p className="text-muted-foreground">{t("setupInstall")}</p>
                 <Command value={INSTALL_COMMAND} />
                 <p className="text-muted-foreground">{t("setupConnect")}</p>

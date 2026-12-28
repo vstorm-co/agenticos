@@ -231,7 +231,7 @@ export function SprintHeader({
       </div>
       <div className="min-w-36">
         <p className="sr-only">{doneLabel}</p>
-        <p aria-hidden className="flex items-baseline gap-1.5">
+        <p aria-hidden className="flex items-baseline gap-2">
           <span className="text-2xl font-semibold tabular-nums">{read.done}</span>
           <span className="text-muted-foreground text-sm tabular-nums">
             / {read.total} {t(read.unit === "points" ? "unitPoints" : "unitRecords")}
@@ -268,7 +268,7 @@ export function SprintHeader({
         </div>
       </div>
       {read.assignees.length > 0 && (
-        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs" aria-label={t("people")}>
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-xs" aria-label={t("people")}>
           {read.assignees.map((share) => (
             <li key={share.user_id ?? "none"} className="min-w-20">
               <p className="flex items-baseline justify-between gap-2">

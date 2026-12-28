@@ -210,7 +210,7 @@ export function Blobby({
             type="button"
             onClick={onBubble}
             className={cn(
-              "blobby-bubble absolute inset-x-2 bottom-0 mx-auto w-fit max-w-full rounded-xl px-2.5 py-1.5 text-center text-xs leading-snug",
+              "blobby-bubble absolute inset-x-2 bottom-0 mx-auto w-fit max-w-full rounded-xl px-3 py-1.5 text-center text-xs leading-snug",
               bubble.path ? "cursor-pointer" : "cursor-default",
             )}
           >
@@ -223,7 +223,7 @@ export function Blobby({
               motion.react("hop", HOP_MS);
               run("could not open a new chat", openChat);
             }}
-            className="blobby-new-chat absolute inset-x-0 bottom-0 mx-auto flex w-fit items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            className="blobby-new-chat absolute inset-x-0 bottom-0 mx-auto flex w-fit items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
           >
             <Plus className="size-3.5" aria-hidden />
             {t("newChat")}

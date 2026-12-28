@@ -61,7 +61,7 @@ function MemoryLine({ labels }: { labels: ReturnType<typeof memoryChangesOf> }) 
   return (
     <ul className="text-muted-foreground space-y-0.5 text-xs">
       {labels.map((change) => (
-        <li key={change.callId} className="flex items-center gap-1.5">
+        <li key={change.callId} className="flex items-center gap-2">
           {change.forgot ? (
             <BookmarkX className="h-3.5 w-3.5 shrink-0" aria-hidden />
           ) : (

@@ -75,7 +75,7 @@ export function DatedConflictAlert<T extends DatedRecord>({
   const now = conflict.now;
   return (
     <Alert className="m-3 flex flex-col gap-2" data-dated-conflict>
-      <AlertDescription className="flex items-center gap-1.5">
+      <AlertDescription className="flex items-center gap-2">
         <AlertTriangle className="size-4 shrink-0" aria-hidden />
         {t("conflict", { title: conflict.record.title || untitled })}
       </AlertDescription>

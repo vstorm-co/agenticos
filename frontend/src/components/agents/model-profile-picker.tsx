@@ -469,7 +469,7 @@ function SavedModelFields({
   return (
     // The Builder's proportions, with refresh after the fields so both labels sit level.
     <div className="grid items-end gap-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${fieldId}-provider`}>{t("provider")}</Label>
         <Select value={provider} onValueChange={setPicked} disabled={disabled}>
           <SelectTrigger id={`${fieldId}-provider`}>
@@ -484,7 +484,7 @@ function SavedModelFields({
           </SelectContent>
         </Select>
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${fieldId}-model`}>{t("model")}</Label>
         <Select
           // Another provider's model is not one of these: the field waits for a choice.
@@ -575,7 +575,7 @@ function ProfileRow({
       >
         <ModelIcon model={model} provider={provider} />
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-1.5">
+          <span className="flex flex-wrap items-center gap-2">
             <span className="truncate text-sm font-medium">{title}</span>
             {noKey && <Badge variant="destructive">{t("noKey2")}</Badge>}
             {notChat && <Badge variant="destructive">{t("notAChatModel")}</Badge>}

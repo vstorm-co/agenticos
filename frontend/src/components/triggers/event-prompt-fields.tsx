@@ -89,7 +89,7 @@ export function EventPromptFields({
         </p>
       )}
       {canUseSource && matches.length > 0 && (
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {matches.slice(0, limit).map(({ reference, sampleValue }) => (
             <li key={reference} className="flex min-w-0 flex-wrap items-center gap-2">
               <Button

@@ -62,7 +62,7 @@ export function CodeEditorField({
   };
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <CodeEditorInput
         area={area}
         underlay={underlay}

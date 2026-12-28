@@ -50,7 +50,7 @@ export function WikiGroups({
         </Button>
       </div>
       <div className="space-y-3 overflow-auto overscroll-contain p-3">
-        <p className="text-muted-foreground text-[11px]">{t("groupBy")}</p>
+        <p className="text-muted-foreground text-xs">{t("groupBy")}</p>
         <div
           className="bg-muted/60 flex gap-1 rounded-lg p-1"
           role="group"
@@ -105,7 +105,7 @@ export function WikiGroups({
                 <span className="flex-1 truncate" title={group}>
                   {group === "/" ? t(grouping === "folder" ? "rootFolder" : "untagged") : group}
                 </span>
-                <span className="text-muted-foreground text-[10px]">
+                <span className="text-muted-foreground text-xs">
                   {pages.filter((page) => wikiGroup(page, grouping) === group).length}
                 </span>
                 {hidden.has(group) ? (
@@ -117,7 +117,7 @@ export function WikiGroups({
             </li>
           ))}
         </ul>
-        <p className="text-muted-foreground border-t pt-3 text-[11px]">
+        <p className="text-muted-foreground border-t pt-3 text-xs">
           {t("visibleNotes", { visible, total: pages.length })}
         </p>
       </div>

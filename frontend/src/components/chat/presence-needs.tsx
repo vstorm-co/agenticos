@@ -47,7 +47,7 @@ export function PresenceNeeds({
         agentName={agentName}
       />
     ) : (
-      <div className="space-y-1.5 px-2 pb-2">
+      <div className="space-y-2 px-2 pb-2">
         <p className="text-sm">{question.question}</p>
         <Button size="sm" variant="outline" onClick={onOpen}>
           {t("answerInChat")}
@@ -70,7 +70,7 @@ function ApprovalNeed({ call, more }: { call: PresenceParkedCall; more: number }
     );
 
   return (
-    <div className="space-y-1.5 px-2 pb-2">
+    <div className="space-y-2 px-2 pb-2">
       <p className="text-sm">
         {call.subagent_name
           ? t("approveVia", { action: action(call.tool_name), name: call.subagent_name })
@@ -79,7 +79,7 @@ function ApprovalNeed({ call, more }: { call: PresenceParkedCall; more: number }
       {more > 0 && (
         <p className="text-muted-foreground text-xs">{t("moreApprovals", { count: more })}</p>
       )}
-      <div className="flex gap-1.5">
+      <div className="flex gap-2">
         {call.may_approve !== false && (
           <Button size="sm" disabled={decide.isPending} onClick={() => settle(true)}>
             {t("approve")}
@@ -148,10 +148,10 @@ function QuestionNeed({
   }
 
   return (
-    <div className="space-y-1.5 px-2 pb-2">
+    <div className="space-y-2 px-2 pb-2">
       <p className="text-sm">{question.question}</p>
       {(question.options ?? []).length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {(question.options ?? []).map((option) => (
             <Button
               key={option.label}
@@ -165,7 +165,7 @@ function QuestionNeed({
         </div>
       )}
       {question.allow_custom !== false && (
-        <form className="flex gap-1.5" onSubmit={submit}>
+        <form className="flex gap-2" onSubmit={submit}>
           <Input
             value={text}
             onChange={(event) => setText(event.target.value)}

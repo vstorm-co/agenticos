@@ -80,13 +80,13 @@ export function MyClaims({
               {/* Only what differs from a memory every agent of yours reads: the agent
                   it belongs to, or that it no longer applies. The icon says its kind. */}
               {item.scope !== "profile" && (
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <MemoryAgentAvatar agent={agents.find((agent) => agent.id === item.agent_id)} />
                   {item.agent_name ?? t("anAgent")}
                 </span>
               )}
               {item.status !== "current" && (
-                <Badge variant="outline" className="text-[11px]">
+                <Badge variant="outline" className="text-xs">
                   {t(`status.${item.status}`)}
                 </Badge>
               )}

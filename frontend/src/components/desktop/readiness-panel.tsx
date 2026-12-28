@@ -63,7 +63,7 @@ export function ReadinessPanel({ repair }: { repair?: string | null }) {
     <section className="space-y-4" data-tour="desktop-readiness">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">{t("title")}</h2>
+          <h2 className="text-base font-semibold">{t("title")}</h2>
           <p className="text-muted-foreground text-sm">{t("description")}</p>
         </div>
         <Button variant="ghost" size="icon" aria-label={t("refresh")} onClick={setup.refresh}>
@@ -94,7 +94,7 @@ export function ReadinessPanel({ repair }: { repair?: string | null }) {
                 <p className="text-sm font-medium">{t(`items.${item.key}`)}</p>
                 <p
                   role="status"
-                  className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs"
+                  className="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs"
                 >
                   <StatusIcon
                     aria-hidden

@@ -108,7 +108,7 @@ export function ImportWorkflowDialog({
                   type="button"
                   variant="outline"
                   onClick={() => fileInput.current?.click()}
-                  className="border-border hover:bg-accent/40 focus-within:ring-ring flex h-auto w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed px-5 py-9 text-center whitespace-normal focus-within:ring-2"
+                  className="border-border hover:bg-accent/40 focus-within:ring-ring flex h-auto w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-9 text-center whitespace-normal focus-within:ring-2"
                   onDragOver={(event) => event.preventDefault()}
                   onDrop={(event) => {
                     event.preventDefault();

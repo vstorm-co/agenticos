@@ -413,7 +413,7 @@ export function DashboardEditor({
             <Button
               variant="outline"
               size="sm"
-              className="gap-1.5 rounded-r-none"
+              className="gap-2 rounded-r-none"
               disabled={busy}
               onClick={() => openAdd(bottomTarget)}
             >
@@ -449,7 +449,7 @@ export function DashboardEditor({
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5"
+            className="gap-2"
             disabled={busy}
             onClick={addSection}
           >
@@ -459,7 +459,7 @@ export function DashboardEditor({
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5"
+            className="gap-2"
             disabled={busy || sections.length === 0}
             onClick={() => {
               setPresetThenApply(false);
@@ -472,7 +472,7 @@ export function DashboardEditor({
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5"
+            className="gap-2"
             disabled={busy}
             onClick={() => runBusy(onReset)}
           >

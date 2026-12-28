@@ -15,7 +15,7 @@ export function MfaStatusBadge({
   const locale = useLocale();
 
   return (
-    <span className="flex flex-wrap gap-1.5">
+    <span className="flex flex-wrap gap-2">
       {totp && <Badge variant="secondary">{t("totpStatus")}</Badge>}
       {oidcVerified && (
         <Badge

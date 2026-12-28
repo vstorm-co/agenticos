@@ -53,7 +53,7 @@ export function RoomPanelButton({ room }: { room: Room }) {
             )
       }
       className={cn(
-        "text-muted-foreground hover:bg-control hover:text-foreground focus-visible:ring-ring flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
+        "text-muted-foreground hover:bg-control hover:text-foreground focus-visible:ring-ring flex h-9 min-w-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
         open && "bg-control text-foreground",
       )}
     >
@@ -77,7 +77,7 @@ export function RoomKeepsLine({ room }: { room: Room }) {
       <button
         type="button"
         onClick={(event) => openPanel(first, event.currentTarget)}
-        className="text-muted-foreground active:bg-control focus-visible:ring-ring flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg px-2.5 text-xs focus-visible:ring-2 focus-visible:outline-none"
+        className="text-muted-foreground active:bg-control focus-visible:ring-ring flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-3 text-xs focus-visible:ring-2 focus-visible:outline-none"
       >
         <ListTodo className="size-4 shrink-0" aria-hidden />
         <span className="truncate">{said}</span>

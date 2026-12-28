@@ -74,7 +74,7 @@ export function ListedRoutines({ listing, answer }: { listing: Listing; answer: 
       </ResultRows>
       {listing.total > shown.length && (
         <ResultFooter>
-          <span className="text-muted-foreground text-[13px]">
+          <span className="text-muted-foreground text-sm">
             {t("routines.of", { shown: shown.length, total: listing.total })}
           </span>
           <Button asChild size="sm" variant="ghost" className="ml-auto">
@@ -127,7 +127,7 @@ function RoutineLine({
       />
       <span className={cn("min-w-0 flex-1", !trigger.is_active && "opacity-60")}>
         <span className="block truncate font-medium">{name}</span>
-        <span className="text-muted-foreground block text-[13px]">
+        <span className="text-muted-foreground block text-sm">
           <TriggerSummary trigger={trigger} />
           {trigger.is_active && !blocked && trigger.next_fire_at && (
             <>, {t("routines.next", { when: day(trigger.next_fire_at) })}</>
@@ -136,7 +136,7 @@ function RoutineLine({
         {(blocked || outcome) && (
           <span
             className={cn(
-              "block text-[13px]",
+              "block text-sm",
               blocked || failed ? "text-destructive-ink" : "text-muted-foreground",
             )}
           >

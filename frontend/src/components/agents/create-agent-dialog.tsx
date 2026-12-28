@@ -203,7 +203,7 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
               maxLength={MAX_NAME}
             />
           </FormField>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label>{t("whoCanFindIt")}</Label>
             <AudiencePicker value={audience} onChange={setAudience} />
           </div>
@@ -227,7 +227,7 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
             </FormField>
             {/* Side by side: two halves of one question. */}
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label>{tAgents("categories")}</Label>
                 <ChipsInput
                   values={categories}
@@ -241,7 +241,7 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
                   maxLength={MAX_LABEL}
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label>{tAgents("tags")}</Label>
                 <ChipsInput
                   values={tags}

@@ -106,7 +106,7 @@ export function NotificationMeta({ item, children }: { item: Notification; child
   return (
     <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       {attention && (
-        <span className="text-foreground/80 inline-flex items-center gap-1.5">
+        <span className="text-foreground/80 inline-flex items-center gap-2">
           <span
             aria-hidden
             className={cn(

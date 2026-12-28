@@ -21,7 +21,7 @@ export function RecordLinkedFrom({ tableId, recordId }: { tableId: string; recor
       ) : (
         <ul className="divide-border divide-y text-sm">
           {records.map((linked) => (
-            <li key={`${linked.table_id}:${linked.record_id}`} className="px-4 py-2.5 sm:px-6">
+            <li key={`${linked.table_id}:${linked.record_id}`} className="px-4 py-3 sm:px-6">
               <Link
                 href={ROUTES.TABLE_RECORD(linked.table_id, linked.record_id)}
                 className="hover:text-primary block truncate font-medium"
@@ -34,7 +34,7 @@ export function RecordLinkedFrom({ tableId, recordId }: { tableId: string; recor
             </li>
           ))}
           {projects.map((project) => (
-            <li key={project.id} className="px-4 py-2.5 sm:px-6">
+            <li key={project.id} className="px-4 py-3 sm:px-6">
               <Link
                 href={ROUTES.PROJECT_DETAIL(project.id)}
                 className="hover:text-primary block truncate font-medium"
@@ -45,7 +45,7 @@ export function RecordLinkedFrom({ tableId, recordId }: { tableId: string; recor
             </li>
           ))}
           {linkedFrom?.has_more && (
-            <li className="text-muted-foreground px-4 py-2.5 text-xs sm:px-6">{t("more")}</li>
+            <li className="text-muted-foreground px-4 py-3 text-xs sm:px-6">{t("more")}</li>
           )}
         </ul>
       )}

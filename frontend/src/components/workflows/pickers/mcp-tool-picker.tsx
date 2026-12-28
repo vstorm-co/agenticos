@@ -205,7 +205,7 @@ function ToolField({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-7 gap-1.5 px-2 text-xs"
+                className="h-7 gap-2 px-2 text-xs"
                 onClick={() => void refresh(connection.id)}
                 disabled={disabled || testing}
               >

@@ -77,7 +77,7 @@ export function TableCallSummary({ call, table }: { call: TableCall; table: Tabl
         <Line label={t("table")}>
           <Link
             href={`/tables/${encodeURIComponent(table.id)}`}
-            className="hover:text-primary inline-flex max-w-full items-center gap-1.5 font-medium"
+            className="hover:text-primary inline-flex max-w-full items-center gap-2 font-medium"
           >
             <Table2 className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
             <span className="truncate">{table.name}</span>

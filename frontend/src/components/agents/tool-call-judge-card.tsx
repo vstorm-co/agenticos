@@ -83,7 +83,7 @@ function JudgeFields({
   return (
     <div className="space-y-3">
       <div className="flex items-end gap-2">
-        <div className="flex-1 space-y-1.5">
+        <div className="flex-1 space-y-2">
           <Label htmlFor="tool-call-judge-name">{t("reviewerName")}</Label>
           <Input
             id="tool-call-judge-name"
@@ -100,7 +100,7 @@ function JudgeFields({
           <Trash2 className="size-4" aria-hidden />
         </Button>
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label>{t("reviewerModel")}</Label>
         <ModelProfilePicker
           profiles={profiles}
@@ -110,7 +110,7 @@ function JudgeFields({
           onChange={(id) => update({ model_profile_id: id })}
         />
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="tool-call-judge-question">{t("toolCallJudgeQuestion")}</Label>
         <Textarea
           id="tool-call-judge-question"
@@ -119,7 +119,7 @@ function JudgeFields({
           onChange={(event) => update({ question: event.target.value })}
         />
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="tool-call-judge-tools">{t("toolCallJudgeTools")}</Label>
         <Textarea
           id="tool-call-judge-tools"

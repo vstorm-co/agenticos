@@ -63,7 +63,7 @@ export function RoutinePromptField({
   }
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div
         onBlurCapture={(blur) => {
           if (blur.target instanceof HTMLTextAreaElement) {

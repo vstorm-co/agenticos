@@ -36,7 +36,7 @@ export function CardHeading({
         <h2
           id={titleId}
           className={cn(
-            "min-w-0 text-[15px] leading-6 font-semibold",
+            "min-w-0 text-base leading-6 font-semibold",
             tone === "danger" ? "text-destructive-ink" : "text-foreground",
           )}
         >
@@ -47,7 +47,7 @@ export function CardHeading({
       {description && (
         <div
           id={descriptionId}
-          className="text-muted-foreground mt-0.5 max-w-2xl text-[13px] leading-5"
+          className="text-muted-foreground mt-0.5 max-w-2xl text-sm leading-5"
         >
           {description}
         </div>

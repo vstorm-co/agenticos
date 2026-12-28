@@ -103,7 +103,7 @@ export function DelegationSheet({
           <SheetClose onClick={onClose} />
         </div>
 
-        <div className="flex items-center gap-3 px-5 pt-5">
+        <div className="flex items-center gap-3 px-6 pt-6">
           <Face who={item.delegate} className="h-10 w-10" />
           <div className="min-w-0">
             <SheetTitle className="text-foreground truncate text-base font-semibold">
@@ -122,7 +122,7 @@ export function DelegationSheet({
         <div
           key={opened}
           data-state="active"
-          className="tab-panel min-h-0 flex-1 scrollbar-thin space-y-5 overflow-y-auto px-5 py-5"
+          className="tab-panel min-h-0 flex-1 scrollbar-thin space-y-6 overflow-y-auto px-6 py-6"
         >
           {(item.inputTokens != null || item.outputTokens != null) && (
             <p className="text-muted-foreground text-xs">
@@ -135,7 +135,7 @@ export function DelegationSheet({
             </Link>
           )}
           {item.thinking && (
-            <NativeDisclosure className="text-muted-foreground text-[13px]">
+            <NativeDisclosure className="text-muted-foreground text-sm">
               <summary className="hover:text-foreground cursor-pointer">
                 {chat("thoughtAboutIt")}
               </summary>
@@ -145,18 +145,18 @@ export function DelegationSheet({
             </NativeDisclosure>
           )}
           {item.brief && (
-            <section className="space-y-1.5">
-              <h3 className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+            <section className="space-y-2">
+              <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
                 {tTools("delegationBrief")}
               </h3>
-              <p className="text-foreground/75 border-foreground/15 border-l-2 pl-3 text-[13px] leading-relaxed whitespace-pre-line">
+              <p className="text-foreground/75 border-foreground/15 border-l-2 pl-3 text-sm leading-relaxed whitespace-pre-line">
                 {item.brief}
               </p>
             </section>
           )}
           {item.steps && item.steps.length > 0 && (
-            <section className="space-y-1.5">
-              <h3 className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+            <section className="space-y-2">
+              <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
                 {t("actions")}
               </h3>
               <div>
@@ -179,8 +179,8 @@ export function DelegationSheet({
             </section>
           )}
           {item.answer && (
-            <section className="space-y-1.5">
-              <h3 className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+            <section className="space-y-2">
+              <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
                 {tTools("delegationAnswer")}
               </h3>
               <div className="text-sm">

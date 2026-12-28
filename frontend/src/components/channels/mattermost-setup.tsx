@@ -61,7 +61,7 @@ export function MattermostPluginGuide({ organizationId }: { organizationId: stri
   return (
     <section className="space-y-4 rounded-lg border p-4" aria-label={t("mattermostSetupPlugin")}>
       <p className="text-muted-foreground text-sm">{t("mattermostPluginIntro")}</p>
-      <ol className="list-decimal space-y-3 pl-5 text-sm">
+      <ol className="list-decimal space-y-3 pl-6 text-sm">
         <li>{t("mattermostPluginInstall")}</li>
         <li>{t("mattermostPluginConfigure")}</li>
         <li>{t.rich("mattermostPluginConnect", { command: (text) => <code>{text}</code> })}</li>

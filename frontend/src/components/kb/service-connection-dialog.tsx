@@ -363,7 +363,7 @@ export function ServiceConnectionDialog({
               onChange={(e) => setName(e.target.value)}
             />
           </FormField>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="service-connection-kind">{t("serviceConnectionKind")}</Label>
             <Select
               value={kind}
@@ -401,7 +401,7 @@ export function ServiceConnectionDialog({
             </Select>
             {errors.kind && <p className="text-destructive text-xs">{errors.kind}</p>}
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="service-connection-style">{t("apiStyle")}</Label>
             <Select
               value={style}
@@ -465,7 +465,7 @@ export function ServiceConnectionDialog({
           )}
           {isKeyedStyle(style) &&
             (keyed ? (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="service-connection-key">{t("connectionKey")}</Label>
                 <Select
                   value={secretId ?? ""}

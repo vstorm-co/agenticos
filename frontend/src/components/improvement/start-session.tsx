@@ -225,7 +225,7 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
   }
   return (
     <>
-      <div className={cn(DIALOG_BODY, "space-y-5")} data-tour="improvement-start">
+      <div className={cn(DIALOG_BODY, "space-y-6")} data-tour="improvement-start">
         {datasets.error && (
           <p role="alert" className="text-destructive-ink text-sm">
             {getErrorMessage(datasets.error, tErrors)}
@@ -286,7 +286,7 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
           >
             <p className="text-destructive-ink font-medium">{refused}</p>
             {refusal?.problems && (
-              <ul className="text-muted-foreground list-disc space-y-1 pl-5 break-words">
+              <ul className="text-muted-foreground list-disc space-y-1 pl-6 break-words">
                 {refusal.problems.map((problem) => (
                   <li key={problem}>{problem}</li>
                 ))}
@@ -311,7 +311,7 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
             <dl className="grid grid-cols-2 gap-4">
               <div>
                 <dt className="text-muted-foreground text-xs">{t("analysisEstimate")}</dt>
-                <dd className="mt-1 text-lg font-semibold tabular-nums">
+                <dd className="mt-1 text-2xl font-semibold tabular-nums">
                   {money.cost(quote.total_usd, locale)}
                 </dd>
               </div>
@@ -319,7 +319,7 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
                 <dt className="text-muted-foreground text-xs">
                   {t("budget", { currency: money.currency ?? "—" })}
                 </dt>
-                <dd className="mt-1 text-lg font-semibold tabular-nums">
+                <dd className="mt-1 text-2xl font-semibold tabular-nums">
                   {Number.isFinite(Number(limit)) && Number(limit) > 0
                     ? money.cost(limit, locale)
                     : "—"}
@@ -374,7 +374,7 @@ export function StartSession({ agentId, onClose }: { agentId: string; onClose: (
                       limit: money.cost(limit, locale),
                     })}
                   </p>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <Label htmlFor="improvement-budget">
                       {t("budget", { currency: money.currency ?? "—" })}
                     </Label>

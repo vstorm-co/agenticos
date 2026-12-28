@@ -658,7 +658,7 @@ describe("coming back to a room", () => {
       agent_ids: [],
       decisions: [mark({ kind: "decision", text: "Ship Friday" })],
       for_you: [hit("m-4", "Ada, can you check?")],
-      files: [hit("m-5", "", ["offer.pdf"])],
+      files: [hit("m-6", "", ["offer.pdf"])],
       polls: [poll()],
       tasks: [task()],
     };

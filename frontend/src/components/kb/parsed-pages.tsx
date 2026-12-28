@@ -63,7 +63,7 @@ function Fact({
   children: ReactNode;
 }) {
   return (
-    <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+    <span className="text-muted-foreground flex items-center gap-2 text-xs">
       <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" aria-label={label} />
       <span className="text-foreground/80 font-mono">{children}</span>
     </span>
@@ -155,7 +155,7 @@ export function ParsedPages({
           <section key={page.page_num} data-page={page.page_num}>
             {multiPage &&
               (numbered ? (
-                <p className="text-muted-foreground mb-2 flex items-center gap-2.5 text-xs">
+                <p className="text-muted-foreground mb-2 flex items-center gap-2 text-xs">
                   <span className="font-medium tracking-wide uppercase">
                     {t("pageNumber", { number: page.page_num })}
                   </span>

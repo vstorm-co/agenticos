@@ -22,7 +22,7 @@ export function NativeBrowser({
   const { viewport, state, error, send } = useNativeBrowser(id);
   return (
     <section className="bg-background @container/browser-window flex h-full min-h-0 min-w-0 flex-col">
-      <header className="bg-muted/25 border-border flex shrink-0 flex-wrap items-center gap-1.5 border-b p-1.5 @min-[640px]/browser-window:flex-nowrap">
+      <header className="bg-muted/25 border-border flex shrink-0 flex-wrap items-center gap-2 border-b p-1.5 @min-[640px]/browser-window:flex-nowrap">
         <div className="flex min-w-0 flex-1 basis-full @min-[640px]/browser-window:basis-auto">
           <BrowserNavigation
             url={state?.url ?? null}
@@ -38,7 +38,7 @@ export function NativeBrowser({
             type="button"
             aria-label={state?.held ? t("nativeReturn") : t("nativeTake")}
             title={state?.held ? t("nativeReturn") : t("nativeTake")}
-            className="bg-foreground text-background hover:bg-foreground/90 flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium @min-[480px]/browser-window:px-3"
+            className="bg-foreground text-background hover:bg-foreground/90 flex h-8 items-center gap-2 rounded-lg px-2 text-xs font-medium @min-[480px]/browser-window:px-3"
             onClick={() => void send(state?.held ? "give_back" : "take_over")}
           >
             {state?.held ? (

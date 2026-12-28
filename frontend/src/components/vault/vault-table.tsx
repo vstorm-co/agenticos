@@ -122,7 +122,7 @@ export function VaultTable({
     {
       key: "name",
       header: t("name"),
-      className: "w-full max-w-0 pl-5 sm:w-[30%]",
+      className: "w-full max-w-0 pl-6 sm:w-[30%]",
       sortable: true,
       sortValue: (row) => row.name,
       cell: (row) => (
@@ -229,7 +229,7 @@ export function VaultTable({
               seed={row.secret.created_by_user_id ?? row.secret.created_by_email}
               name={row.secret.created_by_email}
               imageSrc={row.secret.created_by_avatar_url ?? undefined}
-              className="size-6 text-[11px]"
+              className="size-6 text-xs"
               ariaHidden
             />
             <span className="text-muted-foreground truncate text-xs">
@@ -260,7 +260,7 @@ export function VaultTable({
       key: "actions",
       header: t("actions"),
       align: "right",
-      className: "w-32 pr-5",
+      className: "w-32 pr-6",
       cell: (row) =>
         row.kind === "key"
           ? row.secret.can_edit === true && (

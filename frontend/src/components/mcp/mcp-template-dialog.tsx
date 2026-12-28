@@ -152,7 +152,7 @@ function TemplateForm({
       <fieldset disabled={busy} className="min-w-0 space-y-4">
         <p className="text-muted-foreground text-sm">{labels("hint")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Label className="grid gap-1.5">
+          <Label className="grid gap-2">
             {t("displayName")}
             <Input
               required
@@ -161,7 +161,7 @@ function TemplateForm({
               onChange={(event) => setName(event.target.value)}
             />
           </Label>
-          <Label className="grid gap-1.5">
+          <Label className="grid gap-2">
             {t("name")}
             <Input
               required
@@ -173,7 +173,7 @@ function TemplateForm({
             />
           </Label>
         </div>
-        <Label className="grid gap-1.5">
+        <Label className="grid gap-2">
           {t("serverUrl")}
           <Input
             type="url"
@@ -188,7 +188,7 @@ function TemplateForm({
         {fields.map((field, index) => (
           <div key={index} className="bg-muted/25 space-y-3 rounded-xl border p-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Label className="grid gap-1.5">
+              <Label className="grid gap-2">
                 {labels("variable")}
                 <Input
                   required
@@ -199,7 +199,7 @@ function TemplateForm({
                   onChange={(event) => revise(index, { name: event.target.value.toUpperCase() })}
                 />
               </Label>
-              <Label className="grid gap-1.5">
+              <Label className="grid gap-2">
                 {labels("header")}
                 <Input
                   required
@@ -208,7 +208,7 @@ function TemplateForm({
                   onChange={(event) => revise(index, { header: event.target.value })}
                 />
               </Label>
-              <Label className="grid gap-1.5">
+              <Label className="grid gap-2">
                 {t("displayName")}
                 <Input
                   required
@@ -217,7 +217,7 @@ function TemplateForm({
                   onChange={(event) => revise(index, { label: event.target.value })}
                 />
               </Label>
-              <Label className="grid gap-1.5">
+              <Label className="grid gap-2">
                 {labels("help")}
                 <Input
                   maxLength={240}

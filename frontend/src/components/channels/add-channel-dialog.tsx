@@ -467,7 +467,7 @@ export function AddChannelDialog({
         </DialogHeader>
 
         <div className={DIALOG_BODY}>
-          <fieldset disabled={isPending} className="min-w-0 space-y-5">
+          <fieldset disabled={isPending} className="min-w-0 space-y-6">
             <legend className="sr-only">{t("addChannel")}</legend>
             {/* A caption over a group of buttons, not a `Label`: a label names one
               control and this one names a set of platforms. */}
@@ -514,7 +514,7 @@ export function AddChannelDialog({
                     onClick={() => choosePlatform(option)}
                     aria-pressed={platform === option}
                     className={cn(
-                      "focus-visible:ring-ring flex min-h-14 min-w-0 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[13px] transition-colors outline-none focus-visible:ring-2",
+                      "focus-visible:ring-ring flex min-h-14 min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-2",
                       platform === option
                         ? "border-foreground/35 bg-accent text-foreground"
                         : "bg-background/70 text-muted-foreground hover:border-border hover:text-foreground hover:bg-accent/60 border-transparent",
@@ -549,7 +549,7 @@ export function AddChannelDialog({
               <MattermostPluginGuide organizationId={activeOrgId} />
             ) : (
               <>
-                <div className="space-y-5">
+                <div className="space-y-6">
                   <FormField
                     label={t("name")}
                     htmlFor="channel-name"
@@ -590,7 +590,7 @@ export function AddChannelDialog({
                 )}
 
                 {platform === "whatsapp" && (
-                  <div className="space-y-5">
+                  <div className="space-y-6">
                     <FormField
                       label={t("whatsappPhoneNumberId")}
                       htmlFor="channel-whatsapp-phone-number-id"
@@ -657,7 +657,7 @@ export function AddChannelDialog({
                 )}
 
                 {platform === "feishu" && (
-                  <div className="space-y-5">
+                  <div className="space-y-6">
                     <FeishuRegionChoice
                       value={feishuRegion}
                       onChange={setFeishuRegion}
@@ -751,7 +751,7 @@ export function AddChannelDialog({
                   />
                 )}
                 {platform === "mattermost" && (
-                  <div className="space-y-5">
+                  <div className="space-y-6">
                     <FormField
                       label={t("mattermostServerUrl")}
                       htmlFor="channel-server-url"
@@ -833,7 +833,7 @@ export function AddChannelDialog({
                 )}
 
                 {platform === "teams" && (
-                  <div className="space-y-5">
+                  <div className="space-y-6">
                     <FormField
                       label={t("teamsAppId")}
                       htmlFor="channel-teams-app-id"

@@ -216,7 +216,7 @@ function Expectation({
       {expectation.checks.length > 0 && (
         <div className="space-y-1">
           <p className="text-muted-foreground text-xs">{t("checks")}</p>
-          <ul className="list-disc space-y-0.5 pl-5 text-sm">
+          <ul className="list-disc space-y-0.5 pl-6 text-sm">
             {expectation.checks.map((check, index) => (
               <li key={index}>
                 <CheckSummary check={check} />

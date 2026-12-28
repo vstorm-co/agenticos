@@ -41,7 +41,7 @@ export function ProjectRows({ onNavigate }: { onNavigate?: () => void }) {
           href={href}
           onClick={onNavigate}
           aria-current={active ? "page" : undefined}
-          className={cn(SIDEBAR_NAV_LINK, "min-w-0 flex-1 gap-2.5 px-2.5")}
+          className={cn(SIDEBAR_NAV_LINK, "min-w-0 flex-1 gap-2 px-3")}
         >
           <ProjectAvatar name={project.name} />
           <span className="min-w-0 flex-1 truncate">{project.name}</span>

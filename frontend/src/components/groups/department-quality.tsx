@@ -40,7 +40,7 @@ export function DepartmentQuality({ orgId, group }: { orgId: string; group: Grou
       {error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
       ) : isLoading || !quality ? (
-        <div className="space-y-5" role="status" aria-label={ts("loading")}>
+        <div className="space-y-6" role="status" aria-label={ts("loading")}>
           <div className="space-y-2" aria-hidden>
             <Skeleton className="h-8 w-24" />
             <Skeleton className="h-4 w-40" />
@@ -63,7 +63,7 @@ export function DepartmentQuality({ orgId, group }: { orgId: string; group: Grou
           </p>
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-6">
           <Figure
             value={total === 0 ? "-" : `${Math.round((quality.likes / total) * 100)}%`}
             caption={total === 0 ? t("noRatings") : t("helpful", { likes: quality.likes, total })}
@@ -71,7 +71,7 @@ export function DepartmentQuality({ orgId, group }: { orgId: string; group: Grou
           {quality.top_agents.length > 0 && (
             <section className="space-y-2">
               <h3 className="text-muted-foreground text-xs font-medium">{t("mostUsed")}</h3>
-              <ul className="space-y-1.5">
+              <ul className="space-y-2">
                 {quality.top_agents.map((use) => (
                   <li key={use.agent_id} className="flex items-center justify-between gap-3">
                     <Link
@@ -116,7 +116,7 @@ function DownRated({ answer, agent }: { answer: GroupDownRatedAnswer; agent: Age
   // asks for it - so the link is offered only to whoever it opens for.
   const { can } = usePermissions();
   return (
-    <li className="flex items-start gap-2.5 py-2.5 first:pt-0 last:pb-0">
+    <li className="flex items-start gap-2 py-3 first:pt-0 last:pb-0">
       {answer.agent_id ? (
         <Face agent={agent} agentId={answer.agent_id} />
       ) : (

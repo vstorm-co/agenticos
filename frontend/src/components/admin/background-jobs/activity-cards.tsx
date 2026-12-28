@@ -47,7 +47,7 @@ export function ActivityCards() {
           <p className="text-destructive text-sm">{t("activityCouldNotBeRead")}</p>
         ) : !activity.data ? (
           <div className="space-y-6" aria-hidden>
-            <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
               {[0, 1, 2, 3].map((figure) => (
                 <div key={figure} className="space-y-2">
                   <Skeleton className="h-4 w-24" />

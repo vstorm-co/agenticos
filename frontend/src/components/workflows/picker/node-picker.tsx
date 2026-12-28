@@ -43,7 +43,7 @@ interface NodePickerProps {
 }
 
 const GROUP_HEADING =
-  "[&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:uppercase";
+  "[&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:uppercase";
 
 type TileFor =
   | { kind: "step" | "operation"; item: NodeDefinition }
@@ -177,7 +177,7 @@ export function NodePicker({ offered, onPick, draggable = false }: NodePickerPro
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-0.5">
-          <span className="text-muted-foreground border-border rounded border px-1 text-[10px] font-medium tracking-wide">
+          <span className="text-muted-foreground border-border rounded border px-1 text-xs font-medium tracking-wide">
             {t("appMcpBadge")}
           </span>
           <span className="text-muted-foreground max-w-32 text-right text-xs break-words">
@@ -261,7 +261,7 @@ export function NodePicker({ offered, onPick, draggable = false }: NodePickerPro
         }
       }}
     >
-      <div className="border-border flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
+      <div className="border-border flex shrink-0 items-center gap-2 border-b px-3 py-3">
         <Search aria-hidden="true" className="text-muted-foreground size-4 shrink-0" />
         <Command.Input
           value={query}
@@ -366,7 +366,7 @@ export function NodePicker({ offered, onPick, draggable = false }: NodePickerPro
             <Command.Group
               key={section.id}
               heading={
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   {coloured && sectionSwatchClass(section.id) !== undefined && (
                     <span
                       aria-hidden="true"

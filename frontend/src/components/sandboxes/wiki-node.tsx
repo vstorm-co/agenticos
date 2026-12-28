@@ -24,7 +24,7 @@ export function WikiNode({ data, selected }: NodeProps<WikiFlowNode>) {
         }}
       />
       <span
-        className="text-foreground pointer-events-none absolute left-1/2 max-w-48 origin-top truncate text-center text-[11px] leading-4 transition-opacity"
+        className="text-foreground pointer-events-none absolute left-1/2 max-w-48 origin-top truncate text-center text-xs leading-4 transition-opacity"
         style={{
           opacity: labelVisible ? 0.85 : 0,
           top: data.radius + 15,

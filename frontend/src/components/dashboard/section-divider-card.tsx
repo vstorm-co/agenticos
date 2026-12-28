@@ -148,7 +148,7 @@ export function SectionDividerCard({
               />
             </button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="flex w-auto items-center gap-1.5 p-2">
+          <PopoverContent align="end" className="flex w-auto items-center gap-2 p-2">
             <button
               type="button"
               aria-label={t("edit.accents.neutral")}

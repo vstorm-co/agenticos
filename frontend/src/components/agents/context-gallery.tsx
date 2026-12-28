@@ -95,7 +95,7 @@ export function ContextGallery({
         ) : (
           <Link
             href={ROUTES.CONTEXT}
-            className="mt-3 inline-flex items-center gap-1.5 text-sm underline underline-offset-4"
+            className="mt-3 inline-flex items-center gap-2 text-sm underline underline-offset-4"
           >
             <Plus className="h-3.5 w-3.5" />
             {t("addOne")}
@@ -145,7 +145,7 @@ export function ContextGallery({
                 disabled={disabled}
                 onClick={() => onToggle(file.id)}
                 className={cn(
-                  "focus-visible:outline-ring flex min-h-12 w-full min-w-0 items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
+                  "focus-visible:outline-ring flex min-h-12 w-full min-w-0 items-start gap-3 rounded-lg px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
                   MENU_BUTTON_HOVER,
                   disabled && "cursor-not-allowed opacity-60",
                 )}
@@ -186,7 +186,7 @@ export function ContextGallery({
                   {file.description !== null && (
                     <span
                       title={file.description}
-                      className="text-muted-foreground mt-1 line-clamp-2 text-[13px] leading-relaxed [overflow-wrap:anywhere]"
+                      className="text-muted-foreground mt-1 line-clamp-2 text-sm leading-relaxed [overflow-wrap:anywhere]"
                     >
                       {file.description}
                     </span>

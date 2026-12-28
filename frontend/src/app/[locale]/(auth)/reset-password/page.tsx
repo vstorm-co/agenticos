@@ -43,9 +43,9 @@ export default async function ResetPasswordPage({ searchParams }: PageProps) {
   if (!token) {
     return (
       <div className="space-y-6">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <AuthHeading>{t("missingExpiredLink")}</AuthHeading>
-          <p className="text-muted-foreground text-[13px] leading-5 wrap-anywhere">
+          <p className="text-muted-foreground text-sm leading-5 wrap-anywhere">
             {t("pageExpectsTokenFrom")}
           </p>
         </div>

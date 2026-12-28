@@ -137,7 +137,7 @@ function ColumnSelector({
   }
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <ColumnRow
         label={t("pickerColumnsAll")}
         checked={allSelected}
@@ -200,7 +200,7 @@ export function TableColumnPicker({
 
   return (
     <div className="space-y-3">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label>{t("pickerTableLabel")}</Label>
         <Select
           value={value?.table_id ?? ""}
@@ -225,7 +225,7 @@ export function TableColumnPicker({
           <p className="text-muted-foreground text-xs">{t("pickerTablesEmpty")}</p>
         )}
         {tableOrphaned && (
-          <p className="text-foreground/70 flex items-center gap-1.5 text-xs">
+          <p className="text-foreground/70 flex items-center gap-2 text-xs">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             {t("pickerTableOrphaned")} <span className="font-mono break-all">{value.table_id}</span>
           </p>
@@ -235,14 +235,14 @@ export function TableColumnPicker({
       {value !== null && !tableOrphaned && (
         <div className="space-y-2">
           {tableLoading && (
-            <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+            <p className="text-muted-foreground flex items-center gap-2 text-xs">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               {t("pickerColumnsLoading")}
             </p>
           )}
           {schemaChanged && (
             <div className="border-border rounded-lg border border-dashed p-3">
-              <p className="text-foreground/80 flex items-center gap-1.5 text-xs">
+              <p className="text-foreground/80 flex items-center gap-2 text-xs">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 {t(requiresReview ? "problemTableDependenciesChanged" : "pickerSchemaChanged")}
               </p>

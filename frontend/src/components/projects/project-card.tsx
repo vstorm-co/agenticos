@@ -45,7 +45,7 @@ export function ProjectCard({ project }: { project: Project }) {
     <ResourceCard className="min-h-52 p-0 max-sm:min-h-0">
       <Link
         href={ROUTES.PROJECT_DETAIL(project.id)}
-        className="flex h-full flex-1 flex-col rounded-[inherit] p-5 focus-visible:outline-offset-[-2px]"
+        className="flex h-full flex-1 flex-col rounded-[inherit] p-6 focus-visible:outline-offset-[-2px]"
       >
         <PreviewBand
           tint={seedPastel(project.id)}
@@ -58,8 +58,8 @@ export function ProjectCard({ project }: { project: Project }) {
           <FolderPreview mark={projectMark(project.name)} />
         </PreviewBand>
         <ResourceCardHeader>
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <h3 className="line-clamp-2 text-[1.0625rem] font-[650] break-words">
+          <div className="min-w-0 flex-1 space-y-2">
+            <h3 className="line-clamp-2 text-base font-[650] break-words">
               {splitLeadingEmoji(project.name).rest}
             </h3>
             <AudienceChip visibility={project.visibility} groups={project.shared_groups} />

@@ -196,7 +196,7 @@ function Request({
           />
         )}
         {send.isError && (
-          <p role="alert" className="text-destructive mt-2 text-[13px]">
+          <p role="alert" className="text-destructive mt-2 text-sm">
             {getErrorMessage(send.error, errors)}
           </p>
         )}
@@ -250,7 +250,7 @@ function Request({
           </>
         )}
         {command.messageId !== null && (
-          <p className="text-muted-foreground ml-auto text-[13px]">{t("startsWhenReady")}</p>
+          <p className="text-muted-foreground ml-auto text-sm">{t("startsWhenReady")}</p>
         )}
       </ResultFooter>
     </ResultCard>
@@ -269,7 +269,7 @@ function Contact() {
           href={`mailto:${data.support_email}?subject=${encodeURIComponent(
             t("contactSubject", { organization: data.organization_name }),
           )}`}
-          className="focus-visible:ring-ring mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2"
+          className="focus-visible:ring-ring mt-2 inline-flex min-h-8 items-center gap-2 rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2"
         >
           {t("contact")}
           <ArrowUpRight className="size-3.5" aria-hidden />

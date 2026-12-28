@@ -66,7 +66,7 @@ export function BrowserTabs({
             title={tab.title || tab.url || undefined}
             onClick={() => onSelect(tab)}
             className={cn(
-              "flex max-w-44 min-w-0 shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors",
+              "flex max-w-44 min-w-0 shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs transition-colors",
               tab.callId === selected
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:bg-muted",

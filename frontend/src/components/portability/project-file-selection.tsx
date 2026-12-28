@@ -36,7 +36,7 @@ export function ProjectFileSelection({
       <p className="text-muted-foreground text-xs">{t("projectFilesHint")}</p>
       <div className="max-h-44 divide-y overflow-y-auto rounded-xl border">
         {items.map((path) => (
-          <Label key={path} className="flex items-center gap-3 px-3 py-2.5 font-normal">
+          <Label key={path} className="flex items-center gap-3 px-3 py-3 font-normal">
             <Checkbox
               checked={selected.includes(path)}
               disabled={busy || (selected.length >= 500 && !selected.includes(path))}

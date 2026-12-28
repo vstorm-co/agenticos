@@ -84,7 +84,7 @@ export function FileTree({
       renderFile={(node) => (
         <>
           <FileIcon name={node.label} className="text-muted-foreground size-4 shrink-0" />
-          <span className="truncate text-[13px]">{node.label}</span>
+          <span className="truncate text-sm">{node.label}</span>
         </>
       )}
     />
@@ -283,7 +283,7 @@ export function UploadButton({
   return (
     // Shaped like the Button beside it rather than approximately like it: a
     // file input cannot be a <button>, so the label carries the same classes.
-    <label className="border-input hover:bg-accent focus-within:ring-ring inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-offset-2">
+    <label className="border-input hover:bg-accent focus-within:ring-ring inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-md border px-2 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-offset-2">
       <Icon className="h-3.5 w-3.5 shrink-0" />
       {label}
       <input
@@ -325,7 +325,7 @@ export function NewFileForm({
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="resource-name">{t("path")}</Label>
           <Input
             id="resource-name"
@@ -338,7 +338,7 @@ export function NewFileForm({
           />
           <p className="text-muted-foreground text-xs">{t("folderMadeByNaming")}</p>
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="resource-description">{t("description2")}</Label>
           <Input
             id="resource-description"

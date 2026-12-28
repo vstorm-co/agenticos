@@ -113,7 +113,7 @@ export function DraftSegment({
               <p className="text-muted-foreground min-w-0 text-xs wrap-anywhere">{field.name}</p>
             )}
             {!prose && (
-              <span className="text-muted-foreground font-mono text-[10px]">{field.format}</span>
+              <span className="text-muted-foreground font-mono text-xs">{field.format}</span>
             )}
           </div>
         )}

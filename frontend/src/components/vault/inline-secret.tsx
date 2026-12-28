@@ -180,7 +180,7 @@ export function InlineSecret({
 
   return (
     <div className="border-border space-y-3 rounded-lg border border-dashed p-3">
-      <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+      <p className="text-muted-foreground flex items-center gap-2 text-xs">
         <KeyRound className="h-3.5 w-3.5 shrink-0" />
         {t("storedOrganizationAposS")}
       </p>
@@ -191,7 +191,7 @@ export function InlineSecret({
       )}
 
       <div className="grid gap-3">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${fieldId}-value`} className="text-xs">
             {t("key")}
           </Label>
@@ -225,7 +225,7 @@ export function InlineSecret({
           </div>
           {refusal && <p className="text-destructive text-xs">{refusal}</p>}
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${fieldId}-name`} className="text-xs">
             {t("name")}
           </Label>

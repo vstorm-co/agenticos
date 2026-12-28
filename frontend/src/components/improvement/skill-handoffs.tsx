@@ -59,7 +59,7 @@ function SkillCard({ skill, sessionId }: { skill: ImprovementSkill; sessionId: s
       )}
       {skill.problems.length > 0 && (
         <>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
+          <ul className="list-disc space-y-1 pl-6 text-sm">
             {skill.problems.map((problem) => (
               <li key={problem.problem}>
                 {problem.problem}

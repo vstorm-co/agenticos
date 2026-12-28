@@ -51,7 +51,7 @@ function LogRow({ log }: { log: RAGSyncLog }) {
   ].filter((count) => count !== false);
   const outcome = counts.length > 0 ? counts : [t("noFilesProcessed")];
   return (
-    <div className="border-foreground/8 flex items-start gap-3 border-b py-2.5 last:border-0">
+    <div className="border-foreground/8 flex items-start gap-3 border-b py-3 last:border-0">
       <div className="mt-0.5 shrink-0">{statusIcon(log.status)}</div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
@@ -112,7 +112,7 @@ export function SyncSourceLogs({ kbId, sourceId }: SyncSourceLogsProps) {
         type="button"
         onClick={toggle}
         className={cn(
-          "text-muted-foreground hover:text-foreground flex w-full items-center gap-1.5 px-4 py-2 text-xs font-medium transition-colors",
+          "text-muted-foreground hover:text-foreground flex w-full items-center gap-2 px-4 py-2 text-xs font-medium transition-colors",
         )}
       >
         {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}

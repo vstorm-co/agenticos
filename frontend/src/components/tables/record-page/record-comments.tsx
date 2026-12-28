@@ -257,7 +257,7 @@ function CommentItem({
     <div
       id={`comment-${comment.id}`}
       className={cn(
-        "space-y-1.5 rounded-md p-2",
+        "space-y-2 rounded-md p-2",
         highlighted && "bg-primary/5 ring-primary/30 ring-1",
       )}
     >
@@ -358,7 +358,7 @@ function AgentAnswer({
     );
   return (
     <div
-      className="border-border space-y-1.5 rounded-md border border-dashed p-2"
+      className="border-border space-y-2 rounded-md border border-dashed p-2"
       data-agent-answer={request.id}
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">

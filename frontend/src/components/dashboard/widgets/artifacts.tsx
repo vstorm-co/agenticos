@@ -45,7 +45,7 @@ export function ArtifactsWidget({ title, hint, seeAll, options }: DashboardWidge
             <li key={artifact.id}>
               <Link
                 href={ROUTES.ARTIFACT_DETAIL(artifact.id)}
-                className="hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-3 rounded-lg px-1 py-2.5 outline-none focus-visible:ring-2"
+                className="hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-3 rounded-lg px-1 py-3 outline-none focus-visible:ring-2"
               >
                 <span
                   className="bg-foreground/[0.04] text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg"

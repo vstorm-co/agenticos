@@ -145,7 +145,7 @@ function Next({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">{title}</span>
-          <span className="text-muted-foreground block text-[13px]">{hint}</span>
+          <span className="text-muted-foreground block text-sm">{hint}</span>
         </span>
         <ChevronRight
           className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"

@@ -87,7 +87,7 @@ export function ChipsInput({
         className={cn(
           // The height and edge of every other field: a 36px row with the same
           // 1.5px border, ringed when anything inside it has focus.
-          "border-input bg-field hover:border-foreground/30 focus-within:outline-ring flex min-h-10 flex-wrap items-center gap-1.5 rounded-xl border px-3 py-1.5 focus-within:outline-2 focus-within:outline-offset-[-2px]",
+          "border-input bg-field hover:border-foreground/30 focus-within:outline-ring flex min-h-10 flex-wrap items-center gap-2 rounded-xl border px-3 py-1.5 focus-within:outline-2 focus-within:outline-offset-[-2px]",
           disabled && "opacity-50",
         )}
       >
@@ -133,7 +133,7 @@ export function ChipsInput({
         />
       </div>
       {focused && !full && offered.length > 0 && (
-        <div role="group" aria-label={suggestionsLabel} className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={suggestionsLabel} className="flex flex-wrap gap-2">
           {offered.map((label) => (
             <button
               key={label}

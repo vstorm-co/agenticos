@@ -143,7 +143,7 @@ export function QuestionSlide({
       <div className={cn("flex items-start gap-3 px-3.5 pb-2", aside && "pt-3")}>
         <div className="min-w-0 flex-1 space-y-1">
           {item.header && (
-            <span className="text-muted-foreground block text-[11px] font-medium tracking-wide uppercase">
+            <span className="text-muted-foreground block text-xs font-medium tracking-wide uppercase">
               {item.header}
             </span>
           )}
@@ -177,13 +177,13 @@ export function QuestionSlide({
                   onMouseEnter={() => setFocusIdx(index)}
                   onClick={() => choose(option.label)}
                   className={cn(
-                    "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:-outline-offset-2",
+                    "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:-outline-offset-2",
                     focused ? "bg-foreground/[0.06]" : "hover:bg-foreground/[0.03]",
                   )}
                 >
                   <span
                     className={cn(
-                      "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[11px] tabular-nums",
+                      "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-xs tabular-nums",
                       ticked
                         ? "bg-foreground text-background"
                         : focused

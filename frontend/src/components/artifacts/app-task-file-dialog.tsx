@@ -129,7 +129,7 @@ function FileDialogContent({
           {request.task ? t("chooseWhy", { task: request.task.title }) : t("automaticWhy")}
         </DialogDescription>
         {!request.task && (
-          <div className="bg-muted/40 space-y-1 rounded-xl border px-3 py-2.5 text-left text-sm">
+          <div className="bg-muted/40 space-y-1 rounded-xl border px-3 py-3 text-left text-sm">
             <div className="flex items-center gap-2 font-medium">
               <FolderOpen className="size-4 shrink-0" aria-hidden />
               {request.projectName}
@@ -186,11 +186,11 @@ function FileDialogContent({
             {request.multiple ? t("browseFiles") : t("browseFile")}
           </Button>
           <p className="text-muted-foreground text-xs">{t("acceptedTypes")}</p>
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {local.map((file, index) => (
               <li
                 key={`${index}-${file.name}`}
-                className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm"
+                className="flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm"
               >
                 <FileIcon name={file.name} className="h-4 w-4 shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{file.name}</span>

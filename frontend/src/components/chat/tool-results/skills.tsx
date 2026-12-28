@@ -61,7 +61,7 @@ export function LoadedSkillResult({ result, status }: { result: unknown; status:
   }
 
   return (
-    <p className="text-foreground/75 max-h-72 scrollbar-thin overflow-y-auto py-1 text-[13px] leading-relaxed whitespace-pre-wrap">
+    <p className="text-foreground/75 max-h-72 scrollbar-thin overflow-y-auto py-1 text-sm leading-relaxed whitespace-pre-wrap">
       {body}
     </p>
   );
@@ -95,7 +95,5 @@ export function LoadSkillResult({ resultText, status }: { resultText: string; st
   const parsed = parseLoadSkillResult(resultText);
   if (!parsed) return null;
 
-  return (
-    <p className="text-foreground/75 py-1 text-[13px] leading-relaxed">{parsed.description}</p>
-  );
+  return <p className="text-foreground/75 py-1 text-sm leading-relaxed">{parsed.description}</p>;
 }

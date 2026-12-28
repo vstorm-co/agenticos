@@ -38,7 +38,7 @@ export function UserEmailConfirmation({
   const confirmedAt = user.email_verified_at;
 
   return (
-    <div className="border-border bg-card mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-2.5">
+    <div className="border-border bg-card mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
       <div className="min-w-0">
         <p className="text-muted-foreground text-xs">{t("emailAddressStatus")}</p>
         <p className="text-foreground text-xs">

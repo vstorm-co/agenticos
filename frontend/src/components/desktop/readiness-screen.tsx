@@ -71,7 +71,7 @@ function NativeReadinessScreen({
       <div className="desktop-setup-card" data-busy={busy || undefined}>
         {connection && (
           <header className="mb-7 flex flex-col items-center text-center">
-            <BrandMark size={56} className="mb-5 drop-shadow-md" />
+            <BrandMark size={56} className="mb-6 drop-shadow-md" />
             <h1 className="text-2xl font-semibold tracking-tight">{t("welcome")}</h1>
             <p className="text-muted-foreground mt-2 max-w-md text-sm leading-relaxed">
               {t("welcomeHint")}
@@ -84,7 +84,7 @@ function NativeReadinessScreen({
             {t("finishFailed")}
           </p>
         )}
-        <footer className="border-border mt-6 flex items-center justify-end gap-3 border-t pt-5">
+        <footer className="border-border mt-6 flex items-center justify-end gap-3 border-t pt-6">
           <Button className="min-w-36" disabled={busy} onClick={() => finish.mutate()}>
             {busy ? (
               <LoaderCircle

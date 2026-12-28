@@ -107,7 +107,7 @@ function PublishDialogBody({
       </DialogHeader>
       {children}
       {environments !== null && (
-        <div className="text-muted-foreground space-y-1.5 text-sm">
+        <div className="text-muted-foreground space-y-2 text-sm">
           {/* Where this version lands, environment by environment. Publishing
               mints a version and moves only what asked to be moved, so the one
               question worth answering before the click is "what changes for
@@ -162,7 +162,7 @@ function PublishDialogBody({
                 </p>
               );
             return (
-              <div key={caller.agent_id} className="flex items-start gap-2.5">
+              <div key={caller.agent_id} className="flex items-start gap-2">
                 <Checkbox
                   id={id}
                   checked={isTicked(caller.agent_id)}

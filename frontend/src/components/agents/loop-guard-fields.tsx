@@ -61,7 +61,7 @@ export function LoopGuardFields({
       )}
       {guard.enabled && (
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="loop-repeats">{t("loopRepeats")}</Label>
             <Input
               id="loop-repeats"
@@ -73,7 +73,7 @@ export function LoopGuardFields({
               onChange={(event) => set("repeats", event.target.value, LOOP_GUARD_DEFAULTS.repeats)}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="loop-cycles">{t("loopCycles")}</Label>
             <Input
               id="loop-cycles"

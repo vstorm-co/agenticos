@@ -81,7 +81,7 @@ export default function WorkPage() {
               {visible.map((task) => (
                 <li
                   key={task.id}
-                  className="group relative flex items-start gap-3 py-3 md:gap-4 md:py-5"
+                  className="group relative flex items-start gap-3 py-3 md:gap-4 md:py-6"
                 >
                   <div className="bg-muted text-muted-foreground mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg max-md:bg-(--domain-workspace-subtle) max-md:text-(--domain-workspace)">
                     {taskIsActive(task) ? (

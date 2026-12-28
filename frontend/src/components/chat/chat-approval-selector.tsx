@@ -95,7 +95,7 @@ export function ChatApprovalSelector({
       disabled={disabled}
       aria-label={t("activeApprovalMode", { mode: t(`mode.${approvalMode}`) })}
       className={cn(
-        "group/approval text-muted-foreground hover:bg-muted hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground focus-visible:ring-ring touch:min-h-10 inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs transition-colors outline-none focus-visible:ring-2 disabled:opacity-50",
+        "group/approval text-muted-foreground hover:bg-muted hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground focus-visible:ring-ring touch:min-h-10 inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-lg px-2 text-xs transition-colors outline-none focus-visible:ring-2 disabled:opacity-50",
         inMenu && "text-foreground h-auto min-h-12 w-full gap-3 rounded-none px-4 py-2 text-sm",
         iconOnly && "size-9 shrink-0 justify-center px-0",
         iconOnly && approvalMode === "approve_everything" && "text-warning-ink",
@@ -165,7 +165,7 @@ export function ChatApprovalSelector({
         indicator="check"
         disabled={unavailable(mode)}
         title={title}
-        className="data-[state=checked]:bg-control items-start gap-2.5 px-2.5 py-2 pr-8"
+        className="data-[state=checked]:bg-control items-start gap-2 px-3 py-2 pr-8"
       >
         {label}
       </DropdownMenuRadioItem>
@@ -247,7 +247,7 @@ export function ChatApprovalSelector({
         collisionPadding={12}
         className="w-[23rem] max-w-[calc(100vw-1.5rem)] p-1.5"
       >
-        <DropdownMenuLabel className="px-2.5 py-1.5 text-xs font-normal">
+        <DropdownMenuLabel className="px-3 py-1.5 text-xs font-normal">
           {t("approvalMode")}
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup

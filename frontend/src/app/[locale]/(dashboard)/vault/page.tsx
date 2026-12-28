@@ -170,7 +170,7 @@ export default function VaultPage() {
                 if (canViewOrganization) void organization.refetch();
               },
             }}
-            className="m-5"
+            className="m-6"
           />
         ))}
         {(errors.length === 0 || loading || secrets.length > 0 || accounts.length > 0) && (

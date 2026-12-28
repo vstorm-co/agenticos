@@ -92,10 +92,10 @@ export function WorkflowSummary({ workflow, catalog, editing }: WorkflowSummaryP
   return (
     <aside
       aria-label={t("summaryLabel")}
-      className="border-border hidden w-80 shrink-0 flex-col gap-6 overflow-y-auto border-l p-4 text-[13px] xl:flex"
+      className="border-border hidden w-80 shrink-0 flex-col gap-6 overflow-y-auto border-l p-4 text-sm xl:flex"
     >
       <header className="space-y-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <ResourceIcon
             kind="workflow"
             icon={workflow.icon}
@@ -167,12 +167,12 @@ function Checklist({ workflow, catalog }: { workflow: WorkflowDetail; catalog: N
   return (
     <section aria-labelledby="workflow-summary-checklist" className="space-y-2">
       <div>
-        <h3 id="workflow-summary-checklist" className="flex items-center gap-1.5 font-medium">
+        <h3 id="workflow-summary-checklist" className="flex items-center gap-2 font-medium">
           {t("summaryChecklist")}{" "}
           {problems.length > 0 && (
             <span
               className={cn(
-                "rounded px-1.5 text-[11px] leading-4 font-medium",
+                "rounded px-1.5 text-xs leading-4 font-medium",
                 revealed ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground",
               )}
             >
@@ -210,7 +210,7 @@ function Checklist({ workflow, catalog }: { workflow: WorkflowDetail; catalog: N
   );
 }
 
-const ROW = "flex items-start gap-2.5 px-3 py-2.5 leading-5";
+const ROW = "flex items-start gap-2 px-3 py-3 leading-5";
 
 function ReadyRow({ children }: { children: ReactNode }) {
   return (
@@ -314,7 +314,7 @@ function Details({ workflow, catalog }: { workflow: WorkflowDetail; catalog: Nod
       </h3>
       <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 leading-5">
         <Detail term={t("summaryStatus")}>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             <span aria-hidden="true" className={cn("size-1.5 rounded-full", statusTone)} />
             {status}
           </span>
@@ -329,7 +329,7 @@ function Details({ workflow, catalog }: { workflow: WorkflowDetail; catalog: Nod
           ) : (
             <Link
               href={ROUTES.WORKFLOW_RUN_DETAIL(workflow.id, last.id)}
-              className="hover:text-foreground inline-flex items-center gap-1.5 underline-offset-2 hover:underline"
+              className="hover:text-foreground inline-flex items-center gap-2 underline-offset-2 hover:underline"
             >
               <span
                 aria-hidden="true"

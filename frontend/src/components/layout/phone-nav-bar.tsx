@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { useConversationStore, useSidebarStore } from "@/stores";
 
 const ENTRY =
-  "phone-press relative flex h-13.5 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[1.625rem] px-1 text-[11px] leading-tight font-medium text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring [&_svg]:size-5.5";
+  "phone-press relative flex h-13.5 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[1.625rem] px-1 text-xs leading-tight font-medium text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring [&_svg]:size-5.5";
 const CURRENT = "bg-control text-foreground";
 
 /** The sidebar's own entry, so a destination keeps one icon, name and permission. */

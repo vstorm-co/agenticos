@@ -41,7 +41,7 @@ export function ListedAgents({ listing, answer }: { listing: Listing; answer: st
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{agent.name}</span>
                 {agent.description && (
-                  <span className="text-muted-foreground block truncate text-[13px]">
+                  <span className="text-muted-foreground block truncate text-sm">
                     {agent.description}
                   </span>
                 )}
@@ -67,7 +67,7 @@ export function ListedAgents({ listing, answer }: { listing: Listing; answer: st
       </ResultRows>
       {listing.total > shown.length && (
         <ResultFooter>
-          <span className="text-muted-foreground text-[13px]">
+          <span className="text-muted-foreground text-sm">
             {t("agents.of", { shown: shown.length, total: listing.total })}
           </span>
           <Button asChild size="sm" variant="ghost" className="ml-auto">

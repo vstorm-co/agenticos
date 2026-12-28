@@ -484,7 +484,7 @@ function RunFilter({
           aria-invalid={problem !== undefined}
           aria-describedby={problem === undefined ? undefined : "log-run-problem"}
           maxLength={36}
-          className="border-foreground/12 h-8 rounded-lg border pr-8 font-mono md:text-[13px]"
+          className="border-foreground/12 h-8 rounded-lg border pr-8 font-mono md:text-sm"
         />
         {(value !== "" || last) && (
           <button
@@ -532,7 +532,7 @@ function ToolbarSwitch({
 export function LogOutcome({ entry, label }: { entry: WorkflowLogEntry; label?: string }) {
   const t = useTranslations("pages.workflows");
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
+    <span className="inline-flex flex-wrap items-center gap-2">
       <span className={entry.outcome === ERROR_PORT ? "text-destructive" : undefined}>
         {label ?? entry.outcome}
       </span>

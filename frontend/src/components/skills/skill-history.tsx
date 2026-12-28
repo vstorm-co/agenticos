@@ -75,7 +75,7 @@ export function SkillHistory({
         counted={isLoading ? null : t("versionCount", { count: total, line })}
         controls={
           forks.length > 0 && (
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("lines")}>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t("lines")}>
               {[
                 { id: null, label: t("main") },
                 ...forks.map((fork) => ({ id: fork.id, label: t("fork", { name: fork.name }) })),
@@ -86,7 +86,7 @@ export function SkillHistory({
                   aria-pressed={choice.id === forkId}
                   onClick={() => onLine(choice.id)}
                   className={cn(
-                    "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                    "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                     choice.id === forkId
                       ? "bg-primary text-primary-foreground border-transparent"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground border-border",

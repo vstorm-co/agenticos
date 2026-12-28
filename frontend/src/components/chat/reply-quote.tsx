@@ -67,11 +67,11 @@ export function ReplyQuote({
         onClick={() => jumpToMessage(reply.messageId)}
         title={t("jump")}
         className={cn(
-          "border-foreground/20 hover:border-foreground/40 focus-visible:ring-ring block w-full min-w-0 border-l-2 py-1 pl-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none",
+          "border-foreground/20 hover:border-foreground/40 focus-visible:ring-ring block w-full min-w-0 border-l-2 py-1 pl-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none",
           !embedded && "bg-foreground/[0.03] rounded-r-lg py-2 pr-3",
         )}
       >
-        <span className="text-foreground/75 mb-0.5 flex min-w-0 items-center gap-1.5 text-[11px] font-medium">
+        <span className="text-foreground/75 mb-0.5 flex min-w-0 items-center gap-2 text-xs font-medium">
           <CornerUpLeft className="size-3 shrink-0" aria-hidden />
           <span className="truncate">
             {author.mine ? t("inReplyToYou") : t("inReplyTo", { name: author.name })}
@@ -94,7 +94,7 @@ export function ReplyingTo({ reply, onCancel }: { reply: MessageReply; onCancel:
   return (
     <div
       data-reply-preview
-      className="border-foreground/20 bg-foreground/[0.025] mx-3 mt-3 mb-1 flex min-w-0 items-start gap-2.5 rounded-r-lg border-l-2 py-2 pr-1.5 pl-2.5"
+      className="border-foreground/20 bg-foreground/[0.025] mx-3 mt-3 mb-1 flex min-w-0 items-start gap-2 rounded-r-lg border-l-2 py-2 pr-1.5 pl-3"
     >
       <CornerUpLeft className="text-muted-foreground mt-0.5 size-3.5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">

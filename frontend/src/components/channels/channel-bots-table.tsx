@@ -175,7 +175,7 @@ export function ChannelBotsTable({
       {
         key: "bot",
         header: t("columnBot"),
-        className: cn("pl-5", NARROW.bot, NARROW.label),
+        className: cn("pl-6", NARROW.bot, NARROW.label),
         cell: (bot) => (
           <div className={cn("flex items-center gap-3", paused(bot))}>
             <ChannelPlatformIcon platform={bot.platform} />
@@ -258,7 +258,7 @@ export function ChannelBotsTable({
         key: "actions",
         header: t("columnActions"),
         align: "right",
-        className: cn("w-40 pr-5", NARROW.actions, NARROW.label),
+        className: cn("w-40 pr-6", NARROW.actions, NARROW.label),
         cell: (bot) => {
           const actions: BotAction[] = [
             ...(bot.platform === "whatsapp" && onCustomers

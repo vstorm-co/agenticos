@@ -187,7 +187,7 @@ export function AgentPicker({
     );
   const filters = (
     <div
-      className={cn("space-y-1.5 p-1.5", hidePhoneSearch && "max-md:hidden")}
+      className={cn("space-y-2 p-1.5", hidePhoneSearch && "max-md:hidden")}
       onKeyDown={(event) => {
         if (event.key === "ArrowDown" && event.target instanceof HTMLInputElement) {
           event.preventDefault();
@@ -263,7 +263,7 @@ export function AgentPicker({
 
         {visibleWorkflows.length > 0 && (
           <>
-            <p className="text-muted-foreground border-foreground/8 mt-1 border-t px-2 pt-2 pb-1 text-[11px]">
+            <p className="text-muted-foreground border-foreground/8 mt-1 border-t px-2 pt-2 pb-1 text-xs">
               {t("workflows")}
             </p>
             <div role="radiogroup" aria-label={t("workflows")} className="space-y-px">
@@ -330,7 +330,7 @@ export function AgentPicker({
           aria-expanded={header.open}
           aria-label={[name, header.label].join(" · ")}
           onClick={() => changeOpen(true)}
-          className="focus-visible:ring-ring active:bg-accent pointer-events-auto relative flex h-11 max-w-full min-w-0 items-center gap-1.5 rounded-full px-2 text-start outline-none focus-visible:ring-2"
+          className="focus-visible:ring-ring active:bg-accent pointer-events-auto relative flex h-11 max-w-full min-w-0 items-center gap-2 rounded-full px-2 text-start outline-none focus-visible:ring-2"
         >
           {avatar}
           <span className="truncate text-base leading-tight font-semibold">{name}</span>
@@ -388,7 +388,7 @@ export function AgentPicker({
           // `min-w-0` so the name inside can actually give way: the trigger is
           // in a row that runs out of room at 390px, and `max-w-[160px]` on the
           // name is a cap rather than permission to shrink.
-          className="group/agent bg-foreground/[0.06] hover:bg-foreground/[0.1] data-[state=open]:bg-foreground/[0.12] text-foreground focus-visible:ring-ring touch-hit touch:min-h-10 inline-flex min-w-0 touch-manipulation items-center gap-1.5 rounded-lg py-1 pr-2 pl-1 transition-colors outline-none focus-visible:ring-2"
+          className="group/agent bg-foreground/[0.06] hover:bg-foreground/[0.1] data-[state=open]:bg-foreground/[0.12] text-foreground focus-visible:ring-ring touch-hit touch:min-h-10 inline-flex min-w-0 touch-manipulation items-center gap-2 rounded-lg py-1 pr-2 pl-1 transition-colors outline-none focus-visible:ring-2"
         >
           {avatar}
           <span className="max-w-[160px] truncate text-sm font-medium">
@@ -458,7 +458,7 @@ function AgentOption({
         role="radio"
         aria-checked={selected}
         onClick={onSelect}
-        className="phone-press focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset max-md:min-h-11"
+        className="phone-press focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset max-md:min-h-11"
       >
         <AgentAvatar
           agentId={agent.id}
@@ -467,8 +467,8 @@ function AgentOption({
           colorSlot={agent.avatar_color}
           size="sm"
         />
-        <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className="min-w-0 text-[13px] font-medium max-md:text-sm max-md:[overflow-wrap:anywhere] md:truncate">
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="min-w-0 text-sm font-medium max-md:[overflow-wrap:anywhere] md:truncate">
             {agent.name}
           </span>
           {isDefault && (
@@ -529,12 +529,12 @@ function WorkflowOption({
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
-        "phone-press flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors max-md:min-h-11",
+        "phone-press flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors max-md:min-h-11",
         selected ? "bg-accent" : "hover:bg-accent/60",
       )}
     >
       <WorkflowMark />
-      <span className="min-w-0 flex-1 text-[13px] font-medium max-md:text-sm max-md:[overflow-wrap:anywhere] md:truncate">
+      <span className="min-w-0 flex-1 text-sm font-medium max-md:[overflow-wrap:anywhere] md:truncate">
         {workflow.name}
       </span>
       {selected && (

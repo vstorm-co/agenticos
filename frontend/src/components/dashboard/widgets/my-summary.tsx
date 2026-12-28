@@ -20,9 +20,9 @@ import type { DashboardWidgetProps } from "./types";
 const MIN_RUNS_FOR_TREND = 5;
 
 /**
- * A person's own period at a glance: their runs, how many finished, what is
- * waiting on a decision and what it cost - four measures, each in its own
- * colour, so they are told apart before they are read.
+ * A person's own period at a glance: what is waiting on a decision, then their
+ * runs, how many finished and what it cost - four measures, each in its own
+ * colour. What waits leads and is drawn larger, being the one to act on.
  *
  * The organization's summary answers the same four questions for everybody;
  * this is the one a member opens their dashboard on. Read from the caller's own
@@ -64,8 +64,16 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
       ) : (
         <div
           data-phone-summary
-          className="max-md:[&>*]:border-border/70 max-md:[&>*]:bg-card grid flex-1 grid-cols-2 gap-5 max-md:gap-2 @min-[36rem]/widget:grid-cols-4 max-md:[&>*]:rounded-2xl max-md:[&>*]:border max-md:[&>*]:p-3"
+          className="max-md:[&>*]:border-border/70 max-md:[&>*]:bg-card grid flex-1 grid-cols-2 gap-6 max-md:gap-2 @min-[36rem]/widget:grid-cols-4 max-md:[&>*]:rounded-2xl max-md:[&>*]:border max-md:[&>*]:p-3"
         >
+          <Figure
+            size="lg"
+            tone="amber"
+            className="max-md:col-span-2"
+            label={onlyWaitingKind ? t(`waitingLabel.${onlyWaitingKind}`) : t("waiting")}
+            value={<AnimatedTally value={waiting.reduce((sum, [, count]) => sum + count, 0)} />}
+            caption={waiting.length > 0 ? <WaitingParts waiting={waiting} /> : undefined}
+          />
           <Figure
             tone="indigo"
             label={t("runs")}
@@ -82,13 +90,8 @@ export function MySummaryWidget({ title, hint, period, seeAll, options }: Dashbo
             sparkLabels={labels}
           />
           <Figure
-            tone="amber"
-            label={onlyWaitingKind ? t(`waitingLabel.${onlyWaitingKind}`) : t("waiting")}
-            value={<AnimatedTally value={waiting.reduce((sum, [, count]) => sum + count, 0)} />}
-            caption={waiting.length > 0 ? <WaitingParts waiting={waiting} /> : undefined}
-          />
-          <Figure
             tone="violet"
+            className="max-md:col-span-2"
             label={t("spent")}
             value={
               <AnimatedAmount

@@ -50,7 +50,7 @@ export function ResultStep({
   const host = chosen ?? session.iterations.at(-1);
   return (
     <section className="space-y-4" data-tour="improvement-results">
-      <Card className="min-w-0 space-y-5 p-4 sm:p-5">
+      <Card className="min-w-0 space-y-6 p-4 sm:p-6">
         <ResultDecision
           session={session}
           agent={agent}
@@ -279,7 +279,7 @@ function ResultDecision({
   );
   return (
     <section className="min-w-0 space-y-3" data-tour="improvement-decision">
-      {!closed && <h2 className="text-lg font-medium">{t("resultDecision.title")}</h2>}
+      {!closed && <h2 className="text-base font-medium">{t("resultDecision.title")}</h2>}
       <Summary
         role={session.status === "failed" && session.stop_reason ? "alert" : undefined}
         className={closed ? "text-base leading-relaxed font-medium" : "text-sm"}

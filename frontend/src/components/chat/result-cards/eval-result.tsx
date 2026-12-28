@@ -97,7 +97,7 @@ function EvalCard({ run }: { run: EvalRun }) {
         </ResultRows>
       )}
       <ResultFooter>
-        <span className="text-muted-foreground min-w-0 flex-1 text-[13px]">
+        <span className="text-muted-foreground min-w-0 flex-1 text-sm">
           {t("eval.cost", { cost: money.cost(run.cost_usd, locale) })}
         </span>
         <Button asChild size="sm" variant="secondary">
@@ -111,9 +111,9 @@ function EvalCard({ run }: { run: EvalRun }) {
 function Rate({ label, rate, strong }: { label: string; rate: number | null; strong?: boolean }) {
   const locale = useLocale();
   return (
-    <div className="bg-muted/50 min-w-0 rounded-xl px-3 py-2.5">
+    <div className="bg-muted/50 min-w-0 rounded-xl px-3 py-3">
       <p className="text-muted-foreground truncate text-xs">{label}</p>
-      <p className="mt-0.5 text-lg font-semibold tabular-nums">{percent(rate, locale)}</p>
+      <p className="mt-0.5 text-2xl font-semibold tabular-nums">{percent(rate, locale)}</p>
       <div className="bg-foreground/10 mt-2 h-1.5 overflow-hidden rounded-full" aria-hidden>
         <div
           className={cn("h-full rounded-full", strong ? "bg-success" : "bg-foreground/35")}

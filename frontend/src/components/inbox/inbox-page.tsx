@@ -154,10 +154,10 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
       {filter === "done" ? (
         <Decided />
       ) : isLoading || (showsUrgent && questionsLoading) ? (
-        <LoadingState variant="skeleton-list" rows={3} className="p-5" />
+        <LoadingState variant="skeleton-list" rows={3} className="p-6" />
       ) : error ? (
         <ErrorState
-          className="m-5 flex-1"
+          className="m-6 flex-1"
           description={getErrorMessage(error, tErrors)}
           cta={{ label: ts("retry"), onClick: () => void refetch() }}
         />
@@ -270,7 +270,7 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
             {FILTERS.map((value) => {
               const Icon = FILTER_ICONS[value];
               return (
-                <TabsTrigger key={value} value={value} className="gap-1 px-2.5 sm:gap-2 sm:px-3">
+                <TabsTrigger key={value} value={value} className="gap-1 px-3 sm:gap-2 sm:px-3">
                   <Icon className="size-4 shrink-0 max-sm:hidden" aria-hidden />
                   {t(`filter.${value}`)}
                   {/* What waits, on the tab that shows all of it - the card
@@ -328,11 +328,11 @@ function Decided() {
   const locale = useLocale();
   const ts = useTranslations("common");
   const { history, restore, isLoading, error, refetch } = useSuggestionHistory();
-  if (isLoading) return <LoadingState variant="skeleton-list" rows={3} className="p-5" />;
+  if (isLoading) return <LoadingState variant="skeleton-list" rows={3} className="p-6" />;
   if (error)
     return (
       <ErrorState
-        className="m-5 flex-1"
+        className="m-6 flex-1"
         description={getErrorMessage(error, tErrors)}
         cta={{ label: ts("retry"), onClick: () => void refetch() }}
       />

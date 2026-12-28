@@ -9,8 +9,8 @@ import { useOrgStore } from "@/stores/org-store";
 import { cn } from "@/lib/utils";
 
 const SIZES = {
-  sm: "h-6 w-6 text-[11px]",
-  row: "h-7 w-7 text-[11px]",
+  sm: "h-6 w-6 text-xs",
+  row: "h-7 w-7 text-xs",
   md: "h-9 w-9 text-xs",
   lg: "h-14 w-14 text-base",
   xl: "h-20 w-20 text-lg",

@@ -97,15 +97,12 @@ function TaskRow({
       </span>
       <span className="flex min-w-0 items-center gap-3 max-sm:w-full max-sm:pl-7">
         {(agent ?? person) && (
-          <span className="text-muted-foreground max-w-36 min-w-0 truncate text-[13px]">
+          <span className="text-muted-foreground max-w-36 min-w-0 truncate text-sm">
             <PrincipalBadges value={agent ?? person} kind={agent ? "agent" : "user"} />
           </span>
         )}
         {task.due_at && (
-          <time
-            dateTime={task.due_at}
-            className="text-muted-foreground text-[13px] whitespace-nowrap"
-          >
+          <time dateTime={task.due_at} className="text-muted-foreground text-sm whitespace-nowrap">
             {format.dateTime(new Date(task.due_at), { day: "numeric", month: "short" })}
           </time>
         )}

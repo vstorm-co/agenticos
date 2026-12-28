@@ -132,7 +132,7 @@ export function SuggestionLabel({ suggestion }: { suggestion: Suggestion }) {
       </span>
       <span
         title={suggestion.type}
-        className="text-muted-foreground max-w-[60%] min-w-0 truncate font-mono text-[11px]"
+        className="text-muted-foreground max-w-[60%] min-w-0 truncate font-mono text-xs"
       >
         {suggestion.type}
       </span>

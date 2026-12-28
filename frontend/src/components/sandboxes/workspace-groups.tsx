@@ -257,7 +257,7 @@ function GroupCard({
         {hidden > 0 && (
           <Link
             href={folder}
-            className="text-muted-foreground hover:text-foreground border-border/60 flex items-center gap-1 border-t px-4 py-2.5 text-xs"
+            className="text-muted-foreground hover:text-foreground border-border/60 flex items-center gap-1 border-t px-4 py-3 text-xs"
           >
             {t("workspaces.moreInFolder", { count: hidden })}
             <ArrowRight className="h-3 w-3" aria-hidden />

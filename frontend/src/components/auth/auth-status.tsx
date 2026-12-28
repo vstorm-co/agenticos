@@ -44,11 +44,11 @@ export function AuthStatus({
       id="main"
       className="bg-background min-h-app-view flex flex-col items-center justify-center px-6 py-10"
     >
-      <div role="status" className="w-full max-w-sm space-y-5 text-center wrap-anywhere">
+      <div role="status" className="w-full max-w-sm space-y-6 text-center wrap-anywhere">
         {tone && ICON[tone]}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <AuthHeading>{heading}</AuthHeading>
-          {children && <p className="text-muted-foreground text-[13px] leading-5">{children}</p>}
+          {children && <p className="text-muted-foreground text-sm leading-5">{children}</p>}
         </div>
         {actions && <div className="flex flex-wrap justify-center gap-2">{actions}</div>}
       </div>

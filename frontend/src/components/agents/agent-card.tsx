@@ -173,17 +173,17 @@ export function AgentCard({
           {portrait("absolute -bottom-5.5 left-1/2 size-31 -translate-x-1/2")}
         </PreviewBand>
         <ResourceCardHeader className="pointer-events-none">
-          <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="min-w-0 flex-1 space-y-2">
             <h3
               className={cn(
-                "text-foreground line-clamp-2 text-[1.0625rem] font-[650] break-words",
+                "text-foreground line-clamp-2 text-base font-[650] break-words",
                 archived && "text-muted-foreground",
               )}
             >
               {agent.name}
             </h3>
             {/* Beside who may use it, so a warning changes no card's height. */}
-            <div className="flex min-w-0 items-center gap-1.5">
+            <div className="flex min-w-0 items-center gap-2">
               <AccessChip icon={access.icon} label={access.label} />
               {attention && <AttentionBadge attention={attention} />}
             </div>
@@ -291,7 +291,7 @@ export function AgentCard({
 
 function AccessChip({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
   return (
-    <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+    <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
       <Icon className="size-3 shrink-0" aria-hidden />
       <span className="truncate" title={label}>
         {label}

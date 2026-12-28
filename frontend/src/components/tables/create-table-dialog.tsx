@@ -240,8 +240,8 @@ export function CreateTableDialog({
           <DialogTitle>{t("title")}</DialogTitle>
         </DialogHeader>
         {/* Grows a row per column, so it scrolls and the footer's Create stays on screen. */}
-        <div className={`${DIALOG_BODY} space-y-5`}>
-          <div className="space-y-1.5" data-tour="table-dialog-name">
+        <div className={`${DIALOG_BODY} space-y-6`}>
+          <div className="space-y-2" data-tour="table-dialog-name">
             <Label htmlFor="table-name">{t("nameLabel")}</Label>
             <Input
               id="table-name"
@@ -253,11 +253,11 @@ export function CreateTableDialog({
             />
             {nameProblem && <p className="text-destructive text-xs">{nameProblem}</p>}
           </div>
-          <div className="space-y-1.5" data-tour="table-dialog-visibility">
+          <div className="space-y-2" data-tour="table-dialog-visibility">
             <Label>{t("audienceLabel")}</Label>
             <AudiencePicker value={audience} onChange={setAudience} />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label className="border-border hover:bg-accent/40 focus-within:ring-ring flex cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-sm focus-within:ring-2">
               <FileUp aria-hidden="true" className="text-muted-foreground size-4" />
               <span className="min-w-0 flex-1 truncate">
@@ -419,7 +419,7 @@ export function CreateTableDialog({
             </Button>
           </div>
           <MoreOptions label={t("moreOptions")}>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="table-description">{t("descriptionLabel")}</Label>
               <Textarea
                 id="table-description"

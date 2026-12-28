@@ -174,7 +174,7 @@ function BindingCell({ usage, seesChecks }: { usage: SkillAgentUsage; seesChecks
   const locale = useLocale();
   return (
     <div className="space-y-0.5 text-sm">
-      <p className="flex flex-wrap items-center gap-1.5">
+      <p className="flex flex-wrap items-center gap-2">
         <span>{bindingLabel(t, usage.binding)}</span>
         {usage.draft_only && <Badge variant="outline">{t("agentsTable.draftOnly")}</Badge>}
       </p>

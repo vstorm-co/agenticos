@@ -493,7 +493,7 @@ function ResourcePin({
     const Pin =
       kind === "collection" ? CollectionPin : kind === "member" ? MemberPin : ModelProfilePin;
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {kind === "model_profile" ? (
           <ModelProfilePin
             value={value}
@@ -550,7 +550,7 @@ function ConfigLeaf({
     const labelled =
       resource !== "collection" && resource !== "member" && resource !== "model_profile";
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {!labelled && <Label>{label}</Label>}
         <ResourcePin
           nodeId={ctx.node.id}
@@ -674,7 +674,7 @@ function ConfigMoney({
   const id = `cfg-${ctx.actionAlias ? ctx.actionAlias + "-" : ""}max-cost-usd`;
   const effectiveSchema = unwrapOptional(schema);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id}>{t("limitLabel", { currency: money.currency ?? "—" })}</Label>
       <MonetaryInput
         id={id}
@@ -777,7 +777,7 @@ function ConfigCode({
   const pythonActions = ctx.node.definition_id === "code.python.actions";
   const argKeys = ctx.actionAlias ? [] : argKeysOf(ctx.graph, ctx.catalog, stepData, ctx.node.id);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id} title={hinted ? description : undefined}>
         {label}
       </Label>

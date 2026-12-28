@@ -452,11 +452,11 @@ export default function WorkflowRunPage({ params }: PageProps) {
             caption: reusedCount > 0 ? t("runStepsReused", { count: reusedCount }) : undefined,
           },
         ].map(({ icon: Icon, label, value, caption }) => (
-          <div key={label} className="flex min-w-0 items-center gap-3 px-3 py-3 sm:px-5 sm:py-4">
+          <div key={label} className="flex min-w-0 items-center gap-3 px-3 py-3 sm:px-6 sm:py-4">
             <Icon className="text-muted-foreground hidden size-5 shrink-0 sm:block" />
             <div>
               <dt className="text-muted-foreground text-xs">{label}</dt>
-              <dd className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm leading-6 font-semibold tabular-nums sm:text-lg">
+              <dd className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm leading-6 font-semibold tabular-nums">
                 {value}
                 {caption && (
                   <span className="text-muted-foreground text-xs font-normal">{caption}</span>

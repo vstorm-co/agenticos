@@ -62,7 +62,7 @@ export function WorkflowApprovalsCard() {
       contentClassName="divide-y p-0"
     >
       {error && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
           <p role="alert" className="flex min-w-0 items-center gap-2 text-sm">
             <CircleAlert className="text-destructive size-4 shrink-0" aria-hidden />
             {t("queueCouldNotBeRead")}
@@ -190,7 +190,7 @@ export function StepApprovalRow({
   );
 
   return (
-    <div className={cn("@container/approval flex flex-col gap-3 px-5 py-4", className)}>
+    <div className={cn("@container/approval flex flex-col gap-3 px-6 py-4", className)}>
       <div className={cn("grid gap-3", styles.body)} data-approval-body>
         <div className="relative min-w-0 space-y-0.5 ps-12">
           <span
@@ -415,7 +415,7 @@ export function DecidedWorkflowApproval({ approval }: { approval: WorkflowApprov
   const chosen = approval.choices.find((choice) => choice.id === approval.choice);
 
   return (
-    <li className="px-5 py-3">
+    <li className="px-6 py-3">
       <div className="flex items-center gap-3">
         <UserCheck className="text-muted-foreground size-5 shrink-0" aria-hidden />
         <Link

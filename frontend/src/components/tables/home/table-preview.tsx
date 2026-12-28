@@ -27,7 +27,7 @@ export function TableCorner({ preview }: { preview: TablePreview | null | undefi
   const row =
     "border-border grid h-6.75 grid-cols-[1.25fr_1fr_1fr_2.5rem] items-center gap-2 border-b px-3"; // i18n-exempt: class names, not copy
   return (
-    <div className="bg-card absolute start-5 -end-5 top-5 overflow-hidden rounded-ss-xl text-[0.71875rem] leading-none">
+    <div className="bg-card absolute start-5 -end-5 top-5 overflow-hidden rounded-ss-xl text-xs leading-none">
       <div className={cn(row, "text-muted-foreground font-semibold")}>
         {ROWS.map((column) =>
           columns[column] ? (

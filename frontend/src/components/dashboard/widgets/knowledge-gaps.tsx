@@ -40,7 +40,7 @@ export function KnowledgeGapsWidget({ title, hint, seeAll, options }: DashboardW
         />
       ) : (
         <>
-          <ul className="mb-2 flex flex-wrap gap-1.5 text-[11px]" aria-label={t("breakdown")}>
+          <ul className="mb-2 flex flex-wrap gap-2 text-xs" aria-label={t("breakdown")}>
             {byKnowledgeBase.map((count) => (
               <li key={count.knowledge_base_id}>
                 <Link

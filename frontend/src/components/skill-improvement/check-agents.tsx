@@ -135,7 +135,7 @@ export function CheckAgents({ check }: { check: SkillCheck }) {
           <p className="font-medium">
             {toLook.length > 0 ? t("left", { left, total: toLook.length }) : t("nothingLeft")}
           </p>
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             <Checkbox
               id={`unseen-${check.id}`}
               checked={unseenFrom !== null}
@@ -196,7 +196,7 @@ function WhereItBroke({ worse }: { worse: SkillCheckAgent[] }) {
   if (asked.length === 0 || asked.some((stage) => !stage.counts)) return null;
   const broke = asked.filter((stage) => stage.counts!.broken > 0).length;
   return (
-    <p className="text-muted-foreground pl-5 text-xs">
+    <p className="text-muted-foreground pl-6 text-xs">
       {t("brokeOnSkill", { broke, total: asked.length })}
     </p>
   );

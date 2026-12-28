@@ -23,7 +23,7 @@ export function DocumentProvenance({ doc }: { doc: KBDocument }) {
     return <span className="text-muted-foreground text-xs">{t("notRecorded")}</span>;
   }
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       <span
         className="text-muted-foreground font-mono text-xs"
         title={

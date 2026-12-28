@@ -593,7 +593,7 @@ function DragPreviewBody({
     <>
       <div>
         {heading.keyColumn && (
-          <p className="text-muted-foreground mb-1 font-mono text-[11px] leading-4 tracking-wide">
+          <p className="text-muted-foreground mb-1 font-mono text-xs leading-4 tracking-wide">
             {recordCellText(heading.keyColumn, record, boolLabel, locale, display)}
           </p>
         )}

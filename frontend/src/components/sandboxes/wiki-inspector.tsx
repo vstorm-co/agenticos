@@ -32,14 +32,14 @@ export function WikiInspector({
     >
       <div className="flex items-start gap-3 border-b p-4">
         <span
-          className="rounded-xl p-2.5"
+          className="rounded-xl p-3"
           // i18n-exempt: CSS colour and shadow expressions, never user-facing text.
           style={{ color: colour, background: `color-mix(in srgb, ${colour} 12%, transparent)` }}
         >
           <FileIcon name={page.path} className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-muted-foreground text-[10px] font-medium tracking-wider uppercase">
+          <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
             {t("details")}
           </p>
           <h3 className="mt-1 text-sm font-semibold break-words">{page.title}</h3>
@@ -55,11 +55,11 @@ export function WikiInspector({
         </Button>
       </div>
       <div className="max-h-[35dvh] space-y-4 overflow-auto p-4 sm:max-h-[calc(100dvh-18rem)]">
-        <p className="text-muted-foreground font-mono text-[11px] break-all">{page.path}</p>
+        <p className="text-muted-foreground font-mono text-xs break-all">{page.path}</p>
         {page.tags.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {page.tags.map((tag) => (
-              <span key={tag} className="bg-muted rounded-full px-2 py-1 text-[10px]">
+              <span key={tag} className="bg-muted rounded-full px-2 py-1 text-xs">
                 #{tag}
               </span>
             ))}

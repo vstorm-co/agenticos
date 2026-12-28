@@ -149,7 +149,7 @@ export function ExpressionInput({
     ),
   );
   return (
-    <div role="group" className="space-y-1.5" ref={group}>
+    <div role="group" className="space-y-2" ref={group}>
       {label && <Label htmlFor={id ?? fieldId}>{label}</Label>}
       <Input
         id={id ?? fieldId}

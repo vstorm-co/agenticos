@@ -83,8 +83,8 @@ export function LibraryCard({
         <span className="bg-muted text-foreground grid size-10 shrink-0 place-items-center rounded-xl">
           <Icon className="size-5" aria-hidden />
         </span>
-        <span className="min-w-0 flex-1 space-y-1.5">
-          <span className="text-foreground line-clamp-2 text-[1.0625rem] font-[650] wrap-anywhere">
+        <span className="min-w-0 flex-1 space-y-2">
+          <span className="text-foreground line-clamp-2 text-base font-[650] wrap-anywhere">
             {name}
           </span>
           <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -122,7 +122,7 @@ export function LibraryCard({
           resource={resource}
           name={name}
           has={has}
-          className="relative z-10 ms-auto h-8 shrink-0 text-[13px]"
+          className="relative z-10 ms-auto h-8 shrink-0 text-sm"
         />
       </ResourceCardFooter>
     </ResourceCard>

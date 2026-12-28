@@ -223,7 +223,7 @@ export function ComposerSheet({
               key={action.key}
               onSelect={action.run}
               disabled={action.disabled}
-              className="items-start gap-3 rounded-lg px-2.5 py-2"
+              className="items-start gap-3 rounded-lg px-3 py-2"
             >
               <action.icon className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
               <span className="min-w-0">

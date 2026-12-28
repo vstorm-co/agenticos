@@ -29,7 +29,7 @@ export function WorkflowRunLoading() {
       <Skeleton aria-hidden className="h-5 w-44" />
       <dl className="bg-card grid shrink-0 grid-cols-3 divide-x overflow-hidden rounded-xl border">
         {[t("runDuration"), t("runCost"), t("runSteps")].map((label) => (
-          <div key={label} className="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
+          <div key={label} className="min-w-0 px-3 py-3 sm:px-6 sm:py-4">
             <dt className="text-muted-foreground text-xs">{label}</dt>
             <dd className="mt-1">
               <Skeleton aria-hidden className="h-6 w-20" />

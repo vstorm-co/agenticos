@@ -146,7 +146,7 @@ export function ConditionField({
 
   if (built === null) {
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {heading}
         {context ? (
           <ExpressionInput

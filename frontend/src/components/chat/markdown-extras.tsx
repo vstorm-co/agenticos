@@ -40,7 +40,7 @@ export function MermaidDiagram({ source }: { source: string }) {
     return (
       // i18n-exempt: the fence's language name, as every other code block shows it.
       <CollapsibleBlock className="my-3" label="mermaid" copyText={source}>
-        <pre className="overflow-x-auto p-3.5 text-[12.5px] leading-relaxed">{source}</pre>
+        <pre className="overflow-x-auto p-3.5 text-xs leading-relaxed">{source}</pre>
       </CollapsibleBlock>
     );
   }
@@ -91,7 +91,7 @@ export function DiffFence({ source, label }: { source: string; label: string }) 
   const lines = source.split("\n");
   return (
     <CollapsibleBlock className="my-3" label={label} copyText={source}>
-      <div className="overflow-x-auto py-1.5 font-mono text-[12.5px] leading-[1.65]">
+      <div className="overflow-x-auto py-1.5 font-mono text-xs leading-[1.65]">
         {lines.map((line, index) => {
           const removed = line.startsWith("-") && !line.startsWith("---");
           const added = line.startsWith("+") && !line.startsWith("+++");
@@ -194,7 +194,7 @@ export function CitationMark({
         </div>
         {source.subtitle && <p className="text-muted-foreground text-xs">{source.subtitle}</p>}
         {source.content && (
-          <p className="text-foreground/85 line-clamp-5 text-[13px] leading-5">
+          <p className="text-foreground/85 line-clamp-5 text-sm leading-5">
             “{source.content.trim()}”
           </p>
         )}

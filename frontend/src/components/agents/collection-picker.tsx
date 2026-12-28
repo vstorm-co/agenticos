@@ -108,7 +108,7 @@ export function CollectionPicker({
         <p className="text-muted-foreground mt-2 text-sm">{t("organizationHasNoCollections")}</p>
         <Link
           href={ROUTES.RAG}
-          className="mt-3 inline-flex items-center gap-1.5 text-sm underline underline-offset-4"
+          className="mt-3 inline-flex items-center gap-2 text-sm underline underline-offset-4"
         >
           <Plus className="h-3.5 w-3.5" />
           {t("createOne")}
@@ -143,7 +143,7 @@ export function CollectionPicker({
                 disabled={disabled}
                 onClick={() => onToggle(collection.id)}
                 className={cn(
-                  "focus-visible:outline-ring flex min-h-12 w-full min-w-0 items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
+                  "focus-visible:outline-ring flex min-h-12 w-full min-w-0 items-start gap-3 rounded-lg px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
                   MENU_BUTTON_HOVER,
                   disabled && "cursor-not-allowed opacity-60",
                 )}

@@ -30,9 +30,9 @@ export function ProviderSignIn({
   return (
     <div className="space-y-6">
       {invitation && <InvitationBanner invitation={invitation} action="signIn" />}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <AuthHeading>{t("signInHeading")}</AuthHeading>
-        <p className="text-muted-foreground text-[13px] leading-5">
+        <p className="text-muted-foreground text-sm leading-5">
           {signInProviders.length ? t("providerSignInOnly") : t("providerSignInUnavailable")}
         </p>
       </div>

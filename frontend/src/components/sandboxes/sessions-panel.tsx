@@ -158,7 +158,7 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
     () => [
       {
         key: "session",
-        className: "pl-5",
+        className: "pl-6",
         header: t("session"),
         sortable: true,
         sortValue: (session) => nameOf(session) ?? session.session_id,
@@ -253,7 +253,7 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
       },
       {
         key: "activity",
-        className: "pr-5 @max-md/table:text-left",
+        className: "pr-6 @max-md/table:text-left",
         header: t("activity"),
         align: "right",
         cell: (session) => (
@@ -298,7 +298,7 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
       aria-label={loadingConnections ? states("loading") : undefined}
       aria-busy={loadingConnections || undefined}
     >
-      <CardHeader className="shrink-0 flex-col gap-3 space-y-0 border-b px-4 py-4 sm:px-5 @3xl/sessions:flex-row @3xl/sessions:items-center @3xl/sessions:justify-between">
+      <CardHeader className="shrink-0 flex-col gap-3 space-y-0 border-b px-4 py-4 sm:px-6 @3xl/sessions:flex-row @3xl/sessions:items-center @3xl/sessions:justify-between">
         {loadingConnections ? (
           <div
             className="flex w-full flex-col gap-3 @3xl/sessions:flex-row @3xl/sessions:items-center @3xl/sessions:justify-between"

@@ -169,7 +169,7 @@ export function PythonActionsGuide({
         </summary>
         <div className="space-y-2 pt-2">
           <p className="text-muted-foreground">{t("pythonCallGuide")}</p>
-          <pre className="rounded border p-2 font-mono text-[11px] break-all whitespace-pre-wrap">
+          <pre className="rounded border p-2 font-mono text-xs break-all whitespace-pre-wrap">
             <code>
               {firstFunction
                 ? `result = ${firstFunction.signature}\nresult`

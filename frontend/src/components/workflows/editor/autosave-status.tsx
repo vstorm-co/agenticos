@@ -37,7 +37,7 @@ export function AutosaveStatusIndicator({ status }: { status: AutosaveStatus }) 
       role="status"
       aria-live="polite"
       data-autosave-status={status}
-      className="flex items-center gap-1.5 text-xs"
+      className="flex items-center gap-2 text-xs"
     >
       {presentation && (
         <>

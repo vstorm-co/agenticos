@@ -276,7 +276,7 @@ export function ChatHomeInbox({
                   <div className="truncate font-medium">{entry.title}</div>
                   <p className="text-muted-foreground truncate text-xs">{entry.from}</p>
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5 [&_a,&_button]:h-8 [&_a,&_button]:px-3 [&_a,&_button]:text-xs">
+                <div className="flex shrink-0 items-center gap-2 [&_a,&_button]:h-8 [&_a,&_button]:px-3 [&_a,&_button]:text-xs">
                   {entry.actions}
                 </div>
               </li>

@@ -108,7 +108,7 @@ export function WatchesCard({
           {[0, 1].map((watch) => (
             <li
               key={watch}
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-6"
               aria-hidden
             >
               <div className="min-w-0 flex-1 space-y-1">
@@ -189,7 +189,7 @@ export function WatchRow({
   return (
     <li
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-6",
         className,
       )}
     >
@@ -221,7 +221,7 @@ export function WatchRow({
         {watch.report_mode === "every_check" && (
           <p className="text-muted-foreground text-xs">{t("everyCheck")}</p>
         )}
-        <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+        <div className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
           <WatchAccount
             server={watch.server}
             connectionName={watch.connection_name}
@@ -265,7 +265,7 @@ export function WatchRow({
       {watch.waiting > 0 && (
         <Link
           href={WATCH_FINDINGS}
-          className="bg-primary/10 text-primary hover:bg-primary/15 rounded-full px-2.5 py-0.5 text-xs font-medium"
+          className="bg-primary/10 text-primary hover:bg-primary/15 rounded-full px-3 py-0.5 text-xs font-medium"
         >
           {t("waiting", { count: watch.waiting })}
         </Link>

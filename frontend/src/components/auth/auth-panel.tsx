@@ -140,7 +140,7 @@ export function AuthPanel() {
                 </div>
               </div>
 
-              <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 pt-4 text-[13px] leading-[19px]">
+              <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 pt-4 text-sm leading-[19px]">
                 <AnimatePresence initial={false}>
                   {sent && (
                     <motion.p
@@ -181,7 +181,7 @@ export function AuthPanel() {
                 </AnimatePresence>
               </div>
 
-              <div className="border-border/60 m-3 mt-2 rounded-xl border px-3 py-2.5 text-[13px] leading-5">
+              <div className="border-border/60 m-3 mt-2 rounded-xl border px-3 py-3 text-sm leading-5">
                 {beat === TYPED ? (
                   <Typing text={art("question")} ms={BEATS[TYPED] - 500} />
                 ) : (
@@ -201,7 +201,7 @@ export function AuthPanel() {
                   className={cn(SURFACE, "rounded-2xl p-4")}
                   style={{ left: 176, top: 300, width: 284 }}
                 >
-                  <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                  <p className="text-muted-foreground flex items-center gap-2 text-xs">
                     <span
                       className={cn(
                         "size-1.5 rounded-full transition-colors",
@@ -217,7 +217,7 @@ export function AuthPanel() {
                         key="approved"
                         {...APPEAR}
                         data-approved
-                        className="bg-success/10 text-success flex flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-medium"
+                        className="bg-success/10 text-success flex flex-1 items-center justify-center gap-2 rounded-lg text-xs font-medium"
                       >
                         <Check className="size-3.5" />
                         {art("approved")}
@@ -239,7 +239,7 @@ export function AuthPanel() {
           </div>
         </div>
 
-        <div className="relative flex flex-col items-center gap-1.5 px-8 pb-12 text-center">
+        <div className="relative flex flex-col items-center gap-2 px-8 pb-12 text-center">
           <p className="text-foreground text-base font-medium">{t("panelTitle")}</p>
           <p className="text-muted-foreground max-w-md text-sm">
             {t.rich("tagline", { b: (chunks) => chunks })}

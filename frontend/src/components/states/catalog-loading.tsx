@@ -40,7 +40,7 @@ export function CatalogLoading({
                 <Skeleton className="h-3 w-2/5" />
               </div>
             </ResourceCardHeader>
-            <div className="my-5 flex-1 space-y-2">
+            <div className="my-6 flex-1 space-y-2">
               <Skeleton className="h-3 w-full" />
               <Skeleton className="h-3 w-4/5" />
             </div>

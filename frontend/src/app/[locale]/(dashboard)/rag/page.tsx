@@ -217,7 +217,7 @@ export default function RAGPage() {
             and cloned into each base that needs it. `targets` is the base list,
             so this tab needs it loaded - which is why it is the same query
             rather than a second one. */}
-        <TabsContent value="integrations" className="flex min-w-0 flex-1 flex-col gap-5">
+        <TabsContent value="integrations" className="flex min-w-0 flex-1 flex-col gap-6">
           <div data-tour="knowledge-integrations" className="flex min-h-0 flex-1 flex-col">
             <KnowledgeIntegrations targets={kbs} />
           </div>
@@ -278,8 +278,8 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
         <span className="bg-muted text-foreground grid size-10 shrink-0 place-items-center rounded-xl">
           <Database className="size-5" aria-hidden />
         </span>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <h3 className="text-foreground line-clamp-2 text-[1.0625rem] font-[650] break-words">
+        <div className="min-w-0 flex-1 space-y-2">
+          <h3 className="text-foreground line-clamp-2 text-base font-[650] break-words">
             {kb.name}
           </h3>
           <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
@@ -302,7 +302,7 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
           {/* The audience chip above already says personal or organization; only
               a deployment-wide collection has something to add. */}
           {kb.scope === "app" && (
-            <span className="inline-flex items-center gap-1.5 truncate">
+            <span className="inline-flex items-center gap-2 truncate">
               <Sparkles className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{t("scopeApp")}</span>
             </span>
@@ -313,7 +313,7 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
             <AddToAgent
               resource={{ kind: "collection", id: kb.id }}
               name={kb.name}
-              className="touch:min-h-11 pointer-events-auto relative z-10 ms-auto h-8 text-[13px]"
+              className="touch:min-h-11 pointer-events-auto relative z-10 ms-auto h-8 text-sm"
             />
           ) : (
             <ArrowUpRight className="ml-auto h-4 w-4 shrink-0" />

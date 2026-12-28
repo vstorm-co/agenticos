@@ -83,7 +83,7 @@ export function PipelineProfileSelect({
               className="placeholder:text-muted-foreground h-10 w-full border-b bg-transparent px-3 text-sm outline-none"
             />
             <Command.List id={listId} className="max-h-64 overflow-y-auto overscroll-contain p-1.5">
-              <Command.Empty className="text-muted-foreground px-3 py-5 text-center text-sm">
+              <Command.Empty className="text-muted-foreground px-3 py-6 text-center text-sm">
                 {t("pipelineNoMatches")}
               </Command.Empty>
               {offered.map((profile) => (

@@ -97,7 +97,7 @@ function ConsentForm({
       <div className="flex items-start gap-3">
         <ShieldCheck className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
         <div className="min-w-0 flex-1 space-y-1 wrap-anywhere">
-          <h1 className="text-foreground text-lg font-semibold">
+          <h1 className="text-foreground text-2xl font-semibold">
             {t("title", { client: request.client_name })}
           </h1>
           <p className="text-muted-foreground text-sm">
@@ -105,7 +105,7 @@ function ConsentForm({
           </p>
         </div>
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="consent-organization">{t("organization")}</Label>
         <Select value={request.organization_id} onValueChange={switchOrg} disabled={busy}>
           <SelectTrigger id="consent-organization">

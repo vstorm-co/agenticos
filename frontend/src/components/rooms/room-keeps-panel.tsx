@@ -82,7 +82,7 @@ export function RoomKeepsPanel({ room }: { room: Room }) {
               size="sm"
               disabled={board.isPending}
               onClick={() => board.mutate()}
-              className="text-muted-foreground -my-1 h-7 gap-1.5 px-2 text-xs"
+              className="text-muted-foreground -my-1 h-7 gap-2 px-2 text-xs"
             >
               <Table2 className="size-3.5" aria-hidden />
               {t("openBoard")}

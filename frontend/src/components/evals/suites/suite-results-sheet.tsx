@@ -51,7 +51,7 @@ export function SuiteResultsSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="bg-background w-full sm:max-w-xl">
-        <SheetHeader className="px-5">
+        <SheetHeader className="px-6">
           <SheetTitle className="min-w-0 text-sm break-words">{suite.name}</SheetTitle>
           <SheetClose onClick={() => onOpenChange(false)} />
         </SheetHeader>
@@ -74,7 +74,7 @@ function SuiteResults({ suite }: { suite: EvalSuite }) {
     return (
       <div aria-busy="true" className="divide-border divide-y">
         {[0, 1, 2, 3].map((row) => (
-          <div key={row} aria-hidden="true" className="space-y-2 px-5 py-3">
+          <div key={row} aria-hidden="true" className="space-y-2 px-6 py-3">
             <div className="flex flex-wrap items-center gap-2">
               <Skeleton className="h-5 w-20 rounded-full" />
               <Skeleton className="h-3 w-40" />
@@ -86,9 +86,9 @@ function SuiteResults({ suite }: { suite: EvalSuite }) {
       </div>
     );
   }
-  if (error !== null) return <ErrorState title={t("resultsCouldNotBeRead")} className="m-5" />;
+  if (error !== null) return <ErrorState title={t("resultsCouldNotBeRead")} className="m-6" />;
   if (results.length === 0) {
-    return <p className="text-muted-foreground p-5 text-sm">{t("noResults")}</p>;
+    return <p className="text-muted-foreground p-6 text-sm">{t("noResults")}</p>;
   }
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -97,7 +97,7 @@ function SuiteResults({ suite }: { suite: EvalSuite }) {
           <ResultRow key={result.id} agentId={suite.agent_id} result={result} />
         ))}
       </ul>
-      <div className="border-border border-t px-5 py-3">
+      <div className="border-border border-t px-6 py-3">
         <Pager
           page={page}
           pageCount={Math.max(1, Math.ceil(total / PAGE))}
@@ -123,7 +123,7 @@ function ResultRow({ agentId, result }: { agentId: string; result: EvalSuiteResu
     result.reason === "ai_assistance_off" && can(Perm.orgSettings) && activeOrgId !== null;
 
   return (
-    <li className="space-y-1.5 px-5 py-3 text-sm">
+    <li className="space-y-2 px-6 py-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={RESULT_TONE[result.status]}>{t(`status.${result.status}`)}</Badge>
         <span className="text-muted-foreground text-xs">

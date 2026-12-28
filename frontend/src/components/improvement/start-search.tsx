@@ -99,7 +99,7 @@ export function StartMode({
       {mode === "search" && (
         <div className="space-y-4 rounded-lg border p-3">
           {children}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="improvement-search-budget">
               {t("budget", { currency: money.currency ?? "—" })}
             </Label>
@@ -112,7 +112,7 @@ export function StartMode({
             />
             <p className="text-muted-foreground text-xs">{t("budgetHint")}</p>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label>{t("gradingModel")}</Label>
             <ModelProfilePicker
               compact

@@ -132,7 +132,7 @@ function OriginalPage({
   }, [starts]);
 
   return (
-    <figure ref={ref} data-page={page.page_num} className="space-y-1.5">
+    <figure ref={ref} data-page={page.page_num} className="space-y-2">
       <div
         className="border-border relative w-full overflow-hidden rounded-md border bg-white"
         style={{ aspectRatio: `${page.width} / ${page.height}` }}

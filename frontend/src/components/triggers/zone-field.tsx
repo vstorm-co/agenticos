@@ -48,7 +48,7 @@ export function ZoneField({
             aria-describedby={valid ? "cron-zone-desc" : "cron-zone-err"}
             className={cn(
               FORM_CONTROL,
-              "flex h-10 w-full items-center gap-2.5 px-3 text-left text-sm",
+              "flex h-10 w-full items-center gap-2 px-3 text-left text-sm",
             )}
           >
             <Globe2 aria-hidden className="text-muted-foreground size-4 shrink-0" />

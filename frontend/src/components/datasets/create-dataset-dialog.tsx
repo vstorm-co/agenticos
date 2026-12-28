@@ -110,7 +110,7 @@ export function CreateDatasetDialog({ open, onOpenChange }: CreateDatasetDialogP
     <Dialog open={open} onOpenChange={close}>
       <DialogContent dismissible={!create.isPending} className={cn(DIALOG_FORM, DIALOG_COLUMN)}>
         <DialogHeader>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <DialogTitle className="flex items-center gap-3">
               <DatasetIcon tone="blue" icon={FlaskConical} className="size-9" />
               {t("newDataset")}
@@ -131,7 +131,7 @@ export function CreateDatasetDialog({ open, onOpenChange }: CreateDatasetDialogP
                 onChange={(event) => edit("name", event.target.value)}
               />
             </FormField>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>{ta("label")}</Label>
               <AudiencePicker
                 value={audience}

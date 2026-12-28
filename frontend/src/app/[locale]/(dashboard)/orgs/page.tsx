@@ -111,7 +111,7 @@ export default function OrgsPage() {
           // that draws a different shape is a layout jump on every load.
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {[0, 1].map((tile) => (
-              <div key={tile} className="border-border rounded-2xl border p-5">
+              <div key={tile} className="border-border rounded-2xl border p-6">
                 <div className="flex items-start gap-3">
                   <Skeleton className="size-14 shrink-0 rounded-full" />
                   <div className="min-w-0 flex-1 space-y-2 pt-1">
@@ -119,7 +119,7 @@ export default function OrgsPage() {
                     <Skeleton className="h-3 w-24" />
                   </div>
                 </div>
-                <div className="mt-5 flex items-center justify-between border-t pt-3">
+                <div className="mt-6 flex items-center justify-between border-t pt-3">
                   <Skeleton className="h-3 w-20" />
                   <Skeleton className="h-8 w-20" />
                 </div>
@@ -140,7 +140,7 @@ export default function OrgsPage() {
             <Button
               variant="outline"
               size="sm"
-              className="mt-5"
+              className="mt-6"
               onClick={() => setCreateOpen(true)}
             >
               <Plus className="h-3.5 w-3.5" />
@@ -215,12 +215,12 @@ export default function OrgsPage() {
                       {/* The face the organization switcher shows for it - its
                           picture, or its initials in its colour. */}
                       {avatar}
-                      <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="min-w-0 flex-1 space-y-2">
                         <h2 className="text-foreground line-clamp-2 font-semibold break-words">
                           {org.name}
                         </h2>
                         {/* Its address, as an agent card names who may use it. */}
-                        <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+                        <p className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
                           {org.is_personal ? (
                             <User className="size-3 shrink-0" aria-hidden />
                           ) : (
@@ -230,7 +230,7 @@ export default function OrgsPage() {
                         </p>
                       </div>
                     </ResourceCardHeader>
-                    <div className="pointer-events-none relative mt-5 flex min-h-9 items-center justify-between gap-2 border-t pt-3">
+                    <div className="pointer-events-none relative mt-6 flex min-h-9 items-center justify-between gap-2 border-t pt-3">
                       {/* Only the parts there are: no separator in front of nothing. */}
                       <span className="text-muted-foreground truncate text-xs">
                         {org.subscription_tier && (

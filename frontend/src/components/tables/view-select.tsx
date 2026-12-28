@@ -107,7 +107,7 @@ function ViewNameDialog({
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Input
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -208,7 +208,7 @@ export function ViewSelect({
           >
             <SelectTrigger
               className={cn(
-                "h-full min-w-0 flex-1 gap-1.5 bg-transparent px-2.5 text-[13px] shadow-none sm:w-40 sm:flex-none",
+                "h-full min-w-0 flex-1 gap-2 bg-transparent px-3 text-sm shadow-none sm:w-40 sm:flex-none",
                 menu && "rounded-r-none",
               )}
               aria-label={t("selectViewFor", { kind })}
@@ -228,7 +228,7 @@ export function ViewSelect({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__default__">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <BookMarked aria-hidden className="text-muted-foreground size-4 shrink-0" />
                   {t("unsavedView")}
                 </span>
@@ -237,7 +237,7 @@ export function ViewSelect({
                 const Icon = VIEW_KIND_ICON[view.kind];
                 return (
                   <SelectItem key={view.id} value={view.id}>
-                    <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="flex min-w-0 items-center gap-2">
                       <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
                       <span className="truncate">{view.name}</span>
                     </span>

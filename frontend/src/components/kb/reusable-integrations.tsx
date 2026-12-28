@@ -435,12 +435,12 @@ function CloneIntoDialog({
           <DialogDescription>{t("itsCredentialsAreCopied")}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5">
+        <div className="space-y-6">
           <div className="bg-muted/40 flex min-w-0 items-center gap-3 rounded-lg border p-3">
             <ConnectorIcon type={source.connector_type} size="sm" />
             <p className="min-w-0 text-sm font-medium break-all">{source.name}</p>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label className="text-sm font-medium">{t("knowledgeBase")}</Label>
             <Select value={targetId} onValueChange={setTargetId}>
               <SelectTrigger
@@ -459,7 +459,7 @@ function CloneIntoDialog({
             </Select>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="clone-target-name" className="text-sm font-medium">
               {t("nameCopy")}
             </Label>

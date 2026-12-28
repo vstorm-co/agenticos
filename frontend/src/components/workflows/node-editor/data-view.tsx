@@ -461,7 +461,7 @@ function FieldRow({
       )}
     >
       <Icon aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
-      <span className="min-w-0 font-mono text-[11.5px] [overflow-wrap:anywhere]">{name}</span>
+      <span className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">{name}</span>
       <span className="text-muted-foreground ml-auto shrink-0 text-xs">
         {t(`dataType.${kind}`)}
       </span>
@@ -507,7 +507,7 @@ export function DeclaredOutput({
     paths: paths.filter((path) => path.join(".").toLowerCase().includes(filter)),
   }));
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <p className="text-muted-foreground text-xs">{intro}</p>
       <FieldSearch query={query} onChange={setQuery} />
       {filtered.every(({ paths }) => !paths.length) && (

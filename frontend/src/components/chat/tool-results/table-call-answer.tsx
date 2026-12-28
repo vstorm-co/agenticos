@@ -51,7 +51,7 @@ function Records({
   const recordText = useRecordText();
   const columns = shownColumns(query, table);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <p className="text-muted-foreground text-xs">
         {t("found", { count: records.length })}
         {hasMore && ` · ${t("hasMore")}`}

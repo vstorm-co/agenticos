@@ -10197,7 +10197,7 @@ describe("useChat - people writing in a room (#3902)", () => {
       const mentions = [{ kind: "participant", id: "agent-scout", name: "Scout" }];
       receive("turn_prompt", {
         conversation_id: "r-1",
-        message_id: "m-5",
+        message_id: "m-6",
         content: "@Scout review",
         sender: anna,
         agent_id: "agent-scout",
@@ -10205,7 +10205,7 @@ describe("useChat - people writing in a room (#3902)", () => {
         mentions,
       });
       expect(useChatStore.getState().messages[0]).toMatchObject({
-        id: "m-5",
+        id: "m-6",
         files,
         fileIds: ["clip"],
         mentions,
@@ -10217,7 +10217,7 @@ describe("useChat - people writing in a room (#3902)", () => {
       receive("turn_attached", { conversation_id: "r-1" });
       receive("turn_prompt", {
         conversation_id: "r-1",
-        message_id: "m-5",
+        message_id: "m-6",
         content: "@Scout and Monday?",
         sender: anna,
         reply_to: { message_id: "m-3", role: "user", excerpt: "Friday?" },
@@ -10226,7 +10226,7 @@ describe("useChat - people writing in a room (#3902)", () => {
       receive("model_request_start", {});
 
       const [question, answer] = useChatStore.getState().messages;
-      expect(question).toMatchObject({ id: "m-5", replyTo: { messageId: "m-3" } });
+      expect(question).toMatchObject({ id: "m-6", replyTo: { messageId: "m-3" } });
       expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-3" } });
     });
 
@@ -10302,13 +10302,13 @@ describe("useChat - people writing in a room (#3902)", () => {
           { kind: "participant", id: "agent-scout", name: "Scout" },
         ]),
       );
-      receive("user_prompt", { content: "@Scout status?", message_id: "m-5" });
+      receive("user_prompt", { content: "@Scout status?", message_id: "m-6" });
       receive("model_request_start", {});
 
       const [question, answer] = useChatStore.getState().messages;
-      expect(question).toMatchObject({ id: "m-5" });
+      expect(question).toMatchObject({ id: "m-6" });
       expect(question?.replyTo).toBeUndefined();
-      expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-5" } });
+      expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-6" } });
     });
 
     it("draws a followed answer asked in the room's own line under the question", () => {
@@ -10316,14 +10316,14 @@ describe("useChat - people writing in a room (#3902)", () => {
       receive("turn_attached", { conversation_id: "r-1" });
       receive("turn_prompt", {
         conversation_id: "r-1",
-        message_id: "m-5",
+        message_id: "m-6",
         content: "@Scout status?",
         sender: anna,
         agent_id: "agent-scout",
       });
       receive("model_request_start", {});
 
-      expect(useChatStore.getState().messages.at(-1)?.replyTo?.messageId).toBe("m-5");
+      expect(useChatStore.getState().messages.at(-1)?.replyTo?.messageId).toBe("m-6");
     });
 
     it("keeps a question to a thread's agent in its thread while it waits", async () => {
@@ -10840,7 +10840,7 @@ describe("useChat - people writing in a room (#3902)", () => {
     // The turn followed before it asked in another thread.
     receive("turn_prompt", {
       conversation_id: "r-1",
-      message_id: "m-5",
+      message_id: "m-6",
       content: "And Monday?",
       sender: anna,
       reply_to: { message_id: "m-other", role: "user", excerpt: "Monday" },
@@ -10865,7 +10865,7 @@ describe("useChat - people writing in a room (#3902)", () => {
     receive("turn_attached", { conversation_id: "r-1" });
     receive("turn_prompt", {
       conversation_id: "r-1",
-      message_id: "m-5",
+      message_id: "m-6",
       content: "And Monday?",
       sender: anna,
       reply_to: { message_id: "m-other", role: "user", excerpt: "Monday" },

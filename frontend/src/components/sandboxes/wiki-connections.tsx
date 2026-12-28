@@ -39,7 +39,7 @@ export function Connections({
                           {graph.pages.find((page) => page.path === target)?.title ??
                             target.split("/").at(-1)}
                         </span>
-                        <span className="text-muted-foreground block truncate text-[10px]">
+                        <span className="text-muted-foreground block truncate text-xs">
                           {target}
                         </span>
                       </span>

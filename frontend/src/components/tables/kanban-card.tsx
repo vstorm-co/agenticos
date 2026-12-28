@@ -117,7 +117,7 @@ export function KanbanFields({
         </p>
       ))}
       {chips.length > 0 && (
-        <ul className="flex flex-wrap items-center gap-1.5">
+        <ul className="flex flex-wrap items-center gap-2">
           {chips.map(({ column, value }) => {
             const chip = selectChips(column, value);
             return (
@@ -358,7 +358,7 @@ export function KanbanCard({
           )}
           <div className="min-w-0 flex-1">
             {key && (
-              <p className="text-muted-foreground mb-1 font-mono text-[11px] leading-4 tracking-wide">
+              <p className="text-muted-foreground mb-1 font-mono text-xs leading-4 tracking-wide">
                 {key}
               </p>
             )}
@@ -396,8 +396,8 @@ export function KanbanCard({
         <KanbanFields record={record} properties={heading.rest} boolLabel={boolLabel} />
         <AgentsAtWork record={record} agentColumns={agentColumns} presence={presence} />
         {conflict && (
-          <div className="bg-destructive/10 text-destructive relative z-10 space-y-1.5 rounded-md p-2 text-xs">
-            <div className="flex items-center gap-1.5">
+          <div className="bg-destructive/10 text-destructive relative z-10 space-y-2 rounded-md p-2 text-xs">
+            <div className="flex items-center gap-2">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               <span>{t("conflict")}</span>
             </div>

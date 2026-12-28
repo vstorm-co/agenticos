@@ -114,7 +114,7 @@ export function RoomMembersDialog({
           )}
           <ul className="divide-border divide-y">
             {members.map(({ person, role }) => (
-              <li key={person.user_id} className="flex items-center gap-3 py-2.5">
+              <li key={person.user_id} className="flex items-center gap-3 py-3">
                 <Presence
                   kind="person"
                   userId={person.user_id}

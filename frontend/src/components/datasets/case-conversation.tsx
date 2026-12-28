@@ -32,11 +32,11 @@ function CaseTurn({
         <h3 className="text-sm font-medium">{label}</h3>
       </div>
       {user ? (
-        <div className="bg-foreground/[0.07] max-w-[92%] rounded-2xl px-4 py-2.5 text-sm break-words whitespace-pre-wrap">
+        <div className="bg-foreground/[0.07] max-w-[92%] rounded-2xl px-4 py-3 text-sm break-words whitespace-pre-wrap">
           {text}
         </div>
       ) : (
-        <div className="prose-sm w-full min-w-0 text-[15px] leading-relaxed wrap-anywhere">
+        <div className="prose-sm w-full min-w-0 text-base leading-relaxed wrap-anywhere">
           <MarkdownContent content={text} inertImages />
         </div>
       )}
@@ -58,7 +58,7 @@ export function CaseConversation({
           <summary className="text-muted-foreground flex min-h-10 cursor-pointer items-center gap-2 text-sm">
             {t("turnsBefore", { count: content.history.length })}
           </summary>
-          <ol className="space-y-7 py-5">
+          <ol className="space-y-7 py-6">
             {content.history.map((turn, index) => (
               <CaseTurn
                 key={index}

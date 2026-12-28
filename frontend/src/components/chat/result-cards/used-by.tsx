@@ -9,9 +9,9 @@ const FACES = 3;
 export function UsedBy({ agents }: { agents: AgentUsage[] }) {
   const t = useTranslations("chat.resultCards");
   if (agents.length === 0)
-    return <span className="text-muted-foreground text-[13px]">{t("usedByNobody")}</span>;
+    return <span className="text-muted-foreground text-sm">{t("usedByNobody")}</span>;
   return (
-    <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-[13px]">
+    <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm">
       <span className="flex shrink-0 -space-x-1.5">
         {agents.slice(0, FACES).map((agent) => (
           <AgentAvatar

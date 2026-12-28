@@ -101,9 +101,9 @@ export function ProjectResources({ project }: { project: Project }) {
         )
       }
     >
-      {failure && <ErrorState className="m-5" description={getErrorMessage(failure, errors)} />}
+      {failure && <ErrorState className="m-6" description={getErrorMessage(failure, errors)} />}
       {resources.isLoading ? (
-        <LoadingState variant="skeleton-list" rows={3} className="p-5" />
+        <LoadingState variant="skeleton-list" rows={3} className="p-6" />
       ) : resources.data?.items.length === 0 ? (
         <ListCardEmpty
           icon={Layers}
@@ -117,7 +117,7 @@ export function ProjectResources({ project }: { project: Project }) {
             return (
               <li
                 key={`${item.kind}:${item.resource_id}`}
-                className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5"
+                className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-6"
               >
                 <ResourceMark kind={item.kind} item={{ id: item.resource_id, ...item }} />
                 <div className="min-w-0 flex-1">
@@ -234,7 +234,7 @@ function AddResources({ projectId, close }: { projectId: string; close: () => vo
                     <TabsTrigger
                       key={item}
                       value={item}
-                      className="data-[state=active]:bg-card h-8 gap-1.5 rounded-md border-0 px-2.5 py-0 text-xs data-[state=active]:border-transparent data-[state=active]:shadow-sm"
+                      className="data-[state=active]:bg-card h-8 gap-2 rounded-md border-0 px-3 py-0 text-xs data-[state=active]:border-transparent data-[state=active]:shadow-sm"
                     >
                       <Icon aria-hidden className="size-3.5" />
                       {t(`kinds.${item}`)}

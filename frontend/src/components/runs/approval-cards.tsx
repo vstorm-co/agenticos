@@ -168,7 +168,7 @@ export function PendingApproval({
         rejectLabel={t("reject")}
         disabled={deciding || review}
         rejectOnly={!mayApprove}
-        className={cn("flex items-start gap-3 px-5 py-4", className)}
+        className={cn("flex items-start gap-3 px-6 py-4", className)}
       >
         <AgentFace agentId={approval.agent_id} className="size-9 shrink-0" />
         <div className={cn("grid min-w-0 flex-1 gap-3", styles.body)} data-approval-body>
@@ -297,7 +297,7 @@ export function DecidedApproval({
   const askedLine = useAskedLine(approval);
 
   return (
-    <li className="px-5 py-3">
+    <li className="px-6 py-3">
       <div className="flex items-center gap-3">
         <AgentFace agentId={approval.agent_id} className="size-7 shrink-0" />
         <button

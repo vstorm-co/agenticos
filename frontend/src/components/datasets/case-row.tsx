@@ -22,7 +22,7 @@ export function CaseRow({ item, onOpen, onRemove }: CaseRowProps) {
       <button
         type="button"
         onClick={onOpen}
-        className="min-w-0 flex-1 cursor-pointer space-y-1.5 text-left"
+        className="min-w-0 flex-1 cursor-pointer space-y-2 text-left"
       >
         <span className="text-foreground line-clamp-2 block text-sm">
           {item.masked
@@ -31,7 +31,7 @@ export function CaseRow({ item, onOpen, onRemove }: CaseRowProps) {
               ? t("anonymisedInput")
               : item.input}
         </span>
-        <span className="flex flex-wrap items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">{t(`source.${item.source}`)}</Badge>
           {item.anonymised_at && (
             <Badge variant="warning" title={t("anonymisedHint")}>

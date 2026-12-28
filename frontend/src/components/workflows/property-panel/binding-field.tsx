@@ -264,7 +264,7 @@ export function BindingField({
   let control: React.ReactNode;
   if (reads) {
     control = (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="flex min-h-6 items-center justify-between gap-2">
           <Label>
             {label}
@@ -524,7 +524,7 @@ function JsonLiteral({
   // The text that did not parse: it is what the message points into.
   const [invalid, setInvalid] = useState<string | null>(null);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div className="flex min-h-6 items-center justify-between gap-2">
         <Label htmlFor={id}>
           {label}

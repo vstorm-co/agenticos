@@ -134,7 +134,7 @@ export function ServerConnectionsDialog({
 
               {/* `min-w-0`: a grid child keeps its content's width otherwise, and on
                   a phone that pushed every row past the dialog's edge. */}
-              <div className="min-w-0 space-y-5">
+              <div className="min-w-0 space-y-6">
                 <Owners
                   row={row}
                   heading={t("theOrganizations")}
@@ -375,7 +375,7 @@ function Account({
   const narrowed = onAudience !== undefined && connection.visibility !== "org";
 
   return (
-    <li className="border-border flex items-center gap-3 rounded-xl border px-3 py-2.5">
+    <li className="border-border flex items-center gap-3 rounded-xl border px-3 py-3">
       <span className="relative shrink-0">
         <ServerMark row={row} className="size-8 rounded-lg" />
         {/* The state as a dot on the mark, the way a person's presence is on
@@ -398,7 +398,7 @@ function Account({
             calls a tool, and a run's calls are recorded under it - so hiding it
             leaves "why did it call `notion-2_search`" unanswerable from the
             page that names the account. */}
-        <span className="flex items-center gap-1.5 truncate text-sm font-medium">
+        <span className="flex items-center gap-2 truncate text-sm font-medium">
           {connection.label ?? connection.name}
           {narrowed && (
             <span className="text-muted-foreground flex items-center gap-0.5 text-xs font-normal">
@@ -427,7 +427,7 @@ function Account({
           />
         )}
         {onNominate && (
-          <label className="mt-1 flex items-center gap-1.5">
+          <label className="mt-1 flex items-center gap-2">
             <Checkbox
               checked={connection.is_default}
               disabled={busy}

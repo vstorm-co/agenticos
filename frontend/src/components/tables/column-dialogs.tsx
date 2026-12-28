@@ -71,7 +71,7 @@ export function RenameColumnDialog({
             if (column && trimmed) onRename(column, trimmed);
           }}
         >
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="rename-column">{t("label")}</Label>
             <Input
               id="rename-column"
@@ -151,7 +151,7 @@ function ReferenceFields({
 
   if (type === "link") {
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="new-column-link-table">{t("linkTable")}</Label>
         {error && (
           <ErrorState
@@ -182,7 +182,7 @@ function ReferenceFields({
   }
   return (
     <>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="new-column-link-column">{t("throughLink")}</Label>
         <Select
           value={value.linkColumnId}
@@ -201,7 +201,7 @@ function ReferenceFields({
         </Select>
       </div>
       {type === "rollup" && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="new-column-aggregate">{t("aggregate")}</Label>
           <Select
             value={value.aggregate}
@@ -223,7 +223,7 @@ function ReferenceFields({
         </div>
       )}
       {link !== null && !counts && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="new-column-target">{t("reads")}</Label>
           <Select
             value={value.targetColumnId}
@@ -365,7 +365,7 @@ export function AddColumnDialog({
             });
           }}
         >
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="new-column-label">{t("label")}</Label>
             <Input
               id="new-column-label"
@@ -374,7 +374,7 @@ export function AddColumnDialog({
               onChange={(event) => setLabel(event.target.value)}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="new-column-type">{t("type")}</Label>
             <Select
               value={type}
@@ -422,7 +422,7 @@ export function AddColumnDialog({
             <NumberPrefixField id="new-column-prefix" value={prefix} onChange={setPrefix} />
           )}
           {needsOptions && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="new-column-options">{t("options")}</Label>
               <Textarea
                 id="new-column-options"

@@ -959,14 +959,14 @@ export function TableDetail({
                   <Select value={tab} onValueChange={(next) => changeFormat(parseTab(next))}>
                     <SelectTrigger
                       aria-label={t("formatLabel")}
-                      className="w-[7.75rem] gap-1 px-2.5 text-[13px] max-[390px]:w-24 max-[390px]:px-1.5 max-[390px]:[&>span_svg]:hidden"
+                      className="w-[7.75rem] gap-1 px-3 text-sm max-[390px]:w-24 max-[390px]:px-1.5 max-[390px]:[&>span_svg]:hidden"
                     >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {VIEW_TABS.map(({ kind, icon: Icon }) => (
                         <SelectItem key={kind} value={kind}>
-                          <span className="flex items-center gap-1.5">
+                          <span className="flex items-center gap-2">
                             <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
                             {t(`tabs.${kind}`)}
                           </span>
@@ -989,7 +989,7 @@ export function TableDetail({
                         key={kind}
                         value={kind}
                         title={t(`tabs.${kind}`)}
-                        className="data-[state=active]:bg-card h-8 gap-1.5 rounded-md border-0 px-2.5 py-0 text-xs data-[state=active]:border-transparent data-[state=active]:shadow-sm"
+                        className="data-[state=active]:bg-card h-8 gap-2 rounded-md border-0 px-3 py-0 text-xs data-[state=active]:border-transparent data-[state=active]:shadow-sm"
                       >
                         <Icon aria-hidden="true" className="size-3.5" />
                         {/* Only the open format is named; the rest are icons with

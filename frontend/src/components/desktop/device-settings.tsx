@@ -100,7 +100,7 @@ function UnlinkButton({ pending, onConfirm }: { pending: boolean; onConfirm: () 
           <AlertDialogTitle>{t("unlinkTitle")}</AlertDialogTitle>
           <AlertDialogDescription>{t("unlinkBody")}</AlertDialogDescription>
         </AlertDialogHeader>
-        <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
+        <ul className="text-muted-foreground list-disc space-y-1 pl-6 text-sm">
           {CLEARED.map((key) => (
             <li key={key}>{t(`unlinkClears.${key}`)}</li>
           ))}

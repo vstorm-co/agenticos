@@ -101,7 +101,7 @@ function RecordRow({ table, change }: { table: TableRead; change: RecordChange }
     : changedCells(revisions, live);
 
   return (
-    <ResultRow className="flex-wrap gap-y-1.5">
+    <ResultRow className="flex-wrap gap-y-2">
       <Link
         href={ROUTES.TABLE_RECORD(table.id, change.id)}
         className="min-w-0 flex-1 basis-32 truncate font-medium underline-offset-2 hover:underline"
@@ -113,9 +113,9 @@ function RecordRow({ table, change }: { table: TableRead; change: RecordChange }
           {t("record.new")}
         </Badge>
       )}
-      <span className="flex min-w-0 flex-col items-end gap-1.5 max-sm:w-full max-sm:items-start">
+      <span className="flex min-w-0 flex-col items-end gap-2 max-sm:w-full max-sm:items-start">
         {cells.map(({ column, before, after }) => (
-          <span key={column.id} className="flex max-w-full min-w-0 items-center gap-2 text-[13px]">
+          <span key={column.id} className="flex max-w-full min-w-0 items-center gap-2 text-sm">
             <span className="text-muted-foreground shrink-0">{column.label}</span>
             {!created && before !== null && before !== "" && (
               <>

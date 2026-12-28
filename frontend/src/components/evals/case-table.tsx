@@ -250,7 +250,7 @@ export function CaseTable({
       namedByPage
       title={t("title", { count: total })}
       counted={isLoading || error ? null : t("title", { count: total })}
-      contentClassName="space-y-3 p-3 sm:p-5"
+      contentClassName="space-y-3 p-3 sm:p-6"
       controls={
         <>
           <FilterSelect

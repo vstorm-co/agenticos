@@ -43,20 +43,20 @@ export function SourceRow({
           {mark}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] leading-5 font-semibold">{title}</span>
+          <span className="block text-base leading-5 font-semibold">{title}</span>
           {hint && (
-            <span className="text-muted-foreground mt-0.5 block text-[13px] leading-[1.125rem]">
+            <span className="text-muted-foreground mt-0.5 block text-sm leading-[1.125rem]">
               {hint}
             </span>
           )}
           {note && (
-            <span className="text-muted-foreground mt-1 block text-[13px] leading-[1.125rem] sm:hidden">
+            <span className="text-muted-foreground mt-1 block text-sm leading-[1.125rem] sm:hidden">
               {note}
             </span>
           )}
         </span>
         {note && (
-          <span className="text-muted-foreground shrink-0 text-[13px] max-sm:hidden">{note}</span>
+          <span className="text-muted-foreground shrink-0 text-sm max-sm:hidden">{note}</span>
         )}
         {pending ? (
           <Spinner className="size-4 shrink-0" />
@@ -86,21 +86,21 @@ export function StepHeader({
         onClick={onBack}
         className={cn(
           CONTROL_FOCUS,
-          "text-muted-foreground hover:text-foreground touch:min-h-11 -ml-1 inline-flex min-h-8 items-center gap-1 rounded-md pr-2 text-[13px]",
+          "text-muted-foreground hover:text-foreground touch:min-h-11 -ml-1 inline-flex min-h-8 items-center gap-1 rounded-md pr-2 text-sm",
         )}
       >
         <ChevronLeft className="size-4" aria-hidden />
         {t("change")}
       </button>
-      <h3 className="mt-1 text-[15px] leading-5 font-semibold">{title}</h3>
-      {hint && <p className="text-muted-foreground mt-1 text-[13px] leading-[1.125rem]">{hint}</p>}
+      <h3 className="mt-1 text-base leading-5 font-semibold">{title}</h3>
+      {hint && <p className="text-muted-foreground mt-1 text-sm leading-[1.125rem]">{hint}</p>}
     </header>
   );
 }
 
 export function StepFailure({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <p id={id} role="alert" className="text-destructive text-[13px] leading-[1.125rem]">
+    <p id={id} role="alert" className="text-destructive text-sm leading-[1.125rem]">
       {children}
     </p>
   );

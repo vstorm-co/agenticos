@@ -37,7 +37,7 @@ export function ProbeResult({ result }: { result: EmbeddingProbeResult }) {
         <>
           <p className="text-destructive">{t(`probeOutcome.${result.outcome}`)}</p>
           {failed.length > 0 && (
-            <ul className="text-muted-foreground list-disc space-y-0.5 pl-5 text-xs">
+            <ul className="text-muted-foreground list-disc space-y-0.5 pl-6 text-xs">
               {failed.map((entry) => (
                 <li key={entry.knowledge_base_id}>
                   {entry.name}: {t(`probeOutcome.${entry.outcome}`)}

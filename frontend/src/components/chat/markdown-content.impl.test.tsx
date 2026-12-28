@@ -409,7 +409,7 @@ describe("rendering an answer", () => {
 
     const ul = container.querySelector("ul");
     const ol = container.querySelector("ol");
-    expect(ul?.className).toContain("pl-5");
+    expect(ul?.className).toContain("pl-6");
     expect(`${ul?.className} ${ol?.className}`).not.toMatch(/\bml-/);
   });
 

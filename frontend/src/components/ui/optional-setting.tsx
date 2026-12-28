@@ -54,7 +54,7 @@ export function OptionalSetting({
 }: OptionalSettingProps) {
   const t = useTranslations("ui");
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div className="flex min-h-8 items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           <Label htmlFor={htmlFor}>{label}</Label>
@@ -65,7 +65,7 @@ export function OptionalSetting({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-8 px-2.5 text-[13px]"
+            className="h-8 px-3 text-sm"
             disabled={disabled}
             onClick={onReset}
           >

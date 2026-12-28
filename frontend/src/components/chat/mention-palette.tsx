@@ -124,7 +124,7 @@ export function MentionPalette({
                   </span>
                 </div>
                 {hidden > 0 && (
-                  <p className="text-muted-foreground px-2.5 py-1.5 text-xs">
+                  <p className="text-muted-foreground px-3 py-1.5 text-xs">
                     {t("more", { count: hidden })}
                   </p>
                 )}

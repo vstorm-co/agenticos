@@ -98,7 +98,7 @@ export function CasesTable({
         item.masked ? (
           <span className="text-muted-foreground text-xs">{t("maskedConversation")}</span>
         ) : (
-          <div className="max-w-md space-y-1.5">
+          <div className="max-w-md space-y-2">
             <div className="flex flex-wrap gap-1">
               {item.reference_answer !== null && (
                 <DatasetChip tone="green" icon={CheckCheck}>

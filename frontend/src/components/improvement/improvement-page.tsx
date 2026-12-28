@@ -295,7 +295,7 @@ function Session({
                 <Card className="space-y-3 p-6 text-sm">
                   <p>{t("noChangesFound")}</p>
                   <VariantSearch session={session} choosable={false} />
-                  <ul className="list-disc space-y-1 pl-5">
+                  <ul className="list-disc space-y-1 pl-6">
                     {session.iterations.map((round) => (
                       <li key={round.id}>
                         {round.number > session.max_iterations

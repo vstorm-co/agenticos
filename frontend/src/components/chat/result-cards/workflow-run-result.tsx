@@ -138,7 +138,7 @@ function RunCard({
           <Link href={ROUTES.WORKFLOW_RUN_DETAIL(run.workflow_id, run.id)}>{t("run.open")}</Link>
         </Button>
         {steps.length > STEPS && (
-          <span className="text-muted-foreground ml-auto text-[13px]">
+          <span className="text-muted-foreground ml-auto text-sm">
             {t("workflow.steps", { count: steps.length })}
           </span>
         )}
@@ -170,13 +170,13 @@ function RunStep({ step, name, last }: { step: WorkflowNodeRunRead; name: string
           {name}
         </span>
         {problem && (
-          <span className="text-destructive-ink mt-0.5 line-clamp-3 block text-[13px]">
+          <span className="text-destructive-ink mt-0.5 line-clamp-3 block text-sm">
             {problem.message}
           </span>
         )}
       </span>
       {step.ended_at && (
-        <span className="text-muted-foreground pt-0.5 text-[13px] whitespace-nowrap tabular-nums">
+        <span className="text-muted-foreground pt-0.5 text-sm whitespace-nowrap tabular-nums">
           {formatRunDuration(step.started_at, step.ended_at, locale)}
         </span>
       )}

@@ -132,12 +132,12 @@ export function InlineServiceConnection({
 
   return (
     <div className="border-border space-y-3 rounded-lg border border-dashed p-3">
-      <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+      <p className="text-muted-foreground flex items-center gap-2 text-xs">
         <Server className="h-3.5 w-3.5 shrink-0" />
         {t("serverOnDeploymentNetwork")}
       </p>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="inline-service-connection-name" className="text-xs">
             {t("name")}
           </Label>
@@ -149,7 +149,7 @@ export function InlineServiceConnection({
           />
           {errors.name && <p className="text-destructive text-xs">{errors.name}</p>}
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="inline-service-connection-url" className="text-xs">
             {t("address")}
           </Label>

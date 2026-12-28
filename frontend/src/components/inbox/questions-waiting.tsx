@@ -22,12 +22,12 @@ export function QuestionsWaiting({
       <h2
         id="inbox-questions"
         data-tour="inbox-questions"
-        className="text-muted-foreground px-4 pt-4 pb-2 text-xs font-medium sm:px-5"
+        className="text-muted-foreground px-4 pt-4 pb-2 text-xs font-medium sm:px-6"
       >
         {t("title")}
       </h2>
       {questions.error && (
-        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 text-sm sm:px-5">
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 text-sm sm:px-6">
           <span>{t("failed")}</span>
           <Button
             variant="outline"
@@ -75,7 +75,7 @@ export function QuestionsWaiting({
         ))}
       </ul>
       {questions.hasNextPage && (
-        <div className="px-4 pb-3 sm:px-5">
+        <div className="px-4 pb-3 sm:px-6">
           <Button
             variant="outline"
             size="sm"

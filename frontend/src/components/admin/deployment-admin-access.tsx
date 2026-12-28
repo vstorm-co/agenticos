@@ -109,7 +109,7 @@ export function DeploymentAdminAccess({
             <DialogDescription>{hint}</DialogDescription>
           </DialogHeader>
           <form key={String(pending)} className="space-y-4" onSubmit={submit}>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={passwordId}>{mfa("currentPassword")}</Label>
               <Input
                 id={passwordId}

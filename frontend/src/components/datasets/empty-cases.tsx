@@ -54,7 +54,7 @@ export function EmptyCases({
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-6 space-y-2 text-center">
-        <h3 className="text-lg font-semibold tracking-tight">{t("journey.emptyTitle")}</h3>
+        <h3 className="text-base font-semibold tracking-tight">{t("journey.emptyTitle")}</h3>
         <p className="text-muted-foreground mx-auto max-w-xl text-sm leading-relaxed">
           {t("journey.emptyBody")}
         </p>
@@ -83,7 +83,7 @@ export function EmptyCases({
           />
         )}
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs">
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs">
         <span className="text-muted-foreground">{t("journey.realAnswers")}</span>
         <Button size="sm" variant="link" asChild>
           <Link href={`${ROUTES.RUNS}?${new URLSearchParams({ dataset: datasetId })}`}>
@@ -133,7 +133,7 @@ function CreationOption({
       className="group hover:border-foreground/25 hover:bg-accent/30 focus-visible:ring-ring flex items-center gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:ring-2"
     >
       <DatasetIcon tone="gray" icon={Icon} className="size-10 rounded-xl" />
-      <span className="min-w-0 flex-1 space-y-1.5">
+      <span className="min-w-0 flex-1 space-y-2">
         <span className="flex items-center justify-between gap-2 text-sm font-semibold">
           {title}
           <ArrowRight

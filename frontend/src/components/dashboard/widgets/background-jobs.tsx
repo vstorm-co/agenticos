@@ -29,7 +29,7 @@ export function BackgroundJobsWidget({ title, hint, seeAll, options }: Dashboard
       ) : quiet ? (
         <WidgetEmptyBody title={t("empty.title")} description={t("empty.description")} />
       ) : (
-        <div className="grid flex-1 content-center gap-5 lg:grid-cols-[11rem_1fr]">
+        <div className="grid flex-1 content-center gap-6 lg:grid-cols-[11rem_1fr]">
           <ActivityFigures activity={data} compact />
           <ActivityChart activity={data} className="h-40" />
         </div>

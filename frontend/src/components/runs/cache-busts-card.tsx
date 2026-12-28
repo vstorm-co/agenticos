@@ -33,7 +33,7 @@ export function CacheBustsCard({ rows }: { rows: readonly CacheByAgentModel[] })
     {
       key: "agent",
       header: t("agentAndModel"),
-      className: "pl-5",
+      className: "pl-6",
       cell: (row) => (
         <span className="flex items-center gap-2">
           <span aria-hidden>
@@ -73,7 +73,7 @@ export function CacheBustsCard({ rows }: { rows: readonly CacheByAgentModel[] })
       key: "missed",
       header: t("missedTokens"),
       align: "right",
-      className: "pr-5",
+      className: "pr-6",
       cell: (row) => (
         <span className="font-mono text-xs tabular-nums">{number(row.missed_tokens)}</span>
       ),
@@ -82,7 +82,7 @@ export function CacheBustsCard({ rows }: { rows: readonly CacheByAgentModel[] })
 
   return (
     <Card>
-      <CardHeader className="space-y-1 border-b px-5 py-4">
+      <CardHeader className="space-y-1 border-b px-6 py-4">
         <CardTitle className="text-sm">{t("title")}</CardTitle>
         <CardDescription className="text-xs">{t("description")}</CardDescription>
       </CardHeader>

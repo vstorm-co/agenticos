@@ -84,7 +84,7 @@ export function EditionsBar({
           ) : (
             used && (
               <>
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <Layers className="text-muted-foreground size-4" aria-hidden />
                   {t("summary", { count: data.groups_total })}
                 </span>

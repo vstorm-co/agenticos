@@ -16,7 +16,7 @@ export function MfaCodeField({
   const id = useId();
   const t = useTranslations("auth.mfa");
   return (
-    <div className="space-y-1.5 text-start">
+    <div className="space-y-2 text-start">
       <Label htmlFor={id}>{t(recovery ? "codeOrRecovery" : "code")}</Label>
       <Input
         id={id}

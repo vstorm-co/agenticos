@@ -26,7 +26,7 @@ export function ModelSetupReply({
       <div
         className={cn(
           "prose-sm max-w-none leading-relaxed",
-          compact ? "text-[13.5px]" : "text-[15px]",
+          compact ? "text-sm" : "text-base",
           typing && "stream-in",
         )}
       >

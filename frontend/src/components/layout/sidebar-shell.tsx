@@ -61,7 +61,7 @@ export function SidebarShell({
           title={collapsed ? t("newChat") : undefined}
           className={cn(
             buttonVariants({ variant: drawer ? "ghost" : "default" }),
-            collapsed ? "size-10.5 p-0" : "w-full justify-start gap-2.5 px-3.5",
+            collapsed ? "size-10.5 p-0" : "w-full justify-start gap-2 px-3.5",
             !drawer && !collapsed && "h-10.5",
           )}
           data-tour="chat-start"

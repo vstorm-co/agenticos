@@ -347,7 +347,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                   />
                 </FormField>
               </div>
-              <div className="space-y-1.5" data-tour="kb-dialog-scope">
+              <div className="space-y-2" data-tour="kb-dialog-scope">
                 <Label>{t("whoCanSearchIt")}</Label>
                 {deploymentWide ? (
                   <p className="text-muted-foreground text-sm">{t("deploymentWideCollection")}</p>
@@ -413,7 +413,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                       <p className="text-destructive text-xs">{errors.embedding_model}</p>
                     )}
                     {!custom && (
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         <Label htmlFor="kb-embedding-model">{t("model")}</Label>
                         {/*
                       Mounted only once the list is, never mounted empty. A Radix

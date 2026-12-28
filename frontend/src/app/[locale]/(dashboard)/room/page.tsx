@@ -155,7 +155,7 @@ function RoomWorkspace() {
           ) : (
             <div className="grid h-full place-content-center gap-3 p-6 text-center">
               <EmptyIllustration icon={MessagesSquare} />
-              <h1 className="text-lg font-semibold">{id ? t("unavailable") : t("pick")}</h1>
+              <h1 className="text-2xl font-semibold">{id ? t("unavailable") : t("pick")}</h1>
               {!id && <p className="text-muted-foreground max-w-sm text-sm">{t("introduction")}</p>}
               {(error || access.failed) && (
                 <Button

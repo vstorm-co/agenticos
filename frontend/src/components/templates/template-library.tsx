@@ -60,7 +60,7 @@ export function TemplateCategoryButton({
     <button
       type="button"
       onClick={onClick}
-      className="group hover:border-primary hover:bg-accent focus-visible:ring-ring grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-lg border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none sm:flex sm:flex-col sm:gap-2 sm:p-5 sm:text-center"
+      className="group hover:border-primary hover:bg-accent focus-visible:ring-ring grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-lg border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none sm:flex sm:flex-col sm:gap-2 sm:p-6 sm:text-center"
     >
       <Icon
         className={cn(

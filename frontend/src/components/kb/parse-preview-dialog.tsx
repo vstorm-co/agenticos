@@ -250,7 +250,7 @@ export function ParsePreviewDialog({
                 : t("previewDocumentPlain")}
           </DialogDescription>
           {document && selected !== undefined && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <StateIcon state={fileState(selected, rowOf(selected))} />
               <StateLabel state={fileState(selected, rowOf(selected))} row={rowOf(selected)} />
             </div>
@@ -307,7 +307,7 @@ export function ParsePreviewDialog({
                       aria-current={item.key === selected?.key ? "true" : undefined}
                       onClick={() => setSelectedKey(item.key)}
                       className={cn(
-                        "hover:bg-muted flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-2 text-left",
+                        "hover:bg-muted flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left",
                         item.key === selected?.key && "bg-muted",
                       )}
                     >

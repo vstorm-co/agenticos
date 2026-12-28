@@ -1536,7 +1536,7 @@ export function ChatInput({
         {/* Inert rather than hidden while dictating: the composer does not change
           under the page's dictation pill, and the agent the recording goes to
           must not change under it either. */}
-        <div className="chat-input-actions flex items-center gap-1.5 pt-0.5 pb-1" inert={dictating}>
+        <div className="chat-input-actions flex items-center gap-2 pt-0.5 pb-1" inert={dictating}>
           <input
             ref={fileInputRef}
             type="file"

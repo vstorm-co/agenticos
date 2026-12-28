@@ -77,7 +77,7 @@ export function SuggestionsWidget({ title, hint, seeAll, options }: DashboardWid
           {suggestions.length > SHOWN && (
             <Link
               href={ROUTES.INBOX}
-              className="text-muted-foreground hover:text-foreground block border-t pt-2.5 text-center text-xs"
+              className="text-muted-foreground hover:text-foreground block border-t pt-3 text-center text-xs"
             >
               {t("more", { count: suggestions.length - SHOWN })}
             </Link>

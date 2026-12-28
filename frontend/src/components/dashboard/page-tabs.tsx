@@ -196,7 +196,7 @@ export function PageTabs({
                     {tabs.map((tab) => (
                       <DialogClose key={tab.href} asChild>
                         <Link
-                          className="active:bg-accent flex min-h-13 items-center gap-3 px-3 py-1.5 text-[15px] leading-5 font-medium"
+                          className="active:bg-accent flex min-h-13 items-center gap-3 px-3 py-1.5 text-base leading-5 font-medium"
                           href={tab.href}
                           aria-current={tab === activeTab ? "page" : undefined}
                           aria-describedby={tab.descriptionId}

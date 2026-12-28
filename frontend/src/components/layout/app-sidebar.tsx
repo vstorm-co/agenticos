@@ -89,7 +89,7 @@ function NavLink({
       aria-label={collapsed ? label : undefined}
       className={cn(
         SIDEBAR_NAV_LINK,
-        collapsed ? "touch:min-w-10 w-10.5 justify-center" : "gap-2.5 px-2.5",
+        collapsed ? "touch:min-w-10 w-10.5 justify-center" : "gap-2 px-3",
       )}
     >
       <NavIcon icon={item.icon} />
@@ -266,7 +266,7 @@ function NavGroupBlock({
             onClick={() => toggleGroup(key)}
             disabled={holdsActive}
             aria-expanded={open}
-            className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground touch:min-h-10 flex h-7 items-center gap-1 rounded-md px-2.5 text-left text-xs font-medium transition-colors disabled:cursor-default"
+            className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground touch:min-h-10 flex h-7 items-center gap-1 rounded-md px-3 text-left text-xs font-medium transition-colors disabled:cursor-default"
           >
             <span className="flex-1">{t(group.labelKey)}</span>
             <ChevronRight
@@ -278,7 +278,7 @@ function NavGroupBlock({
             />
           </button>
         ) : (
-          <div className="text-muted-foreground touch:min-h-10 flex h-7 items-center px-2.5 text-xs font-medium">
+          <div className="text-muted-foreground touch:min-h-10 flex h-7 items-center px-3 text-xs font-medium">
             {t(group.labelKey)}
           </div>
         ))}

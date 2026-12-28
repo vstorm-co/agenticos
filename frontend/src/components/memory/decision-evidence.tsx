@@ -23,7 +23,7 @@ export function DecisionEvidence({ claim }: { claim: MemoryClaim }) {
   ] as const;
   return (
     <>
-      <dl className="grid gap-5 text-sm sm:grid-cols-2">
+      <dl className="grid gap-6 text-sm sm:grid-cols-2">
         {fields.map(([label, value]) =>
           value ? (
             <div

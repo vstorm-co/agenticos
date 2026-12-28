@@ -60,7 +60,7 @@ export function OnboardingStatusCell({
           as "Completed", and a column of pills read as a wall of buttons. */}
       <span
         className={cn(
-          "inline-flex items-center gap-1.5 text-sm",
+          "inline-flex items-center gap-2 text-sm",
           status === "completed" ? "text-foreground" : "text-muted-foreground",
         )}
       >

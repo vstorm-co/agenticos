@@ -151,7 +151,7 @@ export function AddToDatasetDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        <div className={cn(DIALOG_BODY, "space-y-5")}>
+        <div className={cn(DIALOG_BODY, "space-y-6")}>
           {listingError && (
             <div role="alert" className="space-y-2 text-sm">
               <p className="text-destructive-ink">{getErrorMessage(listingError, tErrors)}</p>

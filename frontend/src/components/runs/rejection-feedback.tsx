@@ -69,7 +69,7 @@ export function RejectionFeedback({
           }}
         >
           {requests.map(({ id, label }, index) => (
-            <label key={id} className="block space-y-1.5 text-sm font-medium">
+            <label key={id} className="block space-y-2 text-sm font-medium">
               <span>
                 {batch ? t("call", { number: index + 1, action: label ?? "" }) : t("comment")}
               </span>

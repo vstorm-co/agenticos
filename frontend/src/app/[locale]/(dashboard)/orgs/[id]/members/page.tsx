@@ -75,7 +75,7 @@ interface PageProps {
 }
 
 /** A label over a run of cards on one tab, quieter than the cards' own titles. */
-const GROUP_HEADING = "text-muted-foreground pt-2 text-[13px] font-medium first:pt-0";
+const GROUP_HEADING = "text-muted-foreground pt-2 text-sm font-medium first:pt-0";
 
 import { useLocale, useTranslations } from "next-intl";
 export default function OrgMembersPage({ params }: PageProps) {
@@ -149,7 +149,7 @@ export default function OrgMembersPage({ params }: PageProps) {
     const cols: Column<OrganizationMember>[] = [
       {
         key: "member",
-        className: "pl-5 @max-md/table:w-full @max-md/table:pe-14 @max-md/table:pb-1",
+        className: "pl-6 @max-md/table:w-full @max-md/table:pe-14 @max-md/table:pb-1",
         header: t("member"),
         cell: (m) => {
           const isSelf = m.user_id === user?.id;
@@ -161,7 +161,7 @@ export default function OrgMembersPage({ params }: PageProps) {
                 imageSrc={`/api/users/avatar/${m.user_id}`}
                 hasImage={!!m.avatar_url}
                 colorSlot={m.avatar_color}
-                className="h-8 w-8 shrink-0 text-[11px]"
+                className="h-8 w-8 shrink-0 text-xs"
                 ariaHidden
               />
               <div className="max-w-28 min-w-0 sm:max-w-xs @max-md/table:max-w-none">
@@ -190,7 +190,7 @@ export default function OrgMembersPage({ params }: PageProps) {
       {
         key: "role",
         header: t("role2"),
-        className: "@max-md/table:flex-1 @max-md/table:pl-5 @max-md/table:pt-1",
+        className: "@max-md/table:flex-1 @max-md/table:pl-6 @max-md/table:pt-1",
         cell: (member) => <MemberRole member={member} />,
       },
       {
@@ -235,7 +235,7 @@ export default function OrgMembersPage({ params }: PageProps) {
       header: "",
       align: "right",
       className:
-        "w-0 pr-5 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
+        "w-0 pr-6 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
       cell: (member) => (
         <Button
           variant="ghost"
@@ -360,12 +360,12 @@ export default function OrgMembersPage({ params }: PageProps) {
           contentClassName="p-0"
         >
           {rolesError && !error && (
-            <p className="text-destructive px-5 pt-4 text-sm">{t("rolesUnavailable")}</p>
+            <p className="text-destructive px-6 pt-4 text-sm">{t("rolesUnavailable")}</p>
           )}
           {error ? (
             // Every organization has at least its owner, so "no members yet"
             // over a failed read is a sentence that cannot be true (#32).
-            <ErrorState description={getErrorMessage(error, tErrors)} className="m-5" />
+            <ErrorState description={getErrorMessage(error, tErrors)} className="m-6" />
           ) : !isLoading && !permissionsLoading && members.length === 0 ? (
             <ListCardEmpty
               icon={Users}
@@ -437,7 +437,7 @@ export default function OrgMembersPage({ params }: PageProps) {
                     <p className="text-foreground truncate text-sm font-medium">
                       {inv.email ?? t("shareableLink")}
                     </p>
-                    <p className="text-muted-foreground mt-0.5 truncate text-[13px]">
+                    <p className="text-muted-foreground mt-0.5 truncate text-sm">
                       {/* A link is not waiting on one person, so "invited" is the
                         wrong word for it and its limits are what matter. */}
                       {inv.email === null ? (

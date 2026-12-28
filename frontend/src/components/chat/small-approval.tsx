@@ -107,7 +107,7 @@ function CellQuestion({
     return <PlainQuestion action={action} meta={meta} />;
   return (
     <div className="min-w-0 flex-1 space-y-0.5">
-      <p className={cn(QUESTION, meta ? "text-sm font-medium" : "text-[15px] font-semibold")}>
+      <p className={cn(QUESTION, meta ? "text-sm font-medium" : "text-base font-semibold")}>
         {t("cell.ask", {
           column: column.label,
           record: writtenOut(name),
@@ -118,7 +118,7 @@ function CellQuestion({
         })}
       </p>
       {meta}
-      <p className="text-muted-foreground text-[13px]">{t("cell.where", { table: table.name })}</p>
+      <p className="text-muted-foreground text-sm">{t("cell.where", { table: table.name })}</p>
       <CallReason action={action} />
       <ApprovalDetails
         toolName={action.tool_name}
@@ -140,13 +140,13 @@ function PlainQuestion({ action, meta }: { action: ActionRequest; meta?: ReactNo
     callSummary(args);
   return (
     <div className="min-w-0 flex-1 space-y-0.5">
-      <p className={cn(QUESTION, meta ? "text-sm font-medium" : "text-[15px] font-semibold")}>
+      <p className={cn(QUESTION, meta ? "text-sm font-medium" : "text-base font-semibold")}>
         {t("approvalAsk", { action: phrase(action.tool_name) })}
       </p>
       {meta ?? <AccountBadge account={action.account} />}
       <CallReason action={action} />
       {summary !== null && (
-        <p className="text-muted-foreground line-clamp-2 text-[13px] break-words" title={summary}>
+        <p className="text-muted-foreground line-clamp-2 text-sm break-words" title={summary}>
           {summary}
         </p>
       )}

@@ -313,7 +313,7 @@ function ConnectionForm({
     <div>
       <Label>{t("authentication")}</Label>
       <div
-        className="mt-1.5 flex flex-wrap gap-1.5"
+        className="mt-1.5 flex flex-wrap gap-2"
         role="radiogroup"
         aria-label={t("authentication2")}
       >
@@ -401,12 +401,12 @@ function ConnectionForm({
                       draft.existing !== null && "cursor-not-allowed opacity-60",
                     )}
                   >
-                    <span className="flex max-w-full items-center gap-1.5">
+                    <span className="flex max-w-full items-center gap-2">
                       <Icon className="size-3.5 shrink-0" aria-hidden />
                       <span className="leading-tight">{t(SCOPE_LABEL[option])}</span>
                     </span>
                     {option === recommended && draft.row.entry !== null && (
-                      <span className="text-muted-foreground text-[0.6875rem] leading-4 font-normal">
+                      <span className="text-muted-foreground text-xs leading-4 font-normal">
                         {t("recommended")}
                       </span>
                     )}

@@ -151,7 +151,7 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
       header: t("runColumns.status"),
       className: NARROW_CELL,
       cell: (run) => (
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <WorkflowRunStatusBadge status={run.status} />
           {run.retry_of_run_id !== null && (
             <span className="text-muted-foreground text-xs">{t("runRetryMark")}</span>

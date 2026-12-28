@@ -22,7 +22,7 @@ export default function NotFound() {
       <NotFoundTheme />
       {/* The platform's blob, lost too: it looks round for the page with the
           reader, and hops when poked. */}
-      <span className="mb-5 block size-16">
+      <span className="mb-6 block size-16">
         <AvatarFace seed="not-found" background={false} alive />
       </span>
       <p className="text-muted-foreground font-mono text-xs tracking-wider">404</p>

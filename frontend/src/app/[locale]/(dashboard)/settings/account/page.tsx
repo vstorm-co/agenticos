@@ -150,7 +150,7 @@ export default function AccountSettingsPage() {
                 />
               </FormField>
             </div>
-            <div className="mt-5 flex gap-2">
+            <div className="mt-6 flex gap-2">
               <Button
                 type="submit"
                 loading={saving}

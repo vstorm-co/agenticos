@@ -29,7 +29,7 @@ export function ApiOperation({
   const t = useTranslations("apiReference");
   return (
     <NativeDisclosure className="group border-b last:border-0" id={operation.id}>
-      <summary className="hover:bg-accent/50 flex cursor-pointer list-none items-center gap-3 rounded-md px-2 py-2.5 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden">
+      <summary className="hover:bg-accent/50 flex cursor-pointer list-none items-center gap-3 rounded-md px-2 py-3 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden">
         <span
           className={cn(
             "w-16 shrink-0 rounded-md py-0.5 text-center font-mono text-xs font-semibold uppercase",
@@ -38,12 +38,12 @@ export function ApiOperation({
         >
           {operation.method}
         </span>
-        <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{operation.path}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-sm">{operation.path}</span>
         <span className="text-muted-foreground hidden max-w-[45%] truncate text-xs md:block">
           {operation.summary}
         </span>
       </summary>
-      <div className="space-y-4 px-2 pt-1 pb-5 md:pl-[5.25rem]">
+      <div className="space-y-4 px-2 pt-1 pb-6 md:pl-[5.25rem]">
         <p className="text-sm font-medium md:hidden">{operation.summary}</p>
         {operation.description && (
           <div className="text-muted-foreground text-sm">
@@ -51,13 +51,13 @@ export function ApiOperation({
           </div>
         )}
         {operation.parameters.length > 0 && (
-          <section className="space-y-1.5">
+          <section className="space-y-2">
             <h4 className="text-xs font-semibold">{t("parameters")}</h4>
             <FieldTable rows={operation.parameters} showLocation />
           </section>
         )}
         {operation.bodyType && (
-          <section className="space-y-1.5">
+          <section className="space-y-2">
             <h4 className="text-xs font-semibold">
               {t("requestBody")}{" "}
               <span className="text-muted-foreground font-mono font-normal">
@@ -67,7 +67,7 @@ export function ApiOperation({
             {operation.body.length > 0 && <FieldTable rows={operation.body} showLocation={false} />}
           </section>
         )}
-        <section className="space-y-1.5">
+        <section className="space-y-2">
           <h4 className="text-xs font-semibold">{t("responses")}</h4>
           <ul className="space-y-1 text-xs">
             {operation.responses.map((response) => (
@@ -78,7 +78,7 @@ export function ApiOperation({
             ))}
           </ul>
         </section>
-        <section className="space-y-1.5">
+        <section className="space-y-2">
           <h4 className="text-xs font-semibold">{t("example")}</h4>
           <CopyCode code={curlExample(operation, baseUrl)} />
         </section>

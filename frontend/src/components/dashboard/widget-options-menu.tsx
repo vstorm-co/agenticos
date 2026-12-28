@@ -200,7 +200,7 @@ export function hasOptions(widget: WidgetId): boolean {
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <p className="text-muted-foreground text-xs font-medium">{label}</p>
       {children}
     </div>

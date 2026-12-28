@@ -98,7 +98,7 @@ export function MentionMark({ item, className }: { item: Mentionable; className?
 export function MentionChip({ item }: { item: Mentionable }) {
   return (
     <span
-      className="bg-foreground/[0.06] text-foreground inline-flex h-7 max-w-56 items-center gap-1.5 rounded-full px-2 text-xs font-medium"
+      className="bg-foreground/[0.06] text-foreground inline-flex h-7 max-w-56 items-center gap-2 rounded-full px-2 text-xs font-medium"
       title={item.detail ?? item.name}
     >
       <MentionMark item={item} />

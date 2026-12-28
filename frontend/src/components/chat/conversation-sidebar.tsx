@@ -370,7 +370,7 @@ function ConversationItem({
             : "touch:row-actions-fade group-focus-within:row-actions-fade group-hover:row-actions-fade group-has-data-[state=open]:row-actions-fade",
         )}
       >
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 items-center gap-2">
           {/* A fork keeps its source's title and agent, so without this the
                 two rows differ only in their time. */}
           {conversation.forked_from && (
@@ -415,7 +415,7 @@ function ConversationItem({
           </span>
           {/* Opened by a script through an API key, not typed here (#2122). */}
           {conversation.origin === "api" && (
-            <span className="border-border text-muted-foreground shrink-0 rounded border px-1 font-mono text-[10px] leading-4">
+            <span className="border-border text-muted-foreground shrink-0 rounded border px-1 font-mono text-xs leading-4">
               {t("sidebar.apiBadge")}
             </span>
           )}
@@ -1004,7 +1004,7 @@ function ConversationList({
           as the active list gone strange. */}
       {isArchivedView && (
         <div className="text-muted-foreground flex items-center justify-between px-4 pb-2 text-xs">
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             <Archive className="h-3.5 w-3.5" aria-hidden />
             {ts("archived")}
           </span>
@@ -1096,7 +1096,7 @@ function ConversationList({
                     type="button"
                     aria-expanded={!isFolded(key)}
                     onClick={() => flip(key)}
-                    className="group/band text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+                    className="group/band text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
                   >
                     {icon === "star" && <Star className="h-3.5 w-3.5" aria-hidden />}
                     {icon === "unread" && <Inbox className="h-3.5 w-3.5" aria-hidden />}
@@ -1600,7 +1600,7 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
               <Button
                 type="button"
                 data-tour="chat-start"
-                className="h-11 shrink-0 gap-1.5 rounded-xl px-3"
+                className="h-11 shrink-0 gap-2 rounded-xl px-3"
                 onClick={() => {
                   startNewChat();
                   close();

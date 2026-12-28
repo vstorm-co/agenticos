@@ -394,7 +394,7 @@ export function OutputPane({
       whole={readOnly ? undefined : { id: node.id, names }}
       actions={
         readOnly ? undefined : (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             {lastStepTest?.nodeId === node.id && (
               <StepTestRun runId={lastStepTest.runId} nodeId={node.id} />
             )}
@@ -457,12 +457,12 @@ export function OutputPane({
               />
             ))}
           {pinned !== null && (
-            <p className="bg-muted text-muted-foreground rounded-md px-2.5 py-1.5 text-xs">
+            <p className="bg-muted text-muted-foreground rounded-md px-3 py-1.5 text-xs">
               {t("stepPinnedHint")}
             </p>
           )}
           {pinned === null && failed != null && (
-            <div className="border-destructive/30 bg-destructive/5 text-destructive rounded-md border px-2.5 py-1.5 text-xs">
+            <div className="border-destructive/30 bg-destructive/5 text-destructive rounded-md border px-3 py-1.5 text-xs">
               {failed.code}: {failed.message}
             </div>
           )}

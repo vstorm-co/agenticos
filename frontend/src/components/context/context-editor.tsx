@@ -115,7 +115,7 @@ export function ContextEditor({
           !metadataOpen && "max-md:hidden",
         )}
       >
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex items-center gap-1">
             <Label htmlFor="context-description">{t("description")}</Label>
             <ContextHelp>

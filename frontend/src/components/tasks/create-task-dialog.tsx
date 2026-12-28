@@ -66,7 +66,7 @@ export function CreateTaskDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form onSubmit={(event) => void submit(event).catch(() => undefined)} className="space-y-5">
+        <form onSubmit={(event) => void submit(event).catch(() => undefined)} className="space-y-6">
           <DialogHeader>
             <DialogTitle>{t("newTask")}</DialogTitle>
             <DialogDescription>{t("createHint")}</DialogDescription>

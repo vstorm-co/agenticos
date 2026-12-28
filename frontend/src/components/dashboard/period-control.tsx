@@ -260,7 +260,7 @@ function PeriodMenu({ period, onChange }: { period: Period; onChange: (period: P
         <Button
           variant="outline"
           size="sm"
-          className="group/period h-9 gap-1.5"
+          className="group/period h-9 gap-2"
           aria-label={t("period.label")}
           title={label}
         >

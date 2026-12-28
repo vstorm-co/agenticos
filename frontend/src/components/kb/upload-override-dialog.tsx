@@ -107,7 +107,7 @@ export function UploadOverrideDialog({
           {/* Above the parse settings, and not one of them: this decides where
               the file is filed, not how it is read, and it is recorded on the
               document rather than folded into its ingestion configuration. */}
-          <div className="mb-6 space-y-1.5">
+          <div className="mb-6 space-y-2">
             <Label htmlFor="kb-upload-unit">{t("organizationalUnit")}</Label>
             <Input
               id="kb-upload-unit"

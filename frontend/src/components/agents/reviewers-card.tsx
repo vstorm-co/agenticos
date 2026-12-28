@@ -62,7 +62,7 @@ export function ReviewersCard({ value, onChange, disabled }: ReviewersCardProps)
         {reviewers.map((reviewer, index) => (
           <div key={index} className="space-y-3 border-b pb-4">
             <div className="flex items-end gap-2">
-              <div className="flex-1 space-y-1.5">
+              <div className="flex-1 space-y-2">
                 <Label htmlFor={`reviewer-name-${index}`}>{t("reviewerName")}</Label>
                 <Input
                   id={`reviewer-name-${index}`}
@@ -81,7 +81,7 @@ export function ReviewersCard({ value, onChange, disabled }: ReviewersCardProps)
                 <Trash2 className="size-4" aria-hidden />
               </Button>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>{t("reviewerModel")}</Label>
               <ModelProfilePicker
                 profiles={profiles}
@@ -91,7 +91,7 @@ export function ReviewersCard({ value, onChange, disabled }: ReviewersCardProps)
                 onChange={(id) => update(index, { model_profile_id: id })}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`reviewer-instructions-${index}`}>{t("reviewerInstructions")}</Label>
               <Textarea
                 id={`reviewer-instructions-${index}`}
@@ -152,7 +152,7 @@ function NumberField(props: {
   onChange: (value: number) => void;
 }) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={props.id}>{props.label}</Label>
       <Input
         id={props.id}

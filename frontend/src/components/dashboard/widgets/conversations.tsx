@@ -40,7 +40,7 @@ export function ConversationsWidget({ title, hint, seeAll, options }: DashboardW
                   on the far right of a card is the smallest one on the page. */}
               <Link
                 href={`${ROUTES.CHAT}?id=${conversation.id}`}
-                className="hover:bg-muted/60 focus-visible:ring-ring group flex items-center gap-3 rounded-lg px-1 py-2.5 text-sm outline-none focus-visible:ring-2"
+                className="hover:bg-muted/60 focus-visible:ring-ring group flex items-center gap-3 rounded-lg px-1 py-3 text-sm outline-none focus-visible:ring-2"
               >
                 {/* Who answered, drawn the way the chat sidebar draws it - the
                     same faces, the same stack when a thread changed agent
@@ -69,7 +69,7 @@ export function ConversationsWidget({ title, hint, seeAll, options }: DashboardW
                     {timeAgo(conversation.updated_at || conversation.created_at, tTime, locale)}
                   </span>
                 </span>
-                <span className="text-muted-foreground group-hover:text-foreground flex shrink-0 items-center gap-1.5 text-xs">
+                <span className="text-muted-foreground group-hover:text-foreground flex shrink-0 items-center gap-2 text-xs">
                   {t("continue")}
                 </span>
               </Link>

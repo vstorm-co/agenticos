@@ -119,7 +119,7 @@ export function DraftCardView({
           <span className="bg-muted text-muted-foreground grid size-6 shrink-0 place-items-center rounded-md">
             <Icon className="size-3.5" aria-hidden />
           </span>
-          <span className="min-w-0 text-[15px] leading-6 font-semibold wrap-anywhere">
+          <span className="min-w-0 text-base leading-6 font-semibold wrap-anywhere">
             {card.title}
           </span>
           <span
@@ -147,7 +147,7 @@ export function DraftCardView({
                 tabIndex={index === selected ? 0 : -1}
                 onClick={() => setOpen(index)}
                 className={cn(
-                  "focus-visible:ring-ring touch:min-h-9 h-7 rounded-full border px-2.5 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                  "focus-visible:ring-ring touch:min-h-9 h-7 rounded-full border px-3 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none",
                   index === selected
                     ? "border-foreground bg-foreground text-background"
                     : "border-border text-muted-foreground hover:text-foreground",
@@ -161,7 +161,7 @@ export function DraftCardView({
       </div>
       <div
         key={selected}
-        className={cn("text-[15px] [&_p]:leading-7", tabbed && "tab-panel")}
+        className={cn("text-base [&_p]:leading-7", tabbed && "tab-panel")}
         data-state={tabbed ? "active" : undefined}
         id={`${id}-panel`}
         role={tabbed ? "tabpanel" : undefined}

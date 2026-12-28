@@ -55,7 +55,7 @@ export function RawToolView({ toolCall, resultText }: { toolCall: ToolCall; resu
               className="touch:opacity-100 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
             />
           </div>
-          <pre className="border-foreground/10 bg-background/60 max-h-72 scrollbar-thin overflow-x-auto overflow-y-auto rounded-lg border p-2.5 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
+          <pre className="border-foreground/10 bg-background/60 max-h-72 scrollbar-thin overflow-x-auto overflow-y-auto rounded-lg border p-3 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
             {formatArgs(toolCall.args)}
           </pre>
         </div>
@@ -78,7 +78,7 @@ export function RawToolView({ toolCall, resultText }: { toolCall: ToolCall; resu
           </div>
           <pre
             className={cn(
-              "bg-background/60 max-h-72 scrollbar-thin overflow-x-auto overflow-y-auto rounded-lg border p-2.5 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap",
+              "bg-background/60 max-h-72 scrollbar-thin overflow-x-auto overflow-y-auto rounded-lg border p-3 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap",
               failed ? "border-destructive/30" : "border-foreground/10",
             )}
           >

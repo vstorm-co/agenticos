@@ -137,9 +137,9 @@ function GroupFormFields({ orgId, group, onClose }: GroupFormDialogProps) {
           <DialogTitle>{group ? t("editGroup") : t("newGroup")}</DialogTitle>
           <DialogDescription>{t("formDescription")}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-col gap-5">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-col gap-6">
           <div className={DIALOG_BODY}>
-            <fieldset disabled={pending} className="min-w-0 space-y-5">
+            <fieldset disabled={pending} className="min-w-0 space-y-6">
               <legend className="sr-only">{group ? t("editGroup") : t("newGroup")}</legend>
               <div className="flex items-end gap-3">
                 <GroupIcon icon={icon} className="mb-0.5 size-11 rounded-xl [&_svg]:size-5" />
@@ -175,7 +175,7 @@ function GroupFormFields({ orgId, group, onClose }: GroupFormDialogProps) {
                   rows={3}
                 />
               </FormField>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <p className="text-sm font-medium">{t("icon")}</p>
                 <div
                   role="group"

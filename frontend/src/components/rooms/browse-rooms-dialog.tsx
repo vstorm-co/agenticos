@@ -69,7 +69,7 @@ export function BrowseRoomsDialog({
           ) : (
             <ul className="divide-border/70 divide-y">
               {rooms.map((room) => (
-                <li key={room.id} className="flex items-center gap-2.5 py-3 sm:gap-3">
+                <li key={room.id} className="flex items-center gap-2 py-3 sm:gap-3">
                   <span className="bg-control text-muted-foreground hidden size-9 shrink-0 items-center justify-center rounded-xl sm:flex">
                     <Hash className="size-4" aria-hidden />
                   </span>
@@ -83,7 +83,7 @@ export function BrowseRoomsDialog({
                     </div>
                     {room.description && (
                       <p
-                        className="text-muted-foreground line-clamp-2 text-[13px] leading-5 wrap-anywhere"
+                        className="text-muted-foreground line-clamp-2 text-sm leading-5 wrap-anywhere"
                         title={room.description}
                       >
                         {room.description}

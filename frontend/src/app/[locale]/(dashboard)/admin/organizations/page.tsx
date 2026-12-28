@@ -110,7 +110,7 @@ export default function AdminOrganizationsPage() {
       {
         key: "name",
         header: t("name"),
-        className: "w-full max-w-0 sm:w-[35%] pl-3 sm:pl-5",
+        className: "w-full max-w-0 sm:w-[35%] pl-3 sm:pl-6",
         sortable: true,
         cell: (org) => (
           <div className="flex min-w-0 items-center gap-3">
@@ -191,7 +191,7 @@ export default function AdminOrganizationsPage() {
         key: "open",
         header: "",
         align: "right",
-        className: "w-0 px-1 sm:pe-5",
+        className: "w-0 px-1 sm:pe-6",
         cell: (org) => (
           <Button
             variant="ghost"
@@ -286,7 +286,7 @@ export default function AdminOrganizationsPage() {
           onSort={setSort}
           error={
             error ? (
-              <ErrorState description={t("organizationsCouldNotBeRead")} className="m-5" />
+              <ErrorState description={t("organizationsCouldNotBeRead")} className="m-6" />
             ) : null
           }
           empty={

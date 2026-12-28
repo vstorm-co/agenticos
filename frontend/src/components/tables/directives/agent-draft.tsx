@@ -151,7 +151,7 @@ export function AgentDraftDialog({
           </p>
         ) : (
           <div className="space-y-4">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`${id}-agent`}>{t("agent")}</Label>
               {runnable.length || isLoading ? (
                 <NativeSelect
@@ -172,7 +172,7 @@ export function AgentDraftDialog({
                 </p>
               )}
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`${id}-instruction`}>{t("instruction")}</Label>
               <Textarea
                 id={`${id}-instruction`}

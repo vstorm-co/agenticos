@@ -127,7 +127,7 @@ export function ConsoleNavigationControls({
                   onClick={() => setDraft(preset.apply)}
                   className={cn(
                     "focus-visible:ring-ring min-h-8 min-w-0 rounded-md px-2 text-sm font-medium transition-colors focus-visible:ring-2 disabled:opacity-50",
-                    presetContext && "touch:min-h-11 px-2.5",
+                    presetContext && "touch:min-h-11 px-3",
                     active?.id === preset.id
                       ? "bg-background text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground",

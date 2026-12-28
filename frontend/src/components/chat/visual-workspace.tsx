@@ -90,7 +90,7 @@ export function VisualWorkspace({
         {docked && (
           <div
             data-visual-elsewhere
-            className="border-foreground/10 text-muted-foreground flex min-h-11 items-center gap-2 rounded-xl border py-1.5 pr-1.5 pl-3 text-[13px]"
+            className="border-foreground/10 text-muted-foreground flex min-h-11 items-center gap-2 rounded-xl border py-1.5 pr-1.5 pl-3 text-sm"
           >
             <Shapes className="size-4 shrink-0" aria-hidden />
             <span className="text-foreground min-w-0 truncate font-medium">{title}</span>
@@ -98,7 +98,7 @@ export function VisualWorkspace({
             <button
               type="button"
               onClick={dismiss}
-              className="hover:bg-accent hover:text-foreground focus-visible:ring-ring ml-auto h-8 shrink-0 rounded-lg px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
+              className="hover:bg-accent hover:text-foreground focus-visible:ring-ring ml-auto h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
             >
               {t("showHere")}
             </button>

@@ -128,7 +128,7 @@ function Workspace() {
                     document.getElementById(`tab-${tabs[next]!.key}`)?.focus();
                   }
                 }}
-                className="focus-visible:outline-ring flex max-w-40 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs aria-selected:font-medium"
+                className="focus-visible:outline-ring flex max-w-40 items-center gap-2 rounded-lg px-2 py-1.5 text-xs aria-selected:font-medium"
               >
                 {tab.processing ? (
                   <Loader2 className="size-3 shrink-0 animate-spin" aria-hidden />
@@ -191,7 +191,7 @@ function Workspace() {
                   onClick={() => open(conversation)}
                   className={cn(
                     MENU_BUTTON_HOVER,
-                    "flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-start text-sm transition-colors",
+                    "flex w-full items-center gap-3 rounded-lg px-2 py-3 text-start text-sm transition-colors",
                   )}
                 >
                   <ConversationAgents

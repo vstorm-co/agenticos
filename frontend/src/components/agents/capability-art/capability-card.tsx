@@ -114,8 +114,8 @@ export function CapabilityCard({
             <RecommendedBadge className="bg-background/90 absolute top-2 left-2 shadow-sm backdrop-blur" />
           )}
         </div>
-        <div className="w-full space-y-1 px-3 pt-2.5 pb-1">
-          <span className="flex items-center gap-1.5">
+        <div className="w-full space-y-1 px-3 pt-3 pb-1">
+          <span className="flex items-center gap-2">
             <span
               className={cn(
                 "min-w-0 flex-1 text-sm font-medium",
@@ -137,8 +137,8 @@ export function CapabilityCard({
           </span>
         </div>
       </button>
-      <div className="text-muted-foreground mt-auto flex items-center justify-between gap-2 px-3 pt-1 pb-2.5 text-[11px]">
-        <span className="flex items-center gap-1.5">
+      <div className="text-muted-foreground mt-auto flex items-center justify-between gap-2 px-3 pt-1 pb-3 text-[11px]">
+        <span className="flex items-center gap-2">
           <span
             aria-hidden
             className={cn("size-1.5 rounded-full", enabled ? "bg-success" : "bg-foreground/25")}

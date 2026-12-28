@@ -332,7 +332,7 @@ export function MessageMeta({
   return (
     <span
       className={cn(
-        "text-muted-foreground flex items-center gap-1.5 text-xs tabular-nums",
+        "text-muted-foreground flex items-center gap-2 text-xs tabular-nums",
         className,
       )}
     >

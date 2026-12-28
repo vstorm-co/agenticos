@@ -279,7 +279,7 @@ export function DataTable<T>({
   const ownsScroll = rowHeight !== undefined || onEndReached !== undefined;
 
   const pager = clientPagination && !showError && recordCount > pageSize && (
-    <div className="border-border shrink-0 border-t px-4 py-3 sm:px-5">
+    <div className="border-border shrink-0 border-t px-4 py-3 sm:px-6">
       <PaginationBar
         page={currentPage}
         pageSize={pageSize}
@@ -430,7 +430,7 @@ export function DataTable<T>({
                       {index === 0 ? (
                         <div className="flex items-center gap-3">
                           <div className="bg-foreground/10 size-8 shrink-0 animate-pulse rounded-full" />
-                          <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="min-w-0 flex-1 space-y-2">
                             <div className="bg-foreground/10 h-3.5 w-40 max-w-full animate-pulse rounded" />
                             <div className="bg-foreground/[0.06] h-3 w-24 max-w-full animate-pulse rounded" />
                           </div>
@@ -587,7 +587,7 @@ export function DataTable<T>({
             )}
           >
             {typeof empty === "string" || empty == null ? (
-              <div className="flex flex-col items-center justify-center gap-3 py-5">
+              <div className="flex flex-col items-center justify-center gap-3 py-6">
                 <EmptyIllustration icon={Search} />
                 <p className="text-foreground text-sm font-medium">{empty ?? t("noResults")}</p>
               </div>

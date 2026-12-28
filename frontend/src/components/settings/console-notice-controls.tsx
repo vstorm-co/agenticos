@@ -60,7 +60,7 @@ export function ConsoleNoticeControls({
             }
           >
             {!available && (
-              <p className="text-muted-foreground text-[13px]">{t("presentation.restricted")}</p>
+              <p className="text-muted-foreground text-sm">{t("presentation.restricted")}</p>
             )}
           </SettingsRow>
         );

@@ -135,7 +135,7 @@ function AppearanceMenu(props: SectionProps) {
             key={option}
             value={option}
             onSelect={(event) => event.preventDefault()}
-            className="data-[state=checked]:bg-accent min-h-11 justify-start gap-2.5 rounded-lg px-1.5 py-2 text-xs wrap-anywhere [&>span:first-child]:hidden"
+            className="data-[state=checked]:bg-accent min-h-11 justify-start gap-2 rounded-lg px-1.5 py-2 text-xs wrap-anywhere [&>span:first-child]:hidden"
           >
             <PaletteSwatch palette={option} checked={mounted && palette === option} />
             {ta(`palettes.${option}`)}
@@ -238,7 +238,7 @@ function LanguageMenu(props: SectionProps) {
           <DropdownMenuRadioItem
             key={option}
             value={option}
-            className="max-md:data-[state=checked]:bg-control-active gap-2.5 max-md:gap-1.5 max-md:px-1.5 max-md:text-xs max-md:[&>span.absolute]:hidden"
+            className="max-md:data-[state=checked]:bg-control-active gap-2 max-md:gap-2 max-md:px-1.5 max-md:text-xs max-md:[&>span.absolute]:hidden"
           >
             <span aria-hidden className="text-base leading-none">
               {getLocaleFlag(option)}

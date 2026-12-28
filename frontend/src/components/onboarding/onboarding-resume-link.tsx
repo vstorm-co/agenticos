@@ -33,7 +33,7 @@ export function OnboardingResumeLink() {
   const t = useTranslations("start.sidebarReminder");
   const { href } = useOnboardingResume();
   return (
-    <div className="border-border flex flex-wrap items-center gap-3 border-t py-5">
+    <div className="border-border flex flex-wrap items-center gap-3 border-t py-6">
       <Compass className="text-muted-foreground size-5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1 basis-40 space-y-1">
         <h3 className="text-sm font-medium">{t("manualTitle")}</h3>

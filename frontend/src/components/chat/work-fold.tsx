@@ -56,7 +56,7 @@ export function useTurnElapsed(startedAt: Date | undefined, running: boolean): n
 export function StartingLine({ elapsedMs }: { elapsedMs: number | null }) {
   const t = useTranslations("chat.steps");
   return (
-    <p role="status" className="flex min-h-8 items-center gap-2 px-2 py-1 text-[13px]">
+    <p role="status" className="flex min-h-8 items-center gap-2 px-2 py-1 text-sm">
       <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden>
         <ThinkingOrb state="breathing" size={20} className="size-5 opacity-80" />
       </span>
@@ -170,7 +170,7 @@ export function WorkFold({
         aria-expanded={open}
         aria-haspopup={phone ? "dialog" : undefined}
         onClick={() => setOpen(!open)}
-        className="group text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:ring-ring flex min-h-8 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-[13px] transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
+        className="group text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:ring-ring flex min-h-8 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
       >
         <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden>
           {failed ? (
@@ -247,7 +247,7 @@ export function WorkFold({
               data-work-timeline
               // The steps draw their own rail between their icons; a second line
               // down the sheet's edge read as a border around nothing.
-              className="relative min-h-0 space-y-1.5 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+var(--safe-bottom,0px))]"
+              className="relative min-h-0 space-y-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+var(--safe-bottom,0px))]"
             >
               {children}
             </div>
@@ -267,7 +267,7 @@ export function WorkFold({
               "max-h-[min(24rem,50dvh)] scrollbar-thin overflow-y-auto overscroll-contain",
             )}
           >
-            <div data-chat-work-steps className="space-y-1.5">
+            <div data-chat-work-steps className="space-y-2">
               {children}
             </div>
           </div>

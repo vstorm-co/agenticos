@@ -98,7 +98,7 @@ function AccessCard({
               resourceId={resource.id}
               name={name}
               canManage
-              className="h-8.5 text-[13px]"
+              className="h-8.5 text-sm"
             />
           ) : undefined
         }
@@ -114,7 +114,7 @@ function AccessCard({
               ariaHidden
             />
             <span className="min-w-0 flex-1 truncate">{owner.full_name || owner.email}</span>
-            <span className="text-muted-foreground text-[13px]">{words("owner")}</span>
+            <span className="text-muted-foreground text-sm">{words("owner")}</span>
           </ResultRow>
         )}
         {grants.slice(0, SHOWN).map((grant) => {
@@ -142,7 +142,7 @@ function AccessCard({
                 <span className="truncate">{label}</span>
                 {isNew(subject.id) && <Badge variant="success">{t("access.new")}</Badge>}
               </span>
-              <span className="text-muted-foreground text-[13px] whitespace-nowrap">
+              <span className="text-muted-foreground text-sm whitespace-nowrap">
                 {levelWord(grant.level)}
               </span>
             </ResultRow>
@@ -151,7 +151,7 @@ function AccessCard({
       </ResultRows>
       <ResultFooter>
         <Reach className="text-muted-foreground size-4 shrink-0" aria-hidden />
-        <span className="text-muted-foreground min-w-0 flex-1 text-[13px]">
+        <span className="text-muted-foreground min-w-0 flex-1 text-sm">
           {grants.length > SHOWN && `${t("access.more", { count: grants.length - SHOWN })} `}
           {t(`audience.${sharing.visibility}`)}
         </span>

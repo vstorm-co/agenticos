@@ -191,7 +191,7 @@ export function PassRateChart({
         <ul className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 pt-1.5 text-xs">
           {visible.length > 1 &&
             visible.map((line) => (
-              <li key={line.key} className="flex items-center gap-1.5">
+              <li key={line.key} className="flex items-center gap-2">
                 <svg className="h-2 w-5 shrink-0" viewBox="0 0 20 8" aria-hidden>
                   <line
                     x1="0"
@@ -207,7 +207,7 @@ export function PassRateChart({
               </li>
             ))}
           {(["worse", "better", "mixed"] as const).map((verdict) => (
-            <li key={verdict} className="flex items-center gap-1.5">
+            <li key={verdict} className="flex items-center gap-2">
               <span
                 className="size-2.5 shrink-0 rounded-full"
                 style={{ background: VERDICT_COLOR[verdict] }}
@@ -216,7 +216,7 @@ export function PassRateChart({
               {t(`trend.key.${verdict}`)}
             </li>
           ))}
-          <li className="flex items-center gap-1.5">
+          <li className="flex items-center gap-2">
             <span
               className="border-muted-foreground size-2.5 shrink-0 rounded-full border-2"
               aria-hidden

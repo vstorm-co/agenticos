@@ -24,7 +24,7 @@ const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("flex min-w-0 flex-col space-y-1.5 p-(--card-pad)", className)}
+      className={cn("flex min-w-0 flex-col space-y-2 p-(--card-pad)", className)}
       {...props}
     />
   ),
@@ -71,7 +71,7 @@ const CardDescription = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
       <div
         ref={ref}
         className={cn(
-          "text-muted-foreground text-[13px] leading-5",
+          "text-muted-foreground text-sm leading-5",
           !open && "flex min-w-0 items-center gap-2",
           className,
         )}

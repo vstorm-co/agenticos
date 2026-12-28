@@ -23,7 +23,7 @@ export function CloneStep({
 }) {
   const t = useTranslations("rag");
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <p className="text-foreground/65 text-sm">{t("pickExistingOrgIntegration")}</p>
       <div className="space-y-2">
         <Label>{t("orgIntegrations")}</Label>
@@ -58,7 +58,7 @@ export function CloneStep({
       </div>
 
       {cloneSourceId && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="clone-name">{t("nameKbAposS")}</Label>
           <Input
             id="clone-name"

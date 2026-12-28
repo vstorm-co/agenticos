@@ -58,7 +58,7 @@ export function RevertTask({
       <Button
         variant="outline"
         size="sm"
-        className="h-7 gap-1.5 text-xs"
+        className="h-7 gap-2 text-xs"
         data-tour="coding-task-revert"
         onClick={() => {
           revert.reset();

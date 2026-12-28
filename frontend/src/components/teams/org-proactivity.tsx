@@ -278,9 +278,7 @@ function NightlyForm({
         disabled={saving}
         onChange={(enabled) => edit({ enabled })}
       >
-        <p className="text-muted-foreground max-w-4xl text-[13px] leading-5">
-          {t("runAttribution")}
-        </p>
+        <p className="text-muted-foreground max-w-4xl text-sm leading-5">{t("runAttribution")}</p>
         {/* One column of rows, the settings-page rhythm (#3959): the model in a
             box of its own and two side-by-side columns of different heights
             read as crooked, and each control sat at a width of its own. */}
@@ -351,7 +349,7 @@ function NightlyForm({
                     id="org-proactive-days"
                     role="group"
                     aria-label={t("days")}
-                    className="flex flex-wrap gap-1.5"
+                    className="flex flex-wrap gap-2"
                   >
                     {WEEKDAYS.map((day) => {
                       const on = form.days.includes(day);
@@ -369,7 +367,7 @@ function NightlyForm({
                             })
                           }
                           className={cn(
-                            "touch-hit min-h-9 min-w-9 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors",
+                            "touch-hit min-h-9 min-w-9 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
                             on
                               ? "border-foreground/20 bg-accent text-foreground"
                               : "border-border bg-background text-muted-foreground hover:text-foreground",

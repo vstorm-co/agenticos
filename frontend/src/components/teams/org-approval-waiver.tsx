@@ -67,7 +67,7 @@ function WaiverSwitch({ org }: { org: Organization }) {
       title={t("approvalWaiver")}
       description={t("approvalWaiverDescription")}
     >
-      <p className="text-muted-foreground text-[13px] leading-5">{t("approvalWaiverHint")}</p>
+      <p className="text-muted-foreground text-sm leading-5">{t("approvalWaiverHint")}</p>
     </ServiceCard>
   );
 }

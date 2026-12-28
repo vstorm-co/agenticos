@@ -57,7 +57,7 @@ export function DirectoryMappingList({
   const columns: Column<DirectoryMapping>[] = [
     {
       key: "external",
-      className: "pl-5 @max-md/table:w-full @max-md/table:pe-14 @max-md/table:pb-1",
+      className: "pl-6 @max-md/table:w-full @max-md/table:pe-14 @max-md/table:pb-1",
       header: t("externalGroup"),
       cell: (mapping) => (
         <span className="text-foreground font-mono text-xs [overflow-wrap:anywhere]">
@@ -68,7 +68,7 @@ export function DirectoryMappingList({
     {
       key: "role",
       header: t("role"),
-      className: "@max-md/table:w-2/5 @max-md/table:ps-5 @max-md/table:pt-1",
+      className: "@max-md/table:w-2/5 @max-md/table:ps-6 @max-md/table:pt-1",
       cell: (mapping) => (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Badge
@@ -104,7 +104,7 @@ export function DirectoryMappingList({
       header: "",
       align: "right",
       className:
-        "w-0 pe-5 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
+        "w-0 pe-6 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
       cell: (mapping) => (
         <Button
           variant="destructive-ghost"
@@ -165,7 +165,7 @@ export function DirectoryMappingList({
         <ErrorState
           description={getErrorMessage(error, tErrors)}
           cta={{ label: tc("retry"), onClick: onRetry }}
-          className="m-5"
+          className="m-6"
         />
       ) : (
         <DataTable<DirectoryMapping>

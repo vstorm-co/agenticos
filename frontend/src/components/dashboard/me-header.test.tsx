@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import messages from "../../../messages/en.json";
 import type { Period } from "@/lib/dashboard/period";
-import { firstName, MeHeader, partOfDay } from "./me-header";
+import { partOfDay } from "@/lib/part-of-day";
+import { firstName, MeHeader } from "./me-header";
 
 const useUsageStatsMock = vi.fn();
 vi.mock("@/hooks", () => ({

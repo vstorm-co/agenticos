@@ -82,7 +82,7 @@ export function ReceivedInvitations({
   };
   const content = (
     <>
-      <div className={presentation === "inline" ? "divide-y" : "my-5 grid gap-3"}>
+      <div className={presentation === "inline" ? "divide-y" : "my-6 grid gap-3"}>
         {invitations.map((invite) => (
           <div
             key={invite.id}
@@ -147,7 +147,7 @@ export function ReceivedInvitations({
   );
   if (presentation === "inline")
     return (
-      <section aria-label={t("title")} className="rounded-xl border p-5">
+      <section aria-label={t("title")} className="rounded-xl border p-6">
         <h2 className="text-sm font-semibold">{t("title")}</h2>
         <p className="text-muted-foreground mt-1 text-sm">{t("description")}</p>
         {content}
@@ -198,7 +198,7 @@ function MailboxProofOffer({ email }: { email: string }) {
   const t = useTranslations("invitations.received");
   const link = useMailboxProofLink();
   return (
-    <section aria-label={t("proofTitle")} className="rounded-xl border p-5">
+    <section aria-label={t("proofTitle")} className="rounded-xl border p-6">
       <h2 className="text-sm font-semibold">{t("proofTitle")}</h2>
       <p className="text-muted-foreground mt-1 text-sm">
         {link.isSuccess ? t("proofSent", { email }) : t("proofDescription", { email })}

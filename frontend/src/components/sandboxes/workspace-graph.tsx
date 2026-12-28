@@ -212,7 +212,7 @@ export function WorkspaceGraph({
           <div className="bg-card/95 pointer-events-auto max-h-36 max-w-lg space-y-2 overflow-auto rounded-xl border px-3 py-2 text-xs shadow-lg backdrop-blur-xl max-sm:[&:not(:has(details,p:not([role=status]),[role=alert],[data-loading]))]:sr-only">
             <p
               role="status"
-              className="text-muted-foreground text-[10px]"
+              className="text-muted-foreground text-xs"
               data-loading={query.isFetching || undefined}
             >
               {query.isFetching ? t("loading") : t("automatic")}
@@ -226,7 +226,7 @@ export function WorkspaceGraph({
             ) : null}
             <div className="hidden flex-wrap gap-x-3 gap-y-1 sm:flex">
               {groups.slice(0, 6).map((group) => (
-                <span key={group} className="flex items-center gap-1.5 text-[10px]">
+                <span key={group} className="flex items-center gap-2 text-xs">
                   <span
                     className="size-2 rounded-full"
                     style={{ background: wikiColour(group, groups) }}

@@ -52,7 +52,7 @@ export function PhoneTableDetails<T>({ row, columns }: { row: T; columns: Column
           return (
             <div
               className={cn(
-                "flex min-w-0 gap-1.5 py-3 last:pb-0",
+                "flex min-w-0 gap-2 py-3 last:pb-0",
                 column.align === "right"
                   ? "flex-wrap items-center justify-between [&>dd]:ms-auto"
                   : "flex-col",

@@ -1938,7 +1938,7 @@ function AgentBuilderPage({ params }: PageProps) {
 
           <TabsContent value="build" className="mt-4 space-y-4">
             <Card data-tour="agent-instructions">
-              <CardContent className="p-4 sm:p-5">
+              <CardContent className="p-4 sm:p-6">
                 <InstructionsEditor
                   // Named, because a placeholder is not a label: it is the only
                   // accessible name this control had, and it is the one thing that
@@ -2306,7 +2306,7 @@ function AgentBuilderPage({ params }: PageProps) {
                   <ContextHelp>{t("agentAposSOwn")}</ContextHelp>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-5">
+              <CardContent className="space-y-6">
                 {/* The figures in one row, the switches in a list under them: a
                     switch in a half-width grid cell sat a column away from its
                     label, and Code mode was left alone in its row. */}
@@ -2692,7 +2692,7 @@ function BuilderSkeleton({ tab }: { tab: string }) {
 
       {tab === "build" ? (
         <Card aria-hidden="true">
-          <CardContent className="space-y-2 p-4 sm:p-5">
+          <CardContent className="space-y-2 p-4 sm:p-6">
             <div className="flex h-9 items-center justify-between">
               <Skeleton className="h-4 w-28" />
               <Skeleton className="h-8 w-24 rounded-lg" />
@@ -2701,9 +2701,9 @@ function BuilderSkeleton({ tab }: { tab: string }) {
           </CardContent>
         </Card>
       ) : (
-        <div aria-hidden="true" className="border-border bg-card min-h-96 rounded-xl border p-5">
+        <div aria-hidden="true" className="border-border bg-card min-h-96 rounded-xl border p-6">
           <div className="bg-muted h-5 w-36 animate-pulse rounded" />
-          <div className="bg-muted mt-5 h-32 w-full animate-pulse rounded-lg" />
+          <div className="bg-muted mt-6 h-32 w-full animate-pulse rounded-lg" />
         </div>
       )}
     </div>

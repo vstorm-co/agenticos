@@ -160,7 +160,7 @@ function RAGSourceGroup({
         {scored && <ScoreDot score={bestScore} />}
         {collection && (
           <span
-            className="border-foreground/15 text-muted-foreground hidden shrink-0 rounded-full border px-1.5 py-0.5 font-mono text-[10px] tracking-wider uppercase sm:inline"
+            className="border-foreground/15 text-muted-foreground hidden shrink-0 rounded-full border px-1.5 py-0.5 font-mono text-xs tracking-wider uppercase sm:inline"
             title={t("collectionNamed", { name: collection })}
           >
             {collection}
@@ -175,7 +175,7 @@ function RAGSourceGroup({
               <button
                 type="button"
                 onClick={() => onToggle(chunk.index)}
-                className="hover:bg-foreground/[0.02] flex w-full items-start gap-2.5 px-3 py-2 text-left transition-colors"
+                className="hover:bg-foreground/[0.02] flex w-full items-start gap-2 px-3 py-2 text-left transition-colors"
               >
                 <span className="bg-foreground/8 text-foreground/65 mt-0.5 inline-flex h-5 min-w-[1.5rem] shrink-0 items-center justify-center rounded px-1 font-mono text-xs tabular-nums">
                   {chunk.index}
@@ -190,7 +190,7 @@ function RAGSourceGroup({
                     {chunk.content}
                   </p>
                   {(chunk.page || chunk.section || chunk.chunk) && (
-                    <div className="text-muted-foreground mt-1 flex items-center gap-1.5 font-mono text-xs tracking-wider uppercase">
+                    <div className="text-muted-foreground mt-1 flex items-center gap-2 font-mono text-xs tracking-wider uppercase">
                       {chunk.page && <span>p.{chunk.page}</span>}
                       {chunk.section && (
                         <span className="truncate normal-case" title={chunk.section}>
@@ -206,7 +206,7 @@ function RAGSourceGroup({
                     </div>
                   )}
                 </div>
-                <div className="mt-0.5 flex shrink-0 items-center gap-1.5">
+                <div className="mt-0.5 flex shrink-0 items-center gap-2">
                   {chunk.score !== "" && (
                     <>
                       <span className="text-muted-foreground font-mono text-xs tabular-nums">

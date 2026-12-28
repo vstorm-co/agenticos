@@ -121,7 +121,7 @@ export function OrganizationProfileSettings({
       data-tour="org-profile"
       data-guided={!!onContinue}
       className={cn(
-        "border-border bg-card @container flex flex-wrap items-start gap-5 rounded-xl border p-5 sm:p-6",
+        "border-border bg-card @container flex flex-wrap items-start gap-6 rounded-xl border p-6 sm:p-6",
         onContinue && styles.guided,
         inDialog && "border-0 bg-transparent p-0 sm:p-0",
       )}

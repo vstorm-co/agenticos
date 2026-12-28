@@ -70,7 +70,7 @@ export function TriggerTemplatePicker({
   const shown = showAll ? offered : offered.slice(0, SHOWN_TEMPLATES);
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label>{t("templatesLabel")}</Label>
       <div className="grid gap-2 sm:grid-cols-2">
         <button
@@ -78,7 +78,7 @@ export function TriggerTemplatePicker({
           onClick={onScratch}
           aria-pressed={selectedKey === null}
           className={cn(
-            "rounded-md border p-2.5 text-left transition-colors",
+            "rounded-md border p-3 text-left transition-colors",
             selectedKey === null
               ? "border-foreground/30 bg-accent"
               : "border-input hover:border-foreground/30",
@@ -99,7 +99,7 @@ export function TriggerTemplatePicker({
               onClick={() => onPick(template)}
               aria-pressed={active}
               className={cn(
-                "flex items-start gap-2.5 rounded-md border p-2.5 text-left transition-colors",
+                "flex items-start gap-2 rounded-md border p-3 text-left transition-colors",
                 active
                   ? "border-foreground/30 bg-accent"
                   : "border-input hover:border-foreground/30",
@@ -155,10 +155,7 @@ export function TriggerTemplateSelector(props: TriggerTemplatePickerProps) {
         <button
           type="button"
           aria-label={t("templatesLabel")}
-          className={cn(
-            FORM_CONTROL,
-            "flex h-10 w-full items-center gap-2.5 px-3 text-left text-sm",
-          )}
+          className={cn(FORM_CONTROL, "flex h-10 w-full items-center gap-2 px-3 text-left text-sm")}
         >
           <LayoutTemplate aria-hidden className="text-muted-foreground size-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{selected?.label ?? t("templatesLabel")}</span>

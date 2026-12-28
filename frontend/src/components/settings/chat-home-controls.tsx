@@ -70,7 +70,7 @@ export function ChatHomeControls({
               )
             }
           >
-            {!allowed && <p className="text-muted-foreground text-[13px]">{t("unavailable")}</p>}
+            {!allowed && <p className="text-muted-foreground text-sm">{t("unavailable")}</p>}
           </SettingsRow>
         );
       })}

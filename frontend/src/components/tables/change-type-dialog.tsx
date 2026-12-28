@@ -102,7 +102,7 @@ export function ChangeTypeDialog({
             onChange({ ...change, ...clearing([summary], consent) });
           }}
         >
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="change-column-type">{t("newType")}</Label>
             <Select
               value={type ?? ""}

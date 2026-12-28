@@ -520,7 +520,7 @@ export function TableGridView({
       moveActions && !column.system ? (
         <ColumnHeaderMenu column={column} sort={sort} actions={moveActions} />
       ) : (
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           {/* A system column by what it holds - a time, or who - like any other
               heading; that it is read-only shows where its cells take no edit. */}
           <ColumnTypeIcon
@@ -672,7 +672,7 @@ export function TableGridView({
             type="button"
             onClick={() => onOpenRecord(record)}
             className={cn(
-              "flex h-full min-w-0 flex-1 flex-col justify-center gap-1.5 rounded-xl text-left active:opacity-70",
+              "flex h-full min-w-0 flex-1 flex-col justify-center gap-2 rounded-xl text-left active:opacity-70",
               !canEdit && "pl-3",
             )}
           >
@@ -717,7 +717,7 @@ export function TableGridView({
           <Button
             variant="destructive-ghost"
             size="sm"
-            className="h-7 gap-1.5 rounded-lg px-2.5 max-md:h-11 [&_svg]:size-3.5"
+            className="h-7 gap-2 rounded-lg px-3 max-md:h-11 [&_svg]:size-3.5"
             onClick={() => setConfirming(true)}
           >
             <Trash2 /> {tGrid("delete")}

@@ -99,7 +99,7 @@ export function TextPeek({ source, format = "markdown", className }: TextPeekPro
               key={index}
               className={cn(
                 "font-display truncate leading-snug font-semibold",
-                line.level === 1 ? "text-foreground text-[13px]" : "text-foreground/80 text-xs",
+                line.level === 1 ? "text-foreground text-sm" : "text-foreground/80 text-xs",
               )}
             >
               {line.text}
@@ -108,7 +108,7 @@ export function TextPeek({ source, format = "markdown", className }: TextPeekPro
         }
         if (line.kind === "item") {
           return (
-            <p key={index} className="text-muted-foreground flex gap-1.5 text-xs leading-[1.55]">
+            <p key={index} className="text-muted-foreground flex gap-2 text-xs leading-[1.55]">
               <span className="text-muted-foreground shrink-0 tabular-nums">{line.marker}</span>
               <span className="truncate">{line.text}</span>
             </p>

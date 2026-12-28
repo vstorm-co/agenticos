@@ -221,7 +221,7 @@ function Fire({ fire, next }: { fire: NextFire; next: boolean }) {
   return (
     <li
       className={cn(
-        "min-w-0 rounded-xl px-3 py-2.5",
+        "min-w-0 rounded-xl px-3 py-3",
         next ? "bg-foreground text-background" : "bg-muted/50",
       )}
     >

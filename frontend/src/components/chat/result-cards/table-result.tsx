@@ -60,12 +60,12 @@ function TableCard({ table }: { table: TableRead }) {
         }
       />
       <div className="overflow-x-auto border-t">
-        <table className="w-full text-left text-[13px]">
+        <table className="w-full text-left text-sm">
           <thead>
             <tr className="bg-muted/40 border-b">
               {shown.map((column) => (
                 <th key={column.id} scope="col" className="px-4 py-2 font-medium">
-                  <span className="text-muted-foreground flex items-center gap-1.5 whitespace-nowrap">
+                  <span className="text-muted-foreground flex items-center gap-2 whitespace-nowrap">
                     <ColumnTypeIcon type={column.type} />
                     {column.label}
                   </span>
@@ -79,7 +79,7 @@ function TableCard({ table }: { table: TableRead }) {
                 {shown.map((column, index) => (
                   <td
                     key={column.id}
-                    className={index === 0 ? "px-4 py-2.5 font-medium" : "px-4 py-2.5"}
+                    className={index === 0 ? "px-4 py-3 font-medium" : "px-4 py-3"}
                   >
                     <span className="block max-w-52 truncate">
                       {selectChips(column, record.values[column.id]) ?? text(column, record)}
@@ -92,7 +92,7 @@ function TableCard({ table }: { table: TableRead }) {
         </table>
         {records.length === 0 &&
           (error ? (
-            <div className="text-muted-foreground flex items-center gap-3 px-4 py-2.5 text-sm">
+            <div className="text-muted-foreground flex items-center gap-3 px-4 py-3 text-sm">
               <span className="min-w-0 flex-1">{t("failed", { name: table.name })}</span>
               <Button size="sm" variant="ghost" onClick={() => void refetch()}>
                 {t("retry")}
@@ -105,7 +105,7 @@ function TableCard({ table }: { table: TableRead }) {
           ))}
       </div>
       <ResultFooter>
-        <span className="text-muted-foreground min-w-0 flex-1 truncate text-[13px]">
+        <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm">
           {hasMore ? t("table.more") : t(`audience.${table.visibility}`)}
         </span>
         <ShareResourceButton
@@ -113,7 +113,7 @@ function TableCard({ table }: { table: TableRead }) {
           resourceId={table.id}
           name={table.name}
           canManage={table.can_manage}
-          className="h-8.5 text-[13px]"
+          className="h-8.5 text-sm"
         />
       </ResultFooter>
     </ResultCard>

@@ -141,7 +141,7 @@ export function DeleteSkillDialog({
           </DialogDescription>
         </DialogHeader>
         {used && confirming && (
-          <ul className="list-disc space-y-0.5 pl-5 text-sm">
+          <ul className="list-disc space-y-0.5 pl-6 text-sm">
             {users.names.map((name) => (
               <li key={name}>{name}</li>
             ))}

@@ -58,9 +58,9 @@ export function ResultHeader({
     <header className="flex min-w-0 items-center gap-3 px-4 py-3.5">
       {mark}
       <div className="min-w-0 flex-1">
-        <h3 className="truncate text-[15px] leading-5 font-semibold">{title}</h3>
+        <h3 className="truncate text-base leading-5 font-semibold">{title}</h3>
         {subtitle && (
-          <p className="text-muted-foreground mt-0.5 line-clamp-2 text-[13px] leading-[1.125rem]">
+          <p className="text-muted-foreground mt-0.5 line-clamp-2 text-sm leading-[1.125rem]">
             {subtitle}
           </p>
         )}
@@ -82,7 +82,7 @@ export function ResultFacts({ facts }: { facts: { label: string; value: ReactNod
       {facts.map((fact) => (
         <div
           key={fact.label}
-          className="sm:bg-muted/50 min-w-0 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-4 max-sm:py-2 sm:rounded-xl sm:px-3 sm:py-2.5"
+          className="sm:bg-muted/50 min-w-0 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-4 max-sm:py-2 sm:rounded-xl sm:px-3 sm:py-3"
         >
           <dt className="text-muted-foreground shrink-0 text-xs">{fact.label}</dt>
           <dd className="min-w-0 truncate text-sm font-medium sm:mt-1">{fact.value}</dd>
@@ -105,7 +105,7 @@ export function ResultRows({
 
 export function ResultRow({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <li className={cn("flex min-h-11 min-w-0 items-center gap-3 px-4 py-2.5 text-sm", className)}>
+    <li className={cn("flex min-h-11 min-w-0 items-center gap-3 px-4 py-3 text-sm", className)}>
       {children}
     </li>
   );
@@ -128,7 +128,7 @@ export function ResultCardLoading({ label }: { label: string }) {
       className="bg-card flex w-full max-w-xl items-center gap-3 rounded-2xl border px-4 py-3.5"
     >
       <span className="bg-muted size-9 shrink-0 animate-pulse rounded-lg motion-reduce:animate-none" />
-      <span className="flex-1 space-y-1.5">
+      <span className="flex-1 space-y-2">
         <span className="bg-muted block h-3.5 w-2/5 animate-pulse rounded motion-reduce:animate-none" />
         <span className="bg-muted block h-3 w-3/5 animate-pulse rounded motion-reduce:animate-none" />
       </span>

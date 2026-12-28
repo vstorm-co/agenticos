@@ -174,7 +174,7 @@ export function FeishuSetup({ bot, webhookMode }: { bot: ChannelBot; webhookMode
       )}
       <div className="space-y-1">
         <p className="text-muted-foreground text-sm">{t("feishuSetupSteps")}</p>
-        <ol className="text-muted-foreground list-decimal space-y-0.5 pl-5 text-sm">
+        <ol className="text-muted-foreground list-decimal space-y-0.5 pl-6 text-sm">
           <li>{t("feishuStepEvents")}</li>
           <li>{t(webhookMode ? "feishuStepCallback" : "feishuSocketCallback")}</li>
           <li>{t("feishuStepPermissions")}</li>

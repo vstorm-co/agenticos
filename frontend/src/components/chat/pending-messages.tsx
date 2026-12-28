@@ -78,10 +78,10 @@ export function PendingMessages({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((was) => !was)}
-        className="hover:bg-foreground/[0.03] flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors"
+        className="hover:bg-foreground/[0.03] flex w-full items-center gap-2 px-3 py-2 text-left transition-colors"
       >
         <ListOrdered className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-        <span className="text-foreground/85 min-w-0 flex-1 truncate text-[13px]">
+        <span className="text-foreground/85 min-w-0 flex-1 truncate text-sm">
           {messages.length > 0
             ? t("queuedCount", { count: messages.length })
             : t("whileWorking.steersWaiting")}
@@ -122,7 +122,7 @@ export function PendingMessages({
           {steers.map((steer) => (
             <div
               key={steer.id}
-              className="text-muted-foreground flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px]"
+              className="text-muted-foreground flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm"
             >
               <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{steer.text}</span>
@@ -156,7 +156,7 @@ export function PendingMessages({
                   }}
                   onDragEnd={endDrag}
                   className={cn(
-                    "group hover:bg-foreground/[0.04] flex items-center gap-1.5 rounded-lg py-1 pr-1 pl-0.5 transition-colors",
+                    "group hover:bg-foreground/[0.04] flex items-center gap-2 rounded-lg py-1 pr-1 pl-0.5 transition-colors",
                     dragging === message.id && "opacity-40",
                     over === index && dragging !== message.id && "bg-foreground/[0.06]",
                   )}
@@ -167,11 +167,11 @@ export function PendingMessages({
                       aria-hidden
                     />
                   )}
-                  <span className="text-muted-foreground w-4 shrink-0 text-center font-mono text-[11px] tabular-nums">
+                  <span className="text-muted-foreground w-4 shrink-0 text-center font-mono text-xs tabular-nums">
                     {index + 1}
                   </span>
                   <span data-queued-body className="min-w-0 flex-1">
-                    <span className="text-foreground block truncate text-[13px]">
+                    <span className="text-foreground block truncate text-sm">
                       {message.content}
                     </span>
                     {held && (

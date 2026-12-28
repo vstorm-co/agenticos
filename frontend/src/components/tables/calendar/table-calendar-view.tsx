@@ -272,7 +272,7 @@ export function TableCalendarView({
         }
       />
       {notices.length > 0 ? (
-        <p className="text-muted-foreground border-b px-3 py-1.5 text-xs sm:px-5">
+        <p className="text-muted-foreground border-b px-3 py-1.5 text-xs sm:px-6">
           {notices.join(" · ")}
         </p>
       ) : null}

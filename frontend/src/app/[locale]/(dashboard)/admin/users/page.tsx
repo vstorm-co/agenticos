@@ -98,7 +98,7 @@ export default function AdminUsersPage() {
       {
         key: "email",
         header: t("user"),
-        className: "w-full max-w-0 sm:w-[30%] pl-3 sm:pl-5",
+        className: "w-full max-w-0 sm:w-[30%] pl-3 sm:pl-6",
         sortable: true,
         cell: (u) => (
           <div className="flex min-w-0 items-center gap-3">
@@ -108,11 +108,11 @@ export default function AdminUsersPage() {
               imageSrc={`/api/users/avatar/${u.id}`}
               hasImage={!!u.avatar_url}
               colorSlot={u.avatar_color}
-              className="h-8 w-8 shrink-0 text-[11px]"
+              className="h-8 w-8 shrink-0 text-xs"
               ariaHidden
             />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <p
                   title={u.full_name || u.email}
                   className="text-foreground max-w-full truncate text-sm font-medium"
@@ -206,7 +206,7 @@ export default function AdminUsersPage() {
         key: "actions",
         header: "",
         align: "right",
-        className: "w-0 px-1 sm:pe-5",
+        className: "w-0 px-1 sm:pe-6",
         cell: (u) => (
           <Button
             variant="ghost"
@@ -277,7 +277,7 @@ export default function AdminUsersPage() {
           onRowClick={handleOpenUser}
           sort={sort}
           onSort={setSort}
-          error={error ? <ErrorState description={error} className="m-5" /> : null}
+          error={error ? <ErrorState description={error} className="m-6" /> : null}
           empty={
             search ? (
               <ListCardEmpty

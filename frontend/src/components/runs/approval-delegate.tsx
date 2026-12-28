@@ -52,7 +52,7 @@ export function ApprovalDelegate({
   const asked = t("askedBy", { name });
 
   return (
-    <span className="flex flex-wrap items-center gap-1.5 text-xs">
+    <span className="flex flex-wrap items-center gap-2 text-xs">
       <Users className="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
       {agentId != null && can(Perm.agentsView) ? (
         <Link

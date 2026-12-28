@@ -97,7 +97,7 @@ export function FileResultCard({
   }
 
   return (
-    <div className="border-foreground/12 flex items-center gap-3 rounded-xl border p-2.5">
+    <div className="border-foreground/12 flex items-center gap-3 rounded-xl border p-3">
       <span className="bg-foreground/5 text-foreground/60 flex size-9 shrink-0 items-center justify-center rounded-lg">
         {icon}
       </span>

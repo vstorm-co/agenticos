@@ -130,7 +130,7 @@ function SessionRow({ connectionId, session, agentName, watching, onToggle }: Se
   const memory = memoryLabel(session);
 
   return (
-    <li className="space-y-1.5">
+    <li className="space-y-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
         {/* Hibernated is not dead: the sandbox was stopped to free a slot, and
             its files and its log are both still there. */}

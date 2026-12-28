@@ -363,7 +363,7 @@ export function SchemaEditorDialog({
                   </Select>
                   {/* Worked out from others: nothing to require of a record. */}
                   {!READ_ONLY_TYPES.has(row.type) && (
-                    <div className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+                    <div className="flex items-center gap-2 text-xs whitespace-nowrap">
                       <Switch
                         id={`${row.key}-required`}
                         checked={!row.nullable}
@@ -479,7 +479,7 @@ export function SchemaEditorDialog({
                       problemFor(index, "options") !== undefined
                     }
                   >
-                    <div className="space-y-1.5 pl-1">
+                    <div className="space-y-2 pl-1">
                       {row.options.map((option, optionIndex) => (
                         <div key={option.id ?? optionIndex} className="flex items-center gap-2">
                           <Input
@@ -568,7 +568,7 @@ export function SchemaEditorDialog({
           {rows.some((row) => row.archived) && (
             // Archived, a column keeps its values but leaves every form and view;
             // restoring it brings them back.
-            <section className="space-y-1.5 pt-2">
+            <section className="space-y-2 pt-2">
               <h3 className="text-muted-foreground text-xs font-medium">{t("archivedHeading")}</h3>
               {rows
                 .filter((row) => row.archived)

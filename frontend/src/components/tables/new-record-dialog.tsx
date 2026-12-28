@@ -138,8 +138,8 @@ export function NewRecordDialog({
           column.type === "rich_text" ||
           column.type === "link" ||
           column.type === "multi_select"
-            ? "space-y-1.5 sm:col-span-2"
-            : "space-y-1.5"
+            ? "space-y-2 sm:col-span-2"
+            : "space-y-2"
         }
       >
         <Label htmlFor={`cell-${column.id}`}>
@@ -164,12 +164,12 @@ export function NewRecordDialog({
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
-        <div className={`${DIALOG_BODY} grid grid-cols-1 gap-5 sm:grid-cols-2`}>
+        <div className={`${DIALOG_BODY} grid grid-cols-1 gap-6 sm:grid-cols-2`}>
           {primary.map(field)}
           {optional.length > 0 && (
             <div className="sm:col-span-2">
               <MoreOptions label={t("optionalFields", { count: optional.length })}>
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">{optional.map(field)}</div>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">{optional.map(field)}</div>
               </MoreOptions>
             </div>
           )}

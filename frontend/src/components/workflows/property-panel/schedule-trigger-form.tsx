@@ -69,7 +69,7 @@ export function ScheduleTriggerForm({
 
   return (
     <section className="space-y-4">
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="schedule-cadence">{t("exposureCadence")}</Label>
         <Select
           value={cadence.mode}
@@ -88,7 +88,7 @@ export function ScheduleTriggerForm({
       </div>
       {cadence.mode === "interval" && (
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="schedule-count">{t("exposureEvery")}</Label>
             <Input
               id="schedule-count"
@@ -100,7 +100,7 @@ export function ScheduleTriggerForm({
               onChange={(event) => change({ count: event.target.value })}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="schedule-unit">{t("exposureUnit")}</Label>
             <Select
               value={cadence.unit}
@@ -122,7 +122,7 @@ export function ScheduleTriggerForm({
         </div>
       )}
       {cadence.mode === "daily" && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="schedule-time">{t("exposureTime")}</Label>
           <Input
             id="schedule-time"
@@ -134,7 +134,7 @@ export function ScheduleTriggerForm({
         </div>
       )}
       {cadence.mode === "cron" && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="schedule-cron">{t("exposureCron")}</Label>
           <Input
             id="schedule-cron"
@@ -147,7 +147,7 @@ export function ScheduleTriggerForm({
       )}
       {body === null && <p className="text-destructive text-xs">{t("exposureCadenceInvalid")}</p>}
       <p className="text-muted-foreground text-xs">{t("exposureUtcNote")}</p>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="flex items-center justify-between gap-3">
           <Label>{t("exposureInput")}</Label>
           <JsonFormatButton text={text} onFormat={changeInput} disabled={disabled} />

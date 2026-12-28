@@ -207,7 +207,7 @@ export function SpendTab({
     {
       key: "agent",
       header: t("agentColumn"),
-      className: "pl-5",
+      className: "pl-6",
       cell: (row) => (
         <span className="flex items-center gap-2">
           <span aria-hidden>
@@ -250,7 +250,7 @@ export function SpendTab({
       key: "cost",
       header: t("cost"),
       align: "right",
-      className: "pr-5",
+      className: "pr-6",
       cell: (row) => (
         <CostCell
           cost={row.cost_usd}
@@ -267,7 +267,7 @@ export function SpendTab({
     {
       key: "provider",
       header: t("providerColumn"),
-      className: "pl-5",
+      className: "pl-6",
       cell: (row) =>
         row.provider === null ? (
           <span className="text-muted-foreground italic">{t("notRecorded")}</span>
@@ -290,7 +290,7 @@ export function SpendTab({
       key: "cost",
       header: t("cost"),
       align: "right",
-      className: "pr-5",
+      className: "pr-6",
       cell: (row) => <CostCell cost={row.cost_usd} title={t("theCostIsAFloor")} />,
     },
   ];
@@ -299,7 +299,7 @@ export function SpendTab({
     {
       key: "key",
       header: t("keyColumn"),
-      className: "pl-5",
+      className: "pl-6",
       cell: (row) =>
         row.label === null ? (
           <span className="text-muted-foreground italic">{t("deletedKey")}</span>
@@ -322,7 +322,7 @@ export function SpendTab({
       key: "cost",
       header: t("cost"),
       align: "right",
-      className: "pr-5",
+      className: "pr-6",
       cell: (row) => <CostCell cost={row.cost_usd} title={t("theCostIsAFloor")} />,
     },
   ];
@@ -344,8 +344,9 @@ export function SpendTab({
           in its toolbar - where Runs keeps it - rather than in the third card. */}
       <Card>
         {periodControl ? <ListCardControlsRow>{periodControl}</ListCardControlsRow> : null}
-        <CardContent className="grid grid-cols-2 gap-5 p-5 lg:grid-cols-4">
+        <CardContent className="grid grid-cols-2 gap-6 p-6 lg:grid-cols-4">
           <Figure
+            size="lg"
             label={t("spendWindow")}
             value={`${approximate ? "≈ " : ""}${formatMoney(spend.window_cost_usd ?? agentTotal, locale)}`}
             caption={
@@ -378,7 +379,7 @@ export function SpendTab({
           which the totals above cannot say - a spike on one afternoon and a
           steady drip read the same as a sum. */}
       <Card>
-        <CardHeader className="space-y-1 px-5 pt-4 pb-2">
+        <CardHeader className="space-y-1 px-6 pt-4 pb-2">
           <CardTitle className="text-sm">{t("spendOverTime")}</CardTitle>
         </CardHeader>
         <CardContent className="px-3 pb-4">
@@ -407,7 +408,7 @@ export function SpendTab({
       <Card>
         {/* The same header grammar as the history tab's: what the card is on
             the left, its export on the right, carrying the page's window. */}
-        <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 border-b px-4 py-4 sm:px-5">
+        <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 border-b px-4 py-4 sm:px-6">
           <div className="min-w-0 flex-1 space-y-1">
             <CardTitle className="text-sm">{t("whereTheMoneyWent")}</CardTitle>
             {/* The window the server chose, said the way it was chosen. There is no

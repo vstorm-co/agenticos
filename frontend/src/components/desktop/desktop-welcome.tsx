@@ -50,14 +50,14 @@ function StepFrame({
       </div>
       <h1 className="text-2xl font-medium tracking-tight wrap-anywhere">{title}</h1>
       <p className="text-muted-foreground max-w-md text-sm wrap-anywhere">{body}</p>
-      {children ? <div className="mt-5 w-full">{children}</div> : null}
+      {children ? <div className="mt-6 w-full">{children}</div> : null}
     </div>
   );
 }
 
 function Keycap({ children }: { children: string }) {
   return (
-    <kbd className="border-border bg-card text-foreground rounded-lg border px-3 py-1.5 font-mono text-lg shadow-sm">
+    <kbd className="border-border bg-card text-foreground rounded-lg border px-3 py-1.5 font-mono text-base shadow-sm">
       {children}
     </kbd>
   );
@@ -206,7 +206,7 @@ export function DesktopWelcome() {
       <div className="w-full max-w-xl">
         <Steps key={step} state={data} step={step} />
         <div className="mt-10 flex items-center justify-between">
-          <div className="flex gap-1.5" aria-hidden>
+          <div className="flex gap-2" aria-hidden>
             {STEPS.map((name) => (
               <span
                 key={name}

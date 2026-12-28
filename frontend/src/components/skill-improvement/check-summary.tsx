@@ -57,7 +57,7 @@ export function CheckSummary({
   const shown = BUCKETS.filter((bucket) => bucket !== "pending" || counts.get("pending")! > 0);
   if (agents.length === 0) return null;
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div role="group" aria-label={t("filter")} className="flex flex-wrap gap-2 text-sm">
         {shown.map((bucket) => (
           <button
@@ -67,7 +67,7 @@ export function CheckSummary({
             disabled={counts.get(bucket) === 0}
             onClick={() => onToggle(bucket)}
             className={cn(
-              "flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 disabled:opacity-50",
+              "flex min-h-9 items-center gap-2 rounded-lg border px-3 py-1.5 disabled:opacity-50",
               active.has(bucket) ? "bg-muted border-foreground/30" : "border-transparent",
             )}
           >

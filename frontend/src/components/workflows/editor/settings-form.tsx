@@ -130,7 +130,7 @@ export function WorkflowSettingsForm({
     >
       <p className="text-muted-foreground text-sm">{t("settingsIntro")}</p>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="workflow-timezone">{t("settingsTimezone")}</Label>
         <Input
           id="workflow-timezone"
@@ -161,7 +161,7 @@ export function WorkflowSettingsForm({
         label={t("settingsExecution")}
         defaultOpen={saved.default_deadline_seconds !== null || saved.error_workflow_id !== null}
       >
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="workflow-deadline">{t("settingsDeadline")}</Label>
           <Input
             id="workflow-deadline"
@@ -178,7 +178,7 @@ export function WorkflowSettingsForm({
           <p className="text-muted-foreground text-xs">{t("settingsDeadlineHint")}</p>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label>{t("settingsErrorWorkflow")}</Label>
           <Select value={errorWorkflow} onValueChange={setErrorWorkflow} disabled={disabled}>
             <SelectTrigger aria-label={t("settingsErrorWorkflow")}>
@@ -206,7 +206,7 @@ export function WorkflowSettingsForm({
         label={t("settingsHistory")}
         defaultOpen={saved.run_retention_days !== null || !saved.keep_succeeded_runs}
       >
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="workflow-retention">{t("settingsRetention")}</Label>
           <Input
             id="workflow-retention"
@@ -246,7 +246,7 @@ export function WorkflowSettingsForm({
             <h3 className="text-sm font-medium">{t("settingsLimits")}</h3>
             <p className="text-muted-foreground text-xs">{t("settingsLimitsHint")}</p>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="workflow-concurrent">{t("settingsConcurrent")}</Label>
             <Input
               id="workflow-concurrent"
@@ -262,7 +262,7 @@ export function WorkflowSettingsForm({
             <p className="text-muted-foreground text-xs">{t("settingsConcurrentHint")}</p>
           </div>
           <div className="space-y-4">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="workflow-run-budget">
                 {t("settingsRunBudget", { currency: money.currency ?? "—" })}
               </Label>
@@ -280,7 +280,7 @@ export function WorkflowSettingsForm({
               />
               <p className="text-muted-foreground text-xs">{t("settingsRunBudgetHint")}</p>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="workflow-monthly-budget">
                 {t("settingsMonthlyBudget", { currency: money.currency ?? "—" })}
               </Label>

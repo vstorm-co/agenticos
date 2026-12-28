@@ -104,7 +104,7 @@ function ChartData({
       points: item.points.map((existing, i) => (i === index ? point : existing)),
     });
   return (
-    <div className="grid w-full gap-1.5">
+    <div className="grid w-full gap-2">
       <div className="text-muted-foreground grid grid-cols-2 pe-9 text-xs">
         <span>{t("label")}</span>
         <span>{t("value")}</span>
@@ -222,7 +222,7 @@ export function SlideInspector({
       </div>
       {item.kind === "text" && (
         <>
-          <label className="text-muted-foreground grid gap-1.5 text-xs">
+          <label className="text-muted-foreground grid gap-2 text-xs">
             {t("font")}
             <NativeSelect
               className="text-foreground h-9 w-full text-sm"
@@ -308,7 +308,7 @@ export function SlideInspector({
                   type="button"
                   key={plot}
                   aria-pressed={(item.plot ?? "column") === plot}
-                  className="hover:bg-muted aria-pressed:bg-muted aria-pressed:border-border flex min-w-0 flex-col items-center gap-1 rounded-lg border border-transparent py-2 text-[11px]"
+                  className="hover:bg-muted aria-pressed:bg-muted aria-pressed:border-border flex min-w-0 flex-col items-center gap-1 rounded-lg border border-transparent py-2 text-xs"
                   title={t(plot)}
                   onClick={() => onChange({ ...item, plot })}
                 >

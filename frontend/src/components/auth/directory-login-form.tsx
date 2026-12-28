@@ -14,7 +14,7 @@ import { credentialsRejected, getErrorMessage, isTimeout } from "@/lib/api-error
 import { invitationFlowFrom } from "@/lib/invitation-links";
 import { useRejectedFieldMotion } from "@/hooks/use-rejected-field-motion";
 
-const LABEL = "text-foreground text-[13px] font-medium";
+const LABEL = "text-foreground text-sm font-medium";
 
 /**
  * Signing in with a company directory (LDAP) account.
@@ -73,7 +73,7 @@ export function DirectoryLoginForm({
         {t("directorySignIn", { provider: ldapDisplayName })}
       </p>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="directory-username" className={LABEL}>
           {t("directoryUsername", { provider: ldapDisplayName })}
         </Label>
@@ -95,7 +95,7 @@ export function DirectoryLoginForm({
         />
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="directory-password" className={LABEL}>
           {t("password")}
         </Label>
@@ -135,7 +135,7 @@ export function DirectoryLoginForm({
       <button
         type="button"
         onClick={onBack}
-        className="text-foreground/65 hover:text-foreground inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
+        className="text-foreground/65 hover:text-foreground inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
         {backLabel ?? t("useEmailInstead")}

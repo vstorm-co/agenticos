@@ -62,7 +62,7 @@ export function StackedMeter({
           </Tooltip>
         ))}
       </div>
-      <ul className="space-y-1.5">
+      <ul className="space-y-2">
         {segments.map((segment) => (
           <li key={segment.label} className="flex items-center gap-2 text-xs">
             <span

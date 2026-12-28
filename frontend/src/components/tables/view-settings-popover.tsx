@@ -96,7 +96,7 @@ export function ViewSettingsPopover({
           <h3 className="text-sm font-semibold">{t("title")}</h3>
           <p className="text-muted-foreground mt-1 text-xs">{t("description")}</p>
         </div>
-        <div className="max-h-[65dvh] min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+        <div className="max-h-[65dvh] min-h-0 flex-1 space-y-6 overflow-y-auto p-4">
           <section className="space-y-2" aria-label={t("columns")}>
             <div className="flex items-center justify-between gap-2">
               <h4 className="text-xs font-medium">{t("columns")}</h4>
@@ -206,7 +206,7 @@ export function ViewSettingsPopover({
                 onCheckedChange={(wrap_text) => onChange({ ...display, wrap_text })}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="view-date-format">{t("dateFormat")}</Label>
               <Select
                 value={display.date_format}
@@ -227,7 +227,7 @@ export function ViewSettingsPopover({
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="view-time-format">{t("timeFormat")}</Label>
               <Select
                 value={display.time_format}

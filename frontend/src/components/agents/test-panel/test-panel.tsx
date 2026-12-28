@@ -187,8 +187,8 @@ export function TestPanel({
           !expanded && "lg:block",
         )}
       />
-      <header className="flex flex-col gap-2 border-b px-3 py-2.5">
-        <div className="flex items-center gap-1.5">
+      <header className="flex flex-col gap-2 border-b px-3 py-3">
+        <div className="flex items-center gap-2">
           <h2 className="mr-auto hidden text-sm font-semibold sm:block">{t("testPanel")}</h2>
           {choices.length > 1 && (
             <Button

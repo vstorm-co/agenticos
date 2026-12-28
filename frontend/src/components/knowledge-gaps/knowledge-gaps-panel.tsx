@@ -93,16 +93,16 @@ export function KnowledgeGapsPanel({
         contentClassName="p-0"
       >
         {ungrouped > 0 && (
-          <p className="border-border bg-muted/40 text-muted-foreground border-b px-4 py-2 text-xs sm:px-5">
+          <p className="border-border bg-muted/40 text-muted-foreground border-b px-4 py-2 text-xs sm:px-6">
             {t("ungrouped", { count: ungrouped })}
           </p>
         )}
         {isLoading ? (
-          <div className="p-4 sm:p-5">
+          <div className="p-4 sm:p-6">
             <LoadingState variant="skeleton-list" rows={3} />
           </div>
         ) : error ? (
-          <div className="p-4 sm:p-5">
+          <div className="p-4 sm:p-6">
             <ErrorState
               title={t("loadFailed")}
               description={t("loadFailedBody")}

@@ -260,7 +260,7 @@ export function RunHistoryTab({
           the same figure the dashboard's Outcomes donut shows (§8a.4). */}
       {agentId !== null && canView && <VersionStrip agentId={agentId} period={period} />}
       <Card className="flex min-h-0 flex-1 flex-col">
-        <CardHeader className="shrink-0 gap-3 space-y-0 border-b px-4 py-3 sm:px-5">
+        <CardHeader className="shrink-0 gap-3 space-y-0 border-b px-4 py-3 sm:px-6">
           <CardTitle className="sr-only">{t("runHistory2")}</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             {canView && (
@@ -283,7 +283,7 @@ export function RunHistoryTab({
                   <DropdownMenuTrigger asChild>
                     {/* Not on a phone, where the row folds to status and cost
                         and there are no detail columns to choose. */}
-                    <Button variant="outline" size="sm" className="h-9 gap-1.5 max-sm:hidden">
+                    <Button variant="outline" size="sm" className="h-9 gap-2 max-sm:hidden">
                       <Columns3 className="size-3.5" aria-hidden />
                       {t("visibleColumns")}
                     </Button>
@@ -357,13 +357,13 @@ export function RunHistoryTab({
                   description={t("runsViewIsMissing")}
                 />
               ) : isLoading ? (
-                <LoadingState variant="skeleton-table" columns={7} rows={6} className="m-5" />
+                <LoadingState variant="skeleton-table" columns={7} rows={6} className="m-6" />
               ) : error ? (
                 <ErrorState
                   title={t("runHistoryCouldNot")}
                   description={getErrorMessage(error, tErrors, t("theseRunsHappenedThe"))}
                   cta={{ label: t("tryAgain"), onClick: () => void refetch() }}
-                  className="m-5"
+                  className="m-6"
                 />
               ) : rows.length === 0 ? (
                 filters.rated === "down" ? (

@@ -59,7 +59,7 @@ export function StatusList({ rows, className }: { rows: StatusRow[]; className?:
               <span className="text-muted-foreground block truncate text-xs">{row.sub}</span>
             ) : null}
           </span>
-          <span className="text-muted-foreground inline-flex max-w-[45%] shrink-0 items-center gap-1.5 text-xs">
+          <span className="text-muted-foreground inline-flex max-w-[45%] shrink-0 items-center gap-2 text-xs">
             <span className={cn("size-1.5 shrink-0 rounded-full", DOT[row.tone])} aria-hidden />
             <span className="truncate">{row.pill}</span>
           </span>

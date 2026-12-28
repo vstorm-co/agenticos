@@ -77,7 +77,7 @@ export function WebSearchResults({
             href={hit.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="border-foreground/10 hover:border-foreground/25 hover:bg-foreground/[0.02] flex min-w-0 flex-col gap-1.5 rounded-xl border p-3 transition-colors"
+            className="border-foreground/10 hover:border-foreground/25 hover:bg-foreground/[0.02] flex min-w-0 flex-col gap-2 rounded-xl border p-3 transition-colors"
           >
             <span className="flex min-w-0 items-center gap-2">
               <SourceMark type="web" title={hit.title} url={hit.url} className="size-5 ring-0" />
@@ -90,7 +90,7 @@ export function WebSearchResults({
                 </span>
               )}
             </span>
-            <span className="text-foreground line-clamp-2 text-[13px] leading-snug font-medium">
+            <span className="text-foreground line-clamp-2 text-sm leading-snug font-medium">
               {hit.title || hostOf(hit.url) || hit.url}
             </span>
             {hit.content && (

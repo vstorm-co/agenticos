@@ -32,7 +32,7 @@ export function TimelineToolbar({
     fromDayKey(days[days.length - 1] as string),
   );
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2 sm:px-5">
+    <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2 sm:px-6">
       <Button variant="outline" size="sm" onClick={onToday}>
         {t("today")}
       </Button>
@@ -57,7 +57,7 @@ export function TimelineToolbar({
             <TabsTrigger
               key={item}
               value={item}
-              className="data-[state=active]:bg-card rounded-md border-0 px-2.5 py-1 text-xs data-[state=active]:shadow-sm"
+              className="data-[state=active]:bg-card rounded-md border-0 px-3 py-1 text-xs data-[state=active]:shadow-sm"
             >
               {t(`scale.${item}`)}
             </TabsTrigger>

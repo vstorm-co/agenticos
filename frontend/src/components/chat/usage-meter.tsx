@@ -101,7 +101,7 @@ export function UsageMeter({
                 : t("labelNearLimit")
           }
           className={cn(
-            "hover:bg-foreground/[0.06] relative inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors disabled:cursor-not-allowed disabled:opacity-35",
+            "hover:bg-foreground/[0.06] relative inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-2 rounded-lg px-2 transition-colors disabled:cursor-not-allowed disabled:opacity-35",
             // The ring and its share are the context's own colour: a budget near
             // its limit painted "0.9%" amber, which reads as the context being
             // nearly full. Another reading near its limit is the dot instead.
@@ -391,7 +391,7 @@ function Reading({
   children?: ReactNode;
 }) {
   return (
-    <div className="rounded-lg px-2.5 py-2">
+    <div className="rounded-lg px-3 py-2">
       <div className="flex items-baseline justify-between gap-3">
         <dt className="text-muted-foreground">{label}</dt>
         <dd

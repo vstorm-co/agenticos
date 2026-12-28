@@ -19,7 +19,7 @@ import { useConversationStore, useSidebarStore } from "@/stores";
 
 const InboxPage = dynamic(
   () => import("@/components/inbox/inbox-page").then((module) => module.InboxPage),
-  { loading: () => <LoadingState variant="skeleton-list" rows={3} className="p-5" /> },
+  { loading: () => <LoadingState variant="skeleton-list" rows={3} className="p-6" /> },
 );
 
 interface Slot {
@@ -66,9 +66,10 @@ export function PhoneChatBar({
     <div
       data-phone-chat-top
       style={{
-        background: "linear-gradient(var(--color-background) 68%, transparent 100%)",
+        background:
+          "var(--phone-chat-mask, linear-gradient(var(--color-background) 68%, transparent 100%))",
       }}
-      className="pointer-events-none absolute inset-x-0 top-0 z-30 pb-5 md:hidden"
+      className="pointer-events-none absolute inset-x-0 top-0 z-30 pb-6 md:hidden"
     >
       <div className="relative flex items-center px-1.5 py-2">
         {room && hasThread ? (

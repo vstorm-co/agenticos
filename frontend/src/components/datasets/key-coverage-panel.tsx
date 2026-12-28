@@ -41,7 +41,7 @@ export function KeyCoveragePanel({ datasetId }: { datasetId: string }) {
     <ListCard title={t("title")}>
       <div className="space-y-4 p-4">
         <p className="text-muted-foreground text-sm">{t("hint")}</p>
-        <div className="max-w-sm space-y-1.5">
+        <div className="max-w-sm space-y-2">
           <Label htmlFor={pickerId}>{t("agent")}</Label>
           <NativeSelect
             id={pickerId}

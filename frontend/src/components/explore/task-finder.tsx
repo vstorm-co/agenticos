@@ -82,7 +82,7 @@ export function TaskFinder({
   return (
     <div className="space-y-6 max-md:space-y-4">
       <form onSubmit={submit} className={styles.panel}>
-        <label htmlFor="explore-task" className="block text-xl font-semibold tracking-tight">
+        <label htmlFor="explore-task" className="block text-base font-semibold tracking-tight">
           {name ? t("titleNamed", { name }) : t("title")}
         </label>
         <div className={cn(styles.field, "mt-4")}>
@@ -112,7 +112,7 @@ export function TaskFinder({
         )}
       </form>
       <section aria-labelledby="explore-found" aria-live="polite">
-        <h2 id="explore-found" className="mb-3 text-[15px] font-semibold">
+        <h2 id="explore-found" className="mb-3 text-base font-semibold">
           {task
             ? t(found.length ? "matches" : "noMatch")
             : department

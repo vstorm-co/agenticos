@@ -352,7 +352,7 @@ export function PortalCatalog({
                           }
                         : {})}
                       className={cn(
-                        "flex items-start gap-2.5",
+                        "flex items-start gap-2",
                         compact &&
                           "hover:bg-accent/50 w-full cursor-pointer rounded-xl p-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
                       )}
@@ -429,7 +429,7 @@ export function PortalCatalog({
                               )}
                             </p>
                           )}
-                          <div className="border-border mt-3 flex flex-wrap items-center gap-1.5 border-t pt-3">
+                          <div className="border-border mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
                             {/* The credentials, added without leaving the grid. The Vault
                         page stays a link rather than the only way in: this is a
                         shortcut to the same store, not a second one - the dialog
@@ -516,7 +516,7 @@ export function PortalCatalog({
                   compact ? "flex items-center gap-3 p-3" : "flex h-full flex-col gap-3 p-4"
                 }
               >
-                <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                <div className="flex min-w-0 flex-1 items-start gap-2">
                   <Webhook className="text-muted-foreground mt-0.5 h-6 w-6 shrink-0" aria-hidden />
                   <div className="min-w-0 flex-1 space-y-1">
                     <span className="truncate text-sm font-medium">{t("advancedWebhook")}</span>
@@ -534,7 +534,7 @@ export function PortalCatalog({
                 <div className="mt-auto">
                   <div
                     className={cn(
-                      "flex flex-wrap items-center gap-1.5",
+                      "flex flex-wrap items-center gap-2",
                       !compact && "border-border mt-3 border-t pt-3",
                     )}
                   >

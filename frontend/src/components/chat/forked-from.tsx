@@ -20,7 +20,7 @@ interface ForkedFromProps {
 export function ForkedFrom({ origin, onOpen }: ForkedFromProps) {
   const t = useTranslations("chat");
   return (
-    <div className="text-muted-foreground mx-auto mb-4 flex max-w-full flex-wrap items-center justify-center gap-1.5 text-xs">
+    <div className="text-muted-foreground mx-auto mb-4 flex max-w-full flex-wrap items-center justify-center gap-2 text-xs">
       <GitBranch className="h-3 w-3" aria-hidden />
       {t.rich("forkedFrom", {
         title: origin.title || t("untitledFork"),

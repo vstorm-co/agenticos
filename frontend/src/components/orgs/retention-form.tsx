@@ -216,13 +216,13 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
                 </Button>
               )}
               {saved && !dirty ? (
-                <span role="status" className="text-muted-foreground text-[13px]">
+                <span role="status" className="text-muted-foreground text-sm">
                   {t("saved")}
                 </span>
               ) : null}
             </div>
           )}
-          <p className="text-muted-foreground max-w-2xl flex-1 basis-64 text-[13px] leading-5">
+          <p className="text-muted-foreground max-w-2xl flex-1 basis-64 text-sm leading-5">
             {t("hardDeleteNotice")}
           </p>
         </div>

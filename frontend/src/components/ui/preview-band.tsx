@@ -13,7 +13,7 @@ const DOT: Record<RingTone, string> = {
 
 /** The band's box: out to the card's own edges, above its text. */
 const BAND =
-  "pointer-events-none relative -mx-5 -mt-5 mb-5 h-31 max-w-none shrink-0 overflow-hidden rounded-t-[1.1875rem]"; // i18n-exempt: class names, not copy
+  "pointer-events-none relative -mx-6 -mt-6 mb-6 h-31 max-w-none shrink-0 overflow-hidden rounded-t-[1.1875rem]"; // i18n-exempt: class names, not copy
 
 /**
  * The top of a gallery card: what the thing looks like, before what it is called.
@@ -60,7 +60,7 @@ export function PreviewChip({ tone, children }: { tone?: RingTone; children: Rea
   return (
     <span
       data-preview-status={tone}
-      className="bg-card/90 text-foreground absolute end-3 top-3 flex h-6.5 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold first-letter:uppercase"
+      className="bg-card/90 text-foreground absolute end-3 top-3 flex h-6.5 items-center gap-2 rounded-full px-3 text-xs font-semibold first-letter:uppercase"
     >
       {tone && <span aria-hidden className={cn("size-2 shrink-0 rounded-full", DOT[tone])} />}
       <span className="first-letter:uppercase">{children}</span>
@@ -82,12 +82,12 @@ export function FilePreview({ types }: { types: readonly string[] }) {
     <span
       key={place}
       className={cn(
-        "bg-card ring-foreground/6 absolute left-1/2 flex h-28 w-22 flex-col gap-1.5 rounded-t-xl px-2.5 py-3 ring-1",
+        "bg-card ring-foreground/6 absolute left-1/2 flex h-28 w-22 flex-col gap-2 rounded-t-xl px-3 py-3 ring-1",
         place,
       )}
     >
       {labels[index] ? (
-        <span className="max-w-full self-start truncate rounded-md bg-(--tint) px-1.5 py-1 text-[0.65625rem] leading-none font-bold text-[#17181c] uppercase">
+        <span className="max-w-full self-start truncate rounded-md bg-(--tint) px-1.5 py-1 text-xs leading-none font-bold text-[#17181c] uppercase">
           {labels[index]}
         </span>
       ) : (
@@ -131,7 +131,7 @@ export function FolderPreview({ mark }: { mark: ReactNode }) {
         <span
           key={place}
           className={cn(
-            "bg-card ring-foreground/6 absolute top-1 flex h-14 w-14 flex-col gap-1.5 rounded-lg p-2 ring-1",
+            "bg-card ring-foreground/6 absolute top-1 flex h-14 w-14 flex-col gap-2 rounded-lg p-2 ring-1",
             place,
           )}
         >
@@ -150,11 +150,11 @@ export function FolderPreview({ mark }: { mark: ReactNode }) {
 /** Test cases as a list of questions, ticked once they can be graded. */
 export function CasesPreview({ graded }: { graded: boolean }) {
   return (
-    <span className="absolute inset-x-0 top-11 flex flex-col items-center gap-1.5">
+    <span className="absolute inset-x-0 top-11 flex flex-col items-center gap-2">
       {["w-24", "w-32", "w-20"].map((width) => (
         <span
           key={width}
-          className="bg-card ring-foreground/6 flex h-7.5 w-52 shrink-0 items-center gap-2.5 rounded-lg px-2.5 ring-1"
+          className="bg-card ring-foreground/6 flex h-7.5 w-52 shrink-0 items-center gap-2 rounded-lg px-3 ring-1"
         >
           <span className="grid size-4 place-items-center rounded-full bg-(--tint) text-[#17181c]">
             {graded && <Check className="size-2.5" strokeWidth={3} />}

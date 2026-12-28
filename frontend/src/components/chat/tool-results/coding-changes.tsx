@@ -61,7 +61,7 @@ function FileList({ changes }: { changes: CodingTaskChanges }) {
   // A file cut part way, or one past the cut with no part at all.
   const cut = changes.files.some((file) => file.truncated || file.patch === null);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <ul className="space-y-0.5 text-xs">
         {changes.files.map((file) => (
           <li key={`${file.old_path ?? ""}:${file.path}`} className="flex min-w-0 gap-2">
@@ -87,7 +87,7 @@ function FileList({ changes }: { changes: CodingTaskChanges }) {
         <Button
           variant="outline"
           size="sm"
-          className="h-7 gap-1.5 text-xs"
+          className="h-7 gap-2 text-xs"
           onClick={() => copy(patch)}
         >
           {copied ? (

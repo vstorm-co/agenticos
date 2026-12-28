@@ -72,7 +72,7 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "touch:min-h-10 touch-manipulation rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+        "touch:min-h-10 touch-manipulation rounded-full border px-3 py-1 text-xs font-medium transition-colors",
         active
           ? "bg-primary text-primary-foreground border-transparent"
           : "text-muted-foreground hover:bg-accent hover:text-foreground border-border",
@@ -344,7 +344,7 @@ export default function ContextPage() {
                 setPage(0);
               }}
             />
-            <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
               <span className="text-muted-foreground text-xs">{t("sort")}</span>
               <Chip
                 active={sort === "name"}

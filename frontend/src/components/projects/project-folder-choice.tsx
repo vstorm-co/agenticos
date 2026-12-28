@@ -49,7 +49,7 @@ export function ProjectFolderChoice({
         <p className="bg-muted rounded-lg px-3 py-2 font-mono text-xs break-all">{value.folder}</p>
       )}
       <div className="flex flex-wrap items-end gap-2">
-        <label className="min-w-40 flex-1 space-y-1.5">
+        <label className="min-w-40 flex-1 space-y-2">
           <span className="text-sm font-medium">{tw("folderAccess")}</span>
           <NativeSelect
             aria-label={tw("folderAccess")}

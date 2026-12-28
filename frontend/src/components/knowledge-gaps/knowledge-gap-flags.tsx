@@ -25,7 +25,7 @@ export function KnowledgeGapFlags({ flags, confirmed, onConfirmed }: KnowledgeGa
       <ShieldAlert className="h-4 w-4" aria-hidden />
       <AlertTitle>{t("flagsTitle")}</AlertTitle>
       <AlertDescription className="space-y-2">
-        <ul className="list-disc pl-5 text-xs">
+        <ul className="list-disc pl-6 text-xs">
           {flags.map((flag) => (
             <li key={`${flag.kind}:${flag.value}`}>
               {flag.kind === "shared"

@@ -46,7 +46,7 @@ export function ToolGroup({
         ? "error"
         : undefined;
   return (
-    <NativeDisclosure className="group/tool-group min-w-0 text-[13px]">
+    <NativeDisclosure className="group/tool-group min-w-0 text-sm">
       <summary className="text-muted-foreground hover:text-foreground flex min-h-8 cursor-pointer items-center gap-2 rounded-md py-1 focus-visible:outline-2 focus-visible:outline-offset-2">
         <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden>
           {running ? (

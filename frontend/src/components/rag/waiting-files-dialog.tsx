@@ -78,7 +78,7 @@ export function WaitingFilesDialog({
           }
         }}
       >
-        <ul className="max-h-60 list-disc space-y-1 overflow-y-auto ps-5 text-sm">
+        <ul className="max-h-60 list-disc space-y-1 overflow-y-auto ps-6 text-sm">
           {chosen.map((file) => (
             <li key={file.document_id} className="break-words">
               {file.filename}

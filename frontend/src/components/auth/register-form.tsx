@@ -135,16 +135,16 @@ export function RegisterForm() {
   return (
     <div className="space-y-6">
       {invitation && <InvitationBanner invitation={invitation} action="signUp" />}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <AuthHeading>{t("createHeading")}</AuthHeading>
-        <p className="text-muted-foreground text-[13px] leading-5">{t("createLead")}</p>
+        <p className="text-muted-foreground text-sm leading-5">{t("createLead")}</p>
       </div>
 
       {!invitation && <SignupPolicyNotice invited={invited} />}
 
       <form method="post" onSubmit={handleSubmit} className="space-y-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="name" className="text-foreground text-[13px] font-medium">
+        <div className="space-y-2">
+          <Label htmlFor="name" className="text-foreground text-sm font-medium">
             {t("nameOptional")}
           </Label>
           <Input
@@ -159,8 +159,8 @@ export function RegisterForm() {
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="email" className="text-foreground text-[13px] font-medium">
+        <div className="space-y-2">
+          <Label htmlFor="email" className="text-foreground text-sm font-medium">
             {t("email")}
           </Label>
           <Input
@@ -182,8 +182,8 @@ export function RegisterForm() {
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="password" className="text-foreground text-[13px] font-medium">
+        <div className="space-y-2">
+          <Label htmlFor="password" className="text-foreground text-sm font-medium">
             {t("password")}
           </Label>
           <Input
@@ -199,7 +199,7 @@ export function RegisterForm() {
             aria-invalid={Boolean(password && !passwordLongEnough)}
           />
           {password && (
-            <div className="space-y-1.5 pt-1">
+            <div className="space-y-2 pt-1">
               <div className="flex gap-1">
                 {[1, 2, 3, 4].map((i) => (
                   <div
@@ -212,7 +212,7 @@ export function RegisterForm() {
               </div>
               <div className="flex items-center justify-between">
                 <p className="text-muted-foreground text-xs font-medium">{strength.label}</p>
-                <div className="flex items-center gap-1.5 text-xs">
+                <div className="flex items-center gap-2 text-xs">
                   {password.length >= 8 ? (
                     <span className="text-brand inline-flex items-center gap-1">
                       <Check className="h-3 w-3" />
@@ -230,8 +230,8 @@ export function RegisterForm() {
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="confirmPassword" className="text-foreground text-[13px] font-medium">
+        <div className="space-y-2">
+          <Label htmlFor="confirmPassword" className="text-foreground text-sm font-medium">
             {t("confirmPassword")}
           </Label>
           <Input

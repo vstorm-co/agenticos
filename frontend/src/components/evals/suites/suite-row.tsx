@@ -58,7 +58,7 @@ export function SuiteRow({ suite, canManage }: { suite: EvalSuite; canManage: bo
           </p>
         </div>
       </button>
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         {running && <Badge variant="secondary">{t("status.running")}</Badge>}
         <SuitePinBadge suite={suite} />
         {last && (

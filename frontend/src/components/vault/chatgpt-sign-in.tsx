@@ -82,7 +82,7 @@ export function CodexDeviceCode({
 
   if (started === null || poll.isError) {
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <p className="text-muted-foreground text-xs">{t("chatgptDeviceHelp")}</p>
         {poll.isError && (
           <p role="alert" className="text-destructive text-xs">
@@ -108,7 +108,7 @@ export function CodexDeviceCode({
     <div className="space-y-2" aria-live="polite">
       <p className="text-muted-foreground text-xs">{t("chatgptDeviceEnter")}</p>
       <div className="flex flex-wrap items-center gap-3">
-        <code className="bg-muted rounded-md px-3 py-1.5 font-mono text-lg tracking-[0.2em] tabular-nums">
+        <code className="bg-muted rounded-md px-3 py-1.5 font-mono text-2xl tracking-[0.2em] tabular-nums">
           {started.user_code}
         </code>
         <IconButton
@@ -212,7 +212,7 @@ export function ChatGPTCallbackSteps({
       {kind === "openai_chatgpt" && (
         <p className="text-muted-foreground text-xs">{t("chatgptOfficialHelp")}</p>
       )}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <p className="text-muted-foreground text-xs">{t("chatgptStepOne")}</p>
         <div className="flex flex-wrap items-center gap-3">
           <Button

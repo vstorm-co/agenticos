@@ -143,7 +143,7 @@ export function RunFilterBar({
           <SelectItem value="all">{t("anySurface")}</SelectItem>
           {SURFACES.map((entry) => (
             <SelectItem key={entry} value={entry}>
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-2">
                 <SurfaceIcon surface={entry} />
                 {surfaceLabel(entry, t)}
               </span>

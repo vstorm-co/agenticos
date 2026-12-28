@@ -59,13 +59,13 @@ export function MessageKeeps({
   return (
     <div data-message-keeps className="max-w-xl space-y-1 pt-1">
       {pin && (
-        <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+        <p className="text-muted-foreground flex items-center gap-2 text-xs">
           <Pin className="size-3.5 shrink-0" aria-hidden />
           {pin.marked_by ? t("by.pin", { name: pin.marked_by.name }) : t("pinned")}
         </p>
       )}
       {decision && (
-        <p className="flex items-start gap-1.5 text-sm">
+        <p className="flex items-start gap-2 text-sm">
           <Gavel className="text-muted-foreground mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 wrap-anywhere">
             {oneLine(content).includes(oneLine(decision.text)) ? (

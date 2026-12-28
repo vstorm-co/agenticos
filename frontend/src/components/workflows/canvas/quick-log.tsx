@@ -85,7 +85,7 @@ export function QuickLogControl({ instance, outputs, name, definition, readOnly 
             // Over the card's border at top and bottom, so its edge runs on into the strip.
             // Only the word is turned: vertical writing on the strip itself would make its
             // logical insets horizontal and fold the strip into the card's corner.
-            className="nodrag nopan bg-muted text-primary focus-visible:ring-ring group/log absolute -top-px -bottom-px left-full flex w-5 items-start justify-center overflow-hidden rounded-r-2xl border border-l-0 pt-2 text-[10px] leading-none font-semibold tracking-wider uppercase outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            className="nodrag nopan bg-muted text-primary focus-visible:ring-ring group/log absolute -top-px -bottom-px left-full flex w-5 items-start justify-center overflow-hidden rounded-r-2xl border border-l-0 pt-2 text-xs leading-none font-semibold tracking-wider uppercase outline-none focus-visible:ring-2 focus-visible:ring-inset"
           >
             <span
               aria-hidden="true"
@@ -211,7 +211,7 @@ function InsertValue({
       <PopoverTrigger
         aria-label={t("quickLogInsert")}
         title={t("quickLogInsert")}
-        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium outline-none focus-visible:ring-2"
+        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-6 items-center gap-1 rounded-md px-1.5 text-xs font-medium outline-none focus-visible:ring-2"
       >
         <Braces aria-hidden="true" className="size-3.5" />
         {t("dataSourceButton")}
@@ -346,7 +346,7 @@ function QuickLogForm({
       {outputs.length === 0 ? (
         <p className="text-muted-foreground text-xs">{t("quickLogNoPorts")}</p>
       ) : (
-        <fieldset className="space-y-1.5">
+        <fieldset className="space-y-2">
           <legend className="text-muted-foreground mb-1 text-xs">{t("quickLogOutputs")}</legend>
           {outputs.map((port) => (
             <label key={port.id} className="flex items-center gap-2 text-sm">

@@ -102,7 +102,7 @@ function StripButton({
       disabled={disabled}
       aria-label={label}
       onClick={onClick}
-      className="touch-hit h-7 px-2.5 text-xs"
+      className="touch-hit h-7 px-3 text-xs"
     >
       {children}
     </Button>
@@ -464,7 +464,7 @@ export function DictationStrip({
               exit={{ y: placement === "above" ? "100%" : "-100%" }}
               transition={slide}
               className={cn(
-                "border-border text-muted-foreground relative border px-3.5 py-2.5 text-[12.5px] leading-[1.45] break-words transition-colors",
+                "border-border text-muted-foreground relative border px-3.5 py-3 text-xs leading-[1.45] break-words transition-colors",
                 detached
                   ? "rounded-xl"
                   : placement === "above"
@@ -481,7 +481,7 @@ export function DictationStrip({
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={fade}
-                  className="flex flex-wrap items-start gap-x-2.5 gap-y-1.5"
+                  className="flex flex-wrap items-start gap-x-2.5 gap-y-2"
                 >
                   <hint.icon
                     aria-hidden="true"
@@ -495,7 +495,7 @@ export function DictationStrip({
                     {hint.message}
                   </p>
                   {hint.actions && (
-                    <div className="ml-auto flex flex-wrap gap-1.5">{hint.actions}</div>
+                    <div className="ml-auto flex flex-wrap gap-2">{hint.actions}</div>
                   )}
                 </motion.div>
               </AnimatePresence>

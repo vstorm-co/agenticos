@@ -41,7 +41,7 @@ export function EmailAccountSetup({
     .flatMap((group) => group.app?.actions ?? [])
     .filter((action) => ["gmail", "outlook"].includes(action.app.id) && /send/i.test(action.tool));
   return (
-    <div className="mb-6 space-y-3 border-b pb-5">
+    <div className="mb-6 space-y-3 border-b pb-6">
       <p className="flex items-center gap-2 text-sm font-medium">
         <Mail className="size-4" aria-hidden />
         {t("emailSender")}

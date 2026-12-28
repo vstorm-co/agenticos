@@ -67,7 +67,7 @@ export function GrantRow({
   const id = `level-${grant.id}`;
 
   return (
-    <li className="flex items-center gap-3 px-3 py-2.5">
+    <li className="flex items-center gap-3 px-3 py-3">
       {subject.kind === "group" ? (
         <>
           <GroupIcon icon={groupIcon} className="size-8 rounded-full" />
@@ -93,7 +93,7 @@ export function GrantRow({
       >
         <SelectTrigger
           id={id}
-          className="text-muted-foreground hover:text-foreground touch-hit h-10 w-auto gap-1.5 border-transparent bg-transparent px-2.5 shadow-none"
+          className="text-muted-foreground hover:text-foreground touch-hit h-10 w-auto gap-2 border-transparent bg-transparent px-3 shadow-none"
         >
           <SelectValue placeholder={legacy} />
         </SelectTrigger>

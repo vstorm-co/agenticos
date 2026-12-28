@@ -80,7 +80,7 @@ export function AddToAgent({
         <Button
           variant="outline"
           size={size}
-          className={cn("gap-1.5", className)}
+          className={cn("gap-2", className)}
           onClick={() => setOpen(true)}
         >
           {contents}
@@ -95,7 +95,7 @@ export function AddToAgent({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size={size} className={cn("gap-1.5", className)}>
+        <Button variant="outline" size={size} className={cn("gap-2", className)}>
           {contents}
         </Button>
       </PopoverTrigger>

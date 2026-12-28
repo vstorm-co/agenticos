@@ -89,7 +89,7 @@ export function ConflictBanner({ workflowId }: { workflowId: string }) {
       data-workflow-conflict
       className="flex flex-col gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="flex items-start gap-2.5">
+      <div className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
         <div>
           <p className="text-foreground text-sm font-medium">{t("conflictTitle")}</p>

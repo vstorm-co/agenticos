@@ -126,14 +126,14 @@ export function InvitationAcceptCard({
             {
               key: "organization",
               header: nav("organization"),
-              className: "pl-5 @max-md/table:w-full",
+              className: "pl-6 @max-md/table:w-full",
               cell: (row) => (
                 <div className="flex min-w-0 items-center gap-3">
                   <EntityAvatar
                     seed={row.organization}
                     name={row.organization}
                     colorSlot={invitation?.organization_avatar_color}
-                    className="size-8 shrink-0 text-[11px]"
+                    className="size-8 shrink-0 text-xs"
                     ariaHidden
                   />
                   <span className="font-medium [overflow-wrap:anywhere] break-words">
@@ -145,14 +145,14 @@ export function InvitationAcceptCard({
             {
               key: "role",
               header: orgs("role2"),
-              className: "@max-md/table:flex-1 @max-md/table:pl-5",
+              className: "@max-md/table:flex-1 @max-md/table:pl-6",
               cell: (row) => <Badge>{row.role}</Badge>,
             },
             {
               key: "actions",
               header: "",
               align: "right",
-              className: "w-0 pe-5 @max-md/table:w-full @max-md/table:px-5",
+              className: "w-0 pe-6 @max-md/table:w-full @max-md/table:px-6",
               cell: () => (
                 <Button
                   onClick={handleAccept}
@@ -248,7 +248,7 @@ export function InvitationFrame({
           role="region"
           aria-label={t("teamInvitation")}
           className={flush ? "overflow-hidden" : undefined}
-          contentClassName={flush ? "p-0" : "flex flex-col items-start gap-4 py-4 sm:py-5"}
+          contentClassName={flush ? "p-0" : "flex flex-col items-start gap-4 py-4 sm:py-6"}
         >
           {children}
         </ListCard>

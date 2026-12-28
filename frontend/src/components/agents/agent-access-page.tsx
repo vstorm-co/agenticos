@@ -86,12 +86,12 @@ export function AgentAccessPage({ agentId, children }: { agentId: string; childr
           actions={phone ? undefined : action}
         />
         {phone && card.description && (
-          <p className="text-muted-foreground mx-auto mt-3 max-w-xs text-[15px] leading-6 text-pretty [overflow-wrap:anywhere] whitespace-pre-line">
+          <p className="text-muted-foreground mx-auto mt-3 max-w-xs text-base leading-6 text-pretty [overflow-wrap:anywhere] whitespace-pre-line">
             {card.description}
           </p>
         )}
         {phone && topics.length > 0 && (
-          <ul className="text-muted-foreground mt-5 flex flex-wrap justify-center gap-2 text-xs">
+          <ul className="text-muted-foreground mt-6 flex flex-wrap justify-center gap-2 text-xs">
             {topics.map((topic) => (
               <li
                 key={topic}
@@ -104,7 +104,7 @@ export function AgentAccessPage({ agentId, children }: { agentId: string; childr
         )}
       </div>
       {phone && action && (
-        <div className="from-background via-background sticky bottom-0 -mb-(--safe-bottom) bg-linear-to-t via-80% to-transparent pt-5 pb-[calc(var(--safe-bottom)+0.25rem)]">
+        <div className="from-background via-background sticky bottom-0 -mb-(--safe-bottom) bg-linear-to-t via-80% to-transparent pt-6 pb-[calc(var(--safe-bottom)+0.25rem)]">
           {action}
         </div>
       )}

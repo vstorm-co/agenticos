@@ -58,8 +58,8 @@ export function AppTaskBar({
   const task = open?.task ?? null;
 
   return (
-    <div className="bg-muted/25 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b px-3 py-1.5 text-sm">
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <div className="bg-muted/25 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-3 py-1.5 text-sm">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <TaskPicker
           artifactId={artifactId}
           taskId={taskId}
@@ -82,7 +82,7 @@ export function AppTaskBar({
           <span className="text-muted-foreground hidden text-xs sm:inline">{t("noneWhy")}</span>
         )}
       </div>
-      <div className="ms-auto flex items-center gap-1.5">
+      <div className="ms-auto flex items-center gap-2">
         {task?.conversation_id && (
           <Button size="sm" variant="ghost" asChild>
             <Link href={`${ROUTES.CHAT}?id=${encodeURIComponent(task.conversation_id)}`}>
@@ -240,7 +240,7 @@ function ResultsButton({ task, projectName }: { task: AppTask; projectName?: str
         {task.project_id !== null && task.folder !== null ? (
           <Link
             href={`${ROUTES.PROJECT_DETAIL(task.project_id)}?tab=runs`}
-            className="text-muted-foreground hover:text-foreground flex min-w-0 items-start gap-1.5 text-xs hover:underline"
+            className="text-muted-foreground hover:text-foreground flex min-w-0 items-start gap-2 text-xs hover:underline"
           >
             <FolderOpen className="size-3.5 shrink-0" aria-hidden />
             <span className="wrap-anywhere">
@@ -248,7 +248,7 @@ function ResultsButton({ task, projectName }: { task: AppTask; projectName?: str
             </span>
           </Link>
         ) : (
-          <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+          <p className="text-muted-foreground flex items-center gap-2 text-xs">
             <Lock className="size-3.5 shrink-0" aria-hidden />
             {t("personalShort")}
           </p>

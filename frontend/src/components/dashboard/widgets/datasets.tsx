@@ -35,7 +35,7 @@ function Breakdown({ dataset }: { dataset: Dataset }) {
   const { stats } = dataset;
   const sources = SOURCES.filter((source) => stats.by_source[source] > 0);
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+    <div className="flex flex-wrap items-center gap-2 text-xs">
       {EXPECTATIONS.filter(([field]) => stats[field] > 0).map(([field, key]) => (
         <span key={key} className="bg-muted text-foreground/80 rounded px-1.5 py-0.5">
           {t(`stat.${key}`, { count: stats[field] })}

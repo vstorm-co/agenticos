@@ -63,7 +63,7 @@ function BelongsTo({ belonging }: { belonging: TableBelonging }) {
       ? (belonging.name ?? named)
       : named;
   return (
-    <span className="flex min-w-0 items-center gap-1.5" title={named}>
+    <span className="flex min-w-0 items-center gap-2" title={named}>
       <Icon className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
       <span className="sr-only">{named}</span>
       <span className="min-w-0 truncate" aria-hidden>
@@ -100,7 +100,7 @@ function ViewKinds({ table }: { table: TableListItem }) {
   const kinds = [...new Set(table.view_kinds)];
   if (kinds.length === 0) return null;
   return (
-    <span className="text-muted-foreground flex items-center gap-1.5">
+    <span className="text-muted-foreground flex items-center gap-2">
       {kinds.map((kind) => {
         const Icon = VIEW_KIND_ICON[kind];
         return (
@@ -117,7 +117,7 @@ function LastChange({ change }: { change: NonNullable<TableListItem["last_change
   const tTime = useTranslations("time");
   const locale = useLocale();
   return (
-    <span className="flex min-w-0 items-center gap-1.5">
+    <span className="flex min-w-0 items-center gap-2">
       <span className="min-w-0 truncate">
         <RecordSourceBadge source={change.source} />
       </span>
@@ -205,7 +205,7 @@ export function RecentTables({
                     className="size-10 rounded-xl sm:size-10"
                   />
                   <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="line-clamp-2 text-[1.0625rem] font-[650] wrap-anywhere">
+                    <h3 className="line-clamp-2 text-base font-[650] wrap-anywhere">
                       {table.name}
                     </h3>
                     <div className="text-muted-foreground text-xs">

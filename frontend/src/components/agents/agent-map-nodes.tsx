@@ -160,7 +160,7 @@ export function CapabilityNode({
         dimmed && "opacity-40",
       )}
     >
-      <p className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium tracking-wide uppercase">
+      <p className="text-muted-foreground flex items-center gap-2 text-xs font-medium tracking-wide uppercase">
         <Icon className="h-3.5 w-3.5" />
         {node.title}
         {!isEmpty && <span className="ml-auto normal-case">{node.items.length}</span>}
@@ -168,12 +168,12 @@ export function CapabilityNode({
       {isEmpty ? (
         <p className="text-muted-foreground mt-2.5 text-sm">{node.empty}</p>
       ) : (
-        <ul className="mt-2.5 flex flex-wrap gap-1.5">
+        <ul className="mt-2.5 flex flex-wrap gap-2">
           {node.items.slice(0, 6).map((item, index) => (
             <li
               key={item.key}
               className={cn(
-                "map-tile bg-muted/50 border-border/60 flex max-w-full items-center gap-1.5",
+                "map-tile bg-muted/50 border-border/60 flex max-w-full items-center gap-2",
                 "rounded-lg border px-2 py-1 text-xs",
                 item.muted && "opacity-55",
               )}
@@ -257,7 +257,7 @@ export function DelegateNode({
         onFocus();
       }}
       className={cn(
-        "bg-card flex w-full items-center gap-2.5 rounded-full border py-1.5 pr-3 pl-1.5 text-left transition",
+        "bg-card flex w-full items-center gap-2 rounded-full border py-1.5 pr-3 pl-1.5 text-left transition",
         "focus-visible:ring-brand focus-visible:ring-2 focus-visible:outline-none",
         focused && "ring-brand ring-2",
         dimmed && "opacity-40",
@@ -268,7 +268,7 @@ export function DelegateNode({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{delegate.name}</span>
-        <span className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs tracking-wide uppercase">
+        <span className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs tracking-wide uppercase">
           <span>{t(KIND_LABEL[delegate.kind])}</span>
           {delegate.mode && (
             <span className="bg-muted rounded px-1 py-0.5 normal-case">
