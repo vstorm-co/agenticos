@@ -141,12 +141,7 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
   const stacked = stackable && !listed;
 
   const list = (
-    <ListCard
-      fill={!preview}
-      namedByPage
-      title={t("title")}
-      contentClassName="@container/inbox p-0"
-    >
+    <ListCard fill={!preview} namedByPage title={t("title")} contentClassName="p-0">
       {showsQuestions && <QuestionsWaiting questions={questions} />}
       {showsWorkflowQuestions && <WorkflowQuestionsWaiting questions={workflowQuestions} />}
       {showsApprovals && (

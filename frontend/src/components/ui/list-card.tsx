@@ -166,7 +166,12 @@ function PageList({
             // rather than over the controls.
             "shrink-0 flex-col gap-3 space-y-0 py-3 sm:min-h-14 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
             // Unframed, the filters start where the rows do, at the page's edge.
-            framed ? "border-b px-4 sm:px-5" : gallery ? "px-0" : "border-b px-0",
+            framed
+              ? // One control and one action share a line on a phone too.
+                "flex-row flex-wrap items-center border-b px-4 sm:px-5"
+              : gallery
+                ? "px-0"
+                : "border-b px-0",
           )}
         >
           <CardTitle className="sr-only">{title}</CardTitle>

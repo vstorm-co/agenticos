@@ -1,0 +1,67 @@
+/* The answers to a waiting request keep one place down a list: the note, the no and
+   the yes each have a column of a fixed width, whatever their labels say. A label
+   too long for its column wraps instead of widening it. */
+.actions {
+  --answer: 9rem;
+  display: grid;
+  align-items: center;
+  gap: 0.5rem;
+}
+.actions > button {
+  inline-size: 100%;
+  block-size: auto;
+  min-block-size: 2.25rem;
+  padding-block: 0.25rem;
+  line-height: 1.2;
+  white-space: normal;
+}
+.actions > p {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  max-inline-size: none;
+}
+
+/* Under what it decides: two equal answers with the yes first, then the note. */
+@container approval (width < 42rem) {
+  .actions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+    max-inline-size: 26rem;
+  }
+  .actions > button {
+    grid-column: 1;
+    min-block-size: 2.75rem;
+  }
+  .actions > [data-variant="ghost"] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .actions > [data-variant="ghost"][aria-haspopup="dialog"] {
+    grid-column: 3;
+  }
+}
+
+/* Beside it, level with the title: the note, the no, and the yes at the edge. */
+@container approval (width >= 42rem) {
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .actions {
+    align-self: start;
+    grid-template-columns: 2.25rem var(--answer) var(--answer);
+    margin-block: -0.125rem;
+  }
+  .actions > button {
+    grid-column: 3;
+  }
+  .actions > [data-variant="ghost"] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .actions > [data-variant="ghost"][aria-haspopup="dialog"] {
+    grid-column: 1;
+  }
+  .actions > p {
+    text-align: end;
+  }
+}

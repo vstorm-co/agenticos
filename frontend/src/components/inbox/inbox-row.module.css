@@ -62,18 +62,29 @@
     margin-top: 0.125rem;
   }
 }
+/* The main step sits in the column an approval's yes has, with its extra before it. */
+@media (width >= 48rem) {
+  .row .actions.controls {
+    display: grid;
+    grid-template-columns: 2.25rem 9rem;
+    gap: 0.5rem;
+  }
+  .row .actions.controls > :first-child {
+    grid-column: 2;
+    grid-row: 1;
+    block-size: auto;
+    padding-block: 0.25rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .row .actions.controls > :last-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
 .approvalRow {
   padding: 1rem;
   background: var(--color-background);
-}
-/* Under what it decides, the yes leads; beside it, the yes is last and so in
-   the same place down the whole list. */
-.approvalRow [data-approval-actions] {
-  flex-direction: row-reverse;
-  justify-content: flex-end;
-}
-.approvalRow [data-approval-actions] > button {
-  min-block-size: 2.25rem;
 }
 /* A row a finger swipes has to cover what shows under it; elsewhere the list
    has no frames of its own. */
@@ -90,18 +101,6 @@
   .row,
   .approvalRow {
     padding-inline: 1.25rem;
-  }
-}
-@container inbox (min-width: 42rem) {
-  .approvalRow [data-approval-body] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  /* The actions sit level with the title, where the eye starts the row. */
-  .approvalRow [data-approval-actions] {
-    align-self: start;
-    flex-flow: row nowrap;
-    margin-block: -0.125rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -105,7 +105,8 @@ Two things are versioned separately from this file and worth knowing about:
   ran shows it, and the word stands beside the name only where something failed,
   waits or was stopped. The agent and what it was asked lead each row.
 - Requests in **Inbox** are plain rows with the question first and the answers in
-  one place at the right. The approval card in the chat reads as what it sends:
+  one place at the right: each answer has its own column down the list, in Inbox
+  and **Activity** alike. The approval card in the chat reads as what it sends:
   a mail shows To, Subject and its text, with the service's own mark.
 - Integration cards put the logo and **Connect** on one line above the name and
   what the server does. Selecting a card opens its accounts or its settings.

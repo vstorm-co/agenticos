@@ -219,12 +219,12 @@ export function SuggestionRows({
                     <Button
                       asChild
                       size="sm"
-                      variant={phone ? "secondary" : "ghost"}
+                      variant="secondary"
                       className="touch-hit h-9 max-md:min-h-11 max-md:max-w-full max-md:rounded-full"
                     >
                       <Link href={(phone && workingChatUrl) || suggestionChatUrl(suggestion.id)}>
-                        <MessageSquare className="size-3.5" aria-hidden />
-                        <span className="truncate">
+                        <MessageSquare className="size-3.5 md:hidden" aria-hidden />
+                        <span className="max-md:truncate">
                           {phone && workingChatUrl ? tInbox("openWorkingChat") : tInbox("discuss")}
                         </span>
                       </Link>

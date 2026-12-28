@@ -23,6 +23,8 @@ import { isTableTool } from "@/lib/table-tool-calls";
 import { cn, formatDateTime, timeAgo } from "@/lib/utils";
 import type { ToolApproval } from "@/types/runs";
 
+import styles from "./approval-row.module.css";
+
 /**
  * What the call will do in names, resolved when it was parked as the person the
  * run acts for; else, for a call still waiting, the one telling argument, as a
@@ -158,7 +160,7 @@ export function PendingApproval({
   );
 
   return (
-    <li>
+    <li className="@container/approval">
       <SwipeToDecide
         onApprove={() => onDecide(true)}
         onReject={() => onDecide(false)}
@@ -169,7 +171,7 @@ export function PendingApproval({
         className={cn("flex items-start gap-3 px-5 py-4", className)}
       >
         <AgentFace agentId={approval.agent_id} className="size-9 shrink-0" />
-        <div className="grid min-w-0 flex-1 gap-3" data-approval-body>
+        <div className={cn("grid min-w-0 flex-1 gap-3", styles.body)} data-approval-body>
           <div className="min-w-0 space-y-2">
             <div>
               {/* The request itself unfolds the call's arguments, in the inbox
@@ -226,10 +228,7 @@ export function PendingApproval({
               />
             )}
           </div>
-          <div
-            data-approval-actions
-            className="touch:[&>button]:min-h-11 touch:[&>button]:min-w-11 flex flex-wrap items-center gap-2"
-          >
+          <div data-approval-actions className={cn("touch:[&>button]:min-h-11!", styles.actions)}>
             {/* The answer somebody came for is last, so it is in one place down the list. */}
             <RejectionFeedback
               requests={[{ id: approval.id }]}
@@ -250,7 +249,7 @@ export function PendingApproval({
                 {asksInWords ? words.approve : t("approve")}
               </Button>
             ) : (
-              <p className="text-muted-foreground order-first max-w-48 text-xs">
+              <p className="text-muted-foreground text-xs">
                 {hiddenFromThem
                   ? t("approveNeedsTheRun")
                   : approval.tool_id === "agenticos_change_deployment"

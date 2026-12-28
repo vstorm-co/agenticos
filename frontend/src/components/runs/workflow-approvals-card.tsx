@@ -27,6 +27,8 @@ import { WORKFLOW_APPROVAL_PAGE_SIZE } from "@/lib/workflows/approvals-api";
 import { MAX_PROPOSAL_CHARS, type WorkflowApprovalRead } from "@/lib/workflows/types";
 import { useAuthStore } from "@/stores/auth-store";
 
+import styles from "./approval-row.module.css";
+
 /**
  * The workflow steps waiting on a person: what each asks, from which workflow,
  * and the two buttons that answer it.
@@ -189,10 +191,7 @@ export function StepApprovalRow({
 
   return (
     <div className={cn("@container/approval flex flex-col gap-3 px-5 py-4", className)}>
-      <div
-        className="flex flex-col gap-3 @lg/approval:flex-row @lg/approval:items-start @lg/approval:justify-between"
-        data-approval-body
-      >
+      <div className={cn("grid gap-3", styles.body)} data-approval-body>
         <div className="relative min-w-0 space-y-0.5 ps-12">
           <span
             aria-hidden
@@ -233,7 +232,7 @@ export function StepApprovalRow({
             )}
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2" data-approval-actions>
+        <div className={styles.actions} data-approval-actions>
           {hasProposal ? (
             <Dialog>
               <DialogTrigger asChild>

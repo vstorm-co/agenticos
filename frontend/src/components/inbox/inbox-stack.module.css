@@ -123,9 +123,12 @@
 }
 .step [data-approval-actions] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.625rem;
+  max-inline-size: none;
 }
 .step [data-approval-actions] > button {
+  grid-area: auto;
   block-size: 3rem;
   border-radius: 999px;
 }
