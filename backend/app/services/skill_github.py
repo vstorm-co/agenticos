@@ -842,8 +842,13 @@ class SkillGitHubService:
         )
 
     async def _may_enable(self, ctx: AuthContext, skill: Skill) -> bool:
-        """Consent that stands after the request is a person's own, never a key's."""
-        return as_themselves(ctx) and await self._administers(ctx, skill)
+        """Consent that stands after the request is a person's own, never a key's.
+
+        Nobody gives it for an archived skill, which is read-only.
+        """
+        return (
+            skill.archived_at is None and as_themselves(ctx) and await self._administers(ctx, skill)
+        )
 
     async def set_auto_publish(
         self, ctx: AuthContext, skill_id: UUID, *, enabled: bool
@@ -907,8 +912,9 @@ class SkillGitHubService:
     async def record(self, follower: Followed, reading: Reading) -> None:
         """Write what a check found, and publish it when it may go by itself.
 
-        Nothing is written for a skill that was unlinked meanwhile, or whose branch
-        another check read further: this one is about a commit already behind.
+        Nothing is written for a skill that was unlinked or archived meanwhile, or
+        whose branch another check read further: this one is about a commit already
+        behind.
         """
         skill = await skill_repo.lock(self.db, follower.skill_id)
         source = await skill_github_repo.get(
@@ -917,7 +923,12 @@ class SkillGitHubService:
             organization_id=follower.organization_id,
             with_candidate=True,
         )
-        if skill is None or source is None or source.commit_sha != follower.commit_sha:
+        if (
+            skill is None
+            or skill.archived_at is not None
+            or source is None
+            or source.commit_sha != follower.commit_sha
+        ):
             return
         now = datetime.now(UTC)
         problem = reading.problem

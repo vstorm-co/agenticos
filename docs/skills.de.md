@@ -1,5 +1,5 @@
 ---
-source_sha: "186d164b538d"
+source_sha: "1de56fe7891a"
 ---
 
 # Skills { #skills }
@@ -815,6 +815,9 @@ ist:
   bearbeiten, eine Prüfung oder Verbesserungssitzung zu starten und einen Agent
   auf eine andere seiner Versionen zu setzen, wird mit „Restore it first“
   abgelehnt. Lesen und Löschen bleiben möglich;
+- wird, wenn er [GitHub folgt](#while-it-follows), sein Branch nicht für ihn
+  gelesen und kein Update veröffentlicht, auch nicht von selbst. Nach dem
+  Wiederherstellen laufen die Prüfungen weiter;
 - lassen die Bibliothek, die Auswahllisten und die Plattform-Tools ihn weg;
   `GET /skills?archived=true` listet die archivierten Skills, und der Filter
   **Archiviert** in der Bibliothek zeigt sie.

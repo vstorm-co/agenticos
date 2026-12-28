@@ -4708,9 +4708,19 @@ class AgentTriggerService:
         return target
 
     async def _deliver_to_room(
-        self, trigger: AgentTrigger, room: Conversation, *, agent: Agent, run: AgentRun, answer: str
+        self,
+        trigger: AgentTrigger,
+        room: Conversation,
+        *,
+        agent: Agent,
+        run: AgentRun,
+        answer: str,
+        while_paused: bool,
     ) -> AnswerDelivery:
-        """Post a routine's answer in the room its creator chose, for as long as they are in it."""
+        """Post a routine's answer in the room its creator chose, for as long as they are in it.
+
+        `while_paused` is that of `_deliver`.
+        """
         unavailable = AnswerDelivery(TriggerDeliveryStatus.UNAVAILABLE)
         # The answer was written for the room the routine named when it began. One
         # chosen since, by whoever edited the routine, gets the next answer.
@@ -4722,7 +4732,8 @@ class AgentTriggerService:
         current = await agent_trigger_repo.get_by_id(self.db, trigger.id, fresh=True)
         if (
             current is None
-            or not current.is_active
+            or not (current.is_active or while_paused)
+            or current.archived_at is not None
             or (current.ends_at is not None and current.ends_at <= datetime.now(UTC))
             or agent.status == AgentStatus.ARCHIVED.value
         ):
@@ -4850,7 +4861,9 @@ class AgentTriggerService:
         """
         room = None if trigger.result_mode == "inbox" else await self._room_of(trigger)
         if room is not None:
-            return await self._deliver_to_room(trigger, room, agent=agent, run=run, answer=answer)
+            return await self._deliver_to_room(
+                trigger, room, agent=agent, run=run, answer=answer, while_paused=while_paused
+            )
         mode = (run.routine_policy or {}).get("chat_mode")
         if mode == "shared":
             return AnswerDelivery(TriggerDeliveryStatus.RUN_LOG, run.conversation_id)

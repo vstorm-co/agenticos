@@ -1,5 +1,5 @@
 ---
-source_sha: "186d164b538d"
+source_sha: "1de56fe7891a"
 ---
 
 # Skills { #skills }
@@ -773,6 +773,9 @@ versiones, forks, archivos e historial se conservan. Mientras está archivado:
 - es de solo lectura. Editar el skill, sus archivos y sus versiones, iniciar una
   comprobación o una sesión de mejora y mover un agent a otra de sus versiones se
   rechazan con «Restore it first». Leerlo y borrarlo siguen siendo posibles;
+- si [sigue a GitHub](#while-it-follows), su rama no se lee para él y no se
+  publica ninguna actualización, tampoco por sí sola. Las comprobaciones se
+  reanudan al restaurarlo;
 - la biblioteca, los selectores y las herramientas de la plataforma lo dejan
   fuera; `GET /skills?archived=true` lista los skills archivados, y el filtro
   **Archivados** de la biblioteca los muestra.

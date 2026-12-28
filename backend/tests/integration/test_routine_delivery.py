@@ -713,6 +713,30 @@ async def test_a_routine_answers_in_its_creators_room_whatever_chat_it_runs_in(
     assert message.content == "**My report**\n\nAll green"
 
 
+@pytest.mark.parametrize(
+    ("by_hand", "archived", "delivered"),
+    [(True, False, True), (False, False, False), (True, True, False)],
+)
+async def test_a_paused_routine_answers_in_its_room_only_when_run_by_hand(
+    db: AsyncSession, world: World, by_hand: bool, archived: bool, delivered: bool
+) -> None:
+    room = await _room_with(db, world)
+    world.run.routine_policy = {"delivers_to": str(room.id), "manual": by_hand}
+    await RoutineDeliveryService(db).queue(world.run, answer="All green")
+    world.trigger.is_active = False
+    if archived:
+        world.trigger.archived_at = datetime.now(UTC)
+    await db.flush()
+
+    await AgentTriggerService(db).deliver_resumed_answer(world.org.id, world.run.id)
+
+    posted = [message.conversation_id for message in await messages(db, world)]
+    assert posted == ([room.id] if delivered else [])
+    receipt = await delivery_repo.get(db, run_id=world.run.id, organization_id=world.org.id)
+    assert receipt is not None
+    assert receipt.status == ("delivered" if delivered else "unavailable")
+
+
 @pytest.mark.parametrize("change", ["left", "archived", "paused", "agent", "lost-agent", "gone"])
 async def test_a_routine_stops_answering_in_a_room_its_creator_may_not_post_in(
     db: AsyncSession, world: World, change: str

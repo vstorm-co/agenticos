@@ -20,6 +20,7 @@ from app.agents import mcp_apps
 from app.api.deps import get_db_session
 from app.core import maintenance
 from app.core.config import settings
+from app.db.models.mcp_connection import McpConnection
 from app.main import app
 from app.services import mcp_app as service
 from app.services import mcp_identity as identity
@@ -216,8 +217,8 @@ def test_rotate_identity_command_publishes_key_before_activation(monkeypatch):
     add.assert_awaited_once()
 
 
-def _connection(url: str = "https://identity.example/mcp") -> SimpleNamespace:
-    return SimpleNamespace(
+def _connection(url: str = "https://identity.example/mcp") -> McpConnection:
+    return McpConnection(
         id=uuid4(),
         url=url,
         scope="org",
@@ -479,24 +480,26 @@ async def test_a_failure_while_signing_is_reported_as_an_identity_error(monkeypa
         await dispatch.issue()
 
 
-@pytest.mark.parametrize("change", ["missing", "disabled", "opted_out", "moved", "reauthorized"])
+@pytest.mark.parametrize(
+    "change", ["missing", "disabled", "archived", "opted_out", "moved", "reauthorized"]
+)
 async def test_a_connection_whose_identity_consent_changed_is_refused(monkeypatch, change):
     connection = _connection()
     sender = uuid4()
     _key, audit = _signing(monkeypatch, connection, member=object(), user=_verified_user(sender))
     dispatch = _dispatch(connection, sender)
-    current = SimpleNamespace(**vars(connection))
     if change == "missing":
-        current = None
+        identity.mcp_connection_repo.get_org_scoped_by_id.return_value = None
     elif change == "disabled":
-        current.is_enabled = False
+        connection.is_enabled = False
+    elif change == "archived":
+        connection.archived_at = datetime.now(UTC)
     elif change == "opted_out":
-        current.send_identity = False
+        connection.send_identity = False
     elif change == "moved":
-        current.url = "https://elsewhere.example/mcp"
+        connection.url = "https://elsewhere.example/mcp"
     else:
-        current.authorization_generation = uuid4()
-    identity.mcp_connection_repo.get_org_scoped_by_id.return_value = current
+        connection.authorization_generation = uuid4()
 
     with pytest.raises(identity.McpIdentityError, match="identity consent changed"):
         await dispatch.issue()

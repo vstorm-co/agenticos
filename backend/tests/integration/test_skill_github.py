@@ -1429,6 +1429,54 @@ class TestTheDailyCheck:
         )
         assert len(rows.scalars().all()) == 1
 
+    async def test_an_archived_skill_is_left_alone_until_it_is_restored(
+        self, console: Console, db: AsyncSession, github: FakeGitHub, repo: Repository
+    ) -> None:
+        skill = await console.linked(repo.push(REVIEW), "review")
+        await console.auto(skill, True)
+        await _due(db)
+        repo.push({**REVIEW, "review/notes.md": "second\n"})
+        await console.ask("POST", f"/{skill}/archive")
+        github.requests.clear()
+
+        assert await _run_checks(db) == []
+
+        assert github.requests == []
+        assert (await console.ask("GET", f"/{skill}/github"))["can_enable_auto_publish"] is False
+        await console.ask("POST", f"/{skill}/unarchive")
+        assert await _run_checks(db) == [CheckGitHubSkills(repository=REPO, branch="main")]
+        assert [version.number for version in await _versions(db, skill)] == [1, 2]
+
+    async def test_a_branch_an_archived_skill_shares_is_read_for_the_others_alone(
+        self, console: Console, db: AsyncSession, repo: Repository
+    ) -> None:
+        both = {**REVIEW, "other/SKILL.md": skill_md("other")}
+        other, review = (await console.link(repo.push(both), "other", "review"))["skills"]
+        await _due(db)
+        repo.push({**both, "review/notes.md": "x\n", "other/SKILL.md": skill_md("other", body="y")})
+        await console.ask("POST", f"/{review['id']}/archive")
+
+        await _run_checks(db)
+
+        assert (await console.ask("GET", f"/{other['id']}/github"))["update"] is not None
+        assert (await console.ask("GET", f"/{review['id']}/github"))["update"] is None
+
+    async def test_a_skill_archived_while_github_answers_publishes_nothing(
+        self, console: Console, db: AsyncSession, repo: Repository
+    ) -> None:
+        skill = await console.linked(repo.push(REVIEW), "review")
+        await console.auto(skill, True)
+        repo.push({**REVIEW, "review/notes.md": "second\n"})
+        service = SkillGitHubService(db)
+        [follower] = await service.followers(REPO, "main")
+        reading = await (await BranchCheck.start([follower])).read(follower)
+        await console.ask("POST", f"/{skill}/archive")
+
+        await service.record(follower, reading)
+
+        assert len(await _versions(db, skill)) == 1
+        assert (await console.ask("GET", f"/{skill}/github"))["update"] is None
+
     async def test_a_branch_nobody_follows_any_more_is_not_read(
         self, console: Console, github: FakeGitHub
     ) -> None:
@@ -1615,6 +1663,17 @@ class TestWhatNeedsAPerson:
         listed = await console.ask("GET", "/github/attention")
 
         assert ([item["name"] for item in listed["items"]], listed["total"]) == (["gone"], 3)
+
+    async def test_an_archived_skill_waits_for_nobody(
+        self, console: Console, repo: Repository
+    ) -> None:
+        skills = await self._waiting(console, repo)
+        await console.ask("POST", f"/{skills['updated']}/archive")
+
+        listed = await console.ask("GET", "/github/attention")
+
+        assert [item["name"] for item in listed["items"]] == ["gone", "paused"]
+        assert listed["total"] == 2
 
     async def test_only_what_the_reader_may_see_is_listed_and_counted(
         self, console: Console, db: AsyncSession, repo: Repository

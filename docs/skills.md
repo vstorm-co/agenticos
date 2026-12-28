@@ -728,6 +728,8 @@ versions, forks, files and history are kept. While it is archived:
 - it is read-only. Editing it, its files and its versions, starting a check or an
   improvement session, and moving an agent to another of its versions are refused
   with "Restore it first". Reading and deleting it stay open;
+- if it [follows GitHub](#while-it-follows), its branch is not read for it and no
+  update is published, not even by itself. Checks resume once it is restored;
 - the library, the pickers and the platform tools leave it out;
   `GET /skills?archived=true` lists the archived skills, and the library's
   **Archived** filter shows them.

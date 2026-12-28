@@ -1,5 +1,5 @@
 ---
-source_sha: "186d164b538d"
+source_sha: "1de56fe7891a"
 ---
 
 # Skille { #skills }
@@ -754,6 +754,9 @@ forki, pliki i historia zostają. Dopóki skill jest zarchiwizowany:
   sprawdzenia lub sesji ulepszania i przeniesienie agenta na inną jego wersję
   są odrzucane z komunikatem „Restore it first”. Czytanie i usuwanie zostają
   dostępne;
+- jeśli [śledzi GitHuba](#while-it-follows), jego gałąź nie jest dla niego
+  czytana i żadna aktualizacja się nie publikuje, także samoczynnie.
+  Sprawdzanie wraca po przywróceniu;
 - biblioteka, selektory i narzędzia platformy go pomijają;
   `GET /skills?archived=true` listuje zarchiwizowane skille, a filtr
   **Zarchiwizowane** w bibliotece je pokazuje.

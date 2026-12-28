@@ -32,6 +32,11 @@ vi.mock("@/components/skills/skill-content", () => ({ SkillContent: () => null }
 vi.mock("@/components/skills/skill-history", () => ({ SkillHistory: () => null }));
 vi.mock("@/components/skills/skill-checks", () => ({ SkillChecks: () => null }));
 vi.mock("@/components/skills/archived-forks", () => ({ ArchivedForks: () => null }));
+vi.mock("@/components/skills/skill-github-panel", () => ({
+  SkillGitHubPanel: ({ canEdit }: { canEdit: boolean }) => (
+    <p>{canEdit ? "github-editable" : "github-read-only"}</p>
+  ),
+}));
 vi.mock("@/components/skills/skills-review", () => ({
   SkillReview: ({ onArchive, onDelete }: { onArchive: () => void; onDelete: () => void }) => (
     <>
@@ -82,6 +87,22 @@ it("says an archived skill is read-only and restores it", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Restore" }));
 
   expect(state.restore).toHaveBeenCalledWith("s1");
+});
+
+it("offers nothing to do with GitHub on an archived skill", () => {
+  const github = {
+    repository: "octo/skills",
+    update_available: true,
+    problem: null,
+    auto_publish_paused: false,
+  };
+  state.skill = { ...SKILL, github, archived_at: null };
+  const { rerender } = render(<SkillDetails id="s1" />);
+  expect(screen.getByText("github-editable")).toBeVisible();
+
+  state.skill = { ...SKILL, github, archived_at: "2026-12-01T00:00:00Z" };
+  rerender(<SkillDetails id="s1" />);
+  expect(screen.getByText("github-read-only")).toBeVisible();
 });
 
 it("archives or deletes from the Usage card's Review menu through the page's own dialogs", async () => {

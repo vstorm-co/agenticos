@@ -160,9 +160,7 @@ export function SkillDetails({ id }: { id: string }) {
         onArchive={editable ? () => setArchiving(true) : null}
         onRestore={skill.can_edit && archived ? () => restore.mutate(skill.id) : null}
       />
-      {skill.github && fork === null && (
-        <SkillGitHubPanel skillId={id} canEdit={skill.can_edit === true} />
-      )}
+      {skill.github && fork === null && <SkillGitHubPanel skillId={id} canEdit={editable} />}
       {decides && <CheckRunning skillId={id} forkId={fork?.id ?? null} onEdit={editChecked} />}
       {skill.can_edit === true && (
         <SkillReview
