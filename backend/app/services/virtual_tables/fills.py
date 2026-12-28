@@ -1022,9 +1022,14 @@ class ColumnFiller(RecordOperations):
         return _Turn.ENDED
 
     async def _finish(self, fill: TableColumnFill, table: VirtualTable, column: ColumnDef) -> _Turn:
-        """End a fill whose queue is empty, and tell the member who began it what to review."""
+        """End a fill whose queue is empty, and tell the member who began it what to review.
+
+        The cells the agent was unsure of and the ones it could not fill, which the
+        review lists together: no cell's own run tells anybody how it ended.
+        """
         _end(fill, None)
-        if fill.review and fill.runs_as_user_id is not None:
+        waiting = fill.review + fill.failed
+        if waiting and fill.runs_as_user_id is not None:
             from app.services.notifications import NotificationService
 
             await NotificationService(self.db).table_cells_review(
@@ -1034,7 +1039,7 @@ class ColumnFiller(RecordOperations):
                 table_name=table.name,
                 column_id=column.id,
                 column_label=column.label,
-                count=fill.review,
+                count=waiting,
             )
         return _Turn.ENDED
 

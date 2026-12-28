@@ -2261,7 +2261,7 @@ class NotificationService:
         column_label: str,
         count: int,
     ) -> None:
-        """An agent filling a column left cells it was unsure of (#3900).
+        """An agent filling a column left cells it was unsure of or could not fill (#3900).
 
         Told to the member the fill ran as, once per column a day: the occurrence is
         the column and the day, so a column filled several times in a day is one item

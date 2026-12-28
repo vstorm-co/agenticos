@@ -309,11 +309,12 @@ class TestRunNotifications:
             notifications.return_value.run_failed.assert_not_called()
 
     @pytest.mark.anyio
-    async def test_an_eval_run_notifies_nobody_when_it_completes_or_fails(self):
-        """A judge grading or an agent answering a case is one of the many runs an
-        eval starts; a notification per run would bury the eval's own report."""
-        run = MagicMock(surface=RunSurface.EVAL.value)
-        for status in (RunStatus.COMPLETED, RunStatus.FAILED):
+    @pytest.mark.parametrize("surface", [RunSurface.EVAL, RunSurface.TABLE])
+    async def test_one_run_of_many_notifies_nobody_when_it_completes_or_fails(self, surface):
+        """An eval's case or a column's cell is one of the many runs its work starts;
+        a notification per run would bury the report on the whole."""
+        run = MagicMock(surface=surface.value)
+        for status in (RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.LOOP_STOPPED):
             with patch(
                 "app.services.agent_runner.NotificationService", new=_notifier()
             ) as notifications:

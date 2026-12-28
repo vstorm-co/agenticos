@@ -977,6 +977,20 @@ async def test_an_empty_queue_finishes_and_tells_the_member_what_to_review(monke
     told.assert_not_awaited()
 
 
+@pytest.mark.parametrize(("review", "failed", "count"), [(0, 4, 4), (2, 3, 5)])
+async def test_the_cells_an_agent_could_not_fill_are_in_the_same_notice(
+    monkeypatch, review, failed, count
+):
+    told = AsyncMock()
+    monkeypatch.setattr("app.services.notifications.NotificationService.table_cells_review", told)
+    filler = _filler(monkeypatch, _fill(review=review, failed=failed))
+
+    assert await filler.next_cell(PAYLOAD) is module._Turn.ENDED
+
+    told.assert_awaited_once()
+    assert told.await_args.kwargs["count"] == count
+
+
 def _cell(fill, record_id, **rest) -> module._Cell:
     return module._Cell(
         **{
