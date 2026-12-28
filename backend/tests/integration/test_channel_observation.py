@@ -1,22 +1,31 @@
 """Opt-in channel participation owns its scope, cadence and native delivery receipts."""
 
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.model_resolver import ModelRequestSpec
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError
-from app.db.models.agent import Agent
+from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_exposure import AgentExposure
+from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.background_job import BackgroundJob
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_observation import ChannelObservation
+from app.db.models.credential import ModelProfile
+from app.db.models.organization import Organization
+from app.db.session import get_worker_db_context
+from app.repositories import agent_run_repo
 from app.repositories import channel_observation as repo
 from app.schemas.channel_observer import ChannelObservationConfig, ObservedChannelMessage
 from app.services.channels.base import IncomingMessage
@@ -29,6 +38,7 @@ from app.services.channels.observation import (
     sweep,
 )
 from app.worker.jobs import AnalyzeChannel
+from tests.integration._keys import provider_key
 from tests.integration.workflow_run_support import seed_member
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -486,25 +496,9 @@ async def test_configuration_requires_a_human_channel_manager_and_valid_model(db
     assert validate.call_args.args[1].model_profile_id == enabled.model_profile_id
 
 
-@pytest.mark.parametrize("mcp_mode", ["none", "organization", "approval_required"])
-async def test_real_runner_uses_only_organization_mcp_and_records_the_agent_reply(
-    db: AsyncSession,
-    monkeypatch: pytest.MonkeyPatch,
-    mcp_mode: str,
-):
-    from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
-    from pydantic_ai.models.function import AgentInfo, FunctionModel
-
-    from app.agents.model_resolver import ModelRequestSpec
-    from app.db.models.agent import AgentVersion
-    from app.db.models.agent_run import AgentRun
-    from app.db.models.conversation import Message
-    from app.db.models.credential import ModelProfile
-    from app.repositories import agent_repo
-
+async def published(db: AsyncSession) -> tuple[AgentExposure, list[ModelProfile], AgentVersion]:
+    """An observed binding whose agent really runs: a decision model, then the agent's own."""
     exposure, _ = await world(db)
-    from tests.integration._keys import provider_key
-
     key_id = await provider_key(db, exposure.organization_id)
     profiles = [
         ModelProfile(
@@ -531,10 +525,24 @@ async def test_real_runner_uses_only_organization_mcp_and_records_the_agent_repl
     )
     db.add(version)
     await db.flush()
-    agent = await db.get(Agent, exposure.agent_id)
-    assert agent is not None
+    agent = await db.get_one(Agent, exposure.agent_id)
     agent.current_version_id = version.id
     await db.flush()
+    return exposure, profiles, version
+
+
+@pytest.mark.parametrize("mcp_mode", ["none", "organization", "approval_required"])
+async def test_real_runner_uses_only_organization_mcp_and_records_the_agent_reply(
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    mcp_mode: str,
+):
+    from app.db.models.conversation import Message
+    from app.repositories import agent_repo
+
+    exposure, profiles, version = await published(db)
+    agent = await db.get_one(Agent, exposure.agent_id)
+    spec = AgentSpec.model_validate(version.spec)
     assert [
         row.id
         for row in await agent_repo.naming_model_profile(
@@ -650,6 +658,93 @@ async def test_real_runner_uses_only_organization_mcp_and_records_the_agent_repl
     adapter.send_message.assert_awaited_once()
     window = (await db.scalars(select(ChannelObservation))).one()
     assert window.messages[-1]["author_id"].startswith("bot:")
+
+
+async def _observe_once(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, exposure: AgentExposure, *, spent: str | None
+) -> tuple[list[AgentRun], AsyncMock, int]:
+    """One check that decides to answer, through the real runner.
+
+    `spent` is what somebody else's run costs the organization once the decision is made.
+    """
+    requests = 0
+
+    async def respond(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        nonlocal requests
+        requests += 1
+        if not info.output_tools:
+            return ModelResponse(parts=[TextPart("I can help.")])
+        if spent is not None:
+            async with get_worker_db_context() as other:
+                other.add(
+                    AgentRun(
+                        organization_id=exposure.organization_id,
+                        agent_id=exposure.agent_id,
+                        status=RunStatus.COMPLETED.value,
+                        surface=RunSurface.API.value,
+                        started_at=datetime.now(UTC),
+                        cost_usd=Decimal(spent),
+                    )
+                )
+        return ModelResponse(
+            parts=[ToolCallPart(info.output_tools[0].name, {"score": 100, "reason": "Useful"})]
+        )
+
+    monkeypatch.setattr(ModelRequestSpec, "build", lambda self: FunctionModel(respond))
+    await append(db, exposure)
+    payload = await payload_for(db, exposure)
+    adapter = SimpleNamespace(send_message=AsyncMock())
+    with (
+        patch("app.services.channels.observation.get_adapter", return_value=adapter),
+        patch("app.services.channels.observation.unseal_bot_token", return_value="unused"),
+    ):
+        await analyze(db, payload)
+    runs = await db.scalars(
+        select(AgentRun)
+        .where(AgentRun.surface == RunSurface.PROACTIVE.value)
+        .order_by(AgentRun.started_at)
+    )
+    return list(runs), adapter.send_message, requests
+
+
+async def test_a_reply_is_not_spent_from_the_limit_of_the_member_who_enabled_it(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+):
+    exposure, _profiles, _version = await published(db)
+
+    runs, sent, _requests = await _observe_once(db, monkeypatch, exposure, spent=None)
+
+    sent.assert_awaited_once()
+    assert [run.system_role for run in runs] == ["channel_decision", None]
+    assert {run.user_id for run in runs} == {exposure.observation_user_id}
+    for run in runs:
+        assert run.initiated_by_publisher_fallback
+        run.cost_usd = Decimal("5")  # The stand-in model has no price.
+    await db.flush()
+    assert exposure.observation_user_id is not None
+    assert (
+        await agent_run_repo.proactive_spend_since(
+            db,
+            organization_id=exposure.organization_id,
+            user_id=exposure.observation_user_id,
+            since=datetime(2020, 1, 1, tzinfo=UTC),
+        )
+        == 0
+    )
+
+
+async def test_the_organizations_cap_still_stops_a_reply_before_its_model_call(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+):
+    exposure, _profiles, _version = await published(db)
+    organization = await db.get_one(Organization, exposure.organization_id)
+    organization.monthly_budget_usd = Decimal("1")
+
+    runs, sent, requests = await _observe_once(db, monkeypatch, exposure, spent="5")
+
+    assert [run.status for run in runs] == ["completed", "budget_exceeded"]
+    assert requests == 1, "only the decision reached a model"
+    sent.assert_not_awaited()
 
 
 async def test_an_edited_mention_supersedes_the_already_collected_message(db: AsyncSession):

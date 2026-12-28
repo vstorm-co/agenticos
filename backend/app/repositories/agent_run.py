@@ -1319,14 +1319,20 @@ async def proactive_spend_since(
     return Decimal(result.scalar_one())
 
 
-def _in_proactivity_limit() -> Any:
+def _in_proactivity_limit() -> ColumnElement[bool]:
     """Background runs that count toward a person's proactivity limit.
 
     A platform role such as memory maintenance has a budget of its own and is not
     something the person's limit should be spent on, so only unattributed runs and
-    the daily briefing count here.
+    the daily briefing count here. An agent's own reply in a watched channel is for
+    everyone there and names the member who turned that on only as a stand-in: the
+    agent's and the organization's budgets hold it. The marker says so rather than
+    `exposure_id`, which deleting the channel's binding clears.
     """
-    return or_(AgentRun.system_role.is_(None), AgentRun.system_role == "daily_briefing")
+    return and_(
+        or_(AgentRun.system_role.is_(None), AgentRun.system_role == DAILY_BRIEFING),
+        AgentRun.initiated_by_publisher_fallback.is_(False),
+    )
 
 
 async def role_spend_since(
