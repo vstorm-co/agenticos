@@ -30,12 +30,21 @@ const NARROWED: RunFilters = {
 };
 
 describe("what Activity asks the server", () => {
-  it("asks for the window alone when nothing is narrowed", () => {
-    expect(runListParams(undefined, activityQuery(DEFAULT_RUN_FILTERS, PERIOD))).toEqual(WINDOW);
+  it("asks for the window alone when nothing is narrowed and platform work is shown", () => {
+    expect(runListParams(undefined, activityQuery(DEFAULT_RUN_FILTERS, PERIOD, true))).toEqual(
+      WINDOW,
+    );
+  });
+
+  it("asks for platform work to be left out until it is shown", () => {
+    expect(runListParams(undefined, activityQuery(DEFAULT_RUN_FILTERS, PERIOD, false))).toEqual({
+      ...WINDOW,
+      include_background: "false",
+    });
   });
 
   it("carries every filter, in the names the list and the export share", () => {
-    expect(runListParams("agent-1", activityQuery(NARROWED, PERIOD))).toEqual({
+    expect(runListParams("agent-1", activityQuery(NARROWED, PERIOD, false))).toEqual({
       ...WINDOW,
       agent_id: "agent-1",
       // Narrowed to one agent, what it did as a delegate is the only record of it.
@@ -49,12 +58,13 @@ describe("what Activity asks the server", () => {
       model_label: "gpt-4o-mini",
       modality: "voice",
       test: "false",
+      include_background: "false",
     });
   });
 
   it("sends the statuses a choice stands for", () => {
     const asked = (status: RunFilters["status"]) =>
-      runListParams(undefined, activityQuery({ ...DEFAULT_RUN_FILTERS, status }, PERIOD));
+      runListParams(undefined, activityQuery({ ...DEFAULT_RUN_FILTERS, status }, PERIOD, false));
 
     expect(asked("problems")).toMatchObject({ status: "failed,budget_exceeded,loop_stopped" });
     expect(asked("partial")).toMatchObject({ partial: "true" });
@@ -62,7 +72,7 @@ describe("what Activity asks the server", () => {
   });
 
   it("asks for only the test runs as readily as for none of them", () => {
-    const only = activityQuery({ ...DEFAULT_RUN_FILTERS, test: "only" }, PERIOD);
+    const only = activityQuery({ ...DEFAULT_RUN_FILTERS, test: "only" }, PERIOD, false);
 
     expect(runListParams(undefined, only)).toMatchObject({ test: "true" });
   });

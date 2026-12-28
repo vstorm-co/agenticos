@@ -1398,7 +1398,7 @@
     "observationMentioned": "Các luồng mà agent đã được nhắc đến",
     "observationTimingHint": "Khi được @mention sẽ trả lời ngay, bất kể các khoảng thời gian này. Các lần kiểm tra theo lịch chỉ phân tích tin nhắn mới; khoảng trống thì không gửi yêu cầu nào tới mô hình.",
     "observationAllChannels": "Mọi kênh mà bot này truy cập được",
-    "observationAuthorityHint": "Mô hình quyết định không có công cụ. Các phản hồi tự động dùng mô hình chính của agent đã xuất bản và các tài khoản MCP của tổ chức được gắn, theo quy tắc phê duyệt thông thường. Tài khoản cá nhân và các công cụ hành động khác cần có người nhắc đến bot trong luồng. Các lệnh gọi cần phê duyệt không được thực thi tự động. Chi phí của cả hai mô hình hiển thị trong Hoạt động.",
+    "observationAuthorityHint": "Mô hình quyết định không có công cụ. Các phản hồi tự động dùng mô hình chính của agent đã xuất bản và các tài khoản MCP của tổ chức được gắn, theo quy tắc phê duyệt thông thường. Tài khoản cá nhân và các công cụ hành động khác cần có người nhắc đến bot trong luồng. Các lệnh gọi cần phê duyệt không được thực thi tự động. Chi phí của cả hai mô hình hiển thị trong Hoạt động, trong đó chi phí của mô hình quyết định thuộc công việc của nền tảng.",
     "observationRequired": "Hãy chọn mô hình quyết định agent có nên tham gia hay không.",
     "observationSaveFailed": "Không thể lưu. Các chỉnh sửa của bạn vẫn còn trong biểu mẫu này; hãy thử lại.",
     "observationSave": "Lưu cài đặt tham gia",
@@ -6258,11 +6258,11 @@
       },
       "activity-overview": {
         "title": "Theo dõi hoạt động",
-        "body": "Mỗi run đều được ghi lại cùng chi phí và kết quả, để bạn thấy agent đã làm gì và can thiệp khi có run đang chờ quyết định. Các con số này tóm tắt toàn bộ."
+        "body": "Mỗi run đều được ghi lại cùng chi phí và kết quả, để bạn thấy agent đã làm gì và can thiệp khi có run đang chờ quyết định. Con số trên mỗi tab tóm tắt nội dung của tab đó."
       },
       "activity-runs": {
-        "title": "Mọi run",
-        "body": "Toàn bộ lịch sử: ai đã chạy agent nào, chi phí bao nhiêu và kết thúc ra sao. Hãy lọc nó, hoặc mở một run để xem toàn bộ hội thoại và các công cụ nó đã gọi."
+        "title": "Lịch sử run",
+        "body": "Ai đã chạy agent nào, chi phí bao nhiêu và kết thúc ra sao. Những việc nền tảng tự làm cho mọi người được ẩn cho đến khi bạn chọn hiện. Hãy lọc danh sách, hoặc mở một run để xem toàn bộ hội thoại và các công cụ nó đã gọi."
       },
       "activity-spend": {
         "title": "Tiền đã đi đâu",
@@ -9862,6 +9862,12 @@
       "peopleNotListed": "{count, plural, =1 {Còn 1 người nữa không có trong danh sách} other {Còn # người nữa không có trong danh sách}}",
       "platformWork": "Công việc của nền tảng",
       "platformWorkHint": "Công việc của nền tảng được tính riêng với chi phí. Đó là những việc nền tảng tự làm cho mọi người, chẳng hạn tìm tin mới, sắp xếp bộ nhớ của họ và gợi ý câu hỏi tiếp theo.",
+      "platformWorkLeftOutCount": "Đã ẩn công việc của nền tảng: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Hiện</toggle>",
+      "platformWorkLeftOut": "Đã ẩn công việc của nền tảng. <toggle>Hiện</toggle>",
+      "platformWorkIncluded": "Danh sách có cả công việc của nền tảng. <toggle>Ẩn</toggle>",
+      "onlyPlatformWork": "Ở đây chỉ có công việc của nền tảng",
+      "onlyPlatformWorkHint": "Danh sách này ẩn những việc nền tảng tự làm cho mọi người và không còn run nào khác phù hợp.",
+      "showPlatformWork": "Hiện công việc của nền tảng",
       "overRunsInWindow": "Trên {count, plural, =0 {0 run} =1 {1 run} other {# run}} trong khoảng này.",
       "perPersonDisclosure": "Người xây dựng và người vận hành cũng thấy danh sách này, không chỉ chủ sở hữu và quản trị viên.",
       "perRun": "Chi phí mỗi run",

@@ -1437,7 +1437,7 @@
     "observationMentioned": "Threads waarin de agent al is vermeld",
     "observationTimingHint": "Een @vermelding geeft meteen een antwoord, ongeacht deze intervallen. Geplande controles analyseren alleen nieuwe berichten; lege intervallen doen geen modelverzoeken.",
     "observationAllChannels": "Alle kanalen waartoe deze bot toegang heeft",
-    "observationAuthorityHint": "Het beslissingsmodel heeft geen tools. Automatische antwoorden gebruiken het hoofdmodel van de gepubliceerde agent en de gekoppelde MCP-accounts van de organisatie, met hun gewone goedkeuringsregels. Persoonlijke accounts en andere actietools vereisen dat iemand de bot in de thread vermeldt. Aanroepen die goedkeuring nodig hebben, worden niet automatisch uitgevoerd. De kosten van beide modellen verschijnen in Activiteit.",
+    "observationAuthorityHint": "Het beslissingsmodel heeft geen tools. Automatische antwoorden gebruiken het hoofdmodel van de gepubliceerde agent en de gekoppelde MCP-accounts van de organisatie, met hun gewone goedkeuringsregels. Persoonlijke accounts en andere actietools vereisen dat iemand de bot in de thread vermeldt. Aanroepen die goedkeuring nodig hebben, worden niet automatisch uitgevoerd. De kosten van beide modellen verschijnen in Activiteit, die van het beslissingsmodel als werk van het platform.",
     "observationRequired": "Selecteer het model dat beslist of de agent moet deelnemen.",
     "observationSaveFailed": "Kon niet opslaan. Je wijzigingen blijven in dit formulier staan; probeer het opnieuw.",
     "observationSave": "Deelname-instellingen opslaan",
@@ -6181,11 +6181,11 @@
       },
       "activity-overview": {
         "title": "Activiteit volgen",
-        "body": "Elke run wordt vastgelegd met de kosten en uitkomst, zodat je ziet wat je agents deden en kunt ingrijpen als er een op een beslissing wacht. Deze cijfers vatten alles samen."
+        "body": "Elke run wordt vastgelegd met de kosten en uitkomst, zodat je ziet wat je agents deden en kunt ingrijpen als er een op een beslissing wacht. Het getal op elk tabblad vat samen wat erop staat."
       },
       "activity-runs": {
-        "title": "Elke run",
-        "body": "De volledige geschiedenis: wie welke agent uitvoerde, wat het kostte en hoe het afliep. Filter erop, of open een run om het hele gesprek en de aangeroepen tools te zien."
+        "title": "Rungeschiedenis",
+        "body": "Wie welke agent uitvoerde, wat het kostte en hoe het afliep. Wat het platform uit zichzelf voor mensen doet, is weggelaten totdat je het toont. Filter de lijst, of open een run om het hele gesprek en de aangeroepen tools te zien."
       },
       "activity-spend": {
         "title": "Waar het geld naartoe ging",
@@ -9788,6 +9788,12 @@
       "peopleNotListed": "{count, plural, =1 {Nog 1 persoon staat niet in de lijst} other {Nog # personen staan niet in de lijst}}",
       "platformWork": "Werk van het platform",
       "platformWorkHint": "Werk van het platform wordt apart van de kosten geteld. Het is wat het platform uit zichzelf voor mensen doet, zoals nieuws zoeken, hun geheugen opruimen en vervolgvragen voorstellen.",
+      "platformWorkLeftOutCount": "Werk van het platform is weggelaten: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Tonen</toggle>",
+      "platformWorkLeftOut": "Werk van het platform is weggelaten. <toggle>Tonen</toggle>",
+      "platformWorkIncluded": "Werk van het platform staat in de lijst. <toggle>Weglaten</toggle>",
+      "onlyPlatformWork": "Hier is alleen werk van het platform",
+      "onlyPlatformWorkHint": "Deze lijst laat weg wat het platform uit zichzelf voor mensen doet, en er zijn geen andere passende runs.",
+      "showPlatformWork": "Werk van het platform tonen",
       "overRunsInWindow": "Op basis van {count, plural, =0 {geen runs} =1 {1 run} other {# runs}} in deze periode.",
       "perPersonDisclosure": "Ook builders en operators zien deze lijst, niet alleen eigenaren en beheerders.",
       "perRun": "Kosten per run",

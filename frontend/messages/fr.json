@@ -1447,7 +1447,7 @@
     "observationMentioned": "Fils où l’agent a déjà été mentionné",
     "observationTimingHint": "Une @mention déclenche une réponse immédiate, quels que soient ces intervalles. Les vérifications planifiées n’analysent que les nouveaux messages ; des intervalles vides ne font aucune requête au modèle.",
     "observationAllChannels": "Tous les canaux auxquels ce bot a accès",
-    "observationAuthorityHint": "Le modèle de décision n’a aucun outil. Les réponses automatiques utilisent le modèle principal de l’agent publié et les comptes MCP d’organisation liés, avec leurs règles d’approbation habituelles. Les comptes personnels et les autres outils d’action nécessitent que quelqu’un mentionne le bot dans le fil. Les appels nécessitant une approbation ne sont pas exécutés automatiquement. Les coûts des deux modèles apparaissent dans Activité.",
+    "observationAuthorityHint": "Le modèle de décision n’a aucun outil. Les réponses automatiques utilisent le modèle principal de l’agent publié et les comptes MCP d’organisation liés, avec leurs règles d’approbation habituelles. Les comptes personnels et les autres outils d’action nécessitent que quelqu’un mentionne le bot dans le fil. Les appels nécessitant une approbation ne sont pas exécutés automatiquement. Les coûts des deux modèles apparaissent dans Activité, ceux du modèle de décision comme travail de la plateforme.",
     "observationRequired": "Sélectionnez le modèle qui décide si l’agent doit rejoindre.",
     "observationSaveFailed": "Enregistrement impossible. Vos modifications restent dans ce formulaire ; réessayez.",
     "observationSave": "Enregistrer les paramètres de participation",
@@ -5989,11 +5989,11 @@
       },
       "activity-overview": {
         "title": "Suivre l’activité",
-        "body": "Chaque run est enregistré avec son coût et son résultat, pour que vous voyiez ce que vos agents ont fait et interveniez quand l’un attend une décision. Ces chiffres résument l’ensemble."
+        "body": "Chaque run est enregistré avec son coût et son résultat, pour que vous voyiez ce que vos agents ont fait et interveniez quand l’un attend une décision. Le chiffre sur chaque onglet résume son contenu."
       },
       "activity-runs": {
-        "title": "Chaque run",
-        "body": "L’historique complet : qui a exécuté quel agent, ce que cela a coûté et comment cela s’est terminé. Filtrez-le, ou ouvrez un run pour voir toute la conversation et les outils appelés."
+        "title": "Historique des runs",
+        "body": "Qui a exécuté quel agent, ce que cela a coûté et comment cela s’est terminé. Ce que la plateforme fait d’elle-même pour les personnes reste masqué tant que vous ne l’affichez pas. Filtrez la liste, ou ouvrez un run pour voir toute la conversation et les outils appelés."
       },
       "activity-spend": {
         "title": "Où est passé l’argent",
@@ -9446,6 +9446,12 @@
       "peopleNotListed": "{count, plural, =1 {1 autre personne n’est pas affichée} other {# autres personnes ne sont pas affichées}}",
       "platformWork": "Travail de la plateforme",
       "platformWorkHint": "Le travail de la plateforme est compté à part du coût. C’est ce que la plateforme fait d’elle-même pour les personnes : par exemple chercher des nouveautés, mettre de l’ordre dans leur mémoire et suggérer des questions de suivi.",
+      "platformWorkLeftOutCount": "Le travail de la plateforme est masqué : {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>L’afficher</toggle>",
+      "platformWorkLeftOut": "Le travail de la plateforme est masqué. <toggle>L’afficher</toggle>",
+      "platformWorkIncluded": "Le travail de la plateforme est inclus. <toggle>Le masquer</toggle>",
+      "onlyPlatformWork": "Il n’y a ici que du travail de la plateforme",
+      "onlyPlatformWorkHint": "Cette liste masque ce que la plateforme fait d’elle-même pour les personnes, et rien d’autre ne correspond.",
+      "showPlatformWork": "Afficher le travail de la plateforme",
       "overRunsInWindow": "Sur {count, plural, =0 {aucun run} =1 {1 run} other {# runs}} dans cette période.",
       "perPersonDisclosure": "Concepteurs et opérateurs voient aussi cette liste, pas seulement propriétaires et administrateurs.",
       "perRun": "Coût par run",

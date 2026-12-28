@@ -2,13 +2,14 @@
 
 import type { ReactNode } from "react";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Activity, Columns3, ThumbsDown } from "lucide-react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { ExportMenu } from "@/components/runs/export-menu";
+import { PlatformWorkLine } from "@/components/runs/platform-work-line";
 import { RunFilterBar } from "@/components/runs/run-filter-bar";
 import { ListFilters } from "@/components/ui/list-filters";
 import { activeFilterCount } from "@/lib/runs/filter-params";
@@ -34,7 +35,7 @@ import { useAgents, useMembers, usePermissions, useRuns } from "@/hooks";
 import { useJudges } from "@/hooks/use-agents";
 import { useOrgStore } from "@/stores";
 import { formatPeriodParam, periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
-import { isNarrowed, type RunFilters } from "@/lib/runs/filter-params";
+import { isNarrowed, offersPlatformWork, type RunFilters } from "@/lib/runs/filter-params";
 import { activityQuery, runListParams } from "@/lib/runs/run-query";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
@@ -72,6 +73,8 @@ export function RunHistoryTab({
   filters,
   onFiltersChange,
   onAgentChange,
+  platformWorkShown,
+  onPlatformWorkChange,
   onFocusRun,
   focusedRunId = null,
   initialDurationSort = false,
@@ -83,6 +86,9 @@ export function RunHistoryTab({
   filters: RunFilters;
   onFiltersChange: (filters: RunFilters) => void;
   onAgentChange: (agentId: string | null) => void;
+  /** Whether platform work is listed. The page's too: the count on the tab follows it. */
+  platformWorkShown: boolean;
+  onPlatformWorkChange: (shown: boolean) => void;
   onFocusRun: (runId: string | null) => void;
   /**
    * The page's window, drawn first among this tab's own filters: it narrows
@@ -157,6 +163,7 @@ export function RunHistoryTab({
     sort.by,
     sort.dir,
     JSON.stringify(filters),
+    platformWorkShown,
   ].join("|");
   const [paging, setPaging] = useState({ key: narrowingKey, page: 0 });
   if (paging.key !== narrowingKey) {
@@ -164,17 +171,21 @@ export function RunHistoryTab({
   }
   const page = paging.key === narrowingKey ? paging.page : 0;
 
-  const query = activityQuery(filters, period);
-  const { runs, total, isLoading, error, refetch } = useRuns(agentId ?? undefined, {
-    ...query,
-    orderBy: sort.by,
-    descending: sort.dir === "desc",
-    skip: page * PAGE_SIZE,
-    // Not asked without the permission: `GET /runs` refuses that caller, so the
-    // request would be a predictable 403 drawn as a failure card below.
-    enabled: canView,
-  });
+  const query = activityQuery(filters, period, platformWorkShown);
+  const { runs, total, backgroundLeftOut, isLoading, error, refetch } = useRuns(
+    agentId ?? undefined,
+    {
+      ...query,
+      orderBy: sort.by,
+      descending: sort.dir === "desc",
+      skip: page * PAGE_SIZE,
+      // Not asked without the permission: `GET /runs` refuses that caller, so the
+      // request would be a predictable 403 drawn as a failure card below.
+      enabled: canView,
+    },
+  );
   const narrowed = isNarrowed(filters);
+  const platformWorkToggle = useRef<HTMLButtonElement>(null);
 
   return (
     // A column that fills the height its caller gives it: the filters and the
@@ -272,6 +283,14 @@ export function RunHistoryTab({
               </p>
             </div>
           )}
+          {canView && offersPlatformWork(filters) && (
+            <PlatformWorkLine
+              ref={platformWorkToggle}
+              shown={platformWorkShown}
+              leftOut={backgroundLeftOut}
+              onShownChange={onPlatformWorkChange}
+            />
+          )}
         </CardHeader>
         <CardContent className="flex min-h-0 flex-1 flex-col p-0">
           {
@@ -295,7 +314,21 @@ export function RunHistoryTab({
                   className="m-5"
                 />
               ) : runs.length === 0 ? (
-                filters.rated === "down" ? (
+                backgroundLeftOut && backgroundLeftOut.run_count > 0 ? (
+                  <ListCardEmpty
+                    icon={Activity}
+                    title={t("onlyPlatformWork")}
+                    description={t("onlyPlatformWorkHint")}
+                    cta={{
+                      label: t("showPlatformWork"),
+                      onClick: () => {
+                        onPlatformWorkChange(true);
+                        // The rows replace this button, and the line above keeps its own.
+                        platformWorkToggle.current?.focus();
+                      },
+                    }}
+                  />
+                ) : filters.rated === "down" ? (
                   <ListCardEmpty
                     icon={ThumbsDown}
                     title={t("noRunsRatedDown")}

@@ -1,0 +1,309 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import RunsPage from "./page";
+import { apiClient } from "@/lib/api-client";
+import type { AgentRun } from "@/types/runs";
+import type { Permission } from "@/types/permissions";
+
+/**
+ * Platform work on Activity: left out until somebody shows it, and never silently.
+ *
+ * The server below keeps rows and applies the two rules the real one has, so a request
+ * that forgets to say what the page shows draws the wrong rows here too. What is held
+ * is that the list, the count on its tab, the line above it, the exported file and the
+ * address all describe the same choice.
+ */
+
+vi.mock("@/lib/api-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
+  return { ...actual, apiClient: { get: vi.fn(), post: vi.fn(), raw: vi.fn() } };
+});
+vi.mock("@/lib/file-access", async (original) => ({
+  ...(await original<typeof import("@/lib/file-access")>()),
+  saveBlob: vi.fn(),
+}));
+
+let params = new URLSearchParams();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => params,
+  usePathname: () => "/runs",
+}));
+
+/** A run known by what it was asked, which is the text its row shows. */
+function run(id: string, overrides: Partial<AgentRun> = {}): AgentRun {
+  return {
+    id,
+    preview: id,
+    agent_id: "agent-1",
+    agent_version_id: null,
+    user_id: null,
+    surface: "web",
+    status: "completed",
+    model_label: null,
+    input_tokens: 0,
+    output_tokens: 0,
+    cost_usd: "0.100000",
+    cost_is_partial: false,
+    logfire_trace_id: null,
+    error: null,
+    started_at: "2026-08-04T09:00:00Z",
+    ended_at: "2026-08-04T09:00:30Z",
+    parent_run_id: null,
+    subagent_task_id: null,
+    modality: "text",
+    voice_chain: null,
+    down_rated: false,
+    conversation_id: null,
+    provider: null,
+    ...overrides,
+  };
+}
+
+const CHAT = run("Chat", { status: "failed" });
+const WATCH = run("Watch", { surface: "proactive" });
+const LOOK = run("Nightly look", { surface: "proactive", cost_usd: "0.300000" });
+const FOLLOW_UP = run("Follow-up", { surface: "follow_ups", cost_usd: "0.120000" });
+const PLATFORM_WORK = new Set([LOOK.id, FOLLOW_UP.id]);
+
+/** How many rows the server answers with where the page names no number of its own. */
+const PAGE_SIZE = 50;
+
+/** `GET /runs` over `rows`: the filters these specs use, a page, and what was left out. */
+function listed(rows: AgentRun[], asked: Record<string, string>) {
+  const matching = rows.filter(
+    (row) =>
+      (!asked.surface || row.surface === asked.surface) &&
+      (!asked.status || asked.status.split(",").includes(row.status)) &&
+      (!asked.source || !PLATFORM_WORK.has(row.id)),
+  );
+  const leftOut =
+    asked.include_background === "false" ? matching.filter((row) => PLATFORM_WORK.has(row.id)) : [];
+  const kept = matching.filter((row) => !leftOut.includes(row));
+  const from = Number(asked.skip ?? 0);
+  return {
+    items: kept.slice(from, from + PAGE_SIZE),
+    total: kept.length,
+    background_left_out:
+      asked.include_background === "false"
+        ? {
+            run_count: leftOut.length,
+            cost_usd: leftOut.reduce((sum, row) => sum + Number(row.cost_usd), 0).toFixed(6),
+          }
+        : null,
+  };
+}
+
+function serve(rows: AgentRun[], permissions: Permission[] = ["runs:view"]) {
+  vi.mocked(apiClient.get).mockImplementation((path, options) => {
+    const asked = (options?.params ?? {}) as Record<string, string>;
+    if (path === "/runs") return Promise.resolve(listed(rows, asked));
+    const one = rows.find((row) => path === `/runs/${row.id}`);
+    if (one) return Promise.resolve(one);
+    if (path === "/me/permissions")
+      return Promise.resolve({
+        organization_id: "o1",
+        role: "operator",
+        is_app_admin: false,
+        permissions: permissions.map((permission) => ({ permission, scope: "all" })),
+      });
+    if (path === "/spend")
+      return Promise.resolve({
+        month_to_date_usd: "0.00",
+        by_agent: [],
+        by_provider: [],
+        by_key: [],
+        by_day: [],
+        cache_by_agent_model: [],
+      });
+    return Promise.resolve({ items: [], total: 0 });
+  });
+  vi.mocked(apiClient.raw).mockResolvedValue(new Response("run_id\n"));
+}
+
+/** Arrive with this query string, as a pasted link or a reload would. */
+function arriveAt(query: string) {
+  params = new URLSearchParams(query);
+  window.history.replaceState({}, "", `/runs${query ? `?${query}` : ""}`);
+}
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+/** The page at `query`, once its list has an answer. */
+async function open(query = "") {
+  arriveAt(query);
+  render(<RunsPage />, { wrapper });
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+}
+
+const address = () => Object.fromEntries(new URL(window.location.href).searchParams);
+const rowNames = () =>
+  [CHAT, WATCH, LOOK, FOLLOW_UP]
+    .map((row) => row.id)
+    .filter((name) => screen.queryAllByTitle(name).length > 0);
+const badge = () => screen.getByRole("tab", { name: /^Runs/ }).textContent;
+const line = () => screen.queryByText(/^Platform work is /)?.textContent ?? null;
+
+beforeEach(() => {
+  vi.mocked(apiClient.get).mockReset();
+  vi.mocked(apiClient.raw).mockReset();
+  serve([CHAT, WATCH, LOOK, FOLLOW_UP]);
+});
+
+describe("platform work on Activity", () => {
+  it.each([
+    ["", ["Chat", "Watch"], "Platform work is left out: 2 runs, $0.42. Show it"],
+    ["background=nonsense", ["Chat", "Watch"], "Platform work is left out: 2 runs, $0.42. Show it"],
+    [
+      "background=show",
+      ["Chat", "Watch", "Nightly look", "Follow-up"],
+      "Platform work is included. Leave it out",
+    ],
+    // A surface that records it shows it, or the choice would open an empty list.
+    ["surface=proactive", ["Watch", "Nightly look"], "Platform work is included. Leave it out"],
+    [
+      "surface=proactive&background=hide",
+      ["Watch"],
+      "Platform work is left out: 1 run, $0.30. Show it",
+    ],
+    ["surface=follow_ups", ["Follow-up"], null],
+    ["surface=follow_ups&background=hide", ["Follow-up"], null],
+    // Where the list cannot hold any, there is nothing to say and nothing to choose.
+    ["surface=web", ["Chat"], null],
+    ["source=conversation", ["Chat", "Watch"], null],
+    ["source=conversation&background=show", ["Chat", "Watch"], null],
+    ["status=failed", ["Chat"], null],
+  ])("opens ?%s on %j and says %j", async (query, names, said) => {
+    await open(query);
+
+    await waitFor(() => expect(rowNames()).toEqual(names));
+    expect(line()).toBe(said);
+    // The number on the tab counts the rows under it, whatever narrowed them.
+    expect(badge()).toBe(`Runs${names.length}`);
+  });
+
+  it("is shown and left out again in place, in the address, and without losing the focus", async () => {
+    await open();
+
+    const toggle = await screen.findByRole("button", { name: "Show it" });
+    await userEvent.click(toggle);
+
+    await waitFor(() => expect(rowNames()).toContain("Nightly look"));
+    expect(address()).toEqual({ background: "show" });
+    expect(badge()).toBe("Runs4");
+    expect(toggle).toHaveAccessibleName("Leave it out");
+    expect(toggle).toHaveFocus();
+
+    await userEvent.keyboard("{Enter}");
+
+    await waitFor(() => expect(rowNames()).not.toContain("Nightly look"));
+    expect(address()).toEqual({});
+    expect(badge()).toBe("Runs2");
+    expect(toggle).toHaveAccessibleName("Show it");
+    expect(toggle).toHaveFocus();
+  });
+
+  it("says so in the address where the surface alone would show it", async () => {
+    await open("surface=proactive");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Leave it out" }));
+    await waitFor(() => expect(rowNames()).toEqual(["Watch"]));
+    expect(address()).toEqual({ surface: "proactive", background: "hide" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Show it" }));
+    await waitFor(() => expect(rowNames()).toEqual(["Watch", "Nightly look"]));
+    expect(address()).toEqual({ surface: "proactive" });
+  });
+
+  it("stays as chosen when the filters are cleared and when the period changes", async () => {
+    await open("background=show&status=failed");
+    await waitFor(() => expect(rowNames()).toEqual(["Chat"]));
+
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Any status" }));
+    await waitFor(() => expect(rowNames()).toHaveLength(4));
+    expect(address()).toEqual({ background: "show" });
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(screen.getByRole("button", { name: "Period" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Last 7 days" }));
+    expect(address()).toEqual({ background: "show", period: "7d" });
+    expect(line()).toBe("Platform work is included. Leave it out");
+  });
+
+  it("starts from the first page when the choice changes what is listed", async () => {
+    const many = Array.from({ length: PAGE_SIZE + 5 }, (_, index) => run(`Chat ${index}`));
+    serve([...many, LOOK]);
+    await open();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("51–55 of 55")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Show it" }));
+    expect(await screen.findByText("1–50 of 56")).toBeVisible();
+  });
+
+  it("does not call a list empty that holds only what it leaves out", async () => {
+    serve([LOOK, FOLLOW_UP]);
+    await open();
+
+    expect(await screen.findByText("Only platform work ran here")).toBeVisible();
+    expect(screen.queryByText("No runs in this window")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Show platform work" }));
+
+    await waitFor(() => expect(rowNames()).toEqual(["Nightly look", "Follow-up"]));
+    // The button that was pressed is gone, so its focus goes to the one that undoes it.
+    expect(screen.getByRole("button", { name: "Leave it out" })).toHaveFocus();
+  });
+
+  it("calls a list empty when nothing was left out of it", async () => {
+    serve([]);
+    await open();
+
+    expect(await screen.findByText("No runs in this window")).toBeVisible();
+    expect(line()).toBeNull();
+  });
+
+  it("puts in the file what is on the screen", async () => {
+    const exported = () =>
+      (vi.mocked(apiClient.raw).mock.calls.at(-1)?.[1] as { params: Record<string, string> })
+        .params;
+    await open();
+
+    await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    await waitFor(() => expect(apiClient.raw).toHaveBeenCalledTimes(1));
+    expect(exported().include_background).toBe("false");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Show it" }));
+    await userEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    await waitFor(() => expect(apiClient.raw).toHaveBeenCalledTimes(2));
+    expect(exported()).not.toHaveProperty("include_background");
+  });
+
+  it("opens one run by its link even while the list leaves it out", async () => {
+    await open("run=Nightly look");
+
+    expect(await screen.findByRole("complementary", { name: "Run detail" })).toBeVisible();
+    expect(vi.mocked(apiClient.get).mock.calls.map(([path]) => path)).toContain(
+      "/runs/Nightly look",
+    );
+  });
+
+  it("asks nothing and offers nothing to a reader who may not see runs", async () => {
+    serve([CHAT, LOOK], []);
+    await open();
+
+    expect(await screen.findByText("No access to run activity")).toBeVisible();
+    expect(line()).toBeNull();
+    expect(vi.mocked(apiClient.get).mock.calls.map(([path]) => path)).not.toContain("/runs");
+  });
+});

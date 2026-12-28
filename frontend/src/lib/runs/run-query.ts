@@ -48,8 +48,12 @@ export interface RunListQuery {
   skip?: number;
 }
 
-/** The runs Activity shows: its filters over its window. */
-export function activityQuery(filters: RunFilters, period: Period): RunListQuery {
+/** The runs Activity shows: its filters over its window, with platform work or without it. */
+export function activityQuery(
+  filters: RunFilters,
+  period: Period,
+  platformWorkShown: boolean,
+): RunListQuery {
   return {
     startedFrom: periodStart(period),
     startedTo: periodEnd(period),
@@ -62,6 +66,7 @@ export function activityQuery(filters: RunFilters, period: Period): RunListQuery
     userId: filters.userId === "all" ? undefined : filters.userId,
     agentVersionId: filters.versionId === "all" ? undefined : filters.versionId,
     isTest: filters.test === "all" ? undefined : filters.test === "only",
+    includeBackground: platformWorkShown ? undefined : false,
   };
 }
 

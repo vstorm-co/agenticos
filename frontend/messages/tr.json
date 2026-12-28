@@ -6388,6 +6388,12 @@
       "peopleNotListed": "{count, plural, =1 {Listede olmayan 1 kişi daha var} other {Listede olmayan # kişi daha var}}",
       "platformWork": "Platform işleri",
       "platformWorkHint": "Platform işleri maliyetten ayrı sayılır. Bunlar platformun kişiler için kendiliğinden yaptığı işlerdir: örneğin yenilikleri arar, belleklerini düzenler ve sonraki soruları önerir.",
+      "platformWorkLeftOutCount": "Platform işleri gizli: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Göster</toggle>",
+      "platformWorkLeftOut": "Platform işleri gizli. <toggle>Göster</toggle>",
+      "platformWorkIncluded": "Platform işleri listede. <toggle>Gizle</toggle>",
+      "onlyPlatformWork": "Burada yalnızca platform işleri var",
+      "onlyPlatformWorkHint": "Bu liste, platformun kişiler için kendiliğinden yaptığı işleri göstermez ve eşleşen başka run yok.",
+      "showPlatformWork": "Platform işlerini göster",
       "overRunsInWindow": "Bu aralıkta {count, plural, =0 {hiç run yok} =1 {1 run} other {# run}}.",
       "perPersonDisclosure": "Bu listeyi yalnızca sahipler ve yöneticiler değil, builderlar ve operatörler de görür.",
       "perRun": "Run başına maliyet",
@@ -9840,7 +9846,7 @@
     "observationMentioned": "Ajandan daha önce bahsedilmiş ileti dizileri",
     "observationTimingHint": "@Bahsetme, bu aralıklardan bağımsız olarak hemen yanıt başlatır. Zamanlanmış kontroller yalnızca yeni iletileri analiz eder; boş aralıklarda model çağrısı yapılmaz.",
     "observationAllChannels": "Botun erişebildiği tüm kanallar",
-    "observationAuthorityHint": "Karar modelinin araçları yoktur. Otomatik yanıtlar ana modeli ve bağlı kuruluş MCP hesaplarını normal onay kurallarıyla kullanır. Kişisel hesaplar ve diğer eylem araçları için birinin konuda bottan bahsetmesi gerekir. Onay gerektiren çağrılar otomatik yürütülmez. Her iki modelin maliyeti Activity içinde görünür.",
+    "observationAuthorityHint": "Karar modelinin araçları yoktur. Otomatik yanıtlar ana modeli ve bağlı kuruluş MCP hesaplarını normal onay kurallarıyla kullanır. Kişisel hesaplar ve diğer eylem araçları için birinin konuda bottan bahsetmesi gerekir. Onay gerektiren çağrılar otomatik yürütülmez. Her iki modelin maliyeti Activity içinde görünür; karar modelininki platform işleri arasındadır.",
     "observationRequired": "Katılım kararını verecek modeli seçin.",
     "observationSaveFailed": "Kaydedilemedi. Değişiklikler formda duruyor; yeniden deneyin.",
     "observationSave": "Katılım ayarlarını kaydet",
@@ -11003,11 +11009,11 @@
       },
       "activity-overview": {
         "title": "Etkinliği izleyin",
-        "body": "Her run maliyeti ve sonucuyla kaydedilir. Böylece agent’larınızın neler yaptığını görebilir, karar bekleyen run’lara müdahale edebilirsiniz. Bu rakamlar tüm etkinliği özetler."
+        "body": "Her run maliyeti ve sonucuyla kaydedilir. Böylece agent’larınızın neler yaptığını görebilir, karar bekleyen run’lara müdahale edebilirsiniz. Her sekmedeki rakam o sekmenin içeriğini özetler."
       },
       "activity-runs": {
-        "title": "Tüm run’lar",
-        "body": "Eksiksiz geçmiş: hangi agent’ı kimin çalıştırdığı, maliyeti ve nasıl sonuçlandığı. Filtreleyin veya tüm konuşmayı ve çağrılan araçları görmek için bir run açın."
+        "title": "Run geçmişi",
+        "body": "Hangi agent’ı kimin çalıştırdığı, maliyeti ve nasıl sonuçlandığı. Platformun kişiler için kendiliğinden yaptığı işler, siz gösterene kadar gizli kalır. Listeyi filtreleyin veya tüm konuşmayı ve çağrılan araçları görmek için bir run açın."
       },
       "activity-spend": {
         "title": "Harcamalar nereye gitti?",

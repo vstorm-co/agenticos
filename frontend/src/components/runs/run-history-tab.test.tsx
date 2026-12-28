@@ -119,6 +119,8 @@ function ControlledTab(props: Partial<Parameters<typeof RunHistoryTab>[0]>) {
       filters={filters}
       onFiltersChange={setFilters}
       onAgentChange={vi.fn()}
+      platformWorkShown={false}
+      onPlatformWorkChange={vi.fn()}
       onFocusRun={vi.fn()}
       {...props}
     />
@@ -169,8 +171,9 @@ describe("run history controls", () => {
       rated: undefined,
       statuses: undefined,
       surface: undefined,
-      // Every run, so a link to a platform agent's run lands on a listed row.
+      // No source, so a link to a platform agent's run lands on a listed row.
       source: undefined,
+      includeBackground: false,
       userId: undefined,
       agentVersionId: undefined,
       skip: 0,

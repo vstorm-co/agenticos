@@ -77,7 +77,15 @@ export function useRuns(
     // moves on a full page reload.
     ...DASHBOARD_FRESHNESS,
   });
-  return { runs: data?.items ?? [], total: data?.total ?? 0, isLoading, error, refetch };
+  return {
+    runs: data?.items ?? [],
+    total: data?.total ?? 0,
+    /** Undefined until an answer says; null on a list that holds platform work. */
+    backgroundLeftOut: data?.background_left_out,
+    isLoading,
+    error,
+    refetch,
+  };
 }
 
 /**

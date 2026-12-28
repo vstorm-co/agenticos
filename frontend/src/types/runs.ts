@@ -119,7 +119,8 @@ export interface AgentRun {
    */
   logfire_url?: string | null;
   /**
-   * The runs either side of this one in its own conversation, by start time.
+   * The runs either side of this one in its own conversation, by start time,
+   * stepping over platform work unless it waits for a person's decision.
    * Sent on the single-run read only, like `logfire_url`; null at the thread's
    * edge, on a run that never started, and on a run with no conversation
    * behind it - an API call has no neighbours to step to.
@@ -195,6 +196,15 @@ export interface AgentRun {
 export interface AgentRunList {
   items: AgentRun[];
   total: number;
+  /** Null on a list that was not asked to leave platform work out. */
+  background_left_out?: RunsLeftOut | null;
+}
+
+/** The platform work a run list leaves out, narrowed by the same filters as its rows. */
+export interface RunsLeftOut {
+  run_count: number;
+  /** Serialised Decimal, as on a run. */
+  cost_usd: string;
 }
 
 /**

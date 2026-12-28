@@ -74,6 +74,8 @@ function ControlledTab({ agentId = null }: { agentId?: string | null }) {
       filters={filters}
       onFiltersChange={setFilters}
       onAgentChange={vi.fn()}
+      platformWorkShown={false}
+      onPlatformWorkChange={vi.fn()}
       onFocusRun={vi.fn()}
     />
   );
@@ -148,6 +150,7 @@ describe("the export beside the filters", () => {
     expect(params.surface).toBe("slack");
     expect(params.started_from).toBe("2026-07-16T00:00:00.000Z");
     expect(params.started_to).toBe("2026-08-14T23:59:59.999Z");
+    expect(params.include_background).toBe("false");
   });
 
   it("sends the problems narrowing as the statuses it stands for", async () => {

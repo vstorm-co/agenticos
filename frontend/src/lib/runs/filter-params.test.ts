@@ -4,12 +4,15 @@ import {
   activeFilterCount,
   DEFAULT_RUN_FILTERS,
   isNarrowed,
+  offersPlatformWork,
   parseRunFilters,
   parseRunsTab,
   parseSpendFacet,
+  platformWorkParam,
   runFilterParams,
   runsHref,
   runStatusQuery,
+  showsPlatformWork,
   type RunFilters,
 } from "./filter-params";
 
@@ -188,5 +191,58 @@ describe("runStatusQuery", () => {
       const href = runsHref({ filters: { status } });
       expect(parseRunFilters(new URLSearchParams(href.split("?")[1])).status).toBe(status);
     }
+  });
+});
+
+describe("platform work in the list", () => {
+  it.each([
+    [null, "all", false],
+    ["show", "all", true],
+    ["hide", "all", false],
+    ["sideways", "all", false],
+    [null, "slack", false],
+    ["show", "slack", true],
+    [null, "proactive", true],
+    ["show", "proactive", true],
+    ["hide", "proactive", false],
+    ["sideways", "proactive", true],
+    [null, "follow_ups", true],
+    ["hide", "follow_ups", true],
+  ])("reads background=%s on the surface %s as shown: %s", (background, surface, shown) => {
+    expect(showsPlatformWork(background, surface)).toBe(shown);
+  });
+
+  it.each([
+    [true, "all", "show"],
+    [false, "all", null],
+    [true, "proactive", null],
+    [false, "proactive", "hide"],
+  ])("writes shown=%s on the surface %s as %s", (shown, surface, written) => {
+    expect(platformWorkParam(shown, surface)).toBe(written);
+    expect(showsPlatformWork(platformWorkParam(shown, surface), surface)).toBe(shown);
+  });
+
+  it.each([
+    [{}, true],
+    [{ surface: "proactive" }, true],
+    // An agent that failed, or one person's runs, may still sit beside platform work.
+    [{ status: "failed", userId: "user-1", rated: "down" }, true],
+    [{ surface: "follow_ups" }, false],
+    [{ surface: "slack" }, false],
+    [{ source: "conversation" }, false],
+    [{ source: "evaluation", surface: "proactive" }, false],
+    [{ source: "system" }, false],
+  ] satisfies [Partial<RunFilters>, boolean][])(
+    "offers a choice under %j: %s",
+    (filters, offered) => {
+      expect(offersPlatformWork({ ...DEFAULT_RUN_FILTERS, ...filters })).toBe(offered);
+    },
+  );
+
+  it("travels in a link beside the slice it belongs to, and only when named", () => {
+    expect(runsHref({ filters: { surface: "proactive" }, background: "hide" })).toBe(
+      "/runs?surface=proactive&background=hide",
+    );
+    expect(runsHref({ filters: { surface: "proactive" } })).toBe("/runs?surface=proactive");
   });
 });

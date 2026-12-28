@@ -35,9 +35,12 @@ import {
   parseRunFilters,
   parseRunsTab,
   parseSpendFacet,
+  platformWorkParam,
+  showsPlatformWork,
   writeRunFilters,
   type RunFilters,
 } from "@/lib/runs/filter-params";
+import { activityQuery } from "@/lib/runs/run-query";
 import { cn, setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import { useLocale, useTranslations } from "next-intl";
@@ -117,6 +120,10 @@ export default function RunsPage() {
     setFilters(next);
     writeRunFilters(next);
   };
+  // Beside the filters rather than one of them: a filter counts on the phone's button
+  // and takes the blame for an empty list, and this choice does neither.
+  const [background, changeBackground] = useUrlState("background");
+  const platformWorkShown = showsPlatformWork(background, filters.surface);
   // Which tab is open, mirrored into `?tab=` like everything else the page
   // narrows itself with. Addressable at all for the first time here: the alert
   // that says a run is parked has to send somebody to the decision, and until
@@ -188,9 +195,9 @@ export default function RunsPage() {
   // One control, drawn first among the open tab's filters: the window narrows
   // every tab, so each carries it where its other filters are.
   const periodControl = <PeriodControl period={period} onChange={changePeriod} variant="menu" />;
-  const { total: runCount } = useRuns(undefined, {
-    startedFrom: range.from,
-    startedTo: range.to,
+  // Of the rows under the tab, so narrowed by everything that narrows them.
+  const { total: runCount } = useRuns(agentId ?? undefined, {
+    ...activityQuery(filters, period, platformWorkShown),
     enabled: canView,
   });
   const { spend } = useSpend(range, { enabled: canView });
@@ -356,6 +363,10 @@ export default function RunsPage() {
                       filters={filters}
                       onFiltersChange={changeFilters}
                       onAgentChange={changeAgent}
+                      platformWorkShown={platformWorkShown}
+                      onPlatformWorkChange={(shown) =>
+                        changeBackground(platformWorkParam(shown, filters.surface))
+                      }
                       onFocusRun={focusRun}
                       focusedRunId={focusedRunId}
                       initialDurationSort={sortParam === "duration"}

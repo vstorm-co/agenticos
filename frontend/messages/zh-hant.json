@@ -1255,7 +1255,7 @@
     "observationMentioned": "已提及 agent 的執行緒",
     "observationTimingHint": "@提及會觸發立即回答，不受這些間隔影響。計畫檢查只分析新訊息；間隔為空則不會發出模型請求。",
     "observationAllChannels": "此機器人可存取的所有頻道",
-    "observationAuthorityHint": "決策模型沒有工具。自動回覆使用已發布 agent 的主模型和已繫結的組織 MCP 帳戶，並遵循其正常的核准規則。個人帳戶和其他操作類工具需要有人線上程中提及機器人。需要核准的呼叫不會自動執行。兩個模型的成本都會顯示在活動中。",
+    "observationAuthorityHint": "決策模型沒有工具。自動回覆使用已發布 agent 的主模型和已繫結的組織 MCP 帳戶，並遵循其正常的核准規則。個人帳戶和其他操作類工具需要有人線上程中提及機器人。需要核准的呼叫不會自動執行。兩個模型的成本都會顯示在活動中，其中決策模型的成本屬於平台工作。",
     "observationRequired": "選擇決定 agent 是否應加入的模型。",
     "observationSaveFailed": "無法儲存。你的修改仍保留在此表單中；請重試。",
     "observationSave": "儲存參與設定",
@@ -5882,11 +5882,11 @@
       },
       "activity-overview": {
         "title": "檢視活動",
-        "body": "每個 run 都會連同成本和結果一起記錄，你可以看到 agent 做了什麼，並在某個 run 等待決定時介入。這些數字是全部活動的彙總。"
+        "body": "每個 run 都會連同成本和結果一起記錄，你可以看到 agent 做了什麼，並在某個 run 等待決定時介入。每個分頁上的數字彙總該頁的內容。"
       },
       "activity-runs": {
-        "title": "所有 run",
-        "body": "完整歷史：誰執行了哪個 agent、花了多少成本、如何結束。可以篩選，也可以開啟某個 run 檢視完整對話及其呼叫的工具。"
+        "title": "Run 歷史",
+        "body": "誰執行了哪個 agent、花了多少成本、如何結束。平台主動為人們做的事預設隱藏，需要時可以顯示。可以篩選清單，也可以開啟某個 run 檢視完整對話及其呼叫的工具。"
       },
       "activity-spend": {
         "title": "錢花在了哪裡",
@@ -9488,6 +9488,12 @@
       "peopleNotListed": "{count, plural, =1 {另有 1 人未列出} other {另有 # 人未列出}}",
       "platformWork": "平台工作",
       "platformWorkHint": "平台工作與成本分開計算。它是平台主動為人們做的事，例如尋找新消息、整理他們的記憶和建議後續問題。",
+      "platformWorkLeftOutCount": "已隱藏平台工作：{count, plural, =1 {1 個 run} other {# 個 run}}，{amount}。<toggle>顯示</toggle>",
+      "platformWorkLeftOut": "已隱藏平台工作。<toggle>顯示</toggle>",
+      "platformWorkIncluded": "清單包含平台工作。<toggle>隱藏</toggle>",
+      "onlyPlatformWork": "這裡只有平台工作",
+      "onlyPlatformWorkHint": "此清單不顯示平台主動為人們做的事，也沒有其他符合條件的 run。",
+      "showPlatformWork": "顯示平台工作",
       "overRunsInWindow": "此時間視窗內共 {count, plural, =0 {沒有 run} =1 {1 個 run} other {# 個 run}}。",
       "perPersonDisclosure": "除擁有者和管理員外，建置者和維運人員也能看到此列表。",
       "perRun": "每個 run 的成本",

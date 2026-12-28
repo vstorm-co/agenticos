@@ -1440,7 +1440,7 @@
     "observationMentioned": "Threads, in denen der Agent bereits erwähnt wurde",
     "observationTimingHint": "Eine @Erwähnung löst unabhängig von diesen Intervallen sofort eine Antwort aus. Geplante Prüfungen analysieren nur neue Nachrichten; leere Intervalle verursachen keine Modellaufrufe.",
     "observationAllChannels": "Alle für den Bot zugänglichen Kanäle",
-    "observationAuthorityHint": "Das Entscheidungsmodell hat keine Tools. Automatische Antworten nutzen das Hauptmodell und die gebundenen MCP-Organisationskonten mit ihren Freigaberegeln. Persönliche Konten und andere Aktionstools erfordern eine Erwähnung des Bots durch eine Person. Freigabepflichtige Aufrufe werden nicht automatisch ausgeführt. Beide Modellkosten erscheinen in Aktivität.",
+    "observationAuthorityHint": "Das Entscheidungsmodell hat keine Tools. Automatische Antworten nutzen das Hauptmodell und die gebundenen MCP-Organisationskonten mit ihren Freigaberegeln. Persönliche Konten und andere Aktionstools erfordern eine Erwähnung des Bots durch eine Person. Freigabepflichtige Aufrufe werden nicht automatisch ausgeführt. Beide Modellkosten erscheinen in Aktivität, die des Entscheidungsmodells als Arbeit der Plattform.",
     "observationRequired": "Wählen Sie das Modell für die Teilnahmeentscheidung.",
     "observationSaveFailed": "Speichern fehlgeschlagen. Ihre Änderungen bleiben im Formular erhalten.",
     "observationSave": "Teilnahmeeinstellungen speichern",
@@ -6105,11 +6105,11 @@
       },
       "activity-overview": {
         "title": "Aktivität beobachten",
-        "body": "Jeder Run wird mit Kosten und Ergebnis festgehalten, Sie sehen also, was Ihre Agents getan haben, und können eingreifen, wenn einer auf eine Entscheidung wartet. Diese Zahlen fassen das Ganze zusammen."
+        "body": "Jeder Run wird mit Kosten und Ergebnis festgehalten, Sie sehen also, was Ihre Agents getan haben, und können eingreifen, wenn einer auf eine Entscheidung wartet. Die Zahl auf jedem Tab fasst zusammen, was er enthält."
       },
       "activity-runs": {
-        "title": "Jeder Run",
-        "body": "Die vollständige Historie: wer welchen Agent ausgeführt hat, was er gekostet hat und wie er endete. Filtern Sie sie, oder öffnen Sie einen Run, um die ganze Unterhaltung und die aufgerufenen Tools zu sehen."
+        "title": "Run-Historie",
+        "body": "Wer welchen Agent ausgeführt hat, was es gekostet hat und wie es endete. Was die Plattform von sich aus für Personen tut, bleibt ausgeblendet, bis Sie es einblenden. Filtern Sie die Liste, oder öffnen Sie einen Run, um die ganze Unterhaltung und die aufgerufenen Tools zu sehen."
       },
       "activity-spend": {
         "title": "Wohin das Geld geflossen ist",
@@ -9070,6 +9070,12 @@
       "peopleNotListed": "{count, plural, =1 {1 weitere Person ist nicht aufgeführt} other {# weitere Personen sind nicht aufgeführt}}",
       "platformWork": "Arbeit der Plattform",
       "platformWorkHint": "Die Arbeit der Plattform wird getrennt von den Kosten gezählt. Sie umfasst, was die Plattform von sich aus für Personen tut: zum Beispiel nach Neuigkeiten suchen, ihr Gedächtnis aufräumen und Folgefragen vorschlagen.",
+      "platformWorkLeftOutCount": "Die Arbeit der Plattform ist ausgeblendet: {count, plural, =1 {1 Run} other {# Runs}}, {amount}. <toggle>Einblenden</toggle>",
+      "platformWorkLeftOut": "Die Arbeit der Plattform ist ausgeblendet. <toggle>Einblenden</toggle>",
+      "platformWorkIncluded": "Die Arbeit der Plattform ist enthalten. <toggle>Ausblenden</toggle>",
+      "onlyPlatformWork": "Hier gibt es nur Arbeit der Plattform",
+      "onlyPlatformWorkHint": "Diese Liste blendet aus, was die Plattform von sich aus für Personen tut. Andere passende Runs gibt es nicht.",
+      "showPlatformWork": "Arbeit der Plattform einblenden",
       "overRunsInWindow": "Über {count, plural, =0 {keine Runs} =1 {1 Run} other {# Runs}} in diesem Zeitraum.",
       "perPersonDisclosure": "Diese Liste sehen auch Builder und Operator, nicht nur Owner und Admins.",
       "perRun": "Kosten pro Run",
