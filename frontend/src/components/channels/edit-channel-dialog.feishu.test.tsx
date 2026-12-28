@@ -1,9 +1,21 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { botPatch, EditChannelDialog, type ChannelBotDraft } from "./edit-channel-dialog";
+import { apiClient } from "@/lib/api-client";
+import type { ResourceUsage } from "@/lib/housekeeping-api";
 import type { ChannelBot } from "@/types/channels";
 
+vi.mock("@/lib/api-client", async (original) => ({
+  ...(await original<typeof import("@/lib/api-client")>()),
+  apiClient: { get: vi.fn() },
+}));
+vi.mock("@/hooks/use-organizations", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-organizations")>()),
+  useTenantId: () => "org-1",
+}));
 vi.mock("@/hooks/use-channel-bots", () => ({
   useChannelBot: () => null,
 }));
@@ -11,6 +23,34 @@ vi.mock("@/components/channels/transcription-fields", async (importOriginal) => 
   ...(await importOriginal<typeof import("@/components/channels/transcription-fields")>()),
   TranscriptionFields: () => null,
 }));
+
+const USAGE: ResourceUsage = {
+  resource_type: "channel_bot",
+  resource_id: "b1",
+  last_used_at: "2026-12-20T09:00:00Z",
+  last_used_by_user_id: null,
+  unused_since: null,
+  as_of: null,
+  keep: null,
+  cost_30d_usd: null,
+  fires_30d: null,
+  read_days_60d: null,
+  syncs_30d: null,
+  dependants: [],
+  hidden_dependants: 0,
+};
+
+beforeEach(() => {
+  vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+    if (path === "/housekeeping/resources/channel_bot/b1/usage") return USAGE;
+    throw new Error(`unexpected GET ${path}`);
+  });
+});
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
 
 const ENDPOINT = "https://agenticos.example.com/api/v1/feishu/b1/events";
 
@@ -93,14 +133,16 @@ function show(current: ChannelBot, onSubmit = vi.fn().mockResolvedValue(undefine
       onSubmit={onSubmit}
       isPending={false}
     />,
+    { wrapper },
   );
   return onSubmit;
 }
 
 describe("editing a Feishu / Lark bot", () => {
-  it("shows the edition, the app and the request url, and no secret", () => {
+  it("shows the edition, the app, its usage and the request url, and no secret", async () => {
     show(bot());
 
+    expect(await screen.findByRole("region", { name: "Usage" })).toBeVisible();
     expect(screen.getByText("Lark (international)")).toBeInTheDocument();
     expect(screen.getByText("cli_a1b2c3d4e5f6")).toBeInTheDocument();
     expect(screen.getByText("tenant_1")).toBeInTheDocument();

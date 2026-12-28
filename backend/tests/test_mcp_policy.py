@@ -255,6 +255,7 @@ async def test_an_open_toolset_loses_access_before_the_next_call(
     monkeypatch.setattr(servers, "get_db_context", session)
     monkeypatch.setattr(servers, "probe_toolsets", probe)
     monkeypatch.setattr(mcp_connection_repo, "get_by_id", AsyncMock(return_value=conn))
+    monkeypatch.setattr(mcp_connection_repo, "is_usable", AsyncMock(return_value=True))
     if personal:
         conn.scope = "user"
         conn.user_id = ctx.user_id
@@ -264,9 +265,9 @@ async def test_an_open_toolset_loses_access_before_the_next_call(
         )
         ref = PersonalMcpServerRef(account="personal", catalog_key="notion")
         with pytest.raises(AuthorizationError):
-            await servers.connect_personal_toolset(ref, user_id=ctx.subject_id)
+            await servers.connect_personal_toolset(ref, user_id=ctx.subject_id, origins={})
         wrapped = await servers.connect_personal_toolset(
-            ref, user_id=ctx.subject_id, organization_id=ctx.organization_id
+            ref, user_id=ctx.subject_id, origins={}, organization_id=ctx.organization_id
         )
         assert not isinstance(wrapped, str)
     else:

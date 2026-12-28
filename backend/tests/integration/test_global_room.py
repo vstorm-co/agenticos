@@ -108,7 +108,7 @@ async def test_leaving_the_organization_leaves_the_room_even_as_its_last_member(
     )
     assert membership is not None
 
-    await end_membership(db, membership)
+    await end_membership(db, membership, actor_user_id=None)
 
     assert await _members(db, room.id) == {}
     assert await _said(db, room.id) == [("left", org.id("ada"))]

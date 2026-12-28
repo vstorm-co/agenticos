@@ -587,7 +587,7 @@ async def test_leaving_the_organization_takes_somebody_out_of_its_rooms(db: Asyn
     )
     assert membership is not None
 
-    await end_membership(db, membership)
+    await end_membership(db, membership, actor_user_id=None)
 
     assert await _members(db, shared.id) == {
         org.id("grace"): "owner",
@@ -921,7 +921,7 @@ async def test_no_invitation_survives_departure_from_the_organization(
             )
         )
         assert membership is not None
-        await end_membership(service.db, membership)
+        await end_membership(service.db, membership, actor_user_id=None)
 
     async def invite(service: RoomService) -> None:
         additions = RoomMembersAdd(user_ids=[org.id("grace")])
