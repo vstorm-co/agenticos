@@ -1,5 +1,5 @@
 ---
-source_sha: "fb66b05d56e5"
+source_sha: "24ba5a7c25e8"
 ---
 
 # Governance { #governance }
@@ -248,10 +248,20 @@ esperan su turno, así que las llamadas hermanas a herramientas lo pasan como mu
 por una petición entre todas, no por una cada una.
 
 Una llamada que espera sitio más que el timeout de su petición se omite, como
-con un presupuesto agotado. Las herramientas de imagen, vídeo y voz, y las que
-ejecutan un agente propio - el navegador, un agente de programación, un agente
-A2A remoto - todavía no reservan su coste: varias a la vez pueden pasar el tope
-cada una.
+con un presupuesto agotado.
+
+Las herramientas de imagen, vídeo y voz, y la sesión de un agente de programación
+en un sandbox, reservan su coste igual pero nunca esperan: duran minutos, así que
+cerca de un tope una que no cabe junto a las llamadas en curso se rechaza al
+momento. Un clip de vídeo o de voz reserva su precio, conocido antes de hacerlo;
+una imagen y una sesión de programación reservan la mayor petición que el run ha
+registrado hasta ahora.
+
+El navegador hace una navegación cada vez y comprueba cada paso antes de
+enviarlo. Un agente A2A remoto y un agente de programación en el propio ordenador
+de la persona se facturan a sus propias cuentas, no al run: registran una entrada
+sin precio, que marca el coste del run como un mínimo, y no gastan nada que cuente
+un tope.
 
 La guarda es una parada en seco para un run que _ve_ el gasto, y el coste propio de
 un run solo aterriza en su fila cuando termina.

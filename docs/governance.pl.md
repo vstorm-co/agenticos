@@ -1,5 +1,5 @@
 ---
-source_sha: "fb66b05d56e5"
+source_sha: "24ba5a7c25e8"
 ---
 
 # Governance { #governance }
@@ -245,10 +245,19 @@ czekają na swoją kolej, więc sąsiednie wywołania narzędzi przekraczają go
 najwyżej o jedno żądanie, a nie o jedno każde.
 
 Wywołanie, które czeka na miejsce dłużej niż timeout swojego żądania, zostaje
-pominięte, tak jak przy wyczerpanym budżecie. Narzędzia do obrazów, wideo i mowy
-oraz narzędzia uruchamiające własnego agenta - przeglądarka, agent
-programistyczny, zdalny agent A2A - jeszcze nie trzymają swojego kosztu: kilka
-naraz może każde przekroczyć limit.
+pominięte, tak jak przy wyczerpanym budżecie.
+
+Narzędzia do obrazów, wideo i mowy oraz sesja agenta programistycznego w
+sandboxie trzymają swój koszt tak samo, ale nigdy nie czekają: działają minutami,
+więc blisko limitu takie wywołanie, które nie mieści się obok trwających, jest od
+razu odrzucane. Klip wideo albo mowy trzyma swoją cenę, znaną przed jego
+powstaniem; obraz i sesja programistyczna trzymają największe żądanie
+zaksięgowane dotąd w runie.
+
+Przeglądarka przegląda jedną stronę naraz i sprawdza każdy krok, zanim go wyśle.
+Zdalny agent A2A i agent programistyczny na własnym komputerze osoby płacą z
+własnych kont, nie z runu: księgują wpis bez ceny, który oznacza koszt runu jako
+dolną granicę, i nie wydają niczego, co liczy limit.
 
 Bramka jest twardym stopem dla runa, który _widzi_ wydatki, a własny koszt runa
 ląduje w jego wierszu dopiero wtedy, gdy run się kończy.

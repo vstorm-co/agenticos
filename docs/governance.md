@@ -232,9 +232,18 @@ turns, so sibling tool calls pass it by at most one request between them rather
 than one each.
 
 A call that waits for room longer than its request timeout is skipped, as at an
-exhausted budget. Image, video and speech tools, and tools that run an agent of
-their own - the browser, a coding agent, a remote A2A agent - do not hold their
-cost yet: several at once can each pass the cap.
+exhausted budget.
+
+Image, video and speech tools, and a coding agent's session in a sandbox, hold
+their cost the same way but never wait: they run for minutes, so near a cap one
+that does not fit beside the calls in flight is refused at once. A video or
+speech clip holds its price, known before it is made; an image and a coding
+session hold the largest request the run has booked so far.
+
+The browser runs one browse at a time and checks every step before it is sent. A
+remote A2A agent and a coding agent on the person's own computer are billed to
+their own accounts, not the run's: they book an unpriced entry, which marks the
+run's cost as a floor, and spend nothing a cap counts.
 
 The guard is a hard stop for a run that _sees_ the spend, and a run's own cost only
 lands on its row when it finishes.
