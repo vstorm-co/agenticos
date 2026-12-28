@@ -34,7 +34,8 @@ import { useAgents, useMembers, usePermissions, useRuns } from "@/hooks";
 import { useJudges } from "@/hooks/use-agents";
 import { useOrgStore } from "@/stores";
 import { formatPeriodParam, periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
-import { isNarrowed, runStatusQuery, type RunFilters } from "@/lib/runs/filter-params";
+import { isNarrowed, type RunFilters } from "@/lib/runs/filter-params";
+import { activityQuery, runListParams } from "@/lib/runs/run-query";
 import { setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 
@@ -163,46 +164,17 @@ export function RunHistoryTab({
   }
   const page = paging.key === narrowingKey ? paging.page : 0;
 
+  const query = activityQuery(filters, period);
   const { runs, total, isLoading, error, refetch } = useRuns(agentId ?? undefined, {
-    startedFrom: periodStart(period),
-    startedTo: periodEnd(period),
+    ...query,
     orderBy: sort.by,
     descending: sort.dir === "desc",
-    rated: filters.rated === "all" ? undefined : filters.rated,
-    ...runStatusQuery(filters.status),
-    surface: filters.surface === "all" ? undefined : filters.surface,
-    source: filters.source === "all" ? undefined : filters.source,
-    modality: filters.modality === "all" ? undefined : filters.modality,
-    modelLabel: filters.model === "all" ? undefined : filters.model,
-    userId: filters.userId === "all" ? undefined : filters.userId,
-    agentVersionId: filters.versionId === "all" ? undefined : filters.versionId,
-    isTest: filters.test === "all" ? undefined : filters.test === "only",
     skip: page * PAGE_SIZE,
     // Not asked without the permission: `GET /runs` refuses that caller, so the
     // request would be a predictable 403 drawn as a failure card below.
     enabled: canView,
   });
   const narrowed = isNarrowed(filters);
-
-  // Exactly what the table was asked with, in the export route's own names -
-  // the file is what is on screen, and a filter dropped here is the #763
-  // defect: a CSV read as "the failed Slack runs" that is neither.
-  const exportParams: Record<string, string> = {};
-  if (agentId !== null) {
-    exportParams.agent_id = agentId;
-    exportParams.include_delegations = "true";
-  }
-  const { statuses, partial } = runStatusQuery(filters.status);
-  if (statuses) exportParams.status = statuses.join(",");
-  if (partial !== undefined) exportParams.partial = String(partial);
-  if (filters.surface !== "all") exportParams.surface = filters.surface;
-  if (filters.source !== "all") exportParams.source = filters.source;
-  if (filters.modality !== "all") exportParams.modality = filters.modality;
-  if (filters.model !== "all") exportParams.model_label = filters.model;
-  if (filters.rated !== "all") exportParams.rated = filters.rated;
-  if (filters.userId !== "all") exportParams.user_id = filters.userId;
-  if (filters.versionId !== "all") exportParams.agent_version_id = filters.versionId;
-  if (filters.test !== "all") exportParams.test = String(filters.test === "only");
 
   return (
     // A column that fills the height its caller gives it: the filters and the
@@ -279,7 +251,7 @@ export function RunHistoryTab({
                   permission={Perm.runsView}
                   endpoint="/runs/export"
                   kind="runs"
-                  params={Object.keys(exportParams).length > 0 ? exportParams : undefined}
+                  params={runListParams(agentId ?? undefined, query)}
                   rangeParams={{ from: "started_from", to: "started_to" }}
                   range={{ from: periodStart(period), to: periodEnd(period) }}
                 />
