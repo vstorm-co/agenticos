@@ -4033,7 +4033,7 @@
         "title": "Chi phí",
         "unit": "trong kỳ này",
         "description": "Chi phí của kỳ này và của tháng dương lịch này tính đến nay. Số liệu của tháng khớp với hoá đơn nên cố ý bỏ qua bộ lọc kỳ.",
-        "split": "{models} cho mô hình{evals, select, none {} other { · {evals} cho đánh giá}}{improving, select, none {} other { · {improving} cho cải tiến}}{ingestion, select, none {} other { · {ingestion} cho lập chỉ mục}}",
+        "split": "{models} cho mô hình{evals, select, none {} other { · {evals} cho đánh giá}}{improving, select, none {} other { · {improving} cho cải tiến}}{platform, select, none {} other { · {platform} cho công việc của nền tảng}}{ingestion, select, none {} other { · {ingestion} cho lập chỉ mục}}",
         "spentLabel": "Đã chi {amount}"
       },
       "surfaces": {
@@ -4077,7 +4077,7 @@
       "top-people": {
         "columns": {
           "cost": "Chi phí",
-          "lastRun": "Run gần nhất",
+          "lastUsed": "Lần dùng gần nhất",
           "person": "Người",
           "runs": "Run"
         },
@@ -4086,6 +4086,8 @@
           "title": "Chưa ai chạy gì cả"
         },
         "others": "{count, plural, =1 {1 người nữa đã chạy ít nhất một agent} other {# người nữa đã chạy ít nhất một agent}}",
+        "platformWork": "+{amount} công việc của nền tảng",
+        "withoutUse": "{count, plural, =1 {1 người không dùng agent, nhưng công việc làm cho họ tốn {amount}} other {# người không dùng agent, nhưng công việc làm cho họ tốn {amount}}}",
         "title": "Ai đang dùng",
         "description": "Những người dùng nhiều nhất, theo số run, kèm chi phí. Người xây dựng và người vận hành cũng thấy danh sách này, không chỉ chủ sở hữu và quản trị viên."
       },
@@ -4796,6 +4798,7 @@
     "quietGroup": {
       "title": "{name} không chạy gì trong kỳ này",
       "body": "{count, plural, =0 {Chưa có ai trong nhóm - hãy thêm người và chia sẻ một agent với nhóm.} =1 {Thành viên duy nhất của nhóm chưa chạy agent nào. Hãy chia sẻ một agent với nhóm và nó sẽ hiện trong hội thoại của họ.} other {Không thành viên nào trong # thành viên của nhóm đã chạy agent. Hãy chia sẻ một agent với nhóm và nó sẽ hiện trong hội thoại của họ.}}",
+      "cost": "Tuy vậy, công việc làm cho nhóm đã tốn {amount} trong kỳ này.",
       "openGroup": "Mở nhóm",
       "widen": "Hiện 90 ngày gần nhất"
     },

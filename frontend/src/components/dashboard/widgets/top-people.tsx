@@ -10,7 +10,7 @@ import Link from "next/link";
 import { MemberIdentity } from "@/components/orgs/member-identity";
 import { runsHref } from "@/lib/runs/filter-params";
 import { timeAgo } from "@/lib/utils";
-import type { PersonUsageRow } from "@/types/stats";
+import type { PeopleWithoutUse, PersonUsageRow } from "@/types/stats";
 
 import { WidgetFrame } from "../widget-frame";
 import { Users } from "lucide-react";
@@ -19,11 +19,46 @@ import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-stat
 import type { DashboardWidgetProps } from "./types";
 
 /** What fits a card. The rest are counted, not listed. */
-const ROWS = 6;
+const ROWS = 5;
 
 /** Whether they used an agent themselves, rather than only had one work for them. */
 function usedAnAgent(person: PersonUsageRow): person is PersonUsageRow & { last_run_at: string } {
   return person.last_run_at !== null;
+}
+
+interface OnlyWorkedForProps extends Pick<DashboardWidgetProps, "period" | "options"> {
+  withoutUse: PeopleWithoutUse | null;
+}
+
+/**
+ * How many people agents or the platform only worked for, and what that cost.
+ *
+ * It opens Spend by person, which names them - unless the card is narrowed to an
+ * agent or a group, because that page answers for the whole organization.
+ */
+function OnlyWorkedFor({ withoutUse, period, options }: OnlyWorkedForProps) {
+  const t = useTranslations("dashboard.widgets.top-people");
+  const locale = useLocale();
+  const { format: formatMoney } = useMoney();
+  if (!withoutUse?.people) return null;
+  const line = t("withoutUse", {
+    count: withoutUse.people,
+    amount: formatMoney(Number(withoutUse.cost_usd), locale),
+  });
+  return (
+    <p className="text-muted-foreground text-xs">
+      {options?.agentId || options?.groupId ? (
+        line
+      ) : (
+        <Link
+          href={runsHref({ period, tab: "spend", by: "person" })}
+          className="hover:text-foreground underline underline-offset-2"
+        >
+          {line}
+        </Link>
+      )}
+    </p>
+  );
 }
 
 /**
@@ -40,7 +75,7 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
   const tTime = useTranslations("time");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
-  const { byUser, isLoading, error, refetch } = usePeopleUsage(
+  const { byUser, withoutUse, isLoading, error, refetch } = usePeopleUsage(
     { from: period.from, to: period.to },
     { limit: ROWS, filter: { agentId: options?.agentId, groupId: options?.groupId } },
   );
@@ -61,11 +96,14 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
       ) : error ? (
         <WidgetErrorBody onRetry={() => refetch()} />
       ) : people.length === 0 ? (
-        <WidgetEmptyBody
-          icon={Users}
-          title={t("empty.title")}
-          description={t("empty.description")}
-        />
+        <>
+          <WidgetEmptyBody
+            icon={Users}
+            title={t("empty.title")}
+            description={t("empty.description")}
+          />
+          <OnlyWorkedFor withoutUse={withoutUse} period={period} options={options} />
+        </>
       ) : (
         <div className="flex h-full flex-col gap-3">
           <div className="-mx-1 overflow-x-auto px-1">
@@ -76,8 +114,8 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
                   <th className="py-1.5 pl-3 text-right font-medium">{t("columns.runs")}</th>
                   <th className="py-1.5 pl-3 text-right font-medium">{t("columns.cost")}</th>
                   {/* Not on a phone, where four columns cut the name to "ow…". */}
-                  <th className="py-1.5 pl-3 text-right font-medium max-sm:hidden">
-                    {t("columns.lastRun")}
+                  <th className="py-1.5 pl-3 text-right font-medium max-sm:hidden @[40rem]/widget:whitespace-nowrap">
+                    {t("columns.lastUsed")}
                   </th>
                 </tr>
               </thead>
@@ -107,10 +145,17 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
                     <td className="text-foreground py-1.5 pl-3 text-right tabular-nums">
                       {person.runs}
                     </td>
-                    <td className="text-foreground py-1.5 pl-3 text-right tabular-nums">
+                    <td className="text-foreground py-1.5 pl-3 text-right whitespace-nowrap tabular-nums">
                       {formatMoney(Number(person.cost_usd), locale)}
+                      {Number(person.background_usd) > 0 ? (
+                        <span className="text-muted-foreground block text-xs">
+                          {t("platformWork", {
+                            amount: formatMoney(Number(person.background_usd), locale),
+                          })}
+                        </span>
+                      ) : null}
                     </td>
-                    <td className="text-muted-foreground py-1.5 pl-3 text-right max-sm:hidden">
+                    <td className="text-muted-foreground py-1.5 pl-3 text-right max-sm:hidden @[40rem]/widget:whitespace-nowrap">
                       {timeAgo(person.last_run_at, tTime, locale)}
                     </td>
                   </tr>
@@ -118,9 +163,12 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
               </tbody>
             </table>
           </div>
-          {others > 0 ? (
-            <p className="text-muted-foreground text-xs">{t("others", { count: others })}</p>
-          ) : null}
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 empty:hidden">
+            {others > 0 ? (
+              <p className="text-muted-foreground text-xs">{t("others", { count: others })}</p>
+            ) : null}
+            <OnlyWorkedFor withoutUse={withoutUse} period={period} options={options} />
+          </div>
         </div>
       )}
     </WidgetFrame>

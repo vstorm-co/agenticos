@@ -6,7 +6,9 @@ import type { Group } from "@/types/groups";
 
 import { QuietGroup } from "./quiet-group";
 
-const data = vi.hoisted(() => ({ usage: null as { total_runs: number } | null }));
+const data = vi.hoisted(() => ({
+  usage: null as { total_runs: number; cost?: { period_usd: string } } | null,
+}));
 
 vi.mock("@/hooks", () => ({
   useUsageStats: () => ({ usage: data.usage }),
@@ -29,7 +31,7 @@ beforeEach(() => {
 });
 
 function renderQuiet(props: Partial<Parameters<typeof QuietGroup>[0]> = {}) {
-  render(
+  return render(
     <QuietGroup group={GROUP} period={PERIOD} {...props}>
       <p>the cards</p>
     </QuietGroup>,
@@ -62,6 +64,19 @@ describe("a group's dashboard", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Show the last 90 days" }));
     expect(onWiden).toHaveBeenCalled();
+  });
+
+  it("says what a group that ran nothing still cost, and only when it did", () => {
+    data.usage = { total_runs: 0, cost: { period_usd: "0" } };
+    const { unmount } = renderQuiet();
+    expect(screen.queryByText(/still cost/)).toBeNull();
+    unmount();
+
+    data.usage = { total_runs: 0, cost: { period_usd: "1.20" } };
+    renderQuiet();
+    expect(
+      screen.getByText("Work for the group still cost $1.20 in this period."),
+    ).toBeInTheDocument();
   });
 
   it("offers no wider window when it already shows the widest", () => {

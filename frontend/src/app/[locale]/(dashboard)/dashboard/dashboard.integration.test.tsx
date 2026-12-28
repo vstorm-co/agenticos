@@ -454,7 +454,7 @@ describe("the steward's dashboard", () => {
     const [, options] = callsTo("/stats/usage").find(
       ([, opts]) => (opts as { params: Record<string, string> }).params.group_by === "user",
     )!;
-    expect((options as { params: Record<string, string> }).params.limit).toBe("6");
+    expect((options as { params: Record<string, string> }).params.limit).toBe("5");
   });
 
   it("a 502 on the stats endpoint costs the usage cards, not the page", async () => {

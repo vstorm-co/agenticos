@@ -4072,7 +4072,7 @@
         "title": "Spend",
         "unit": "in this period",
         "description": "What the period cost, and this calendar month to date. The month figure reconciles with the invoice, so it deliberately ignores the period filter.",
-        "split": "{models} on models{evals, select, none {} other { · {evals} on evals}}{improving, select, none {} other { · {improving} on improvements}}{ingestion, select, none {} other { · {ingestion} on indexing}}",
+        "split": "{models} on models{evals, select, none {} other { · {evals} on evals}}{improving, select, none {} other { · {improving} on improvements}}{platform, select, none {} other { · {platform} on platform work}}{ingestion, select, none {} other { · {ingestion} on indexing}}",
         "spentLabel": "{amount} spent"
       },
       "surfaces": {
@@ -4116,7 +4116,7 @@
       "top-people": {
         "columns": {
           "cost": "Cost",
-          "lastRun": "Last run",
+          "lastUsed": "Last used",
           "person": "Person",
           "runs": "Runs"
         },
@@ -4125,6 +4125,8 @@
           "title": "Nobody has run anything"
         },
         "others": "{count, plural, =1 {1 more person ran at least one agent} other {# more people ran at least one agent}}",
+        "platformWork": "+{amount} platform work",
+        "withoutUse": "{count, plural, =1 {1 person did not use an agent, but work for them cost {amount}} other {# people did not use an agent, but work for them cost {amount}}}",
         "title": "Who is using it",
         "description": "The people using it most, by runs, with cost alongside. Builders and operators see this list too, not only owners and admins."
       },
@@ -4835,6 +4837,7 @@
     "quietGroup": {
       "title": "{name} ran nothing in this period",
       "body": "{count, plural, =0 {Nobody is in it yet - add people and share an agent with it.} =1 {Its one member has not run an agent. Share an agent with the group and it shows up in their chat.} other {None of its # members ran an agent. Share an agent with the group and it shows up in their chat.}}",
+      "cost": "Work for the group still cost {amount} in this period.",
       "openGroup": "Open the group",
       "widen": "Show the last 90 days"
     },

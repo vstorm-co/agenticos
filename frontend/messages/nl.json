@@ -4072,7 +4072,7 @@
         "title": "Uitgaven",
         "unit": "in deze periode",
         "description": "Wat de periode kostte, en deze kalendermaand tot nu toe. Het maandbedrag sluit aan op de factuur, dus het negeert bewust het periodefilter.",
-        "split": "{models} aan modellen{evals, select, none {} other { · {evals} aan evals}}{improving, select, none {} other { · {improving} aan verbeteringen}}{ingestion, select, none {} other { · {ingestion} aan indexeren}}",
+        "split": "{models} aan modellen{evals, select, none {} other { · {evals} aan evals}}{improving, select, none {} other { · {improving} aan verbeteringen}}{platform, select, none {} other { · {platform} aan werk van het platform}}{ingestion, select, none {} other { · {ingestion} aan indexeren}}",
         "spentLabel": "{amount} uitgegeven"
       },
       "surfaces": {
@@ -4116,7 +4116,7 @@
       "top-people": {
         "columns": {
           "cost": "Kosten",
-          "lastRun": "Laatste run",
+          "lastUsed": "Laatst gebruikt",
           "person": "Persoon",
           "runs": "Runs"
         },
@@ -4125,6 +4125,8 @@
           "title": "Niemand heeft iets uitgevoerd"
         },
         "others": "{count, plural, =1 {Nog 1 persoon voerde minstens één agent uit} other {Nog # personen voerden minstens één agent uit}}",
+        "platformWork": "+{amount} werk van het platform",
+        "withoutUse": "{count, plural, =1 {1 persoon gebruikte geen agent, maar het werk voor deze persoon kostte {amount}} other {# personen gebruikten geen agent, maar het werk voor hen kostte {amount}}}",
         "title": "Wie het gebruikt",
         "description": "De personen die het het meest gebruiken, naar aantal runs, met de kosten erbij. Ook builders en operators zien deze lijst, niet alleen eigenaren en beheerders."
       },
@@ -4835,6 +4837,7 @@
     "quietGroup": {
       "title": "{name} heeft in deze periode niets uitgevoerd",
       "body": "{count, plural, =0 {Er zit nog niemand in - voeg mensen toe en deel er een agent mee.} =1 {Het enige lid heeft geen agent uitgevoerd. Deel een agent met de groep en hij verschijnt in hun chat.} other {Geen van de # leden heeft een agent uitgevoerd. Deel een agent met de groep en hij verschijnt in hun chat.}}",
+      "cost": "Het werk voor de groep kostte in deze periode toch {amount}.",
       "openGroup": "De groep openen",
       "widen": "De afgelopen 90 dagen tonen"
     },

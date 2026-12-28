@@ -3988,7 +3988,7 @@
         "title": "Dépense",
         "unit": "sur cette période",
         "description": "Ce que la période a coûté, et le mois civil en cours à ce jour. Le chiffre du mois concorde avec la facture, c’est pourquoi il ignore volontairement le filtre de période.",
-        "split": "{models} sur les modèles{evals, select, none {} other { · {evals} sur les évals}}{improving, select, none {} other { · {improving} sur les améliorations}}{ingestion, select, none {} other { · {ingestion} sur l’indexation}}",
+        "split": "{models} sur les modèles{evals, select, none {} other { · {evals} sur les évals}}{improving, select, none {} other { · {improving} sur les améliorations}}{platform, select, none {} other { · {platform} sur le travail de la plateforme}}{ingestion, select, none {} other { · {ingestion} sur l’indexation}}",
         "spentLabel": "{amount} dépensés"
       },
       "surfaces": {
@@ -4031,7 +4031,7 @@
       "top-people": {
         "columns": {
           "cost": "Coût",
-          "lastRun": "Dernière run",
+          "lastUsed": "Dernière utilisation",
           "person": "Personne",
           "runs": "Runs"
         },
@@ -4040,6 +4040,8 @@
           "title": "Personne n’a rien exécuté"
         },
         "others": "{count, plural, =1 {1 autre personne a exécuté au moins un agent} other {# autres personnes ont exécuté au moins un agent}}",
+        "platformWork": "+{amount} travail de la plateforme",
+        "withoutUse": "{count, plural, =1 {1 personne n’a pas utilisé d’agent, mais le travail fait pour elle a coûté {amount}} other {# personnes n’ont pas utilisé d’agent, mais le travail fait pour elles a coûté {amount}}}",
         "title": "Qui l’utilise",
         "description": "Les personnes qui l’utilisent le plus, par runs, avec le coût en regard. Concepteurs et opérateurs voient aussi cette liste, pas seulement propriétaires et administrateurs."
       },
@@ -4701,6 +4703,7 @@
     "quietGroup": {
       "title": "{name} n’a rien exécuté sur cette période",
       "body": "{count, plural, =0 {Personne n’en fait encore partie : ajoutez des personnes et partagez-lui un agent.} =1 {Son seul membre n’a exécuté aucun agent. Partagez un agent avec le groupe et il apparaîtra dans son chat.} other {Aucun de ses # membres n’a exécuté d’agent. Partagez un agent avec le groupe et il apparaîtra dans leur chat.}}",
+      "cost": "Le travail fait pour le groupe a tout de même coûté {amount} sur cette période.",
       "openGroup": "Ouvrir le groupe",
       "widen": "Afficher les 90 derniers jours"
     },

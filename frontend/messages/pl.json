@@ -7079,7 +7079,7 @@
         "title": "Wydatki",
         "unit": "w tym okresie",
         "description": "Ile kosztował okres i ile miesiąc kalendarzowy do dziś. Kwota miesięczna zgadza się z fakturą, więc celowo nie reaguje na filtr okresu.",
-        "split": "{models} na modele{evals, select, none {} other { · {evals} na ewaluacje}}{improving, select, none {} other { · {improving} na ulepszenia}}{ingestion, select, none {} other { · {ingestion} na indeksowanie}}",
+        "split": "{models} na modele{evals, select, none {} other { · {evals} na ewaluacje}}{improving, select, none {} other { · {improving} na ulepszenia}}{platform, select, none {} other { · {platform} na pracę platformy}}{ingestion, select, none {} other { · {ingestion} na indeksowanie}}",
         "spentLabel": "wydano {amount}"
       },
       "surfaces": {
@@ -7125,9 +7125,11 @@
           "person": "Osoba",
           "runs": "Runy",
           "cost": "Koszt",
-          "lastRun": "Ostatnie"
+          "lastUsed": "Ostatnie użycie"
         },
         "others": "{count, plural, =1 {1 kolejna osoba uruchomiła co najmniej jednego agenta} few {# kolejne osoby uruchomiły co najmniej jednego agenta} many {# kolejnych osób uruchomiło co najmniej jednego agenta} other {# kolejnych osób uruchomiło co najmniej jednego agenta}}",
+        "platformWork": "+{amount} praca platformy",
+        "withoutUse": "{count, plural, one {# osoba nie używała agentów, ale praca na jej rzecz kosztowała {amount}} few {# osoby nie używały agentów, ale praca na ich rzecz kosztowała {amount}} many {# osób nie używało agentów, ale praca na ich rzecz kosztowała {amount}} other {# osoby nie używało agentów, ale praca na ich rzecz kosztowała {amount}}}",
         "empty": {
           "title": "Nikt nic nie uruchomił",
           "description": "Pierwszy run pierwszej osoby wpisze tu nazwisko."
@@ -7841,6 +7843,7 @@
     "quietGroup": {
       "title": "Grupa {name} nic nie uruchomiła w tym okresie",
       "body": "{count, plural, =0 {Nikogo w niej jeszcze nie ma - dodaj ludzi i udostępnij jej agenta.} one {Jej jedyny członek nie uruchomił agenta. Udostępnij agenta grupie, a pojawi się w jego czacie.} few {Żaden z # członków nie uruchomił agenta. Udostępnij agenta grupie, a pojawi się w ich czacie.} many {Żaden z # członków nie uruchomił agenta. Udostępnij agenta grupie, a pojawi się w ich czacie.} other {Żaden z # członków nie uruchomił agenta. Udostępnij agenta grupie, a pojawi się w ich czacie.}}",
+      "cost": "Praca dla tej grupy kosztowała jednak {amount} w tym okresie.",
       "openGroup": "Otwórz grupę",
       "widen": "Pokaż ostatnie 90 dni"
     },

@@ -2,9 +2,10 @@
 
 import { ArrowRight, Users } from "lucide-react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { useMoney } from "@/components/providers/currency-provider";
 import { Button, Card, CardContent } from "@/components/ui";
 import { useUsageStats } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
@@ -18,7 +19,8 @@ import type { Group } from "@/types/groups";
  * be eight cards each saying "nothing ran" in its own words - a page of empty
  * frames that told the reader one thing eight times and nothing about what to
  * do. One card says it once, says how many people the group holds, and leads
- * to where an agent is put in front of them.
+ * to where an agent is put in front of them. What the group cost without a run
+ * is said there too, because the card that would show it is not drawn.
  *
  * Reads the same group usage the cards below do, so a group with runs costs no
  * request of its own.
@@ -36,11 +38,14 @@ export function QuietGroup({
   children: ReactNode;
 }) {
   const t = useTranslations("dashboard.quietGroup");
+  const locale = useLocale();
+  const { format: formatMoney } = useMoney();
   const { usage } = useUsageStats(
     { from: period.from, to: period.to },
     { filter: { groupId: group.id } },
   );
   if (usage?.total_runs !== 0) return children;
+  const cost = usage.cost?.period_usd;
 
   return (
     <Card className="mt-6 flex flex-1 flex-col">
@@ -53,6 +58,11 @@ export function QuietGroup({
           <p className="text-muted-foreground text-sm">
             {t("body", { count: group.member_count })}
           </p>
+          {Number(cost) > 0 && (
+            <p className="text-muted-foreground text-sm">
+              {t("cost", { amount: formatMoney(cost, locale) })}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap justify-center gap-2 pt-1">
           <Button asChild size="sm">

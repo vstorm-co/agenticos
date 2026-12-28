@@ -4,15 +4,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import messages from "../../../../messages/en.json";
 import type { Period } from "@/lib/dashboard/period";
-import type { PersonUsageRow } from "@/types/stats";
+import type { PeopleWithoutUse, PersonUsageRow } from "@/types/stats";
 
 import { TopPeopleWidget } from "./top-people";
+import type { DashboardWidgetProps } from "./types";
 
 const usePeopleUsageMock = vi.fn();
 const useUsageStatsMock = vi.fn();
 vi.mock("@/hooks", () => ({
   usePeopleUsage: (...args: unknown[]) => usePeopleUsageMock(...args),
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
+  useAgents: () => ({ agents: [] }),
 }));
 vi.mock("@/components/providers/currency-provider", () => ({
   useMoney: () => ({ format: (value: number) => `$${value}` }),
@@ -21,31 +23,35 @@ vi.mock("@/components/providers/currency-provider", () => ({
 const PERIOD: Period = { preset: "30d", from: "2026-12-01", to: "2026-12-28" };
 const copy = messages.dashboard.widgets["top-people"];
 
-function person(name: string, runs: number): PersonUsageRow {
+function person(name: string, runs: number, background = "0"): PersonUsageRow {
   return {
     user_id: name,
     email: `${name}@example.com`,
     full_name: name,
     runs,
     cost_usd: "0.50",
-    background_usd: "0",
+    background_usd: background,
     last_run_at: runs > 0 ? "2026-12-20T09:30:00Z" : null,
   };
 }
 
-function serve(byUser: PersonUsageRow[], active: number) {
+function serve(
+  byUser: PersonUsageRow[],
+  active: number,
+  withoutUse: PeopleWithoutUse | null = null,
+) {
   const settled = { isLoading: false, error: null, refetch: vi.fn() };
-  usePeopleUsageMock.mockReturnValue({ ...settled, byUser });
+  usePeopleUsageMock.mockReturnValue({ ...settled, byUser, withoutUse });
   useUsageStatsMock.mockReturnValue({
     ...settled,
     usage: { active_users: { active, total_members: 9 } },
   });
 }
 
-function renderWidget() {
+function renderWidget(options?: DashboardWidgetProps["options"]) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <TopPeopleWidget title="Who is using it" hint="" period={PERIOD} />
+      <TopPeopleWidget title="Who is using it" hint="" period={PERIOD} options={options} />
     </NextIntlClientProvider>,
   );
 }
@@ -77,5 +83,57 @@ describe("the people who are using it", () => {
     renderWidget();
 
     expect(screen.getByText("2 more people ran at least one agent")).toBeInTheDocument();
+  });
+
+  it("says when each of them last used an agent, not when one last ran for them", () => {
+    serve([person("Ada", 4)], 1);
+    renderWidget();
+
+    expect(screen.getByRole("columnheader", { name: "Last used" })).toBeInTheDocument();
+  });
+});
+
+describe("what the platform did for people on its own", () => {
+  it("stands beside the cost of those it worked for, and nobody else", () => {
+    serve([person("Ada", 4, "0.20"), person("Grace", 2)], 2);
+    renderWidget();
+
+    const row = (name: string) => screen.getByText(name).closest("tr");
+    expect(row("Ada")).toHaveTextContent("$0.5+$0.2 platform work");
+    expect(row("Grace")).not.toHaveTextContent("platform work");
+  });
+
+  it.each([
+    ["under the list", [person("Ada", 4)]],
+    ["when nobody used an agent at all", []],
+  ])("counts the people it alone worked for %s, and opens them", (_where, byUser) => {
+    serve(byUser, byUser.length, { people: 3, cost_usd: "0.42" });
+    renderWidget();
+
+    expect(
+      screen.getByRole("link", {
+        name: "3 people did not use an agent, but work for them cost $0.42",
+      }),
+    ).toHaveAttribute("href", "/runs?tab=spend&by=person&period=30d");
+  });
+
+  it.each([["agentId"], ["groupId"]])(
+    "offers no page for them on a card narrowed by %s, which that page could not show",
+    (narrowing) => {
+      serve([], 0, { people: 1, cost_usd: "0.10" });
+      renderWidget({ [narrowing]: "x1" });
+
+      expect(
+        screen.getByText("1 person did not use an agent, but work for them cost $0.1"),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("link")).toBeNull();
+    },
+  );
+
+  it("says nothing when it worked for nobody else", () => {
+    serve([person("Ada", 4)], 1, { people: 0, cost_usd: "0" });
+    renderWidget();
+
+    expect(screen.queryByText(/did not use an agent/)).toBeNull();
   });
 });
