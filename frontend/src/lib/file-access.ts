@@ -66,6 +66,18 @@ export async function openFileInNewTab(access: FileAccess): Promise<void> {
 }
 
 /**
+ * The name a response gives the file in it, or `fallback` where it gives none.
+ *
+ * Read from `filename*`, the percent-encoded form: the server sends no other for a
+ * name that may hold any character, since the plain `filename="..."` cannot.
+ */
+export function downloadName(response: Response, fallback: string): string {
+  const disposition = response.headers.get("content-disposition");
+  const encoded = disposition?.match(/filename\*=UTF-8''([^;]+)/)?.[1];
+  return encoded === undefined ? fallback : decodeURIComponent(encoded);
+}
+
+/**
  * Hand a blob to the browser as a download, keeping the name it should have.
  *
  * The shared half of every origin's `download`: a blob URL, an anchor, a click, and

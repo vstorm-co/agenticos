@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { openFileInNewTab, saveBlob, type FileAccess } from "./file-access";
+import { downloadName, openFileInNewTab, saveBlob, type FileAccess } from "./file-access";
 
 let created: string[];
 let revoked: string[];
@@ -75,6 +75,25 @@ describe("opening a file in a new tab", () => {
     await expect(
       openFileInNewTab(access({ readBytes: () => Promise.reject(new Error("gone")) })),
     ).rejects.toThrow("gone");
+  });
+});
+
+describe("the name a download arrives under", () => {
+  const answer = (disposition?: string) =>
+    new Response("a,b", { headers: disposition ? { "content-disposition": disposition } : {} });
+
+  it("is the server's, whatever characters it holds", () => {
+    expect(downloadName(answer("attachment; filename*=UTF-8''runs_export_1.csv"), "x.csv")).toBe(
+      "runs_export_1.csv",
+    );
+    expect(
+      downloadName(answer("attachment; filename*=UTF-8''raport%20wrzesie%C5%84.csv"), "x.csv"),
+    ).toBe("raport wrzesień.csv");
+  });
+
+  it("is the caller's own when the server gives none", () => {
+    expect(downloadName(answer("attachment"), "runs_export.csv")).toBe("runs_export.csv");
+    expect(downloadName(answer(), "runs_export.csv")).toBe("runs_export.csv");
   });
 });
 

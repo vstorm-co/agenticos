@@ -23,7 +23,10 @@ import type { Period } from "@/lib/dashboard/period";
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), raw: vi.fn() },
 }));
-vi.mock("@/lib/file-access", () => ({ saveBlob: vi.fn() }));
+vi.mock("@/lib/file-access", async (original) => ({
+  ...(await original<typeof import("@/lib/file-access")>()),
+  saveBlob: vi.fn(),
+}));
 
 const perm = vi.hoisted(() => ({ canView: true }));
 vi.mock("@/hooks/use-permissions", () => ({
