@@ -550,6 +550,7 @@ export const qk = {
         opts.statuses?.join(",") ?? "any-status",
         opts.partial ?? "any-answer",
         opts.surface ?? "any-surface",
+        opts.source ?? "any-source",
         opts.modality ?? "any-modality",
         opts.modelLabel ?? "any-model",
         opts.userId ?? "anyone",
