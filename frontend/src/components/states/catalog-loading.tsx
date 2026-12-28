@@ -8,7 +8,6 @@ import {
   ResourceCardHeader,
   ResourceCardFooter,
 } from "@/components/ui/resource-card";
-import { cn } from "@/lib/utils";
 
 /** Loading reserves the selected resource-card layout, including its description and footer. */
 export function CatalogLoading({
@@ -16,10 +15,10 @@ export function CatalogLoading({
   rows = 3,
 }: {
   /**
-   * `preview` is a card that opens with a band - an agent, a workflow - and
+   * `preview` is a card that opens with a band - an agent, an app - and
    * `library` one with an icon under it - a skill, a context file.
    */
-  kind: "document" | "preview" | "library";
+  kind: "preview" | "library";
   rows?: number;
 }) {
   const t = useTranslations("states");
@@ -31,14 +30,9 @@ export function CatalogLoading({
       className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
     >
       {Array.from({ length: rows }, (_, index) => (
-        <ResourceCard
-          key={index}
-          aria-hidden="true"
-          className={cn(kind === "document" && "overflow-hidden p-0")}
-        >
-          {kind === "document" && <Skeleton className="h-32 w-full rounded-none max-sm:hidden" />}
-          {(kind === "preview" || kind === "library") && <PreviewBandLoading />}
-          <div className={cn("flex flex-1 flex-col", kind === "document" && "p-5")}>
+        <ResourceCard key={index} aria-hidden="true">
+          <PreviewBandLoading />
+          <div className="flex flex-1 flex-col">
             <ResourceCardHeader>
               {kind === "library" && <Skeleton className="size-10 shrink-0 rounded-xl" />}
               <div className="min-w-0 flex-1 space-y-2">

@@ -1051,7 +1051,7 @@ describe("the list card", () => {
     render(
       <ArtifactCard artifact={artifact({ visibility: "org", public_url: "https://x/a/k" })} />,
     );
-    expect(screen.getByText("Whole organization")).toBeInTheDocument();
+    expect(screen.getByText("Everyone")).toBeInTheDocument();
     expect(screen.getByText("Public link")).toBeInTheDocument();
     expect(screen.getByRole("link").getAttribute("href")).toBe("/apps/a1");
     expect(screen.getByText(/Version 3/)).toBeInTheDocument();
@@ -1065,12 +1065,12 @@ describe("the list card", () => {
     expect(screen.queryByText("Live")).toBeNull();
   });
 
-  it("stacks one sheet per earlier version and names the version on the page", () => {
+  it("shows an edge for each earlier version, two at most", () => {
     useArtifactViewMock.mockReturnValue({ isLoading: false, data: undefined });
     const { container } = render(<ArtifactCard artifact={artifact()} />);
 
-    expect(container.querySelectorAll(".peek-sheet")).toHaveLength(2);
-    expect(screen.getByText("v3")).toBeInTheDocument();
+    expect(container.querySelectorAll("[data-earlier-version]")).toHaveLength(2);
+    expect(screen.getByText(/Version 3/)).toBeInTheDocument();
   });
 
   it("gives a phone draft an accessible row without a fictitious version", () => {
@@ -1085,7 +1085,7 @@ describe("the list card", () => {
   });
   it("shows no reach badge for a private page", () => {
     render(<ArtifactCard artifact={artifact({ current_version: null })} />);
-    expect(screen.queryByText("Whole organization")).toBeNull();
+    expect(screen.queryByText("Everyone")).toBeNull();
     expect(screen.queryByText("Public link")).toBeNull();
     expect(screen.queryByText(/Version 0/)).not.toBeInTheDocument();
     expect(screen.getAllByText("Draft").length).toBeGreaterThan(0);
@@ -1098,13 +1098,13 @@ describe("the list card", () => {
     expect(screen.getByText("staging")).toHaveAttribute("title", "Published from this environment");
   });
 
-  it("rings a served page green, read out as published", () => {
+  it("says on the band that a served page is published", () => {
     useArtifactViewMock.mockReturnValue({ isLoading: false, data: undefined });
     const { container } = render(<ArtifactCard artifact={artifact()} />);
-    const ring = container.querySelector('[data-status-ring="live"]');
-    expect(ring).not.toBeNull();
-    expect(ring?.querySelector(".peek-paper")).not.toBeNull();
-    expect(screen.getByText("Published")).toHaveClass("status-ring-word");
+    const chip = container.querySelector('[data-preview-status="live"]');
+    expect(chip).toHaveTextContent("Published");
+    // The drawing is hidden from a screen reader; the state on it is not.
+    expect(chip?.closest("[aria-hidden]")).toBeNull();
   });
 
   it("marks an archived page and draws no thumbnail of a page that would not load", () => {
@@ -1112,9 +1112,7 @@ describe("the list card", () => {
     const { container } = render(
       <ArtifactCard artifact={artifact({ archived_at: "2026-10-01T09:00:00Z", live: true })} />,
     );
-    // A dashed ring round the page, not a badge beside it.
-    expect(container.querySelector('[data-status-ring="off"]')).not.toBeNull();
-    expect(screen.getByText("Archived")).toHaveClass("status-ring-word");
+    expect(container.querySelector('[data-preview-status="off"]')).toHaveTextContent("Archived");
     // Archived serves nothing, so it is not live, whatever its bindings.
     expect(screen.queryByText("Live")).toBeNull();
     expect(useArtifactViewMock).not.toHaveBeenCalled();

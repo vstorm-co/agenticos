@@ -23,6 +23,18 @@ describe("ListCard", () => {
     expect(screen.getByText("Channels").parentElement).not.toHaveAttribute("hidden");
   });
 
+  it("keeps the toolbar inside the frame of a framed page list", () => {
+    const { container } = render(
+      <ListCard namedByPage framed title="Approvals" action={<button>Export</button>}>
+        <p>rows</p>
+      </ListCard>,
+    );
+    const frame = container.querySelector('[data-list-frame="card"]');
+    expect(frame).toHaveClass("border");
+    expect(frame).toContainElement(screen.getByRole("button", { name: "Export" }));
+    expect(frame).toContainElement(screen.getByText("rows"));
+  });
+
   it("keeps a flat gallery and toolbar through loading and results", () => {
     const { container, rerender } = render(
       <ListCard

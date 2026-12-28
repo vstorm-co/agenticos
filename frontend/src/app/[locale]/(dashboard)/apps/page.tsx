@@ -183,7 +183,7 @@ export default function ArtifactsPage() {
         }
       >
         {isLoading || isLoadingPermissions ? (
-          <CatalogLoading kind="document" />
+          <CatalogLoading kind="preview" />
         ) : error ? (
           <ErrorState
             description={getErrorMessage(error, tErrors)}

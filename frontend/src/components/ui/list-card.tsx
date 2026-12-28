@@ -39,6 +39,7 @@ export function ListCard({
   controls,
   action,
   namedByPage = false,
+  framed = false,
   bare = false,
   layout = "panel",
   fill = false,
@@ -52,6 +53,7 @@ export function ListCard({
   return namedByPage ? (
     <PageList
       {...{ title, counted, controls, action, layout, fill, empty, contentClassName, headerTour }}
+      framed={framed}
       className={className}
       {...rest}
     >
@@ -96,6 +98,11 @@ type ListCardProps = {
    */
   namedByPage?: boolean;
   /**
+   * With `namedByPage`: draws the card around the toolbar and the rows, for a tab
+   * whose neighbours are framed tables, so switching tabs moves no control.
+   */
+  framed?: boolean;
+  /**
    * A section of a larger surface, such as a record page's comments under its
    * fields: the same header and content with no frame of its own, so the page
    * stays one card instead of a stack of them.
@@ -121,7 +128,7 @@ type ListCardProps = {
   children: ReactNode;
 } & HTMLAttributes<HTMLDivElement>;
 
-type ListParts = Omit<ListCardProps, "namedByPage">;
+type ListParts = Omit<ListCardProps, "namedByPage" | "framed">;
 
 /** A page's own list: a toolbar over the rows, the title for a screen reader. */
 function PageList({
@@ -137,14 +144,16 @@ function PageList({
   headerTour,
   children,
   bare: _bare,
+  framed = false,
   ...rest
-}: ListParts) {
+}: ListParts & { framed?: boolean }) {
   {
     const gallery = layout === "grid";
+    const Frame = framed ? Card : "div";
     return (
-      <div
+      <Frame
         data-list-layout={layout}
-        data-list-frame="page"
+        data-list-frame={framed ? "card" : "page"}
         className={cn("min-w-0", fill && FILL, NO_COUNT_WHEN_EMPTY, className)}
         {...rest}
       >
@@ -157,7 +166,7 @@ function PageList({
             // rather than over the controls.
             "shrink-0 flex-col gap-3 space-y-0 py-3 sm:min-h-14 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
             // Unframed, the filters start where the rows do, at the page's edge.
-            gallery ? "px-0" : "border-b px-0",
+            framed ? "border-b px-4 sm:px-5" : gallery ? "px-0" : "border-b px-0",
           )}
         >
           <CardTitle className="sr-only">{title}</CardTitle>
@@ -197,7 +206,7 @@ function PageList({
         >
           {children}
         </CardContent>
-      </div>
+      </Frame>
     );
   }
 }

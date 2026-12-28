@@ -129,6 +129,7 @@ export function ApprovalsTab({
   return (
     <ListCard
       namedByPage
+      framed
       fill
       title={t("approvalsTitle")}
       // An empty queue with no record says so once, in the body; a count of

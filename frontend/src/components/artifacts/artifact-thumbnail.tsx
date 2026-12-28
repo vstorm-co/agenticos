@@ -61,6 +61,24 @@ function ThumbnailFrame({
   );
 }
 
+/** A page in outline, for one that has no picture: a title, two lines and three tiles. */
+export function PageSketch() {
+  const line = "bg-muted rounded";
+  return (
+    <div aria-hidden className="space-y-2 p-3.5">
+      {/* The title takes a gallery band's tint, and stays grey anywhere else. */}
+      <div className="h-2.5 w-2/5 rounded bg-[var(--tint,var(--color-muted))]" />
+      <div className={cn(line, "h-2 w-4/5")} />
+      <div className={cn(line, "h-2 w-3/5")} />
+      <div className="grid grid-cols-3 gap-2 pt-1">
+        <div className={cn(line, "h-8")} />
+        <div className={cn(line, "h-8")} />
+        <div className={cn(line, "h-8")} />
+      </div>
+    </div>
+  );
+}
+
 /** A cached image: opening a listing never runs every App's scripts again. */
 export function ArtifactThumbnail({
   artifactId,
@@ -89,7 +107,6 @@ export function ArtifactThumbnail({
       : null;
   const cover =
     fallback && query.data?.first_slide && slideCover.safeParse(query.data.first_slide).data;
-  const line = "bg-muted rounded";
   return (
     <div ref={box} className="relative h-full w-full overflow-hidden">
       {cover ? (
@@ -121,16 +138,8 @@ export function ArtifactThumbnail({
             query.data?.state === "unavailable" ||
             (failedImage === image && image !== null)
           }
-          className="space-y-2 p-3.5"
         >
-          <div className={cn(line, "h-2.5 w-2/5")} />
-          <div className={cn(line, "h-2 w-4/5")} />
-          <div className={cn(line, "h-2 w-3/5")} />
-          <div className="grid grid-cols-3 gap-2 pt-1">
-            <div className={cn(line, "h-8")} />
-            <div className={cn(line, "h-8")} />
-            <div className={cn(line, "h-8")} />
-          </div>
+          <PageSketch />
         </div>
       )}
       {loading && <PreviewSkeleton className="rounded-none" />}

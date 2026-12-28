@@ -111,6 +111,9 @@ Two things are versioned separately from this file and worth knowing about:
   what the server does. Selecting a card opens its accounts or its settings.
 - Projects and datasets have the cards agents and tables have, and a routine's
   edit, access and delete buttons appear when you point at its row.
+- **Apps** open with the page itself on a coloured band, then who may open them.
+- **Activity → Approvals** keeps the period and the export inside the frame of its
+  list, where **Runs** and **Spend** have them.
 - A knowledge base's documents have an **Open** button in their row.
 - Skills and context files have the cards agents, tables and knowledge bases have:
   the first lines on a coloured band, then who may use them and which agents do.
