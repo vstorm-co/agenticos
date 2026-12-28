@@ -9424,7 +9424,7 @@
       "moreUploads": "{count, plural, one {# arquivo a mais na fila de envio} other {# arquivos a mais na fila de envio}}",
       "indexDocument": "Indexar",
       "retryDocument": "Tentar novamente",
-      "ingestionStage": "{stage, select, waiting {Waiting to start} reading_pages {Leitura de páginas} describing_pictures {Descrição de imagens} indexing {Indexação} other {Análise do arquivo}}",
+      "ingestionStage": "{stage, select, waiting {Aguardando início} reading_pages {Leitura de páginas} describing_pictures {Descrição de imagens} indexing {Indexação} other {Análise do arquivo}}",
       "ingestionCount": "{step}, {completed, number} de {total, number} ({fraction, number, percent})",
       "ingestionLastProgress": "Último progresso em {date}",
       "ingestionMayBeStuck": "Pode estar travado",

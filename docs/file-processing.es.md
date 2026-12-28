@@ -1,5 +1,5 @@
 ---
-source_sha: "3f961fc82eb2"
+source_sha: "1133c8f0abeb"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2133,7 +2133,8 @@ era un número en el log de sincronización sin motivo por archivo en ningún si
 Usa `POST /rag/documents/{id}/retry` para reintentar una indexación fallida o
 estancada. El endpoint lee el original guardado en `storage_path` y pone en
 cola un nuevo intento. Si la indexación sigue en curso, puedes reintentar
-tras cinco minutos sin novedades del intento actual. Si falta el original
+tras cinco minutos sin novedades del intento actual, pero no mientras ese
+intento siga esperando en la cola. Si falta el original
 guardado, el endpoint devuelve HTTP 400
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 

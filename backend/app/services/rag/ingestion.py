@@ -65,7 +65,12 @@ async def _with_heartbeat[T](progress: _RememberingProgress | None, work: Awaita
     async def beat() -> None:
         while True:
             await asyncio.sleep(_HEARTBEAT_SECONDS)
-            await progress.beat()
+            try:
+                await progress.beat()
+            except Exception:
+                # A failed refresh (for example a refused connection while
+                # Postgres restarts) must not fail a document whose work is done.
+                logger.warning("Could not refresh the indexing milestone", exc_info=True)
 
     task = asyncio.create_task(beat())
     try:

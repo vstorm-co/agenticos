@@ -9424,7 +9424,7 @@
       "moreUploads": "{count, plural, one {Nog # bestand in de uploadwachtrij} other {Nog # bestanden in de uploadwachtrij}}",
       "indexDocument": "Indexeren",
       "retryDocument": "Opnieuw",
-      "ingestionStage": "{stage, select, waiting {Waiting to start} reading_pages {Pagina’s lezen} describing_pictures {Afbeeldingen beschrijven} indexing {Indexeren} other {Bestand verwerken}}",
+      "ingestionStage": "{stage, select, waiting {Wacht op start} reading_pages {Pagina’s lezen} describing_pictures {Afbeeldingen beschrijven} indexing {Indexeren} other {Bestand verwerken}}",
       "ingestionCount": "{step}, {completed, number} van {total, number} ({fraction, number, percent})",
       "ingestionLastProgress": "Laatste voortgang op {date}",
       "ingestionMayBeStuck": "Mogelijk vastgelopen",

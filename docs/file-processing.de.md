@@ -1,5 +1,5 @@
 ---
-source_sha: "3f961fc82eb2"
+source_sha: "1133c8f0abeb"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2214,7 +2214,8 @@ Mit `POST /rag/documents/{id}/retry` lässt sich eine fehlgeschlagene oder
 stockende Indexierung wiederholen. Der Endpunkt liest das unter `storage_path`
 gespeicherte Original und reiht einen neuen Versuch ein. Bei laufender
 Indexierung ist das nach fünf Minuten ohne Fortschrittsmeldung des aktuellen
-Versuchs möglich. Fehlt das gespeicherte Original, antwortet der Endpunkt mit HTTP 400
+Versuchs möglich, aber nicht, solange dieser Versuch noch in der Warteschlange
+steht. Fehlt das gespeicherte Original, antwortet der Endpunkt mit HTTP 400
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
 Die eigenen Einstellungen einer Collection liegen unter **Bearbeiten** (Edit) im Kopf ihrer

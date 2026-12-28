@@ -17,7 +17,6 @@ from typing import IO, Any
 from uuid import UUID, uuid4
 
 import anyio
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.background import spawn_after_rollback
@@ -28,7 +27,6 @@ from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
-from app.db.models.background_job import BackgroundJob
 from app.db.models.rag_document import DocumentStatus, ParseState, RAGDocument
 from app.db.vector_tables import VectorWriterKind, VectorScope
 from app.services.rag.config import get_supported_formats
@@ -54,6 +52,7 @@ from app.repositories import (
     sync_source_repo,
     user_repo,
 )
+from app.repositories import background_job as background_job_repo
 from app.repositories import rag_document_picture as document_picture_repo
 from app.repositories import rag_image_description as image_description_repo
 from app.repositories.rag_document import CollectionScope, IngestionCounts
@@ -185,19 +184,25 @@ def _ingestion_status(counts: IngestionCounts) -> RAGIngestionStatus:
 
 
 def _ingestion_progress(
-    doc: RAGDocument, job_statuses: Collection[str] | None = None
+    doc: RAGDocument, jobs: Sequence[tuple[str, datetime | None]] | None = None
 ) -> RAGIngestionProgress | None:
     """Progress of a processing document.
 
-    `job_statuses` are the statuses of the `ingest-document` jobs for this
-    document and dispatch attempt, when the caller looked them up.
+    `jobs` are the status and start time of the active `ingest-document` jobs
+    for this document and dispatch attempt, when the caller looked them up.
     """
+    job_statuses = {status for status, _ in jobs or ()}
     if doc.status != DocumentStatus.PROCESSING:
         return None
     snapshot = doc.ingestion_progress
     if snapshot is None or snapshot["dispatch_attempt"] != doc.ingestion_attempt:
         # Queueing and fetching the original can stall before the parser reports.
         since = doc.updated_at or doc.created_at
+        started = [at for status, at in jobs or () if status == "running" and at is not None]
+        if started:
+            # A worker has it: count from when it started, not from the upload,
+            # so time spent waiting in the queue does not make it look stuck.
+            since = max(started)
         if job_statuses and "queued" in job_statuses and "running" not in job_statuses:
             # Still waiting in the queue: not stuck, and nothing to retry.
             return RAGIngestionProgress(
@@ -216,36 +221,20 @@ def _ingestion_progress(
     )
 
 
-async def _ingest_job_statuses(
+async def _ingest_jobs(
     db: AsyncSession, docs: Sequence[RAGDocument]
-) -> dict[UUID, set[str]]:
-    """Statuses of the ingest jobs of the processing documents, read in one query."""
+) -> dict[UUID, list[tuple[str, datetime | None]]]:
+    """Active ingest jobs of the processing documents, read in one query."""
     wanted = {
         str(doc.id): doc.ingestion_attempt
         for doc in docs
         if doc.status == DocumentStatus.PROCESSING
     }
-    if not wanted:
-        return {}
-    result = await db.execute(
-        select(
-            BackgroundJob.payload["rag_document_id"].astext,
-            BackgroundJob.payload["attempt"].astext,
-            BackgroundJob.status,
-        ).where(
-            BackgroundJob.kind == "ingest-document",
-            BackgroundJob.payload["rag_document_id"].astext.in_(list(wanted)),
-        )
-    )
-    found: dict[UUID, set[str]] = {}
-    for doc_id, attempt, status in result.all():
-        if doc_id in wanted and attempt == str(wanted[doc_id]):
-            found.setdefault(UUID(doc_id), set()).add(status)
-    return found
+    return await background_job_repo.ingest_jobs_for_documents(db, wanted)
 
 
 def _tracked_item(
-    doc: RAGDocument, job_statuses: Collection[str] | None = None
+    doc: RAGDocument, jobs: Sequence[tuple[str, datetime | None]] | None = None
 ) -> RAGTrackedDocumentItem:
     """One tracked document, including what actually read it.
 
@@ -277,7 +266,7 @@ def _tracked_item(
         embedding_model=doc.embedding_model,
         was_overridden=doc.ingestion_override is not None,
         organizational_unit=doc.organizational_unit,
-        ingestion_progress=_ingestion_progress(doc, job_statuses),
+        ingestion_progress=_ingestion_progress(doc, jobs),
         ingestion_warnings=(
             IngestionWarnings.model_validate(doc.ingestion_warnings)
             if doc.ingestion_warnings
@@ -330,7 +319,7 @@ class RAGDocumentService:
         rows, total = await rag_document_repo.get_all(
             self.db, scopes=scopes, skip=skip, limit=limit
         )
-        jobs = await _ingest_job_statuses(self.db, rows)
+        jobs = await _ingest_jobs(self.db, rows)
         return RAGTrackedDocumentList(
             items=[_tracked_item(d, jobs.get(d.id)) for d in rows],
             total=total,
@@ -359,7 +348,7 @@ class RAGDocumentService:
             without=replaced if query.versions == "current" else (),
         )
         editions = await self._editions(kb_id, rows)
-        jobs = await _ingest_job_statuses(self.db, rows)
+        jobs = await _ingest_jobs(self.db, rows)
         return RAGTrackedDocumentList(
             items=[
                 _tracked_item(d, jobs.get(d.id)).model_copy(update={"edition": editions.get(d.id)})
@@ -437,14 +426,10 @@ class RAGDocumentService:
         counts = await rag_document_repo.ingestion_counts_for_kb(self.db, kb_id)
         return _ingestion_status(counts)
 
-    async def tracked_with_jobs(self, doc: RAGDocument) -> RAGTrackedDocumentItem:
-        """One document as the listings show it, with its ingest job status looked up."""
-        jobs = await _ingest_job_statuses(self.db, [doc])
+    async def tracked(self, doc: RAGDocument) -> RAGTrackedDocumentItem:
+        """One document as the listings show it, with its ingest jobs looked up."""
+        jobs = await _ingest_jobs(self.db, [doc])
         return _tracked_item(doc, jobs.get(doc.id))
-
-    def tracked(self, doc: RAGDocument) -> RAGTrackedDocumentItem:
-        """One document as the listings show it, for a caller that polls a single row."""
-        return _tracked_item(doc)
 
     async def get_document(self, doc_id: str) -> RAGDocument:
         """Get a RAG document by ID.
@@ -1415,7 +1400,7 @@ class RAGDocumentService:
                     message="Only indexed documents with missing picture descriptions can be retried"
                 )
         elif doc.status not in (DocumentStatus.ERROR, DocumentStatus.STORED):
-            jobs = await _ingest_job_statuses(self.db, [doc])
+            jobs = await _ingest_jobs(self.db, [doc])
             progress = _ingestion_progress(doc, jobs.get(doc.id))
             if progress is None or not progress.may_be_stuck:
                 raise BadRequestError(

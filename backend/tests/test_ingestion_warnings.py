@@ -343,16 +343,38 @@ class TestTheListingShowsIt:
         row.updated_at = datetime.now(UTC) - timedelta(minutes=6)
         row.ingestion_progress = None
 
-        progress = _tracked_item(row, {"queued"}).ingestion_progress
+        progress = _tracked_item(row, [("queued", None)]).ingestion_progress
 
         assert progress is not None
         assert progress.stage == "waiting"
         assert progress.may_be_stuck is False
 
-        started = _tracked_item(row, {"queued", "running"}).ingestion_progress
+        started = _tracked_item(row, [("queued", None), ("running", None)]).ingestion_progress
         assert started is not None
         assert started.stage == "parsing"
         assert started.may_be_stuck is True
+
+    @pytest.mark.parametrize(("started_minutes_ago", "stalled"), [(1, False), (6, True)])
+    def test_a_started_document_counts_from_when_its_worker_took_it(
+        self, started_minutes_ago: int, stalled: bool
+    ) -> None:
+        row = self._row(None)
+        row.status = "processing"
+        row.ingestion_attempt = 2
+        # Uploaded 20 minutes ago, but a worker only just picked it up.
+        row.updated_at = datetime.now(UTC) - timedelta(minutes=20)
+        row.ingestion_progress = None
+        started_at = datetime.now(UTC) - timedelta(minutes=started_minutes_ago)
+
+        progress = _tracked_item(row, [("running", started_at)]).ingestion_progress
+
+        if not stalled:
+            assert progress is None
+        else:
+            assert progress is not None
+            assert progress.stage == "parsing"
+            assert progress.may_be_stuck is True
+            assert progress.milestone_at == started_at
 
 
 def _done(warnings: IngestionWarnings | None = WARNED) -> IngestionResult:

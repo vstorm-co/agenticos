@@ -1964,7 +1964,8 @@ number in the sync log with no per-file reason anywhere.
 Use `POST /rag/documents/{id}/retry` to retry failed or stalled indexing.
 The endpoint reads the saved original at `storage_path` and queues a new attempt.
 A processing document is eligible after five minutes without a progress update
-from its current attempt. A document without a saved original returns HTTP 400
+from its current attempt, but not while that attempt still waits in the queue.
+A document without a saved original returns HTTP 400
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
 A collection's own settings are under **Edit** in its page header: the name,

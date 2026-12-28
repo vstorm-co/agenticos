@@ -1,5 +1,5 @@
 ---
-source_sha: "3f961fc82eb2"
+source_sha: "1133c8f0abeb"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2079,7 +2079,8 @@ liczbą w logu synchronizacji, bez powodu per plik gdziekolwiek.
 Użyj `POST /rag/documents/{id}/retry`, aby ponowić nieudane lub wstrzymane
 indeksowanie. Endpoint odczytuje oryginał zapisany pod `storage_path` i
 umieszcza nową próbę w kolejce. Trwające indeksowanie można ponowić po pięciu
-minutach bez informacji o postępie bieżącej próby. Jeśli brakuje zapisanego
+minutach bez informacji o postępie bieżącej próby, ale nie wtedy, gdy ta
+próba wciąż czeka w kolejce. Jeśli brakuje zapisanego
 oryginału, endpoint zwraca HTTP 400
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
