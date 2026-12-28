@@ -1,4 +1,4 @@
-<!-- source_sha: e3282fa03051 -->
+<!-- source_sha: c171b50faa1b -->
 
 <div align="center">
 
@@ -8,6 +8,12 @@
   <b>AgenticOS to platforma open source do pracy z agentami AI w całej firmie.</b><br>
   Uruchamiaj agentów na własnych serwerach. Ty decydujesz, z jakich narzędzi i plików może korzystać każdy agent i które działania wymagają akceptacji.<br>
   <sub>Apache-2.0 &middot; zbudowany na Pydantic AI</sub>
+</p>
+
+<p>
+  <b>AgenticOS Cloud</b><br>
+  Nie masz serwera? Uruchomimy prywatny dla Twojej firmy, 29 USD za osobę miesięcznie.<br>
+  <a href="https://vstorm-co.github.io/vstormos-landing/cloud/"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Zamów workspace"></a>
 </p>
 
 <p>
@@ -28,12 +34,6 @@
   <a href="https://vstorm-co.github.io/vstormos-landing/">Strona</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/presentation/">Prezentacja wprowadzająca</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/pl/">Dokumentacja</a>
-</p>
-
-<p>
-  <b>AgenticOS Cloud</b><br>
-  Nie masz serwera? Uruchomimy prywatny dla Twojej firmy, 29 USD za osobę miesięcznie.<br>
-  <a href="https://vstorm-co.github.io/vstormos-landing/cloud/"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Zamów workspace"></a>
 </p>
 
 <p>

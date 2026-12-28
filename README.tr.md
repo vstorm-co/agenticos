@@ -1,4 +1,4 @@
-<!-- source_sha: e3282fa03051 -->
+<!-- source_sha: c171b50faa1b -->
 
 <div align="center">
 
@@ -8,6 +8,12 @@
   <b>AgenticOS, tüm şirketiniz için açık kaynaklı bir yapay zekâ ajanı platformudur.</b><br>
   Ajanları kendi sunucularınızda çalıştırın. Her ajanın hangi araçları ve dosyaları kullanabileceğine ve hangi işlemlerin onay gerektirdiğine siz karar verirsiniz.<br>
   <sub>Apache-2.0 &middot; Pydantic AI üzerine inşa edildi</sub>
+</p>
+
+<p>
+  <b>AgenticOS Cloud</b><br>
+  Sunucunuz yok mu? Şirketiniz için özel bir sunucuyu biz işletiriz, kişi başı aylık 29 USD.<br>
+  <a href="https://vstorm-co.github.io/vstormos-landing/cloud/"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Çalışma alanımı al"></a>
 </p>
 
 <p>
@@ -28,12 +34,6 @@
   <a href="https://vstorm-co.github.io/vstormos-landing/">Web sitesi</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/presentation/">Tanıtım sunumu</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/">Dokümantasyon</a>
-</p>
-
-<p>
-  <b>AgenticOS Cloud</b><br>
-  Sunucunuz yok mu? Şirketiniz için özel bir sunucuyu biz işletiriz, kişi başı aylık 29 USD.<br>
-  <a href="https://vstorm-co.github.io/vstormos-landing/cloud/"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Çalışma alanımı al"></a>
 </p>
 
 <p>

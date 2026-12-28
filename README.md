@@ -9,6 +9,12 @@
 </p>
 
 <p>
+  <b>AgenticOS Cloud</b><br>
+  No server? We run a private one for your company, $29 per person a month.<br>
+  <a href="https://vstorm-co.github.io/vstormos-landing/cloud/"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Get my workspace"></a>
+</p>
+
+<p>
   🏆 <b>Built by Vstorm — a recipient of the 2026 Open Agentic AI Innovation Award.</b><br>Recognized by the Agentic AI Foundation for adopting AGENTS.md and integrating MCP in its open-source framework.<br><a href="https://aaif.io/blog/winners-of-the-first-aaif-annual-technical-excellence-awards">Read the AAIF announcement</a> &middot; <a href="https://vstorm.co/agentic-ai/open-agentic-ai-standards-aaif-award/">The work behind the award</a>
 </p>
 
@@ -26,12 +32,6 @@
   <a href="https://vstorm-co.github.io/vstormos-landing/">Website</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/presentation/">Introduction deck</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/">Documentation</a>
-</p>
-
-<p>
-  <b>AgenticOS Cloud</b><br>
-  No server? We run a private one for your company, $29 per person a month.<br>
-  <a href="https://vstorm-co.github.io/vstormos-landing/cloud/"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Get my workspace"></a>
 </p>
 
 <p>

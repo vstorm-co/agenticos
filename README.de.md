@@ -1,4 +1,4 @@
-<!-- source_sha: e3282fa03051 -->
+<!-- source_sha: c171b50faa1b -->
 
 <div align="center">
 
@@ -8,6 +8,12 @@
   <b>AgenticOS ist eine Open-Source-Plattform für KI-Agenten im ganzen Unternehmen.</b><br>
   Betreibe Agenten auf deinen eigenen Servern. Du bestimmst, welche Werkzeuge und Dateien jeder Agent nutzen darf und welche Aktionen eine Freigabe erfordern.<br>
   <sub>Apache-2.0 &middot; gebaut auf Pydantic AI</sub>
+</p>
+
+<p>
+  <b>AgenticOS Cloud</b><br>
+  Kein eigener Server? Wir betreiben einen privaten für deine Firma, 29 USD pro Person und Monat.<br>
+  <a href="https://vstorm-co.github.io/vstormos-landing/cloud/"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Workspace bestellen"></a>
 </p>
 
 <p>
@@ -28,12 +34,6 @@
   <a href="https://vstorm-co.github.io/vstormos-landing/">Website</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/presentation/">Einführungsfolien</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/de/">Dokumentation</a>
-</p>
-
-<p>
-  <b>AgenticOS Cloud</b><br>
-  Kein eigener Server? Wir betreiben einen privaten für deine Firma, 29 USD pro Person und Monat.<br>
-  <a href="https://vstorm-co.github.io/vstormos-landing/cloud/"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Workspace bestellen"></a>
 </p>
 
 <p>
