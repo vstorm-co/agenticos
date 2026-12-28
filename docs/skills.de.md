@@ -1,5 +1,5 @@
 ---
-source_sha: "1de56fe7891a"
+source_sha: "e94771b8ea95"
 ---
 
 # Skills { #skills }
@@ -831,6 +831,10 @@ Audit-Eintrag `skill.archived` hält fest, was abgebrochen wurde.
 laden ihn beim nächsten Run. Ein archivierter Skill hält seinen Namen weiter,
 daher meldet die Installation eines Galerie-Skills gleichen Namens ihn als
 bereits vorhanden.
+
+Ein Update der Plattform lässt die archivierte Kopie eines mitgelieferten Skills
+unverändert und aktualisiert die Agents, die ihn binden, trotzdem. Ein
+wiederhergestellter Skill wird mit dem nächsten Update der Plattform aktuell.
 
 Das Aufräumen schlägt vor, einen Skill zu archivieren, den während der
 Skill-Schwelle, standardmäßig 60 Tage, kein Run geladen hat, es sei denn, ein

@@ -751,6 +751,56 @@ async def test_refresh_publishes_new_instructions_and_guide_without_changing_con
 
 
 @pytest.mark.security
+async def test_refresh_leaves_an_archived_guide_as_it_is_and_says_so(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+
+    from app.repositories import skill_repo
+    from app.services import assistant, skill_library
+    from app.services.assistant import GUIDE_KEY
+    from app.services.skills import LibraryRefresh, SkillService
+
+    organization, owner = await _organization(db)
+    await _model(db, organization)
+    ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+    service = AssistantService(db)
+    state = await service.install(ctx)
+    assert state.agent_id is not None
+    agent = await service.registry.get(ctx, state.agent_id)
+    await _bind_legacy_guide(db, ctx, service, agent)
+    template, shipped = assistant._template(), skill_library.gallery_get(GUIDE_KEY)
+    assert shipped is not None
+    refreshed = replace(template, instructions=template.instructions + "\nNew shipped instruction.")
+    newer = replace(shipped, content=shipped.content + "\nNew shipped guide.")
+    original_get = skill_library.gallery_get
+    monkeypatch.setattr(assistant, "_template", lambda: refreshed)
+    monkeypatch.setattr(
+        skill_library, "gallery_get", lambda key: newer if key == GUIDE_KEY else original_get(key)
+    )
+    guide = await skill_repo.get_by_name(db, shipped.name, organization_id=organization.id)
+    assert guide is not None
+    await SkillService(db).archive(ctx, guide.id)
+
+    dry = await service.refresh(ctx, dry_run=True)
+    result = await service.refresh(ctx, replace_edited=True)
+
+    for outcome in (dry, result):
+        assert outcome.instructions is LibraryRefresh.UPDATE
+        assert outcome.guide is LibraryRefresh.ARCHIVED
+        assert outcome.detail == "guide archived; left alone until it is restored"
+    assert result.published_version is not None
+    spec = AgentSpec.model_validate(agent.draft_spec)
+    assert spec.instructions == refreshed.instructions
+    assert guide.id in spec.skill_ids
+    assert (guide.content, guide.version) == (shipped.content, 1)
+
+    await SkillService(db).unarchive(ctx, guide.id)
+    again = await service.refresh(ctx)
+    assert (again.guide, again.detail) == (LibraryRefresh.UPDATE, "")
+    assert (guide.content, guide.version) == (newer.content, 2)
+
+
 async def test_refresh_protects_organization_edits_and_pending_configuration(
     db: AsyncSession,
 ) -> None:

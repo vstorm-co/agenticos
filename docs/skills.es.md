@@ -1,5 +1,5 @@
 ---
-source_sha: "1de56fe7891a"
+source_sha: "e94771b8ea95"
 ---
 
 # Skills { #skills }
@@ -788,6 +788,10 @@ registra lo que se canceló. `POST /skills/{id}/unarchive` restaura el skill tal
 como estaba: los agents lo cargan en su siguiente run. Un skill archivado sigue
 ocupando su nombre, así que instalar un skill de la galería con ese nombre lo
 indica como ya presente.
+
+Una actualización de la plataforma deja como está la copia archivada de un skill
+incluido y actualiza igualmente los agents que lo vinculan. Un skill restaurado se
+pone al día con la siguiente actualización de la plataforma.
 
 Housekeeping sugiere archivar un skill que ningún run ha cargado durante el
 umbral de skills, 60 días por defecto, salvo que un agent que lo vincula se haya

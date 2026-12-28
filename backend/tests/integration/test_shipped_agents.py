@@ -15,10 +15,10 @@ from app.db.models.credential import ModelProfile
 from app.db.models.organization import Organization
 from app.repositories import agent_repo, skill_repo
 from app.schemas.skill import SkillUpdate
-from app.services import agent_templates
-from app.services.agent_defaults import STARTER, baseline, fingerprint
+from app.services import agent_templates, shipped_agents
+from app.services.agent_defaults import ARCHITECT, STARTER, baseline, fingerprint
 from app.services.agent_registry import AgentRegistryService
-from app.services.assistant import AssistantService
+from app.services.assistant import GUIDE_KEY, AssistantService
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.shipped_agents import ShippedAgentService
 from app.services.skills import SkillService
@@ -345,6 +345,45 @@ async def test_legacy_defaults_are_adopted_and_receive_new_memory_guidance(
         db, agent=updated, update_data={"name": "My assistant", "slug": "my-assistant"}
     )
     assert (await ShippedAgentService(db).starter(ctx)).id == agent.id
+
+
+async def test_an_archived_gallery_skill_does_not_hold_back_its_agent(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services import skill_library
+
+    ctx = await _owner(db)
+    await AssistantService(db).install(ctx)
+    agent = (await _agents(db, ctx))["Architect"]
+    old = AgentSpec.model_validate(agent.draft_spec).model_copy(
+        update={"instructions": "Old shipped prompt"}
+    )
+    await AgentRegistryService(db).save_draft(ctx, agent.id, old)
+    await agent_repo.update(
+        db, agent=agent, update_data={"shipped_template": baseline(ARCHITECT, old)}
+    )
+    shipped = skill_library.gallery_get(GUIDE_KEY)
+    assert shipped is not None
+    newer = replace(shipped, content=shipped.content + "\nNew shipped guide.")
+    original_get = skill_library.gallery_get
+    monkeypatch.setattr(
+        skill_library, "gallery_get", lambda key: newer if key == GUIDE_KEY else original_get(key)
+    )
+    guide = await skill_repo.get_by_name(db, shipped.name, organization_id=ctx.organization_id)
+    assert guide is not None
+    await SkillService(db).archive(ctx, guide.id)
+
+    await ShippedAgentService(db).refresh(ctx, agent, ARCHITECT)
+
+    draft = AgentSpec.model_validate(agent.draft_spec)
+    assert draft.instructions != "Old shipped prompt"
+    assert guide.id in draft.skill_ids
+    assert (guide.content, guide.version) == (shipped.content, 1)
+
+    await SkillService(db).unarchive(ctx, guide.id)
+    monkeypatch.setattr(shipped_agents, "template_release", lambda *_: "the next release")
+    await ShippedAgentService(db).refresh(ctx, agent, ARCHITECT)
+    assert (guide.content, guide.version) == (newer.content, 2)
 
 
 async def test_archived_starters_are_not_recreated_or_republished(db: AsyncSession) -> None:

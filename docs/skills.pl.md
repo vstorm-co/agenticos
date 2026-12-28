@@ -1,5 +1,5 @@
 ---
-source_sha: "1de56fe7891a"
+source_sha: "e94771b8ea95"
 ---
 
 # Skille { #skills }
@@ -768,6 +768,10 @@ podejrzeć, a resztę liczy. Wpis audytu `skill.archived` zapisuje, co anulowano
 `POST /skills/{id}/unarchive` przywraca skill w niezmienionym stanie: agenty
 wczytują go przy następnym runie. Zarchiwizowany skill nadal trzyma swoją nazwę,
 więc instalacja skilla z galerii o tej nazwie zgłasza go jako już obecny.
+
+Aktualizacja platformy zostawia zarchiwizowaną kopię dostarczanego skilla bez
+zmian, ale agenty, które go wiążą, aktualizuje jak zwykle. Przywrócony skill
+dochodzi do bieżącej wersji przy następnej aktualizacji platformy.
 
 Porządki podpowiadają archiwizację skilla, którego żaden run nie wczytał przez
 próg dla skilli, domyślnie 60 dni, chyba że w tym czasie miał run agent, który

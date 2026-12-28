@@ -298,8 +298,9 @@ class AssistantService:
 
         Instructions publish as a new version only when the rest of the draft
         equals the published spec. No model, budget, tool or binding is changed.
-        A missing or archived assistant is left alone. The guide is an ordinary
-        shared skill: refreshing it reaches all agents bound to that copy.
+        A missing or archived assistant is left alone, and so is an archived guide.
+        The guide is an ordinary shared skill: refreshing it reaches all agents
+        bound to that copy.
         """
         if not PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
             raise AuthorizationError(
@@ -367,6 +368,8 @@ class AssistantService:
             guide_plan = await SkillService(self.db).refresh_gallery(
                 ctx, GUIDE_KEY, dry_run=dry_run, replace_edited=replace_edited
             )
+            if guide_plan is LibraryRefresh.ARCHIVED:
+                detail = "guide archived; left alone until it is restored"
         else:
             detail = "guide missing or detached; binding left alone"
         number = None
@@ -387,7 +390,8 @@ class AssistantService:
                     )
                     number = version.version
                 else:
-                    detail = "instructions refreshed in draft; configure a model and publish in the Builder"
+                    in_draft = "instructions refreshed in draft; configure a model and publish in the Builder"
+                    detail = f"{detail}; {in_draft}" if detail else in_draft
             if plan in (LibraryRefresh.CURRENT, LibraryRefresh.UPDATE):
                 await organization_assistant_repo.update(
                     self.db, row=row, update_data={"instructions_fingerprint": target}

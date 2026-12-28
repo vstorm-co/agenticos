@@ -13,6 +13,7 @@ import uuid
 import pytest
 from sqlalchemy import select
 
+from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.organization import Organization, OrganizationMember
@@ -139,6 +140,25 @@ async def test_a_copy_edited_here_is_left_alone(db) -> None:
     assert await service.plan_library_refresh(ctx, KEY) is LibraryRefresh.EDITED
     assert await service.refresh_from_library(ctx, KEY) is LibraryRefresh.EDITED
     assert (await _copy(db, ctx)).content == "Our own review rules."
+
+
+async def test_an_archived_copy_is_left_alone_until_it_is_restored(db) -> None:
+    ctx = await _owner_ctx(db)
+    service = SkillService(db)
+    row = await _as_an_earlier_release(db, ctx)
+    await service.archive(ctx, row.id)
+
+    planned = await service.plan_library_refresh(ctx, KEY, replace_edited=True)
+    done = await service.refresh_from_library(ctx, KEY, replace_edited=True)
+
+    assert planned is done is LibraryRefresh.ARCHIVED
+    assert row.content == "The old body."
+    with pytest.raises(BadRequestError, match="Restore it first"):
+        await service.update(ctx, row.id, SkillUpdate(content="Edited while archived."))
+
+    await service.unarchive(ctx, row.id)
+    assert await service.refresh_from_library(ctx, KEY) is LibraryRefresh.UPDATE
+    assert row.content != "The old body."
 
 
 async def test_replace_takes_the_bundled_version_over_edits_and_says_so(db) -> None:

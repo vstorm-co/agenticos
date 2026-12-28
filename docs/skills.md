@@ -742,6 +742,10 @@ the rest. The audit entry `skill.archived` records what was cancelled.
 their next run. An archived skill still holds its name, so installing a gallery
 skill of that name reports it as already there.
 
+A platform update leaves an archived copy of a shipped skill as it is, and still
+updates the agents that bind it. Once restored, the skill catches up with the
+next platform update.
+
 Housekeeping suggests archiving a skill no run has loaded for the skill
 threshold, 60 days by default, unless an agent that binds it ran in that time.
 It suggests deleting a skill archived for long once no live agent binds it, and

@@ -278,6 +278,8 @@ class LibraryRefresh(StrEnum):
     """Copied before fingerprints were kept and different now; left alone."""
     WAITING = "waiting"
     """An update agents follow: it waits as a proposal until it is checked on them."""
+    ARCHIVED = "archived"
+    """Archived here, so read-only; left alone until it is restored."""
 
 
 def _fingerprint_of(skill: Skill) -> str:
@@ -1255,7 +1257,7 @@ class SkillService:
         copy edited here is the organization's and is left alone unless
         `replace_edited` says to take the bundled version over the edits, and so
         is one copied before fingerprints were kept, since nothing can tell
-        whether it was edited.
+        whether it was edited. An archived copy is left alone either way.
 
         Raises:
             NotFoundError: If no such skill ships with this deployment.
@@ -1296,6 +1298,9 @@ class SkillService:
     ) -> LibraryRefresh:
         """Refresh a gallery copy using the same edit protection as seeded skills.
 
+        An archived copy is left as it is rather than refused, so it does not hold
+        back the agent being refreshed with it.
+
         Written at once even when agents follow it: the one caller is the Architect's
         refresh, whose guide travels with the platform's own template and has no
         test questions an organization wrote.
@@ -1307,7 +1312,7 @@ class SkillService:
             self.db, bundled.name, organization_id=ctx.organization_id
         )
         if existing is not None:
-            await self.get(ctx, existing.id, perm=Perm.SKILLS_EDIT)
+            await self.get(ctx, existing.id, perm=Perm.SKILLS_EDIT, archived_ok=True)
         if dry_run:
             return await self._plan(existing, bundled, replace_edited=replace_edited)
         return await self._refresh_bundled(
@@ -1319,6 +1324,8 @@ class SkillService:
     ) -> LibraryRefresh:
         """What a refresh does with the copy. One that follows a GitHub repository only
         shares the bundled skill's name, so it is left alone whatever it says."""
+        if existing is not None and existing.archived_at is not None:
+            return LibraryRefresh.ARCHIVED
         if existing is not None and await skill_github_repo.get(
             self.db, existing.id, organization_id=existing.organization_id
         ):
@@ -1353,7 +1360,7 @@ class SkillService:
         if existing is not None:
             # Trusted installers use owner authority; refresh must obey the same
             # resource boundary as edits, even when called outside the API.
-            await self.get(ctx, existing.id, perm=Perm.SKILLS_EDIT)
+            await self.get(ctx, existing.id, perm=Perm.SKILLS_EDIT, archived_ok=True)
             # Locked and re-read before deciding: an edit a member commits between
             # the lookup and the overwrite would otherwise be judged on the copy as
             # it was, found unedited, and replaced. Every edit writes the skill row
