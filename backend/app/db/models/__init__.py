@@ -47,6 +47,7 @@ from app.db.models.channel_link_request import ChannelLinkRequest
 from app.db.models.channel_session import ChannelSession
 from app.db.models.custom_role import CustomRole
 from app.db.models.organization import Invitation, Organization, OrganizationMember
+from app.db.models.organization_tool_rule import OrganizationToolRule, ToolRuleConsent
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.audit_checkpoint import AppAdminAuditCheckpoint
 from app.db.models.knowledge_base import KnowledgeBase
@@ -379,6 +380,8 @@ __all__ = [
     "OidcUsername",
     "Organization",
     "OrganizationMember",
+    "OrganizationToolRule",
+    "ToolRuleConsent",
     "Invitation",
     "AppAdminAuditLog",
     "AppAdminAuditCheckpoint",
