@@ -3871,7 +3871,7 @@
         "title": "支出",
         "unit": "本週期內",
         "description": "本週期的成本，以及本自然月累計成本。月度數字與帳單對帳，因此特意不受週期篩選影響。",
-        "split": "模型 {models}{evals, select, none {} other { · 評估 {evals}}}{improving, select, none {} other { · 改進 {improving}}}{ingestion, select, none {} other { · 索引 {ingestion}}}",
+        "split": "模型 {models}{evals, select, none {} other { · 評估 {evals}}}{improving, select, none {} other { · 改進 {improving}}}{platform, select, none {} other { · 平台工作 {platform}}}{ingestion, select, none {} other { · 索引 {ingestion}}}",
         "spentLabel": "已支出 {amount}"
       },
       "surfaces": {
@@ -3915,7 +3915,7 @@
       "top-people": {
         "columns": {
           "cost": "成本",
-          "lastRun": "最近一次 run",
+          "lastUsed": "最近使用",
           "person": "人員",
           "runs": "Run"
         },
@@ -3924,6 +3924,8 @@
           "title": "還沒有人執行過任何內容"
         },
         "others": "{count, plural, =1 {另有 1 人執行過至少一個 agent} other {另有 # 人執行過至少一個 agent}}",
+        "platformWork": "+{amount} 平台工作",
+        "withoutUse": "{count, plural, =1 {1 人沒有使用 agent，但為其完成的工作花費了 {amount}} other {# 人沒有使用 agent，但為他們完成的工作花費了 {amount}}}",
         "title": "誰在使用",
         "description": "使用最多的人，按 run 數排序，並附上成本。建置者和維運人員也能看到此列表，不僅限於擁有者和管理員。"
       },
@@ -4651,6 +4653,7 @@
     "quietGroup": {
       "title": "{name} 在本週期內沒有執行任何內容",
       "body": "{count, plural, =0 {還沒有人在其中，請新增成員並向它共享一個 agent。} =1 {它唯一的成員還沒有執行過 agent。向該群組共享一個 agent 後，它會出現在成員的聊天中。} other {它的 # 位成員都沒有執行過 agent。向該群組共享一個 agent 後，它會出現在成員的聊天中。}}",
+      "cost": "不過，本週期內為該群組完成的工作仍花費了 {amount}。",
       "openGroup": "開啟群組",
       "widen": "顯示最近 90 天"
     },
@@ -9482,7 +9485,9 @@
       "openTheChatBehind": "開啟此 run 所在的聊天",
       "openTheRunItCame": "開啟其來源的 run",
       "openTheTraceInLogfire": "在 Logfire 中開啟追蹤",
-      "othersRanAgents": "{count, plural, =1 {另有 1 人執行過至少一個 agent} other {另有 # 人執行過至少一個 agent}}",
+      "peopleNotListed": "{count, plural, =1 {另有 1 人未列出} other {另有 # 人未列出}}",
+      "platformWork": "平台工作",
+      "platformWorkHint": "平台工作與成本分開計算。它是平台主動為人們做的事，例如尋找新消息、整理他們的記憶和建議後續問題。",
       "overRunsInWindow": "此時間視窗內共 {count, plural, =0 {沒有 run} =1 {1 個 run} other {# 個 run}}。",
       "perPersonDisclosure": "除擁有者和管理員外，建置者和維運人員也能看到此列表。",
       "perRun": "每個 run 的成本",

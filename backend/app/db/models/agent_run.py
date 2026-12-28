@@ -328,8 +328,9 @@ class AgentRun(Base, TimestampMixin):
     initiated_by_publisher_fallback: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false"), nullable=False
     )
-    # On a workflow step's run: a person started the workflow. `user_id` is the member it
-    # runs as whoever started it. Null means not such a step, or not known.
+    # On a workflow step's run and what it delegated: a person started the workflow.
+    # `user_id` is the member it runs as whoever started it. Null means not such a run,
+    # or not known.
     workflow_started_by_person: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     # The run acted as its agent with only its spec's grants; `user_id` is NULL.
     runs_as_agent: Mapped[bool] = mapped_column(

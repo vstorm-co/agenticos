@@ -34,23 +34,31 @@ const EMPTY_ICON: Record<string, LucideIcon> = {
   spend: Coins,
 };
 
+/** Whether nobody ran anything in the window. */
+export function ranNothing(usage: UsageStats): boolean {
+  return !usage.total_runs;
+}
+
 /**
  * The state handling every composed-response widget shares. All of them ask
- * the same query (deduped by key into one request), and all of them read
- * "zero runs in the window" as their empty state - so the split lives once.
- * `emptyKey` picks the widget's own empty copy: the states are uniform, the
- * words are not.
+ * the same query (deduped by key into one request), and all but the one about
+ * money read "zero runs in the window" as their empty state - so the split
+ * lives once. `emptyKey` picks the widget's own empty copy: the states are
+ * uniform, the words are not.
  */
 export function UsageBody({
   period,
   loadingVariant = "chart",
   emptyKey,
+  isEmpty = ranNothing,
   options,
   children,
 }: {
   period: Period;
   loadingVariant?: "list" | "chart" | "metrics" | "bars";
   emptyKey: string;
+  /** When the card has nothing to draw. No runs, unless it also reads something else. */
+  isEmpty?: (usage: UsageStats) => boolean;
   /** The card's own narrowing, if it declared any. Rides the query key too. */
   options?: WidgetOptions;
   children: (usage: UsageStats) => ReactNode;
@@ -63,7 +71,7 @@ export function UsageBody({
 
   if (isLoading) return <WidgetSkeleton variant={loadingVariant} />;
   if (error) return <WidgetErrorBody onRetry={() => refetch()} />;
-  if (!usage || !usage.total_runs) {
+  if (!usage || isEmpty(usage)) {
     return (
       <WidgetEmptyBody
         icon={EMPTY_ICON[emptyKey]}

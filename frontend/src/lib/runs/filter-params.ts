@@ -99,6 +99,16 @@ export function parseRunsTab(param: string | null, canDecide: boolean, canView =
   return tab === "approvals" && !canDecide ? "runs" : tab;
 }
 
+/** The ways the Spend tab slices one bill, in the order the switch draws them. */
+export const SPEND_FACETS = ["agent", "provider", "key", "person"] as const;
+
+export type SpendFacet = (typeof SPEND_FACETS)[number];
+
+/** Read `?by=` back; a slice this build does not have opens the tab on its first one. */
+export function parseSpendFacet(param: string | null): SpendFacet {
+  return SPEND_FACETS.find((name) => name === param?.trim()) ?? "agent";
+}
+
 /**
  * Read a URL back into filters, forgivingly.
  *
@@ -172,9 +182,12 @@ export function runsHref(options: {
   agentId?: string;
   /** Which tab to open on. `runs` is the default and is never written. */
   tab?: RunsTab;
+  /** Which slice the Spend tab opens on. `agent` is the default and is never written. */
+  by?: SpendFacet;
 }): string {
   const params = new URLSearchParams(runFilterParams(options.filters ?? {}));
   if (options.tab && options.tab !== "runs") params.set("tab", options.tab);
+  if (options.by && options.by !== "agent") params.set("by", options.by);
   if (options.agentId) params.set("agent", options.agentId);
   if (options.sort) params.set("sort", options.sort);
   if (options.period) params.set("period", formatPeriodParam(options.period));

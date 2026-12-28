@@ -323,6 +323,21 @@ members, sandboxes - wait in the catalog, one click away under **Customize**:
 | **Needs attention**      | What is waiting: [approvals](governance.md#approvals), recent failures, budget headroom, your most recent [notifications](#the-bell)                          |
 | **Usage & cost**         | Which agents are used, spend, [voice minutes](#voice-calls), when the work happens, where runs come from, model mix, latency, answer quality, who is using it |
 
+**Runs on these cards are the work agents did**: chats and API calls, and also
+routines, watches, table columns and workflow steps. Evals are not counted. Neither is
+**platform work**, which the platform does for people on its own, such as checking for
+news, tidying their memory and suggesting follow-up questions. Both still cost money, so
+**Spend** names them beside the other parts of the bill. Failed platform work shows in
+**Activity**, not under recent failures. On **Me**, the runs are the ones you started
+yourself, and the cost is everything done in your name.
+
+**Who is using it** lists the people who used an agent themselves, and when each of them
+last did. Under a person's cost it shows what platform work cost for them. A line below
+the list counts the people who used no agent but had work done for them, and what that
+work cost. It opens **Activity → Spend → By person**, which names them. The API gives the
+same figures: see
+[what the dashboard's aggregates show](governance.md#what-the-dashboards-aggregates-show).
+
 **Approval outcomes** waits in the catalog, for whoever may view workflows. It shows how
 people decided the [approval steps](workflows.md#running-a-workflow) the period's
 workflows asked them. It shows the share approved as proposed, the edits and their

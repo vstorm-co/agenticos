@@ -8,11 +8,17 @@ import { AnimatedAmount, DeltaChip, Figure } from "@/components/ui";
 
 import { useProviderCatalog, useSpend } from "@/hooks";
 import { ProviderIcon } from "@/components/vault/provider-icon";
+import type { UsageStats } from "@/types/stats";
 import { deltaPercent } from "../format";
 import { BarList } from "../primitives/bar-list";
 import { WidgetFrame } from "../widget-frame";
 import type { DashboardWidgetProps } from "./types";
-import { UsageBody } from "./usage-body";
+import { ranNothing, UsageBody } from "./usage-body";
+
+/** Evals, indexing and platform work cost money without being counted as runs. */
+function costNothing(usage: UsageStats): boolean {
+  return ranNothing(usage) && !(Number(usage.cost?.period_usd) > 0);
+}
 
 /**
  * Two truths about money, deliberately both. The headline, the split and the
@@ -39,12 +45,20 @@ export function SpendWidget({ title, hint, period, seeAll, options }: DashboardW
 
   return (
     <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
-      <UsageBody period={period} emptyKey="spend" options={options}>
+      <UsageBody period={period} emptyKey="spend" isEmpty={costNothing} options={options}>
         {(usage) => {
           const cost = usage.cost;
           const current = Number(cost?.period_usd ?? 0);
           const previous = Number(cost?.previous_period_usd ?? 0);
           const delta = deltaPercent(current, previous);
+          const part = (usd: string | undefined) =>
+            Number(usd) > 0 ? formatMoney(usd, locale) : "none";
+          const parts = {
+            evals: part(cost?.eval_usd),
+            improving: part(cost?.authoring_usd),
+            platform: part(cost?.background_usd),
+            ingestion: part(cost?.ingestion_usd),
+          };
           return (
             <div className="flex h-full flex-col justify-between gap-3">
               <Figure
@@ -64,31 +78,14 @@ export function SpendWidget({ title, hint, period, seeAll, options }: DashboardW
                     <DeltaChip delta={delta} label={t("delta")} rising="bad" />
                   ) : undefined
                 }
-                // The parts of the bill, and only when evals or indexing spent
-                // anything: a deployment with no knowledge base should not
-                // read a line about a subsystem it does not use. The bars
-                // below break down the model part, so the split rides the
-                // headline rather than joining them - two denominators in one
-                // list read as one.
+                // The parts of the bill, and only the ones something was spent on:
+                // a deployment with no knowledge base should not read a line about
+                // a subsystem it does not use. The bars below break down the model
+                // part, so the split rides the headline rather than joining them -
+                // two denominators in one list read as one.
                 caption={
-                  Number(cost?.ingestion_usd ?? 0) > 0 ||
-                  Number(cost?.eval_usd ?? 0) > 0 ||
-                  Number(cost?.authoring_usd ?? 0) > 0
-                    ? t("split", {
-                        models: formatMoney(cost?.model_usd, locale),
-                        evals:
-                          Number(cost?.eval_usd ?? 0) > 0
-                            ? formatMoney(cost?.eval_usd, locale)
-                            : "none",
-                        improving:
-                          Number(cost?.authoring_usd ?? 0) > 0
-                            ? formatMoney(cost?.authoring_usd, locale)
-                            : "none",
-                        ingestion:
-                          Number(cost?.ingestion_usd ?? 0) > 0
-                            ? formatMoney(cost?.ingestion_usd, locale)
-                            : "none",
-                      })
+                  Object.values(parts).some((amount) => amount !== "none")
+                    ? t("split", { models: formatMoney(cost?.model_usd, locale), ...parts })
                     : undefined
                 }
               />

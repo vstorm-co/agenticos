@@ -312,6 +312,7 @@ async def record_delegated_run(
     subagent_task_id: str,
     user_id: UUID | None,
     initiated_by_publisher_fallback: bool,
+    workflow_started_by_person: bool | None,
     channel_identity_id: UUID | None,
     conversation_id: UUID | None,
     exposure_id: UUID | None,
@@ -365,6 +366,7 @@ async def record_delegated_run(
         source_room_ids=list(source_room_ids) or None,
         user_id=user_id,
         initiated_by_publisher_fallback=initiated_by_publisher_fallback,
+        workflow_started_by_person=workflow_started_by_person,
         runs_as_agent=runs_as_agent,
         channel_identity_id=channel_identity_id,
         conversation_id=conversation_id,
@@ -2842,8 +2844,9 @@ async def usage_by_user(
 
     The runs and the last one are the person's own use (`own_use`); the cost is all
     the agent work in their name, routines and watches included, with the platform's
-    background work for them apart. Somebody only that work names has a row with no
-    runs and no last one, after everybody who used an agent.
+    background work for them apart. Somebody who only cost money has a row with no
+    runs and no last one, after everybody who used an agent; somebody with neither a
+    use nor a cost, as when a free model did the platform's work, has none.
 
     The inner JOIN drops runs with no user behind them - a channel message from
     somebody with no account, or a run whose user was deleted - which is what
@@ -2874,13 +2877,14 @@ async def usage_by_user(
         .subquery()
     )
     total = people.c.cost + people.c.background
-    idle = and_(people.c.runs == 0, total > 0)
+    idle = people.c.runs == 0
     result = await db.execute(
         select(
             *people.c,
             func.count().filter(idle).over(),
             func.coalesce(func.sum(total).filter(idle).over(), 0),
         )
+        .where(or_(people.c.runs > 0, total > 0))
         .order_by(people.c.runs.desc(), people.c.email.asc())
         .limit(limit)
     )

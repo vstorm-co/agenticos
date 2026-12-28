@@ -54,6 +54,7 @@ async def _run(
     surface: RunSurface = RunSurface.WEB,
     at: datetime = START,
     seconds: int = 1,
+    provider: str = "openai",
     **marks: object,
 ) -> AgentRun:
     run = AgentRun(
@@ -64,7 +65,7 @@ async def _run(
         surface=surface.value,
         status=RunStatus.COMPLETED.value,
         cost_usd=Decimal(cost),
-        provider="openai",
+        provider=provider,
         model_label="Default",
         started_at=at,
         ended_at=at + timedelta(seconds=seconds),
@@ -147,19 +148,13 @@ async def test_every_sort_of_run_is_somebodys_work(
     agent = await _agent(db, await make_org(db, owner=owner), owner)
     run = await _run(db, agent, owner, **marks)
 
-    platform, own = (
-        (
-            await db.execute(
-                select(agent_run_repo.platform_work(), agent_run_repo.own_use()).where(
-                    AgentRun.id == run.id
-                )
-            )
+    sorted_as = await db.execute(
+        select(agent_run_repo.platform_work(), agent_run_repo.own_use()).where(
+            AgentRun.id == run.id
         )
-        .one()
-        ._tuple()
     )
 
-    assert (platform, own) == (whose == PLATFORM, whose == OWN)
+    assert sorted_as.one() == (whose == PLATFORM, whose == OWN)
 
 
 async def test_a_watch_that_delegates_is_the_agents_work_all_the_way_down(
@@ -288,11 +283,9 @@ async def test_people_who_only_cost_money_come_last_and_are_counted_past_the_lim
     owner = await make_user(db)
     org = await make_org(db, owner=owner)
     agent = await _agent(db, org, owner)
-    away = [await make_user(db) for _ in range(3)]
+    away = [await make_user(db) for _ in range(2)]
     await _run(db, agent, away[0], "0.10", **LOOK)
     await _run(db, agent, away[1], "0.20", surface=RunSurface.SCHEDULE, **_routine())
-    # A free run costs nobody anything, so there is nothing to say about this person.
-    await _run(db, agent, away[2], "0", **LOOK)
     await _run(db, agent, owner, "1.00")
 
     people = await agent_run_repo.usage_by_user(
@@ -308,6 +301,23 @@ async def test_people_who_only_cost_money_come_last_and_are_counted_past_the_lim
     assert {(row.user_id, row.runs, row.last_run_at) for row in everybody.rows[1:]} == {
         (person.id, 0, None) for person in away
     }
+
+
+async def test_a_free_model_working_for_somebody_leaves_nothing_to_list(
+    db: AsyncSession,
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    await _run(db, agent, await make_user(db), "0", **LOOK)
+    await _run(db, agent, owner, "0")
+
+    people = await agent_run_repo.usage_by_user(
+        db, organization_id=org.id, start=START, end=END, limit=10
+    )
+
+    assert [row.user_id for row in people.rows] == [owner.id]
+    assert people.idle_people == 0
 
 
 async def test_a_person_is_counted_active_for_what_they_did_themselves(db: AsyncSession) -> None:
@@ -338,9 +348,8 @@ async def test_one_persons_counts_are_their_own_and_their_costs_are_all_of_them(
     org = await make_org(db, owner=owner)
     agent = await _agent(db, org, owner)
     await _run(db, agent, owner, "1.00", at=START + DAY, seconds=2)
-    await _run(
-        db, agent, owner, "0.40", at=START, seconds=90, surface=RunSurface.SCHEDULE, **_routine()
-    )
+    routine = {"surface": RunSurface.SCHEDULE, "provider": "anthropic", **_routine()}
+    await _run(db, agent, owner, "0.40", at=START, seconds=90, **routine)
     where = RunFilter(user_id=owner.id)
     window = {"organization_id": org.id, "start": START, "end": END, "where": where}
 
@@ -349,7 +358,7 @@ async def test_one_persons_counts_are_their_own_and_their_costs_are_all_of_them(
 
     assert usage.total_runs == 1 == await agent_run_repo.count_runs(db, **window)
     assert usage.cost is not None and usage.cost.model_usd == Decimal("1.40")
-    assert sum(cost for _provider, cost in breakdown.by_provider) == Decimal("1.40")
+    assert breakdown.by_provider == [("openai", Decimal("1.00")), ("anthropic", Decimal("0.40"))]
     assert [(day.runs, day.cost_usd) for day in (usage.by_day or [])[:2]] == [
         (0, Decimal("0.40")),
         (1, Decimal("1.00")),
@@ -409,6 +418,64 @@ async def test_a_version_is_compared_on_its_own_runs(db: AsyncSession) -> None:
     )
 
     assert [(row[0], row[2]) for row in rows] == [(version.id, 1)]
+
+
+@pytest.mark.parametrize("by_person", [True, False])
+async def test_a_specialist_is_used_by_whoever_started_the_workflow_it_helped_in(
+    db: AsyncSession, by_person: bool
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    lead, specialist = [await _agent(db, org, owner) for _ in range(2)]
+    version = AgentVersion(
+        id=uuid.uuid4(),
+        organization_id=org.id,
+        agent_id=specialist.id,
+        version=1,
+        spec={"name": "A"},
+    )
+    db.add(version)
+    step = await _run(
+        db, lead, owner, surface=RunSurface.WORKFLOW, workflow_started_by_person=by_person
+    )
+    await agent_run_repo.record_delegated_run(
+        db,
+        run_id=uuid.uuid4(),
+        organization_id=org.id,
+        agent_id=specialist.id,
+        agent_version_id=version.id,
+        parent_run_id=step.id,
+        subagent_task_id="4f2a1b8c",
+        user_id=owner.id,
+        initiated_by_publisher_fallback=False,
+        workflow_started_by_person=step.workflow_started_by_person,
+        channel_identity_id=None,
+        conversation_id=None,
+        exposure_id=None,
+        surface=step.surface,
+        model_label="Default",
+        provider="openai",
+        secret_id=None,
+        status=RunStatus.COMPLETED.value,
+        input_tokens=1,
+        output_tokens=1,
+        cost_usd=Decimal("0.10"),
+        cost_is_partial=False,
+        started_at=START,
+        ended_at=START + timedelta(seconds=1),
+    )
+    own = {
+        "organization_id": org.id,
+        "start": START,
+        "end": END,
+        "where": RunFilter(user_id=owner.id),
+    }
+
+    versions = await agent_run_repo.usage_by_version(db, agent_id=specialist.id, **own)
+    agents = await agent_run_repo.runs_by_agent(db, **own)
+
+    assert [(row[0], row[2]) for row in versions] == ([(version.id, 1)] if by_person else [])
+    assert {row[0] for row in agents} == ({lead.id, specialist.id} if by_person else set())
 
 
 async def test_run_history_shows_everything_until_it_is_asked_not_to(db: AsyncSession) -> None:

@@ -15,6 +15,7 @@ import type { AgentRunList } from "@/types/runs";
 /**
  * Failed, out-of-budget or loop-stopped runs, and completed ones whose answer was
  * only partial, newest first - the recent-failures card and the attention list.
+ * The platform's own work is left out: a failure there is not the reader's to fix.
  */
 export function useRecentFailures(limit = 5, options?: { enabled?: boolean }) {
   const { data, isLoading, error, refetch } = useQuery({
@@ -25,6 +26,7 @@ export function useRecentFailures(limit = 5, options?: { enabled?: boolean }) {
           params: {
             status: "failed,budget_exceeded,loop_stopped",
             partial: "true",
+            include_background: "false",
             limit: String(limit),
           },
         }),

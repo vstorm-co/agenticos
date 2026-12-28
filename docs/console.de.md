@@ -1,5 +1,5 @@
 ---
-source_sha: "52df8182a145"
+source_sha: "270461d8bb21"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -348,6 +348,24 @@ Mitglieder, Sandboxes - wartet im Katalog, einen Klick entfernt unter **Anpassen
 | _(ohne Titel, ganz oben)_ | Die Zusammenfassung, Runs im Zeitverlauf und wie sie ausgingen                                                                                                  |
 | **Braucht Aufmerksamkeit** (Needs attention)       | Was wartet: [Freigaben](governance.md#approvals), jüngste Fehlschläge, Budget-Spielraum, Ihre jüngsten [Benachrichtigungen](#the-bell)                          |
 | **Nutzung & Kosten** (Usage & cost)          | Welche Agents genutzt werden, Ausgaben, [Anrufminuten](#voice-calls), wann gearbeitet wird, woher Runs kommen, Modellmix, Latenz, Antwortqualität, wer es nutzt |
+
+**Runs auf diesen Karten sind die Arbeit der Agents**: Chats und API-Aufrufe, aber auch
+Routinen, Beobachtungen, Tabellenspalten und Workflow-Schritte. Evals zählen nicht.
+Ebenso wenig zählt die **Arbeit der Plattform** (Platform work): was die Plattform von
+sich aus für Personen tut, zum Beispiel nach Neuigkeiten suchen, ihr Gedächtnis aufräumen
+und Folgefragen vorschlagen. Beides kostet trotzdem Geld, deshalb nennt **Ausgaben**
+(Spend) es neben den anderen Teilen der Rechnung. Fehlgeschlagene Arbeit der Plattform
+steht unter **Aktivität**, nicht bei den jüngsten Fehlschlägen. In der Ansicht **Ich**
+sind die Runs die, die Sie selbst gestartet haben, und die Kosten umfassen alles, was in
+Ihrem Namen geschah.
+
+**Wer es nutzt** (Who is using it) listet die Personen, die selbst einen Agent benutzt
+haben, und wann sie es zuletzt taten. Unter den Kosten einer Person steht, was die Arbeit
+der Plattform für sie gekostet hat. Eine Zeile unter der Liste sagt, wie viele Personen
+keinen Agent benutzt haben, obwohl für sie gearbeitet wurde, und was diese Arbeit gekostet
+hat. Sie öffnet **Aktivität → Ausgaben → Nach Person**, wo diese Personen stehen. Die API
+liefert dieselben Zahlen: siehe
+[was die Aggregate des Dashboards zeigen](governance.md#what-the-dashboards-aggregates-show).
 
 Die Karte **Freigabe-Ergebnisse (Approval outcomes)** wartet im Katalog, für alle, die
 Workflows ansehen dürfen. Sie zeigt, wie Personen die [Freigabeschritte](workflows.md#running-a-workflow)
