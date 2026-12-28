@@ -1,5 +1,5 @@
 ---
-source_sha: "d6aced28bc8e"
+source_sha: "68fb01a3a415"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -688,10 +688,16 @@ unsicher war und die Spalte eine Prüfung verlangt, oder fehlgeschlagen. Geöffn
 die Notiz des Agenten, seine Quellen und einen Link zum Lauf. Die Bearbeitung einer Person
 gewinnt immer: Sie entfernt die Markierung, und nur ein erneutes Füllen überschreibt sie.
 
-Warten Zellen auf Prüfung, erhält das Mitglied, dessen Änderung oder **Start** das Füllen
-begonnen hat, pro Spalte und Tag eine Benachrichtigung **Zu prüfende Zellen** (Cells to review). Sie öffnet die
-Prüfung der Spalte, die auch **Prüfen** in der Leiste öffnet: jede unsichere Antwort mit
-Notiz und Quellen, danach jede Zelle, die der Agent nicht füllen konnte. **Behalten**
+Endet ein Füllen mit Zellen, die zu prüfen sind oder die der Agent nicht füllen konnte,
+erhält das Mitglied, dessen Änderung oder **Start** es begonnen hat, pro Spalte und Tag
+eine Benachrichtigung **Zu prüfende Zellen** (Cells to review). Ebenso meldet sie ein Füllen,
+das vorzeitig anhält: am Tageslimit, bei aufgebrauchtem Budget, nach einem fehlgeschlagenen
+Stapel oder durch **Stoppen**; Zellen, die es nicht erreicht hat, zählen nicht. Eine einzelne Zelle
+verschickt keine eigene Benachrichtigung, weder wenn sie gefüllt wird noch wenn sie
+fehlschlägt.
+
+Die Benachrichtigung öffnet die Prüfung der Spalte, die auch **Prüfen** in der Leiste
+öffnet: jede unsichere Antwort mit Notiz und Quellen, danach jede Zelle, die der Agent nicht füllen konnte. **Behalten**
 übernimmt eine Antwort unverändert und ändert nur ihre Markierung; **Zum Korrigieren
 öffnen** öffnet den Datensatz; **Leere Zellen erneut füllen** startet ein Füllen der
 fehlgeschlagenen. Ein Füllen, das mit fehlgeschlagenen Zellen endet, behält seine Leiste

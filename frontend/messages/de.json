@@ -9596,7 +9596,7 @@
       "prefContentReported": "Gemeldete Nachrichten",
       "prefContentReportedTrigger": "Ein Mitglied meldet eine Nachricht als anstößig. Geht an Personen, die Mitglieder verwalten.",
       "prefTableCellsReview": "Zu prüfende Zellen",
-      "prefTableCellsReviewTrigger": "Ein Agent, der eine Tabellenspalte füllt, war sich bei einigen Zellen unsicher. Höchstens einmal täglich pro Spalte an das Mitglied gesendet, dessen Änderung oder „Starten“ das Füllen begonnen hat.",
+      "prefTableCellsReviewTrigger": "Ein Agent, der eine Tabellenspalte füllt, war sich bei einigen Zellen unsicher oder konnte sie nicht füllen. Höchstens einmal täglich pro Spalte an das Mitglied gesendet, dessen Änderung oder „Starten“ das Füllen begonnen hat.",
       "prefMemoryDeadlineChange": "Terminänderungen in Erinnerungen",
       "prefMemoryDeadlineChangeTrigger": "Eine zugängliche gemeinsame Verpflichtung ändert ihren Termin, wird abgesagt oder muss geprüft werden."
     },

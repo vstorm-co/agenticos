@@ -9901,11 +9901,13 @@ class AgentRunnerService:
             RunSurface.WEB,
             RunSurface.EVAL,
             RunSurface.FOLLOW_UPS,
+            RunSurface.TABLE,
         ):
             # A chat user watching `WEB` already sees the outcome on screen, a
-            # follow-up run is part of the answer it follows, and an `EVAL` run is
-            # one of many its eval reports on as a whole; every other surface is
-            # the "stops silently" gap this module's docstring names.
+            # follow-up run is part of the answer it follows, and an `EVAL` or
+            # `TABLE` run is one of many its eval or column fill reports on as a
+            # whole; every other surface is the "stops silently" gap this module's
+            # docstring names.
             # A routine's own finish is told by the routine, with its name and the
             # start of its answer, which this point does not have (#2301).
             if (

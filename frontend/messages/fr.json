@@ -9962,7 +9962,7 @@
       "prefContentReported": "Messages signalés",
       "prefContentReportedTrigger": "Un membre signale un message comme choquant. Envoyé aux personnes qui gèrent les membres.",
       "prefTableCellsReview": "Cellules à vérifier",
-      "prefTableCellsReviewTrigger": "Un agent qui remplit une colonne de table n’était pas sûr de certaines cellules. Envoyé au plus une fois par jour et par colonne, au membre dont la modification ou « Démarrer » a lancé le remplissage.",
+      "prefTableCellsReviewTrigger": "Un agent qui remplit une colonne de table n’était pas sûr de certaines cellules ou n’a pas pu les remplir. Envoyé au plus une fois par jour et par colonne, au membre dont la modification ou « Démarrer » a lancé le remplissage.",
       "prefMemoryDeadlineChange": "Changements d’échéance en mémoire",
       "prefMemoryDeadlineChangeTrigger": "L’échéance d’un engagement partagé auquel vous avez accès change, est annulée ou requiert une vérification."
     },

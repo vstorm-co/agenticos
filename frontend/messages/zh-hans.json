@@ -10015,7 +10015,7 @@
       "prefContentReported": "被举报的消息",
       "prefContentReportedTrigger": "成员将某条消息举报为不当内容。发送给管理成员的人。",
       "prefTableCellsReview": "待审核的单元格",
-      "prefTableCellsReviewTrigger": "agent 填充表的某一列时，对部分单元格不确定。每列每天最多发送一次，发给其更改或“开始”操作触发此次填充的成员。",
+      "prefTableCellsReviewTrigger": "agent 填充表的某一列时，对部分单元格不确定，或无法填充这些单元格。每列每天最多发送一次，发给其更改或“开始”操作触发此次填充的成员。",
       "prefMemoryDeadlineChange": "记忆截止日期变更",
       "prefMemoryDeadlineChangeTrigger": "你能阅读的共享承诺更改了截止日期、被取消或需要审核。"
     },

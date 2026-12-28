@@ -10015,7 +10015,7 @@
       "prefContentReported": "被舉報的訊息",
       "prefContentReportedTrigger": "成員將某條訊息舉報為不當內容。傳送給管理成員的人。",
       "prefTableCellsReview": "待稽核的儲存格",
-      "prefTableCellsReviewTrigger": "agent 填充表的某一欄時，對部分儲存格不確定。每欄每天最多傳送一次，發給其更改或“開始”操作觸發此次填充的成員。",
+      "prefTableCellsReviewTrigger": "agent 填充表的某一欄時，對部分儲存格不確定，或無法填充這些儲存格。每欄每天最多傳送一次，發給其更改或“開始”操作觸發此次填充的成員。",
       "prefMemoryDeadlineChange": "記憶截止日期變更",
       "prefMemoryDeadlineChangeTrigger": "你能閱讀的共享承諾更改了截止日期、被取消或需要稽核。"
     },

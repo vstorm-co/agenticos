@@ -197,6 +197,8 @@ EXEMPT: dict[str, str] = {
     "tests/test_mcp_connections.py::TestProbeErrors::test_a_callers_budget_reaches_the_transport_and_the_refusal": "'budget' names the MCP probe's time limit, not a spend cap; a timeout, no refusal",
     "tests/test_mcp_connections.py::TestProbeErrors::test_a_connect_timeout_names_the_connect_budget": "'budget' names the MCP probe's connect time limit, not a spend cap; a timeout, no refusal",
     "tests/integration/test_notification_delivery.py::TestRenderDispatch::test_budget_exceeded_renders_its_own_key_unchanged": "'budget' names the notification event type (budget_exceeded), not a spend cap; renders successfully, no refusal",
+    "tests/integration/test_table_fill_notices.py::test_a_column_its_budget_stops_sends_the_budget_notice_alone": "which notices a stopped column fill sends, not spend enforcement",
+    "tests/integration/test_table_fill_notices.py::test_a_budget_stop_still_reports_the_cells_that_failed_before_it": "which notices a stopped column fill sends, not spend enforcement",
     "tests/test_capability_contracts.py::TestDocumentationSecret::test_an_unconditional_api_key_secret_gets_a_probe_value": "picks a stand-in value for a documentation stub, no runtime secret",
     "tests/test_embedding_resolution.py::TestCredentialDegradation::test_a_deleted_secret_degrades_to_no_key": "a missing secret degrades to no key rather than refusing, availability",
     "tests/test_embedding_resolution.py::TestCredentialDegradation::test_a_secret_of_the_wrong_kind_degrades": "a wrong-kind secret degrades to no key rather than refusing, availability",
