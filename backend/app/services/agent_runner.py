@@ -407,7 +407,7 @@ from app.repositories import (
     voice_call_repo,
 )
 from app.repositories import task as task_repo
-from app.repositories.agent_run import AgentSpendRow, RunFilters
+from app.repositories.agent_run import AgentSpendRow, RunFilters, RunsLeftOut
 from app.repositories.voice_call import VoiceChain
 from app.schemas.agent import ParkedCall, ParkedQuestion
 from app.schemas.agent_run import ChatAskerRead, RunOriginRead
@@ -12001,6 +12001,25 @@ class AgentRunnerService:
             descending=descending,
             skip=skip,
             limit=limit,
+        )
+
+    async def background_left_out(
+        self,
+        ctx: AuthContext,
+        *,
+        agent_id: UUID | None = None,
+        parent_run_id: UUID | None = None,
+        include_delegations: bool = False,
+        filters: RunFilters,
+    ) -> RunsLeftOut:
+        """What a list that leaves platform work out does not show, asked the same way."""
+        return await agent_run_repo.background_left_out(
+            self.db,
+            organization_id=ctx.organization_id,
+            agent_id=agent_id,
+            parent_run_id=parent_run_id,
+            include_delegations=include_delegations,
+            filters=filters,
         )
 
     async def down_rated_run_ids(self, ctx: AuthContext, run_ids: Sequence[UUID]) -> set[UUID]:

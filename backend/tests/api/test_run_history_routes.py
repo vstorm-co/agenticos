@@ -27,6 +27,7 @@ from app.api import deps
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import AgentRun
 from app.main import app
+from app.repositories.agent_run import RunsLeftOut
 from app.schemas.agent_run import RunOriginRead, RunSkillUseRead
 from app.schemas.eval_run import EvalCaseLinkRead
 
@@ -106,6 +107,38 @@ class TestTheFiltersReachTheService:
         assert filters.statuses is None
         assert filters.surface is None
         assert (filters.started_from, filters.started_to) == (None, None)
+
+    async def test_a_list_without_platform_work_says_what_it_left_out(self):
+        service = _service()
+        service.background_left_out = AsyncMock(
+            return_value=RunsLeftOut(run_count=31, cost_usd=Decimal("0.42"))
+        )
+        async with _client(service) as client:
+            response = await client.get(
+                f"/api/v1/runs?include_background=false&agent_id={uuid4()}"
+                "&include_delegations=true&status=failed"
+            )
+
+        assert response.json() == {
+            "items": [],
+            "total": 0,
+            "background_left_out": {"run_count": 31, "cost_usd": "0.42"},
+        }
+        listed = service.list_runs.await_args.kwargs
+        asked = ("agent_id", "parent_run_id", "include_delegations", "filters")
+        assert service.background_left_out.await_args.kwargs == {
+            name: listed[name] for name in asked
+        }
+        assert listed["filters"].include_background is False
+
+    async def test_a_list_that_leaves_nothing_out_does_not_count_it(self):
+        service = _service()
+        async with _client(service) as client:
+            response = await client.get("/api/v1/runs?exclude_surface=eval")
+
+        assert response.json() == {"items": [], "total": 0, "background_left_out": None}
+        assert service.list_runs.await_args.kwargs["filters"].include_background is True
+        service.background_left_out.assert_not_called()
 
     async def test_every_column_a_filter_names_is_passed_through(self):
         user_id, environment_id, exposure_id, version_id = (

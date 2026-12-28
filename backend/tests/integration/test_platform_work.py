@@ -5,6 +5,7 @@ here of real rows: one of each kind a writer makes, then the figures built from 
 """
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -22,9 +23,10 @@ from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import agent_presence_repo, agent_run_repo
 from app.repositories import table_column_fill as fill_repo
-from app.repositories.agent_run import RunFilter, RunFilters
+from app.repositories.agent_run import RunFilter, RunFilters, RunsLeftOut
 from app.schemas.stats import UsageStats
 from app.services.agent_presence import AgentPresenceService
+from app.services.agent_runner import AgentRunnerService
 from app.services.run_export import RunExportService
 from app.services.spend import organization_spend_since
 from app.services.stats import StatsService
@@ -487,6 +489,24 @@ async def test_a_specialist_is_used_by_whoever_started_the_workflow_it_helped_in
     assert {row[0] for row in agents} == ({lead.id, specialist.id} if by_person else set())
 
 
+async def _listed(
+    db: AsyncSession, org: Organization, filters: RunFilters, **asked: object
+) -> dict[uuid.UUID, Decimal]:
+    """What each run of a history cost, by its id."""
+    runs, total = await agent_run_repo.list_runs(
+        db, organization_id=org.id, filters=filters, limit=100, **asked
+    )
+    assert total == len(runs)
+    return {run.id: run.cost_usd for run in runs}
+
+
+async def _chat(db: AsyncSession, org: Organization, owner: User) -> Conversation:
+    chat = Conversation(organization_id=org.id, user_id=owner.id, title="Weekly report")
+    db.add(chat)
+    await db.flush()
+    return chat
+
+
 async def test_run_history_shows_everything_until_it_is_asked_not_to(db: AsyncSession) -> None:
     owner = await make_user(db)
     org = await make_org(db, owner=owner)
@@ -495,15 +515,113 @@ async def test_run_history_shows_everything_until_it_is_asked_not_to(db: AsyncSe
     watch = await _run(db, agent, owner, surface=RunSurface.PROACTIVE, **_routine("watch"))
     looks = [await _run(db, agent, owner, **marks) for marks in (LOOK, FOLLOW_UPS)]
 
-    async def listed(filters: RunFilters) -> set[uuid.UUID]:
-        runs, total = await agent_run_repo.list_runs(
-            db, organization_id=org.id, filters=filters, skip=0, limit=50
-        )
-        assert total == len(runs)
-        return {run.id for run in runs}
+    everything = await _listed(db, org, RunFilters())
+    quiet = await _listed(db, org, RunFilters(include_background=False))
 
-    assert await listed(RunFilters()) == {run.id for run in (chat, watch, *looks)}
-    assert await listed(RunFilters(include_background=False)) == {chat.id, watch.id}
+    assert set(everything) == {run.id for run in (chat, watch, *looks)}
+    assert set(quiet) == {chat.id, watch.id}
+
+
+async def test_a_list_and_what_it_leaves_out_add_up_however_it_is_narrowed(
+    db: AsyncSession,
+) -> None:
+    owner, colleague = await make_user(db), await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent, other = [await _agent(db, org, owner) for _ in range(2)]
+    chat = await _chat(db, org, owner)
+    version = AgentVersion(
+        id=uuid.uuid4(), organization_id=org.id, agent_id=agent.id, version=1, spec={"name": "A"}
+    )
+    db.add(version)
+    await db.flush()
+    for cents, (_name, marks, _whose) in enumerate(_kinds(), start=1):
+        await _run(
+            db,
+            agent,
+            owner,
+            f"0.{cents:02}",
+            conversation_id=chat.id,
+            agent_version_id=version.id,
+            **marks,
+        )
+        failed = {"at": START + DAY, "status": RunStatus.FAILED, "is_test": True}
+        await _run(db, other, colleague, f"1.{cents:02}", **failed, **marks)
+    watch = await _run(db, agent, owner, "3.00", surface=RunSurface.PROACTIVE, **_routine("watch"))
+    await _run(db, agent, owner, "0.50", surface=RunSurface.PROACTIVE, parent_run_id=watch.id)
+
+    narrowed: dict[str, tuple[RunFilters, dict[str, object]]] = {
+        "nothing": (RunFilters(), {}),
+        "an agent": (RunFilters(), {"agent_id": agent.id}),
+        "an agent's delegated runs too": (
+            RunFilters(),
+            {"agent_id": agent.id, "include_delegations": True},
+        ),
+        "what one run delegated": (RunFilters(), {"parent_run_id": watch.id}),
+        "a person": (RunFilters(user_id=colleague.id), {}),
+        "a conversation": (RunFilters(conversation_id=chat.id), {}),
+        "a version": (RunFilters(agent_version_id=version.id), {}),
+        "a status": (RunFilters(statuses=[RunStatus.FAILED.value]), {}),
+        "a window": (RunFilters(started_from=START + DAY, started_to=END), {}),
+        "real runs": (RunFilters(is_test=False), {}),
+        "no evals": (RunFilters(exclude_surface=RunSurface.EVAL.value), {}),
+        "personal looks": (RunFilters(surface=RunSurface.PROACTIVE.value), {}),
+        "chats": (RunFilters(surface=RunSurface.WEB.value), {}),
+    }
+    platform = sum(whose == PLATFORM for _name, _marks, whose in _kinds())
+    left_out_of = {}
+    for name, (filters, asked) in narrowed.items():
+        quiet = replace(filters, include_background=False)
+        everything = await _listed(db, org, filters, **asked)
+        kept = await _listed(db, org, quiet, **asked)
+        left_out = await agent_run_repo.background_left_out(
+            db, organization_id=org.id, filters=quiet, **asked
+        )
+        missing = everything.keys() - kept.keys()
+        assert left_out == RunsLeftOut(
+            run_count=len(missing), cost_usd=sum((everything[run] for run in missing), Decimal(0))
+        ), name
+        left_out_of[name] = left_out.run_count
+
+    looks = sum(
+        whose == PLATFORM and marks["surface"] is RunSurface.PROACTIVE
+        for _name, marks, whose in _kinds()
+    )
+    assert left_out_of == {
+        "nothing": 2 * platform,
+        "an agent": platform,
+        "an agent's delegated runs too": platform,
+        "what one run delegated": 0,
+        "a person": platform,
+        "a conversation": platform,
+        "a version": platform,
+        "a status": platform,
+        "a window": platform,
+        "real runs": platform,
+        "no evals": 2 * platform,
+        "personal looks": 2 * looks,
+        "chats": 0,
+    }
+
+
+async def test_what_a_list_leaves_out_is_never_another_persons_or_organizations(
+    db: AsyncSession,
+) -> None:
+    owner, colleague = await make_user(db), await make_user(db)
+    org, elsewhere = await make_org(db, owner=owner), await make_org(db, owner=owner)
+    agent, foreign = await _agent(db, org, owner), await _agent(db, elsewhere, owner)
+    await _run(db, agent, owner, "0.10", **LOOK)
+    await _run(db, agent, colleague, "0.20", **FOLLOW_UPS)
+    await _run(db, foreign, owner, "0.40", **LOOK)
+    runner, ctx = AgentRunnerService(db), ctx_for(owner, org)
+    quiet = RunFilters(include_background=False)
+
+    everybody = await runner.background_left_out(ctx, filters=quiet)
+    mine = await runner.background_left_out(ctx, filters=replace(quiet, user_id=owner.id))
+    foreigners = await runner.background_left_out(ctx, agent_id=foreign.id, filters=quiet)
+
+    assert everybody == RunsLeftOut(run_count=2, cost_usd=Decimal("0.30"))
+    assert mine == RunsLeftOut(run_count=1, cost_usd=Decimal("0.10"))
+    assert foreigners == RunsLeftOut(run_count=0, cost_usd=Decimal(0))
 
 
 def _ago(minutes: int) -> datetime:
@@ -560,9 +678,7 @@ async def test_an_answer_speaks_for_its_agent_whatever_becomes_of_the_follow_ups
     owner = await make_user(db)
     org = await make_org(db, owner=owner)
     agent = await _agent(db, org, owner)
-    chat = Conversation(organization_id=org.id, user_id=owner.id, title="Weekly report")
-    db.add(chat)
-    await db.flush()
+    chat = await _chat(db, org, owner)
     answer = await _run(db, agent, owner, at=_ago(5), conversation_id=chat.id)
     db.add(
         Message(
@@ -606,18 +722,22 @@ async def test_platform_work_waiting_for_a_person_is_never_left_out(
     owner = await make_user(db)
     org = await make_org(db, owner=owner)
     agent = await _agent(db, org, owner)
-    waiting = await _run(db, agent, owner, at=_ago(5), status=status, surface=RunSurface.PROACTIVE)
-    await _run(db, agent, owner, at=_ago(4), **LOOK)
+    waiting = await _run(
+        db, agent, owner, "0.40", at=_ago(5), status=status, surface=RunSurface.PROACTIVE
+    )
+    await _run(db, agent, owner, "0.10", at=_ago(4), **LOOK)
     ctx = ctx_for(owner, org)
     quiet = RunFilters(include_background=False, started_from=_ago(60), started_to=_ago(0))
 
-    listed, total = await agent_run_repo.list_runs(db, organization_id=org.id, filters=quiet)
+    listed = await _listed(db, org, quiet)
+    left_out = await agent_run_repo.background_left_out(db, organization_id=org.id, filters=quiet)
     exported = await RunExportService(db).export_runs(
         ctx, agent_id=None, parent_run_id=None, include_delegations=False, filters=quiet
     )
     shown = await AgentPresenceService(db).for_person(ctx)
 
-    assert ([run.id for run in listed], total) == ([waiting.id], 1)
+    assert list(listed) == [waiting.id]
+    assert left_out == RunsLeftOut(run_count=1, cost_usd=Decimal("0.10"))
     assert exported.row_count == 1 and str(waiting.id) in exported.content
     assert [(item.agent_id, item.state) for item in shown.items] == [(agent.id, "waiting")]
 

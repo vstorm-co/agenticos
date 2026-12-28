@@ -839,6 +839,25 @@ def _duration_ms() -> ColumnElement[float]:
     )
 
 
+def _history(
+    *,
+    organization_id: UUID,
+    agent_id: UUID | None,
+    parent_run_id: UUID | None,
+    include_delegations: bool,
+    filters: RunFilters,
+) -> list[ColumnElement[bool]]:
+    """The rows one run history is about, whether they are listed, counted or left out."""
+    clauses = [AgentRun.organization_id == organization_id]
+    if agent_id is not None:
+        clauses.append(AgentRun.agent_id == agent_id)
+    if parent_run_id is not None:
+        clauses.append(AgentRun.parent_run_id == parent_run_id)
+    elif not include_delegations:
+        clauses.append(AgentRun.parent_run_id.is_(None))
+    return [*clauses, *filters.conditions()]
+
+
 async def list_runs(
     db: AsyncSession,
     *,
@@ -894,30 +913,25 @@ async def list_runs(
     are written at finish, so without the `CASE` an ascending sort would crown a
     run still going as the cheapest and lightest in the organization.
     """
+    rows = _history(
+        organization_id=organization_id,
+        agent_id=agent_id,
+        parent_run_id=parent_run_id,
+        include_delegations=include_delegations,
+        filters=filters or RunFilters(),
+    )
     # A parked run's `paused_state` is its whole message history, up to megabytes,
     # and `test_spec` a full spec. No listing shows either, and the desktop and
     # phone apps poll this for the reader's running runs.
     query = (
         select(AgentRun)
-        .where(AgentRun.organization_id == organization_id)
+        .where(*rows)
         .options(
             defer(AgentRun.paused_state, raiseload=True),
             defer(AgentRun.test_spec, raiseload=True),
         )
     )
-    count_query = select(func.count(AgentRun.id)).where(AgentRun.organization_id == organization_id)
-    if agent_id is not None:
-        query = query.where(AgentRun.agent_id == agent_id)
-        count_query = count_query.where(AgentRun.agent_id == agent_id)
-    if parent_run_id is not None:
-        query = query.where(AgentRun.parent_run_id == parent_run_id)
-        count_query = count_query.where(AgentRun.parent_run_id == parent_run_id)
-    elif not include_delegations:
-        query = query.where(AgentRun.parent_run_id.is_(None))
-        count_query = count_query.where(AgentRun.parent_run_id.is_(None))
-    for clause in (filters or RunFilters()).conditions():
-        query = query.where(clause)
-        count_query = count_query.where(clause)
+    count_query = select(func.count(AgentRun.id)).where(*rows)
 
     if order_by is RunOrder.DURATION:
         column = _duration_ms()
@@ -939,6 +953,44 @@ async def list_runs(
     items = list((await db.execute(query)).scalars().all())
     total = (await db.execute(count_query)).scalar() or 0
     return items, total
+
+
+@dataclass(frozen=True)
+class RunsLeftOut:
+    """How many runs a list does not show, and what they cost."""
+
+    run_count: int
+    cost_usd: Decimal
+
+
+async def background_left_out(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    agent_id: UUID | None = None,
+    parent_run_id: UUID | None = None,
+    include_delegations: bool = False,
+    filters: RunFilters,
+) -> RunsLeftOut:
+    """What `include_background=False` keeps off the history `list_runs` reads with it.
+
+    A sum over every row is safe here, delegated ones included: the platform's own
+    work never delegates, so no cost in it is inside another's.
+    """
+    rows = _history(
+        organization_id=organization_id,
+        agent_id=agent_id,
+        parent_run_id=parent_run_id,
+        include_delegations=include_delegations,
+        filters=replace(filters, include_background=True),
+    )
+    result = await db.execute(
+        select(func.count(AgentRun.id), func.coalesce(func.sum(AgentRun.cost_usd), 0)).where(
+            *rows, background_work()
+        )
+    )
+    run_count, cost_usd = result.one()
+    return RunsLeftOut(run_count=run_count, cost_usd=Decimal(cost_usd))
 
 
 async def down_rated_run_ids(

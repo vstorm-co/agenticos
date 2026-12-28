@@ -338,9 +338,23 @@ class AgentRunRead(BaseSchema):
         return self
 
 
+class RunsLeftOutRead(BaseSchema):
+    """How many runs a list does not show, and what they cost."""
+
+    run_count: int
+    cost_usd: Decimal
+
+
 class AgentRunList(BaseSchema):
     items: list[AgentRunRead]
     total: int
+    background_left_out: RunsLeftOutRead | None = Field(
+        default=None,
+        description=(
+            "What `include_background=false` leaves out under the same filters. "
+            "Null when the list was not asked to leave it out"
+        ),
+    )
 
 
 class RunTranscriptMessage(MessageRead):
