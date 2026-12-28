@@ -1,5 +1,5 @@
 ---
-source_sha: "07333ae86dc2"
+source_sha: "7639390ffb06"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -346,9 +346,10 @@ rutyny, obserwacje, kolumny tabel i kroki workflow. Ewaluacje się nie liczą. N
 się też **praca platformy** (Platform work), czyli to, co platforma robi dla ludzi sama:
 na przykład sprawdza nowości, porządkuje ich pamięć i podpowiada kolejne pytania. Jedno i
 drugie nadal kosztuje, więc **Wydatki** (Spend) wymieniają je obok innych części rachunku.
-Nieudana praca platformy jest widoczna w **Aktywności**, a nie wśród ostatnich błędów, i
-nie oznacza agenta jako wymagającego uwagi. W widoku **Ja** runy to te uruchomione przez
-ciebie, a koszt obejmuje wszystko, co powstało w twoim imieniu.
+Nieudana praca platformy nie trafia do ostatnich błędów i nie oznacza agenta jako
+wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż ją** w **Aktywności**. W widoku
+**Ja** runy to te uruchomione przez ciebie, a koszt obejmuje wszystko, co powstało w
+twoim imieniu.
 
 **Kto z tego korzysta** (Who is using it) wymienia osoby, które same użyły agenta, i mówi,
 kiedy zrobiły to ostatnio. Pod kosztem osoby widać, ile kosztowała praca platformy dla
@@ -449,7 +450,9 @@ Każdy wiersz zaczyna też **Nowy czat** ze swoim agentem i ma pinezkę. Przypi�
 
 ### Zakładka W tle agenta { #background-tab }
 
-Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru, każdy z nazwą rutyny, która go uruchomiła. Pracy platformy tam nie ma. **Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w tym tygodniu.
+Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru. Każdy run ma nazwę swojej rutyny albo mówi, że był sprawdzeniem obserwacji lub odpowiedzią na kanale. [Praca platformy](governance.md#what-the-dashboards-aggregates-show) jest tam tylko wtedy, gdy czeka na decyzję człowieka.
+
+**Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w tym tygodniu.
 
 ## Rutyny i obserwacje { #routines-and-watches }
 
@@ -1503,7 +1506,7 @@ Otwórz widok **Uruchomienia → RAG i podsumowania**, aby zobaczyć wywołania 
 
 Tu znajdziesz również rozliczone podsumowania rozmów. Z treści żądania i odpowiedzi zapisujemy tylko liczbę wiadomości. Koszt podsumowania jest już wliczony w uruchomienie. Eksport CSV obejmuje wszystkie strony dla wybranego okresu i operacji, bez treści żądań i odpowiedzi.
 
-**Aktywność** (Activity) wymienia każdy run w organizacji osobie z `runs:view`:
+**Aktywność** (Activity) wymienia runy w organizacji osobie z `runs:view`:
 rozmowy, agentów organizacji odpowiadających na przypadki ewaluacji i agentów
 platformy przy ich własnej pracy. To, kto może przeczytać run i jego zapis, nie
 zależy od rodzaju runa.
@@ -1522,9 +1525,20 @@ obejmują całą resztę, także rutyny, workflow i tabele, ale bez
 [pracy platformy](governance.md#what-the-dashboards-aggregates-show). Żadna opcja jej
 nie pokazuje: widać ją tylko wtedy, gdy nie wybrano pochodzenia.
 
-Adres strony zapamiętuje filtry listy, otwartą zakładkę i podział kosztów w
-**Wydatkach**, więc udostępniony link otwiera ten sam widok. Na przykład
-`/runs?tab=spend&by=person` otwiera koszty według osoby.
+Aktywność otwiera się bez pracy platformy, na przykład bez sprawdzania nowości i
+podpowiadania kolejnych pytań. Wiersz nad listą mówi, ile to runów i ile kosztowały:
+**Pokaż ją** dodaje je do listy, a **Pomiń ją** znów je ukrywa. Znak `+` przy koszcie
+znaczy „co najmniej tyle”: części tych runów nie dało się w pełni wycenić. Liczba na
+zakładce **Runy** i **Eksportuj CSV** trzymają się tego samego wyboru. Wyczyszczenie
+filtrów ani zmiana okresu go nie zmienia.
+
+Run, który czeka na decyzję człowieka, jest na liście zawsze. Wybór powierzchni
+**Proaktywność** albo **Następne kroki** też pokazuje pracę platformy, bo właśnie tam
+jest ona zapisywana.
+
+Adres strony zapamiętuje filtry listy, wybór dotyczący pracy platformy, otwartą zakładkę
+i podział kosztów w **Wydatkach**, więc udostępniony link otwiera ten sam widok.
+Na przykład `/runs?tab=spend&by=person` otwiera koszty według osoby.
 
 ### Odpowiedzi częściowe { #partial-answers }
 

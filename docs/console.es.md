@@ -1,5 +1,5 @@
 ---
-source_sha: "07333ae86dc2"
+source_sha: "7639390ffb06"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -364,10 +364,10 @@ la API, y también rutinas, vigilancias, columnas de tabla y pasos de workflow. 
 no cuentan. Tampoco el trabajo de la plataforma (**Platform work**), es decir, lo que la
 plataforma hace por las personas por su cuenta, como buscar novedades, ordenar su memoria
 y sugerir preguntas de seguimiento. Ambos cuestan dinero igualmente, así que **Spend** los
-nombra junto a las demás partes de la factura. El trabajo de la plataforma que falla
-aparece en **Activity**, no entre los fallos recientes, y no hace que un agent necesite
-atención. En **Me**, los runs son los que iniciaste tú, y el coste es todo lo que se hizo
-en tu nombre.
+nombra junto a las demás partes de la factura. El trabajo de la plataforma que falla no
+aparece entre los fallos recientes y no hace que un agent necesite atención: para verlo,
+elige **Show it** en **Activity**. En **Me**, los runs son los que iniciaste tú, y el
+coste es todo lo que se hizo en tu nombre.
 
 **Who is using it** muestra las personas que usaron un agent ellas mismas y cuándo lo
 hicieron por última vez. Bajo el coste de una persona aparece lo que costó el trabajo de
@@ -473,7 +473,9 @@ Cada fila también abre un **New chat** con su agent y tiene un alfiler. Los fij
 
 ### La pestaña Background de un agent { #background-tab }
 
-La página de un agent tiene una pestaña **Background** para el trabajo que hace sin nadie al teclado: sus rutinas y seguimientos, y sus últimas ejecuciones desatendidas, cada una con la rutina que la inició. El trabajo de la plataforma no aparece ahí. **Needs attention** arriba enumera lo que conviene mirar: una rutina que se detuvo sola, necesita configuración, gastó su presupuesto mensual o falló en su última ejecución; un seguimiento que se detuvo o sigue fallando; y las ejecuciones de rutinas que terminaron con un problema esta semana.
+La página de un agent tiene una pestaña **Background** para el trabajo que hace sin nadie al teclado: sus rutinas y seguimientos, y sus últimas ejecuciones desatendidas. Cada una lleva el nombre de su rutina, o dice que fue la comprobación de un seguimiento o una respuesta en un canal. El [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show) solo aparece ahí mientras espera la decisión de una persona.
+
+**Needs attention** arriba enumera lo que conviene mirar: una rutina que se detuvo sola, necesita configuración, gastó su presupuesto mensual o falló en su última ejecución; un seguimiento que se detuvo o sigue fallando; y las ejecuciones de rutinas que terminaron con un problema esta semana.
 
 ## Rutinas y seguimientos { #routines-and-watches }
 
@@ -1558,7 +1560,7 @@ Abre **Ejecuciones → RAG y resúmenes** para ver las llamadas a modelos durant
 
 También aparecen los resúmenes de conversación con consumo registrado. Del intercambio solo se guarda el número de mensajes. La ejecución ya incluye su coste. La exportación CSV aplica los filtros de periodo y operación a todas las páginas y omite el contenido de las solicitudes y respuestas.
 
-**Activity** muestra a quien tiene `runs:view` cada run de la organización: las
+**Activity** muestra a quien tiene `runs:view` los runs de la organización: las
 conversaciones, los agents de la organización respondiendo casos de eval y los
 agents propios de la plataforma trabajando. Quién puede leer un run y su
 transcripción no depende del tipo de run.
@@ -1577,9 +1579,21 @@ reúne todo lo demás, también rutinas, workflows y tablas, pero no el
 [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show). Ninguna
 opción muestra ese trabajo: solo aparece cuando no se elige ninguna fuente.
 
-La dirección de la página conserva los filtros de la lista, la pestaña abierta y cómo
-reparte el coste **Spend**, así que un enlace compartido abre la misma vista. Por ejemplo,
-`/runs?tab=spend&by=person` abre el coste por persona.
+Activity se abre sin el trabajo de la plataforma, como buscar novedades o sugerir
+preguntas de seguimiento. Una línea sobre la lista dice cuántos runs son y cuánto
+costaron: **Show it** los añade y **Leave it out** los vuelve a ocultar. Un `+` tras el
+coste significa «al menos esa cantidad»: algunos de esos runs no se pudieron tarifar por
+completo. El número de la pestaña **Runs** y **Export CSV** siguen la misma elección.
+Borrar los filtros o cambiar el periodo no la cambia.
+
+Un run que espera la decisión de una persona siempre aparece en la lista. Elegir la
+superficie **Proactive** o **Follow-ups** también muestra el trabajo de la plataforma,
+porque ahí es donde se registra.
+
+La dirección de la página conserva los filtros de la lista, la elección sobre el trabajo
+de la plataforma, la pestaña abierta y cómo reparte el coste **Spend**, así que un enlace
+compartido abre la misma vista. Por ejemplo, `/runs?tab=spend&by=person` abre el coste
+por persona.
 
 ### Respuestas parciales { #partial-answers }
 

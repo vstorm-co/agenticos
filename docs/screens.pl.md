@@ -1,5 +1,5 @@
 ---
-source_sha: "e11d6e8c4bbd"
+source_sha: "cf285d158392"
 ---
 
 # Każdy ekran w konsoli { #every-screen-in-the-console }
@@ -279,7 +279,7 @@ Pytania, dla których agent przeszukał bazy wiedzy i nie znalazł nic trafnego,
 
 ### Runs { #runs }
 
-Każdy run, który wykonała ta organizacja, ze swoim statusem, powierzchnią, modelem, osobą i kosztem. Run jest procesem: startuje, można go zatrzymać i zostawia zapis.
+Runy, które wykonała ta organizacja, każdy ze swoim statusem, powierzchnią, modelem, osobą i kosztem. [Praca platformy](governance.md#what-the-dashboards-aggregates-show) jest pominięta, dopóki nie wybierzesz **Pokaż ją**. Run jest procesem: startuje, można go zatrzymać i zostawia zapis.
 
 ![Runs](assets/screens/light/activity.webp?v=20261102-industrial#only-light)
 ![Runs](assets/screens/dark/activity.webp?v=20261102-industrial#only-dark)

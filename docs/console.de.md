@@ -1,5 +1,5 @@
 ---
-source_sha: "07333ae86dc2"
+source_sha: "7639390ffb06"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -355,9 +355,10 @@ Ebenso wenig zählt die **Arbeit der Plattform** (Platform work): was die Plattf
 sich aus für Personen tut, zum Beispiel nach Neuigkeiten suchen, ihr Gedächtnis aufräumen
 und Folgefragen vorschlagen. Beides kostet trotzdem Geld, deshalb nennt **Ausgaben**
 (Spend) es neben den anderen Teilen der Rechnung. Fehlgeschlagene Arbeit der Plattform
-steht unter **Aktivität**, nicht bei den jüngsten Fehlschlägen, und durch sie braucht
-kein Agent Aufmerksamkeit. In der Ansicht **Ich** sind die Runs die, die Sie selbst
-gestartet haben, und die Kosten umfassen alles, was in Ihrem Namen geschah.
+steht nicht bei den jüngsten Fehlschlägen, und durch sie braucht kein Agent
+Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Aktivität** die Option
+**Einblenden**. In der Ansicht **Ich** sind die Runs die, die Sie selbst gestartet
+haben, und die Kosten umfassen alles, was in Ihrem Namen geschah.
 
 **Wer es nutzt** (Who is using it) listet die Personen, die selbst einen Agent benutzt
 haben, und wann sie es zuletzt taten. Unter den Kosten einer Person steht, was die Arbeit
@@ -465,7 +466,9 @@ Jede Zeile beginnt außerdem einen **Neuen Chat** mit ihrem Agent und hat eine S
 
 ### Der Tab Hintergrund eines Agents { #background-tab }
 
-Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs, jeweils mit der Routine, die sie gestartet hat. Arbeit der Plattform steht dort nicht. **Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die diese Woche mit einem Problem endeten.
+Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs. Jeder Run trägt den Namen seiner Routine oder sagt, dass er eine Beobachtungsprüfung oder eine Antwort in einem Kanal war. Die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show) steht dort nur, solange sie auf die Entscheidung eines Menschen wartet.
+
+**Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die diese Woche mit einem Problem endeten.
 
 ## Routinen und Beobachtungen { #routines-and-watches }
 
@@ -1592,7 +1595,7 @@ Unter **Läufe → RAG und Zusammenfassungen** stehen Modellaufrufe für Indexie
 
 Hier erscheinen auch abgerechnete Gesprächszusammenfassungen. Vom Austausch wird nur die Anzahl der Nachrichten erfasst. Der Lauf enthält diese Kosten bereits. Der CSV-Export berücksichtigt Zeitraum und Vorgang auf allen Seiten und lässt die Inhalte der Anfragen und Antworten aus.
 
-**Aktivität** (Activity) zeigt Inhabern von `runs:view` jeden Run der
+**Aktivität** (Activity) zeigt Inhabern von `runs:view` die Runs der
 Organisation: Unterhaltungen, die Agents der Organisation beim Beantworten von
 Eval-Fällen und die plattformeigenen Agents bei ihrer Arbeit. Wer einen Run und
 sein Protokoll lesen darf, hängt nicht von der Art des Runs ab.
@@ -1613,9 +1616,22 @@ Workflows und Tabellen, aber nicht die
 [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show). Keine
 Auswahl zeigt diese Arbeit: Sie erscheint nur, wenn keine Herkunft gewählt ist.
 
-Die Adresse der Seite behält die Filter der Liste, den offenen Tab und die
-Aufteilung der Kosten unter **Ausgaben**, sodass ein geteilter Link dieselbe Ansicht
-öffnet. `/runs?tab=spend&by=person` öffnet zum Beispiel die Kosten nach Person.
+Aktivität öffnet ohne die Arbeit der Plattform, etwa die Suche nach Neuigkeiten oder
+Vorschläge für Folgefragen. Eine Zeile über der Liste sagt, wie viele Runs das sind und
+was sie gekostet haben: **Einblenden** nimmt sie in die Liste auf, **Ausblenden** nimmt
+sie wieder heraus. Ein `+` hinter den Kosten heißt „mindestens so viel“: Einige dieser
+Runs ließen sich nicht vollständig bepreisen. Die Zahl am Tab **Runs** und **CSV
+exportieren** folgen derselben Wahl. Wer die Filter löscht oder den Zeitraum ändert,
+ändert diese Wahl nicht.
+
+Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer in der Liste. Auch
+die Wahl der Oberfläche **Proaktiv** oder **Nächste Schritte** zeigt die Arbeit der
+Plattform, denn dort wird sie erfasst.
+
+Die Adresse der Seite behält die Filter der Liste, die Wahl zur Arbeit der Plattform,
+den offenen Tab und die Aufteilung der Kosten unter **Ausgaben**, sodass ein geteilter
+Link dieselbe Ansicht öffnet. `/runs?tab=spend&by=person` öffnet zum Beispiel die Kosten
+nach Person.
 
 ### Teilantworten { #partial-answers }
 

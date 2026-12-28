@@ -597,8 +597,8 @@ starter does not run and does not choose the model: every such run carries the
 [system role](#system-agents) that did the work. Choose the separate proactivity
 model and limits on **Organizations → Members → Proactivity**.
 
-Activity shows the
-**Proactive** icon and filter, the model requests and their costs, and the
+Activity leaves these runs out until you choose **Show it** above its list, or the
+**Proactive** surface. Each one shows its model requests and their costs, and the
 recorded exchange including tool results and the final structured answer. Failed
 checks retain the exchange available before the failure. These records require
 `runs:view`, like other Activity records, and do not create conversations in Chat.
@@ -1007,7 +1007,7 @@ work included:
 | Ask                                                | Answer                                                                                                                                                          |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /runs`                                        | Runs somebody started. `parent_run_id IS NULL`                                                                                                                  |
-| `GET /runs?agent_id=<id>&include_delegations=true` | One agent's own history. What the Builder's Recent runs panel and Activity's `?agent=` ask, because a delegate's rows are the only record of what it itself did |
+| `GET /runs?agent_id=<id>&include_delegations=true` | One agent's own history, delegated runs included, because a delegate's rows are the only record of what it itself did. Activity's `?agent=` asks this, with `include_background=false` until platform work is shown |
 | `GET /runs?parent_run_id=<id>`                     | What that run delegated — the query `agent_runs_parent_run_id_idx` exists for. Takes precedence over `include_delegations`                                      |
 | `GET /runs?include_background=false`               | The same list without [the platform's background work](#what-the-dashboards-aggregates-show). A run waiting for a person's decision is always listed. `background_left_out` gives the number of runs left out, their cost, and how many of them could not be fully priced. Without the parameter the list includes them, and the field is null |
 | `GET /runs/<id>`                                   | One run, delegated or not. Where a link from a transcript lands                                                                                                 |
@@ -1270,6 +1270,11 @@ and the cost screen; the run history is the default and is never written. Beside
 `?tab=spend`, `?by=provider`, `?by=key` or `?by=person` says how the cost is split. By
 agent is the default and is never written either.
 
+**And whether platform work is shown.** On the run history, `?background=show` adds
+[platform work](#what-the-dashboards-aggregates-show) to the list and `?background=hide`
+leaves it out. Without the parameter it is left out, except with `?surface=proactive` or
+`?surface=follow_ups`: those are the surfaces it is recorded under.
+
 That is the address a link to a _decision_ needs, and the reason the parameter
 exists: the approvals card's "See all" and the alert that says a run is parked both
 had to point at the run history, where nothing can be decided (#934).
@@ -1344,10 +1349,10 @@ own conversations, the same scope rule and window vocabulary as `GET /stats/usag
 (see [Permissions](permissions.md)). Counts only — the comments stay behind the
 run detail above.
 
-Activity's three figures above the tabs stay the organization's, including the run
-count, even when the table below is narrowed to one agent. A per-agent count beside
-the organization's month would be two questions under one label — and the per-agent
-count is the one that includes delegations.
+The number on Activity's **Runs** tab counts what the list holds, with the same filters
+and the same choice about platform work. Narrowed to one agent, that includes what the
+agent did as a delegate. The numbers on **Approvals** and **Spend** stay the
+organization's.
 
 **An orphaned delegation is reported without its handle.** `parent_run_id` is
 `ON DELETE SET NULL`, so deleting the parent leaves a row that correctly starts
