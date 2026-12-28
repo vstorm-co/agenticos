@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SpendByPerson } from "./spend-by-person";
 import { apiClient } from "@/lib/api-client";
 import type { Permission } from "@/types/permissions";
-import type { PersonUsageRow } from "@/types/stats";
+import type { PeopleWithoutUse, PersonUsageRow } from "@/types/stats";
 
 /**
  * Who is spending, on the Spend tab.
@@ -59,6 +59,7 @@ const PEOPLE: PersonUsageRow[] = [
     full_name: "Katarzyna Nowak",
     runs: 24,
     cost_usd: "1.1000",
+    background_usd: "0.3000",
     last_run_at: "2026-08-04T09:30:00Z",
   },
   {
@@ -67,17 +68,27 @@ const PEOPLE: PersonUsageRow[] = [
     full_name: null,
     runs: 16,
     cost_usd: "0.5400",
+    background_usd: "0",
     last_run_at: "2026-08-03T17:05:00Z",
   },
 ];
 
-function serve(byUser: PersonUsageRow[] | null, active: number | null = null) {
+/** As many people as one answer can name, so the list may have left somebody out. */
+const FULL_LIST = Array.from({ length: 100 }, (_, index) => ({
+  ...PEOPLE[0]!,
+  user_id: `u${index}`,
+  full_name: `Person ${index}`,
+}));
+
+function serve(
+  byUser: PersonUsageRow[] | null,
+  { active = 0, withoutUse = null }: { active?: number; withoutUse?: PeopleWithoutUse | null } = {},
+) {
   vi.mocked(apiClient.get).mockImplementation((_path: string, options?: unknown) => {
     const params = (options as { params?: Record<string, string> } | undefined)?.params;
-    if (params?.group_by === "user") return Promise.resolve({ by_user: byUser });
-    return Promise.resolve({
-      active_users: active === null ? null : { active, total_members: active },
-    });
+    if (params?.group_by === "user")
+      return Promise.resolve({ by_user: byUser, people_without_use: withoutUse });
+    return Promise.resolve({ active_users: { active, total_members: active } });
   });
 }
 
@@ -104,32 +115,62 @@ describe("the per-person spend breakdown", () => {
     expect(screen.getByText("pages.runs.perPersonDisclosure")).toBeVisible();
   });
 
-  it("says how many people the top rows leave unnamed", async () => {
-    // A card is not a directory: the org has more active people than it lists, and
-    // it says so rather than reading as the whole organization.
-    serve(PEOPLE, 5);
+  it("shows what the platform did for each of them apart from the cost", async () => {
+    serve(PEOPLE);
 
     render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
 
-    expect(await screen.findByText("pages.runs.othersRanAgents")).toBeVisible();
+    expect(
+      await screen.findByRole("columnheader", { name: "pages.runs.platformWork" }),
+    ).toBeVisible();
+    expect(screen.getByRole("row", { name: /Katarzyna Nowak/ })).toHaveTextContent("$1.10$0.30");
+    expect(screen.getByText("pages.runs.platformWorkHint")).toBeVisible();
   });
 
-  it("claims no others when the rows already name everyone active", async () => {
-    serve(PEOPLE, 2);
+  it("names somebody who used no agent but cost money", async () => {
+    const away = {
+      ...PEOPLE[1]!,
+      runs: 0,
+      cost_usd: "0",
+      background_usd: "0.1200",
+      last_run_at: null,
+    };
+    serve([PEOPLE[0]!, away], { withoutUse: { people: 1, cost_usd: "0.1200" } });
+
+    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+
+    expect(await screen.findByRole("row", { name: /j\.wisniewski/ })).toHaveTextContent("$0.12");
+  });
+
+  it.each([
+    ["used an agent", { active: 101 }],
+    ["only cost money", { active: 100, withoutUse: { people: 1, cost_usd: "0.1200" } }],
+  ])("says when a full list leaves out somebody who %s", async (_who, counts) => {
+    serve(FULL_LIST, counts);
+
+    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+
+    expect(await screen.findByText("pages.runs.peopleNotListed")).toBeVisible();
+  });
+
+  it("claims nobody is missing from a full list that names everybody", async () => {
+    serve(FULL_LIST, { active: 100 });
+
+    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+
+    expect(await screen.findByText("Person 99")).toBeVisible();
+    await waitFor(() => expect(usageCalls()).toHaveLength(2));
+    expect(screen.queryByText("pages.runs.peopleNotListed")).toBeNull();
+  });
+
+  it("asks for no headcount when the list has room left", async () => {
+    serve(PEOPLE, { active: 5 });
 
     render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
 
     expect(await screen.findByText("Katarzyna Nowak")).toBeVisible();
-    expect(screen.queryByText("pages.runs.othersRanAgents")).toBeNull();
-  });
-
-  it("does not take somebody who only cost money for one of the active people", async () => {
-    const away = { ...PEOPLE[1]!, user_id: "u3", runs: 0, last_run_at: null };
-    serve([PEOPLE[0]!, away], 2);
-
-    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
-
-    expect(await screen.findByText("pages.runs.othersRanAgents")).toBeVisible();
+    expect(usageCalls()).toHaveLength(1);
+    expect(screen.queryByText("pages.runs.peopleNotListed")).toBeNull();
   });
 
   it("asks /stats/usage for the org's people over the window it was handed", async () => {
@@ -144,6 +185,7 @@ describe("the per-person spend breakdown", () => {
     const params = (options as { params: Record<string, string> }).params;
     expect(params.group_by).toBe("user");
     expect(params.scope).toBe("org");
+    expect(params.limit).toBe("100");
     expect(params.from).toBe("2026-07-08");
     expect(params.to).toBe("2026-08-07");
   });

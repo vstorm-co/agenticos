@@ -64,6 +64,7 @@ const USAGE = {
   agent_id: null,
   by_version: null,
   by_user: null,
+  people_without_use: null,
   by_hour: null,
 } satisfies UsageStats;
 

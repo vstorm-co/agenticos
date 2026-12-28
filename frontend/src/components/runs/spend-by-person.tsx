@@ -10,8 +10,8 @@ import { usePeopleUsage, usePermissions, useUsageStats } from "@/hooks";
 import { Perm } from "@/types/permissions";
 import type { PersonUsageRow } from "@/types/stats";
 
-/** A slice, not a directory: the busiest few, with the disclosure under them. */
-const ROWS = 10;
+/** As many people as the endpoint names in one answer. */
+const MOST_PEOPLE = 100;
 
 /**
  * Who spent the money - the Spend table's person facet.
@@ -26,7 +26,9 @@ const ROWS = 10;
  * facet rather than taking the vendor and key slices down with it - which is why
  * a failed request says so here rather than reporting that nobody spent anything.
  * The rows exclude delegated runs, the same as every other figure on the page, so
- * a delegate's cost is counted once inside the run that started it.
+ * a delegate's cost is counted once inside the run that started it. What the
+ * platform spent on its own for a person has a column of its own, and somebody
+ * with a cost and no use is listed too: the dashboard's card only counts them.
  */
 export function SpendByPerson({ from, to }: { from: string; to: string }) {
   const t = useTranslations("pages.runs");
@@ -34,15 +36,19 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
   const { format: formatMoney } = useMoney();
   const { can } = usePermissions();
   const maySee = can(Perm.runsView);
-  const { byUser, isLoading, error, refetch } = usePeopleUsage(
+  const { byUser, withoutUse, isLoading, error, refetch } = usePeopleUsage(
     { from, to },
-    { scope: "org", limit: ROWS, enabled: maySee },
+    { scope: "org", limit: MOST_PEOPLE, enabled: maySee },
   );
-  // The org headcount rides the composed usage answer for the same window, so a
-  // top-N list can say how many people it leaves unnamed without a second request.
-  const { usage } = useUsageStats({ from, to }, { scope: "org", enabled: maySee });
-  const active = byUser.filter((person) => person.runs > 0).length;
-  const others = Math.max((usage?.active_users?.active ?? 0) - active, 0);
+  // Only a full answer can have left somebody out, so only then is the headcount
+  // of the same window asked for.
+  const { usage } = useUsageStats(
+    { from, to },
+    { scope: "org", enabled: maySee && byUser.length >= MOST_PEOPLE },
+  );
+  const unlisted = usage
+    ? Math.max((usage.active_users?.active ?? 0) + (withoutUse?.people ?? 0) - byUser.length, 0)
+    : 0;
 
   if (!maySee) return null;
   if (isLoading) return <LoadingState variant="pending" className="m-5" />;
@@ -87,10 +93,20 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
       key: "cost",
       header: t("cost"),
       align: "right",
-      className: "pr-5",
       cell: (person) => (
         <span className="font-mono text-xs tabular-nums">
           {formatMoney(person.cost_usd, locale)}
+        </span>
+      ),
+    },
+    {
+      key: "platform",
+      header: t("platformWork"),
+      align: "right",
+      className: "pr-5",
+      cell: (person) => (
+        <span className="font-mono text-xs tabular-nums">
+          {formatMoney(person.background_usd, locale)}
         </span>
       ),
     },
@@ -105,11 +121,12 @@ export function SpendByPerson({ from, to }: { from: string; to: string }) {
         empty={t("nobodyHasRunAnything")}
         className="rounded-none border-0 bg-transparent"
       />
-      {others > 0 ? (
+      {unlisted > 0 ? (
         <p className="text-muted-foreground px-5 text-xs">
-          {t("othersRanAgents", { count: others })}
+          {t("peopleNotListed", { count: unlisted })}
         </p>
       ) : null}
+      <p className="text-muted-foreground px-5 text-xs">{t("platformWorkHint")}</p>
       <p className="text-muted-foreground px-5 text-xs">{t("perPersonDisclosure")}</p>
     </div>
   );

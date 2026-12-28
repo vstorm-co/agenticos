@@ -28,6 +28,7 @@ function person(name: string, runs: number): PersonUsageRow {
     full_name: name,
     runs,
     cost_usd: "0.50",
+    background_usd: "0",
     last_run_at: runs > 0 ? "2026-12-20T09:30:00Z" : null,
   };
 }

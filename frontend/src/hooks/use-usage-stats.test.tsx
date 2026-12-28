@@ -197,6 +197,7 @@ describe("usePeopleUsage", () => {
       full_name: null,
       runs: 381,
       cost_usd: "15.60",
+      background_usd: "0.40",
       last_run_at: "2026-08-04T09:30:00Z",
     };
     vi.mocked(apiClient.get).mockResolvedValue({ by_user: [row] });
@@ -209,11 +210,20 @@ describe("usePeopleUsage", () => {
     );
   });
 
+  it("hands back the people who only cost money apart from the rows", async () => {
+    const withoutUse = { people: 3, cost_usd: "0.42" };
+    vi.mocked(apiClient.get).mockResolvedValue({ by_user: [], people_without_use: withoutUse });
+    const { result } = renderHook(() => usePeopleUsage(PERIOD), { wrapper });
+
+    await waitFor(() => expect(result.current.withoutUse).toEqual(withoutUse));
+  });
+
   it("answers with no rows rather than undefined while it loads", () => {
     vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
     const { result } = renderHook(() => usePeopleUsage(PERIOD), { wrapper });
 
     expect(result.current.byUser).toEqual([]);
+    expect(result.current.withoutUse).toBeNull();
   });
 
   it("carries a card's own narrowing, and keys the answer on it", async () => {

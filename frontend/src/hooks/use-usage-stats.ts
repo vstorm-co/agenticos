@@ -127,7 +127,13 @@ export function usePeopleUsage(
     enabled: options?.enabled ?? true,
     ...DASHBOARD_FRESHNESS,
   });
-  return { byUser: data?.by_user ?? [], isLoading, error, refetch };
+  return {
+    byUser: data?.by_user ?? [],
+    withoutUse: data?.people_without_use ?? null,
+    isLoading,
+    error,
+    refetch,
+  };
 }
 
 /**

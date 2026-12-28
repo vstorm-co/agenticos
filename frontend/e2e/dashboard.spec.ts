@@ -173,6 +173,7 @@ test.describe("Dashboard", () => {
         model_usd: "71.93",
         ingestion_usd: "0",
         eval_usd: "0",
+        background_usd: "0",
         by_provider: [
           { provider: "anthropic", cost_usd: "51.14" },
           { provider: "openrouter", cost_usd: "17.11" },
@@ -190,6 +191,7 @@ test.describe("Dashboard", () => {
       agent_id: null,
       by_version: null,
       by_user: null,
+      people_without_use: null,
       by_hour: null,
     };
     await page.route(/\/api\/agents(?:\?|$)/, (route) =>
