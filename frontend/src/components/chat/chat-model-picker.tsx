@@ -163,9 +163,11 @@ export function ChatModelPicker({
   const providerKeys = secrets.filter((secret) => secret.purpose === providerId);
   const explicitKey = providerKeys.find((secret) => secret.id === pickedKey);
   const inheritedProfile = currentProfile?.provider === providerId ? currentProfile : undefined;
-  const selectedKey =
-    explicitKey ?? providerKeys.find((key) => key.id === inheritedProfile?.secret_id);
-  const effectiveKey = selectedKey ?? providerKeys[0];
+  const savedKey = providerKeys.find((key) => key.id === inheritedProfile?.secret_id);
+  const keyedGateway = KEYED_LISTINGS.includes(providerId);
+  // Replacing an unavailable key is a choice even if only one key is visible.
+  const replacingKey = keyedGateway && !!inheritedProfile && !savedKey;
+  const effectiveKey = explicitKey ?? savedKey ?? (replacingKey ? undefined : providerKeys[0]);
   const matchesKey = (profile: ModelProfile, key = effectiveKey) =>
     !key || profile.secret_id === key.id;
   const [pickedEndpoint, setPickedEndpoint] = useState<{
@@ -199,11 +201,10 @@ export function ChatModelPicker({
     region === null || (profile.region ?? regions[0]) === region;
   // The published model names the provider before its profile reveals the endpoint.
   // Wait for the profile and its key, even if another key is already visible.
-  const keyedGateway = KEYED_LISTINGS.includes(providerId);
   const awaitingProfile =
     keyedGateway &&
     ((value !== null && !currentProfile) ||
-      (current?.provider === providerId && (!inheritedProfile || !selectedKey)));
+      (current?.provider === providerId && (!inheritedProfile || !effectiveKey)));
   const {
     models: suggestions,
     refused,
@@ -236,6 +237,7 @@ export function ChatModelPicker({
 
   const canApply =
     provider !== undefined &&
+    !(replacingKey && !effectiveKey) &&
     model.trim() !== "" &&
     modelIdIsWellFormed(provider.id, model.trim()) &&
     !createProfile.isPending &&
@@ -503,26 +505,28 @@ export function ChatModelPicker({
   const pickKey = (next: string) => {
     setPickedKey(next);
     const key = providerKeys.find((secret) => secret.id === next);
-    if (key && current?.provider === providerId && current.model) void apply(current.model, key);
+    if (!replacingKey && key && current?.provider === providerId && current.model)
+      void apply(current.model, key);
   };
 
-  const credentialPicker = !requiresEndpoint && providerKeys.length > 1 && (
-    <div className="grid gap-1.5">
-      <Label htmlFor="chat-model-key">{tRoot("vault.key")}</Label>
-      <Select value={effectiveKey?.id} onValueChange={pickKey}>
-        <SelectTrigger id="chat-model-key">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {providerKeys.map((key) => (
-            <SelectItem key={key.id} value={key.id} textValue={key.name}>
-              <ProviderRow provider={providerId} name={key.name} hint={key.hint} />
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
+  const credentialPicker = !requiresEndpoint &&
+    (providerKeys.length > 1 || (replacingKey && providerKeys.length === 1)) && (
+      <div className="grid gap-1.5">
+        <Label htmlFor="chat-model-key">{tRoot("vault.key")}</Label>
+        <Select value={effectiveKey?.id ?? ""} onValueChange={pickKey}>
+          <SelectTrigger id="chat-model-key">
+            <SelectValue placeholder={tRoot("kb.chooseKey")} />
+          </SelectTrigger>
+          <SelectContent>
+            {providerKeys.map((key) => (
+              <SelectItem key={key.id} value={key.id} textValue={key.name}>
+                <ProviderRow provider={providerId} name={key.name} hint={key.hint} />
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    );
 
   const Library = providerView?.component ?? ChatModelLibrary;
   if (presentation === "library" && can(Perm.modelsManage))

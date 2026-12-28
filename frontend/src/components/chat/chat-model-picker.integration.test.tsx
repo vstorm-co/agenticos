@@ -361,15 +361,18 @@ describe("a Stav.ai model keeps the conversation's region (#3526)", () => {
           .mock.calls.filter(([url]) => url.startsWith("/providers/stav/models"));
       if (secretId === "missing") {
         expect(listings()).toEqual([]);
-      } else {
-        await waitFor(() =>
-          expect(listings()).toEqual([
-            [
-              "/providers/stav/models?region=eea&base_url=https%3A%2F%2Fregional.example%2Fv1&secret_id=s-stav",
-            ],
-          ]),
-        );
+        const key = await screen.findByRole("combobox", { name: "Key" });
+        expect(key).toHaveTextContent("Choose a key");
+        await userEvent.click(key);
+        await userEvent.click(await screen.findByRole("option", { name: /Stav/ }));
+        expect(apiClient.post).not.toHaveBeenCalled();
       }
+      const endpoint = baseUrl ? `&base_url=${encodeURIComponent(baseUrl)}` : "";
+      await waitFor(() =>
+        expect(listings()).toEqual([
+          [`/providers/stav/models?region=eea${endpoint}&secret_id=s-stav`],
+        ]),
+      );
     },
   );
 
