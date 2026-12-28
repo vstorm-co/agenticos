@@ -1,5 +1,5 @@
 ---
-source_sha: "dd9d40e75633"
+source_sha: "886d9ba7d72e"
 ---
 
 # Governance { #governance }
@@ -243,13 +243,18 @@ in sein eigenes und die Monatslimits mit, aber nicht in die neue Stunde.
     doppelt.
 
 Innerhalb eines Runs werden die Hilfsaufrufe an ein Modell, die eine Capability
-selbst macht - ein Tool-Aufruf-Prüfer, der einmal pro Aufruf fragt, ein
-Freigabe-Reviewer -, genauso geprüft, und gleichzeitige halten ihre geschätzten
+über den gemeinsamen Weg der Plattform macht - ein Tool-Aufruf-Prüfer, der
+einmal pro Aufruf fragt, der Freigabe-Reviewer, ein Run-Reviewer, die
+Abschlussprüfung, eine Systemerinnerung und eine Zusammenfassung eines
+Tool-Ergebnisses -, genauso geprüft, und gleichzeitige halten ihre geschätzten
 Kosten, bis sie fertig sind. Nahe an einem Cap kommen sie nacheinander dran,
 sodass benachbarte Tool-Aufrufe ihn zusammen um höchstens eine Anfrage
-überschreiten statt um eine je Aufruf. Ein Aufruf, der länger als das Timeout
-seiner Anfrage auf Platz wartet, wird übersprungen wie bei einem erschöpften
-Budget.
+überschreiten statt um eine je Aufruf.
+
+Ein Aufruf, der länger als das Timeout seiner Anfrage auf Platz wartet, wird
+übersprungen wie bei einem erschöpften Budget. Bild-, Video- und Sprach-Tools
+halten ihren Preis noch nicht: Mehrere gleichzeitig können den Cap jeweils
+überschreiten.
 
 Der Guard ist ein harter Stopp für einen Run, der die Ausgaben _sieht_, und die
 eigenen Kosten eines Runs landen erst auf seiner Zeile, wenn er fertig ist.
