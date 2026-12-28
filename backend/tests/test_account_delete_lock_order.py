@@ -419,6 +419,29 @@ async def test_delete_non_admins_skips_a_promoted_or_vanished_account_under_its_
     deleted.assert_awaited_once_with(outcomes[ordinary.id])
 
 
+async def test_delete_non_admins_stops_at_an_account_still_busy() -> None:
+    """A clear that skipped it would leave the account beside the sample users
+    `seed --clear` creates next; refused, the one transaction deletes nothing."""
+    first, busy, last = (SimpleNamespace(id=uuid.uuid4()) for _ in range(3))
+
+    async def lock(user_id: uuid.UUID) -> _LockedAccount:
+        if user_id == busy.id:
+            raise ConcurrentChangeError(message="This account is being changed")
+        return _locked(user_id, is_app_admin=False)
+
+    service = UserService(MagicMock())
+    with (
+        patch("app.services.user.user_repo") as users,
+        patch.object(service, "_lock_account", new=AsyncMock(side_effect=lock)) as locking,
+        patch.object(service, "_delete_locked", new=AsyncMock()),
+        pytest.raises(ConcurrentChangeError),
+    ):
+        users.list_non_admins = AsyncMock(return_value=[first, busy, last])
+        await service.delete_non_admins()
+
+    assert [call.args[0] for call in locking.await_args_list] == [first.id, busy.id]
+
+
 @pytest.mark.parametrize(
     ("organization_id", "uploader_id", "expected"),
     [

@@ -249,8 +249,24 @@ class UserService:
         to keep admins, since `delete` does not re-read the flag (#1139). The
         row lock is the deletion's own (`_lock_account`), not one taken before
         it: a user row held across that lock phase is one it cannot let go of
-        while it waits for the organization (#2682). The accounts already deleted
-        in this transaction stay locked to its end; nothing else writes for them.
+        while it waits for the organization (#2682).
+
+        What each account's lock phase took stays held to the end of this one
+        transaction, a skipped admin's included: the rows of the accounts already
+        deleted, which a write referencing one waits for and then fails on, and
+        every connection each person created, in any organization, held
+        `FOR NO KEY UPDATE` - a settings PATCH, an edit, a deletion or a purge
+        reaching one waits for the batch to commit. A later account's phase waits
+        for its own connections holding all of that, so a writer holding one of
+        them while waiting for an account already deleted closes a cycle, which
+        Postgres breaks by failing one of the two.
+
+        An account `_lock_account` still finds busy when it gives up - a user row,
+        a connection the person created, a name or the personal-data scope held by
+        another writer - raises `ConcurrentChangeError` out of the batch rather
+        than being skipped: the batch is one transaction, so nothing is deleted
+        and the command can be run again, where skipping would leave that account
+        beside the sample users `seed --clear` goes on to create.
         """
         removed = 0
         for candidate in await user_repo.list_non_admins(self.db):
