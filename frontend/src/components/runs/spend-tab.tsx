@@ -39,11 +39,12 @@ import { ProviderIcon } from "@/components/vault/provider-icon";
 import { usePermissions, useSpend } from "@/hooks";
 import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import { cn, formatDate } from "@/lib/utils";
+import { agentSpend, type AgentSpend } from "@/lib/runs/agent-spend";
 import { SPEND_FACETS, type SpendFacet } from "@/lib/runs/filter-params";
 import { dailySpend, hasPartialMonthSpend } from "@/lib/spend-series";
 import { TrendChart } from "@/components/dashboard/primitives/trend-chart";
 import { Perm } from "@/types/permissions";
-import type { CostByAgent, CostByKey, CostByProvider, CostSummary } from "@/types/runs";
+import type { CostByKey, CostByProvider, CostSummary } from "@/types/runs";
 
 /** What the switch calls each of the ways the same money is sliced. */
 const FACET_LABEL = {
@@ -77,7 +78,15 @@ function windowLabel(
 }
 
 /** A right-aligned money cell; `partial` marks a floor the way the run table does. */
-function CostCell({ cost, partial, title }: { cost: string; partial?: boolean; title: string }) {
+function CostCell({
+  cost,
+  partial,
+  title,
+}: {
+  cost: string | null;
+  partial?: boolean;
+  title: string;
+}) {
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
   return (
@@ -121,7 +130,7 @@ function CostCell({ cost, partial, title }: { cost: string; partial?: boolean; t
  * makes colour the message and the number alone is the division done for them
  * without the picture.
  */
-function ShareCell({ cost, total }: { cost: string; total: number }) {
+function ShareCell({ cost, total }: { cost: string | null; total: number }) {
   const share = total > 0 ? (Number(cost) / total) * 100 : 0;
   return (
     <span className="flex items-center justify-end gap-2">
@@ -139,17 +148,18 @@ function ShareCell({ cost, total }: { cost: string; total: number }) {
 }
 
 /** A share column for one breakdown, the total being that breakdown's own sum. */
-function shareColumn<T extends { cost_usd: string }>(
+function shareColumn<T>(
   header: string,
   rows: readonly T[],
+  costOf: (row: T) => string | null,
 ): Column<T> {
-  const total = rows.reduce((sum, row) => sum + Number(row.cost_usd), 0);
+  const total = rows.reduce((sum, row) => sum + Number(costOf(row)), 0);
   return {
     key: "share",
     hideBelow: "sm",
     header,
     align: "right",
-    cell: (row) => <ShareCell cost={row.cost_usd} total={total} />,
+    cell: (row) => <ShareCell cost={costOf(row)} total={total} />,
   };
 }
 
@@ -206,7 +216,8 @@ export function SpendTab({
       />
     );
 
-  const agentColumns: Column<CostByAgent>[] = [
+  const agents = agentSpend(spend.by_agent);
+  const agentColumns: Column<AgentSpend>[] = [
     {
       key: "agent",
       header: t("agentColumn"),
@@ -246,21 +257,33 @@ export function SpendTab({
       hideBelow: "sm",
       header: t("runs2"),
       align: "right",
-      cell: (row) => <span className="font-mono text-xs tabular-nums">{row.run_count}</span>,
+      cell: (row) => <span className="font-mono text-xs tabular-nums">{row.ownRuns}</span>,
     },
-    shareColumn<CostByAgent>(t("share"), spend.by_agent),
+    shareColumn(t("share"), agents, (row) => row.ownCost),
     {
       key: "cost",
       header: t("cost"),
       align: "right",
+      cell: (row) => (
+        <CostCell
+          cost={row.ownCost}
+          partial={row.ownUnpriced > 0}
+          // The count, not just a marker: "3 unpriced" is actionable where a
+          // bare figure a reader has to take on trust is not.
+          title={t("unpricedRuns", { count: row.ownUnpriced })}
+        />
+      ),
+    },
+    {
+      key: "platform",
+      header: t("platformWork"),
+      align: "right",
       className: "pr-5",
       cell: (row) => (
         <CostCell
-          cost={row.cost_usd}
-          partial={row.partial_run_count > 0}
-          // The count, not just a marker: "3 unpriced" is actionable where a
-          // bare figure a reader has to take on trust is not.
-          title={t("unpricedRuns", { count: row.partial_run_count })}
+          cost={row.platformCost}
+          partial={row.platformUnpriced > 0}
+          title={t("unpricedRuns", { count: row.platformUnpriced })}
         />
       ),
     },
@@ -288,7 +311,7 @@ export function SpendTab({
       align: "right",
       cell: (row) => <span className="font-mono text-xs tabular-nums">{row.run_count}</span>,
     },
-    shareColumn<CostByProvider>(t("share"), spend.by_provider),
+    shareColumn(t("share"), spend.by_provider, (row) => row.cost_usd),
     {
       key: "cost",
       header: t("cost"),
@@ -320,7 +343,7 @@ export function SpendTab({
       align: "right",
       cell: (row) => <span className="font-mono text-xs tabular-nums">{row.run_count}</span>,
     },
-    shareColumn<CostByKey>(t("share"), spend.by_key),
+    shareColumn(t("share"), spend.by_key, (row) => row.cost_usd),
     {
       key: "cost",
       header: t("cost"),
@@ -331,12 +354,11 @@ export function SpendTab({
   ];
 
   const approximate = hasPartialMonthSpend(spend);
-  const agentTotal = spend.by_agent.reduce((sum, row) => sum + Number(row.cost_usd), 0);
-  const runCount = spend.by_agent.reduce((sum, row) => sum + row.run_count, 0);
+  const agentTotal = agents.reduce((sum, row) => sum + Number(row.cost_usd), 0);
+  const ownTotal = agents.reduce((sum, row) => sum + Number(row.ownCost), 0);
+  const runCount = agents.reduce((sum, row) => sum + row.ownRuns, 0);
   // An agent that spent nothing is nobody's dearest: "$0.00" there named a winner of nothing.
-  const dearest = spend.by_agent
-    .filter((row) => Number(row.cost_usd) > 0)
-    .sort((left, right) => Number(right.cost_usd) - Number(left.cost_usd))[0];
+  const dearest = agents.find((row) => Number(row.ownCost) > 0);
 
   return (
     <div className="space-y-4">
@@ -365,12 +387,12 @@ export function SpendTab({
           <Figure
             label={t("perRun")}
             caption={t("overRunsInWindow", { count: runCount })}
-            value={runCount === 0 ? "\u2014" : formatMoney(agentTotal / runCount, locale)}
+            value={runCount === 0 ? "\u2014" : formatMoney(ownTotal / runCount, locale)}
           />
           <Figure
             label={t("dearestAgent")}
             caption={
-              dearest === undefined ? t("noAgentHasSpent") : formatMoney(dearest.cost_usd, locale)
+              dearest === undefined ? t("noAgentHasSpent") : formatMoney(dearest.ownCost, locale)
             }
             value={dearest?.agent_name ?? "\u2014"}
           />
@@ -468,13 +490,19 @@ export function SpendTab({
             </div>
           </ListCardControlsRow>
           {facet === "agent" && (
-            <DataTable<CostByAgent>
-              columns={agentColumns}
-              rows={spend.by_agent}
-              getRowKey={(row) => row.agent_id}
-              empty={t("nothingSpentYet")}
-              className="rounded-none border-0 bg-transparent"
-            />
+            <div className="space-y-2 pb-4">
+              <DataTable<AgentSpend>
+                columns={agentColumns}
+                rows={agents}
+                getRowKey={(row) => row.agent_id}
+                empty={t("nothingSpentYet")}
+                className="rounded-none border-0 bg-transparent"
+              />
+              <p className="text-muted-foreground px-5 text-xs">{t("platformWorkHint")}</p>
+              {agents.some((row) => row.monthly_cap_usd !== null) && (
+                <p className="text-muted-foreground px-5 text-xs">{t("platformWorkInMonth")}</p>
+              )}
+            </div>
           )}
           {facet === "provider" && (
             <DataTable<CostByProvider>

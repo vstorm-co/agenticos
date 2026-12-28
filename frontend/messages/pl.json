@@ -4600,6 +4600,7 @@
       "peopleNotListed": "{count, plural, one {Na liście brakuje jeszcze # osoby} few {Na liście brakuje jeszcze # osób} many {Na liście brakuje jeszcze # osób} other {Na liście brakuje jeszcze # osoby}}",
       "platformWork": "Praca platformy",
       "platformWorkHint": "Praca platformy jest liczona osobno od kosztu. To czynności, które platforma wykonuje dla ludzi sama, na przykład sprawdza nowości, porządkuje ich pamięć i podpowiada kolejne pytania.",
+      "platformWorkInMonth": "Kwota za miesiąc pod nazwą agenta obejmuje pracę platformy, bo jego miesięczny budżet też ją liczy.",
       "platformWorkLeftOutCount": "Praca platformy jest pominięta: {count, plural, one {# run} few {# runy} many {# runów} other {# runu}}, {amount}. <toggle>Pokaż ją</toggle>",
       "platformWorkLeftOut": "Praca platformy jest pominięta. <toggle>Pokaż ją</toggle>",
       "platformWorkIncluded": "Praca platformy jest uwzględniona. <toggle>Pomiń ją</toggle>",

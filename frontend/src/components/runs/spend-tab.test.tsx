@@ -344,6 +344,120 @@ describe("the agent facet, which is the tab's opening view", () => {
   });
 });
 
+/** The summary tile called `label`: its figure and the line under it. */
+function tile(label: string): HTMLElement | null {
+  return screen.getByTitle(label).parentElement;
+}
+
+function cells(label: string): (string | null)[] {
+  return [...row(label).querySelectorAll("td")].slice(1).map((cell) => cell.textContent);
+}
+
+describe("platform work on the agent facet", () => {
+  const clerk = agentRow({
+    cost_usd: "1.2500",
+    run_count: 7,
+    background_usd: "0.2500",
+    background_run_count: 2,
+  });
+  const starter = agentRow({
+    agent_id: "agent-2",
+    agent_name: "Starter",
+    cost_usd: "3.0000",
+    run_count: 40,
+    background_usd: "3.0000",
+    background_run_count: 40,
+  });
+
+  it("is a column of its own, and is in no other figure of the row", async () => {
+    serve({ by_agent: [clerk] });
+
+    render(<Tab />, { wrapper });
+
+    expect(await screen.findByRole("columnheader", { name: "Platform work" })).toBeVisible();
+    expect(cells("Billing clerk")).toEqual(["5", "100%", "$1.00", "$0.25"]);
+    expect(screen.getByText(/^Platform work is counted apart from the cost\./)).toBeVisible();
+  });
+
+  it("is left out of the average, and never makes an agent the dearest", async () => {
+    serve({ window_cost_usd: "4.25", by_agent: [starter, clerk] });
+
+    render(<Tab />, { wrapper });
+
+    await screen.findByText("Starter");
+    expect(tile("Cost per run")).toHaveTextContent("$0.20");
+    expect(tile("Cost per run")).toHaveTextContent("Over 5 runs in this window.");
+    expect(tile("Spending the most")).toHaveTextContent("Billing clerk");
+    expect(tile("Spending the most")).toHaveTextContent("$1.00");
+    expect(tile("Spend")).toHaveTextContent("$4.25");
+  });
+
+  it("puts the agent whose own runs cost the most first", async () => {
+    serve({ by_agent: [starter, clerk] });
+
+    render(<Tab />, { wrapper });
+
+    await screen.findByText("Starter");
+    const names = screen.getAllByRole("row").map((line) => line.textContent);
+    expect(names[1]).toContain("Billing clerk");
+    expect(names[2]).toContain("Starter");
+    expect(cells("Starter")).toEqual(["0", "0%", "$0.00", "$3.00"]);
+  });
+
+  it("leaves nothing to average when it is all there was", async () => {
+    serve({ by_agent: [starter] });
+
+    render(<Tab />, { wrapper });
+
+    await screen.findByText("Starter");
+    expect(tile("Cost per run")).toHaveTextContent("\u2014");
+    expect(tile("Spending the most")).toHaveTextContent("No agent has cost anything yet.");
+    // The bill is still the whole of it, for a server that sends no total of its own.
+    expect(tile("Spend")).toHaveTextContent("$3.00");
+  });
+
+  it("marks the cost that is only a floor, and not the one beside it", async () => {
+    serve({
+      by_agent: [
+        { ...clerk, partial_run_count: 1, background_partial_run_count: 1 },
+        { ...starter, cost_usd: "3.5000", run_count: 41, partial_run_count: 2 },
+      ],
+    });
+
+    render(<Tab />, { wrapper });
+
+    await screen.findAllByText("Starter");
+    expect(cells("Billing clerk").slice(2)).toEqual(["$1.00", "$0.25 +"]);
+    expect(cells("Starter").slice(2)).toEqual(["$0.50 +", "$3.00"]);
+    expect(screen.getByTitle(/^1 run in this row could not be priced/)).toBeVisible();
+    expect(screen.getByTitle(/^2 runs in this row could not be priced/)).toBeVisible();
+  });
+
+  it("says that the month beside a budget includes it, where there is one", async () => {
+    serve({ by_agent: [{ ...clerk, monthly_cap_usd: "10.0", month_to_date_usd: "1.2500" }] });
+    const { unmount } = render(<Tab />, { wrapper });
+
+    expect(await screen.findByText("$1.25 of $10.00 this month")).toBeVisible();
+    expect(screen.getByText(/^The month under an agent's name includes/)).toBeVisible();
+
+    unmount();
+    serve({ by_agent: [clerk] });
+    render(<Tab />, { wrapper });
+
+    await screen.findAllByText("Billing clerk");
+    expect(screen.queryByText(/^The month under an agent's name includes/)).toBeNull();
+  });
+
+  it("reads an answer from before the split as having none", async () => {
+    serve({ by_agent: [agentRow()] });
+
+    render(<Tab />, { wrapper });
+
+    await screen.findAllByText("Billing clerk");
+    expect(cells("Billing clerk")).toEqual(["5", "100%", "$1.25", "$0.00"]);
+  });
+});
+
 describe("the window these figures cover", () => {
   it("explains monthly retained charges in a shorter window", async () => {
     serve({ window_cost_usd: "9.80", window_retained_usd: "3.75" });

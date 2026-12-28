@@ -9488,6 +9488,7 @@
       "peopleNotListed": "{count, plural, =1 {另有 1 人未列出} other {另有 # 人未列出}}",
       "platformWork": "平台工作",
       "platformWorkHint": "平台工作與成本分開計算。它是平台主動為人們做的事，例如尋找新消息、整理他們的記憶和建議後續問題。",
+      "platformWorkInMonth": "agent 名稱下方的本月金額包含平台工作，因為它的每月 budget 也計入這部分。",
       "platformWorkLeftOutCount": "已隱藏平台工作：{count, plural, =1 {1 個 run} other {# 個 run}}，{amount}。<toggle>顯示</toggle>",
       "platformWorkLeftOut": "已隱藏平台工作。<toggle>顯示</toggle>",
       "platformWorkIncluded": "已顯示平台工作。<toggle>隱藏</toggle>",

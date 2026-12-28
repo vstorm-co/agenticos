@@ -920,8 +920,11 @@ for (const platform of ["ios", "android"] as const) {
             agent_name: "E2E layout spend",
             model_label: null,
             cost_usd: "1.25",
-            run_count: 1,
-            partial_run_count: 0,
+            run_count: 41,
+            partial_run_count: 1,
+            background_usd: "0.25",
+            background_run_count: 40,
+            background_partial_run_count: 1,
             month_to_date_usd: "1.25",
             monthly_cap_usd: null,
           },
@@ -966,6 +969,9 @@ for (const platform of ["ios", "android"] as const) {
               .boundingBox();
             if (!cost) throw new Error("Expected the spend cost column");
             expect(cost.x + cost.width).toBeLessThanOrEqual(width);
+            const platformWork = page.getByRole("cell", { name: "$0.25 +", exact: true });
+            await platformWork.scrollIntoViewIfNeeded();
+            await expect(platformWork).toBeInViewport({ ratio: 1 });
           }
         }
         await page.screenshot({ path: test.info().outputPath(`activity-${width}.png`) });

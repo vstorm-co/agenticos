@@ -577,12 +577,12 @@ export interface ApprovalList {
 /**
  * One agent's line on the Spend tab.
  *
- * Two cost figures with two different names, which is the rule this row follows:
+ * Three cost figures with three different names, which is the rule this row follows:
  * a number needing a different denominator needs a different word, never the same
- * word with different arithmetic. `cost_usd` is this agent's share of the window
- * with top-level runs only, so the column sums to the total printed above it;
- * `month_to_date_usd` is its own calendar month with delegated runs *included*,
- * because that is the spend its cap is a cap on.
+ * word with different arithmetic. `cost_usd` is what this agent's runs in the window
+ * cost, top-level runs only, so the rows add up to the bill; `background_usd` is the
+ * part of it that was platform work; `month_to_date_usd` is its own calendar month
+ * with delegated runs *included*, because that is the spend its cap is a cap on.
  */
 export interface CostByAgent {
   agent_id: string;
@@ -596,7 +596,17 @@ export interface CostByAgent {
   run_count: number;
   /** How many of those runs had a model with no price: the cost is a floor by that much. */
   partial_run_count: number;
-  /** Delegated runs included, and always the calendar month whatever window the tab shows. */
+  /**
+   * How much of the three figures above was platform work: inside them, never on top.
+   * Older servers do not say.
+   */
+  background_usd?: string;
+  background_run_count?: number;
+  background_partial_run_count?: number;
+  /**
+   * Delegated runs and platform work included, and always the calendar month whatever
+   * window the tab shows.
+   */
   month_to_date_usd: string | null;
   /** The cap in the published spec, or null for an agent that sets none. */
   monthly_cap_usd: string | null;

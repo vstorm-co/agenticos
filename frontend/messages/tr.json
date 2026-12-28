@@ -6388,6 +6388,7 @@
       "peopleNotListed": "{count, plural, =1 {Listede olmayan 1 kişi daha var} other {Listede olmayan # kişi daha var}}",
       "platformWork": "Platform işleri",
       "platformWorkHint": "Platform işleri maliyetten ayrı sayılır. Bunlar platformun kişiler için kendiliğinden yaptığı işlerdir: örneğin yenilikleri arar, belleklerini düzenler ve sonraki soruları önerir.",
+      "platformWorkInMonth": "Agent adının altındaki aylık tutar platform işlerini de içerir, çünkü aylık bütçesi bunları da sayar.",
       "platformWorkLeftOutCount": "Platform işleri gizli: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Göster</toggle>",
       "platformWorkLeftOut": "Platform işleri gizli. <toggle>Göster</toggle>",
       "platformWorkIncluded": "Platform işleri dahil. <toggle>Gizle</toggle>",

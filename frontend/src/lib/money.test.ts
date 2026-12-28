@@ -6,6 +6,7 @@ import {
   moneyFor,
   moneyForQuote,
   negateUsd,
+  subtractUsd,
   sumUsd,
 } from "./money";
 import type { CurrencyContext } from "./currency-api";
@@ -129,6 +130,9 @@ it("keeps receipt arithmetic exact above binary-number precision", () => {
   expect(sumUsd("invalid", "1")).toBeNull();
   expect(negateUsd("9007199254740993.000001")).toBe("-9007199254740993.000001");
   expect(negateUsd("invalid")).toBeNull();
+  expect(subtractUsd("9007199254740993.000003", "0.000002")).toBe("9007199254740993.000001");
+  expect(subtractUsd("invalid", "1")).toBeNull();
+  expect(subtractUsd("1", "invalid")).toBeNull();
   expect(averageUsd("9007199254740993.000003", 3)).toBe("3002399751580331.000001");
   expect(averageUsd("1", 0)).toBe("1");
   expect(averageUsd("invalid", 1)).toBeNull();

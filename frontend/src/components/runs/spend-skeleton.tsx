@@ -51,7 +51,7 @@ export function SpendSkeleton() {
           <div className="border-b px-5 py-3">
             <Skeleton className="h-8 w-64 max-w-full" />
           </div>
-          <LoadingState variant="skeleton-table" columns={4} rows={6} className="px-5" />
+          <LoadingState variant="skeleton-table" columns={5} rows={6} className="px-5" />
         </CardContent>
       </Card>
     </div>
