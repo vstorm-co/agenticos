@@ -148,6 +148,16 @@ class TestTheFiltersReachTheService:
         assert kwargs["filters"].agent_version_id == version_id
         assert kwargs["filters"].started_from.isoformat() == "2026-08-01T00:00:00+00:00"
 
+    @pytest.mark.parametrize(
+        ("asked", "expected"), [("", True), ("&include_background=false", False)]
+    )
+    async def test_a_file_holds_platform_work_unless_it_is_asked_not_to(self, asked, expected):
+        service = _service()
+        async with _client(OrgRoleName.OWNER.value, service) as client:
+            response = await client.get(f"/api/v1/runs/export?{_RANGE}{asked}")
+        assert response.status_code == 200
+        assert service.export_runs.await_args.kwargs["filters"].include_background is expected
+
     async def test_a_voice_export_holds_calls_and_every_run_of_each(self):
         """Every connection's run stays in the file: `one_row_per_call` is the list's alone (#54)."""
         service = _service()

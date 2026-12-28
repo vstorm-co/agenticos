@@ -49,7 +49,7 @@ or a resolved row.
 """
 
 import json
-from dataclasses import replace
+from dataclasses import fields, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -180,7 +180,9 @@ class RunExportService:
         organization scope as the list route, so the file is *what is on screen*
         rather than a second query with its own semantics. The date range in
         `filters` is mandatory here where it is optional there, and the caller's
-        `user_id` is overwritten with their own when the `Scope.OWN` floor binds.
+        `user_id` is overwritten with their own when the `Scope.OWN` floor binds. The
+        name of a file without the platform's own work says so, because its costs then
+        add up to less than the bill.
         """
         require_range(filters.started_from, filters.started_to)
         floor = self._own_floor(ctx)
@@ -215,9 +217,8 @@ class RunExportService:
                 "filters": _applied_run_filters(agent_id, parent_run_id, applied),
             },
         )
-        return ExportResult(
-            content=content, filename=stamp("runs", now, "csv"), row_count=len(items)
-        )
+        kind = "runs" if applied.include_background else "runs_without_platform_work"
+        return ExportResult(content=content, filename=stamp(kind, now, "csv"), row_count=len(items))
 
     async def export_approvals(
         self,
@@ -413,21 +414,13 @@ def _applied_run_filters(
 
     Names, not values: the audit trail records that the export was narrowed by
     `status` and `surface`, not what to - the same rule an audit of an update
-    records the fields touched rather than the body submitted.
+    records the fields touched rather than the body submitted. The window is not
+    among them, because the entry gives its dates.
     """
-    named = {
-        "agent_id": agent_id is not None,
-        "parent_run_id": parent_run_id is not None,
-        "statuses": bool(filters.statuses),
-        "partial": filters.partial is not None,
-        "surface": filters.surface is not None,
-        "user_id": filters.user_id is not None,
-        "environment_id": filters.environment_id is not None,
-        "exposure_id": filters.exposure_id is not None,
-        "agent_version_id": filters.agent_version_id is not None,
-        "rated": filters.rated is not None,
-        "modality": filters.modality is not None,
-    }
+    named = {"agent_id": agent_id is not None, "parent_run_id": parent_run_id is not None}
+    for field in fields(filters):
+        if field.name not in ("started_from", "started_to"):
+            named[field.name] = getattr(filters, field.name) != field.default
     return sorted(name for name, present in named.items() if present)
 
 

@@ -284,7 +284,10 @@ async def export_runs(
     exclude_surface: RunSurface | None = Query(None),
     include_background: bool = Query(
         True,
-        description="As on `GET /runs`: `false` leaves out what the platform does on its own",
+        description=(
+            "As on `GET /runs`: `false` leaves out what the platform does on its own, "
+            "and the file's name says so"
+        ),
     ),
     user_id: UUID | None = Query(None),
     model_label: str | None = Query(None, max_length=255),

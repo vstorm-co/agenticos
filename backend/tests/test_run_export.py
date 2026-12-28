@@ -20,6 +20,7 @@ import pytest
 from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
 from app.core.exceptions import ExportTooLargeError, ValidationError
 from app.core.permissions import AuthContext, Scope
+from app.db.models.agent_run import RunRating, RunSource
 from app.repositories import agent_run_repo
 from app.repositories.agent_run import ApprovalFilters, ApprovalRow, ChatAsker, RunFilters
 from app.services import run_export
@@ -353,6 +354,55 @@ class TestRunsExport:
         # Named, not valued: the fields that narrowed it, not what they were set to.
         # `user_id` is among them because the OWN floor pinned it.
         assert entry["details"]["filters"] == ["agent_id", "statuses", "surface", "user_id"]
+
+    async def test_the_audit_entry_names_every_filter_there_is(self, monkeypatch):
+        service = _service(monkeypatch)
+        monkeypatch.setattr(agent_run_repo, "list_runs", AsyncMock(return_value=([], 0)))
+        narrowed = {
+            "statuses": ["failed"],
+            "partial": False,
+            "surface": "slack",
+            "exclude_surface": "eval",
+            "include_background": False,
+            "user_id": uuid4(),
+            "model_label": "GPT-4.1",
+            "environment_id": uuid4(),
+            "exposure_id": uuid4(),
+            "agent_version_id": uuid4(),
+            "rated": RunRating.DOWN,
+            "modality": "text",
+            "is_test": False,
+            "source": RunSource.CONVERSATION,
+        }
+
+        await service.export_runs(
+            _ctx(Scope.ALL),
+            agent_id=uuid4(),
+            parent_run_id=uuid4(),
+            include_delegations=False,
+            filters=RunFilters(started_from=_WINDOW[0], started_to=_WINDOW[1], **narrowed),
+        )
+
+        details = run_export.record_audit.await_args.kwargs["details"]
+        assert details["filters"] == sorted([*narrowed, "agent_id", "parent_run_id"])
+
+    async def test_a_file_without_platform_work_is_named_after_it(self, monkeypatch):
+        """Its costs add up to less than the bill, and the file has to say why."""
+        service = _service(monkeypatch)
+        monkeypatch.setattr(agent_run_repo, "list_runs", AsyncMock(return_value=([_run()], 1)))
+
+        result = await service.export_runs(
+            _ctx(Scope.ALL),
+            agent_id=None,
+            parent_run_id=None,
+            include_delegations=False,
+            filters=RunFilters(
+                started_from=_WINDOW[0], started_to=_WINDOW[1], include_background=False
+            ),
+        )
+
+        assert result.filename.startswith("runs_without_platform_work_export_")
+        assert result.filename.endswith(".csv")
 
 
 # -- the approvals export -----------------------------------------------------
