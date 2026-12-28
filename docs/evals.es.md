@@ -1,5 +1,5 @@
 ---
-source_sha: "1379d88b4376"
+source_sha: "59950089c34d"
 title: "Eval runs"
 description: "Un eval run responde a cada caso de un dataset con una versión de un agent o su borrador, puntúa cada respuesta y compara el resultado con un baseline."
 ---
@@ -264,7 +264,7 @@ Un resultado positivo obtenido mediante revisión permite una promoción explíc
 
 Cada caso es un run normal del agent con la superficie `eval`. Se comprueba
 contra los budgets antes de cada petición al modelo y se registra su coste.
-Queda fuera de las cifras de uso del dashboard, que cuentan solo la producción e
+Queda fuera de las cifras de uso del dashboard, que cuentan el trabajo de los agents e
 informan del coste del tráfico de evals a su lado (`cost.eval_usd`), y el
 historial de runs lo omite cuando se le pide (`?exclude_surface=eval`). Su
 lectura individual nombra el eval run y el caso al que respondió (`eval_case`),

@@ -531,9 +531,9 @@ which is `subagents-pydantic-ai` 0.2.20 and the reason the floor is there.
 
 **The dashboard's windowed figure carries it too.** `GET /stats/usage` answers a
 `cost` block for whatever period the filter chose, and that block is runs _plus_
-ingestion — the same arithmetic the monthly cap is measured with — with
-`model_usd` and `ingestion_usd` beside it so a reader can see where the money
-went without subtracting. It reported the model half alone until 0.0.152, which
+ingestion — the same arithmetic the monthly cap is measured with — with its
+[parts](#what-the-dashboards-aggregates-show) beside it so a reader can see where
+the money went without subtracting. It reported the model half alone until 0.0.152, which
 put two different definitions of cost on one card: the headline moved with the
 period filter and counted runs, while the month-to-date line under it counted
 the whole bill, and nothing said they were answering different questions. On a
@@ -1009,6 +1009,7 @@ work included:
 | `GET /runs`                                        | Runs somebody started. `parent_run_id IS NULL`                                                                                                                  |
 | `GET /runs?agent_id=<id>&include_delegations=true` | One agent's own history. What the Builder's Recent runs panel and Activity's `?agent=` ask, because a delegate's rows are the only record of what it itself did |
 | `GET /runs?parent_run_id=<id>`                     | What that run delegated — the query `agent_runs_parent_run_id_idx` exists for. Takes precedence over `include_delegations`                                      |
+| `GET /runs?include_background=false`               | The same list without [the platform's background work](#what-the-dashboards-aggregates-show). Left out of the request, the list includes it                     |
 | `GET /runs/<id>`                                   | One run, delegated or not. Where a link from a transcript lands                                                                                                 |
 | `GET /runs/<id>/transcript`                        | That run's turns, in order - what a run detail view renders as steps. Authorized, not owned (below)                                                             |
 
@@ -1060,6 +1061,34 @@ latency percentiles, the active-people count and the per-person table. Beyond
 cost, a delegated row _copies_ its parent's `user_id` and `surface`, so counting
 it would additionally invent a second person and a second arrival on a channel
 somebody used once.
+
+**A run counts when an agent worked, whoever set it off.** That is a chat, an API
+call or a channel message, and also a routine, a watch, a table column, a workflow
+step or an agent's automatic reply in a channel. Two kinds of run are left out of
+the counts, the latency and the people. Evals measure an agent. The platform's
+background work looks after people without being asked: it looks for something worth
+telling them, tidies their memory, suggests follow-up questions and decides whether
+a channel wants an answer.
+
+Both still cost money, so `cost` names every part: `model_usd` for the agents' work,
+`eval_usd`, `authoring_usd`, `background_usd` for the platform's background work, and
+`ingestion_usd`. They add up to `period_usd`. `previous_period_usd` is the same sum
+for the window before.
+
+**A person counts as active when they used an agent themselves**: a chat, a channel
+message, an API call or a workflow they started. A routine, a watch, a table column
+or a triggered workflow runs in its owner's name while they are away. It adds to
+their `cost_usd`, but not to `active_users`, their `runs` or their `last_run_at`. A
+workflow that another workflow called does not count as started by a person. Neither
+does an older workflow run whose history was already deleted when this distinction
+was added.
+
+`?group_by=user` also gives each person's `background_usd`. Somebody who cost money
+without using an agent comes last, with `runs: 0` and no `last_run_at`.
+`people_without_use` says how many of them the whole window has and what they cost,
+however few rows were asked for. `?user_id=` narrows the composed response in the
+same way: its counts are what that person did, and its costs are everything agents
+did in their name. A day can therefore have a cost and no runs.
 
 Two aggregates take the other side, and both are asked about one agent:
 
@@ -2537,8 +2566,8 @@ The figure in that report is the organization's spend over the window - the same
 arithmetic the cap is enforced with, ingestion included and delegated runs counted
 once. A report whose total disagrees with the limit the platform enforces is worse
 than no report, because both numbers look authoritative. The runs and agents it counts
-are the ones the dashboard counts, so eval runs and delegated runs are in the figure but
-not in the number of runs.
+are the ones the dashboard counts, so eval runs, delegated runs and the platform's
+background work are in the figure but not in the number of runs.
 
 Sending never blocks and never raises into the caller: a run that has already
 ended must not fail again because SMTP was down.

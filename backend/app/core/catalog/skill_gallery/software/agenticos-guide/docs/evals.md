@@ -246,7 +246,7 @@ A pass obtained through review permits an explicit promotion. It never promotes 
 
 Every case is an ordinary agent run with the surface `eval`. It is checked
 against the budgets before each model request and its cost is recorded. It is
-kept out of the dashboard's usage figures, which count production alone and
+kept out of the dashboard's usage figures, which count the work agents do and
 report the eval traffic's cost beside it (`cost.eval_usd`), and run history
 leaves it out when asked to (`?exclude_surface=eval`). Its single-run read
 names the eval run and case it answered (`eval_case`), for a reader who may see
