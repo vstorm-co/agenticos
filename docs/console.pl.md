@@ -1,5 +1,5 @@
 ---
-source_sha: "52df8182a145"
+source_sha: "270461d8bb21"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -340,6 +340,22 @@ sandboxy - czeka w katalogu, jedno kliknięcie dalej pod **Dostosuj**:
 | _(bez tytułu, na górze)_ | Podsumowanie, runy w czasie i to, jak się skończyły                                                                                                                              |
 | **Wymaga uwagi** (Needs attention)      | Co czeka: [zatwierdzenia](governance.md#approvals), ostatnie błędy, zapas w budżecie, twoje najnowsze [powiadomienia](#the-bell)                                                 |
 | **Użycie i koszty** (Usage & cost)         | Których agentów się używa, wydatki, [minuty rozmów](#voice-calls), kiedy dzieje się praca, skąd przychodzą runy, miks modeli, opóźnienia, jakość odpowiedzi, kto z tego korzysta |
+
+**Runy na tych kartach to praca wykonana przez agentów**: czaty i wywołania API, ale też
+rutyny, obserwacje, kolumny tabel i kroki workflow. Ewaluacje się nie liczą. Nie liczy
+się też **praca platformy** (Platform work), czyli to, co platforma robi dla ludzi sama:
+na przykład sprawdza nowości, porządkuje ich pamięć i podpowiada kolejne pytania. Jedno i
+drugie nadal kosztuje, więc **Wydatki** (Spend) wymieniają je obok innych części rachunku.
+Nieudana praca platformy jest widoczna w **Aktywności**, a nie wśród ostatnich błędów. W
+widoku **Ja** runy to te uruchomione przez ciebie, a koszt obejmuje wszystko, co powstało
+w twoim imieniu.
+
+**Kto z tego korzysta** (Who is using it) wymienia osoby, które same użyły agenta, i mówi,
+kiedy zrobiły to ostatnio. Pod kosztem osoby widać, ile kosztowała praca platformy dla
+niej. Linia pod listą mówi, ile osób nie używało agentów, chociaż coś dla nich zrobiono, i
+ile ta praca kosztowała. Prowadzi do **Aktywność → Wydatki → Według osoby**, gdzie te
+osoby są wymienione. Te same liczby podaje API: zobacz,
+[co pokazują agregaty dashboardu](governance.md#what-the-dashboards-aggregates-show).
 
 Karta **Wyniki zatwierdzeń (Approval outcomes)** czeka w katalogu, dla każdego, kto może
 oglądać workflow. Pokazuje, jak ludzie rozstrzygali [kroki zatwierdzenia](workflows.md#running-a-workflow),

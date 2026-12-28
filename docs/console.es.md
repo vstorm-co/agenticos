@@ -1,5 +1,5 @@
 ---
-source_sha: "52df8182a145"
+source_sha: "270461d8bb21"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -358,6 +358,22 @@ clic bajo **Customize**:
 | _(sin título, arriba del todo)_ | El resumen, los runs en el tiempo y cómo terminaron                                                                                                                            |
 | **Needs attention**             | Lo que está esperando: [aprobaciones](governance.md#approvals), fallos recientes, margen de budget, tus [notificaciones](#the-bell) más recientes                              |
 | **Usage & cost**                | Qué agents se usan, gasto, [minutos de voz](#voice-calls), cuándo ocurre el trabajo, de dónde vienen los runs, mezcla de modelos, latencia, calidad de respuesta, quién lo usa |
+
+**Los runs de estas tarjetas son el trabajo que hicieron los agents**: chats y llamadas a
+la API, y también rutinas, vigilancias, columnas de tabla y pasos de workflow. Los evals
+no cuentan. Tampoco el trabajo de la plataforma (**Platform work**), es decir, lo que la
+plataforma hace por las personas por su cuenta, como buscar novedades, ordenar su memoria
+y sugerir preguntas de seguimiento. Ambos cuestan dinero igualmente, así que **Spend** los
+nombra junto a las demás partes de la factura. El trabajo de la plataforma que falla
+aparece en **Activity**, no entre los fallos recientes. En **Me**, los runs son los que
+iniciaste tú, y el coste es todo lo que se hizo en tu nombre.
+
+**Who is using it** muestra las personas que usaron un agent ellas mismas y cuándo lo
+hicieron por última vez. Bajo el coste de una persona aparece lo que costó el trabajo de
+la plataforma para ella. Una línea bajo la lista dice cuántas personas no usaron ningún
+agent aunque se trabajó para ellas, y cuánto costó ese trabajo. Abre **Activity → Spend →
+By person**, que las nombra. La API da las mismas cifras: consulta
+[lo que muestran los agregados del dashboard](governance.md#what-the-dashboards-aggregates-show).
 
 La tarjeta **Approval outcomes** espera en el catálogo, para quien pueda ver workflows.
 Muestra cómo decidieron las personas los [pasos de aprobación](workflows.md#running-a-workflow)
