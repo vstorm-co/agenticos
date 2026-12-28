@@ -4834,6 +4834,7 @@ class TestStoppingANonStreamingRun:
             ended_at=moment,
         )
         prepared = _prepared()
+        prepared.run.workflow_started_by_person = True
         prepared.delegations = [delegation]
         prepared.built.agent.run = AsyncMock(side_effect=asyncio.CancelledError)
 
@@ -4878,6 +4879,7 @@ class TestStoppingANonStreamingRun:
         )
         assert written["channel_identity_id"] is prepared.run.channel_identity_id
         assert written["runs_as_agent"] is prepared.run.runs_as_agent
+        assert written["workflow_started_by_person"] is True
         # And whose rooms its task quotes, so nobody outside them reads it.
         assert written["was_in_room"] is prepared.run.was_in_room
         assert written["source_room_ids"] is prepared.run.source_room_ids
@@ -4894,6 +4896,7 @@ class TestStoppingANonStreamingRun:
             organization_id=uuid.uuid4(),
             user_id=None,
             initiated_by_publisher_fallback=True,
+            workflow_started_by_person=False,
             runs_as_agent=runs_as_agent,
         )
         frame = DelegationFrame(
@@ -4917,6 +4920,7 @@ class TestStoppingANonStreamingRun:
             await service._cancel_delegations(run, [frame], at=datetime.now(UTC))
 
         assert write.await_args.kwargs["runs_as_agent"] is runs_as_agent
+        assert write.await_args.kwargs["workflow_started_by_person"] is False
 
 
 class TestMarkRunning:

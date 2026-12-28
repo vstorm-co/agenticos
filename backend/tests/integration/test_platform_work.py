@@ -420,6 +420,64 @@ async def test_a_version_is_compared_on_its_own_runs(db: AsyncSession) -> None:
     assert [(row[0], row[2]) for row in rows] == [(version.id, 1)]
 
 
+@pytest.mark.parametrize("by_person", [True, False])
+async def test_a_specialist_is_used_by_whoever_started_the_workflow_it_helped_in(
+    db: AsyncSession, by_person: bool
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    lead, specialist = [await _agent(db, org, owner) for _ in range(2)]
+    version = AgentVersion(
+        id=uuid.uuid4(),
+        organization_id=org.id,
+        agent_id=specialist.id,
+        version=1,
+        spec={"name": "A"},
+    )
+    db.add(version)
+    step = await _run(
+        db, lead, owner, surface=RunSurface.WORKFLOW, workflow_started_by_person=by_person
+    )
+    await agent_run_repo.record_delegated_run(
+        db,
+        run_id=uuid.uuid4(),
+        organization_id=org.id,
+        agent_id=specialist.id,
+        agent_version_id=version.id,
+        parent_run_id=step.id,
+        subagent_task_id="4f2a1b8c",
+        user_id=owner.id,
+        initiated_by_publisher_fallback=False,
+        workflow_started_by_person=step.workflow_started_by_person,
+        channel_identity_id=None,
+        conversation_id=None,
+        exposure_id=None,
+        surface=step.surface,
+        model_label="Default",
+        provider="openai",
+        secret_id=None,
+        status=RunStatus.COMPLETED.value,
+        input_tokens=1,
+        output_tokens=1,
+        cost_usd=Decimal("0.10"),
+        cost_is_partial=False,
+        started_at=START,
+        ended_at=START + timedelta(seconds=1),
+    )
+    own = {
+        "organization_id": org.id,
+        "start": START,
+        "end": END,
+        "where": RunFilter(user_id=owner.id),
+    }
+
+    versions = await agent_run_repo.usage_by_version(db, agent_id=specialist.id, **own)
+    agents = await agent_run_repo.runs_by_agent(db, **own)
+
+    assert [(row[0], row[2]) for row in versions] == ([(version.id, 1)] if by_person else [])
+    assert {row[0] for row in agents} == ({lead.id, specialist.id} if by_person else set())
+
+
 async def test_run_history_shows_everything_until_it_is_asked_not_to(db: AsyncSession) -> None:
     owner = await make_user(db)
     org = await make_org(db, owner=owner)

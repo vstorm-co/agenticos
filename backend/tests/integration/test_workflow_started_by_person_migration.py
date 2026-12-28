@@ -93,10 +93,21 @@ def migration_database() -> Iterator[None]:
         _outside_a_transaction(maintenance, drop)
 
 
+# A delegated run, by the run it was delegated from.
+DELEGATED = {
+    "delegated by hand": "by hand",
+    "delegated on a schedule": "on a schedule",
+    "delegated, history gone": "history gone",
+    "delegated in a chat of its own": "not a workflow's",
+}
+
+
 def _seed_runs_at_base() -> dict[str, uuid.UUID]:
-    """A step's run per entry of `STARTED`, one whose workflow history is gone, and a chat's."""
+    """A step's run per entry of `STARTED`, one whose workflow history is gone, a chat's,
+    and what some of them delegated."""
     ids = {name: uuid.uuid4() for name in ("user", "org", "agent", "workflow")}
     runs = {name: uuid.uuid4() for name in (*STARTED, "history gone", "not a workflow's")}
+    runs |= {name: uuid.uuid4() for name in DELEGATED}
     engine = create_engine(_url(MIGRATION_DATABASE), isolation_level="AUTOCOMMIT")
     try:
         with engine.connect() as conn:
@@ -122,12 +133,14 @@ def _seed_runs_at_base() -> dict[str, uuid.UUID]:
                 "VALUES (:workflow, :org, :user, 'private', 'wf', 'Workflow', 'draft', 0)"
             )
             for name, run_id in runs.items():
+                parent = DELEGATED.get(name)
                 insert(
                     "INSERT INTO agent_runs (id, organization_id, agent_id, surface, status, "
-                    "input_tokens, output_tokens, cost_usd, cost_is_partial) "
-                    "VALUES (:run, :org, :agent, :surface, 'completed', 0, 0, 0, false)",
+                    "input_tokens, output_tokens, cost_usd, cost_is_partial, parent_run_id) "
+                    "VALUES (:run, :org, :agent, :surface, 'completed', 0, 0, 0, false, :parent)",
                     run=run_id,
-                    surface="web" if name == "not a workflow's" else "workflow",
+                    surface="web" if "not a workflow's" in (name, parent) else "workflow",
+                    parent=None if parent is None else runs[parent],
                 )
             for name, (triggered_by, public, _expected) in STARTED.items():
                 step = {"workflow_run": uuid.uuid4(), "node_run": uuid.uuid4()}
@@ -202,6 +215,10 @@ def test_0518_marks_the_steps_of_workflows_a_person_started() -> None:
         **{name: expected for name, (_trigger, _public, expected) in STARTED.items()},
         "history gone": None,
         "not a workflow's": None,
+        "delegated by hand": True,
+        "delegated on a schedule": False,
+        "delegated, history gone": None,
+        "delegated in a chat of its own": None,
     }
 
 

@@ -6,8 +6,8 @@ answer is on `workflow_runs`, three joins away and deleted by workflow history
 retention; a dashboard aggregate looking it up per run took up to sixteen times
 as long, so the run keeps it.
 
-Only workflow runs are filled in. One whose workflow history is already gone
-stays null, which never counts as somebody's use.
+Only workflow runs are filled in: a step's run, then what it delegated. One whose
+workflow history is already gone stays null, which never counts as somebody's use.
 
 Revision ID: 0518_workflow_started_by_person
 Revises: 0517_mcp_identity
@@ -38,6 +38,15 @@ def upgrade() -> None:
         JOIN workflow_runs ON workflow_runs.id = node_runs.workflow_run_id
         WHERE node_attempts.agent_run_id = agent_runs.id
           AND agent_runs.surface = 'workflow'
+        """
+    )
+    op.execute(
+        """
+        UPDATE agent_runs AS delegated
+        SET workflow_started_by_person = step.workflow_started_by_person
+        FROM agent_runs AS step
+        WHERE step.id = delegated.parent_run_id
+          AND step.workflow_started_by_person IS NOT NULL
         """
     )
 
