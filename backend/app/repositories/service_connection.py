@@ -262,6 +262,22 @@ async def hold_keyed_by(db: AsyncSession, secret_id: UUID) -> None:
     )
 
 
+async def hold_key_share(db: AsyncSession, service_id: UUID) -> None:
+    """Take `FOR KEY SHARE` on the connection's row, as a foreign key referencing it would.
+
+    For an insert naming a connection and its organization: taken before
+    `organization_repo.hold_key_share`, the order a deletion of the organization
+    locks them in, rather than the order the new row's foreign keys are checked
+    in, which follows their triggers' names and so differs between a schema built
+    from the models and a migrated one.
+    """
+    await db.execute(
+        select(ServiceConnection.id)
+        .where(ServiceConnection.id == service_id)
+        .with_for_update(read=True, key_share=True)
+    )
+
+
 async def lock_owned_nowait(db: AsyncSession, organization_ids: list[UUID]) -> None:
     """Lock `FOR UPDATE NOWAIT`, sorted by id, every connection these organizations own.
 

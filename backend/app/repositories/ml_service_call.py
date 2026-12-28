@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.agent import Agent
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.ml_service_call import MLCallStatus, MLServiceCall, TranscriptionSurface
+from app.repositories import organization as organization_repo
+from app.repositories import service_connection as service_connection_repo
 
 
 @dataclass(frozen=True)
@@ -78,7 +80,16 @@ async def record(
     service_connection_id: UUID | None = None,
     audio_ms: int | None = None,
 ) -> MLServiceCall:
-    """Write one call's record."""
+    """Write one call's record.
+
+    A record naming a server holds it `FOR KEY SHARE` and then the organization,
+    before the insert's foreign keys take both in their triggers' order, which
+    differs between schemas: the order an organization's deletion locks them in
+    (`knowledge_base_repo.create` says why).
+    """
+    if service_connection_id is not None:
+        await service_connection_repo.hold_key_share(db, service_connection_id)
+        await organization_repo.hold_key_share(db, organization_id)
     row = MLServiceCall(
         organization_id=organization_id,
         requested_by_user_id=requested_by_user_id,

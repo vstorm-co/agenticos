@@ -27,6 +27,11 @@ cycle Postgres broke with `deadlock detected`:
   carrying it, which an account's deletion held while it nulled the creator of
   that key, or an organization's deletion held while its cascade deleted it.
 
+A new row naming a connection and its organization takes both in the order its
+foreign keys are checked in unless it takes them first itself, and the tests
+that depend on that order take them explicitly, so they mean the same on either
+schema.
+
 Two more were a wait rather than a cycle: a PATCH, and an edit of the server
 itself, held a transcription server `FOR UPDATE`, waiting for every uncommitted
 usage row naming it, another organization's among them when the server is the
@@ -45,6 +50,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.background import discard_deferred
@@ -52,14 +58,14 @@ from app.core.exceptions import ConcurrentChangeError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.chat_file import ChatFile
-from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.ml_service_call import MLServiceCall
 from app.db.models.notification import Notification
 from app.db.models.organization import Organization
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.service_connection import ServiceConnection
 from app.db.models.user import User
-from app.repositories import organization_repo, service_connection_repo
+from app.repositories import knowledge_base_repo, organization_repo, service_connection_repo
 from app.schemas.organization import OrganizationUpdate
 from app.schemas.service_connection import ServiceConnectionUpdate
 from app.services import transcription_usage
@@ -261,11 +267,29 @@ class _World:
             await s.commit()
             discard_deferred(s)
 
-    async def add_collection(self, endpoint_id: uuid.UUID) -> None:
+    async def add_collection(self, endpoint_id: uuid.UUID, *, organization_first: bool) -> None:
+        """A collection embedding through `endpoint_id`, inserted as the service does.
+
+        With `organization_first`, the transaction already references the
+        organization when it gets there - as a schema checking the insert's
+        organization before its endpoint would without the insert's own locks.
+        """
         async with self.factory() as s:
-            base = _org_collection(self.organization_id, f"kb_{uuid.uuid4().hex[:8]}")
-            base.embedding_endpoint_id = endpoint_id
-            s.add(base)
+            if organization_first:
+                await organization_repo.hold_key_share(s, self.organization_id)
+            await knowledge_base_repo.create(
+                s,
+                name="Shared docs",
+                collection_name=f"kb_{uuid.uuid4().hex[:8]}",
+                scope=KBScope.ORG.value,
+                organization_id=self.organization_id,
+                visibility="org",
+                ingestion_config={},
+                embedding_model="text-embedding-3-small",
+                embedding_dim=1536,
+                embedding_provider="openai_compatible",
+                embedding_endpoint_id=endpoint_id,
+            )
             await s.commit()
 
     async def organization(self) -> Organization | None:
@@ -666,14 +690,14 @@ async def test_a_patch_naming_a_parser_and_the_deletion_of_its_organization_both
 async def _deleted_while(
     world: _World,
     monkeypatch: pytest.MonkeyPatch,
-    other: Callable[[], Awaitable[None]],
+    other: Callable[[], Awaitable[Any]],
     *,
     before: Callable[[], Awaitable[Any]] | None = None,
-) -> tuple[asyncio.Task[None], asyncio.Task[None]]:
+) -> tuple[asyncio.Task[None], asyncio.Task[Any]]:
     """The organization's deletion, with `other` started - and waiting on a lock -
     once the deletion holds the organization's row. `before` runs, to its commit,
     between the deletion's lock on the connections and its lock on the row."""
-    started: list[asyncio.Task[None]] = []
+    started: list[asyncio.Task[Any]] = []
     hold = service_connection_repo.hold_owned
     lock = organization_repo.get_by_id_for_update
 
@@ -735,22 +759,58 @@ async def test_a_server_created_during_the_deletion_and_named_meanwhile_refuses_
 async def test_a_collection_referencing_a_connection_first_refuses_the_deletion(
     engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A new collection names one of the organization's embedding connections.
-    On this schema its endpoint is checked before its organization, so it holds
-    the connection and waits for the row the deletion holds - which the cascade
-    then waited for in turn. A migrated schema checks the other way round; the
-    deletion does not rely on either."""
+    """A new collection names one of the organization's embedding connections,
+    and holds it before the organization: the deletion holds the row, and the
+    collection waits for it holding the connection, which the cascade then
+    waited for in turn. Left to its foreign keys, the collection took them in
+    their triggers' order, which differs between schemas."""
     world = _World(engine)
     await world.open()
     endpoint = await world.add_connection("embedding", "openai_compatible")
 
     deleting, creating = await _deleted_while(
-        world, monkeypatch, lambda: world.add_collection(endpoint)
+        world, monkeypatch, lambda: world.add_collection(endpoint, organization_first=False)
     )
 
     assert isinstance(deleting.exception(), ConcurrentChangeError)
     assert creating.exception() is None
     assert await world.collections() == 1
+
+
+async def test_a_collection_referencing_the_organization_first_lets_the_deletion_finish(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The collection's transaction already holds the organization when the
+    deletion does: it waits for the deletion holding nothing the deletion needs,
+    and fails once the organization is gone."""
+    world = _World(engine)
+    await world.open()
+    endpoint = await world.add_connection("embedding", "openai_compatible")
+
+    deleting, creating = await _deleted_while(
+        world, monkeypatch, lambda: world.add_collection(endpoint, organization_first=True)
+    )
+
+    assert deleting.exception() is None
+    assert isinstance(creating.exception(), IntegrityError)
+    assert await world.organization() is None
+    assert await world.collections() == 0
+
+
+async def test_a_transcription_recorded_on_a_server_of_the_organization_refuses_the_deletion(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The usage row names the organization's server and then the organization,
+    the order the deletion locks them in, whatever order its foreign keys are
+    checked in: the deletion is refused and the transcription counted."""
+    world = _World(engine)
+    await world.open()
+
+    deleting, dictating = await _deleted_while(world, monkeypatch, world.dictate)
+
+    assert isinstance(deleting.exception(), ConcurrentChangeError)
+    assert dictating.result() is not None
+    assert await world.usage() == [world.server_id]
 
 
 async def test_a_members_account_deletion_and_the_deletion_of_the_organization_both_finish(
