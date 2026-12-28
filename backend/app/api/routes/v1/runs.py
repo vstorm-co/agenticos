@@ -955,6 +955,9 @@ async def get_spend(
                 cost_usd=row.cost_usd,
                 run_count=row.run_count,
                 partial_run_count=row.partial_run_count,
+                background_usd=row.background_usd,
+                background_run_count=row.background_run_count,
+                background_partial_run_count=row.background_partial_run_count,
                 month_to_date_usd=row.month_to_date_usd,
                 monthly_cap_usd=row.monthly_cap_usd,
             )
@@ -1012,7 +1015,8 @@ async def export_spend(
     """The per-agent spend breakdown as CSV, over the window on the Spend tab.
 
     One row per agent - its window share (top-level runs only, so the column sums
-    to the bill), the runs behind it and how many could not be priced. The tab's
+    to the bill), the runs behind it, how many could not be priced, and how much of
+    each was platform work - which is inside them, not beside them. The tab's
     month-to-date and cap columns are left off, so every dollar column in the file
     shares one time base. The date range is **mandatory**, unlike `GET /spend`
     where `days` stands in for it, because an export has no default window to fall

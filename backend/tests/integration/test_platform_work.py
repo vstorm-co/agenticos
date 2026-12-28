@@ -250,6 +250,37 @@ async def test_the_parts_of_a_bill_add_up_to_what_the_budget_is_held_to(db: Asyn
     assert usage.cost.period_usd == await organization_spend_since(db, org.id, START, until=END)
 
 
+async def test_an_agents_bill_says_how_much_of_it_was_platform_work(db: AsyncSession) -> None:
+    """A part of the whole, not an addition: the rows still add up to what the budget holds."""
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent, helper = await _agent(db, org, owner), await _agent(db, org, owner)
+    for _name, marks, _whose in _kinds():
+        await _run(db, agent, owner, "0.10", **marks)
+    await _run(
+        db, agent, owner, "0.10", surface=RunSurface.PROACTIVE, status=RunStatus.AWAITING_APPROVAL
+    )
+    await _run(db, agent, owner, "0.20", cost_is_partial=True, **LOOK)
+    chat = await _run(db, agent, owner, "1.00", cost_is_partial=True)
+    await _run(db, helper, owner, "0.40", parent_run_id=chat.id)
+    await _run(db, agent, owner, "0.80", at=START - DAY, **LOOK)
+
+    rows = await agent_run_repo.spend_by_agent(
+        db, organization_id=org.id, since=START, until=END, month_since=START
+    )
+
+    platform = sum(whose == PLATFORM for _name, _marks, whose in _kinds())
+    by_agent = {row.agent_id: row for row in rows}
+    whole, delegate = by_agent[agent.id], by_agent[helper.id]
+    assert (whole.run_count, whole.background_run_count) == (len(_kinds()) + 3, platform + 2)
+    assert whole.background_usd == Decimal("0.10") * (platform + 1) + Decimal("0.20")
+    assert (whole.partial_run_count, whole.background_partial_run_count) == (2, 1)
+    assert (delegate.background_usd, delegate.background_run_count) == (Decimal(0), 0)
+    assert sum(row.cost_usd for row in rows) == await organization_spend_since(
+        db, org.id, START, until=END
+    )
+
+
 async def test_the_change_against_the_window_before_compares_two_whole_bills(
     db: AsyncSession,
 ) -> None:

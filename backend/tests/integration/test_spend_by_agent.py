@@ -187,6 +187,19 @@ class TestTheTwoFiguresAreDifferentQuestions:
         assert rows["Researcher"].month_to_date_usd == Decimal("0.40")
         assert rows["Researcher"].monthly_cap_usd == Decimal("10.0")
 
+    async def test_the_month_column_keeps_platform_work_because_the_cap_counts_it(self, db) -> None:
+        """Without it the row would show room under a cap that already stops the agent."""
+        org, owner = await _org(db)
+        agent = await _agent(db, org, name="Clerk", cap=10.0)
+        await _run(db, org, agent, cost="1.00")
+        await _run(db, org, agent, cost="0.30", surface=RunSurface.FOLLOW_UPS.value)
+
+        rows = await _rows(db, org, owner)
+
+        held_to = await AgentRunnerService(db).monthly_spend(_ctx(org, owner), agent_id=agent.id)
+        assert rows["Clerk"].background_usd == Decimal("0.30")
+        assert rows["Clerk"].month_to_date_usd == held_to == Decimal("1.30")
+
     async def test_the_month_column_ignores_the_window_it_was_asked_for(self, db) -> None:
         """A cap is monthly. Measured against a rolling seven days it would read as
         20% used on the day the cap was actually reached."""

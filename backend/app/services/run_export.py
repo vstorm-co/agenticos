@@ -138,6 +138,9 @@ _SPEND_HEADER = [
     "cost_usd",
     "run_count",
     "partial_run_count",
+    "background_usd",
+    "background_run_count",
+    "background_partial_run_count",
 ]
 
 
@@ -278,8 +281,9 @@ class RunExportService:
         """The per-agent spend breakdown as CSV, over the window the tab shows.
 
         One row per agent, the Spend tab's main table: its window share (top-level
-        runs only, so the column sums to the bill), the runs behind it and how many
-        could not be priced. The tab's month-to-date and cap columns are left off,
+        runs only, so the column sums to the bill), the runs behind it, how many
+        could not be priced, and how much of each was platform work - which is inside
+        them, not beside them. The tab's month-to-date and cap columns are left off,
         so every dollar column in the file shares one time base - the window it was
         asked for. The `Scope.OWN` floor pins the sums to the caller's own runs when
         it binds.
@@ -394,6 +398,9 @@ def _spend_row(row: AgentSpendRow) -> list[object]:
         row.cost_usd,
         row.run_count,
         row.partial_run_count,
+        row.background_usd,
+        row.background_run_count,
+        row.background_partial_run_count,
     ]
 
 

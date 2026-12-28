@@ -1643,7 +1643,9 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
     async def get_spend(days: int = 30) -> dict[str, Any]:
         """What the organization's agents cost: month to date, and per agent over `days`.
 
-        Needs `runs:view`.
+        Needs `runs:view`. In `by_agent`, background_usd is the part of cost_usd that
+        was the platform's own work rather than the agent's, and background_run_count
+        the part of run_count. Subtract them to say what the agent's own runs cost.
         """
         return await api.request("GET", "/spend", params={"days": days})
 
