@@ -27,10 +27,17 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui";
+import {
+  FilePreview,
+  PreviewBand,
+  PreviewBandLoading,
+  PreviewChip,
+} from "@/components/ui/preview-band";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-filter";
 import { useGroups, useKnowledgeBases, usePermissions, useUrlState } from "@/hooks";
 import { useOrgStore } from "@/stores";
+import { seedPastel } from "@/lib/avatar-blob";
 import { ROUTES } from "@/lib/constants";
 import type { KnowledgeBase } from "@/types";
 import { Perm } from "@/types/permissions";
@@ -148,6 +155,7 @@ export default function RAGPage() {
               <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {[0, 1, 2].map((tile) => (
                   <ResourceCard key={tile} aria-hidden="true" className="max-md:min-h-0">
+                    <PreviewBandLoading />
                     <ResourceCardHeader>
                       <Skeleton className="size-10 shrink-0 rounded-xl" />
                       <div className="flex-1 space-y-2">
@@ -260,25 +268,32 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
         aria-label={t("openCollection", { name: kb.name })}
       />
 
+      <PreviewBand
+        tint={seedPastel(kb.id)}
+        chip={<PreviewChip>{t("documentCount", { count: kb.document_count })}</PreviewChip>}
+      >
+        <FilePreview types={kb.file_types ?? []} />
+      </PreviewBand>
       <ResourceCardHeader className="pointer-events-none">
         <span className="bg-muted text-foreground grid size-10 shrink-0 place-items-center rounded-xl">
           <Database className="size-5" aria-hidden />
         </span>
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <h3 className="text-foreground truncate text-sm leading-5 font-semibold">{kb.name}</h3>
+        <div className="min-w-0 flex-1 space-y-2">
+          <h3 className="text-foreground line-clamp-2 text-base font-semibold break-words">
+            {kb.name}
+          </h3>
           <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
         </div>
       </ResourceCardHeader>
       {kb.description && (
-        <ResourceCardDescription className="pointer-events-none">
+        <ResourceCardDescription className="pointer-events-none my-3 line-clamp-2 sm:my-4">
           {kb.description}
         </ResourceCardDescription>
       )}
       <div className="pointer-events-none relative mt-auto">
         {(kb.used_by?.length ?? 0) > 0 && <UsedBy agents={kb.used_by} className="mt-2" />}
 
-        <ResourceCardFooter className="text-muted-foreground text-xs">
-          <span>{t("documentCount", { count: kb.document_count })}</span>
+        <ResourceCardFooter className="text-muted-foreground border-0 pt-0 text-xs max-sm:mt-2">
           {kb.is_default && (
             <Badge variant="outline" className="font-normal">
               {t("default")}
@@ -296,10 +311,10 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
               it to an agent - the next step after filling a base (#2075). */}
           {canAdd ? (
             <AddToAgent
-              variant="ghost"
               resource={{ kind: "collection", id: kb.id }}
               name={kb.name}
-              className="touch:min-h-11 text-muted-foreground hover:text-foreground pointer-events-auto relative z-10 ms-auto -me-2 h-8"
+              variant="ghost"
+              className="touch:min-h-11 pointer-events-auto relative z-10 ms-auto -me-2 h-8 text-sm"
             />
           ) : (
             <ArrowUpRight className="ml-auto h-4 w-4 shrink-0" />

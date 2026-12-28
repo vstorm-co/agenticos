@@ -95,7 +95,7 @@ export function SyncSourcesSection({
           />
         ) : syncSources.length > 0 ? (
           <>
-            <ul className="divide-border flex-1 divide-y">
+            <ul className="list-rows flex-1 p-1">
               {visible.map((source) => (
                 <SyncSourceRow
                   key={source.id}

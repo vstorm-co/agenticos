@@ -101,9 +101,9 @@ export function ProjectResources({ project }: { project: Project }) {
         )
       }
     >
-      {failure && <ErrorState className="m-6" description={getErrorMessage(failure, errors)} />}
+      {failure && <ErrorState className="my-6" description={getErrorMessage(failure, errors)} />}
       {resources.isLoading ? (
-        <LoadingState variant="skeleton-list" rows={3} className="p-6" />
+        <LoadingState variant="skeleton-list" rows={3} className="px-0 py-6" />
       ) : resources.data?.items.length === 0 ? (
         <ListCardEmpty
           icon={Layers}
@@ -112,12 +112,12 @@ export function ProjectResources({ project }: { project: Project }) {
           cta={!searching && add ? { label: t("add"), onClick: add } : undefined}
         />
       ) : (
-        <ul className="divide-border min-h-0 flex-1 divide-y overflow-y-auto">
+        <ul className="list-rows min-h-0 flex-1 overflow-y-auto">
           {resources.data?.items.map((item) => {
             return (
               <li
                 key={`${item.kind}:${item.resource_id}`}
-                className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-6"
+                className="list-row flex flex-wrap items-center gap-3 py-3"
               >
                 <ResourceMark kind={item.kind} item={{ id: item.resource_id, ...item }} />
                 <div className="min-w-0 flex-1">

@@ -60,12 +60,12 @@ export function WorkflowsWidget({ title, hint, period, seeAll, options }: Dashbo
             <Figure label={t("failed")} value={summary.failed.toLocaleString(locale)} />
             <Figure label={t("cost")} value={formatMoney(summary.cost_usd, locale)} />
           </div>
-          <ul className="divide-border divide-y">
+          <ul className="list-rows -mx-3">
             {summary.workflows.map((workflow) => (
               <li key={workflow.id}>
                 <Link
                   href={ROUTES.WORKFLOW_RUNS(workflow.id)}
-                  className="hover:bg-accent flex items-center justify-between gap-3 py-1.5 text-sm"
+                  className="list-row flex items-center justify-between gap-3 py-2 text-sm"
                 >
                   <span className="truncate">{workflow.name}</span>
                   <span className="text-muted-foreground shrink-0 text-xs tabular-nums">

@@ -16,10 +16,13 @@ import {
 } from "lucide-react";
 
 import { RecordSourceBadge } from "@/components/tables/record-source-badge";
+import { TableCorner } from "@/components/tables/home/table-preview";
 import { VIEW_KIND_ICON } from "@/components/tables/view-kind-icon";
+import { PreviewBand, PreviewBandLoading } from "@/components/ui/preview-band";
 import { ResourceIcon } from "@/components/ui/resource-icon";
 import { ResourceCard, ResourceCardFooter, ResourceCardHeader, Skeleton } from "@/components/ui";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { seedPastel } from "@/lib/avatar-blob";
 import { ROUTES } from "@/lib/constants";
 import { timeAgo } from "@/lib/utils";
 import type { TableBelonging, TableListItem } from "@/types/tables";
@@ -119,7 +122,7 @@ function LastChange({ change }: { change: NonNullable<TableListItem["last_change
   );
 }
 
-const CARD = "min-w-0 gap-3";
+const CARD = "min-w-0 gap-3 [&>[data-slot=preview-band]]:mb-1";
 
 export function RecentTables({
   tables,
@@ -163,6 +166,7 @@ export function RecentTables({
         ? [0, 1, 2].map((key) => (
             <li key={key} aria-hidden className="min-w-0">
               <ResourceCard className={CARD}>
+                <PreviewBandLoading />
                 <ResourceCardHeader>
                   <Skeleton className="size-10 rounded-xl" />
                   <div className="flex-1 space-y-2">
@@ -185,37 +189,40 @@ export function RecentTables({
                   aria-label={tc("openNamed", { name: table.name })}
                   className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:outline-none"
                 />
+                <PreviewBand tint={seedPastel(table.id)}>
+                  <TableCorner preview={table.preview} />
+                </PreviewBand>
                 <ResourceCardHeader className="pointer-events-none">
                   <ResourceIcon
                     kind="table"
                     icon={table.icon}
                     className="size-10 rounded-xl sm:size-10"
                   />
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <h3 className="truncate text-sm leading-5 font-semibold">{table.name}</h3>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <h3 className="line-clamp-2 text-base font-semibold wrap-anywhere">
+                      {table.name}
+                    </h3>
                     <div className="text-muted-foreground text-xs">
                       <BelongsTo belonging={table.belongs_to} />
                     </div>
                   </div>
                   <ArrowUpRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
                 </ResourceCardHeader>
-                <p className="text-muted-foreground pointer-events-none line-clamp-2 text-sm wrap-anywhere">
+                <p className="text-muted-foreground pointer-events-none line-clamp-2 min-h-[2lh] text-sm wrap-anywhere">
                   {table.description}
                 </p>
-                <ResourceCardFooter className="text-muted-foreground pointer-events-none text-xs">
-                  <span className="shrink-0">{t("records", { count: table.record_count })}</span>
-                  <ViewKinds table={table} />
+                <div className="text-muted-foreground pointer-events-none mt-auto flex flex-wrap items-center gap-2 text-xs">
+                  <span className="me-auto">{t("records", { count: table.record_count })}</span>
                   {table.archived_at && (
                     <span className="bg-muted rounded-md px-2 py-1">{tt("archivedBadge")}</span>
                   )}
-                  {table.last_change && (
-                    <span
-                      title={t("column.lastChange")}
-                      className="ms-auto flex min-h-6 min-w-0 items-center"
-                    >
-                      <LastChange change={table.last_change} />
-                    </span>
-                  )}
+                  <ViewKinds table={table} />
+                </div>
+                <ResourceCardFooter className="text-muted-foreground pointer-events-none mt-0 flex-nowrap justify-between pt-3 text-xs">
+                  <span className="shrink-0">{t("column.lastChange")}</span>
+                  <span className="flex min-h-6 min-w-0 items-center">
+                    {table.last_change ? <LastChange change={table.last_change} /> : "—"}
+                  </span>
                 </ResourceCardFooter>
               </ResourceCard>
             </li>

@@ -142,7 +142,7 @@ function FlatFiles() {
     void workspaceFileAccess({ kind: "workspace", id: file.workspace_id }, file.path).download();
 
   const compactFiles = (files: readonly FlatFile[]) => (
-    <ul className="divide-border divide-y">
+    <ul className="list-rows">
       {files.map((file) => (
         <li key={key(file)}>
           <FileRow
@@ -170,9 +170,12 @@ function FlatFiles() {
             </>
           )}
         </div>
-        <ul aria-hidden="true" className="divide-border divide-y">
+        <ul aria-hidden="true" className="list-rows">
           {[0, 1, 2, 3].map((row) => (
-            <li key={row} className="flex min-w-0 items-center gap-3 p-4 max-md:gap-4 max-md:p-3">
+            <li
+              key={row}
+              className="list-row flex min-w-0 items-center gap-3 py-4 max-md:gap-4 max-md:py-3"
+            >
               <Skeleton className="size-8 shrink-0 rounded-full max-md:size-10" />
               <div className="min-w-0 flex-1 space-y-2">
                 <Skeleton className="h-4 w-56" />

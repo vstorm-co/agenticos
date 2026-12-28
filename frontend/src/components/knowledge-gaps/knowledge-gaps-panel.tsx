@@ -117,7 +117,7 @@ export function KnowledgeGapsPanel({
           />
         ) : (
           <>
-            <ul className="divide-border divide-y">
+            <ul className="list-rows p-1 sm:p-3">
               {topics.map((topic) => (
                 <KnowledgeGapRow
                   key={topic.id}

@@ -67,7 +67,7 @@ export function SuggestionRows({
 
   return (
     <>
-      <ul aria-label={t("label")} className={cn("divide-border divide-y", className)}>
+      <ul aria-label={t("label")} className={cn("list-rows", className)}>
         {urgentFirst(items).map((suggestion) => {
           const tableId = suggestion.payload.table_id;
           const tableUrl =
@@ -97,8 +97,8 @@ export function SuggestionRows({
               aria-label={suggestion.title}
               className={cn(
                 dense
-                  ? "hover:bg-muted/40 grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-1 py-3 transition-colors @[48rem]/widget:grid-cols-[2rem_minmax(0,1fr)_auto]"
-                  : styles.row,
+                  ? "list-row grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-3 @[48rem]/widget:grid-cols-[2rem_minmax(0,1fr)_auto]"
+                  : cn(styles.row, "list-row"),
               )}
             >
               <SuggestionMark

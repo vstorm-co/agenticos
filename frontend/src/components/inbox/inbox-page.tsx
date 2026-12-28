@@ -159,10 +159,10 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
       {filter === "done" ? (
         <Decided />
       ) : isLoading || (showsUrgent && questionsLoading) ? (
-        <LoadingState variant="skeleton-list" rows={3} className="p-6" />
+        <LoadingState variant="skeleton-list" rows={3} className="px-0 py-6 max-sm:px-3" />
       ) : error ? (
         <ErrorState
-          className="m-6 flex-1"
+          className="my-6 flex-1"
           description={getErrorMessage(error, tErrors)}
           cta={{ label: ts("retry"), onClick: () => void refetch() }}
         />
@@ -312,11 +312,12 @@ function Decided() {
   const locale = useLocale();
   const ts = useTranslations("common");
   const { history, restore, isLoading, error, refetch } = useSuggestionHistory();
-  if (isLoading) return <LoadingState variant="skeleton-list" rows={3} className="p-6" />;
+  if (isLoading)
+    return <LoadingState variant="skeleton-list" rows={3} className="px-0 py-6 max-sm:px-3" />;
   if (error)
     return (
       <ErrorState
-        className="m-6 flex-1"
+        className="my-6 flex-1"
         description={getErrorMessage(error, tErrors)}
         cta={{ label: ts("retry"), onClick: () => void refetch() }}
       />
@@ -334,9 +335,9 @@ function Decided() {
     }
   };
   return (
-    <ul className="divide-border divide-y">
+    <ul className="list-rows">
       {decided.map((item) => (
-        <li key={item.id} aria-label={item.title} className={styles.row}>
+        <li key={item.id} aria-label={item.title} className={`${styles.row} list-row`}>
           <SuggestionMark suggestion={item} className={`bg-muted shadow-none ${styles.mark}`} />
           <div className="min-w-0">
             <p className={styles.title}>{item.title}</p>

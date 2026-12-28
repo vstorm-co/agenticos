@@ -59,7 +59,7 @@ export function MyClaims({
           {...(narrowed ? { cta: { label: view("clearFilters"), onClick: reset } } : {})}
         />
       ) : (
-        <ul className="divide-foreground/5 relative min-h-0 flex-1 divide-y overflow-auto overscroll-contain px-2">
+        <ul className="list-rows relative min-h-0 flex-1 overflow-auto overscroll-contain">
           {page.items.map((item) => (
             <MemoryRow
               key={item.id}

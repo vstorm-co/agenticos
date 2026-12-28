@@ -288,7 +288,7 @@ export function ExploreCatalog() {
                     </span>
                   </span>
                   <Link
-                    className="max-md:bg-primary max-md:text-primary-foreground inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline max-md:min-h-11 max-md:rounded-full max-md:px-4"
+                    className="max-md:bg-control inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline max-md:min-h-11 max-md:rounded-full max-md:px-4 max-md:hover:no-underline"
                     href={item.href}
                     onClick={() => shortcuts.visit(item.key)}
                   >
@@ -318,16 +318,18 @@ function AuthorizedPins({ onNavigate }: { onNavigate?: () => void }) {
     .sort((a, b) => quickRank(a.key, shortcuts) - quickRank(b.key, shortcuts));
   if (!pins.length) return null;
   return (
-    <div>
-      <p className="text-muted-foreground px-2 py-1 text-xs font-medium">{t("pinned")}</p>
+    <div className="mt-3 flex flex-col gap-0.5">
+      <p className="text-muted-foreground touch:min-h-10 flex h-7 items-center px-3 text-xs font-medium">
+        {t("pinned")}
+      </p>
       {pins.map((item) => (
         <div
           key={item.key}
-          className="group hover:bg-foreground/5 flex items-center rounded-lg px-2"
+          className="group text-foreground/80 hover:text-foreground hover:bg-foreground/5 touch:min-h-11 flex h-8 items-center rounded-lg px-3 transition-colors"
         >
           <Link
             href={item.href}
-            className="flex min-w-0 flex-1 items-center gap-2 py-1 text-sm"
+            className="-ms-1 flex h-full min-w-0 flex-1 items-center gap-1 text-sm"
             onClick={() => {
               shortcuts.visit(item.key);
               onNavigate?.();

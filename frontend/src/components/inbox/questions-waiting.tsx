@@ -22,12 +22,12 @@ export function QuestionsWaiting({
       <h2
         id="inbox-questions"
         data-tour="inbox-questions"
-        className="text-muted-foreground px-4 pt-4 pb-2 text-xs font-medium sm:px-6"
+        className="text-muted-foreground pt-4 pb-2 text-xs font-medium max-sm:px-3"
       >
         {t("title")}
       </h2>
       {questions.error && (
-        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 text-sm sm:px-6">
+        <div className="flex flex-wrap items-center gap-2 pb-3 text-sm max-sm:px-3">
           <span>{t("failed")}</span>
           <Button
             variant="outline"
@@ -39,7 +39,7 @@ export function QuestionsWaiting({
           </Button>
         </div>
       )}
-      <ul className="pb-2">
+      <ul className="list-rows pb-2">
         {Array.from(rows.values(), (question) => (
           <li key={question.run_id}>
             <Link
@@ -51,7 +51,7 @@ export function QuestionsWaiting({
                 conversation: question.conversation_title ?? t("untitled"),
                 agent: question.agent_name,
               })}
-              className={`${styles.row} focus-visible:bg-muted/40 outline-offset-[-2px]`}
+              className={`${styles.row} list-row focus-visible:bg-muted/40 outline-offset-[-2px]`}
             >
               <span
                 className={`${styles.mark} bg-muted/50 flex shrink-0 items-center justify-center rounded-lg`}
@@ -75,7 +75,7 @@ export function QuestionsWaiting({
         ))}
       </ul>
       {questions.hasNextPage && (
-        <div className="px-4 pb-3 sm:px-6">
+        <div className="pb-3 max-sm:px-3">
           <Button
             variant="outline"
             size="sm"

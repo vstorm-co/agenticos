@@ -112,16 +112,16 @@ describe("DatasetCard", () => {
     ],
     ["draft", "No cases yet", { case_count: 0 }],
   ] as const)(
-    "says how far it is from an eval run beside its access: %s, %s",
+    "says how far it is from an eval run on its band: %s, %s",
     (tone, label, overrides) => {
       const { container } = render(
         <DatasetCard dataset={{ ...DATASET, ...overrides }} onDelete={vi.fn()} />,
       );
-      expect(container.querySelector("[data-resource-state]")).toHaveAttribute(
-        "data-resource-state",
+      expect(container.querySelector("[data-preview-status]")).toHaveAttribute(
+        "data-preview-status",
         tone,
       );
-      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByText(label)).toBeVisible();
     },
   );
 });

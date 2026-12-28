@@ -94,7 +94,7 @@ Work an agent runs or reads gets a card too. A workflow run lists its steps, say
 
 An answer from a knowledge base shows the passage it rests on beside its page, and **Show in document** opens the file on that page. The last app of an answer runs in the chat, or in the side panel while that is open.
 
-On a wide screen, cards share one compact shape: an icon or an agent's face, the name, who may use it, a two-line description and one line of details such as the number of records, documents or chats. A draft, or something archived, says so beside its access; what is in use says nothing. Apps open with the page itself. On a phone these lists are plain rows, where a ring round the avatar or icon shows the status.
+On a wide screen, cards open with a picture of what they hold: an agent's face, a table's first rows, the kinds of file in a knowledge base, a workflow's first steps. Apps open with the page itself. Projects and datasets open with a drawing of their own. The status, or the number of documents or chats, sits in the corner; on a phone these lists are plain rows, where a ring round the avatar or icon shows the status.
 
 Needs attention uses a small amber indicator whose reason is available on hover, keyboard focus or tap. Workflow cards focus on name, description, access, publication and existing actions; triggers, nodes, tags and run statistics remain in their editor, filters or history. Tag entry uses one field and preserves keyboard and duplicate handling.
 

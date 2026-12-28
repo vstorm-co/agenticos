@@ -58,10 +58,10 @@ export function RemoteAgentList({
 
   return (
     <>
-      <ul className="md:divide-border max-md:space-y-2 md:divide-y">
+      <ul className={phone ? "space-y-2" : "list-rows"}>
         {agents.map((agent) => {
           const card = (
-            <div className="flex items-start gap-3 max-md:flex-wrap md:px-6 md:py-4">
+            <div className="flex items-start gap-3 max-md:flex-wrap md:px-3 md:py-4">
               <span className="bg-foreground/[0.06] mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg">
                 <Network className="text-muted-foreground size-4" aria-hidden />
               </span>

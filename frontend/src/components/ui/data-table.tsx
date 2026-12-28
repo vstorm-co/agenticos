@@ -124,6 +124,8 @@ interface DataTableProps<T> {
    * draws a window of rows (`rowHeight`) or loads more (`onEndReached`).
    */
   fillHeight?: boolean;
+  /** A grid of cells rather than a list of records: rules between columns, square rows. */
+  sheet?: boolean;
   /** Page a complete in-memory collection after sorting. Never use with server paging or infinite loading. */
   clientPagination?: boolean;
   /** Page size for a client-paged collection; defaults to the standard list size. */
@@ -192,6 +194,7 @@ export function DataTable<T>({
   isRowActive,
   isRowSelected,
   fillHeight = false,
+  sheet = false,
   clientPagination = false,
   pageSize = PAGE_SIZE,
   stackOnNarrow = false,
@@ -320,8 +323,10 @@ export function DataTable<T>({
   return (
     <div
       data-slot="data-table"
+      data-rows={sheet ? "sheet" : "list"}
       className={cn(
         "border-border bg-card overflow-hidden rounded-2xl border",
+        !sheet && "@container/table",
         stackOnNarrow &&
           "@container/table @max-md/table:[&_table]:block @max-md/table:[&_tbody]:block @max-md/table:[&_thead]:hidden @max-md/table:[&_tr]:flex @max-md/table:[&_tr]:flex-wrap",
         fillHeight &&
@@ -480,6 +485,7 @@ export function DataTable<T>({
                       : undefined
                   }
                   data-selected={isRowSelected?.(row) || undefined}
+                  data-open={isRowActive?.(row) || undefined}
                   className={cn(
                     // `group/row`: a cell can answer the row's hover or focus -
                     // a row number that turns into its checkbox, say.
@@ -487,12 +493,7 @@ export function DataTable<T>({
                     onRowClick &&
                       "hover:bg-accent focus-visible:bg-accent focus-visible:outline-ring cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2",
                     isRowSelected?.(row) && "bg-primary/5 hover:bg-primary/[0.07]",
-                    // A tint alone reads as hover - they were the same colour,
-                    // and a reader who has moved the mouse cannot tell which row
-                    // the panel beside them is showing. The rule down the left
-                    // edge is the part that does not move with the cursor.
-                    isRowActive?.(row) &&
-                      "bg-accent hover:bg-accent shadow-[inset_2px_0_0_0_var(--color-primary)]",
+                    isRowActive?.(row) && "bg-control-active hover:bg-control-active",
                   )}
                 >
                   {columns.map((col) => (

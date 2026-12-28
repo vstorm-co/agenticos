@@ -70,9 +70,9 @@ export function ScheduledTab() {
       }
     >
       {isLoading ? (
-        <LoadingState variant="skeleton-table" columns={1} rows={4} className="m-6" />
+        <LoadingState variant="skeleton-table" columns={1} rows={4} className="my-6" />
       ) : isError ? (
-        <ErrorState description={getErrorMessage(error, tErrors)} className="m-6" />
+        <ErrorState description={getErrorMessage(error, tErrors)} className="my-6" />
       ) : triggers.length === 0 ? (
         <ListCardEmpty
           icon={CalendarClock}
@@ -80,7 +80,7 @@ export function ScheduledTab() {
           description={t("activityEmptyDescription")}
         />
       ) : (
-        <div className="space-y-3 p-6">
+        <div className="space-y-3 py-4">
           {list.visible.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("noRoutineMatches")}</p>
           ) : (

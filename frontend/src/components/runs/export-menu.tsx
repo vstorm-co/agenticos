@@ -108,7 +108,7 @@ export function ExportMenu({
       size="sm"
       // The icon alone on a phone, beside the filters: full width it was a row
       // of its own under a toolbar that already wrapped.
-      className="h-9 shrink-0 gap-2 max-sm:w-9 max-sm:px-0"
+      className="h-9 shrink-0 gap-2 max-sm:size-11 max-sm:rounded-full max-sm:px-0"
       title={t("exportCsv")}
       disabled={busy}
       onClick={choices ? undefined : () => void download({ endpoint, kind, params })}

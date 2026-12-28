@@ -139,9 +139,9 @@ export function SetupRows({ steps }: { steps: SetupStep[] }) {
   const t = useTranslations("inbox.setup");
   const later = useSetupLaterLabel();
   return (
-    <ul aria-label={t("label")} className="divide-border divide-y border-t first:border-t-0">
+    <ul aria-label={t("label")} className="list-rows">
       {steps.map((step) => (
-        <li key={step.id} aria-label={step.title} className={styles.row}>
+        <li key={step.id} aria-label={step.title} className={`${styles.row} list-row`}>
           <span
             className={cn(styles.mark, "bg-muted grid place-items-center rounded-lg")}
             aria-hidden

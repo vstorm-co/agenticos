@@ -4,15 +4,8 @@
   grid-template-columns: 2.25rem minmax(0, 1fr) auto;
   align-items: start;
   gap: 0.5rem 0.75rem;
-  padding: 1rem;
-  border-radius: var(--radius-xl);
+  padding-block: 1rem;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 150ms ease;
-}
-@media (hover: hover) {
-  .row:hover {
-    background: color-mix(in oklab, var(--color-muted) 40%, transparent);
-  }
 }
 .mark {
   width: 2.25rem;
@@ -64,10 +57,6 @@
 }
 /* The main step sits in the column an approval's yes has, with its extra before it. */
 @media (width >= 48rem) {
-  /* The rows are parted by a line, which a rounded corner would bend at its ends. */
-  .row {
-    border-radius: 0;
-  }
   .row .actions.controls {
     display: grid;
     grid-template-columns: 2.25rem 10.5rem;
@@ -88,7 +77,7 @@
   }
 }
 .approvalRow {
-  padding: 1rem;
+  padding: 1rem var(--row-reach);
   background: var(--color-background);
 }
 /* A row a finger swipes has to cover what shows under it; elsewhere the list
@@ -96,25 +85,10 @@
 @media (hover: hover) {
   .approvalRow {
     background: transparent;
-    transition: background-color 150ms ease;
   }
   .approvalRow:hover {
-    background: color-mix(in oklab, var(--color-muted) 30%, transparent);
+    background: var(--row-hover);
   }
-}
-@media (min-width: 640px) {
-  .row,
-  .approvalRow {
-    padding-inline: 1.5rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .row {
-    transition: none;
-  }
-}
-:global(html[data-motion="reduce"]) .row {
-  transition: none;
 }
 
 .controls :is(button, a) {
@@ -127,11 +101,8 @@
 }
 
 @media (width < 40rem) {
-  .approvalRow {
-    border-radius: var(--radius-xl);
-  }
   .row {
     gap: 0.375rem 0.625rem;
-    padding: 0.875rem 0.75rem;
+    padding-block: 0.875rem;
   }
 }

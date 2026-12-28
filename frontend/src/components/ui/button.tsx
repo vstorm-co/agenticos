@@ -3,7 +3,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Spinner } from "./spinner";
 import { IconTooltip } from "./tooltip";
-import { CONTROL_DISABLED, CONTROL_FOCUS, SECONDARY_CONTROL } from "./control-styles";
+import { CONTROL_DISABLED, CONTROL_FOCUS } from "./control-styles";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -20,7 +20,10 @@ const buttonVariants = cva(
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
         "destructive-ghost":
           "text-destructive-ink hover:bg-destructive/10 hover:text-destructive-ink active:bg-destructive/15",
-        outline: ["border", SECONDARY_CONTROL],
+        // An edge and no fill, as the search field and filters beside it; a phone's
+        // round buttons keep the fill that makes them easy to see.
+        outline:
+          "border border-field-border bg-transparent text-foreground hover:bg-control-hover active:bg-control-active max-md:border-control-edge max-md:bg-control",
         secondary:
           "border border-transparent bg-control text-foreground hover:bg-control-hover active:bg-control-active",
         ghost: "text-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent/75",

@@ -27,7 +27,7 @@ export const SECONDARY_CONTROL =
   "border-control-edge bg-control text-foreground hover:bg-control-hover active:bg-control-active";
 
 /** Shared trigger for toolbar filters, whether single- or multi-select. */
-export const FILTER_CONTROL = `${CONTROL_FOCUS} border-control-edge text-foreground hover:bg-control-hover active:bg-control-active data-[state=open]:bg-control-active bg-transparent h-(--field-height) gap-1.5 rounded-xl px-2.5 py-1 text-sm font-normal focus-visible:border-foreground/50`;
+export const FILTER_CONTROL = `${CONTROL_FOCUS} border border-field-border text-foreground hover:bg-control-hover active:bg-control-active data-[state=open]:bg-control-active bg-transparent h-(--field-height) gap-1.5 rounded-xl px-2.5 py-1 text-sm font-normal focus-visible:border-foreground/50`;
 
 /** Highlight stays visible on both card and popover surfaces. */
 export const MENU_ITEM_FOCUS =

@@ -23,6 +23,7 @@ import {
 } from "@/components/ui";
 import { PreviewBand, PreviewChip } from "@/components/ui/preview-band";
 import { StatusRing } from "@/components/ui/status-ring";
+import { seedPastel } from "@/lib/avatar-blob";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { Artifact } from "@/types/artifact";
@@ -130,7 +131,10 @@ export function ArtifactCard({
         className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2"
         aria-label={tc("openNamed", { name: artifact.title })}
       />
-      <PreviewBand chip={<PreviewChip tone={state.tone}>{state.label}</PreviewChip>}>
+      <PreviewBand
+        tint={seedPastel(artifact.id)}
+        chip={<PreviewChip tone={state.tone}>{state.label}</PreviewChip>}
+      >
         <PageStack earlier={version - 1}>
           {artifact.current_version !== null && !archived ? (
             <ArtifactThumbnail
@@ -144,10 +148,10 @@ export function ArtifactCard({
         </PageStack>
       </PreviewBand>
       <ResourceCardHeader className="pointer-events-none">
-        <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="min-w-0 flex-1 space-y-2">
           <h3
             className={cn(
-              "text-foreground truncate text-sm leading-5 font-semibold",
+              "text-foreground line-clamp-2 text-base font-semibold break-words",
               archived && "text-muted-foreground",
             )}
           >
@@ -176,8 +180,8 @@ export function ArtifactCard({
           </div>
         </div>
       </ResourceCardHeader>
-      <div className="relative mt-auto -mb-1.5 pt-2">
-        <div className="pointer-events-none flex min-h-8 items-center justify-between gap-2">
+      <div className="relative mt-auto pt-4">
+        <div className="pointer-events-none flex min-h-8 items-center justify-between gap-2 border-t pt-3">
           <span className="text-muted-foreground min-w-0 truncate text-xs" title={artifact.name}>
             {version
               ? t("publishedVersion", {

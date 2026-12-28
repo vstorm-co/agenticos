@@ -42,10 +42,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui";
-import { ResourceState } from "@/components/ui/resource-card";
+import { PreviewBand, PreviewChip } from "@/components/ui/preview-band";
 import { StatusRing } from "@/components/ui/status-ring";
 import { ROUTES } from "@/lib/constants";
 import { cn, formatDate } from "@/lib/utils";
+import { blobLook } from "@/lib/avatar-blob";
 import { isSystemAgent } from "@/lib/system-agents";
 import type { Agent } from "@/types/agents";
 import { useLocale, useTranslations } from "next-intl";
@@ -165,12 +166,21 @@ export function AgentCard({
           aria-label={tc("openNamed", { name: agent.name })}
         />
 
+        <PreviewBand
+          tint={blobLook(agent.slug, agent.avatar_color).body}
+          chip={
+            <PreviewChip tone={AGENT_RING[agent.status]}>
+              {t(AGENT_LABEL[agent.status])}
+            </PreviewChip>
+          }
+        >
+          {portrait("absolute -bottom-5.5 left-1/2 size-31 -translate-x-1/2")}
+        </PreviewBand>
         <ResourceCardHeader className="pointer-events-none">
-          {portrait("size-10")}
-          <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="min-w-0 flex-1 space-y-2">
             <h3
               className={cn(
-                "text-foreground truncate text-sm leading-5 font-semibold",
+                "text-foreground line-clamp-2 text-base font-semibold break-words",
                 archived && "text-muted-foreground",
               )}
             >
@@ -179,14 +189,11 @@ export function AgentCard({
             {/* Beside who may use it, so a warning changes no card's height. */}
             <div className="flex min-w-0 items-center gap-2">
               <AccessChip icon={access.icon} label={access.label} />
-              <ResourceState tone={AGENT_RING[agent.status]}>
-                {t(AGENT_LABEL[agent.status])}
-              </ResourceState>
               {attention && <AttentionBadge attention={attention} />}
             </div>
           </div>
         </ResourceCardHeader>
-        <ResourceCardDescription className="pointer-events-none">
+        <ResourceCardDescription className="pointer-events-none my-4">
           {agent.description || t("noDescription")}
         </ResourceCardDescription>
         {labelled && (
@@ -209,9 +216,9 @@ export function AgentCard({
 
         <div
           className={cn(
-            "relative -mb-1.5 flex items-center justify-between gap-2",
+            "relative flex items-center justify-between gap-2 pt-2 sm:items-start sm:pt-3",
             // Without labels above it, this row closes the card itself.
-            !labelled && "mt-auto",
+            !labelled && "mt-auto border-t",
           )}
         >
           <span

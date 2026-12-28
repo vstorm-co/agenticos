@@ -37,7 +37,7 @@ export function SyncSourceRow({
   const lastSync = source.last_sync_at ? formatDateTime(source.last_sync_at, locale) : t("never");
   return (
     <li className="overflow-hidden">
-      <div className="hover:bg-accent flex items-center gap-3 px-4 py-3 transition-colors">
+      <div className="list-row flex items-center gap-3 py-3">
         <ConnectorIcon type={source.connector_type} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">

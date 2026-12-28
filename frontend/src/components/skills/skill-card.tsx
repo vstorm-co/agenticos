@@ -52,6 +52,8 @@ export function SkillCard({ skill, onOpen }: SkillCardProps) {
       name={skill.name}
       description={skill.description}
       icon={SkillIcon}
+      excerpt={skill.excerpt}
+      sheets={skill.file_count}
       chip={skill.built_in ? t("builtIn") : undefined}
       meta={
         skill.category !== null && (

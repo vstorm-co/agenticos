@@ -294,7 +294,7 @@ export function FileRow({
   ].filter(Boolean);
 
   return (
-    <div className="group/row hover:bg-accent/60 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 max-md:px-0">
+    <div className="group/row list-row flex min-w-0 items-center gap-3 py-2">
       <button
         type="button"
         onClick={onOpen}

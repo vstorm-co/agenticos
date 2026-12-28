@@ -1,5 +1,5 @@
 ---
-source_sha: "700f50030737"
+source_sha: "834d949bbe0a"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -99,7 +99,7 @@ Kartę dostaje też to, co agent uruchomi lub odczyta. Uruchomienie workflow pok
 
 Odpowiedź z bazy wiedzy pokazuje fragment, na którym się opiera, obok jego strony, a **Pokaż w dokumencie** otwiera plik na tej stronie. Ostatnia aplikacja z odpowiedzi działa w czacie albo w panelu bocznym, gdy jest otwarty.
 
-Na szerokim ekranie karty mają wspólny, zwarty kształt: ikona albo twarz agenta, nazwa, kto ma dostęp, dwuwierszowy opis i jedna linia szczegółów, na przykład liczba rekordów, dokumentów lub czatów. Szkic albo coś zarchiwizowanego ma o tym dopisek obok dostępu; to, co jest w użyciu, nie ma żadnego. Aplikacje zaczynają się samą swoją stroną. Na telefonie te listy to zwykłe wiersze, a status pokazuje obwódka wokół awatara lub ikony.
+Na szerokim ekranie karty zaczynają się obrazkiem tego, co zawierają: twarzą agenta, pierwszymi wierszami tabeli, rodzajami plików w bazie wiedzy, pierwszymi krokami workflow. Aplikacje zaczynają się samą swoją stroną. Projekty i datasety zaczynają się własnym rysunkiem. Status albo liczba dokumentów lub czatów jest w rogu; na telefonie te listy to zwykłe wiersze, a status pokazuje obwódka wokół awatara lub ikony.
 
 Potrzeba uwagi ma mały bursztynowy wskaźnik z powodem dostępnym po najechaniu, fokusie klawiatury lub dotknięciu. Karty workflow skupiają się na nazwie, opisie, dostępie, publikacji i dotychczasowych akcjach; triggery, węzły, tagi i statystyki wykonań pozostają w edytorze, filtrach lub historii. Wprowadzanie tagów używa jednego pola, zachowując obsługę klawiatury i duplikatów.
 

@@ -250,7 +250,7 @@ export function CaseTable({
       namedByPage
       title={t("title", { count: total })}
       counted={isLoading || error ? null : t("title", { count: total })}
-      contentClassName="space-y-3 p-3 sm:p-6"
+      contentClassName="space-y-3 px-0 py-3"
       controls={
         <>
           <FilterSelect
@@ -283,7 +283,7 @@ export function CaseTable({
       ) : error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
       ) : (
-        <ul className="divide-border divide-y">
+        <ul className="list-rows">
           {cases.map((item) => {
             const flip = flipOf.get(item.case_id);
             const expanded = open === item.case_id;
@@ -293,7 +293,7 @@ export function CaseTable({
                   type="button"
                   aria-expanded={expanded}
                   onClick={() => setOpen(expanded ? null : item.case_id)}
-                  className="hover:bg-accent/40 flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3 py-3 text-left transition-colors"
+                  className="list-row flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left"
                 >
                   {expanded ? (
                     <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />

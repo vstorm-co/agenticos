@@ -205,7 +205,11 @@ function PageList({
           data-list-layout={layout}
           className={cn(
             "list-card-content",
-            layout === "grid" ? cn("p-0 pt-2", contentClassName) : contentPadding(contentClassName),
+            layout === "grid"
+              ? cn("p-0 pt-2", contentClassName)
+              : framed
+                ? contentPadding(contentClassName)
+                : cn("px-0 py-3", contentClassName),
             fill && FILL,
           )}
         >

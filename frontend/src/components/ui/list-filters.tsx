@@ -65,7 +65,7 @@ export function ListFilters({
             data-filters-active={count > 0 || undefined}
             className={cn(
               FILTER_CONTROL,
-              "touch-hit data-[state=open]:bg-accent inline-flex h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center gap-1 border px-3",
+              "touch-hit data-[state=open]:bg-accent bg-control inline-flex h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center gap-1 rounded-full border-transparent px-3",
             )}
           >
             <SlidersHorizontal className="size-4 shrink-0" aria-hidden />

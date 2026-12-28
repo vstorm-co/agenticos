@@ -190,7 +190,7 @@ export function ProjectWorkflowRuns({ project }: { project: Project }) {
         />
       ) : (
         <>
-          <ul className="divide-y rounded-xl border">
+          <ul className="list-rows rounded-xl border p-1">
             {tasks.map((task) => (
               <TaskRow
                 key={task.id}
@@ -236,7 +236,7 @@ function TaskRow({
         aria-expanded={open}
         aria-controls={panel}
         onClick={onToggle}
-        className="hover:bg-foreground/3 flex w-full items-center gap-3 px-3 py-3 text-left"
+        className="list-row flex w-full items-center gap-3 py-3 text-left"
       >
         <ChevronRight
           className={cn(

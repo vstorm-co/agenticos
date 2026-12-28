@@ -322,7 +322,9 @@ describe("rows ticked for a bulk action", () => {
     expect(rows[1]).toHaveClass("bg-primary/5");
     // The open row keeps its own mark when it is ticked too: which row a panel
     // shows is the answer that must not be lost under a selection.
-    expect(rows[2]).toHaveClass("bg-accent");
+    expect(rows[2]).toHaveClass("bg-control-active");
+    expect(rows[2]).toHaveAttribute("data-open", "true");
+    expect(rows[1]).not.toHaveAttribute("data-open");
     expect(rows[2]).not.toHaveClass("bg-primary/5");
   });
 });

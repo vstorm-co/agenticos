@@ -142,7 +142,7 @@ function RoutineResults({
                 if (routineId === null) void monitoring.refetch();
               },
             }}
-            className="m-6"
+            className="my-6"
           />
         ) : loading ? (
           <LoadingState variant="skeleton-list" rows={4} />

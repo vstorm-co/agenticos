@@ -733,6 +733,7 @@ export function TableGridView({
         onRowClick={cards || canEdit ? undefined : onOpenRecord}
         isRowSelected={canEdit ? (record) => selected.has(record.id) : undefined}
         fillHeight
+        sheet
         afterRows={
           !cards && onAddRecord && records.length > 0 ? (
             <NewRecordRow

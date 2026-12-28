@@ -165,7 +165,7 @@ export function DirectoryMappingList({
         <ErrorState
           description={getErrorMessage(error, tErrors)}
           cta={{ label: tc("retry"), onClick: onRetry }}
-          className="m-6"
+          className="my-6"
         />
       ) : (
         <DataTable<DirectoryMapping>

@@ -74,7 +74,7 @@ export default function RemoteAgentsPage() {
             className="divide-border divide-y"
           >
             {[0, 1, 2].map((row) => (
-              <div key={row} aria-hidden="true" className="flex items-start gap-3 px-6 py-4">
+              <div key={row} aria-hidden="true" className="flex items-start gap-3 py-4">
                 <Skeleton className="mt-0.5 size-8 shrink-0 rounded-lg" />
                 <div className="min-w-0 flex-1 space-y-2">
                   <Skeleton className="h-5 w-40 max-w-full" />
@@ -90,7 +90,7 @@ export default function RemoteAgentsPage() {
           <ErrorState
             description={getErrorMessage(permissionsError, errors)}
             cta={{ label: common("retry"), onClick: () => void retryPermissions() }}
-            className="m-6"
+            className="my-6"
           />
         ) : !canRead ? (
           <EmptyState icon={Lock} title={t("noAccess")} description={t("noAccessBody")} />
@@ -98,7 +98,7 @@ export default function RemoteAgentsPage() {
           <ErrorState
             description={error}
             cta={{ label: common("retry"), onClick: () => void retry() }}
-            className="m-6"
+            className="my-6"
           />
         ) : agents.length === 0 ? (
           <ListCardEmpty

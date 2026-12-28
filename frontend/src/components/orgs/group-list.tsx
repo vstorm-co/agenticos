@@ -163,7 +163,7 @@ export function GroupList({
         <ErrorState
           description={getErrorMessage(error, tErrors)}
           cta={onRetry ? { label: tc("retry"), onClick: onRetry } : undefined}
-          className="m-6"
+          className="my-6"
         />
       ) : (
         <DataTable<Group>

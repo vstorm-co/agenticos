@@ -15,8 +15,8 @@ export function CatalogLoading({
   rows = 3,
 }: {
   /**
-   * `preview` is a card that opens with a page - an app - and `library` one
-   * that opens with an icon - an agent, a skill, a context file.
+   * `preview` is a card that opens with a band - an agent, an app - and
+   * `library` one with an icon under it - a skill, a context file.
    */
   kind: "preview" | "library";
   rows?: number;
@@ -31,7 +31,7 @@ export function CatalogLoading({
     >
       {Array.from({ length: rows }, (_, index) => (
         <ResourceCard key={index} aria-hidden="true">
-          {kind === "preview" && <PreviewBandLoading />}
+          <PreviewBandLoading />
           <div className="flex flex-1 flex-col">
             <ResourceCardHeader>
               {kind === "library" && <Skeleton className="size-10 shrink-0 rounded-xl" />}
@@ -40,7 +40,7 @@ export function CatalogLoading({
                 <Skeleton className="h-3 w-2/5" />
               </div>
             </ResourceCardHeader>
-            <div className="my-3 flex-1 space-y-2">
+            <div className="my-6 flex-1 space-y-2">
               <Skeleton className="h-3 w-full" />
               <Skeleton className="h-3 w-4/5" />
             </div>

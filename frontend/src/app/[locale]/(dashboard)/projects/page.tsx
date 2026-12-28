@@ -117,7 +117,7 @@ export default function ProjectsPage() {
         }
       >
         {isLoading || isLoadingPermissions ? (
-          <CatalogLoading kind="library" />
+          <CatalogLoading kind="preview" />
         ) : error ? (
           <ErrorState
             description={getErrorMessage(error, tErrors)}

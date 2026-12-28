@@ -145,13 +145,21 @@ describe("AgentCard", () => {
     ["published", "live"],
     ["draft", "draft"],
     ["archived", "off"],
-  ] as const)("says a %s agent's state beside who may use it", (status, tone) => {
-    mount({ status });
-    const state = document.querySelector(`[data-resource-state="${tone}"]`);
-    expect(state).toHaveTextContent(status);
-    expect(state?.closest("[aria-hidden]")).toBeNull();
-    // In use is the usual state, so it is only read out.
-    expect(state?.classList.contains("sr-only")).toBe(tone === "live");
+  ] as const)(
+    "names a %s agent's status on its band, with the %s dot beside it",
+    (status, tone) => {
+      mount({ status });
+      const chip = document.querySelector(`[data-preview-status="${tone}"]`);
+      expect(chip).toHaveTextContent(status);
+      expect(chip?.closest("[aria-hidden]")).toBeNull();
+      expect(document.querySelector("[data-slot=preview-band] [data-agent-avatar]")).not.toBeNull();
+    },
+  );
+
+  it("closes a card with no labels on its edited line, not an empty footer", () => {
+    mount();
+    const edited = screen.getByText(/never edited|edited/i);
+    expect(edited.parentElement).toHaveClass("border-t");
   });
 
   it("flags an agent that needs attention, saying why on hover", () => {
@@ -197,6 +205,8 @@ describe("AgentCard", () => {
     expect(signal.parentElement?.parentElement?.querySelector("h3")).toHaveTextContent(
       "Refund desk",
     );
+    // No footer row of its own: the edited line still closes the card.
+    expect(screen.getByText(/never edited|edited/i).parentElement).toHaveClass("border-t");
   });
 
   it("opens an agent on Build while retaining its independent attention indicator", () => {

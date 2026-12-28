@@ -1,5 +1,5 @@
 ---
-source_sha: "700f50030737"
+source_sha: "834d949bbe0a"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -105,7 +105,7 @@ Auch was ein Agent ausführt oder liest, bekommt eine Karte. Ein Workflow-Lauf z
 
 Eine Antwort aus einer Wissensbasis zeigt die Textstelle, auf der sie beruht, neben ihrer Seite, und **Im Dokument zeigen** öffnet die Datei auf dieser Seite. Die letzte App einer Antwort läuft im Chat oder im Seitenbereich, solange er geöffnet ist.
 
-Auf breiten Bildschirmen haben Karten eine gemeinsame, kompakte Form: ein Symbol oder das Gesicht eines Agenten, der Name, wer Zugriff hat, eine zweizeilige Beschreibung und eine Zeile mit Angaben wie der Anzahl der Datensätze, Dokumente oder Chats. Ein Entwurf oder etwas Archiviertes ist neben dem Zugriff gekennzeichnet; was in Gebrauch ist, trägt keinen Hinweis. Apps beginnen mit der Seite selbst. Auf dem Telefon sind diese Listen einfache Zeilen, und ein Ring um Avatar oder Symbol zeigt den Status.
+Auf breiten Bildschirmen beginnen Karten mit einem Bild ihres Inhalts: dem Gesicht eines Agenten, den ersten Zeilen einer Tabelle, den Dateiarten einer Wissensbasis, den ersten Schritten eines Workflows. Apps beginnen mit der Seite selbst. Projekte und Datensätze beginnen mit einer eigenen Zeichnung. Der Status oder die Anzahl der Dokumente oder Chats steht in der Ecke; auf dem Telefon sind diese Listen einfache Zeilen, und ein Ring um Avatar oder Symbol zeigt den Status.
 
 Ein kleiner bernsteinfarbener Hinweis zeigt erforderliche Aufmerksamkeit an; sein Grund ist per Hover, Tastaturfokus oder Tippen erreichbar. Workflow-Karten konzentrieren sich auf Name, Beschreibung, Zugriff, Veröffentlichung und bestehende Aktionen. Auslöser, Knoten, Tags und Ausführungsstatistiken bleiben im Editor, in Filtern oder im Verlauf. Tags werden in einem Feld eingegeben; Tastatur- und Duplikatbehandlung bleiben erhalten.
 

@@ -143,7 +143,7 @@ export default function SandboxesPage() {
                 <ErrorState
                   description={error}
                   cta={{ label: common("retry"), onClick: () => void refresh() }}
-                  className="m-6"
+                  className="my-6"
                 />
               ) : (
                 <ConnectionsTable
@@ -177,7 +177,7 @@ export default function SandboxesPage() {
               <ErrorState
                 description={error}
                 cta={{ label: common("retry"), onClick: () => void refresh() }}
-                className="m-6"
+                className="my-6"
               />
             ) : (
               <SessionsPanel connections={watchable} />

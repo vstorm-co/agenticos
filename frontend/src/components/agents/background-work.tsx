@@ -153,12 +153,12 @@ export function BackgroundWork({
           ) : runs.length === 0 ? (
             <ListCardNote>{t("recentEmpty")}</ListCardNote>
           ) : (
-            <ul className="divide-y">
+            <ul className="list-rows p-1 sm:p-3">
               {runs.map((run) => (
                 <li key={run.id}>
                   <Link
                     href={`${ROUTES.RUNS}?run=${run.id}`}
-                    className="hover:bg-muted/60 flex items-center gap-3 px-4 py-3 text-sm sm:px-6"
+                    className="list-row flex items-center gap-3 py-3 text-sm"
                     data-background-run={run.id}
                   >
                     <span className="min-w-0 flex-1">

@@ -17,7 +17,6 @@ export function MainViewport({ children }: { children: ReactNode }) {
   const rememberRow = usePhoneRowReturn(main, pathname);
   useBackScroll(main, address);
   const chat = pathname === "/chat" || pathname === "/room";
-  const settings = /^\/(?:settings|admin)(?:\/|$)|^\/orgs\/[^/]+\//.test(pathname);
   return (
     <div className="bg-background border-border relative flex min-h-0 min-w-0 flex-1 flex-col md:my-2 md:me-2 md:overflow-hidden md:rounded-2xl md:border">
       {chat && <div aria-hidden className="chat-window-drag-region" data-tauri-drag-region />}
@@ -31,8 +30,7 @@ export function MainViewport({ children }: { children: ReactNode }) {
           "relative flex min-h-0 flex-1 flex-col overflow-auto rounded-[inherit]",
           chat
             ? "p-0"
-            : "px-3 pt-(--page-inset-top) [--page-inset-top:0.5rem] sm:px-(--page-gutter) sm:[--page-inset-top:1.25rem]",
-          settings ? "[--page-gutter:1rem]" : "[--page-gutter:1.5rem]",
+            : "px-3 pt-(--page-inset-top) [--page-gutter:1.5rem] [--page-inset-top:0.5rem] sm:px-(--page-gutter) sm:[--page-inset-top:1.25rem]",
         )}
       >
         {children}
