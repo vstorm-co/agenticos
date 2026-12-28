@@ -111,6 +111,7 @@ from app.services.coding_task_changes import CodingTaskChangeService
 from app.services.conversation_mentions import ConversationMentionService
 from app.services.conversation_tasks import ConversationTaskService
 from app.services.tasks import TaskService
+from app.services.tool_rules import ToolRuleService
 from app.services.mcp_app import McpAppService
 from app.services.visual import VisualService
 from app.services.service_connection import ServiceConnectionService
@@ -1556,6 +1557,14 @@ def get_system_agent_service(db: DBSession) -> SystemAgentService:
 
 
 SystemAgentSvc = Annotated[SystemAgentService, Depends(get_system_agent_service)]
+
+
+def get_tool_rule_service(db: DBSession) -> ToolRuleService:
+    """Create ToolRuleService instance with database session."""
+    return ToolRuleService(db)
+
+
+ToolRuleSvc = Annotated[ToolRuleService, Depends(get_tool_rule_service)]
 
 
 def get_durable_task_service(db: DBSession) -> TaskService:

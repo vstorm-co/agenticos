@@ -1044,6 +1044,14 @@ def bound_skill_ids(spec: AgentSpec) -> set[UUID]:
     return set(spec.skill_ids).union(*(specialist.skill_ids for specialist in inline))
 
 
+def bound_capability_ids(spec: AgentSpec) -> list[str]:
+    """Every capability a spec binds, its inline specialists' included, once each."""
+    config = _subagents_config(spec)
+    inline = [] if config is None else config.inline
+    bound = [spec.capabilities, *(specialist.capabilities for specialist in inline)]
+    return list(dict.fromkeys(binding.id for bindings in bound for binding in bindings))
+
+
 def _pin_of(spec: AgentSpec, delegate_id: UUID) -> UUID | None:
     """The version `spec` pins `delegate_id` at, or None when it does not pin it."""
     return next(

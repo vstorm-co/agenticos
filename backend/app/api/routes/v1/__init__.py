@@ -86,6 +86,7 @@ from app.api.routes.v1 import permissions
 from app.api.routes.v1 import email_webhook, imessage_webhook, sms_webhook, telegram_webhook, phone
 from app.api.routes.v1 import slack_webhook
 from app.api.routes.v1 import a2a, external_agents, mattermost_webhook, portability, projects
+from app.api.routes.v1 import tool_rules
 from app.api.routes.v1 import feishu_webhook, google_chat_webhook
 from app.api.routes.v1 import teams_webhook
 from app.api.routes.v1 import whatsapp_webhook
@@ -348,6 +349,7 @@ v1_router.include_router(a2a.router, prefix="/a2a", tags=["a2a"])
 v1_router.include_router(
     external_agents.router, prefix="/external-agents", tags=["external-agents"]
 )
+v1_router.include_router(tool_rules.router, prefix="/tool-rules", tags=["tool-rules"])
 v1_router.include_router(portability.router)
 v1_router.include_router(projects.router, prefix="/projects", tags=["projects"])
 v1_router.include_router(

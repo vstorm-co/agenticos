@@ -321,6 +321,15 @@ CALLS: tuple[Call, ...] = (
     Call("GET", "/solutions/installations/{installation_key}", Perm.AGENTS_CREATE),
     Call("GET", "/approvals/consents", Perm.APPROVALS_DECIDE),
     Call("DELETE", "/approvals/{approval_id}/consent", Perm.APPROVALS_DECIDE),
+    Call("GET", "/tool-rules", Perm.TOOL_RULES_MANAGE),
+    Call(
+        "POST",
+        "/tool-rules",
+        Perm.TOOL_RULES_MANAGE,
+        body={"decision": "ask", "tool": {"source": "platform", "tool": "invite_member"}},
+    ),
+    Call("PATCH", "/tool-rules/{rule_id}", Perm.TOOL_RULES_MANAGE, body={"decision": "deny"}),
+    Call("DELETE", "/tool-rules/{rule_id}", Perm.TOOL_RULES_MANAGE),
     Call("GET", "/api-keys/scopes", Perm.API_KEYS_CREATE),
     Call(
         "POST",
@@ -1209,6 +1218,7 @@ _PLATFORM_PREFIXES = (
     # revoking act on the caller's own keys unless they hold `api_keys:view` or `api_keys:revoke`,
     # which the service decides per row.
     "/api-keys",
+    "/tool-rules",
     # The organization's AI Architect (#2063): reading it is every member's,
     # changing it is `org:settings`.
     "/assistant",
@@ -1383,6 +1393,9 @@ RESOURCE_AWARE_SERVICES = (
     deps.get_api_key_service,
     deps.get_oauth_server_service,
     deps.get_agent_registry_service,
+    # Writing a tool rule is gated on `tool_rules:manage`. What the rules do to one
+    # agent is for whoever may read that agent, resolved in the service.
+    deps.get_tool_rule_service,
     # Every exposure route acts on one agent, and the service resolves access to
     # it before touching a binding - so where an agent is available is decided
     # by the same grants that decide whether it can be published at all.

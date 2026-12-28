@@ -77,6 +77,7 @@ from app.agents.spec import (
     PersonalMcpServerRef,
     PlatformMcpServerRef,
 )
+from app.agents.tool_rules import server_address
 from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
@@ -118,6 +119,7 @@ from app.repositories import (
     mcp_registry_server_repo,
     organization_repo,
     organization_secret_repo,
+    organization_tool_rule_repo,
     resource_grant_repo,
 )
 from app.schemas.mcp_connection import (
@@ -4211,6 +4213,14 @@ class McpConnectionService:
         from app.services.agent_trigger import AgentTriggerService
 
         await AgentTriggerService(self.db).release_connection(ctx, connection_id)
+        # A rule about this connection keeps covering the others to the same server.
+        await organization_tool_rule_repo.follow_server(
+            self.db,
+            organization_id=ctx.organization_id,
+            connection_id=connection_id,
+            server_address=server_address(db_connection.url),
+            server_name=db_connection.name,
+        )
         await mcp_connection_repo.delete(self.db, db_connection=db_connection)
         await resource_grant_repo.delete_for_resource(
             self.db,
