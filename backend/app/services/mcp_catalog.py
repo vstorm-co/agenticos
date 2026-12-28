@@ -148,6 +148,16 @@ async def member_entry(db: AsyncSession, key: str, user_id: UUID) -> CatalogEntr
         return get_entry(key)
     if not await member_repo.get_active(db, organization_id=owner, user_id=user_id):
         return None
+    return await entry_for(db, key, organization_id=owner)
+
+
+async def entry_for(db: AsyncSession, key: str, *, organization_id: UUID) -> CatalogEntry | None:
+    """The entry an organization can name by this key: a curated one, or one of its own."""
+    owner = template_owner(key)
+    if owner is None:
+        return get_entry(key)
+    if owner != organization_id:
+        return None
     return next(
         (entry for entry in await organization_entries(db, owner) if entry.key == key), None
     )
