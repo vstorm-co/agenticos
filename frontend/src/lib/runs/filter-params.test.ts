@@ -215,11 +215,13 @@ describe("platform work in the list", () => {
   it.each([
     [true, "all", "show"],
     [false, "all", null],
-    [true, "proactive", null],
+    [true, "proactive", "show"],
     [false, "proactive", "hide"],
   ])("writes shown=%s on the surface %s as %s", (shown, surface, written) => {
     expect(platformWorkParam(shown, surface)).toBe(written);
-    expect(showsPlatformWork(platformWorkParam(shown, surface), surface)).toBe(shown);
+    expect(showsPlatformWork(written, surface)).toBe(shown);
+    // The choice outlives the surface it was made on.
+    expect(showsPlatformWork(written, "all")).toBe(shown);
   });
 
   it.each([

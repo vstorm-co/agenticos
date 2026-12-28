@@ -230,10 +230,15 @@ export function showsPlatformWork(background: string | null, surface: string): b
   return surface === "proactive" ? background !== "hide" : background === "show";
 }
 
-/** What `?background=` has to say for that choice: nothing, where the surface already says it. */
+/**
+ * What `?background=` says for a choice made on this surface.
+ *
+ * Showing it is written even where the surface shows it anyway, so that the choice still
+ * holds once the surface is cleared. Leaving it out is what every other list does unasked.
+ */
 export function platformWorkParam(shown: boolean, surface: string): "show" | "hide" | null {
-  if (shown === showsPlatformWork(null, surface)) return null;
-  return shown ? "show" : "hide";
+  if (shown) return "show";
+  return showsPlatformWork(null, surface) ? "hide" : null;
 }
 
 /**

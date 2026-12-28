@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import RunsPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import { takeOwnTraversal } from "@/lib/history-entries";
 import type { AgentRun } from "@/types/runs";
 import type { Permission } from "@/types/permissions";
 
@@ -27,10 +28,19 @@ vi.mock("@/lib/file-access", async (original) => ({
   saveBlob: vi.fn(),
 }));
 
-let params = new URLSearchParams();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => params,
+  // Reads the address itself, so that a write to it and a step Back are both seen.
+  useSearchParams: () =>
+    new URLSearchParams(
+      useSyncExternalStore(
+        (changed) => {
+          window.addEventListener("popstate", changed);
+          return () => window.removeEventListener("popstate", changed);
+        },
+        () => window.location.search,
+      ),
+    ),
   usePathname: () => "/runs",
 }));
 
@@ -128,7 +138,6 @@ function serve(rows: AgentRun[], permissions: Permission[] = ["runs:view"]) {
 
 /** Arrive with this query string, as a pasted link or a reload would. */
 function arriveAt(query: string) {
-  params = new URLSearchParams(query);
   window.history.replaceState({}, "", `/runs${query ? `?${query}` : ""}`);
 }
 
@@ -153,6 +162,8 @@ const badge = () => screen.getByRole("tab", { name: /^Runs/ }).textContent;
 const line = () => screen.queryByText(/^Platform work is /)?.textContent ?? null;
 
 beforeEach(() => {
+  // A step Back is taken by the unsaved-changes guard, which only the layout mounts.
+  takeOwnTraversal();
   vi.mocked(apiClient.get).mockReset();
   vi.mocked(apiClient.raw).mockReset();
   serve([CHAT, WATCH, LOOK, FOLLOW_UP]);
@@ -218,7 +229,7 @@ describe("platform work on Activity", () => {
     expect(toggle).toHaveFocus();
   });
 
-  it("says so in the address where the surface alone would show it", async () => {
+  it("holds beyond the surface it was made on, whatever that surface shows by itself", async () => {
     await open("surface=proactive");
 
     await userEvent.click(await screen.findByRole("button", { name: "Leave it out" }));
@@ -227,7 +238,31 @@ describe("platform work on Activity", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Show it" }));
     await waitFor(() => expect(rowNames()).toEqual(["Watch", "Nightly look"]));
-    expect(address()).toEqual({ surface: "proactive" });
+    expect(address()).toEqual({ surface: "proactive", background: "show" });
+
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by surface" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Any surface" }));
+    await waitFor(() => expect(rowNames()).toHaveLength(4));
+    expect(address()).toEqual({ background: "show" });
+  });
+
+  it.each([
+    ["", "Show it", "Platform work is included. Leave it out"],
+    ["background=show", "Leave it out", "Platform work is left out: 2 runs, $0.42. Show it"],
+  ])("stays as chosen beside an open run once that run is closed, from ?%s", async (...row) => {
+    const [query, press, said] = row;
+    await open(query);
+    await userEvent.click((await screen.findAllByTitle("Chat"))[0]!);
+    expect(await screen.findByRole("complementary", { name: "Run detail" })).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: press }));
+    await waitFor(() => expect(line()).toBe(said));
+    await userEvent.click(screen.getByRole("button", { name: "Close the run detail" }));
+
+    await waitFor(() => expect(address()).not.toHaveProperty("run"));
+    expect(screen.queryByRole("complementary", { name: "Run detail" })).toBeNull();
+    expect(line()).toBe(said);
   });
 
   it("stays as chosen when the filters are cleared and when the period changes", async () => {

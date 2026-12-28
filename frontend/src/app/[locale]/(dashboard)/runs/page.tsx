@@ -121,9 +121,16 @@ export default function RunsPage() {
     writeRunFilters(next);
   };
   // Beside the filters rather than one of them: a filter counts on the phone's button
-  // and takes the blame for an empty list, and this choice does neither.
-  const [background, changeBackground] = useUrlState("background");
+  // and takes the blame for an empty list, and this choice does neither. Held as they
+  // are, because closing a run goes Back to an address older than what was chosen
+  // beside it.
+  const [background, setBackground] = useState(() => searchParams.get("background"));
   const platformWorkShown = showsPlatformWork(background, filters.surface);
+  const showPlatformWork = (shown: boolean) => {
+    const next = platformWorkParam(shown, filters.surface);
+    setBackground(next);
+    setUrlParam("background", next);
+  };
   // Which tab is open, mirrored into `?tab=` like everything else the page
   // narrows itself with. Addressable at all for the first time here: the alert
   // that says a run is parked has to send somebody to the decision, and until
@@ -364,9 +371,7 @@ export default function RunsPage() {
                       onFiltersChange={changeFilters}
                       onAgentChange={changeAgent}
                       platformWorkShown={platformWorkShown}
-                      onPlatformWorkChange={(shown) =>
-                        changeBackground(platformWorkParam(shown, filters.surface))
-                      }
+                      onPlatformWorkChange={showPlatformWork}
                       onFocusRun={focusRun}
                       focusedRunId={focusedRunId}
                       initialDurationSort={sortParam === "duration"}
