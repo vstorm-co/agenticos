@@ -84,14 +84,18 @@ export function ScheduledTab() {
           {list.visible.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("noRoutineMatches")}</p>
           ) : (
-            list.visible.map((trigger) => (
-              <TriggerRow
-                key={trigger.id}
-                trigger={trigger}
-                showAgent
-                blockers={readiness(trigger)}
-              />
-            ))
+            <ul className="list-rows">
+              {list.visible.map((trigger) => (
+                <li key={trigger.id}>
+                  <TriggerRow
+                    trigger={trigger}
+                    showAgent
+                    blockers={readiness(trigger)}
+                    className="list-row py-3"
+                  />
+                </li>
+              ))}
+            </ul>
           )}
           <Pager
             page={list.page}

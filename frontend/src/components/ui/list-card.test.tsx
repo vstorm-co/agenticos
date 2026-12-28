@@ -145,19 +145,17 @@ describe("ListCard", () => {
 });
 
 describe("ListCard's content padding", () => {
-  it("is tighter on a phone by default, and keeps the caller's other classes", () => {
+  it("is a card's padding by default, and keeps the caller's other classes", () => {
     render(
       <ListCard title="Skills" counted="2" contentClassName="space-y-4">
         <p>body</p>
       </ListCard>,
     );
 
-    expect(screen.getByText("body").parentElement).toHaveClass("p-3", "sm:p-6", "space-y-4");
+    expect(screen.getByText("body").parentElement).toHaveClass("p-(--card-pad)", "space-y-4");
   });
 
   it("stays flush when the caller asks for no padding, on every screen", () => {
-    // Merged, `p-0` dropped `p-3` but kept `sm:p-6`: a flush table regained an
-    // inset from the small breakpoint up.
     render(
       <ListCard title="Runs" counted="2" contentClassName="p-0">
         <p>table</p>
@@ -166,7 +164,7 @@ describe("ListCard's content padding", () => {
 
     const content = screen.getByText("table").parentElement;
     expect(content).toHaveClass("p-0");
-    expect(content).not.toHaveClass("sm:p-6");
+    expect(content).not.toHaveClass("p-(--card-pad)");
   });
 
   it("keeps the default on the sides a caller's own padding does not set", () => {
@@ -177,8 +175,7 @@ describe("ListCard's content padding", () => {
     );
 
     const content = screen.getByText("grid").parentElement;
-    expect(content).toHaveClass("p-6", "pb-6");
-    expect(content).not.toHaveClass("sm:p-6");
+    expect(content).toHaveClass("p-(--card-pad)", "pb-6");
   });
 });
 

@@ -50,7 +50,7 @@ export function ResultStep({
   const host = chosen ?? session.iterations.at(-1);
   return (
     <section className="space-y-4" data-tour="improvement-results">
-      <Card className="min-w-0 space-y-6 p-4 sm:p-6">
+      <Card className="min-w-0 space-y-6 p-(--card-pad)">
         <ResultDecision
           session={session}
           agent={agent}

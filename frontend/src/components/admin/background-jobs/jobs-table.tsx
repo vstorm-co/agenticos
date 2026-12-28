@@ -125,7 +125,7 @@ export function JobsTable({
         key: "actions",
         header: <span className="sr-only">{t("actions")}</span>,
         align: "right",
-        className: "w-0 pr-3 sm:pr-6",
+        className: "w-0 pr-3 sm:pr-(--card-pad)",
         cell: (job) =>
           job.status === "dead" && job.retry_refusal ? (
             <span className="text-muted-foreground max-w-64 text-xs">{job.retry_refusal}</span>

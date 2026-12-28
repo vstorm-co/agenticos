@@ -997,6 +997,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         id: "flow-project-tracker-create",
         page: PROJECT_DETAIL,
         target: "project-tracking-create",
+        activate: "project-tab-tasks",
         include: (state, can) =>
           state.hasRunnableAgent &&
           state.hasRoomForAgent &&

@@ -249,7 +249,7 @@ export function SettingsSection({
       className={cn(
         "min-w-0",
         danger
-          ? "border-destructive/30 bg-destructive/[0.03] rounded-xl border p-4 sm:p-6"
+          ? "border-destructive/30 bg-destructive/[0.03] rounded-xl border p-(--card-pad)"
           : "border-border border-b py-6",
         className,
       )}

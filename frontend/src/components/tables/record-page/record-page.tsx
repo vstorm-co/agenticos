@@ -120,7 +120,7 @@ export function RecordPage({ tableId, recordId }: { tableId: string; recordId: s
       {/* One surface, as a document is: the properties, the document, then the
           conversation, the history and what links here as its sections. */}
       <Card className="divide-y overflow-hidden">
-        <div className="space-y-1 p-4 sm:p-6">
+        <div className="space-y-1 p-(--card-pad)">
           <RecordFieldList
             tableId={tableId}
             columns={table.columns}

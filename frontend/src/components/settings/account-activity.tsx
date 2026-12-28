@@ -155,7 +155,7 @@ export function MemberAccountActivitySection({
       fill
       title={t("membersTitle")}
       controls={<ContextHelp>{t("membersDescription")}</ContextHelp>}
-      contentClassName="px-4 py-4 sm:px-6"
+      contentClassName="px-(--card-pad) py-4"
     >
       {body}
     </ListCard>

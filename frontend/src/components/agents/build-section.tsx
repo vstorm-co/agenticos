@@ -72,7 +72,7 @@ export const BuildSection = forwardRef<
     </span>
   );
   const content = (
-    <div className="min-w-0 space-y-4 px-4 pb-4 sm:px-6 sm:pb-6">
+    <div className="min-w-0 space-y-4 px-(--card-pad) pb-(--card-pad)">
       {description && <p className="text-muted-foreground text-sm leading-5">{description}</p>}
       {children}
     </div>
@@ -80,7 +80,7 @@ export const BuildSection = forwardRef<
   if (!collapsible)
     return (
       <div ref={ref} data-slot="build-section" className={frame} {...props}>
-        <header className="flex items-center gap-3 px-4 py-3 sm:px-6">
+        <header className="flex items-center gap-3 px-(--card-pad) py-3">
           <h2 aria-label={title} className="min-w-0 flex-1">
             {heading}
           </h2>
@@ -102,7 +102,7 @@ export const BuildSection = forwardRef<
       >
         <summary
           aria-label={title}
-          className="hover:text-muted-foreground flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 transition-colors outline-none motion-reduce:transition-none sm:px-6 [&::-webkit-details-marker]:hidden"
+          className="hover:text-muted-foreground flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-(--card-pad) py-3 transition-colors outline-none motion-reduce:transition-none [&::-webkit-details-marker]:hidden"
         >
           {heading}
           {headerEnd}

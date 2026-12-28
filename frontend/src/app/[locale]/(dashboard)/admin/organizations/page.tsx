@@ -110,7 +110,7 @@ export default function AdminOrganizationsPage() {
       {
         key: "name",
         header: t("name"),
-        className: "w-full max-w-0 sm:w-[35%] pl-3 sm:pl-6",
+        className: "w-full max-w-0 sm:w-[35%] pl-3 sm:pl-(--card-pad)",
         sortable: true,
         cell: (org) => (
           <div className="flex min-w-0 items-center gap-3">

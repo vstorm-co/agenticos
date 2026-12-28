@@ -423,7 +423,7 @@ function ConversationItem({
         </div>
         <p
           className={cn(
-            "text-muted-foreground mt-0.5 truncate text-xs leading-4",
+            "text-muted-foreground mt-0.5 flex gap-2 text-xs leading-4",
             layout === "compact" && !waiting && !running && "hidden",
           )}
         >
@@ -431,13 +431,24 @@ function ConversationItem({
                 when: beside the agent's name it was cut to nothing. The face
                 still says who. */}
           {waiting ? (
-            tTools("toolState", { status: waiting })
+            <span className="truncate">{tTools("toolState", { status: waiting })}</span>
           ) : running ? (
-            <RunningFor key={runningSince} since={runningSince} />
+            <span className="truncate">
+              <RunningFor key={runningSince} since={runningSince} />
+            </span>
           ) : (
             <>
-              {agentLabel && <>{agentLabel} · </>}
-              {timeAgo(conversation.updated_at || conversation.created_at, tTime, locale)}
+              {agentLabel && <span className="min-w-0 flex-1 truncate">{agentLabel}</span>}{" "}
+              <span
+                className={cn(
+                  "ms-auto shrink-0 tabular-nums",
+                  // Gone, not cut in half, while the row's actions stand over it.
+                  !inSheet &&
+                    "touch:hidden group-focus-within:invisible group-hover:invisible group-has-data-[state=open]:invisible",
+                )}
+              >
+                {timeAgo(conversation.updated_at || conversation.created_at, tTime, locale)}
+              </span>
             </>
           )}
         </p>

@@ -128,7 +128,7 @@ export function WatchesCard({
           {[0, 1].map((watch) => (
             <li
               key={watch}
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-6"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-(--card-pad) py-3 sm:flex-nowrap"
               aria-hidden
             >
               <div className="min-w-0 flex-1 space-y-1">
@@ -201,7 +201,7 @@ export function WatchRow({
   return (
     <li
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-6",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 px-(--card-pad) py-3 sm:flex-nowrap",
         className,
       )}
     >

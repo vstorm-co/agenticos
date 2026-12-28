@@ -9,7 +9,7 @@ export function SpendSkeleton() {
   return (
     <div className="space-y-4">
       <Card>
-        <div className="border-b px-4 py-3 sm:px-6">
+        <div className="border-b px-(--card-pad) py-3">
           <Skeleton className="h-9 w-36" />
         </div>
         <CardContent className="grid grid-cols-2 gap-6 p-6 lg:grid-cols-4">

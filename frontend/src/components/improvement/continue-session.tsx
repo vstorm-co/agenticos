@@ -117,7 +117,7 @@ export function ContinueSession({
   }
   if (!waiting) return null;
   return (
-    <section className={emphasis ? "space-y-4" : "space-y-4 rounded-xl border p-4 sm:p-6"}>
+    <section className={emphasis ? "space-y-4" : "space-y-4 rounded-xl border p-(--card-pad)"}>
       <div className="flex flex-wrap gap-3">
         {lead}
         {(!emphasis || canContinue) && (

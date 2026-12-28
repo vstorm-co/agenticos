@@ -192,7 +192,7 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
                   link the widest thing on the screen. */}
               <Button
                 variant="outline"
-                className="max-sm:size-11 max-sm:px-0"
+                className="max-sm:size-11 max-sm:rounded-full max-sm:px-0"
                 title={t("preferences")}
               >
                 <SlidersHorizontal className="size-4" aria-hidden />
@@ -220,7 +220,10 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
                 crossfade(document.getElementById("main"), () => changeFilter(next))
               }
             >
-              <SelectTrigger aria-label={t("filterLabel")} className="h-11 w-full min-w-0">
+              <SelectTrigger
+                aria-label={t("filterLabel")}
+                className="bg-control h-11 w-full min-w-0 rounded-full border-transparent px-4"
+              >
                 <SelectValue />
                 {filter === "all" && counted && (
                   <span

@@ -298,7 +298,7 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
       aria-label={loadingConnections ? states("loading") : undefined}
       aria-busy={loadingConnections || undefined}
     >
-      <CardHeader className="shrink-0 flex-col gap-3 space-y-0 border-b px-4 py-4 sm:px-6 @3xl/sessions:flex-row @3xl/sessions:items-center @3xl/sessions:justify-between">
+      <CardHeader className="shrink-0 flex-col gap-3 space-y-0 border-b px-(--card-pad) py-4 @3xl/sessions:flex-row @3xl/sessions:items-center @3xl/sessions:justify-between">
         {loadingConnections ? (
           <div
             className="flex w-full flex-col gap-3 @3xl/sessions:flex-row @3xl/sessions:items-center @3xl/sessions:justify-between"

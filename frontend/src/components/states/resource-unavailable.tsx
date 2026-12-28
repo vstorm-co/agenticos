@@ -58,7 +58,7 @@ export function PageNotFound() {
 
 function UnavailableFrame(props: ComponentProps<typeof EmptyState>) {
   return (
-    <div className="border-border bg-card flex min-h-0 w-full flex-1 flex-col items-center justify-center rounded-xl border px-6 py-8">
+    <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center px-6 py-8">
       <EmptyState className="border-0 bg-transparent p-0 sm:p-0" {...props} />
     </div>
   );

@@ -340,7 +340,7 @@ function SkillSession({
             )}
             {step === "result" && (
               <section className="space-y-4">
-                <Card className="space-y-2 p-4 sm:p-6">
+                <Card className="space-y-2 p-(--card-pad)">
                   <h2 className="text-base font-medium">{t("workspace.title")}</h2>
                   <p className="text-muted-foreground text-sm">{t("workspace.hint")}</p>
                   <p className="text-sm font-medium">

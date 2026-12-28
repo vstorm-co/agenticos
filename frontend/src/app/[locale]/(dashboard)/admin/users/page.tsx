@@ -98,7 +98,7 @@ export default function AdminUsersPage() {
       {
         key: "email",
         header: t("user"),
-        className: "w-full max-w-0 sm:w-[30%] pl-3 sm:pl-6",
+        className: "w-full max-w-0 sm:w-[30%] pl-3 sm:pl-(--card-pad)",
         sortable: true,
         cell: (u) => (
           <div className="flex min-w-0 items-center gap-3">

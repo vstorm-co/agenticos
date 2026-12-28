@@ -280,7 +280,7 @@ export function EvalRunView({ agentId, runId }: { agentId: string; runId: string
             )}
           </TabsContent>
           <TabsContent value="criteria" className="pt-3">
-            <section className="bg-card rounded-xl border p-4 sm:p-6">
+            <section className="bg-card rounded-xl border p-(--card-pad)">
               {(comparison?.families?.length ?? 0) > 0 ? (
                 <CriteriaTable criteria={familyRows(comparison?.families ?? [])} />
               ) : (

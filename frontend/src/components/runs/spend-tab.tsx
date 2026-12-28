@@ -408,7 +408,7 @@ export function SpendTab({
       <Card>
         {/* The same header grammar as the history tab's: what the card is on
             the left, its export on the right, carrying the page's window. */}
-        <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 border-b px-4 py-4 sm:px-6">
+        <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 border-b px-(--card-pad) py-4">
           <div className="min-w-0 flex-1 space-y-1">
             <CardTitle className="text-sm">{t("whereTheMoneyWent")}</CardTitle>
             {/* The window the server chose, said the way it was chosen. There is no

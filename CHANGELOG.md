@@ -123,6 +123,11 @@ Two things are versioned separately from this file and worth knowing about:
   **Overview** opens with what waits for your decision, and **Spend** with what the
   period cost, each drawn larger than the figures beside it. The bars that float
   over a phone's page let it show through.
+- The chat list says who on the left and when on the right, and an agent with
+  nothing under way takes one line. **Routines** is a plain list like the other
+  pages, and what stops a routine still stands under it in red. A project's export is
+  in its "…" menu, and its task tracker is on the **Tasks** tab. Every card has the
+  same margin.
 - One page turns into the next instead of cutting to it: it slides the way its entry
   lies in the menu, and a tab crossfades in place. A page that loads at once no
   longer flashes grey placeholders first, and changing a tab in your settings no

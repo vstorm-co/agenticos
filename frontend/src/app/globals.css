@@ -211,7 +211,7 @@
     padding-inline: 0.375rem;
 
     > table {
-      --row-edge: 1.125rem;
+      --row-edge: calc(var(--card-pad) - 0.375rem);
     }
   }
 }

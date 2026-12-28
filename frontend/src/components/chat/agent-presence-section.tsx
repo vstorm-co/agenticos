@@ -382,14 +382,15 @@ function AgentRow({
   };
   const elapsed = (run: PresenceRun) =>
     formatElapsed(now - Date.parse(run.step_started_at ?? run.started_at), tSteps);
-  // A row always says something: what it does now, else when it last worked for the
-  // reader, else - never run yet - what it is for.
+  // A row always says something: what it does now, else - never run yet - what it
+  // is for. A quiet agent that has worked takes one line, with when at its end.
+  const quietSince = !top && !agent.draft && agent.last_active_at ? agent.last_active_at : null;
   const status = top
     ? doing(top, t, tTools, action)
     : agent.draft
       ? t("draft")
-      : agent.last_active_at
-        ? t("lastActive", { when: timeAgo(agent.last_active_at, tTime, locale) })
+      : quietSince
+        ? null
         : (agent.description ?? t("ready"));
   const via = top?.place === "delegation" ? where(top, t, nameOf) : (top?.project_name ?? null);
   const screen = agent.runs.find((run) => run.live_view !== null);
@@ -493,6 +494,19 @@ function AgentRow({
                 </span>
               )}
             </span>
+            {quietSince && (
+              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                <span
+                  aria-hidden
+                  className="group-focus-within/agent:hidden group-hover/agent:hidden"
+                >
+                  {timeAgo(quietSince, tTime, locale)}
+                </span>
+                <span className="sr-only">
+                  {t("lastActive", { when: timeAgo(quietSince, tTime, locale) })}
+                </span>
+              </span>
+            )}
           </button>
         </PopoverAnchor>
         <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1 text-xs tabular-nums group-focus-within/agent:hidden group-hover/agent:hidden">

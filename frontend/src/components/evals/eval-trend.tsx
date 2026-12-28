@@ -16,7 +16,7 @@ export function EvalTrend({
   return (
     <section
       aria-label={t("trendTitle")}
-      className={cn("border-border space-y-3 border-b p-4 sm:p-6", className)}
+      className={cn("border-border space-y-3 border-b p-(--card-pad)", className)}
     >
       <h3 className="flex items-center gap-2 text-sm font-medium">
         <ChartNoAxesCombined className="text-muted-foreground size-4" aria-hidden />

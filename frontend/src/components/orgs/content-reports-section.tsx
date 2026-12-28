@@ -61,14 +61,14 @@ export function ContentReportsSection() {
       contentClassName="p-0"
     >
       {reports.isError ? (
-        <div className="p-4 sm:p-6">
+        <div className="p-(--card-pad)">
           <ErrorState
             title={t("failedLoad")}
             cta={{ label: t("retry"), onClick: () => void reports.refetch() }}
           />
         </div>
       ) : !reports.data ? (
-        <div className="p-4 sm:p-6">
+        <div className="p-(--card-pad)">
           <LoadingState variant="skeleton-list" rows={3} />
         </div>
       ) : items.length === 0 ? (
@@ -152,7 +152,7 @@ function ReportRow({ report }: { report: ContentReport }) {
   };
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:px-6">
+    <li className="flex flex-col gap-3 px-(--card-pad) py-3 sm:flex-row sm:items-start">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-medium">
           <Author report={report} />

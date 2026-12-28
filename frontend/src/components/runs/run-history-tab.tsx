@@ -258,7 +258,7 @@ export function RunHistoryTab({
           the same figure the dashboard's Outcomes donut shows (§8a.4). */}
       {agentId !== null && canView && <VersionStrip agentId={agentId} period={period} />}
       <Card className="flex min-h-0 flex-1 flex-col">
-        <CardHeader className="shrink-0 gap-3 space-y-0 border-b px-4 py-3 sm:px-6">
+        <CardHeader className="shrink-0 gap-3 space-y-0 border-b px-(--card-pad) py-3">
           <CardTitle className="sr-only">{t("runHistory2")}</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             {canView && (

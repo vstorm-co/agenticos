@@ -26,7 +26,10 @@ export function SectionPicker({
 }) {
   return (
     <Select value={active} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className={cn("h-11 min-w-0", className)}>
+      <SelectTrigger
+        aria-label={label}
+        className={cn("bg-control h-11 min-w-0 rounded-full border-transparent px-4", className)}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

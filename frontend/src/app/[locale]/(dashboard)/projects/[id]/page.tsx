@@ -106,16 +106,12 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             <>
               {/* Beside Share rather than New chat: on a phone it is a row of
                   the "…" menu, and New chat is the header's one button. */}
-              {project.can_use &&
+              {/* Its tracker keeps the task board, so it stands with the board. */}
+              {tab === "tasks" &&
+                project.can_use &&
                 !["queued", "running"].includes(project.workspace_move?.status ?? "") && (
                   <ProjectTrackingControl project={project} />
                 )}
-              {project.can_edit && (
-                <Button variant="outline" onClick={() => setExportOpen(true)}>
-                  <Download className="size-4" />
-                  {tp("exportProjectTitle")}
-                </Button>
-              )}
               <ShareResourceButton
                 resourceType="project"
                 resourceId={project.id}
@@ -125,6 +121,14 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             </>
           )
         }
+        menu={[
+          project?.can_edit && {
+            kind: "item",
+            label: tp("exportProjectTitle"),
+            icon: Download,
+            onSelect: () => setExportOpen(true),
+          },
+        ]}
         actions={
           project ? (
             tab === "tasks" ? (
@@ -187,7 +191,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
               </>
             )}
           </TabsTrigger>
-          <TabsTrigger disabled={isLoading} value="tasks">
+          <TabsTrigger disabled={isLoading} value="tasks" data-tour="project-tab-tasks">
             <ListTodo className="size-4 shrink-0" aria-hidden />
             {tTasks("tasks")}
           </TabsTrigger>

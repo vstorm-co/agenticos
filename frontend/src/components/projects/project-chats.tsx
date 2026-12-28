@@ -98,7 +98,7 @@ function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[
         header: t("columnChat"),
         // The title takes whatever the other columns leave: they fit their
         // contents, so a wide page shows more of the title, not a gap on the right.
-        className: "w-full max-w-0 pl-3 sm:pl-6",
+        className: "w-full max-w-0 pl-3 sm:pl-(--card-pad)",
         sortable: true,
         sortValue: (chat) => (chat.title || "").toLowerCase(),
         cell: (chat) => (

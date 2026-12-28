@@ -106,7 +106,6 @@ function RoutineResults({
       <ListCard
         fill
         namedByPage
-        layout="grid"
         title={t("activityTitle")}
         counted={loading || error ? null : t("routineCount", { count: items.length })}
         controls={
@@ -164,13 +163,13 @@ function RoutineResults({
                 cta={{ label: t("clearSearch"), onClick: () => list.setQuery("") }}
               />
             ) : (
-              <ul className="space-y-2 md:space-y-3">
+              <ul className={phone ? "space-y-2" : "list-rows"}>
                 {list.visible.map((item) => {
                   if (item.kind === "monitor") {
                     const watch = item.row;
                     const entry = (
                       <WatchRow
-                        className={phone ? "p-0" : "border-foreground/8 bg-card rounded-xl border"}
+                        className={phone ? "p-0" : "list-row"}
                         key={`monitor:${watch.id}`}
                         watch={watch}
                         lapsed={connections.some(
@@ -220,6 +219,7 @@ function RoutineResults({
                       trigger={trigger}
                       showAgent={agentId === null}
                       blockers={blockers}
+                      className={phone ? undefined : "list-row py-3"}
                     />
                   );
                   const issue = blockers.find((b) => b.severity === "blocked") ?? blockers[0];

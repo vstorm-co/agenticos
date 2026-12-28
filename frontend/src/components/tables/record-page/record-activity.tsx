@@ -81,7 +81,7 @@ export function RecordActivity({
               .map((key) => byId.get(key))
               .filter((column): column is ColumnDef => column !== undefined);
             return (
-              <li key={revision.revision} className="space-y-2 px-4 py-3 text-sm sm:px-6">
+              <li key={revision.revision} className="space-y-2 px-(--card-pad) py-3 text-sm">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <RecordSourceBadge source={revision.actor} fallback={t("unknown")} />
                   {revision.actor?.drafted_by_name && (
@@ -143,7 +143,7 @@ export function RecordActivity({
             );
           })}
           {hasMore && (
-            <li className="px-4 py-3 sm:px-6">
+            <li className="px-(--card-pad) py-3">
               <Button
                 variant="link"
                 size="sm"

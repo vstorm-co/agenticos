@@ -56,6 +56,7 @@ interface TriggerRowProps {
    * (`useRoutinesReadiness`). Without it, only what the listing itself proves.
    */
   blockers?: RoutineBlocker[];
+  className?: string;
 }
 
 /**
@@ -70,7 +71,12 @@ interface TriggerRowProps {
  * server, so a Viewer holding an explicit run grant on one agent manages that
  * agent's triggers here without a role-level check hiding them first.
  */
-export function TriggerRow({ trigger, showAgent = false, blockers: read }: TriggerRowProps) {
+export function TriggerRow({
+  trigger,
+  showAgent = false,
+  blockers: read,
+  className,
+}: TriggerRowProps) {
   const t = useTranslations("triggers");
   const me = useAuthStore((state) => state.user?.id);
   const [reviewing, setReviewing] = useState<RoutineAccessTab | null>(null);
@@ -118,8 +124,8 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
 
   return (
     // A chat result can be narrow on a wide screen: size the card by its own container.
-    // Paused reads as greyed out whatever else is true; an active routine that will
-    // not run is red, and one whose runs will stop on a person is amber.
+    // A row of a list, not a box: paused reads as greyed out, and an active routine
+    // that will not run, or will stop on a person, says so on a line of its own.
     <article
       data-state={
         !trigger.is_active
@@ -133,14 +139,8 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
                 : "ready"
       }
       className={cn(
-        "group @container/routine flex w-full min-w-0 flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors",
-        !trigger.is_active
-          ? "border-foreground/8 bg-muted/40 hover:border-foreground/20"
-          : blocked
-            ? "border-destructive/40 bg-destructive/5 hover:border-destructive/60"
-            : attention
-              ? "border-warning/40 bg-warning/5 hover:border-warning/60"
-              : "border-foreground/8 bg-card hover:border-foreground/20",
+        "group @container/routine flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2",
+        className,
       )}
     >
       <button
@@ -148,7 +148,7 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
         onClick={openRuns}
         aria-label={t("viewRuns")}
         aria-describedby={marksId}
-        className="hover:bg-muted/40 -m-1 flex w-full min-w-0 flex-1 basis-full items-center gap-3 rounded-lg p-1 text-left transition-colors @min-[48rem]/routine:basis-0"
+        className="flex w-full min-w-0 flex-1 basis-full items-center gap-3 rounded-lg text-left @min-[48rem]/routine:basis-0"
       >
         {/* The kind of routine in a tile, with the agent that runs it tucked into
             its corner - one mark to scan down the list rather than two loose icons. */}
@@ -215,7 +215,7 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
           </p>
           <p
             className={cn(
-              "text-muted-foreground/80 line-clamp-2 text-xs [overflow-wrap:anywhere]",
+              "text-muted-foreground/80 line-clamp-1 text-xs [overflow-wrap:anywhere]",
               dim,
             )}
           >

@@ -80,18 +80,13 @@ export function TriggersPanel({ agentId, canCreate, reachesPersonal = false }: T
         ) : (
           <>
             {reachesPersonal && (
-              <p className="text-muted-foreground border-b px-4 py-3 text-xs leading-relaxed sm:px-6">
+              <p className="text-muted-foreground border-b px-(--card-pad) py-3 text-xs leading-relaxed">
                 {t("personalReachHint")}
               </p>
             )}
-            {/* A routine draws its own card on the Routines page; inside this one
-                it is a row, not a box in a box. */}
             <ul className="divide-border divide-y">
               {triggers.map((trigger) => (
-                <li
-                  key={trigger.id}
-                  className="[&>article]:rounded-none [&>article]:border-0 [&>article]:px-4 sm:[&>article]:px-6"
-                >
+                <li key={trigger.id} className="px-(--card-pad) py-3">
                   <TriggerRow trigger={trigger} blockers={readiness(trigger)} />
                 </li>
               ))}

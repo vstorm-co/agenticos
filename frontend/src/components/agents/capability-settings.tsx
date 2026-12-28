@@ -465,7 +465,7 @@ export function CapabilityDetail({
     // Grouped and named, so the tool rows are read as belonging to this
     // capability rather than to the page.
     <Card role="group" aria-label={definition.name}>
-      <CardContent className="space-y-4 p-4 sm:p-6">
+      <CardContent className="space-y-4 p-(--card-pad)">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium">{definition.name}</span>
           {definition.name.toLowerCase() !== definition.id.toLowerCase() && (

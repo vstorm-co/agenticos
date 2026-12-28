@@ -1270,7 +1270,7 @@ function AgentBuilderPage({ params }: PageProps) {
                 hasAvatar={agent.has_avatar}
                 colorSlot={agent.avatar_color}
                 size="lg"
-                className="max-md:size-11"
+                className="size-11"
                 version={avatarVersion}
               />
               {canEdit && (
@@ -1938,7 +1938,7 @@ function AgentBuilderPage({ params }: PageProps) {
 
           <TabsContent value="build" className="mt-4 space-y-4">
             <Card data-tour="agent-instructions">
-              <CardContent className="p-4 sm:p-6">
+              <CardContent className="p-(--card-pad)">
                 <InstructionsEditor
                   // Named, because a placeholder is not a label: it is the only
                   // accessible name this control had, and it is the one thing that
@@ -2386,7 +2386,7 @@ function AgentBuilderPage({ params }: PageProps) {
                     />
                   </div>
                 </div>
-                <div className="divide-border divide-y rounded-lg border [&>*]:px-4 [&>*]:py-3">
+                <div className="divide-border divide-y border-t [&>*]:py-4 [&>*:last-child]:pb-0">
                   <LoopGuardFields
                     value={spec.loop_guard}
                     onChange={(loop_guard) => update({ loop_guard })}
@@ -2692,7 +2692,7 @@ function BuilderSkeleton({ tab }: { tab: string }) {
 
       {tab === "build" ? (
         <Card aria-hidden="true">
-          <CardContent className="space-y-2 p-4 sm:p-6">
+          <CardContent className="space-y-2 p-(--card-pad)">
             <div className="flex h-9 items-center justify-between">
               <Skeleton className="h-4 w-28" />
               <Skeleton className="h-8 w-24 rounded-lg" />
