@@ -180,9 +180,9 @@ class RunExportService:
         organization scope as the list route, so the file is *what is on screen*
         rather than a second query with its own semantics. The date range in
         `filters` is mandatory here where it is optional there, and the caller's
-        `user_id` is overwritten with their own when the `Scope.OWN` floor binds. The
-        name of a file without the platform's own work says so, because its costs then
-        add up to less than the bill.
+        `user_id` is overwritten with their own when the `Scope.OWN` floor binds. With
+        `include_background=False` the file's name says so, because its costs then add
+        up to less than the bill.
         """
         require_range(filters.started_from, filters.started_to)
         floor = self._own_floor(ctx)
