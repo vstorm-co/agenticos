@@ -138,14 +138,8 @@ describe("BackgroundWork", () => {
         ? [
             run("watch", { surface: "proactive" }),
             run("reply", { surface: "proactive", initiated_by_publisher_fallback: true }),
-            // Platform work is listed here only while it waits for somebody's decision.
-            run("look", {
-              surface: "proactive",
-              system_role: "daily_briefing",
-              status: "awaiting_approval",
-            }),
           ]
-        : [],
+        : [run("deleted-routine", { surface: "schedule", trigger_id: null })],
     );
 
     render(<BackgroundWork agentId="a1" canViewRuns />);
@@ -153,7 +147,7 @@ describe("BackgroundWork", () => {
     const row = (id: string) => document.querySelector(`[data-background-run="${id}"]`);
     expect(row("watch")).toHaveTextContent("Watch check");
     expect(row("reply")).toHaveTextContent("Channel reply");
-    expect(row("look")).toHaveTextContent("Daily briefing (system)");
+    expect(row("deleted-routine")).toHaveTextContent("Routine run");
   });
 
   it("lists only the latest few runs", () => {

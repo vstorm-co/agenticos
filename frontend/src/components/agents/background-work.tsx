@@ -11,7 +11,6 @@ import { useRuns } from "@/hooks/use-runs";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useWatches } from "@/hooks/use-watches";
 import { ROUTES } from "@/lib/constants";
-import { systemRoleKey } from "@/lib/runs/system-role";
 import { timeAgo } from "@/lib/utils";
 import type { Watch } from "@/lib/watches-api";
 import type { Trigger } from "@/types/triggers";
@@ -83,7 +82,6 @@ export function BackgroundWork({
   children?: ReactNode;
 }) {
   const t = useTranslations("agentBackground");
-  const tActivity = useTranslations("pages.runs");
   const tTime = useTranslations("time");
   const locale = useLocale();
   const { triggers } = useTriggers(agentId);
@@ -125,8 +123,6 @@ export function BackgroundWork({
   const runName = (run: AgentRun): string => {
     const routine = run.trigger_id && routineName.get(run.trigger_id);
     if (routine) return routine;
-    const role = systemRoleKey(run.system_role);
-    if (role !== null) return tActivity(role);
     if (run.surface !== "proactive") return t("routineRun");
     return run.initiated_by_publisher_fallback ? t("channelReply") : t("watchRun");
   };
