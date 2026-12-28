@@ -39,6 +39,9 @@ class TestTheCatalog:
     def test_every_phrase_has_its_english(self) -> None:
         assert [key for key, texts in PHRASES.items() if DEFAULT_LOCALE not in texts] == []
 
+    def test_bulgarian_has_every_phrase(self) -> None:
+        assert [key for key, texts in PHRASES.items() if "bg" not in texts] == []
+
     def test_a_translation_is_only_for_a_console_language(self) -> None:
         assert {locale for texts in PHRASES.values() for locale in texts} <= LOCALES
 

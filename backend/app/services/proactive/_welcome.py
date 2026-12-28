@@ -80,6 +80,10 @@ GREETING = {
         "歡迎來到 {organization}！我是 {bot}，這裡的 AI 助理。你可以直接在這個聊天裡問我任何問題，"  # noqa: RUF001 - Chinese full-width punctuation
         "也可以開啟主控台：{url}"  # noqa: RUF001 - Chinese full-width punctuation
     ),
+    "bg": (
+        "Добре дошли в {organization}! Аз съм {bot}, тукашният AI асистент. Питайте ме каквото "
+        "пожелаете направо в този чат или отворете конзолата: {url}"
+    ),
 }
 
 # No WhatsApp: a member is found by email, and WhatsApp has no lookup by one (#2076).

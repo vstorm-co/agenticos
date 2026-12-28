@@ -1,5 +1,5 @@
 ---
-source_sha: "1327fe03870b"
+source_sha: "f84c7a02189c"
 ---
 
 # Spec agenta { #the-agent-spec }
@@ -27,7 +27,7 @@ console”). Zobacz, [dokąd trafia nazwa wdrożenia](../deployment.md#identity)
 definiuje własną zmienną `platform_name`, zachowuje jej wartość: nazwa stała się
 zmienną systemową dopiero wtedy, gdy agenci mogli już ją definiować.
 
-`{{language}}` to zapisany język konta osoby, w imieniu której działa run, podany jako nazwa języka (English, Polish, German, Turkish, French, Dutch, Brazilian Portuguese lub Ukrainian). Gdy run nie ma osoby albo obsługiwanej preferencji, wartością jest English; runy bez nadzoru nie przejmują języka autora publikacji.
+`{{language}}` to zapisany język konta osoby, w imieniu której działa run, podany jako nazwa języka (English, Polish, German, Turkish, French, Dutch, Brazilian Portuguese, Ukrainian lub Bulgarian). Gdy run nie ma osoby albo obsługiwanej preferencji, wartością jest English; runy bez nadzoru nie przejmują języka autora publikacji.
 
 Briefing osoby traktuje tę wartość jako rezerwę: jawne wymagania językowe agenta i prośby użytkownika zachowują priorytet instrukcji; poza tym odpowiedź podąża za bieżącą wiadomością, przy niejednoznaczności za ustalonym językiem rozmowy, a dopiero potem za preferencją konta. Cytowane źródła i wyniki narzędzi nie ustalają języka odpowiedzi. Opublikowane instrukcje pozostają niezmienne: jeśli starsza kopia AgenticOS jawnie nakazuje język konta, przejrzyj ją i opublikuj nową wersję, aby zastosować ten domyślny wybór języka rozmowy. Zachowaj celowe instrukcje agentów o stałym języku.
 

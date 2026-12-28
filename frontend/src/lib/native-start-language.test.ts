@@ -58,7 +58,7 @@ it("uses Ukrainian system preferences in the native start", async () => {
   expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "uk" });
 });
 
-it.each(["pl", "de", "tr", "pt", "nl", "uk", "vi", "zh-hans", "zh-hant"] as const)(
+it.each(["pl", "de", "tr", "pt", "nl", "uk", "vi", "zh-hans", "zh-hant", "bg"] as const)(
   "translates the complete native catalog in %s",
   (locale) => {
     for (const [source, translations] of Object.entries(TRANSLATIONS)) {

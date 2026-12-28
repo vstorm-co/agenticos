@@ -476,7 +476,9 @@ fn oauth_verifier(app: AppHandle, code: String) -> Result<String, String> {
 
 fn connection_setup_path(language: Option<&str>) -> String {
     language
-        .filter(|language| ["en", "pl", "de", "tr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant"].contains(language))
+        .filter(|language| {
+            ["en", "pl", "de", "tr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant", "bg"].contains(language)
+        })
         .map(|language| format!("{language}/{CONNECTION_SETUP}"))
         .unwrap_or_else(|| CONNECTION_SETUP.to_string())
 }
@@ -494,7 +496,7 @@ fn connection_target(typed: &str) -> Result<(Url, Option<String>), String> {
         ["invitations", token] => Some(*token),
         [locale, "invitations", token]
             if [
-                "en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant",
+                "en", "pl", "de", "tr", "fr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant", "bg",
             ]
             .contains(locale) =>
         {
@@ -581,7 +583,7 @@ mod onboarding_language_tests {
 
 #[tauri::command]
 fn set_onboarding_language(app: AppHandle, language: String) -> Result<(), String> {
-    if !["en", "pl", "de", "tr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant"].contains(&language.as_str()) {
+    if !["en", "pl", "de", "tr", "nl", "pt", "uk", "vi", "zh-hans", "zh-hant", "bg"].contains(&language.as_str()) {
         return Err("Unsupported language".into());
     }
     settings::update(&app, |settings| settings.onboarding_language = Some(language))?;

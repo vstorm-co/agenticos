@@ -45,6 +45,7 @@ class TestRendering:
             ("vi", "Vietnamese"),
             ("zh-hans", "Simplified Chinese"),
             ("zh-hant", "Traditional Chinese"),
+            ("bg", "Bulgarian"),
             (None, "English"),
             ("unknown {{user_email}}", "English"),
         ],
