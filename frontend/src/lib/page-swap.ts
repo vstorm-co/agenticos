@@ -24,10 +24,17 @@ type Swap = "slide" | "fade";
 let running: ViewTransition | null = null;
 let arrived: (() => void) | null = null;
 let replaying = false;
+/** Updates whose result nobody sees yet: the page on screen is still the picture. */
+let holding = 0;
 
-function canSwap(): boolean {
+function canSwap(surface: Element): boolean {
   const root = document.documentElement;
+  // The picture lies over everything, so it would cover a dialog closing above it.
+  const covered = [...document.querySelectorAll('[role="dialog"][data-state="open"]')].some(
+    (dialog) => !dialog.contains(surface),
+  );
   return (
+    !covered &&
     typeof document.startViewTransition === "function" &&
     document.visibilityState === "visible" &&
     root.dataset.motion !== "reduce" &&
@@ -44,7 +51,14 @@ function start(kind: Swap, surface: HTMLElement, update: () => void | Promise<vo
   document.querySelector(`[${SURFACE}]`)?.removeAttribute(SURFACE);
   root.setAttribute(SWAP, kind);
   surface.setAttribute(SURFACE, "");
-  const transition = document.startViewTransition(update);
+  const transition = document.startViewTransition(async () => {
+    holding += 1;
+    try {
+      await update();
+    } finally {
+      holding -= 1;
+    }
+  });
   running = transition;
   // Skipping rejects `ready`; the page has changed all the same.
   transition.ready.catch(() => undefined);
@@ -57,14 +71,68 @@ function start(kind: Swap, surface: HTMLElement, update: () => void | Promise<vo
   transition.finished.then(settle, settle);
 }
 
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Makes a change and waits for it to show in `surface`, no longer than a hold.
+ *
+ * A tab kept in the address changes nothing by itself: the router renders it a
+ * moment later, and a picture taken before that is of the tab being left.
+ */
+async function shown(surface: Element, change: () => void): Promise<void> {
+  let seen: (() => void) | undefined;
+  const mutated = new Promise<void>((resolve) => (seen = resolve));
+  const watch = new MutationObserver(() => seen!());
+  watch.observe(surface, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributeFilter: ["aria-selected", "aria-pressed", "aria-checked", "aria-current", "hidden"],
+  });
+  flushSync(change);
+  if (watch.takeRecords().length === 0) await Promise.race([mutated, pause(MAX_HOLD_MS)]);
+  watch.disconnect();
+}
+
 /** Shows another tab of the sheet or dialog `from` sits in, crossfading the two. */
 export function crossfade(from: Element | null, change: () => void): void {
-  const surface = from?.closest<HTMLElement>('[role="dialog"], #main');
-  if (!surface || !canSwap()) {
+  const surface = from?.closest<HTMLElement>('[role="dialog"], [data-chat-pane], #main');
+  if (!surface || !canSwap(surface)) {
     change();
     return;
   }
-  start("fade", surface, () => flushSync(change));
+  start("fade", surface, () => shown(surface, change));
+}
+
+/**
+ * Turns the open conversation into another, leaving the list beside it alone.
+ *
+ * Opening one empties the transcript before it reads the next, so the old one is
+ * held until the new messages are in. A slow one lets go to its placeholder, and
+ * `fadeIn` brings the messages when they come.
+ */
+export function turnChat<T>(change: () => T | Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const run = () => void Promise.resolve(change()).then(resolve, reject);
+    const pane = document.querySelector<HTMLElement>("[data-chat-pane]");
+    // On a phone the pane is not there while its list is; and a page still sliding
+    // in is turning already.
+    const surface = pane?.getClientRects().length ? pane : document.getElementById("main");
+    const sliding = document.documentElement.getAttribute(SWAP) === "slide";
+    if (!pane || !surface || sliding || !canSwap(surface)) return run();
+    start("fade", surface, async () => {
+      const until = performance.now() + MAX_HOLD_MS;
+      await shown(surface, run);
+      while (surface.querySelector('[aria-busy="true"]') && performance.now() < until)
+        await pause(8);
+    });
+  });
+}
+
+/** Brings in what a placeholder stood for, unless a held swap is about to show it. */
+export function fadeIn(node: HTMLElement | null): void {
+  if (holding > 0 || document.documentElement.dataset.motion === "reduce") return;
+  node?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease" });
 }
 
 /** Whether a page swap is already drawing the page that just arrived. */
@@ -88,37 +156,65 @@ function offset(anchor: Element): [x: number, y: number] {
 }
 
 /**
- * Holds a click on a console link for the frame its page is captured in, then
- * lets the same click through, so the link's own handlers do the navigating.
+ * Holds a click for the frame its page is captured in, then lets the same click
+ * through, so the link's or button's own handlers do the work.
+ *
+ * Console links do this by themselves. Buttons do inside `data-view-switch`: views
+ * of one thing, or with `"toggle"` a button that turns its own view on and off.
  */
 export function swapOnClick(event: MouseEvent): void {
   if (replaying || event.defaultPrevented || event.button !== 0) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const clicked = event.target;
-  const anchor = clicked instanceof Element ? clicked.closest("a[href]") : null;
-  if (!clicked || !(anchor instanceof HTMLAnchorElement)) return;
+  if (!(clicked instanceof Element)) return;
+  const anchor = clicked.closest("a[href]");
+  const replay = () => {
+    replaying = true;
+    clicked.dispatchEvent(new MouseEvent(event.type, event));
+    replaying = false;
+  };
+  if (!(anchor instanceof HTMLAnchorElement)) {
+    const control = clicked.closest("button");
+    const views = control?.closest("[data-view-switch]");
+    if (!control || !views || control.hasAttribute("aria-haspopup")) return;
+    // One of several, and already the one on screen.
+    const chosen = control.matches(
+      '[aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]',
+    );
+    if (chosen && views.getAttribute("data-view-switch") !== "toggle") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    crossfade(control, replay);
+    return;
+  }
   if ((anchor.target && anchor.target !== "_self") || anchor.hasAttribute("download")) return;
   const target = navigationDestination(anchor.href);
-  if (!target || stripLocale(target.pathname) === stripLocale(window.location.pathname)) return;
+  if (!target) return;
+  const tab = anchor.closest("[data-tab-indicator]") !== null;
+  const samePage = stripLocale(target.pathname) === stripLocale(window.location.pathname);
+  // Of the links within a page, only its tabs change what is on it.
+  if (samePage && (!tab || anchor.getAttribute("aria-current") === "page")) return;
   const surface = document.getElementById("main");
   // An unsaved draft asks first, and the question must not wait under a picture.
   const drafts = Object.keys(useUnsavedChangesStore.getState().sources).length > 0;
-  if (!surface || drafts || !canSwap()) return;
+  if (!surface || drafts || !canSwap(surface)) return;
 
   event.preventDefault();
   event.stopImmediatePropagation();
+  if (samePage) {
+    crossfade(anchor, replay);
+    return;
+  }
   const [x, y] = offset(anchor);
   surface.ownerDocument.documentElement.style.setProperty("--swap-x", `${x}`);
   surface.ownerDocument.documentElement.style.setProperty("--swap-y", `${y}`);
   // A strip of tabs stays where it is while the page under it changes.
-  start(anchor.closest("[data-tab-indicator]") ? "fade" : "slide", surface, async () => {
+  start(tab ? "fade" : "slide", surface, async () => {
     const landed = new Promise<boolean>((resolve) => {
       arrived = () => resolve(true);
       setTimeout(() => resolve(false), MAX_HOLD_MS);
     });
-    replaying = true;
-    clicked.dispatchEvent(new MouseEvent(event.type, event));
-    replaying = false;
+    replay();
     const here = await landed;
     arrived = null;
     // Let go of a slow page: it gets the plain entrance when it comes.

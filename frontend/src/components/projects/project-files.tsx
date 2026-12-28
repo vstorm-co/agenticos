@@ -74,6 +74,7 @@ function DesktopProjectFiles({ project, folders }: ProjectFilesProps) {
         <div
           className="flex gap-1"
           data-tour="project-file-location"
+          data-view-switch
           role="group"
           aria-label={t("fileLocation")}
         >

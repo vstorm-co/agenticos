@@ -444,7 +444,7 @@ export function MemoryObjectLibrary({
             maxLength={160}
             placeholder={t("searchObjects")}
           />
-          <div className="flex flex-wrap gap-1">
+          <div data-view-switch className="flex flex-wrap gap-1">
             {KINDS.map((value) => (
               <Button
                 key={value}

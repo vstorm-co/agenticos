@@ -5,7 +5,16 @@ import { useWorkingStore } from "@/stores/working-store";
 
 import { onRemoteChange } from "@/lib/live-updates";
 import type { Mentionable } from "@/types/mention";
-import { useId, useEffect, useEffectEvent, useRef, useCallback, useMemo, useState } from "react";
+import {
+  useId,
+  useEffect,
+  useLayoutEffect,
+  useEffectEvent,
+  useRef,
+  useCallback,
+  useMemo,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
 import { ArrowDown, Bot, Gauge, MessagesSquare, PhoneCall, SlidersHorizontal } from "lucide-react";
@@ -173,6 +182,7 @@ import { usePermissions, useVoiceReadiness, useVoiceSession, type VoiceSession }
 import { useQueryClient } from "@tanstack/react-query";
 import { ROUTES } from "@/lib/constants";
 import { qk } from "@/lib/query-keys";
+import { fadeIn, turnChat } from "@/lib/page-swap";
 import { Perm } from "@/types/permissions";
 import { BrowserDictationPill, DictationPill } from "./dictation-bar";
 import { dictationHint, DictationStrip } from "./dictation-strip";
@@ -1203,7 +1213,7 @@ export function ChatContainer({
           onFork={canForkOpenConversation && accessKnown ? handleFork : undefined}
           forkingMessageId={forkingMessageId}
           forkedFrom={openConversation?.forked_from ?? null}
-          onOpenForkSource={(id) => void selectConversation(id)}
+          onOpenForkSource={(id) => void turnChat(() => selectConversation(id))}
           pins={pins}
           slashContext={slashContext}
           slashCommands={slashCommands}
@@ -1719,6 +1729,11 @@ function ChatUIContent({
   const roomPage = useRoomPage();
   const openingRoom = checkingLayout && (roomPage || loadingRooms || !!targetRoom);
   const isLoadingConversation = openingConversationId !== null || loadingMessages || openingRoom;
+  const wasLoading = useRef(isLoadingConversation);
+  useLayoutEffect(() => {
+    if (wasLoading.current && !isLoadingConversation) fadeIn(transcriptRef.current);
+    wasLoading.current = isLoadingConversation;
+  }, [isLoadingConversation, transcriptRef]);
   const keeps = useRoomMessageActions(room && !room.is_archived && !readOnly ? room.id : undefined);
   const { people, readers } = useRoomPeople(room?.id);
   const firstUnread = useFirstUnread(room, transcript, {

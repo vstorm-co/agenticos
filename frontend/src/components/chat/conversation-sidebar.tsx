@@ -103,6 +103,7 @@ import { WorkStatusIcon, WorkStatusSubmenu } from "./work-status";
 import { BOARD_COLUMNS, mayChangeStatus, type BoardColumn } from "@/hooks/use-conversation-board";
 import { useTurnElapsed } from "./work-fold";
 import { formatElapsed } from "@/lib/elapsed";
+import { turnChat } from "@/lib/page-swap";
 
 const ConversationSheetContext = createContext(false);
 
@@ -1318,7 +1319,8 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
   useEffect(() => {
     if (lastLinked.current === linkedId) return;
     lastLinked.current = linkedId;
-    if (linkedId !== null && linkedId !== currentConversationId) void selectConversation(linkedId);
+    if (linkedId !== null && linkedId !== currentConversationId)
+      void turnChat(() => selectConversation(linkedId));
   }, [linkedId, currentConversationId, selectConversation]);
 
   const changeView = (next: ConversationView) => {
@@ -1364,7 +1366,7 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
     onClearFilters: clearFilters,
     currentConversationId,
     isLoading: isListLoading || (view === "active" && grouped && projectList.isListLoading),
-    onSelect: selectConversation,
+    onSelect: (id: string) => void turnChat(() => selectConversation(id)),
     onDelete: deleteConversation,
     onArchive: archiveConversation,
     onUnarchive: unarchiveConversation,
@@ -1376,7 +1378,7 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
     shared,
     onLeaveShared: (id: string) => void leave(id),
     onStartWith: (agentId: string) => {
-      void startNewChat().then(() => selectionApi.getState().select(agentId));
+      void turnChat(() => startNewChat().then(() => selectionApi.getState().select(agentId)));
     },
   };
 
@@ -1465,7 +1467,7 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
         data-tour={column ? undefined : "chat-start"}
         aria-label={ts("newChat")}
         title={ts("newChat")}
-        onClick={() => startNewChat()}
+        onClick={() => void turnChat(() => startNewChat())}
         className={HEADER_ICON}
       >
         <SquarePen />
@@ -1496,7 +1498,7 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
         }
       }}
       onSelect={(id) => {
-        selectConversation(id);
+        void turnChat(() => selectConversation(id));
         close();
       }}
     />
@@ -1602,7 +1604,7 @@ export function ConversationSidebar({ className, drawerVisit }: ConversationSide
                 data-tour="chat-start"
                 className="h-11 shrink-0 gap-2 rounded-xl px-3"
                 onClick={() => {
-                  startNewChat();
+                  void turnChat(() => startNewChat());
                   close();
                 }}
               >

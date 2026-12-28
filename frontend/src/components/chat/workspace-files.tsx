@@ -660,7 +660,12 @@ function WorkspaceTiles({
   return (
     <div className="@container/tiles space-y-3" data-workspace-tiles>
       {folders.length > 1 && (
-        <div role="group" aria-label={t("fileLocation")} className="flex flex-wrap gap-2">
+        <div
+          role="group"
+          aria-label={t("fileLocation")}
+          data-view-switch
+          className="flex flex-wrap gap-2"
+        >
           {[null, ...folders].map((one) => (
             <button
               key={one ?? ""}

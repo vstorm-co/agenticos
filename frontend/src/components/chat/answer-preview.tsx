@@ -220,7 +220,7 @@ function PreviewTabs({
       {showCode && (
         <CopyButton text={result.source} className="size-8 opacity-100 max-md:size-10" />
       )}
-      <div className="bg-foreground/5 flex items-center rounded-full p-0.5">
+      <div data-view-switch className="bg-foreground/5 flex items-center rounded-full p-0.5">
         {[false, true].map((code) => (
           <IconButton
             key={String(code)}

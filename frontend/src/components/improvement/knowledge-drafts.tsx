@@ -101,7 +101,12 @@ export function KnowledgeDrafts({ session }: { session: Improvement }) {
           {t("draftingFailed")}
         </p>
       )}
-      <div role="group" aria-label={t("knowledgeMode")} className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label={t("knowledgeMode")}
+        data-view-switch
+        className="flex flex-wrap gap-2"
+      >
         {(["context", "retrieval"] as const).map((value) => (
           <Button
             key={value}

@@ -442,6 +442,7 @@ export function FileExplorer({
               data-tour="workspace-graph"
               className="max-md:size-11 max-md:rounded-full max-md:p-0"
               aria-pressed={graphView}
+              data-view-switch="toggle"
               onClick={() => setGraphView(!graphView)}
             >
               {graphView ? (
@@ -834,6 +835,7 @@ export function FileExplorer({
                       variant="ghost"
                       size="sm"
                       aria-pressed={asSource}
+                      data-view-switch="toggle"
                       onClick={() => setAsSource(!asSource)}
                     >
                       {asSource ? t("preview") : t("source")}

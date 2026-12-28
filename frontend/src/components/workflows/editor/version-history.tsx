@@ -126,6 +126,7 @@ function VersionPreviewDialog({
             variant="outline"
             size="sm"
             aria-pressed={comparing}
+            data-view-switch="toggle"
             disabled={detail === undefined}
             onClick={() => setComparing(!comparing)}
           >

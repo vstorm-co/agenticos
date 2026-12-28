@@ -272,6 +272,7 @@ export function TestPanel({
       {compare !== null && (
         <div
           className="flex gap-1 px-3 py-2 lg:hidden"
+          data-view-switch
           role="group"
           aria-label={t("testPanelCompare")}
         >

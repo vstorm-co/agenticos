@@ -49,6 +49,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import type { Suggestion } from "@/lib/suggestions-api";
 import { timeAgo } from "@/lib/utils";
+import { crossfade } from "@/lib/page-swap";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
 import { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questions";
@@ -209,7 +210,12 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
       {phone ? (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
           <div className="flex shrink-0 items-center gap-2" data-tour="inbox-filters">
-            <Select value={filter} onValueChange={changeFilter}>
+            <Select
+              value={filter}
+              onValueChange={(next) =>
+                crossfade(document.getElementById("main"), () => changeFilter(next))
+              }
+            >
               <SelectTrigger aria-label={t("filterLabel")} className="h-11 w-full min-w-0">
                 <SelectValue />
                 {filter === "all" && counted && (
@@ -243,6 +249,7 @@ export function InboxPage({ preview = false }: { preview?: boolean }) {
                 aria-label={t(listed ? "stack.showOne" : "stack.showList")}
                 title={t(listed ? "stack.showOne" : "stack.showList")}
                 onClick={() => setListed(!listed)}
+                data-view-switch="toggle"
               >
                 {listed ? <Layers aria-hidden /> : <List aria-hidden />}
               </Button>

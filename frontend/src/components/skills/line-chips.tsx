@@ -45,6 +45,7 @@ export function LineChips({
       role="group"
       aria-label={t("show.label")}
       data-tour="skill-lines"
+      data-view-switch
     >
       {choices.map((choice) => (
         <button

@@ -125,6 +125,7 @@ function PromptReader({ manifest }: { manifest: RunManifest }) {
               variant="ghost"
               size="sm"
               aria-pressed={source}
+              data-view-switch="toggle"
               onClick={() => setSource(!source)}
             >
               {t(source ? "inputRead" : "inputSource")}
@@ -210,7 +211,7 @@ function ToolCatalog({ manifest }: { manifest: RunManifest }) {
         }}
       />
       {known && (
-        <div className="flex flex-wrap gap-2">
+        <div data-view-switch className="flex flex-wrap gap-2">
           <Button
             size="sm"
             variant={filter === "all" ? "secondary" : "ghost"}

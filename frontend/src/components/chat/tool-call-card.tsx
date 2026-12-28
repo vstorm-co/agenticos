@@ -164,6 +164,7 @@ export const ToolCallCard = memo(function ToolCallCard({
           type="button"
           onClick={() => setRaw(!raw)}
           aria-pressed={raw}
+          data-view-switch="toggle"
           aria-label={raw ? t("showFormatted") : t("showRaw")}
           title={raw ? t("showFormatted") : t("showRaw")}
           className={cn(

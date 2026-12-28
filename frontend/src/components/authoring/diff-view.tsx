@@ -170,7 +170,12 @@ export function DiffView({
         </p>
       )}
       {wide && modes && (
-        <div role="group" aria-label={t("view")} className="flex justify-end gap-1">
+        <div
+          role="group"
+          aria-label={t("view")}
+          data-view-switch
+          className="flex justify-end gap-1"
+        >
           {(["unified", "split"] as const).map((value) => (
             <button
               key={value}

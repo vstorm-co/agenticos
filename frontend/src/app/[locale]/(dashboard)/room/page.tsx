@@ -18,6 +18,7 @@ import { useConversationAccess } from "@/hooks/use-conversation-shares";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useRooms } from "@/hooks/use-rooms";
 import { SAFE_AREA_CLEARANCE } from "@/lib/page-clearance";
+import { turnChat } from "@/lib/page-swap";
 import { cn } from "@/lib/utils";
 import { useAuthStore, useChatStore, useOrgStore, useConversationStore } from "@/stores";
 import { ChatScope } from "@/stores/chat-scope";
@@ -138,13 +139,16 @@ function RoomWorkspace() {
             <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3 pb-3">
               <RoomsSection
                 currentConversationId={id}
-                onOpenRoom={openRoom}
+                onOpenRoom={(next) =>
+                  next === id ? openRoom(next) : void turnChat(() => openRoom(next))
+                }
                 preferences={preferences}
               />
             </div>
           </aside>
         )}
         <div
+          data-chat-pane
           className={cn(
             "relative min-w-0 flex-1 max-md:[&_[data-chat-scroller]]:scroll-pt-20 max-md:[&_[data-transcript]]:pt-20 max-md:has-[[data-room-keeps]]:[&_[data-transcript]]:pt-3",
             !id && "max-md:hidden",

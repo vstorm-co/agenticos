@@ -98,6 +98,7 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
       )}
       <div
         role="tablist"
+        data-view-switch
         tabIndex={-1}
         aria-label={t("title")}
         aria-orientation={phone ? "horizontal" : "vertical"}

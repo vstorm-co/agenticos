@@ -132,6 +132,7 @@ export function DraftCardView({
         {tabbed && (
           <div
             role="tablist"
+            data-view-switch
             aria-label={t("versions")}
             className="flex max-w-full flex-wrap gap-1"
           >

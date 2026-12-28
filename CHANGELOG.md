@@ -111,7 +111,9 @@ Two things are versioned separately from this file and worth knowing about:
 - One page turns into the next instead of cutting to it: it slides the way its entry
   lies in the menu, and a tab crossfades in place. A page that loads at once no
   longer flashes grey placeholders first, and changing a tab in your settings no
-  longer nudges the header. Nothing moves with reduced motion on.
+  longer nudges the header. Opening another conversation or room keeps the one you
+  are leaving on screen until the next is ready, instead of emptying the page first.
+  Nothing moves with reduced motion on.
 - A routine shows its state beside its name, and no longer repeats on every row that
   it acts as its creator; its settings say so.
 - An open app shows **Edit**, **Comments** and **Share**. Following it and the page's

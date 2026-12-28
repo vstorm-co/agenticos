@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
-import { crossfade, isSwapping, pageArrived, swapOnClick } from "./page-swap";
+import { crossfade, fadeIn, isSwapping, pageArrived, swapOnClick, turnChat } from "./page-swap";
 
 const root = document.documentElement;
 /** What a stubbed transition was given, and how it ends. */
@@ -50,6 +50,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   for (const swap of swaps) swap.finish();
+  await Promise.all(swaps.map((swap) => swap.update));
   await vi.waitFor(() => expect(isSwapping()).toBe(false));
   window.removeEventListener("click", swapOnClick, true);
   document.removeEventListener("click", followed);
@@ -179,5 +180,146 @@ describe("a tab", () => {
     crossfade(link("button"), change);
     expect(change).toHaveBeenCalledTimes(2);
     expect(swaps).toHaveLength(0);
+  });
+});
+
+describe("a tab whose view comes a moment later", () => {
+  it("holds the old one until the new one is drawn", async () => {
+    let done = false;
+    crossfade(link("button"), () => {
+      setTimeout(() => link("main").append("next"), 20);
+    });
+    void swaps[0]!.update.then(() => (done = true));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(done).toBe(false);
+    await swaps[0]!.update;
+    expect(link("main")).toHaveTextContent("next");
+  });
+
+  it("does not cover a dialog open above it", () => {
+    document.body.insertAdjacentHTML("beforeend", '<div role="dialog" data-state="open"></div>');
+    const change = vi.fn();
+    crossfade(link("button"), change);
+    expect(change).toHaveBeenCalledOnce();
+    expect(swaps).toHaveLength(0);
+  });
+});
+
+describe("a tab that is a link to the page it is on", () => {
+  beforeEach(() => {
+    link("tab").setAttribute("href", "/agents?tab=x");
+  });
+
+  it("fades, and is followed once", async () => {
+    click("tab");
+    expect(root).toHaveAttribute("data-page-swap", "fade");
+    await swaps[0]!.update;
+    expect(followed).toHaveBeenCalledOnce();
+  });
+
+  it("has nothing to turn to when it is the open one", () => {
+    link("tab").setAttribute("aria-current", "page");
+    click("tab");
+    expect(swaps).toHaveLength(0);
+  });
+});
+
+describe("a button that switches views", () => {
+  beforeEach(() => {
+    link("main").insertAdjacentHTML(
+      "beforeend",
+      `<div data-view-switch><button id="on" aria-pressed="true">A</button>
+        <button id="off" aria-pressed="false">B</button>
+        <button id="menu" aria-haspopup="menu">More</button></div>
+      <button id="raw" data-view-switch="toggle" aria-pressed="true">Raw</button>`,
+    );
+  });
+
+  it("fades to the other view", async () => {
+    click("off");
+    expect(followed).not.toHaveBeenCalled();
+    await swaps[0]!.update;
+    expect(followed).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the view already open, and what opens a menu", () => {
+    click("on");
+    click("menu");
+    expect(swaps).toHaveLength(0);
+  });
+
+  it("fades back from a view it turned on itself", () => {
+    click("raw");
+    expect(swaps).toHaveLength(1);
+  });
+});
+
+describe("another conversation", () => {
+  beforeEach(() => {
+    link("main").insertAdjacentHTML("beforeend", '<section id="pane" data-chat-pane></section>');
+    vi.spyOn(link("pane"), "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  });
+
+  it("holds the old one until the new messages are in, beside a list that stays", async () => {
+    const opened = turnChat(() => {
+      link("pane").innerHTML = '<div id="log" aria-busy="true"></div>';
+      setTimeout(() => link("log").removeAttribute("aria-busy"), 30);
+      return "next";
+    });
+    expect(link("pane")).toHaveAttribute("data-swap-surface");
+    await swaps[0]!.update;
+    expect(link("log")).not.toHaveAttribute("aria-busy");
+    await expect(opened).resolves.toBe("next");
+  });
+
+  it("lets go of one that is slow", async () => {
+    void turnChat(() => {
+      link("pane").innerHTML = '<div id="log" aria-busy="true"></div>';
+    });
+    await swaps[0]!.update;
+    expect(link("log")).toHaveAttribute("aria-busy");
+  });
+
+  it("turns the whole page where the list and the chat take turns", () => {
+    vi.spyOn(link("pane"), "getClientRects").mockReturnValue([] as unknown as DOMRectList);
+    void turnChat(vi.fn());
+    expect(link("main")).toHaveAttribute("data-swap-surface");
+  });
+
+  it("opens at once on a page still sliding in, and away from the chat", async () => {
+    const change = vi.fn();
+    click("card");
+    void turnChat(change);
+    link("pane").remove();
+    void turnChat(change);
+    expect(change).toHaveBeenCalledTimes(2);
+    expect(swaps).toHaveLength(1);
+  });
+
+  it("passes on a refusal", async () => {
+    link("pane").remove();
+    await expect(turnChat(() => Promise.reject(new Error("gone")))).rejects.toThrow("gone");
+  });
+});
+
+describe("messages that come after their placeholder", () => {
+  const animate = vi.fn();
+  const node = Object.assign(document.createElement("div"), { animate });
+  afterEach(() => animate.mockClear());
+
+  it("fade in", () => {
+    fadeIn(node);
+    fadeIn(document.createElement("div"));
+    fadeIn(null);
+    expect(animate).toHaveBeenCalledOnce();
+  });
+
+  it("leave it to a swap about to show them, and to reduced motion", async () => {
+    crossfade(link("button"), () => fadeIn(node));
+    await swaps[0]!.update;
+    root.dataset.motion = "reduce";
+    fadeIn(node);
+    delete root.dataset.motion;
+    expect(animate).not.toHaveBeenCalled();
   });
 });

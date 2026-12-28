@@ -51,7 +51,7 @@ export function ImportCasesDialog({
           </DialogDescription>
         </DialogHeader>
         <div className={cn(DIALOG_BODY, "space-y-6")}>
-          <div role="group" aria-label={t("importFormat")} className="flex gap-2">
+          <div role="group" aria-label={t("importFormat")} data-view-switch className="flex gap-2">
             {(["csv", "jsonl"] as const).map((value) => (
               <Button
                 key={value}

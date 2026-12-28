@@ -79,7 +79,12 @@ export function DelegationSheet({
     <Sheet open onOpenChange={onClose}>
       <SheetContent side="right" className="bg-background w-full sm:max-w-lg">
         <div className="flex items-center gap-2 border-b px-4 py-3">
-          <div role="tablist" aria-label={t("teamOnThis")} className="flex min-w-0 flex-1 gap-1">
+          <div
+            role="tablist"
+            data-view-switch
+            aria-label={t("teamOnThis")}
+            className="flex min-w-0 flex-1 gap-1"
+          >
             {items.map((each) => (
               <button
                 key={each.key}

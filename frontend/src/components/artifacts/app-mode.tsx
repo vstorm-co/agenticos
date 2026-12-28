@@ -13,7 +13,10 @@ export function AppMode({
 }) {
   const t = useTranslations("appWorkspace");
   return (
-    <div className="bg-muted/70 inline-flex shrink-0 items-center rounded-full p-0.5">
+    <div
+      className="bg-muted/70 inline-flex shrink-0 items-center rounded-full p-0.5"
+      data-view-switch
+    >
       {([false, true] as const).map((value) => (
         <IconButton
           key={String(value)}

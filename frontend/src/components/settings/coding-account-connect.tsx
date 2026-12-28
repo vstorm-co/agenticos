@@ -92,7 +92,7 @@ export function CodingAccountConnect({
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="space-y-4">
           {harness === "codex" && (
-            <div className="flex gap-2">
+            <div data-view-switch className="flex gap-2">
               <Button
                 type="button"
                 variant={oauth ? "default" : "outline"}

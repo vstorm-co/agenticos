@@ -110,6 +110,7 @@ function MemoryWorkspace({
           {canViewShared && (
             <div
               role="group"
+              data-view-switch
               aria-label={libraryText("scopeLabel")}
               className="bg-muted flex rounded-lg p-0.5"
             >

@@ -673,7 +673,7 @@ export function AppReview({
         </IconButton>
       </header>
       {toggle && (
-        <div className="bg-muted m-2 grid grid-cols-2 gap-1 rounded-xl p-1">
+        <div className="bg-muted m-2 grid grid-cols-2 gap-1 rounded-xl p-1" data-view-switch>
           {(["privateNotes", "latest"] as const).map((label, i) => (
             <Button
               size="sm"

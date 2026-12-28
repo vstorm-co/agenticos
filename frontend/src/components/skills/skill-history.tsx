@@ -75,7 +75,12 @@ export function SkillHistory({
         counted={isLoading ? null : t("versionCount", { count: total, line })}
         controls={
           forks.length > 0 && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t("lines")}>
+            <div
+              className="flex flex-wrap gap-2"
+              role="group"
+              aria-label={t("lines")}
+              data-view-switch
+            >
               {[
                 { id: null, label: t("main") },
                 ...forks.map((fork) => ({ id: fork.id, label: t("fork", { name: fork.name }) })),

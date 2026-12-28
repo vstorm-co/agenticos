@@ -436,7 +436,7 @@ export function SpendTab({
             {/* One choice of four, so one segmented control rather than four
                 buttons of equal weight beside the window. On a phone the four
                 wrapped onto a second line, so there it is a select. */}
-            <div className="max-sm:hidden">
+            <div data-view-switch className="max-sm:hidden">
               <ChoiceGroup
                 labelledBy={facetLabelId}
                 value={facet}

@@ -521,6 +521,7 @@ function SelectedFile({
               size="sm"
               variant={asJson ? "secondary" : "ghost"}
               aria-pressed={asJson}
+              data-view-switch="toggle"
               onClick={() => setAsJson((was) => !was)}
             >
               {t("json")}

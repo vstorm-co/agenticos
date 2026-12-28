@@ -118,6 +118,7 @@ import {
   useTableDefaultView,
 } from "@/hooks";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
+import { crossfade } from "@/lib/page-swap";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
 import { useDurableTasks } from "@/hooks/use-durable-tasks";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -956,7 +957,12 @@ export function TableDetail({
                   {t("formatLabel")}
                 </span>
                 <div className="sm:hidden">
-                  <Select value={tab} onValueChange={(next) => changeFormat(parseTab(next))}>
+                  <Select
+                    value={tab}
+                    onValueChange={(next) =>
+                      crossfade(document.getElementById("main"), () => changeFormat(parseTab(next)))
+                    }
+                  >
                     <SelectTrigger
                       aria-label={t("formatLabel")}
                       className="w-[7.75rem] gap-1 px-3 text-sm max-[390px]:w-24 max-[390px]:px-1.5 max-[390px]:[&>span_svg]:hidden"

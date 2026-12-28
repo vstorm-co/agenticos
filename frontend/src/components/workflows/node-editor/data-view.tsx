@@ -124,6 +124,7 @@ export function DataView({
       <div
         role="group"
         aria-label={t("dataViews")}
+        data-view-switch
         className="bg-muted inline-flex flex-wrap rounded-md p-0.5"
       >
         {VIEWS.map((option) => (
