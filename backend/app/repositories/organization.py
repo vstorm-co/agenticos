@@ -66,6 +66,9 @@ async def hold_key_share(db: AsyncSession, org_id: UUID) -> None:
     transaction about to lock a row inside the organization and then insert
     something referencing it holds the organization first, the order a
     teardown that locks the organization `FOR UPDATE` takes them in (#2682).
+    An insert that also names a service connection takes this after
+    `service_connection_repo.hold_key_share`: an organization's deletion locks
+    its connections before the organization.
     """
     await db.execute(
         select(Organization.id)

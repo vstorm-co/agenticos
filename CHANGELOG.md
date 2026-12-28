@@ -63,7 +63,9 @@ Two things are versioned separately from this file and worth knowing about:
   teardown rather than before it.
   Where another change holds one of those connections when the deletion comes
   to remove it, the deletion is refused with a 409 `CONCURRENT_CHANGE` and
-  nothing is deleted; try again.
+  nothing is deleted; try again. A transcription being recorded on one of the
+  organization's servers, or a collection being created on one of its
+  connections, at that moment can cause the same refusal.
 - A chained Ogg recording - streams one after another, as two recordings
   joined end to end are - is measured at the length of all of them, not of the
   first. Dictation's limit, a channel's longest voice note and a self-hosted
