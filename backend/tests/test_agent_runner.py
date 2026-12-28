@@ -62,6 +62,7 @@ from app.agents.capabilities.approval import (
     ApprovalGranted,
     ApprovalMode,
     ApprovalRejected,
+    ApprovalRequest,
 )
 from app.agents.capabilities.browser_use import BROWSER_STEP_MODEL_RESOURCE, RUN_TIME_ZONE_RESOURCE
 from app.agents.capabilities.budget import (
@@ -2977,12 +2978,11 @@ class TestWhatAParkedCallRecords:
             agent_id=uuid.uuid4(),
             run_id=uuid.uuid4(),
         )
-        request = MagicMock(
+        request = ApprovalRequest(
+            capability_id=None,
             tool_call_id="tc-1",
             tool_name="write_file",
             tool_args={"path": "/a.txt"},
-            describe=None,
-            routine_consented_by=None,
         )
 
         await channel(request)
@@ -5765,10 +5765,10 @@ class TestResume:
             )
 
         assert decided["call-a"] == ApprovalGranted(
-            tool_args={"n": 1}, decided_by=first, on_card=True
+            tool_args={"n": 1}, decided_by=first, on_card=True, by_person=True
         )
         assert decided["call-b"] == ApprovalGranted(
-            tool_args={"n": 2}, decided_by=second, on_card=True
+            tool_args={"n": 2}, decided_by=second, on_card=True, by_person=True
         )
         assert decided["call-c"] == ApprovalRejected(note="no", on_card=True)
 
@@ -5842,7 +5842,7 @@ class TestResume:
         assert deferred.approvals["call-1"].override_args == {"to": "customer@example.com"}
         channel = build.call_args.kwargs["request_approval"]
         assert channel.decided["call-1"] == ApprovalGranted(
-            tool_args={"to": "customer@example.com"}, on_card=True
+            tool_args={"to": "customer@example.com"}, on_card=True, by_person=True
         )
 
     async def _resumed(

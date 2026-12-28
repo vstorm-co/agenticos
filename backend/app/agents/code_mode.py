@@ -42,7 +42,7 @@ from pydantic_monty import MontyRuntimeError, MontySyntaxError, MontyTypingError
 from app.agents.code_checkpoint import CodeApprovalPause
 from app.agents.code_diagnostics import name_error_issues, syntax_issues, typing_issues
 from app.agents.deps import AgentDeps
-from app.agents.durable_code import DurableCodeMode, checkpoint_key, code_owner
+from app.agents.durable_code import DurableCodeMode, checkpoint_key, code_owner, under_no_rule
 from app.agents.manifest import RECORDED_SCRIPTS, RunRecorder
 from app.agents.tool_errors import (
     RUN_STOP_ERRORS,
@@ -110,15 +110,17 @@ def code_mode(
     *,
     approval_required: frozenset[str],
     asking: frozenset[str],
-    hidden: frozenset[str] = frozenset(),
     max_tool_calls: int,
+    hidden: frozenset[str] = frozenset(),
+    under_rule: Callable[[ToolDefinition], bool] = under_no_rule,
 ) -> CodeMode[AgentDeps]:
     """Fold governed calls too; questions, delegations, visible UI and hidden tools remain native.
 
     `hidden` names the tools the spec hides from the people using the agent. A
     script's result is shown as `run_code`'s own, so a hidden tool folded into it
     would be shown through it; kept native, its call is shown as its own
-    visibility says.
+    visibility says. `under_rule` says which tools a rule of the organization is
+    about: a script that may call one has to be able to wait for a person.
     """
 
     def foldable(_ctx: RunContext[AgentDeps], tool: ToolDefinition) -> bool:
@@ -135,6 +137,7 @@ def code_mode(
         tools=foldable,
         max_tool_calls=max_tool_calls,
         required_tool_names=approval_required,
+        under_rule=under_rule,
         id=CODE_MODE_ID,
     )
 

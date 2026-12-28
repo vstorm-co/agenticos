@@ -102,6 +102,7 @@ async def decide_live(
                 subagent_agent_id=parked.subagent_agent_id,
                 always_asks=parked.always_asks,
                 platform_call=parked.platform_call,
+                required_by_org=parked.required_by_org,
             )
             ctx = await _decider(db, channel, user_id, request)
             hidden = await service.hidden_fields(ctx, row)
@@ -143,7 +144,7 @@ async def decide_live(
             await ApprovalService(db).decide(ctx, parked.approval_id, approved=approved)
         settled = True
         return (
-            ApprovalGranted(parked.tool_args)
+            ApprovalGranted(parked.tool_args, by_person=True)
             if approved
             else ApprovalRejected("The member rejected this action")
         )

@@ -793,6 +793,10 @@ class TestApprovalQueue:
             # Nobody waived it either: a parked call is one somebody still has to
             # read, and `None` here is what leaves the row `pending` (#925).
             "standing_consent_by": None,
+            "standing": False,
+            # Nor is it the organization that asks, or one of its rules that refused.
+            "required_by_org": False,
+            "refused_by_rule": False,
             # Nor a plan it was listed in (#3904).
             "plan_approval_id": None,
             # Nor an approval reviewer: it waits for a person.

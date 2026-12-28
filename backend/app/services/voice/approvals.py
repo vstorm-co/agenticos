@@ -142,6 +142,7 @@ class VoiceApprovalBridge:
                 tool_args=parked.tool_args,
                 always_asks=parked.always_asks,
                 platform_call=parked.platform_call,
+                required_by_org=parked.required_by_org,
             )
         if self._decider is None or parked.always_asks:
             await self._expire(

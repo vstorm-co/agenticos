@@ -279,6 +279,7 @@ from app.agents.model_context import ModelContextCheck, checking_model_context
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.native_model_spec import NATIVE_RUNTIME_LABELS, NativeModelSpec
 from app.agents.observability import current_trace_id, current_traceparent, run_span
+from app.agents.organization_rules import OrganizationRules
 from app.agents.person_briefing import Person, person_briefing
 from app.agents.room_poll import RoomPollTool
 from app.agents.room_reader import RoomReader
@@ -564,6 +565,7 @@ from app.services.spend import (
     organization_spend_since,
 )
 from app.services.text_to_speech_settings import TextToSpeechSettingsService
+from app.services.tool_rule_consents import read_rules, rules_now
 from app.services.transcript import (
     STOPPED_TOOL_RESULT,
     RecordedToolCall,
@@ -1529,6 +1531,13 @@ class ParkedApproval:
     written `approved` rather than `pending`, and nothing about it is resumable -
     the run never stopped."""
 
+    required_by_org: bool = False
+    """An organization's tool rule asked - see `ApprovalRequest.required_by_org`."""
+
+    refused_by_rule: bool = False
+    """An organization's tool rule refused the call. Written `rejected` with nobody named,
+    like a judge's refusal."""
+
     judged_by: str | None = None
     """The tool-call judge that refused this call, by its spec name, or `None`.
 
@@ -1742,18 +1751,22 @@ class ApprovalChannel:
         released = self.released.pop(
             (None if delegate is None else delegate.task_id, request.tool_call_id), None
         )
-        if released is not None:
+        # A rule written since the approval reviewer released the call asks for a person.
+        if released is not None and (released.by_person or not request.required_by_org):
             return released
         if self._is_parked(request):
             if request.approved_in_run is not None:
                 raise _approved_outside_the_queue(request)
             return ApprovalPending()
+        if request.rule_consent is not None:
+            self._record(request, uuid4(), await _described(request), None, None, delegate)
+            return ApprovalGranted(request.tool_args)
         if self.nobody_waits and (request.always_asks or request.routine_consented_by is None):
             self.hold_back()
             return ApprovalRejected(NOBODY_WAITS)
         # Described only now that a row will be written - parked, or recorded under
         # standing consent - and never for a call the resume already decided.
-        context = None if request.describe is None else await request.describe()
+        context = await _described(request)
 
         # Allocated here, not by the database, because the row is written after the
         # run ends. Everything below is synchronous - a `uuid4`, a dict set and a
@@ -1765,7 +1778,11 @@ class ApprovalChannel:
         # added to `parked`, because nothing is waiting - `paused_state` names the
         # calls a resume has to answer, and this one already ran (#925).
         consenting = None
-        if self.full_chat_consent is not None:
+        if request.required_by_org:
+            # The organization asks for a person's answer to this call. An approved plan
+            # is one: it lists the call with its exact arguments.
+            pass
+        elif self.full_chat_consent is not None:
             person = self.full_chat_consent
             # The same authority as a click by the run owner. The tool still
             # checks its own permissions when it executes.
@@ -1821,7 +1838,21 @@ class ApprovalChannel:
         )
 
     def record_judged_refusal(self, request: ApprovalRequest, *, judge: str) -> None:
-        """Record the call as refused by the tool-call judge `judge`, to be written `rejected`.
+        """Record the call as refused by the tool-call judge `judge`, to be written `rejected`."""
+        self._record_refusal(request, judged_by=judge)
+
+    def record_ruled_refusal(self, request: ApprovalRequest) -> None:
+        """Record the call as refused by a tool rule of the organization, likewise."""
+        self._record_refusal(request, refused_by_rule=True)
+
+    def _record_refusal(
+        self,
+        request: ApprovalRequest,
+        *,
+        judged_by: str | None = None,
+        refused_by_rule: bool = False,
+    ) -> None:
+        """Keep a call nobody was asked about for the run's terminal write.
 
         Synchronous for the reason `__call__` is: concurrent calls of one model step
         reach here together, and nothing may await the run's shared session.
@@ -1837,7 +1868,8 @@ class ApprovalChannel:
                 account=request.account,
                 always_asks=request.always_asks,
                 platform_call=request.platform_call,
-                judged_by=judge,
+                judged_by=judged_by,
+                refused_by_rule=refused_by_rule,
                 subagent=None if delegate is None else delegate.name,
                 subagent_agent_id=None if delegate is None else delegate.agent_id,
                 task_id=None if delegate is None else delegate.task_id,
@@ -1878,7 +1910,7 @@ class ApprovalChannel:
         index, entry = found
         del self.parked[str(entry.approval_id)]
         self.requested[index] = replace(entry, reviewed_by=reviewer)
-        self.release_taken(entry)
+        self._release(entry, by_person=False)
         return True
 
     def take_parked(self, tool_call_id: str) -> ParkedApproval | None:
@@ -1897,8 +1929,14 @@ class ApprovalChannel:
         return entry
 
     def release_taken(self, entry: ParkedApproval) -> None:
-        """Let `entry`'s call run with the arguments it parked with, at its own level only."""
-        self.released[(entry.task_id, entry.tool_call_id)] = ApprovalGranted(entry.tool_args)
+        """Let `entry`'s call run as a person just allowed it: with the arguments it parked
+        with, at its own level only."""
+        self._release(entry, by_person=True)
+
+    def _release(self, entry: ParkedApproval, *, by_person: bool) -> None:
+        self.released[(entry.task_id, entry.tool_call_id)] = ApprovalGranted(
+            entry.tool_args, by_person=by_person
+        )
 
     def _parked_entry(self, tool_call_id: str) -> tuple[int, ParkedApproval] | None:
         """The call's entry, by its position in `requested`, if it is parked at the asking level."""
@@ -1950,7 +1988,8 @@ class ApprovalChannel:
         plan_approval_id: UUID | None,
         delegate: ActingDelegate | None,
     ) -> None:
-        if consenting is None:
+        standing = consenting is not None or request.rule_consent is not None
+        if not standing:
             self.parked[str(approval_id)] = request.tool_call_id
         self.requested.append(
             ParkedApproval(
@@ -1962,11 +2001,14 @@ class ApprovalChannel:
                 context=context,
                 account=request.account,
                 always_asks=request.always_asks,
+                required_by_org=request.required_by_org,
                 gated_by_spec_alone=request.gated_by_spec_alone,
                 platform_call=request.platform_call,
-                standing=consenting is not None,
+                standing=standing,
                 routine_consented_by=request.routine_consented_by,
-                tool_consented_by=consenting,
+                tool_consented_by=(
+                    consenting if request.rule_consent is None else request.rule_consent.given_by
+                ),
                 plan_approval_id=plan_approval_id,
                 subagent=None if delegate is None else delegate.name,
                 # The delegate's own agent, which is *not* `self.agent_id`: that one
@@ -1980,6 +2022,10 @@ class ApprovalChannel:
     def _plan_uses(self, plan_approval_id: UUID) -> int:
         """The plan's steps this run granted since it last parked, whichever step."""
         return sum(1 for entry in self.requested if entry.plan_approval_id == plan_approval_id)
+
+
+async def _described(request: ApprovalRequest) -> dict[str, str] | None:
+    return None if request.describe is None else await request.describe()
 
 
 def _approved_outside_the_queue(request: ApprovalRequest) -> ApprovedOutsideTheQueueError:
@@ -4154,6 +4200,8 @@ class _Delegation:
     """
 
     approvals: ApprovalChannel
+    organization_rules: OrganizationRules
+    """The run's own, so every level of the tree is held to the same rules."""
     budget: _RunBudget
 
     render_variables: Callable[[AgentSpec], AgentSpec]
@@ -4426,6 +4474,7 @@ def _delegate_builder(
             # ask, so the gate reaches the same queue rather than refusing
             # because a delegation has no channel of its own.
             request_approval=delegation.approvals,
+            organization_rules=delegation.organization_rules,
             in_room=delegation.run.was_in_room is True,
             # The run's guard, so this delegate checks and records against the
             # one ledger the parent's caps are measured on. Without it a
@@ -7109,6 +7158,11 @@ class AgentRunnerService:
             nobody_waits=spec.unattended_approval == "continue"
             and _unattended(ctx, surface=surface, routine=routine is not None),
         )
+        organization_rules = OrganizationRules(
+            await rules_now(self.db, ctx.organization_id, trigger_id=run.trigger_id),
+            read=partial(read_rules, ctx.organization_id, run.trigger_id),
+            refused=channel.record_ruled_refusal,
+        )
 
         # Everything a delegation needs, resolved while there is still a session
         # and an auth context to resolve it with. `None` for an agent that does
@@ -7157,6 +7211,7 @@ class AgentRunnerService:
             sender_present=sender_present,
             resources=resources,
             approvals=channel,
+            organization_rules=organization_rules,
             budget=run_budget,
             render_variables=rendering.variables,
             runtimes=runtimes,
@@ -7366,6 +7421,7 @@ class AgentRunnerService:
                     reviewer_models=reviewer_models,
                     extra_toolsets=[*(extra_toolsets or []), *spec_toolsets],
                     request_approval=channel,
+                    organization_rules=organization_rules,
                     gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
                     in_room=in_room,
                     may_see_hidden_calls=may_see_hidden_calls,
@@ -7605,6 +7661,7 @@ class AgentRunnerService:
             run_limit_usd=run_limit_usd,
             group_limits=group_limits,
             request_approval=None if organization_mcp_only else channel,
+            organization_rules=organization_rules,
             routine_action_check=None if routine is None else routine.action_policy,
             gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
             in_room=in_room,
@@ -7745,6 +7802,7 @@ class AgentRunnerService:
         sender_present: bool,
         resources: dict[str, Any],
         approvals: ApprovalChannel,
+        organization_rules: OrganizationRules,
         budget: _RunBudget,
         render_variables: Callable[[AgentSpec], AgentSpec],
         runtimes: list[SubagentRuntime],
@@ -7837,6 +7895,7 @@ class AgentRunnerService:
             identity_subject=identity_subject,
             sender_present=sender_present,
             approvals=approvals,
+            organization_rules=organization_rules,
             budget=budget,
             render_variables=render_variables,
             record=self._delegation_recorder(run=run, attribution=attribution, queued=delegations),
@@ -9222,12 +9281,12 @@ class AgentRunnerService:
         """
         channel = prepared.approvals
         # A workspace failure can turn a parked run into a terminal failure.
-        # Keep standing-consent, reviewer and judge audit records, but never enqueue an
+        # Keep standing-consent, reviewer, judge and rule audit records, but never enqueue an
         # impossible decision.
         requested = [
             p
             for p in channel.requested
-            if include_pending or p.standing or p.reviewed_by or p.judged_by
+            if include_pending or p.standing or p.reviewed_by or p.judged_by or p.refused_by_rule
         ]
         named = {p.subagent_agent_id for p in requested if p.subagent_agent_id is not None}
         present = await agent_repo.existing_ids_locked(
@@ -9270,6 +9329,9 @@ class AgentRunnerService:
                 plan_approval_id=parked.plan_approval_id,
                 reviewed_by=parked.reviewed_by,
                 judged_by=parked.judged_by,
+                standing=parked.standing,
+                required_by_org=parked.required_by_org,
+                refused_by_rule=parked.refused_by_rule,
             )
 
     @staticmethod
@@ -10269,13 +10331,15 @@ class AgentRunnerService:
                     subagent_agent_id=approval.subagent_agent_id,
                     can_remember=ApprovalService.can_remember_in_run(ctx, run)
                     and approval.subagent_name is None
-                    and not approval.always_asks,
+                    and not approval.always_asks
+                    and not approval.required_by_org,
                     tool_args=tool_args,
                     capability_tool_id=approval.capability_tool_id,
                     context=context,
                     account=approval.account,
                     content_hidden=bool(hidden),
                     always_asks=approval.always_asks,
+                    required_by_org=approval.required_by_org,
                     platform_call=approval.platform_call,
                     may_decide=may_decide(
                         ctx,
@@ -11350,6 +11414,7 @@ class AgentRunnerService:
                     tool_args=approval.tool_args,
                     decided_by=approval.decided_by_user_id,
                     on_card=True,
+                    by_person=True,
                 )
                 if approval.status == ApprovalStatus.APPROVED.value
                 else ApprovalRejected(note=approval.note, on_card=True)

@@ -280,7 +280,10 @@ class TestContinuingPastAnApprovedPlatformCall:
 
         assert decided == {
             _CALL_ID: ApprovalGranted(
-                tool_args=approval.tool_args, decided_by=approval.decided_by_user_id, on_card=True
+                tool_args=approval.tool_args,
+                decided_by=approval.decided_by_user_id,
+                on_card=True,
+                by_person=True,
             )
         }
 

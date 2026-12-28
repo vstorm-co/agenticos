@@ -121,6 +121,7 @@ from app.agents.model_fallback import build_chain
 from app.agents.model_resolver import ModelRequestSpec, provider_session
 from app.agents.native_model_spec import NativeContext, NativeModelSpec
 from app.agents.observability import instrument_agent, suppress_content
+from app.agents.organization_rules import OrganizationRules
 from app.agents.output_schema import RelaxedKeyword, runnable_output_schema
 from app.agents.routine_actions import RoutineToolCheck
 from app.agents.run_counts import RUN_COUNTS_RESOURCE
@@ -135,6 +136,7 @@ from app.agents.tool_errors import ToolErrors
 from app.agents.tool_identity import CaptureToolIdentity, spec_visibilities
 from app.agents.tool_recovery import ToolRecovery
 from app.agents.tool_repair import CountedRepair, RepairTally
+from app.agents.tool_rules import RuleTarget, ToolSource
 from app.agents.turn_notices import TurnNotices
 from app.agents.unanswered import NobodyAnswers
 from app.agents.voice import (
@@ -311,6 +313,7 @@ def build_agent(
     run_limit_usd: Decimal | None = None,
     group_limits: Sequence[SpendLimit] = (),
     request_approval: ApprovalCallback | None = None,
+    organization_rules: OrganizationRules | None = None,
     gate_every_tool: bool = False,
     in_room: bool = False,
     may_see_hidden_calls: bool = True,
@@ -395,6 +398,9 @@ def build_agent(
             the caller, which knows who that person is; a spec does not.
         request_approval: How to put a gated tool call to a human. Omitted on a
             surface that cannot ask anyone, where the gate refuses instead.
+        organization_rules: The organization's tool rules, one object for the whole run,
+            its delegates included. `None` holds the agent to none, so whatever builds
+            an agent that can act passes them.
         shared_budget: The guard - and therefore the ledger - of the run this
             agent is being built *inside*. Passed only when building a delegate
             or an inline specialist, and it is what makes a delegation's cost
@@ -466,6 +472,8 @@ def build_agent(
         ]
     if isolation is not None:
         bindings = [kept_local(binding) for binding in bindings]
+    elif organization_rules is not None:
+        bindings = [_within_reach(binding, organization_rules) for binding in bindings]
     # Built before the capabilities, not after: compaction reads it to decide
     # whether this window has room for a summary at all, and the reading is
     # filled by the capability appended at the end of the list below.
@@ -661,6 +669,7 @@ def build_agent(
         tool_ids=approval_tool_ids(spec),
         asking_tool_names=asking,
         escalated=None if authority is None else partial(asks_now, authority),
+        rules=organization_rules,
     )
     # Off unless the spec asks, and never under a session that asks before every
     # tool: nothing could be folded into a script there.
@@ -709,7 +718,14 @@ def build_agent(
         ),
         # Before the gate, so a call it refuses is never parked, and inside the
         # isolation guard, so a call isolation answers is never judged.
-        *_tool_call_judge(spec, reviewer_models or {}, session_key, session_scope, asking=asking),
+        *_tool_call_judge(
+            spec,
+            reviewer_models or {},
+            session_key,
+            session_scope,
+            asking=asking,
+            rules=organization_rules,
+        ),
         gate,
         *configured,
         # Every agent, in text: what it can and cannot do here, from the spec
@@ -755,6 +771,7 @@ def build_agent(
                     approval_required=approval_required,
                     asking=asking,
                     hidden=frozenset(spec_visibilities(spec)),
+                    under_rule=gate.ruled,
                     max_tool_calls=spec.code_mode.max_tool_calls,
                 ),
                 CodeCallArguments(),
@@ -938,6 +955,22 @@ def _reviewers(
     return reviewers
 
 
+def _within_reach(binding: CapabilityBinding, rules: OrganizationRules) -> CapabilityBinding:
+    """The binding, with a tool a rule is about kept out of the model provider's hands.
+
+    What the provider runs on its own side never reaches the gate, so the rule could be
+    neither asked nor applied. An author's own approval on such a tool is refused at
+    publish instead; here the agent may be published already, and it keeps working.
+    """
+    declared = capability_def(binding.capability_id).provider_executed
+    source = ToolSource("capability", capability_id=binding.capability_id)
+    if declared is None or not any(
+        rules.covers(RuleTarget(source, tool)) for tool in declared.tools
+    ):
+        return binding
+    return kept_local(binding)
+
+
 def _tool_call_judge(
     spec: AgentSpec,
     models: Mapping[UUID, ModelRequestSpec],
@@ -945,6 +978,7 @@ def _tool_call_judge(
     session_scope: tuple[str, ...],
     *,
     asking: frozenset[str],
+    rules: OrganizationRules | None,
 ) -> list[PreGateJudge]:
     """The spec's tool-call judge, on the model the runner resolved for it.
 
@@ -984,6 +1018,7 @@ def _tool_call_judge(
             known_tools=known_tools,
             asking_tool_names=asking | questions,
             tool_ids=approval_tool_ids(spec),
+            rules=rules,
         )
     ]
 

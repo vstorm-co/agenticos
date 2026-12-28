@@ -20,7 +20,13 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCall
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults
 
-from app.agents.approval import ApprovalGranted, ApprovalPending, ApprovalRejected, ApprovalRequest
+from app.agents.approval import (
+    ApprovalGranted,
+    ApprovalPending,
+    ApprovalRejected,
+    ApprovalRequest,
+    approved_by_a_person,
+)
 from app.agents.capabilities._registry import CapabilityBinding, build, load_builtins
 from app.agents.capabilities.mirage import (
     MIRAGE_CAPABILITY_ID,
@@ -615,6 +621,20 @@ async def test_a_pending_answer_parks_from_outside_the_library() -> None:
     ctx = SimpleNamespace(deps=SimpleNamespace(request_approval=pending), tool_call_id=None)
     with pytest.raises(ApprovalRequired):
         await _policy.approve(ctx, "mirage_execute", {"command": "x"})  # ty: ignore[invalid-argument-type]
+
+
+async def test_a_person_who_allowed_the_call_at_the_gate_is_not_asked_again() -> None:
+    """Where the whole tool asks: the second question would park the run after every yes."""
+    ask = AsyncMock(return_value=ApprovalPending())
+    ctx = SimpleNamespace(deps=SimpleNamespace(request_approval=ask), tool_call_id="call-1")
+
+    with approved_by_a_person("call-1", {"command": "x"}):
+        allowed = await _policy.approve(ctx, "mirage_execute", {"command": "x"})  # ty: ignore[invalid-argument-type]
+        with pytest.raises(ApprovalRequired):
+            await _policy.approve(ctx, "mirage_execute", {"command": "y"})  # ty: ignore[invalid-argument-type]
+
+    assert allowed is None
+    ask.assert_awaited_once()
 
 
 async def test_scratch_files_survive_a_serialized_approval_and_a_fresh_agent() -> None:

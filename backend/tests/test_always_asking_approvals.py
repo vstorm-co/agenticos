@@ -199,6 +199,7 @@ def _approval(*, always_asks: bool, capability_tool_id: str = "share_memory") ->
         context={"claim": "Anna owns invoices", "audience": "organization"},
         status=ApprovalStatus.PENDING.value,
         always_asks=always_asks,
+        required_by_org=False,
         platform_call=False,
     )
 
@@ -210,8 +211,15 @@ def _member(
 
 
 class TestRemembering:
-    async def test_an_always_asking_approval_cannot_be_remembered(self, mock_db_session) -> None:
-        approval = _approval(always_asks=True)
+    @pytest.mark.parametrize(
+        ("asks", "reason"),
+        [("always_asks", "asks every time"), ("required_by_org", "organization's rules ask")],
+    )
+    async def test_an_approval_nobody_may_skip_cannot_be_remembered(
+        self, mock_db_session, asks: str, reason: str
+    ) -> None:
+        approval = _approval(always_asks=asks == "always_asks")
+        approval.required_by_org = asks == "required_by_org"
         service = ApprovalService(mock_db_session)
 
         with (
@@ -228,16 +236,18 @@ class TestRemembering:
             ),
             patch.object(service, "hidden_fields", new=AsyncMock(return_value=frozenset())),
             patch("app.services.approvals.agent_run_repo.decide_approval") as decided,
-            pytest.raises(BadRequestError, match="asks every time"),
+            pytest.raises(BadRequestError, match=reason),
         ):
             await service.decide(_member(), approval.id, approved=True, remember_scope="agent")
 
         decided.assert_not_called()
         assert approval.remember_scope is None
 
-    async def test_its_card_offers_no_remembering(self) -> None:
+    @pytest.mark.parametrize("asks", ["always_asks", "required_by_org"])
+    async def test_its_card_offers_no_remembering(self, asks: str) -> None:
         ctx = _member()
-        approval = _approval(always_asks=True)
+        approval = _approval(always_asks=asks == "always_asks")
+        approval.required_by_org = asks == "required_by_org"
         run = MagicMock(
             status=RunStatus.AWAITING_APPROVAL.value,
             paused_state={},
@@ -264,7 +274,11 @@ class TestRemembering:
             [call] = await service.parked_calls(ctx, run)
 
         assert call.can_remember is False
-        assert call.always_asks and not call.content_hidden
+        assert (call.always_asks, call.required_by_org) == (
+            asks == "always_asks",
+            asks == "required_by_org",
+        )
+        assert not call.content_hidden
         assert call.context is not None and call.context["claim"] == "Anna owns invoices"
 
     async def test_a_parked_call_leaves_out_what_its_reader_may_not_see(self) -> None:

@@ -1283,6 +1283,7 @@ class TestATurnThatFinished:
                         "context": {"recipient": "Ops"},
                         "account": None,
                         "always_asks": False,
+                        "required_by_org": False,
                         "platform_call": False,
                         # A member holds no `approvals:decide`: the card says who can.
                         "may_decide": False,
@@ -1315,6 +1316,24 @@ class TestATurnThatFinished:
         (request,) = _sent_events(session)[2][1]["action_requests"]
         assert request["subagent_name"] == "researcher"
         assert request["subagent_agent_id"] == str(delegate_id)
+
+    async def test_a_call_the_organization_asks_about_offers_no_remembering(self):
+        session = _session()
+        parked = (
+            ParkedApproval(
+                approval_id=uuid4(),
+                tool_call_id="call-1",
+                tool_name="send_email",
+                tool_args={},
+                required_by_org=True,
+            ),
+        )
+
+        with _chat(AsyncMock(return_value=_finished_turn(parked=parked))):
+            await session.process_message(_message())
+
+        [request] = _sent_events(session)[2][1]["action_requests"]
+        assert (request["required_by_org"], request["can_remember"]) == (True, False)
 
     async def test_the_person_answers_their_own_platform_call_whatever_their_role(self):
         """A platform call that always asks runs as the person whose run it is, so

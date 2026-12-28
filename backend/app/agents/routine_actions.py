@@ -16,6 +16,8 @@ from app.agents.spec import AgentSpec
 class RoutineToolDecision:
     required: bool = False
     consented_by: UUID | None = None
+    asks_by_choice: bool = False
+    """The routine's creator chose "Ask first", rather than having nothing else to choose."""
 
 
 class RoutineToolCheck(Protocol):

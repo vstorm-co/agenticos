@@ -607,6 +607,9 @@ class RoutineAuthority:
         leaves the decision to the agent unless the review says ask. A delegate
         follows the routine's delegate setting, except that `off` and `ask` on an
         MCP connection's or platform tool bind every agent calling it.
+
+        A call that asks says whether the creator chose that: a standing consent to
+        an organization's rule stands in for **Run freely**, not for **Ask first**.
         """
         async with get_db_context() as db:
             await self.check_in(db, agent_id)
@@ -661,10 +664,20 @@ class RoutineAuthority:
                 # The normal ApprovalGate still enforces the agent, connection,
                 # mandatory platform and native consent floors.
                 return RoutineToolDecision()
-            if outcome == "ask" or not await allow_holds(
-                db, organization_id=self.organization_id, user_id=self.user_id
-            ):
+            if setting == "ask":
+                return RoutineToolDecision(required=True, asks_by_choice=True)
+            for_delegates = not root and policy.delegates == "ask"
+            if outcome == "ask" and not for_delegates:
                 return RoutineToolDecision(required=True)
+            can_allow = await allow_holds(
+                db, organization_id=self.organization_id, user_id=self.user_id
+            )
+            if outcome == "ask" or not can_allow:
+                # All delegates share one setting, which is "ask" for a creator who may
+                # choose nothing else, so it is a choice only where there was one.
+                return RoutineToolDecision(
+                    required=True, asks_by_choice=for_delegates and can_allow
+                )
             return RoutineToolDecision(required=True, consented_by=self.user_id)
 
     async def _effect(

@@ -2150,12 +2150,14 @@ class AgentSession:
                             ),
                             "can_remember": turn.agent_version_id is not None
                             and parked.subagent is None
-                            and not parked.always_asks,
+                            and not parked.always_asks
+                            and not parked.required_by_org,
                             "args": parked.tool_args,
                             "capability_tool_id": parked.capability_tool_id,
                             "context": parked.context,
                             "account": parked.account,
                             "always_asks": parked.always_asks,
+                            "required_by_org": parked.required_by_org,
                             "platform_call": parked.platform_call,
                             "may_decide": may_decide(
                                 decider,

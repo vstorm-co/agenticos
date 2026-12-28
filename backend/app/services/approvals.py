@@ -226,6 +226,9 @@ class ApprovalService:
         tool_call_id: str | None = None,
         reviewed_by: str | None = None,
         judged_by: str | None = None,
+        standing: bool = False,
+        required_by_org: bool = False,
+        refused_by_rule: bool = False,
     ) -> ToolApproval:
         """Park a tool call until a human decides - or record one already decided.
 
@@ -280,6 +283,12 @@ class ApprovalService:
             judged_by: The tool-call judge that refused the call, by its spec name.
                 The row is written `rejected`, decided via `judge`, with no person
                 as decider.
+            standing: Whether a consent given in advance let the call run, for one
+                whose giver's account is gone since: `standing_consent_by` says so too.
+            required_by_org: Whether a tool rule of the organization asks about the
+                call. Its answer is not remembered.
+            refused_by_rule: Whether a tool rule of the organization refused the call.
+                The row is written `rejected`, decided via `rule`, naming nobody.
         """
         approval = await agent_run_repo.create_approval(
             self.db,
@@ -303,6 +312,9 @@ class ApprovalService:
             tool_call_id=tool_call_id,
             reviewed_by=reviewed_by,
             judged_by=judged_by,
+            standing=standing,
+            required_by_org=required_by_org,
+            refused_by_rule=refused_by_rule,
         )
         logger.info(
             "Approval %s requested for tool %s on run %s (delegate: %s)",
@@ -627,6 +639,14 @@ class ApprovalService:
             if approval.always_asks:
                 raise BadRequestError(
                     message="This tool asks every time, so its approval cannot be remembered",
+                    details={"approval_id": approval_id, "tool_id": approval.tool_id},
+                )
+            if approval.required_by_org:
+                raise BadRequestError(
+                    message=(
+                        "The organization's rules ask a person about this tool, so its "
+                        "approval cannot be remembered"
+                    ),
                     details={"approval_id": approval_id, "tool_id": approval.tool_id},
                 )
             if not self.can_remember_in_run(ctx, run) or not await self._may_remember(ctx):

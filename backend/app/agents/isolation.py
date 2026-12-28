@@ -64,7 +64,7 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import ToolDefinition
 from pydantic_core import to_jsonable_python
 
-from app.agents.approval import NOBODY_IN_AN_EVAL, refusal
+from app.agents.approval import NOBODY_IN_AN_EVAL, refusal, rule_refusal
 from app.agents.capabilities import LOAD_CAPABILITY, CapabilityBinding
 from app.agents.capabilities import get as get_capability
 from app.agents.capabilities.approval import ApprovalGate
@@ -437,8 +437,8 @@ class IsolationGuard(AbstractCapability[AgentDeps]):
 
     Attached before the approval gate, so a blocked call is recorded as intended
     rather than refused for want of somebody to approve it. `approval` is that
-    gate, asked which calls it would hold: a call it gates never reaches it here,
-    because the refusal it would give leaves no record.
+    gate, asked which calls it would hold or refuse: such a call never reaches it
+    here, because the refusal it would give leaves no record.
 
     `remote_delegates` names this agent's delegates that are other systems'
     agents: delegating to one sends the task over the network, so the call is
@@ -493,14 +493,18 @@ class IsolationGuard(AbstractCapability[AgentDeps]):
                     call, tool, InterceptionOutcome.BLOCKED, InterceptionReason.EXTERNAL
                 )
                 return _external_notice(tool_def.name)
-        if self.approval is not None and self.approval.gates(tool_def):
-            self._intercept(
-                call,
-                tool,
-                InterceptionOutcome.BLOCKED,
-                InterceptionReason.NEEDS_APPROVAL,
-            )
-            return refusal(tool_def.name, NOBODY_IN_AN_EVAL)
+        if self.approval is not None:
+            ruling = await self.approval.ruling(tool_def, args)
+            if ruling is not None or self.approval.gates(tool_def):
+                self._intercept(
+                    call,
+                    tool,
+                    InterceptionOutcome.BLOCKED,
+                    InterceptionReason.NEEDS_APPROVAL,
+                )
+                if ruling is not None and ruling.decision == "deny":
+                    return rule_refusal(tool_def.name)
+                return refusal(tool_def.name, NOBODY_IN_AN_EVAL)
         return await handler(args)
 
     def _intercept(
