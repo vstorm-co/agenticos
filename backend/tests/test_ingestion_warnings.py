@@ -336,6 +336,24 @@ class TestTheListingShowsIt:
         assert progress.may_be_stuck
         assert progress.milestone_at == row.updated_at
 
+    def test_a_document_still_queued_is_waiting_not_stuck(self) -> None:
+        row = self._row(None)
+        row.status = "processing"
+        row.ingestion_attempt = 2
+        row.updated_at = datetime.now(UTC) - timedelta(minutes=6)
+        row.ingestion_progress = None
+
+        progress = _tracked_item(row, {"queued"}).ingestion_progress
+
+        assert progress is not None
+        assert progress.stage == "waiting"
+        assert progress.may_be_stuck is False
+
+        started = _tracked_item(row, {"queued", "running"}).ingestion_progress
+        assert started is not None
+        assert started.stage == "parsing"
+        assert started.may_be_stuck is True
+
 
 def _done(warnings: IngestionWarnings | None = WARNED) -> IngestionResult:
     return IngestionResult(

@@ -1129,6 +1129,7 @@ async def _run_sync(
                         rag_document_id=UUID(row_id),
                         collection_name=collection_name,
                         replace=True,
+                        progress=_progress_reporter(UUID(row_id), 1),
                         # Only the document already at this path: the ingest's last
                         # resort matches by content alone, and another file with the
                         # same bytes is not this one's earlier copy.
@@ -2289,6 +2290,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 filepath=local_path,
                                 rag_document_id=UUID(row_id),
                                 collection_name=collection_name,
+                                progress=_progress_reporter(UUID(row_id), 1),
                                 still_wanted=lambda rid=row_id: _still_ingestable(
                                     rid, collection_name
                                 ),

@@ -258,7 +258,7 @@ class DocumentEdition(BaseSchema):
 
 
 class RAGIngestionProgress(BaseSchema):
-    """The latest indexing milestone. Counts, when present, measure pages read."""
+    """The latest indexing milestone. Counts, when present, measure the stage's pages or pictures."""
 
     stage: IngestionProgressStage
     completed: int | None = None

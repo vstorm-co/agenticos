@@ -17,6 +17,7 @@ from typing import IO, Any
 from uuid import UUID, uuid4
 
 import anyio
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.background import spawn_after_rollback
@@ -27,6 +28,7 @@ from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
+from app.db.models.background_job import BackgroundJob
 from app.db.models.rag_document import DocumentStatus, ParseState, RAGDocument
 from app.db.vector_tables import VectorWriterKind, VectorScope
 from app.services.rag.config import get_supported_formats
@@ -182,13 +184,25 @@ def _ingestion_status(counts: IngestionCounts) -> RAGIngestionStatus:
     )
 
 
-def _ingestion_progress(doc: RAGDocument) -> RAGIngestionProgress | None:
+def _ingestion_progress(
+    doc: RAGDocument, job_statuses: Collection[str] | None = None
+) -> RAGIngestionProgress | None:
+    """Progress of a processing document.
+
+    `job_statuses` are the statuses of the `ingest-document` jobs for this
+    document and dispatch attempt, when the caller looked them up.
+    """
     if doc.status != DocumentStatus.PROCESSING:
         return None
     snapshot = doc.ingestion_progress
     if snapshot is None or snapshot["dispatch_attempt"] != doc.ingestion_attempt:
         # Queueing and fetching the original can stall before the parser reports.
         since = doc.updated_at or doc.created_at
+        if job_statuses and "queued" in job_statuses and "running" not in job_statuses:
+            # Still waiting in the queue: not stuck, and nothing to retry.
+            return RAGIngestionProgress(
+                stage="waiting", milestone_at=since or datetime.now(UTC), may_be_stuck=False
+            )
         if since is None or datetime.now(UTC) - since < timedelta(minutes=5):
             return None
         return RAGIngestionProgress(stage="parsing", milestone_at=since, may_be_stuck=True)
@@ -202,7 +216,37 @@ def _ingestion_progress(doc: RAGDocument) -> RAGIngestionProgress | None:
     )
 
 
-def _tracked_item(doc: RAGDocument) -> RAGTrackedDocumentItem:
+async def _ingest_job_statuses(
+    db: AsyncSession, docs: Sequence[RAGDocument]
+) -> dict[UUID, set[str]]:
+    """Statuses of the ingest jobs of the processing documents, read in one query."""
+    wanted = {
+        str(doc.id): doc.ingestion_attempt
+        for doc in docs
+        if doc.status == DocumentStatus.PROCESSING
+    }
+    if not wanted:
+        return {}
+    result = await db.execute(
+        select(
+            BackgroundJob.payload["rag_document_id"].astext,
+            BackgroundJob.payload["attempt"].astext,
+            BackgroundJob.status,
+        ).where(
+            BackgroundJob.kind == "ingest-document",
+            BackgroundJob.payload["rag_document_id"].astext.in_(list(wanted)),
+        )
+    )
+    found: dict[UUID, set[str]] = {}
+    for doc_id, attempt, status in result.all():
+        if doc_id in wanted and attempt == str(wanted[doc_id]):
+            found.setdefault(UUID(doc_id), set()).add(status)
+    return found
+
+
+def _tracked_item(
+    doc: RAGDocument, job_statuses: Collection[str] | None = None
+) -> RAGTrackedDocumentItem:
     """One tracked document, including what actually read it.
 
     `parser` is projected out of the stored configuration rather than kept in
@@ -233,7 +277,7 @@ def _tracked_item(doc: RAGDocument) -> RAGTrackedDocumentItem:
         embedding_model=doc.embedding_model,
         was_overridden=doc.ingestion_override is not None,
         organizational_unit=doc.organizational_unit,
-        ingestion_progress=_ingestion_progress(doc),
+        ingestion_progress=_ingestion_progress(doc, job_statuses),
         ingestion_warnings=(
             IngestionWarnings.model_validate(doc.ingestion_warnings)
             if doc.ingestion_warnings
@@ -286,8 +330,9 @@ class RAGDocumentService:
         rows, total = await rag_document_repo.get_all(
             self.db, scopes=scopes, skip=skip, limit=limit
         )
+        jobs = await _ingest_job_statuses(self.db, rows)
         return RAGTrackedDocumentList(
-            items=[_tracked_item(d) for d in rows],
+            items=[_tracked_item(d, jobs.get(d.id)) for d in rows],
             total=total,
         )
 
@@ -314,9 +359,11 @@ class RAGDocumentService:
             without=replaced if query.versions == "current" else (),
         )
         editions = await self._editions(kb_id, rows)
+        jobs = await _ingest_job_statuses(self.db, rows)
         return RAGTrackedDocumentList(
             items=[
-                _tracked_item(d).model_copy(update={"edition": editions.get(d.id)}) for d in rows
+                _tracked_item(d, jobs.get(d.id)).model_copy(update={"edition": editions.get(d.id)})
+                for d in rows
             ],
             total=total,
         )
@@ -389,6 +436,11 @@ class RAGDocumentService:
         """Where one knowledge base's documents stand - the rows `list_for_kb` lists."""
         counts = await rag_document_repo.ingestion_counts_for_kb(self.db, kb_id)
         return _ingestion_status(counts)
+
+    async def tracked_with_jobs(self, doc: RAGDocument) -> RAGTrackedDocumentItem:
+        """One document as the listings show it, with its ingest job status looked up."""
+        jobs = await _ingest_job_statuses(self.db, [doc])
+        return _tracked_item(doc, jobs.get(doc.id))
 
     def tracked(self, doc: RAGDocument) -> RAGTrackedDocumentItem:
         """One document as the listings show it, for a caller that polls a single row."""
@@ -1363,7 +1415,8 @@ class RAGDocumentService:
                     message="Only indexed documents with missing picture descriptions can be retried"
                 )
         elif doc.status not in (DocumentStatus.ERROR, DocumentStatus.STORED):
-            progress = _ingestion_progress(doc)
+            jobs = await _ingest_job_statuses(self.db, [doc])
+            progress = _ingestion_progress(doc, jobs.get(doc.id))
             if progress is None or not progress.may_be_stuck:
                 raise BadRequestError(
                     message="Only failed, stored or stalled documents can be indexed",

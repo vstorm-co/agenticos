@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 import logging
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
@@ -5,7 +7,7 @@ from pathlib import Path
 from uuid import UUID
 
 from app.core.exceptions import AppException, EmbeddingBudgetError
-from app.core.ingestion_progress import IngestionProgressReporter
+from app.core.ingestion_progress import IngestionProgressReporter, IngestionProgressStage
 from app.db.vector_tables import VectorScope, VectorWriterKind
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.failures import IngestionStage, failure_summary
@@ -21,6 +23,57 @@ from app.services.rag.parser_errors import ParserRefused
 from app.services.rag.vectorstore import BaseVectorStore, KnowledgeBaseRemovedError
 
 logger = logging.getLogger(__name__)
+
+
+_HEARTBEAT_SECONDS = 60.0
+
+
+class _RememberingProgress:
+    """Forwards progress reports and remembers the last one, so a heartbeat can repeat it."""
+
+    def __init__(self, inner: IngestionProgressReporter) -> None:
+        self._inner = inner
+        self.stage: IngestionProgressStage | None = None
+        self.completed: int | None = None
+        self.total: int | None = None
+
+    async def __call__(
+        self,
+        stage: IngestionProgressStage,
+        /,
+        completed: int | None = None,
+        total: int | None = None,
+    ) -> None:
+        self.stage, self.completed, self.total = stage, completed, total
+        await self._inner(stage, completed, total)
+
+    async def beat(self) -> None:
+        if self.stage is not None:
+            await self._inner(self.stage, self.completed, self.total)
+
+
+async def _with_heartbeat[T](progress: _RememberingProgress | None, work: Awaitable[T]) -> T:
+    """Await `work`, refreshing the last milestone while it runs.
+
+    Embedding a document and waiting on an external parser can take longer than
+    the stuck threshold without reporting, so the milestone is refreshed while
+    the step is still alive.
+    """
+    if progress is None:
+        return await work
+
+    async def beat() -> None:
+        while True:
+            await asyncio.sleep(_HEARTBEAT_SECONDS)
+            await progress.beat()
+
+    task = asyncio.create_task(beat())
+    try:
+        return await work
+    finally:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
 
 
 class _CollectionRemoved(AppException):
@@ -266,10 +319,13 @@ class IngestionService:
         `_build_chunk_metadata` writes them per chunk with no change to the write
         path.
         """
+        remembered = _RememberingProgress(progress) if progress is not None else None
         try:
-            if progress is not None:
-                await progress("parsing")
-                document = await self.processor.process_file(filepath, progress=progress)
+            if remembered is not None:
+                await remembered("parsing")
+                document = await _with_heartbeat(
+                    remembered, self.processor.process_file(filepath, progress=remembered)
+                )
             else:
                 document = await self.processor.process_file(filepath)
             document.metadata.rag_document_id = rag_document_id
@@ -363,21 +419,27 @@ class IngestionService:
                 )
 
             try:
-                if progress is not None:
-                    await progress("indexing")
+                if remembered is not None:
+                    await remembered("indexing")
                 document.metadata.writer_kind = self._writer_kind
                 if picture_retry is not None:
-                    await self.store.insert_document(
-                        collection_name=collection_name,
-                        document=document,
-                        scope=self._scope,
-                        refresh_attempt=picture_retry.attempt,
+                    await _with_heartbeat(
+                        remembered,
+                        self.store.insert_document(
+                            collection_name=collection_name,
+                            document=document,
+                            scope=self._scope,
+                            refresh_attempt=picture_retry.attempt,
+                        ),
                     )
                 else:
-                    await self.store.insert_document(
-                        collection_name=collection_name,
-                        document=document,
-                        scope=self._scope,
+                    await _with_heartbeat(
+                        remembered,
+                        self.store.insert_document(
+                            collection_name=collection_name,
+                            document=document,
+                            scope=self._scope,
+                        ),
                     )
             except KnowledgeBaseRemovedError as exc:
                 # Lost the race with a delete (#2561, #2747): expected, no traceback.

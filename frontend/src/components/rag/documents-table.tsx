@@ -59,9 +59,11 @@ function DocumentProgress({
           ? t("ingestionCount", { step, completed, total, fraction: completed / total })
           : step}
       </span>
-      <time dateTime={milestone_at} className="text-muted-foreground">
-        {t("ingestionLastProgress", { date: formatDateTimeSeconds(milestone_at, locale) })}
-      </time>
+      {stage !== "waiting" && (
+        <time dateTime={milestone_at} className="text-muted-foreground">
+          {t("ingestionLastProgress", { date: formatDateTimeSeconds(milestone_at, locale) })}
+        </time>
+      )}
       {may_be_stuck && <span className="font-medium">{t("ingestionMayBeStuck")}</span>}
     </>
   );

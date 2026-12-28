@@ -2,7 +2,9 @@
 
 from typing import Literal, Protocol, TypedDict
 
-type IngestionProgressStage = Literal["parsing", "reading_pages", "describing_pictures", "indexing"]
+type IngestionProgressStage = Literal[
+    "waiting", "parsing", "reading_pages", "describing_pictures", "indexing"
+]
 
 
 class IngestionProgressReporter(Protocol):

@@ -352,7 +352,7 @@ export interface KBDocument {
   status: string;
   error_message: string | null;
   ingestion_progress?: {
-    stage: "parsing" | "reading_pages" | "describing_pictures" | "indexing";
+    stage: "waiting" | "parsing" | "reading_pages" | "describing_pictures" | "indexing";
     completed: number | null;
     total: number | null;
     milestone_at: string;

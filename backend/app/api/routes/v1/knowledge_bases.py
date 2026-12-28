@@ -422,7 +422,7 @@ async def get_kb_document(
     """
     kb = await service.get(kb_id, ctx=ctx)
     doc = await access.kb_document(kb, str(doc_id))
-    return rag_doc_svc.tracked(doc)
+    return await rag_doc_svc.tracked_with_jobs(doc)
 
 
 @router.get("/{kb_id}/documents/{doc_id}/download", response_model=None)
