@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SpendTab } from "./spend-tab";
 import type { Period } from "@/lib/dashboard/period";
 import { apiClient } from "@/lib/api-client";
+import { saveBlob } from "@/lib/file-access";
 import type { SpendFacet } from "@/lib/runs/filter-params";
 import type { CostByAgent, CostSummary } from "@/types/runs";
 
@@ -24,7 +25,10 @@ vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return { ...actual, apiClient: { ...actual.apiClient, get: vi.fn(), raw: vi.fn() } };
 });
-vi.mock("@/lib/file-access", () => ({ saveBlob: vi.fn() }));
+vi.mock("@/lib/file-access", async (original) => ({
+  ...(await original<typeof import("@/lib/file-access")>()),
+  saveBlob: vi.fn(),
+}));
 
 // The tab and its export are both gated on `runs:view`; the holder is the
 // default so every table case reads as before, and the no-access case flips it.
@@ -435,6 +439,9 @@ describe("the export beside the facets", () => {
       from: "2026-07-16T00:00:00.000Z",
       to: "2026-08-14T23:59:59.999Z",
     });
+    await waitFor(() =>
+      expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), "spend_export.csv"),
+    );
   });
 });
 

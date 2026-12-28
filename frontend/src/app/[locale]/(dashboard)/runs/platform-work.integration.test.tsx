@@ -161,6 +161,14 @@ const rowNames = () =>
 const badge = () => screen.getByRole("tab", { name: /^Runs/ }).textContent;
 const line = () => screen.queryByText(/^Platform work is /)?.textContent ?? null;
 
+/** Pick a surface in the filters, which stay open for the next one. */
+async function chooseSurface(name: string) {
+  const surface = () => screen.queryByRole("combobox", { name: "Filter by surface" });
+  if (surface() === null) await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+  await userEvent.click(surface()!);
+  await userEvent.click(await screen.findByRole("option", { name }));
+}
+
 /** What the list was last asked. */
 const asked = () =>
   vi
@@ -260,11 +268,31 @@ describe("platform work on Activity", () => {
     await waitFor(() => expect(rowNames()).toEqual(["Watch", "Nightly look"]));
     expect(address()).toEqual({ surface: "proactive", background: "show" });
 
-    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by surface" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Any surface" }));
+    await chooseSurface("Any surface");
     await waitFor(() => expect(rowNames()).toHaveLength(4));
     expect(address()).toEqual({ background: "show" });
+  });
+
+  it("follows a surface chosen in the filters until somebody chooses otherwise", async () => {
+    await open();
+
+    await chooseSurface("Proactive");
+    await waitFor(() => expect(rowNames()).toEqual(["Watch", "Nightly look"]));
+    expect(line()).toBe("Platform work is included. Leave it out");
+    expect(address()).toEqual({ surface: "proactive" });
+
+    await chooseSurface("Any surface");
+    await waitFor(() => expect(rowNames()).toEqual(["Chat", "Watch"]));
+    expect(address()).toEqual({});
+  });
+
+  it("is left out again on a page whose link showed it", async () => {
+    await open("background=show");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Leave it out" }));
+
+    await waitFor(() => expect(rowNames()).toEqual(["Chat", "Watch"]));
+    expect(address()).toEqual({});
   });
 
   it.each([
@@ -283,6 +311,33 @@ describe("platform work on Activity", () => {
     await waitFor(() => expect(address()).not.toHaveProperty("run"));
     expect(screen.queryByRole("complementary", { name: "Run detail" })).toBeNull();
     expect(line()).toBe(said);
+  });
+
+  it("says nothing about a list it has no answer for yet", async () => {
+    const release = holdTheList();
+    arriveAt("");
+    render(<RunsPage />, { wrapper });
+
+    await waitFor(() => expect(asked()).toMatchObject({ include_background: "false" }));
+    expect(line()).toBeNull();
+
+    release();
+    await waitFor(() => expect(line()).toBe("Platform work is left out: 2 runs, $0.42. Show it"));
+  });
+
+  it("does without the figures until the answer to a press brings them", async () => {
+    await open("surface=proactive");
+    const toggle = await screen.findByRole("button", { name: "Leave it out" });
+    const release = holdTheList();
+
+    await userEvent.click(toggle);
+
+    expect(line()).toBe("Platform work is left out. Show it");
+    expect(toggle).toHaveFocus();
+
+    release();
+    await waitFor(() => expect(line()).toBe("Platform work is left out: 1 run, $0.30. Show it"));
+    expect(toggle).toHaveFocus();
   });
 
   it("keeps the pressed button when there was nothing to leave out", async () => {
@@ -338,12 +393,19 @@ describe("platform work on Activity", () => {
     expect(await screen.findByText("1–50 of 56")).toBeVisible();
   });
 
-  it("does not call a list empty that holds only what it leaves out", async () => {
+  it.each([
+    ["with no filter", ""],
+    ["behind a filter that matches it", "status=completed"],
+  ])("does not call a list empty that holds only what it leaves out, %s", async (_, query) => {
     serve([LOOK, FOLLOW_UP]);
-    await open();
+    await open(query);
 
     expect(await screen.findByText("Only platform work ran here")).toBeVisible();
-    expect(screen.queryByText("No runs in this window")).toBeNull();
+    expect(
+      screen.getByText(
+        "This list leaves out what the platform does for people on its own, and nothing else matches.",
+      ),
+    ).toBeVisible();
 
     await userEvent.click(screen.getByRole("button", { name: "Show platform work" }));
 
@@ -402,7 +464,7 @@ describe("platform work on Activity", () => {
 
   it("asks nothing and offers nothing to a reader who may not see runs", async () => {
     serve([CHAT, LOOK], []);
-    await open();
+    await open("background=show");
 
     expect(await screen.findByText("No access to run activity")).toBeVisible();
     expect(line()).toBeNull();
