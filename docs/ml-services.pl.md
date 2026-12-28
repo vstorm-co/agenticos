@@ -1,5 +1,5 @@
 ---
-source_sha: "12973c01e807"
+source_sha: "15e7cae9508e"
 ---
 
 # Usługi ML { #the-ml-services }
@@ -201,6 +201,13 @@ odczytywane razem przy wysyłce, więc jest odrzucane jako `not_configured`.
 Dziennik audytu każdej organizacji zapisuje usunięcie wskazania, przez
 przeniesienie albo usunięcie połączenia, jako
 `organization.speech_server_unnamed`.
+
+Przed usunięciem serwer należy wyłączyć (`is_active: false`). Usunięcie
+połączenia czeka na każdą transkrypcję, która wciąż jest na nim zapisywana —
+transkrypcję tury kanału, aż tura zostanie zatwierdzona po ostatniej wiadomości
+głosowej, a przy połączeniu całego wdrożenia transkrypcje każdej organizacji —
+natomiast wyłączenie nie czeka na żadną, a po jego zatwierdzeniu żadne nagranie
+już do niego nie trafia.
 
 Na tym endpoincie `service_id` wskazuje połączenie dla `openai_compatible`; bez
 niego używany jest domyślny serwer organizacji, i to tylko dla tego dostawcy.

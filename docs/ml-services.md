@@ -201,6 +201,12 @@ are read together when the recording is sent, so it is refused as
 by a move or a deletion, as
 `organization.speech_server_unnamed`.
 
+Turn a server off (`is_active: false`) before deleting it. Deleting the
+connection waits for every transcription still being recorded on it - a channel
+turn's until the turn commits, after its last voice note, and on a
+deployment-wide server every organization's - while turning it off waits for
+none of them, and no recording is sent to it once that commits.
+
 On this endpoint, `service_id` names the connection for `openai_compatible`; omit
 it to use the organization's default server, which is only used for that
 provider. A connection named here that the organization cannot see, or that was

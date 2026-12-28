@@ -1,5 +1,5 @@
 ---
-source_sha: "12973c01e807"
+source_sha: "15e7cae9508e"
 ---
 
 # Die ML-Dienste { #the-ml-services }
@@ -210,6 +210,13 @@ folgt ihr nicht: Die Wahl der Organisation und die Adresse des Servers werden
 beim Senden zusammen gelesen, also wird sie als `not_configured` abgelehnt. Das
 Audit-Log jeder Organisation hält das Entfernen der Benennung, durch Verlegen
 oder Löschen, als `organization.speech_server_unnamed` fest.
+
+Einen Server vor dem Löschen ausschalten (`is_active: false`). Das Löschen der
+Verbindung wartet auf jede Transkription, die noch auf ihm erfasst wird - die
+eines Channel-Durchgangs, bis er nach seiner letzten Sprachnachricht
+festgeschrieben ist, und bei einer deploymentweiten Verbindung die jeder
+Organisation -, das Ausschalten auf keine, und sobald es festgeschrieben ist,
+geht keine Aufnahme mehr an ihn.
 
 An diesem Endpunkt benennt `service_id` die Verbindung für `openai_compatible`;
 fehlt es, wird der Standardserver der Organisation benutzt, und nur für diesen

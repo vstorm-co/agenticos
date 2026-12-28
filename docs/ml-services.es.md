@@ -1,5 +1,5 @@
 ---
-source_sha: "12973c01e807"
+source_sha: "15e7cae9508e"
 ---
 
 # Los servicios de ML { #the-ml-services }
@@ -208,6 +208,12 @@ la dirección del servidor se leen juntas al enviarla, así que se rechaza como
 `not_configured`. El registro de auditoría de cada organización anota el
 desnombramiento, por un cambio de dirección o un borrado, como
 `organization.speech_server_unnamed`.
+
+Desactiva un servidor (`is_active: false`) antes de borrarlo. Borrar la conexión
+espera a cada transcripción que aún se esté registrando en él - la de un turno de
+un canal hasta que se confirma, tras su última nota de voz, y en una conexión de
+todo el despliegue la de cada organización -, mientras que desactivarlo no espera
+a ninguna, y en cuanto se confirma no se le envía ninguna grabación más.
 
 En este endpoint, `service_id` nombra la conexión para `openai_compatible`; si se
 omite, se usa el servidor por defecto de la organización, y solo para ese
