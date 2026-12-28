@@ -1,5 +1,5 @@
 ---
-source_sha: "f03edc6bdd69"
+source_sha: "d6bd48fdcd00"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3190,8 +3190,9 @@ sprzed bieżącej tury i wysyła żądanie ponownie; jeśli filtr nadal odmawia,
 też wywołania i rozumowanie bieżącej tury. Rozumowanie idzie razem z wywołaniami,
 bo model powtarza w nim polecenie, które zaraz uruchomi; krok, który wysłałby tę
 samą historię ponownie, jest pomijany. To, co filtr odrzuci potem, kończy turę zdaniem, że odmówił filtr, z Ray ID
-dla tego, kto obsługuje endpoint. Ponowienia są ograniczone na proces (20 na pięć
-minut), a treść nigdy nie jest maskowana ani przepisywana, by obejść filtr:
+dla tego, kto obsługuje endpoint. Wywołanie odłożone po odmowie nie jest odczytywane
+z powrotem, bo zostałoby odrzucone ponownie. Ponowienia są ograniczone na przebieg (6)
+i na proces (20 na pięć minut), a treść nigdy nie jest maskowana ani przepisywana, by obejść filtr:
 rozwiązaniem jest wyjątek od tego, kto filtr obsługuje.
 
 **Odkładanie nie kosztuje wywołania modelu.** To tani pierwszy krok przed

@@ -21,7 +21,7 @@ from app.agents.deps import AgentDeps
 from app.db.session import get_db_context
 from app.repositories import conversation as conversation_repo
 
-__all__ = ["PAGE_CHARS", "RECALL_TOOL_NAME", "HistoryShelfToolset", "ShelvedCall"]
+__all__ = ["PAGE_CHARS", "RECALL_TOOL_NAME", "REFUSED_ANSWER", "HistoryShelfToolset", "ShelvedCall"]
 
 RECALL_TOOL_NAME = "recall_tool_call"
 
@@ -36,6 +36,16 @@ class ShelvedCall:
     tool_name: str
     args: str
     result: str
+    refused: bool = False
+    """Set aside after a filter refused a request carrying it, or a call next to it."""
+
+
+REFUSED_ANSWER = (
+    "This call was set aside after a network filter in front of the model provider refused "
+    "a request carrying it or a call next to it, so it is not read back: sending it again "
+    "would be refused again. Carry on without it; if it is needed, tell the user the step "
+    "is in the conversation and what you could not do."
+)
 
 
 class HistoryShelfToolset(FunctionToolset[AgentDeps]):
@@ -79,6 +89,8 @@ class HistoryShelfToolset(FunctionToolset[AgentDeps]):
                 f"No earlier tool call in this conversation has the id {call_id!r}. "
                 "Copy the id from the note exactly.",
             )
+        if call.refused:
+            return REFUSED_ANSWER
         text = f"Tool: {call.tool_name}\nArguments:\n{call.args}\nResult:\n{call.result}"
         start = max(0, offset)
         page = text[start : start + PAGE_CHARS]

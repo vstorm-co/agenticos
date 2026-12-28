@@ -1,5 +1,5 @@
 ---
-source_sha: "f03edc6bdd69"
+source_sha: "d6bd48fdcd00"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3428,8 +3428,9 @@ zurück. Denkschritte gehen mit den Aufrufen, weil ein Modell darin den Befehl
 wiederholt, den es gleich ausführt; ein Schritt, der denselben Verlauf erneut
 senden würde, wird übersprungen. Was ein Filter
 danach ablehnt, beendet den Zug mit einem Satz, dass ein Filter abgelehnt hat, samt
-Ray ID für den Betreiber des Endpunkts. Wiederholungen sind pro Prozess begrenzt
-(20 in fünf Minuten), und Inhalte werden nie verschleiert oder umgeschrieben, um
+Ray ID für den Betreiber des Endpunkts. Ein nach einer Ablehnung zurückgelegter
+Aufruf wird nicht zurückgelesen, da er erneut abgelehnt würde. Wiederholungen sind
+pro Lauf (6) und pro Prozess (20 in fünf Minuten) begrenzt, und Inhalte werden nie verschleiert oder umgeschrieben, um
 einen Filter zu umgehen: Die Lösung ist eine Ausnahme beim Betreiber des Filters.
 
 **Zurücklegen kostet keinen Modellaufruf.** Es ist der günstige erste Schritt vor

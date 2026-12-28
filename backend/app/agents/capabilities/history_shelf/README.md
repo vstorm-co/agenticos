@@ -33,7 +33,10 @@ read as an authentication error.
   goes out. When that sets nothing aside, because the history is one long
   working turn, every call but the 3 newest is set aside instead. Costs no
   model call, so it is the step before a summary.
-- Resends share a per-process budget: 20 in five minutes.
+- A call set aside after a refusal reads as one not to repeat, and
+  `recall_tool_call` does not read it back: sending it again would be refused
+  again, and a model that keeps producing what the filter matches would loop.
+- Resends are capped: 6 per run, and a per-process budget of 20 in five minutes.
 
 Every setting aside emits a `history_shelved` compaction event with the reason
 and how many calls; the chat shows it as a short notice. The compacted history

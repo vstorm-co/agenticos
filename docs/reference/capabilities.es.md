@@ -1,5 +1,5 @@
 ---
-source_sha: "f03edc6bdd69"
+source_sha: "d6bd48fdcd00"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3280,7 +3280,9 @@ rechazando, aparta también las llamadas y el razonamiento del turno en curso. E
 razonamiento va con las llamadas porque el modelo repite en él el comando que va a
 ejecutar; un paso que volvería a enviar el mismo historial se omite. Lo que un filtro rechace después termina el turno
 con una frase que dice que lo rechazó un filtro, con el Ray ID para quien opera el
-endpoint. Los reenvíos están limitados por proceso (20 en cinco minutos), y el
+endpoint. Una llamada apartada tras un rechazo no se vuelve a leer, porque se
+rechazaría otra vez. Los reenvíos están limitados por ejecución (6) y por proceso
+(20 en cinco minutos), y el
 contenido nunca se disfraza ni se reescribe para pasar un filtro: la solución es
 una excepción de quien opera el filtro.
 

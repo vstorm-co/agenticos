@@ -42,6 +42,8 @@ from app.agents.capabilities.history_shelf import (
     FILTERED_REASON,
     PAGE_CHARS,
     RECALL_TOOL_NAME,
+    RECOVERIES_PER_RUN,
+    REFUSED_ANSWER,
     THRESHOLD_REASON,
     HistoryShelf,
     HistoryShelfConfig,
@@ -50,6 +52,7 @@ from app.agents.capabilities.history_shelf import (
     RequestFilteredError,
     ShelvedCall,
     pointer,
+    refused_pointer,
 )
 from app.agents.capabilities.history_shelf import _capability as capability_module
 from app.agents.capabilities.history_shelf import _toolset as toolset_module
@@ -288,6 +291,45 @@ class TestRecovery:
 
         assert result.output == "ok"
         assert not _carries_trigger(result.all_messages())
+
+    async def test_a_refused_call_reads_as_not_to_be_repeated(self):
+        model = _Filtered()
+        shelf = HistoryShelf(budget=RecoveryBudget())
+        await Agent(FunctionModel(model), capabilities=[shelf]).run(
+            "next", message_history=_earlier_turn(), deps=_deps()
+        )
+        notes = [
+            part.content for part in model.sent[1][2].parts if isinstance(part, ToolReturnPart)
+        ]
+        assert notes == [refused_pointer(ToolReturnPart("execute", "", tool_call_id="c1"))]
+        assert shelf.shelved["c1"].refused
+        assert TRIGGER not in notes[0]
+
+    async def test_a_run_that_keeps_producing_what_is_refused_stops(self):
+        """The task asked for the very command the filter matches (VM, 28 December
+        2026): each recovery let the model run it again, until the process budget
+        was gone and the next turn could not recover at all."""
+        calls = 0
+
+        def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            nonlocal calls
+            calls += 1
+            if _carries_trigger(messages):
+                raise _blocked()
+            return ModelResponse(
+                parts=[ToolCallPart("execute", {"command": COMMAND}, tool_call_id=f"c{calls}")]
+            )
+
+        budget = RecoveryBudget()
+        agent = Agent(FunctionModel(answer), capabilities=[HistoryShelf(budget=budget)])
+
+        @agent.tool_plain
+        def execute(command: str) -> str:
+            return "ran"
+
+        with pytest.raises(RequestFilteredError):
+            await agent.run("install the fonts", deps=_deps())
+        assert len(budget._spent) == RECOVERIES_PER_RUN
 
     async def test_what_the_filter_still_refuses_stops_with_a_sentence(self):
         model = _Filtered()
@@ -600,6 +642,12 @@ class TestRecall:
         tools = HistoryShelfToolset({"c1": ShelvedCall("execute", '{"command": "ls"}', "a.txt")})
         text = await tools.recall_tool_call(self._ctx(), "c1")
         assert text == 'Tool: execute\nArguments:\n{"command": "ls"}\nResult:\na.txt'
+
+    async def test_a_call_a_filter_refused_is_not_read_back(self):
+        tools = HistoryShelfToolset(
+            {"c1": ShelvedCall("execute", json.dumps({"command": COMMAND}), "ok", refused=True)}
+        )
+        assert await tools.recall_tool_call(self._ctx(), "c1") == REFUSED_ANSWER
 
     async def test_a_long_call_comes_a_page_at_a_time(self):
         tools = HistoryShelfToolset({"c1": ShelvedCall("read", "{}", "z" * (PAGE_CHARS + 10))})
