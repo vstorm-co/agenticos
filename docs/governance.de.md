@@ -1,5 +1,5 @@
 ---
-source_sha: "a31f68ebdeb5"
+source_sha: "2ed3d0366712"
 ---
 
 # Governance { #governance }
@@ -605,8 +605,8 @@ liegt.
 **Die gefensterte Zahl des Dashboards trägt es ebenfalls.** `GET /stats/usage`
 antwortet mit einem `cost`-Block für den Zeitraum, den der Filter gewählt hat,
 und dieser Block sind Runs _plus_ Ingestion — dieselbe Arithmetik, mit der das
-monatliche Cap gemessen wird — mit `model_usd` und `ingestion_usd` daneben, damit
-ein Leser sehen kann, wohin das Geld ging, ohne zu subtrahieren. Bis 0.0.152
+monatliche Cap gemessen wird — mit den
+[Teilen](#what-the-dashboards-aggregates-show) daneben, damit ein Leser sehen kann, wohin das Geld ging, ohne zu subtrahieren. Bis 0.0.152
 meldete er allein die Modellhälfte, was zwei verschiedene Definitionen von Kosten
 auf eine Karte brachte: Die Schlagzahl bewegte sich mit dem Zeitraumfilter und
 zählte Runs, während die Zeile „seit Monatsbeginn" darunter die ganze Rechnung
@@ -1140,6 +1140,7 @@ zeigt, was _dieser Agent_ getan hat, die Arbeit seiner Delegates eingeschlossen:
 | `GET /runs` | Runs, die jemand gestartet hat. `parent_run_id IS NULL` |
 | `GET /runs?agent_id=<id>&include_delegations=true` | Die eigene Historie eines Agents. Das fragen das Panel Recent runs im Builder und `?agent=` in **Aktivität** (Aktivität), denn die Zeilen eines Delegates sind der einzige Datensatz darüber, was er selbst getan hat |
 | `GET /runs?parent_run_id=<id>` | Was dieser Run delegiert hat — die Abfrage, für die `agent_runs_parent_run_id_idx` existiert. Hat Vorrang vor `include_delegations` |
+| `GET /runs?include_background=false` | Dieselbe Liste ohne die [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show). Ohne den Parameter enthält die Liste sie |
 | `GET /runs/<id>` | Ein Run, delegiert oder nicht. Wo ein Link aus einem Transkript landet |
 | `GET /runs/<id>/transcript` | Die Turns dieses Runs, der Reihe nach - was eine Run-Detailansicht als Schritte rendert. Autorisiert, nicht besessen (unten) |
 
@@ -1194,6 +1195,37 @@ Latenz-Perzentile, die Zahl der aktiven Personen und die Tabelle je Person. Übe
 die Kosten hinaus _kopiert_ eine delegierte Zeile `user_id` und `surface` ihres
 Parents, sie zu zählen würde also zusätzlich eine zweite Person und eine zweite
 Ankunft auf einem Channel erfinden, den jemand einmal benutzt hat.
+
+**Ein Run zählt, wenn ein Agent gearbeitet hat, egal, wer ihn ausgelöst hat.** Das ist
+ein Chat, ein API-Aufruf oder eine Kanalnachricht, aber auch eine Routine, eine
+Beobachtung, eine Tabellenspalte, ein Workflow-Schritt oder die automatische Antwort
+eines Agents in einem Kanal. Zwei Arten von Runs fehlen in den Zahlen zu Runs, Latenz
+und Personen. Evals messen einen Agent. Die Hintergrundarbeit der Plattform kümmert
+sich ungefragt um Menschen: Sie sucht nach etwas Mitteilenswertem, räumt ihr
+Gedächtnis auf, schlägt Anschlussfragen vor und entscheidet, ob ein Kanal eine
+Antwort will.
+
+Beide kosten trotzdem Geld, deshalb nennt `cost` jeden Teil: `model_usd` für die
+Arbeit der Agents, `eval_usd`, `authoring_usd`, `background_usd` für die
+Hintergrundarbeit der Plattform und `ingestion_usd`. Zusammen ergeben sie
+`period_usd`. `previous_period_usd` ist dieselbe Summe für das Fenster davor.
+
+**Eine Person gilt als aktiv, wenn sie selbst einen Agent benutzt hat**: mit einem
+Chat, einer Kanalnachricht, einem API-Aufruf oder einem Workflow, den sie gestartet
+hat. Eine Routine, eine Beobachtung, eine Tabellenspalte oder ein ausgelöster Workflow
+läuft im Namen der Person, während sie weg ist. Das erhöht ihr `cost_usd`, aber nicht
+`active_users`, ihre `runs` oder ihr `last_run_at`. Ein Workflow, den ein anderer
+Workflow aufgerufen hat, gilt nicht als von einer Person gestartet. Dasselbe gilt für
+einen älteren Workflow-Run, dessen Historie schon gelöscht war, als diese
+Unterscheidung dazukam.
+
+`?group_by=user` nennt auch das `background_usd` jeder Person. Wer Geld gekostet hat,
+ohne einen Agent zu benutzen, steht am Ende, mit `runs: 0` und ohne `last_run_at`.
+`people_without_use` sagt, wie viele das im ganzen Fenster sind und was sie gekostet
+haben, egal, wie wenige Zeilen angefragt wurden. `?user_id=` engt die zusammengesetzte
+Antwort genauso ein: Die Zahlen zeigen, was diese Person selbst getan hat, die Kosten
+alles, was Agents in ihrem Namen getan haben. Ein Tag kann also Kosten und keine Runs
+haben.
 
 Zwei Aggregate nehmen die andere Seite, und beide werden über einen Agent
 gefragt:
@@ -2852,8 +2884,8 @@ dieselbe Arithmetik, mit der das Cap durchgesetzt wird, Ingestion eingeschlossen
 und delegierte Runs einmal gezählt. Ein Bericht, dessen Summe dem Limit
 widerspricht, das die Plattform durchsetzt, ist schlimmer als kein Bericht, denn
 beide Zahlen sehen maßgeblich aus. Runs und Agenten zählt er so, wie das Dashboard sie
-zählt: Eval-Runs und delegierte Runs stecken also im Betrag, aber nicht in der Zahl der
-Runs.
+zählt: Eval-Runs, delegierte Runs und die Hintergrundarbeit der Plattform stecken also
+im Betrag, aber nicht in der Zahl der Runs.
 
 Das Senden blockiert nie und löst nie in den Aufrufer hinein aus: Ein Run, der
 bereits geendet hat, darf nicht noch einmal scheitern, weil SMTP ausgefallen war.

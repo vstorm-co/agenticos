@@ -1,5 +1,5 @@
 ---
-source_sha: "1379d88b4376"
+source_sha: "59950089c34d"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -282,8 +282,8 @@ Ein durch Prüfung erzielter Erfolg erlaubt eine ausdrückliche Beförderung. Er
 
 Jeder Fall ist ein gewöhnlicher Run des Agents mit der Oberfläche `eval`. Er
 wird vor jeder Modellanfrage gegen die Budgets geprüft, und seine Kosten
-werden erfasst. Er bleibt aus den Nutzungszahlen des Dashboards heraus, die nur
-die Produktion zählen und die Kosten des Eval-Verkehrs daneben melden
+werden erfasst. Er bleibt aus den Nutzungszahlen des Dashboards heraus, die die
+Arbeit der Agents zählen und die Kosten des Eval-Verkehrs daneben melden
 (`cost.eval_usd`), und die Run-Historie lässt ihn weg, wenn danach gefragt wird
 (`?exclude_surface=eval`). Das Lesen des einzelnen Runs nennt den Eval-Run und
 den Fall, den er beantwortet hat (`eval_case`), für eine lesende Person, die

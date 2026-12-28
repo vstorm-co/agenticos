@@ -1,5 +1,5 @@
 ---
-source_sha: "a31f68ebdeb5"
+source_sha: "2ed3d0366712"
 ---
 
 # Governance { #governance }
@@ -571,9 +571,9 @@ wersja jest wersją minimalną.
 
 **Okienkowa liczba na dashboardzie też to niesie.** `GET /stats/usage` odpowiada
 blokiem `cost` dla dowolnego okresu wybranego filtrem, a ten blok to runy _plus_
-ingestia — ta sama arytmetyka, którą mierzy się limit miesięczny — z `model_usd`
-i `ingestion_usd` obok, żeby czytelnik widział, gdzie poszły pieniądze, bez
-odejmowania. Do 0.0.152 raportował samą połowę modelową, co stawiało na jednej
+ingestia — ta sama arytmetyka, którą mierzy się limit miesięczny — z
+[częściami](#what-the-dashboards-aggregates-show) obok, żeby czytelnik widział,
+gdzie poszły pieniądze, bez odejmowania. Do 0.0.152 raportował samą połowę modelową, co stawiało na jednej
 karcie dwie różne definicje kosztu: nagłówek poruszał się z filtrem okresu i
 liczył runy, podczas gdy linia od początku miesiąca pod nim liczyła cały
 rachunek, i nic nie mówiło, że odpowiadają one na różne pytania. Na wdrożeniu,
@@ -1076,6 +1076,7 @@ agent_, wraz z pracą delegatów:
 | `GET /runs` | Runy, które ktoś uruchomił. `parent_run_id IS NULL` |
 | `GET /runs?agent_id=<id>&include_delegations=true` | Własna historia jednego agenta. O to pytają panel Recent runs w Builderze i `?agent=` na stronie **Aktywność** (Activity), bo wiersze delegata to jedyny zapis tego, co on sam zrobił |
 | `GET /runs?parent_run_id=<id>` | Co ten run zdelegował — zapytanie, dla którego istnieje `agent_runs_parent_run_id_idx`. Ma pierwszeństwo przed `include_delegations` |
+| `GET /runs?include_background=false` | Ta sama lista bez [pracy platformy w tle](#what-the-dashboards-aggregates-show). Bez tego parametru lista ją zawiera |
 | `GET /runs/<id>` | Jeden run, zdelegowany albo nie. Tu ląduje link z transkryptu |
 | `GET /runs/<id>/transcript` | Tury tego runa, po kolei — to, co widok szczegółów runa rysuje jako kroki. Autoryzowane, nie posiadane (niżej) |
 
@@ -1130,6 +1131,33 @@ wyników, powierzchnie, percentyle opóźnień, liczbę aktywnych osób i tabel�
 osoba. Poza kosztem zdelegowany wiersz _kopiuje_ `user_id` i `surface` swojego
 rodzica, więc policzenie go dodatkowo wymyśliłoby drugą osobę i drugie wejście na
 kanał, z którego ktoś skorzystał raz.
+
+**Run się liczy, gdy pracował agent, niezależnie od tego, kto go uruchomił.** To czat,
+wywołanie API albo wiadomość na kanale, ale też rutyna, obserwacja, kolumna tabeli,
+krok workflow i automatyczna odpowiedź agenta na kanale. Dwa rodzaje runów nie
+wchodzą do liczby runów, opóźnień ani osób. Ewaluacje mierzą agenta. Praca platformy
+w tle dba o ludzi bez pytania: szuka czegoś, o czym warto im powiedzieć, porządkuje
+ich pamięć, podpowiada kolejne pytania i decyduje, czy kanał oczekuje odpowiedzi.
+
+Obie nadal kosztują, więc `cost` nazywa każdą część: `model_usd` to praca agentów,
+dalej `eval_usd`, `authoring_usd`, `background_usd` za pracę platformy w tle i
+`ingestion_usd`. Razem dają `period_usd`. `previous_period_usd` to ta sama suma dla
+poprzedniego okna.
+
+**Osoba jest aktywna, gdy sama użyła agenta**: w czacie, wiadomością na kanale,
+wywołaniem API albo uruchamiając workflow. Rutyna, obserwacja, kolumna tabeli i
+workflow uruchomiony przez wyzwalacz działają w imieniu właściciela pod jego
+nieobecność. Zwiększają jego `cost_usd`, ale nie `active_users`, jego `runs` ani
+`last_run_at`. Workflow wywołany przez inny workflow nie liczy się jako uruchomiony
+przez człowieka. Tak samo starszy run workflow, którego historia była już usunięta,
+gdy to rozróżnienie powstało.
+
+`?group_by=user` podaje też `background_usd` każdej osoby. Kto kosztował, a sam nie
+użył agenta, jest na końcu, z `runs: 0` i bez `last_run_at`. `people_without_use`
+mówi, ilu ich jest w całym oknie i ile kosztowali, niezależnie od liczby zamówionych
+wierszy. `?user_id=` zawęża złożoną odpowiedź tak samo: liczby pokazują to, co ta
+osoba zrobiła sama, a koszty wszystko, co agenci zrobili w jej imieniu. Dzień może
+więc mieć koszt i zero runów.
 
 Dwa agregaty biorą drugą stronę i oba są pytaniami o jednego agenta:
 
@@ -2692,7 +2720,8 @@ którą egzekwuje się limit, z ingestią włącznie i ze zdelegowanymi runami
 policzonymi raz. Raport, którego suma nie zgadza się z ograniczeniem
 egzekwowanym przez platformę, jest gorszy niż brak raportu, bo obie liczby
 wyglądają wiarygodnie. Runy i agenci są w nim liczeni tak samo jak na dashboardzie, więc
-runy ewaluacji i runy zdelegowane są w kwocie, ale nie w liczbie runów.
+runy ewaluacji, runy zdelegowane i praca platformy w tle są w kwocie, ale nie w
+liczbie runów.
 
 Wysyłka nigdy nie blokuje i nigdy nie podnosi wyjątku do wołającego: run, który
 już się skończył, nie może przewrócić się ponownie dlatego, że SMTP był

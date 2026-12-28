@@ -10,6 +10,7 @@ import Link from "next/link";
 import { MemberIdentity } from "@/components/orgs/member-identity";
 import { runsHref } from "@/lib/runs/filter-params";
 import { timeAgo } from "@/lib/utils";
+import type { PersonUsageRow } from "@/types/stats";
 
 import { WidgetFrame } from "../widget-frame";
 import { Users } from "lucide-react";
@@ -19,6 +20,11 @@ import type { DashboardWidgetProps } from "./types";
 
 /** What fits a card. The rest are counted, not listed. */
 const ROWS = 6;
+
+/** Whether they used an agent themselves, rather than only had one work for them. */
+function usedAnAgent(person: PersonUsageRow): person is PersonUsageRow & { last_run_at: string } {
+  return person.last_run_at !== null;
+}
 
 /**
  * The names under the adoption count - who actually used this, and what it
@@ -45,7 +51,8 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
     { from: period.from, to: period.to },
     { filter: { agentId: options?.agentId, groupId: options?.groupId } },
   );
-  const others = Math.max((usage?.active_users?.active ?? 0) - byUser.length, 0);
+  const people = byUser.filter(usedAnAgent);
+  const others = Math.max((usage?.active_users?.active ?? 0) - people.length, 0);
 
   return (
     <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
@@ -53,7 +60,7 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
         <WidgetSkeleton variant="table" />
       ) : error ? (
         <WidgetErrorBody onRetry={() => refetch()} />
-      ) : byUser.length === 0 ? (
+      ) : people.length === 0 ? (
         <WidgetEmptyBody
           icon={Users}
           title={t("empty.title")}
@@ -75,7 +82,7 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
                 </tr>
               </thead>
               <tbody>
-                {byUser.map((person) => (
+                {people.map((person) => (
                   <tr key={person.user_id} className="border-foreground/8 border-b last:border-0">
                     {/* The same row the members table and the admin lists draw:
                         a face, the name, and the address under it when there is

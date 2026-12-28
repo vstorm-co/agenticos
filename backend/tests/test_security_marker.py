@@ -199,6 +199,7 @@ EXEMPT: dict[str, str] = {
     "tests/integration/test_notification_delivery.py::TestRenderDispatch::test_budget_exceeded_renders_its_own_key_unchanged": "'budget' names the notification event type (budget_exceeded), not a spend cap; renders successfully, no refusal",
     "tests/integration/test_table_fill_notices.py::test_a_column_its_budget_stops_sends_the_budget_notice_alone": "which notices a stopped column fill sends, not spend enforcement",
     "tests/integration/test_table_fill_notices.py::test_a_budget_stop_still_reports_the_cells_that_failed_before_it": "which notices a stopped column fill sends, not spend enforcement",
+    "tests/integration/test_platform_work.py::test_the_parts_of_a_bill_add_up_to_what_the_budget_is_held_to": "the dashboard's cost parts against the spend figure, no cap checked",
     "tests/test_capability_contracts.py::TestDocumentationSecret::test_an_unconditional_api_key_secret_gets_a_probe_value": "picks a stand-in value for a documentation stub, no runtime secret",
     "tests/test_embedding_resolution.py::TestCredentialDegradation::test_a_deleted_secret_degrades_to_no_key": "a missing secret degrades to no key rather than refusing, availability",
     "tests/test_embedding_resolution.py::TestCredentialDegradation::test_a_secret_of_the_wrong_kind_degrades": "a wrong-kind secret degrades to no key rather than refusing, availability",

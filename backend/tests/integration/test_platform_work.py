@@ -1,0 +1,430 @@
+"""What the platform does on its own is never use, and its cost never goes missing.
+
+`platform_work` and `own_use` sort every run the dashboards read, so both are asked
+here of real rows: one of each kind a writer makes, then the figures built from them.
+"""
+
+import uuid
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models.agent import Agent, AgentKind, AgentVersion
+from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
+from app.db.models.group import Group, GroupMember
+from app.db.models.ingestion_spend import IngestionSpend
+from app.db.models.organization import Organization
+from app.db.models.user import User
+from app.repositories import agent_run_repo
+from app.repositories.agent_run import RunFilter, RunFilters
+from app.schemas.stats import UsageStats
+from app.services.spend import organization_spend_since
+from app.services.stats import StatsService
+from tests.integration.virtual_table_support import ctx_for, make_org, make_user
+
+pytestmark = pytest.mark.anyio
+
+FIRST, LAST = date(2026, 12, 14), date(2026, 12, 20)
+START = datetime(2026, 12, 14, tzinfo=UTC)
+END = START + timedelta(days=7)
+DAY = timedelta(days=1)
+
+
+async def _agent(
+    db: AsyncSession, org: Organization, owner: User, *, kind: AgentKind = AgentKind.AGENT
+) -> Agent:
+    name = f"agent-{uuid.uuid4().hex[:8]}"
+    agent = Agent(
+        organization_id=org.id, owner_user_id=owner.id, name=name, slug=name, kind=kind.value
+    )
+    db.add(agent)
+    await db.flush()
+    return agent
+
+
+async def _run(
+    db: AsyncSession,
+    agent: Agent,
+    user: User | None,
+    cost: str = "0",
+    *,
+    surface: RunSurface = RunSurface.WEB,
+    at: datetime = START,
+    seconds: int = 1,
+    **marks: object,
+) -> AgentRun:
+    run = AgentRun(
+        id=uuid.uuid4(),
+        organization_id=agent.organization_id,
+        agent_id=agent.id,
+        user_id=None if user is None else user.id,
+        surface=surface.value,
+        status=RunStatus.COMPLETED.value,
+        cost_usd=Decimal(cost),
+        provider="openai",
+        model_label="Default",
+        started_at=at,
+        ended_at=at + timedelta(seconds=seconds),
+        **marks,
+    )
+    db.add(run)
+    await db.flush()
+    return run
+
+
+def _routine(kind: str = "trigger") -> dict[str, object]:
+    return {"routine_kind": kind, "routine_origin_id": uuid.uuid4(), "routine_policy": {}}
+
+
+LOOK = {"surface": RunSurface.PROACTIVE, "system_role": "daily_briefing"}
+MEMORY = {"surface": RunSurface.PROACTIVE, "system_role": "memory_maintenance"}
+CHANNEL_CHECK = {
+    "surface": RunSurface.PROACTIVE,
+    "system_role": "channel_decision",
+    "initiated_by_publisher_fallback": True,
+}
+CHANNEL_REPLY = {"surface": RunSurface.PROACTIVE, "initiated_by_publisher_fallback": True}
+FOLLOW_UPS = {"surface": RunSurface.FOLLOW_UPS}
+
+PLATFORM, OWN, AGENTS = "platform work", "somebody's own use", "an agent's unattended work"
+
+
+def _kinds() -> list[tuple[str, dict[str, object], str]]:
+    """One run of every sort a writer makes, and whose work it is."""
+    asked = [
+        surface
+        for surface in RunSurface
+        if surface
+        not in {
+            RunSurface.SCHEDULE,
+            RunSurface.TABLE,
+            RunSurface.WORKFLOW,
+            RunSurface.EVAL,
+            RunSurface.PROACTIVE,
+            RunSurface.FOLLOW_UPS,
+        }
+    ]
+    workflow = {"surface": RunSurface.WORKFLOW}
+    return [
+        *((f"asked on {surface}", {"surface": surface}, OWN) for surface in asked),
+        ("a personal look", LOOK, PLATFORM),
+        ("memory upkeep", MEMORY, PLATFORM),
+        ("a run with no role and no marker", {"surface": RunSurface.PROACTIVE}, PLATFORM),
+        ("follow-ups", FOLLOW_UPS, PLATFORM),
+        (
+            "follow-ups for a widget's visitor",
+            {**FOLLOW_UPS, "initiated_by_publisher_fallback": True},
+            PLATFORM,
+        ),
+        ("whether a channel wants an answer", CHANNEL_CHECK, PLATFORM),
+        ("a reply in a watched channel", CHANNEL_REPLY, AGENTS),
+        ("a watch", {"surface": RunSurface.PROACTIVE, **_routine("watch")}, AGENTS),
+        ("a routine", {"surface": RunSurface.SCHEDULE, **_routine()}, AGENTS),
+        ("a table column", {"surface": RunSurface.TABLE}, AGENTS),
+        ("an eval", {"surface": RunSurface.EVAL}, AGENTS),
+        ("a workflow by hand", {**workflow, "workflow_started_by_person": True}, OWN),
+        ("a triggered workflow", {**workflow, "workflow_started_by_person": False}, AGENTS),
+        ("a workflow with no history", workflow, AGENTS),
+        ("a widget's visitor", {"surface": RunSurface.EMBED} | _stand_in(), AGENTS),
+        ("a routine delivered on the web", {"surface": RunSurface.WEB, **_routine()}, AGENTS),
+    ]
+
+
+def _stand_in() -> dict[str, object]:
+    return {"initiated_by_publisher_fallback": True}
+
+
+@pytest.mark.parametrize(
+    ("marks", "whose"), [pytest.param(marks, whose, id=name) for name, marks, whose in _kinds()]
+)
+async def test_every_sort_of_run_is_somebodys_work(
+    db: AsyncSession, marks: dict[str, object], whose: str
+) -> None:
+    owner = await make_user(db)
+    agent = await _agent(db, await make_org(db, owner=owner), owner)
+    run = await _run(db, agent, owner, **marks)
+
+    platform, own = (
+        (
+            await db.execute(
+                select(agent_run_repo.platform_work(), agent_run_repo.own_use()).where(
+                    AgentRun.id == run.id
+                )
+            )
+        )
+        .one()
+        ._tuple()
+    )
+
+    assert (platform, own) == (whose == PLATFORM, whose == OWN)
+
+
+async def test_a_watch_that_delegates_is_the_agents_work_all_the_way_down(
+    db: AsyncSession,
+) -> None:
+    """The delegate's row keeps the surface and loses the watch, and is still not the platform's."""
+    owner = await make_user(db)
+    agent = await _agent(db, await make_org(db, owner=owner), owner)
+    watch = await _run(db, agent, owner, surface=RunSurface.PROACTIVE, **_routine("watch"))
+    await _run(db, agent, owner, surface=RunSurface.PROACTIVE, parent_run_id=watch.id)
+
+    platform = await db.scalars(select(AgentRun.id).where(agent_run_repo.platform_work()))
+
+    assert list(platform) == []
+
+
+async def _usage(db: AsyncSession, user: User, org: Organization, **asked: object) -> UsageStats:
+    return await StatsService(db).usage(ctx_for(user, org), from_date=FIRST, to_date=LAST, **asked)
+
+
+def _parts(usage: UsageStats) -> Decimal:
+    cost = usage.cost
+    assert cost is not None
+    return (
+        cost.model_usd
+        + cost.eval_usd
+        + cost.authoring_usd
+        + cost.background_usd
+        + cost.ingestion_usd
+    )
+
+
+async def test_an_organization_nobody_used_has_no_runs_and_its_whole_cost(
+    db: AsyncSession,
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    for marks in (LOOK, MEMORY, FOLLOW_UPS, CHANNEL_CHECK):
+        await _run(db, agent, owner, "0.25", **marks)
+
+    usage = await _usage(db, owner, org)
+
+    assert usage.total_runs == 0
+    assert usage.active_users is not None and usage.active_users.active == 0
+    assert usage.latency_ms is not None
+    assert (usage.latency_ms.p50, usage.latency_ms.p95) == (None, None)
+    assert (usage.by_surface, usage.by_status, usage.by_model, usage.by_agent) == ([], [], [], [])
+    assert usage.cost is not None
+    assert (usage.cost.model_usd, usage.cost.background_usd) == (Decimal(0), Decimal("1.00"))
+    assert usage.cost.period_usd == Decimal("1.00")
+    assert await agent_run_repo.runs_by_hour(db, organization_id=org.id, start=START, end=END) == []
+
+
+async def test_the_parts_of_a_bill_add_up_to_what_the_budget_is_held_to(db: AsyncSession) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    improver = await _agent(db, org, owner, kind=AgentKind.IMPROVER)
+    chat = await _run(db, agent, owner, "1.00")
+    await _run(db, agent, owner, "0.40", parent_run_id=chat.id)
+    await _run(db, agent, owner, "0.20", surface=RunSurface.EVAL)
+    await _run(db, improver, owner, "0.10", surface=RunSurface.EVAL)
+    await _run(db, agent, owner, "0.05", **FOLLOW_UPS)
+    await _run(db, agent, owner, "0.03", **CHANNEL_REPLY)
+    db.add(
+        IngestionSpend(
+            id=uuid.uuid4(),
+            organization_id=org.id,
+            model="text-embedding-3-small",
+            cost_usd=Decimal("0.02"),
+            created_at=START,
+        )
+    )
+    await db.flush()
+
+    usage = await _usage(db, owner, org)
+
+    assert usage.cost is not None
+    assert (usage.cost.model_usd, usage.cost.background_usd) == (Decimal("1.03"), Decimal("0.05"))
+    assert usage.cost.period_usd == _parts(usage) == Decimal("1.40")
+    assert usage.cost.period_usd == await organization_spend_since(db, org.id, START, until=END)
+
+
+async def test_the_change_against_the_window_before_compares_two_whole_bills(
+    db: AsyncSession,
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    await _run(db, agent, owner, "1.00")
+    await _run(db, agent, owner, "0.50", at=START - DAY)
+    await _run(db, agent, owner, "0.25", at=START - DAY, **LOOK)
+
+    usage = await _usage(db, owner, org)
+
+    assert usage.previous_total_runs == 1
+    assert usage.cost is not None and usage.cost.previous_period_usd == Decimal("0.75")
+
+
+async def test_somebody_last_used_an_agent_when_they_did_not_when_one_worked_for_them(
+    db: AsyncSession,
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    asked = await _run(db, agent, owner, "1.00", at=START + DAY)
+    await _run(db, agent, owner, "0.30", at=END - DAY, surface=RunSurface.SCHEDULE, **_routine())
+    await _run(db, agent, owner, "0.10", at=END - timedelta(hours=1), **LOOK)
+
+    usage = await StatsService(db).usage_by_user(
+        ctx_for(owner, org), from_date=FIRST, to_date=LAST, limit=10
+    )
+
+    assert usage.by_user is not None
+    (person,) = usage.by_user
+    assert (person.runs, person.last_run_at) == (1, asked.started_at)
+    assert (person.cost_usd, person.background_usd) == (Decimal("1.30"), Decimal("0.10"))
+    assert usage.people_without_use is not None
+    assert (usage.people_without_use.people, usage.people_without_use.cost_usd) == (0, Decimal(0))
+
+
+async def test_people_who_only_cost_money_come_last_and_are_counted_past_the_limit(
+    db: AsyncSession,
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    away = [await make_user(db) for _ in range(3)]
+    await _run(db, agent, away[0], "0.10", **LOOK)
+    await _run(db, agent, away[1], "0.20", surface=RunSurface.SCHEDULE, **_routine())
+    # A free run costs nobody anything, so there is nothing to say about this person.
+    await _run(db, agent, away[2], "0", **LOOK)
+    await _run(db, agent, owner, "1.00")
+
+    people = await agent_run_repo.usage_by_user(
+        db, organization_id=org.id, start=START, end=END, limit=1
+    )
+    everybody = await agent_run_repo.usage_by_user(
+        db, organization_id=org.id, start=START, end=END, limit=10
+    )
+
+    assert [row.user_id for row in people.rows] == [owner.id]
+    assert (people.idle_people, people.idle_cost_usd) == (2, Decimal("0.30"))
+    assert everybody.rows[0].user_id == owner.id
+    assert {(row.user_id, row.runs, row.last_run_at) for row in everybody.rows[1:]} == {
+        (person.id, 0, None) for person in away
+    }
+
+
+async def test_a_person_is_counted_active_for_what_they_did_themselves(db: AsyncSession) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    routine_only, publisher, starter = [await make_user(db) for _ in range(3)]
+    await _run(db, agent, routine_only, surface=RunSurface.SCHEDULE, **_routine())
+    await _run(db, agent, publisher, surface=RunSurface.EMBED, **_stand_in())
+    await _run(db, agent, starter, surface=RunSurface.WORKFLOW, workflow_started_by_person=True)
+
+    usage = await _usage(db, owner, org)
+    active = await agent_run_repo.count_distinct_users(
+        db, organization_id=org.id, start=START, end=END
+    )
+
+    assert usage.active_users is not None
+    assert usage.active_users.active == active == 1
+    # An organization's count is the work its agents did, whoever set it off.
+    assert usage.total_runs == 3
+
+
+async def test_one_persons_counts_are_their_own_and_their_costs_are_all_of_them(
+    db: AsyncSession,
+) -> None:
+    """A day only a routine worked costs money and holds no run of the person's."""
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    await _run(db, agent, owner, "1.00", at=START + DAY, seconds=2)
+    await _run(
+        db, agent, owner, "0.40", at=START, seconds=90, surface=RunSurface.SCHEDULE, **_routine()
+    )
+    where = RunFilter(user_id=owner.id)
+    window = {"organization_id": org.id, "start": START, "end": END, "where": where}
+
+    usage = await _usage(db, owner, org, user_id=owner.id)
+    breakdown = await agent_run_repo.window_breakdown(db, **window)
+
+    assert usage.total_runs == 1 == await agent_run_repo.count_runs(db, **window)
+    assert usage.cost is not None and usage.cost.model_usd == Decimal("1.40")
+    assert sum(cost for _provider, cost in breakdown.by_provider) == Decimal("1.40")
+    assert [(day.runs, day.cost_usd) for day in (usage.by_day or [])[:2]] == [
+        (0, Decimal("0.40")),
+        (1, Decimal("1.00")),
+    ]
+    assert breakdown.by_surface == [("web", 1)]
+    assert breakdown.by_status == [("completed", 1)]
+    assert [(label, runs) for label, _provider, runs, _repaired in breakdown.by_model] == [
+        ("Default", 1)
+    ]
+    assert await agent_run_repo.latency_percentiles_ms(db, **window) == (2000.0, 2000.0)
+    assert await agent_run_repo.runs_by_agent(db, **window) == [(agent.id, agent.name, 1)]
+    assert sum(runs for _day, _hour, runs in await agent_run_repo.runs_by_hour(db, **window)) == 1
+
+
+async def test_a_department_reads_its_members_and_another_organization_reads_nothing(
+    db: AsyncSession,
+) -> None:
+    owner, member = await make_user(db), await make_user(db)
+    org, elsewhere = await make_org(db, owner=owner), await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    group = Group(id=uuid.uuid4(), organization_id=org.id, name="Finance")
+    db.add(group)
+    await db.flush()
+    db.add(GroupMember(id=uuid.uuid4(), group_id=group.id, user_id=member.id))
+    await _run(db, agent, member, "1.00")
+    await _run(db, agent, member, "0.20", **LOOK)
+    await _run(db, agent, owner, "5.00", **LOOK)
+
+    department = await _usage(db, owner, org, group_id=group.id)
+    foreign = await _usage(db, owner, elsewhere)
+    mine = await StatsService(db).usage(
+        ctx_for(member, org, role="member"), scope="own", from_date=FIRST, to_date=LAST
+    )
+
+    assert department.cost is not None and mine.cost is not None and foreign.cost is not None
+    assert (department.total_runs, department.cost.background_usd) == (1, Decimal("0.20"))
+    assert (mine.total_runs, mine.cost.background_usd) == (1, Decimal("0.20"))
+    assert (foreign.total_runs, foreign.cost.period_usd) == (0, Decimal(0))
+
+
+async def test_a_version_is_compared_on_its_own_runs(db: AsyncSession) -> None:
+    """A reply in a watched channel runs on instructions of its own, not on a deleted version."""
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    version = AgentVersion(
+        id=uuid.uuid4(), organization_id=org.id, agent_id=agent.id, version=1, spec={"name": "A"}
+    )
+    db.add(version)
+    await db.flush()
+    await _run(db, agent, owner, agent_version_id=version.id)
+    await _run(db, agent, owner, **CHANNEL_REPLY)
+    await _run(db, agent, owner, **LOOK)
+
+    rows = await agent_run_repo.usage_by_version(
+        db, organization_id=org.id, agent_id=agent.id, start=START, end=END
+    )
+
+    assert [(row[0], row[2]) for row in rows] == [(version.id, 1)]
+
+
+async def test_run_history_shows_everything_until_it_is_asked_not_to(db: AsyncSession) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    chat = await _run(db, agent, owner)
+    watch = await _run(db, agent, owner, surface=RunSurface.PROACTIVE, **_routine("watch"))
+    looks = [await _run(db, agent, owner, **marks) for marks in (LOOK, FOLLOW_UPS)]
+
+    async def listed(filters: RunFilters) -> set[uuid.UUID]:
+        runs, total = await agent_run_repo.list_runs(
+            db, organization_id=org.id, filters=filters, skip=0, limit=50
+        )
+        assert total == len(runs)
+        return {run.id for run in runs}
+
+    assert await listed(RunFilters()) == {run.id for run in (chat, watch, *looks)}
+    assert await listed(RunFilters(include_background=False)) == {chat.id, watch.id}

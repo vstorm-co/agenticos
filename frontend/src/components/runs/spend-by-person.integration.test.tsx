@@ -123,6 +123,15 @@ describe("the per-person spend breakdown", () => {
     expect(screen.queryByText("pages.runs.othersRanAgents")).toBeNull();
   });
 
+  it("does not take somebody who only cost money for one of the active people", async () => {
+    const away = { ...PEOPLE[1]!, user_id: "u3", runs: 0, last_run_at: null };
+    serve([PEOPLE[0]!, away], 2);
+
+    render(<SpendByPerson from="2026-07-08" to="2026-08-07" />, { wrapper });
+
+    expect(await screen.findByText("pages.runs.othersRanAgents")).toBeVisible();
+  });
+
   it("asks /stats/usage for the org's people over the window it was handed", async () => {
     serve(PEOPLE);
 

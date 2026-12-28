@@ -1,5 +1,5 @@
 ---
-source_sha: "a31f68ebdeb5"
+source_sha: "2ed3d0366712"
 ---
 
 # Governance { #governance }
@@ -571,8 +571,8 @@ excepción en lugar de repetir el mensaje del provider, que es
 **La cifra por ventana del dashboard también lo lleva.** `GET /stats/usage` responde
 con un bloque `cost` para el periodo que eligiera el filtro, y ese bloque son los
 runs _más_ la ingesta — la misma aritmética con la que se mide el tope mensual — con
-`model_usd` e `ingestion_usd` al lado para que quien lo lea vea adónde fue el dinero
-sin restar. Informaba solo de la mitad de modelo hasta la 0.0.152, lo que ponía dos
+sus [partes](#what-the-dashboards-aggregates-show) al lado para que quien lo lea vea
+adónde fue el dinero sin restar. Informaba solo de la mitad de modelo hasta la 0.0.152, lo que ponía dos
 definiciones distintas de coste en una tarjeta: el titular se movía con el filtro de
 periodo y contaba runs, mientras la línea de mes en curso debajo contaba la factura
 entera, y nada decía que respondieran a preguntas distintas. En un deployment que
@@ -1094,6 +1094,7 @@ agent_, trabajo delegado incluido:
 | `GET /runs` | Los runs que alguien inició. `parent_run_id IS NULL` |
 | `GET /runs?agent_id=<id>&include_delegations=true` | El historial propio de un agent. Lo que piden el panel Recent runs del Builder y el `?agent=` de Activity, porque las filas de un delegado son el único registro de lo que hizo él mismo |
 | `GET /runs?parent_run_id=<id>` | Lo que delegó ese run — la consulta para la que existe `agent_runs_parent_run_id_idx`. Tiene prioridad sobre `include_delegations` |
+| `GET /runs?include_background=false` | La misma lista sin el [trabajo en segundo plano de la plataforma](#what-the-dashboards-aggregates-show). Sin el parámetro, la lista lo incluye |
 | `GET /runs/<id>` | Un run, delegado o no. Donde aterriza un enlace desde una transcripción |
 | `GET /runs/<id>/transcript` | Los turnos de ese run, en orden — lo que una vista de detalle de run dibuja como pasos. Autorizado, no en propiedad (abajo) |
 
@@ -1145,6 +1146,34 @@ reparto de desenlaces, las superficies, los percentiles de latencia, el número 
 personas activas y la tabla por persona. Más allá del coste, una fila delegada
 _copia_ el `user_id` y la `surface` de su padre, así que contarla inventaría además
 una segunda persona y una segunda llegada por un canal que alguien usó una vez.
+
+**Un run cuenta cuando trabajó un agent, lo iniciara quien lo iniciara.** Es un chat,
+una llamada a la API o un mensaje en un canal, y también una rutina, una vigilancia,
+una columna de tabla, un paso de workflow o la respuesta automática de un agent en un
+canal. Dos tipos de run quedan fuera del número de runs, de la latencia y de las
+personas. Los evals miden un agent. El trabajo en segundo plano de la plataforma cuida
+de las personas sin que nadie lo pida: busca algo que merezca la pena contarles, ordena
+su memoria, sugiere preguntas de seguimiento y decide si un canal espera respuesta.
+
+Ambos cuestan dinero igualmente, así que `cost` nombra cada parte: `model_usd` por el
+trabajo de los agents, `eval_usd`, `authoring_usd`, `background_usd` por el trabajo en
+segundo plano de la plataforma e `ingestion_usd`. Juntas suman `period_usd`.
+`previous_period_usd` es la misma suma para la ventana anterior.
+
+**Una persona cuenta como activa cuando usó un agent ella misma**: con un chat, un
+mensaje en un canal, una llamada a la API o un workflow que inició. Una rutina, una
+vigilancia, una columna de tabla o un workflow lanzado por un trigger se ejecuta en
+nombre de su dueño mientras no está. Aumenta su `cost_usd`, pero no `active_users`, ni
+sus `runs`, ni su `last_run_at`. Un workflow que llamó otro workflow no cuenta como
+iniciado por una persona. Tampoco un run de workflow anterior cuyo historial ya se
+había borrado cuando se añadió esta distinción.
+
+`?group_by=user` da también el `background_usd` de cada persona. Quien costó dinero sin
+usar un agent aparece al final, con `runs: 0` y sin `last_run_at`. `people_without_use`
+dice cuántas personas así hay en toda la ventana y cuánto costaron, por pocas filas que
+se pidan. `?user_id=` acota la respuesta compuesta del mismo modo: las cantidades son lo
+que hizo esa persona, y los costes todo lo que hicieron los agents en su nombre. Por eso
+un día puede tener coste y ningún run.
 
 Dos agregados toman la otra cara, y ambos se preguntan sobre un agent:
 
@@ -2709,8 +2738,8 @@ La cifra de ese informe es el gasto de la organización en la ventana — la mis
 aritmética con la que se aplica el tope, ingesta incluida y runs delegados contados
 una vez. Un informe cuyo total discrepa del límite que la plataforma aplica es peor
 que ningún informe, porque los dos números parecen autoritativos. Los runs y los agents
-que cuenta son los que cuenta el panel, así que los runs de eval y los delegados están
-en la cifra pero no en el número de runs.
+que cuenta son los que cuenta el panel, así que los runs de eval, los delegados y el
+trabajo en segundo plano de la plataforma están en la cifra pero no en el número de runs.
 
 El envío nunca bloquea y nunca lanza hacia quien llama: un run que ya ha terminado no
 debe fallar otra vez porque SMTP estuviera caído.

@@ -19,11 +19,29 @@ from app.db.models.workflow_run import (
     WaitingReason,
     WorkflowRun,
     WorkflowRunStatus,
+    WorkflowRunTrigger,
 )
 from app.repositories import agent_run as agent_run_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow_run import WorkflowQuestionRead
 from app.services.workflow_execution import context, dispatch_queue
+
+_STARTED_BY_HAND = frozenset(
+    {WorkflowRunTrigger.API, WorkflowRunTrigger.WEBSOCKET, WorkflowRunTrigger.CHAT}
+)
+
+
+def started_by_person(run: WorkflowRun) -> bool:
+    """Whether a person started this workflow run, rather than a trigger, an agent or a workflow.
+
+    A page's run is its visitor's when the page is public, and a member's otherwise.
+    `public_origin` is asked of a page alone: a call with an API key sets it too, and
+    that call is the key owner's own. A retry keeps both fields of the run it repeats.
+    """
+    trigger = WorkflowRunTrigger(run.triggered_by)
+    return trigger in _STARTED_BY_HAND or (
+        trigger is WorkflowRunTrigger.APP and not run.public_origin
+    )
 
 
 def ready(run: AgentRun) -> bool:
@@ -121,7 +139,9 @@ async def own_agent_run(
 
     Settling reads the cost the runner committed for the child off this link, so
     an attempt that crashed after spending is still billed. A step that never
-    parks on its child links only this; `link_agent_run` also waits on it.
+    parks on its child links only this; `link_agent_run` also waits on it. The
+    child also learns here whether a person started the workflow, which its own
+    row cannot tell and the workflow's history does not outlive.
 
     Raises:
         BadRequestError: The step no longer accepts an agent run.
@@ -142,5 +162,6 @@ async def own_agent_run(
             message="This workflow step no longer accepts an agent run",
             details={"node_run_id": current.node_run_id},
         )
+    child.workflow_started_by_person = started_by_person(run)
     await workflow_run_repo.link_attempt_agent_run(db, attempt=latest, agent_run_id=child.id)
     return node

@@ -1,5 +1,5 @@
 ---
-source_sha: "1379d88b4376"
+source_sha: "59950089c34d"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---
@@ -267,8 +267,8 @@ Wynik pozytywny uzyskany przez przegląd pozwala na ręczną promocję. Nigdy sa
 
 Każdy przypadek to zwykły run agenta z powierzchnią `eval`. Jest sprawdzany
 względem budżetów przed każdym żądaniem do modelu, a jego koszt jest
-zapisywany. Nie wchodzi do liczb użycia na dashboardzie, które liczą tylko
-produkcję i podają obok koszt ruchu ewaluacji (`cost.eval_usd`), a historia
+zapisywany. Nie wchodzi do liczb użycia na dashboardzie, które liczą pracę
+agentów i podają obok koszt ruchu ewaluacji (`cost.eval_usd`), a historia
 runów go pomija, gdy się o to poprosi (`?exclude_surface=eval`). Odczyt
 pojedynczego runa wskazuje run ewaluacji i przypadek, na który odpowiadał
 (`eval_case`), czytającemu, który może widzieć dataset. Działa jako osoba, która
