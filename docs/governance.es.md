@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "dd9d40e75633"
 ---
 
 # Governance { #governance }
@@ -232,6 +232,14 @@ pero no a la nueva hora.
     petición al modelo y fue rechazado con $4 de margen, diciéndole a su dueño que
     había alcanzado un tope del que estaba al 60%. El tope de la organización se
     contaba doble igual.
+
+Dentro de un run, las llamadas auxiliares a un modelo que una capability hace por
+su cuenta - un juez de llamadas a herramientas que pregunta una vez por llamada,
+un revisor de aprobaciones - se comprueban igual, y las concurrentes reservan su
+coste estimado hasta que terminan. Cerca de un tope esperan su turno, así que
+las llamadas hermanas a herramientas lo pasan como mucho por una petición entre
+todas, no por una cada una. Una llamada que espera sitio más que el timeout de su
+petición se omite, como con un presupuesto agotado.
 
 La guarda es una parada en seco para un run que _ve_ el gasto, y el coste propio de
 un run solo aterriza en su fila cuando termina.

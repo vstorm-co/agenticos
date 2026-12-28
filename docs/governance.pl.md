@@ -1,5 +1,5 @@
 ---
-source_sha: "7279347f9a3f"
+source_sha: "dd9d40e75633"
 ---
 
 # Governance { #governance }
@@ -230,6 +230,14 @@ ale nie do nowej godziny.
     zaparkował, wracał z `6 + 6 = 12` przy pierwszym żądaniu do modelu i dostawał
     odmowę, mając $4 zapasu, mówiąc swojemu właścicielowi, że osiągnął limit,
     którego wykorzystał w 60%. Limit organizacji dubluje się identycznie.
+
+W obrębie jednego runa pomocnicze wywołania modelu, które capability wykonuje
+sama - sędzia wywołań narzędzi pytany raz na każde wywołanie, recenzent
+zatwierdzeń - są sprawdzane tak samo, a równoległe trzymają swój szacowany koszt,
+dopóki się nie zakończą. Blisko limitu czekają na swoją kolej, więc sąsiednie
+wywołania narzędzi przekraczają go łącznie najwyżej o jedno żądanie, a nie o
+jedno każde. Wywołanie, które czeka na miejsce dłużej niż timeout swojego
+żądania, zostaje pominięte, tak jak przy wyczerpanym budżecie.
 
 Bramka jest twardym stopem dla runa, który _widzi_ wydatki, a własny koszt runa
 ląduje w jego wierszu dopiero wtedy, gdy run się kończy.
