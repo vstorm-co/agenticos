@@ -8,7 +8,6 @@ import { useLocalClock } from "@/hooks/use-local-clock";
 import { useWaitingOnMe, waitingOn } from "@/hooks/use-waiting-on-me";
 import { useAuthStore } from "@/stores";
 import type { Period } from "@/lib/dashboard/period";
-import { partOfDay } from "@/lib/part-of-day";
 import { PageHeader } from "./page-header";
 
 /** What a greeting calls a person: the first word of their name, else their address's local part. */
@@ -19,6 +18,13 @@ export function firstName(
   const given = fullName?.trim().split(/\s+/)[0];
   if (given) return given;
   return email?.split("@")[0] || null;
+}
+
+/** Which greeting the hour asks for. */
+export function partOfDay(hour: number): "night" | "morning" | "afternoon" | "evening" {
+  if (hour < 6) return "night";
+  if (hour < 12) return "morning";
+  return hour < 18 ? "afternoon" : "evening";
 }
 
 /** One stable greeting and action layout for every dashboard scope. */

@@ -2433,74 +2433,8 @@ body .tour-spotlight {
   }
 }
 
-/* The light of the hour, behind the greeting on Overview and on the first chat
-   screen and nowhere else: every other page is `--color-background`, one value,
-   so its corners match its middle. It is paint alone - no blur, no motion - and
-   fades out before the content, so text always lies on the page's own colour. */
-[data-day] {
-  --day-near: transparent;
-  --day-far: transparent;
-  --day-strength: 34%;
-  --day-light:
-    radial-gradient(
-      60% 100% at 18% 0%,
-      color-mix(in oklab, var(--day-near) var(--day-strength), transparent),
-      transparent 100%
-    ),
-    radial-gradient(
-      70% 90% at 82% 0%,
-      color-mix(in oklab, var(--day-far) var(--day-strength), transparent),
-      transparent 100%
-    );
-}
-.dark [data-day] {
-  --day-strength: 20%;
-}
-[data-day="morning"] {
-  --day-near: oklch(84% 0.1 60);
-  --day-far: oklch(84% 0.08 230);
-}
-[data-day="afternoon"] {
-  --day-near: oklch(80% 0.1 240);
-  --day-far: oklch(80% 0.09 290);
-}
-[data-day="evening"] {
-  --day-near: oklch(78% 0.12 40);
-  --day-far: oklch(74% 0.12 310);
-}
-[data-day="night"] {
-  --day-near: oklch(68% 0.13 285);
-  --day-far: oklch(66% 0.1 245);
-}
-.day-light,
-.chat-home-timeline::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  block-size: 20rem;
-  background: var(--day-light);
-  pointer-events: none;
-}
-/* The cards lying on it let a little through; behind them is one still colour,
-   so this costs no blur. */
-@media (width >= 48rem) {
-  .day-light ~ main [data-widget-surface] {
-    background: color-mix(in oklab, var(--color-card) 80%, transparent);
-  }
-}
-.chat-home-timeline {
-  isolation: isolate;
-}
-.chat-home-timeline::before {
-  z-index: -1;
-}
-/* What masks a transcript scrolling under it has none to mask on this screen. */
-.chat-home-timeline .chat-content-rail {
-  background-image: none;
-}
-[data-day]:has(.chat-home-timeline) {
-  --phone-chat-mask: none;
-}
+/* The page is `--color-background`, one value, everywhere: no wallpaper, no tint
+   behind a greeting. Colour is left to what carries meaning. */
 
 /* =========================================================================
    Section hues. The sidebar's five groups - Use (blue),
@@ -4501,8 +4435,8 @@ button[data-press-feedback="surface"]:active {
       0 0 0 1px color-mix(in oklab, var(--color-foreground) 10%, transparent),
       var(--shadow-float);
     background: color-mix(in oklab, var(--color-card) 72%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.6);
-    backdrop-filter: blur(24px) saturate(1.6);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
   }
   [data-page-navigation] {
     border: 1px solid var(--color-border);
@@ -4607,8 +4541,8 @@ button[data-press-feedback="surface"]:active {
     align-items: center;
     border-radius: 2.0625rem;
     background: color-mix(in oklab, var(--color-card) 72%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.6);
-    backdrop-filter: blur(24px) saturate(1.6);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
     box-shadow:
       0 0 0 1px color-mix(in oklab, var(--color-foreground) 7%, transparent),
       0 10px 30px rgb(0 0 0 / 14%);

@@ -106,9 +106,8 @@ Two things are versioned separately from this file and worth knowing about:
   waits or was stopped. The agent and what it was asked lead each row.
 - The console keeps to four text sizes and to even spacing on every page. Your own
   **Overview** opens with what waits for your decision, and **Spend** with what the
-  period cost, each drawn larger than the figures beside it. Overview and a new
-  chat carry a soft light that follows the hour, and the bars that float over a
-  phone's page are glass.
+  period cost, each drawn larger than the figures beside it. The bars that float
+  over a phone's page let it show through.
 - Requests in **Inbox** are plain rows with the question first and the answers in
   one place at the right: each answer has its own column down the list, in Inbox
   and **Activity** alike. The approval card in the chat reads as what it sends:

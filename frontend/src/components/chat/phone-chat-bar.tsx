@@ -66,8 +66,7 @@ export function PhoneChatBar({
     <div
       data-phone-chat-top
       style={{
-        background:
-          "var(--phone-chat-mask, linear-gradient(var(--color-background) 68%, transparent 100%))",
+        background: "linear-gradient(var(--color-background) 68%, transparent 100%)",
       }}
       className="pointer-events-none absolute inset-x-0 top-0 z-30 pb-6 md:hidden"
     >

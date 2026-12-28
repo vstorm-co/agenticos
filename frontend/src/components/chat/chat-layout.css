@@ -631,14 +631,6 @@
 .chat-layout .chat-home-timeline [data-chat-welcome-avatar] {
   animation: none;
 }
-.chat-layout .chat-home-timeline [data-chat-welcome-avatar]::before {
-  position: absolute;
-  inset: -1rem;
-  z-index: -1;
-  content: "";
-  background: radial-gradient(closest-side, oklch(0.65 0.18 294 / 0.18), transparent);
-  pointer-events: none;
-}
 .chat-layout .chat-home-timeline [data-chat-welcome-heading] > :is(h2, p) {
   min-block-size: 0;
   text-align: start;
