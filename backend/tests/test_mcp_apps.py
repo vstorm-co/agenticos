@@ -336,7 +336,7 @@ class TestServing:
         spec = self._spec()
 
         toolset = _make_toolset(spec)
-        framed = toolset.wrapped.wrapped.wrapped.wrapped
+        framed = toolset.wrapped.wrapped.wrapped.wrapped.wrapped
         assert isinstance(framed, FramedResults)
         apps = framed.wrapped
         assert isinstance(apps, McpAppResults)
@@ -353,7 +353,7 @@ class TestServing:
     def test_a_server_without_pages_drops_their_records(self):
         toolset = _make_toolset(self._spec(mcp_apps=False))
 
-        framed = toolset.wrapped.wrapped.wrapped.wrapped
+        framed = toolset.wrapped.wrapped.wrapped.wrapped.wrapped
         assert isinstance(framed, FramedResults)
         apps = framed.wrapped
         assert isinstance(apps, McpAppResults)
@@ -394,7 +394,7 @@ def test_the_environment_ceiling_reaches_the_toolset_wrapper() -> None:
         ceiling_source=(uuid4(), identity),
     )
     toolset = _make_toolset(spec)
-    apps = toolset.wrapped.wrapped.wrapped.wrapped.wrapped
+    apps = toolset.wrapped.wrapped.wrapped.wrapped.wrapped.wrapped
     assert isinstance(apps, McpAppResults)
     assert apps.ceiling_source == spec.ceiling_source
 

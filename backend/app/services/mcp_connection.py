@@ -77,7 +77,7 @@ from app.agents.spec import (
     PersonalMcpServerRef,
     PlatformMcpServerRef,
 )
-from app.agents.tool_rules import server_address
+from app.agents.tool_rules import ToolSource, server_address
 from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
@@ -4956,6 +4956,7 @@ async def build_toolsets_for_agent(
             connection_id=connection.id,
             source_connection_id=connection.id,
             authorization_generation=connection.authorization_generation,
+            rule_source=rule_source(connection),
             agent_id=agent_id,
             binding_key=binding_key(ref),
             writes_ask=quotes_others,
@@ -5257,6 +5258,8 @@ async def _test_spec(
         connection_id=test.id,
         source_connection_id=test.id,
         authorization_generation=test.authorization_generation,
+        # A test account answers the rules about the production one it stands in for.
+        rule_source=rule_source(*(() if production is None else (production,)), test),
         ceiling_source=(
             production.id,
             McpSourceIdentity(
@@ -5266,6 +5269,18 @@ async def _test_spec(
         )
         if production is not None
         else None,
+    )
+
+
+def rule_source(*connections: McpConnection) -> ToolSource:
+    """The server behind one account, or behind several that stand for one, as tool rules know it."""
+    return ToolSource(
+        "mcp",
+        connection_ids=frozenset(connection.id for connection in connections),
+        addresses=frozenset(server_address(connection.url) for connection in connections),
+        catalog_key=next(
+            (connection.catalog_key for connection in connections if connection.catalog_key), None
+        ),
     )
 
 
@@ -5395,6 +5410,7 @@ async def _own_specs(
             account=_account_name(account) if len(owned) > 1 else account.label,
             source_connection_id=account.id,
             authorization_generation=account.authorization_generation,
+            rule_source=rule_source(account),
         )
         accounts.append(_OwnAccount(spec=spec, label=_account_name(account)))
     return accounts or "unauthorized"
@@ -5420,6 +5436,7 @@ async def watched_connection_spec(connection: McpConnection) -> McpServerSpec | 
         allowed_tools=connection.allowed_tools,
         include_instructions=connection.include_instructions,
         account=_account_name(connection),
+        rule_source=rule_source(connection),
     )
 
 

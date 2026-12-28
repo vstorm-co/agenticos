@@ -49,6 +49,7 @@ from app.agents.mcp import (
     McpServerSpec,
     McpToolInfo,
     ResilientMcpToolset,
+    RuleTargeted,
     ToolOrigins,
     _answered,
     _make_toolset,
@@ -64,6 +65,7 @@ from app.agents.mcp import (
 from app.agents.mcp_apps import McpAppResults, app_client
 from app.agents.mcp_oauth import McpOAuthPayload
 from app.agents.spec import OrgMcpServerRef, PersonalMcpServerRef, PlatformMcpServerRef
+from app.agents.tool_rules import ToolSource, server_address
 from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -497,9 +499,11 @@ class TestMakeToolset:
         toolset = fitted.wrapped.wrapped
         assert isinstance(toolset, PrefixedToolset)
         assert toolset.prefix == "github_work"
-        assert isinstance(toolset.wrapped, FramedResults)
-        assert isinstance(toolset.wrapped.wrapped, McpAppResults)
-        assert isinstance(toolset.wrapped.wrapped.wrapped, MCPToolset)
+        assert isinstance(toolset.wrapped, RuleTargeted)
+        framed = toolset.wrapped.wrapped
+        assert isinstance(framed, FramedResults)
+        assert isinstance(framed.wrapped, McpAppResults)
+        assert isinstance(framed.wrapped.wrapped, MCPToolset)
 
     @pytest.mark.parametrize("include", [True, False])
     def test_the_server_instructions_join_only_when_the_connection_opted_in(self, include):
@@ -507,10 +511,8 @@ class TestMakeToolset:
             name="notion", url="https://example.com/mcp", include_instructions=include
         )
 
-        assert (
-            _make_toolset(spec).wrapped.wrapped.wrapped.wrapped.wrapped.wrapped.include_instructions
-            is include
-        )
+        server = _make_toolset(spec).wrapped.wrapped.wrapped.wrapped.wrapped.wrapped.wrapped
+        assert server.include_instructions is include
 
     @pytest.mark.parametrize("in_process", [False, True])
     def test_initialization_deadline_distinguishes_local_platform_from_remote_servers(
@@ -542,10 +544,8 @@ class TestMakeToolset:
         refusal as the call's result instead."""
         spec = McpServerSpec(name="notion", url="https://example.com/mcp")
 
-        assert (
-            _make_toolset(spec).wrapped.wrapped.wrapped.wrapped.wrapped.wrapped.tool_error_behavior
-            == "failed"
-        )
+        server = _make_toolset(spec).wrapped.wrapped.wrapped.wrapped.wrapped.wrapped.wrapped
+        assert server.tool_error_behavior == "failed"
 
     @pytest.mark.parametrize(("test", "trusted"), [(False, False), (True, False), (False, True)])
     def test_every_tool_says_which_side_of_an_override_it_came_from(self, test, trusted):
@@ -573,7 +573,7 @@ class TestMakeToolset:
         )
         toolset = _make_toolset(spec).wrapped.wrapped.wrapped
         assert isinstance(toolset, PrefixedToolset)
-        filtered = toolset.wrapped
+        filtered = toolset.wrapped.wrapped
         assert isinstance(filtered, FilteredToolset)
         # The filter runs before prefixing → unprefixed names.
         allowed_tool = MagicMock()
@@ -1447,6 +1447,34 @@ class TestToolsetsForAgent:
         )
 
         assert [spec.include_instructions for spec in seen[0]] == [include]
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_test_account_answers_the_rules_about_the_one_it_stands_in_for(
+        self, monkeypatch
+    ):
+        seen = self._capture(monkeypatch)
+        production = _connection(name="crm", url="https://crm.example/mcp", catalog_key="crm")
+        sandbox = _connection(name="crm-sandbox", url="https://sandbox.example/mcp")
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={production.id: production, sandbox.id: sandbox}),
+        )
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            refs=[OrgMcpServerRef(connection_id=production.id)],
+            test_connections={production.id: sandbox.id},
+        )
+
+        assert seen[0][0].rule_source == ToolSource(
+            "mcp",
+            connection_ids=frozenset({production.id, sandbox.id}),
+            addresses=frozenset({server_address(production.url), server_address(sandbox.url)}),
+            catalog_key="crm",
+        )
 
     @pytest.mark.anyio
     @pytest.mark.security

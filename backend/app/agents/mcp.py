@@ -72,6 +72,7 @@ from app.agents.mcp_apps import (
     visible_to_model,
 )
 from app.agents.spec import ApprovalMode, McpApproval
+from app.agents.tool_rules import RuleTarget, ToolSource, server_address
 from app.agents.untrusted_text import as_data
 from app.core.platform_tool_policy import (
     ALWAYS_ASKS as PLATFORM_ALWAYS_ASK_TOOLS,
@@ -293,6 +294,9 @@ class McpServerSpec:
     recheck_source: bool = False
     # An environment replacement still owes the production account its ceiling.
     ceiling_source: tuple[UUID, McpSourceIdentity] | None = None
+    # What the organization's tool rules know this server as. None is worked out from
+    # the address alone, so no server escapes a rule about its address.
+    rule_source: ToolSource | None = None
     # Tools, by the name the server gives them, that never wait for approval
     # whatever `approval` says. Only this deployment's own server names any.
     ungated: frozenset[str] = frozenset()
@@ -354,6 +358,41 @@ class AuthorityChecked(WrapperToolset[Any]):
     ) -> Any:
         await self.check()
         return await super().call_tool(name, tool_args, ctx, tool)
+
+
+RULE_TARGET = "agenticos_rule_target"
+"""The key a server's tools carry their `RuleTarget` under, for the tool rules to find them.
+
+Top-level in the metadata for the reason `NEEDS_APPROVAL` is: a server cannot write
+there, so it cannot pass its tool off as another.
+"""
+
+
+@dataclass
+class RuleTargeted(WrapperToolset[Any]):
+    """A server's tools, each marked with what a tool rule calls it.
+
+    Innermost, so the name is the server's own: a prefix and a name cut to fit what a
+    provider accepts are how one agent sees the tool, not which tool it is.
+    """
+
+    source: ToolSource
+
+    async def get_tools(self, ctx: RunContext[Any]) -> dict[str, ToolsetTool[Any]]:
+        tools = await self.wrapped.get_tools(ctx)
+        return {
+            name: replace(
+                tool,
+                tool_def=replace(
+                    tool.tool_def,
+                    metadata={
+                        **(tool.tool_def.metadata or {}),
+                        RULE_TARGET: RuleTarget(self.source, name),
+                    },
+                ),
+            )
+            for name, tool in tools.items()
+        }
 
 
 @dataclass
@@ -720,8 +759,9 @@ def mark_mcp_tools(spec: McpServerSpec, server: AbstractToolset[object]) -> Appr
     """Apply the same prefix, isolation and approval policy to every MCP transport."""
     prefix = tool_prefix(spec.name)
     origin = {"test": spec.test, "trust_read_only_hints": spec.trust_read_only_hints}
+    named = RuleTargeted(server, source=_rule_source(spec))
     return ApprovalMarked(
-        FittedNames(server.prefixed(prefix).with_metadata(**{MCP_ISOLATION: origin})),
+        FittedNames(named.prefixed(prefix).with_metadata(**{MCP_ISOLATION: origin})),
         policy=spec.approval,
         # Keyed as the marks are read: by the name the model calls, fitted.
         tool_approval={
@@ -745,6 +785,12 @@ def mark_mcp_tools(spec: McpServerSpec, server: AbstractToolset[object]) -> Appr
         writes_ask=spec.writes_ask,
         ask_every_call=spec.ask_every_call,
     )
+
+
+def _rule_source(spec: McpServerSpec) -> ToolSource:
+    if spec.in_process:
+        return ToolSource("platform")
+    return spec.rule_source or ToolSource("mcp", addresses=frozenset({server_address(spec.url)}))
 
 
 def apps_served(spec: McpServerSpec) -> bool:
