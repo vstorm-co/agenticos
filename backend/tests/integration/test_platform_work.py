@@ -647,6 +647,34 @@ async def test_conversations_hold_everything_but_evals_and_platform_work(
     assert left_out == RunsLeftOut(run_count=0, cost_usd=Decimal(0))
 
 
+async def test_the_next_run_of_a_conversation_is_the_next_answer(db: AsyncSession) -> None:
+    """Follow-ups carry the conversation of the answer they come after."""
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    chat = await _chat(db, org, owner)
+    waiting = {"surface": RunSurface.PROACTIVE, "status": RunStatus.AWAITING_APPROVAL}
+    first, suggested, again, second, asking, last = [
+        await _run(
+            db, agent, owner, at=START + timedelta(hours=hour), conversation_id=chat.id, **marks
+        )
+        for hour, marks in enumerate(({}, FOLLOW_UPS, FOLLOW_UPS, {}, waiting, FOLLOW_UPS))
+    ]
+    beside = {
+        run.id: await agent_run_repo.neighbor_run_ids(db, run)
+        for run in (first, suggested, again, second, asking, last)
+    }
+
+    assert beside == {
+        first.id: (None, second.id),
+        suggested.id: (first.id, second.id),
+        again.id: (first.id, second.id),
+        second.id: (first.id, asking.id),
+        asking.id: (second.id, None),
+        last.id: (asking.id, None),
+    }
+
+
 def _ago(minutes: int) -> datetime:
     return datetime.now(UTC) - timedelta(minutes=minutes)
 

@@ -523,6 +523,10 @@ async def neighbor_run_ids(db: AsyncSession, run: AgentRun) -> tuple[UUID | None
     top-level runs of the thread; a delegated run's are its siblings under the
     same parent.
 
+    Nor does it stop at the background work a list can leave out: follow-ups carry
+    the conversation of the answer they come after, so every other step would be one
+    of them.
+
     A run that never started sits outside every timeline, and one with no
     conversation has no thread to walk - both answer no neighbours at all.
     """
@@ -540,6 +544,7 @@ async def neighbor_run_ids(db: AsyncSession, run: AgentRun) -> tuple[UUID | None
         AgentRun.conversation_id == run.conversation_id,
         same_level,
         AgentRun.started_at.is_not(None),
+        ~background_work(),
     )
     prev_id = (
         await db.execute(
