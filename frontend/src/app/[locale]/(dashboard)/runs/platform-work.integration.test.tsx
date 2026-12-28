@@ -161,6 +161,25 @@ const rowNames = () =>
 const badge = () => screen.getByRole("tab", { name: /^Runs/ }).textContent;
 const line = () => screen.queryByText(/^Platform work is /)?.textContent ?? null;
 
+/** What the list was last asked. */
+const asked = () =>
+  vi
+    .mocked(apiClient.get)
+    .mock.calls.filter(([path]) => path === "/runs")
+    .at(-1)?.[1]?.params;
+
+/** Every later answer of the list waits for the function this returns. */
+function holdTheList() {
+  const answer = vi.mocked(apiClient.get).getMockImplementation()!;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  vi.mocked(apiClient.get).mockImplementation(async (path, options) => {
+    if (path === "/runs") await held;
+    return answer(path, options);
+  });
+  return release;
+}
+
 beforeEach(() => {
   // A step Back is taken by the unsaved-changes guard, which only the layout mounts.
   takeOwnTraversal();
@@ -218,6 +237,7 @@ describe("platform work on Activity", () => {
     expect(address()).toEqual({ background: "show" });
     expect(badge()).toBe("Runs4");
     expect(toggle).toHaveAccessibleName("Leave it out");
+    expect(toggle).toHaveAccessibleDescription("Platform work is included. Leave it out");
     expect(toggle).toHaveFocus();
 
     await userEvent.keyboard("{Enter}");
@@ -265,6 +285,30 @@ describe("platform work on Activity", () => {
     expect(line()).toBe(said);
   });
 
+  it("keeps the pressed button when there was nothing to leave out", async () => {
+    serve([CHAT]);
+    await open("background=show");
+
+    const toggle = await screen.findByRole("button", { name: "Leave it out" });
+    await userEvent.click(toggle);
+
+    await waitFor(() => expect(asked()).toMatchObject({ include_background: "false" }));
+    expect(line()).toBe("Platform work is left out. Show it");
+    expect(toggle).toHaveFocus();
+  });
+
+  it("keeps the way back when the list it asked for cannot be read", async () => {
+    await open("background=show");
+    const toggle = await screen.findByRole("button", { name: "Leave it out" });
+    vi.mocked(apiClient.get).mockRejectedValue(new Error("no connection"));
+
+    await userEvent.click(toggle);
+
+    expect(await screen.findByText("Run history could not be read")).toBeVisible();
+    expect(line()).toBe("Platform work is left out. Show it");
+    expect(toggle).toHaveFocus();
+  });
+
   it("stays as chosen when the filters are cleared and when the period changes", async () => {
     await open("background=show&status=failed");
     await waitFor(() => expect(rowNames()).toEqual(["Chat"]));
@@ -306,6 +350,21 @@ describe("platform work on Activity", () => {
     await waitFor(() => expect(rowNames()).toEqual(["Nightly look", "Follow-up"]));
     // The button that was pressed is gone, so its focus goes to the one that undoes it.
     expect(screen.getByRole("button", { name: "Leave it out" })).toHaveFocus();
+  });
+
+  it("waits for the rows that were asked for instead of offering them again", async () => {
+    serve([LOOK, FOLLOW_UP]);
+    await open();
+    const release = holdTheList();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Show platform work" }));
+
+    expect(line()).toBe("Platform work is included. Leave it out");
+    expect(screen.queryByText("Only platform work ran here")).toBeNull();
+    expect(screen.getByRole("status")).toBeVisible();
+
+    release();
+    await waitFor(() => expect(rowNames()).toEqual(["Nightly look", "Follow-up"]));
   });
 
   it("calls a list empty when nothing was left out of it", async () => {

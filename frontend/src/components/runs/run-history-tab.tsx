@@ -186,6 +186,10 @@ export function RunHistoryTab({
   );
   const narrowed = isNarrowed(filters);
   const platformWorkToggle = useRef<HTMLButtonElement>(null);
+  // An answer that counts what it left out was not asked for platform work. Until the one
+  // that was arrives, its empty list says nothing about what this question will find.
+  const awaitingPlatformWork =
+    platformWorkShown && runs.length === 0 && (backgroundLeftOut?.run_count ?? 0) > 0;
 
   return (
     // A column that fills the height its caller gives it: the filters and the
@@ -288,6 +292,7 @@ export function RunHistoryTab({
               ref={platformWorkToggle}
               shown={platformWorkShown}
               leftOut={backgroundLeftOut}
+              loading={isLoading}
               onShownChange={onPlatformWorkChange}
             />
           )}
@@ -304,7 +309,7 @@ export function RunHistoryTab({
                   title={t("noAccessToRuns")}
                   description={t("runsViewIsMissing")}
                 />
-              ) : isLoading ? (
+              ) : isLoading || awaitingPlatformWork ? (
                 <LoadingState variant="skeleton-table" columns={7} rows={6} className="m-5" />
               ) : error ? (
                 <ErrorState

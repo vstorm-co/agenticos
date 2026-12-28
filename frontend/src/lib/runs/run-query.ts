@@ -31,7 +31,7 @@ export interface RunListQuery {
    * is listed either way.
    */
   includeBackground?: boolean;
-  /** Voice calls or text runs (#54); a call is one row, however often it reconnected. */
+  /** Voice calls or text runs; a call is one row, however often it reconnected. */
   modality?: "text" | "voice";
   /** The model as the run recorded it - the dashboard's bars count these. */
   modelLabel?: string;
@@ -42,7 +42,7 @@ export interface RunListQuery {
   triggerId?: string;
   /** The frozen spec the run executed - "did v4 behave better than v3", as rows. */
   agentVersionId?: string;
-  /** Only test runs from the Builder's panel (true), only the rest (false) (#2074). */
+  /** Only test runs from the Builder's panel (true), only the rest (false). */
   isTest?: boolean;
   /** Rows to skip - the pager's, always a multiple of the page size. */
   skip?: number;

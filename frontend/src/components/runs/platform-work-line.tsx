@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode, Ref } from "react";
+import { useId, useState, type ReactNode, type Ref } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
@@ -12,21 +12,26 @@ import type { RunsLeftOut } from "@/types/runs";
  *
  * Left out, it says how many runs that is and what they cost, because a list that hides
  * rows without saying so reads as the whole history. With nothing left out there is
- * nothing to say. Between a press and its answer the figures are not known, so the
- * sentence does without them rather than printing the old ones or a zero.
+ * nothing to say, and its place is held only until the first answer shows which it is.
+ * Between a press and its answer the figures are not known, so the sentence does without
+ * them rather than printing the old ones or a zero.
  *
- * Every sentence names its button `toggle`: that is the key React holds the element by,
- * so a press changes its words and the keyboard focus stays on it.
+ * Once pressed it stays, whatever the list answers: going away, it would take the
+ * keyboard focus and the way back with it. Every sentence names its button `toggle`,
+ * the key React holds the element by, so a press changes only its words.
  */
 export function PlatformWorkLine({
   shown,
   leftOut,
+  loading,
   onShownChange,
   ref,
 }: {
   shown: boolean;
   /** As `useRuns` answers it: undefined before an answer, null from a list that holds it all. */
   leftOut: RunsLeftOut | null | undefined;
+  /** Whether the list's first answer is still on its way. */
+  loading: boolean;
   onShownChange: (shown: boolean) => void;
   /** The button, for a control elsewhere that shows platform work and goes away. */
   ref?: Ref<HTMLButtonElement>;
@@ -34,8 +39,12 @@ export function PlatformWorkLine({
   const t = useTranslations("pages.runs");
   const locale = useLocale();
   const money = useMoney();
+  const sentenceId = useId();
+  const [pressed, setPressed] = useState(false);
 
-  if (!shown && (leftOut === undefined || leftOut?.run_count === 0)) return null;
+  const nothingLeftOut = leftOut === undefined || leftOut?.run_count === 0;
+  const silent = nothingLeftOut && !shown && !pressed;
+  if (silent && !loading) return null;
 
   const toggle = (label: ReactNode) => (
     <Button
@@ -43,14 +52,18 @@ export function PlatformWorkLine({
       variant="link"
       size="sm"
       className="h-auto p-0 text-xs"
-      onClick={() => onShownChange(!shown)}
+      aria-describedby={sentenceId}
+      onClick={() => {
+        setPressed(true);
+        onShownChange(!shown);
+      }}
     >
       {label}
     </Button>
   );
   const sentence = () => {
     if (shown) return t.rich("platformWorkIncluded", { toggle });
-    if (!leftOut) return t.rich("platformWorkLeftOut", { toggle });
+    if (!leftOut || leftOut.run_count === 0) return t.rich("platformWorkLeftOut", { toggle });
     return t.rich("platformWorkLeftOutCount", {
       count: leftOut.run_count,
       amount: money.runCost(leftOut.cost_usd, leftOut.partial_run_count > 0, locale),
@@ -58,8 +71,12 @@ export function PlatformWorkLine({
     });
   };
   return (
-    <div className="touch:min-h-11 flex min-w-0 items-center">
-      <p className="text-muted-foreground text-xs">{sentence()}</p>
+    <div className="touch:min-h-11 flex min-h-4 min-w-0 items-center">
+      {!silent && (
+        <p id={sentenceId} aria-live="polite" className="text-muted-foreground text-xs">
+          {sentence()}
+        </p>
+      )}
     </div>
   );
 }
