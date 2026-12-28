@@ -149,6 +149,7 @@ from app.schemas.sync_source import SyncSourceUpdate
 from app.schemas.system_agent import SystemAgentUpdate
 from app.schemas.table_view import TableViewUpdate
 from app.schemas.task import TaskUpdate
+from app.schemas.tool_rules import ToolRuleUpdate
 from app.schemas.user import AdminAddressConfirmationUpdate, CurrentUserUpdate, UserUpdate
 from app.schemas.user_slash_command import UserSlashCommandUpdate
 from app.schemas.virtual_table import (
@@ -276,6 +277,9 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     TableUpdate: VirtualTable,
     TableTriggerUpdate: VirtualTableTrigger,
     TableViewUpdate: TableView,
+    # The service merges it into the rule and writes the whole rule, its conditions and
+    # what the tool belongs to under other column names. A null leaves a part as it is.
+    ToolRuleUpdate: None,
     TriggerUpdate: AgentTrigger,
     UserSlashCommandUpdate: UserSlashCommand,
     UserUpdate: User,
@@ -392,6 +396,7 @@ class TestEveryUpdateSchemaIsAccountedFor:
             "JudgeScorerUpdate",
             "CodingAccountUpdate",
             "TaskUpdate",
+            "ToolRuleUpdate",
             "NotificationPreferenceUpdate",
             "NotificationPreferenceBatchUpdate",
             "OnboardingScopeUpdate",
