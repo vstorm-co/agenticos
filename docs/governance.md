@@ -1471,6 +1471,11 @@ before they are made and booked on the run, priced as the reviewer's model. One
 refused for budget is skipped, and a reviewer that fails is logged; neither fails
 the run. An agent without a reviewer makes no extra model calls.
 
+A reviewer's model receives the conversation, so its destinations bind the run's
+[private history](console.md#chat) as the agent's model does: moving its profile
+to another endpoint, connection or fallback rebuilds the next turn from the
+visible chat, and a waiting run has to start again.
+
 ### Code mode { #code-mode }
 
 An agent that works through records - update ten rows, then summarise them - pays
