@@ -32348,6 +32348,7 @@
     "recentEmptyHint": "Läufe aus den Routinen und Beobachtungen dieses Agenten erscheinen hier.",
     "routineRun": "Routinelauf",
     "watchRun": "Beobachtungsprüfung",
+    "channelReply": "Antwort im Kanal",
     "issue": {
       "routineStopped": "{name} hat sich nach wiederholten Fehlern selbst angehalten",
       "routineSetup": "{name} muss eingerichtet werden, bevor sie laufen kann",

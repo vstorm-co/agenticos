@@ -31071,6 +31071,7 @@
     "recentEmptyHint": "Les exécutions des routines et des veilles de cet agent apparaissent ici.",
     "routineRun": "Exécution de routine",
     "watchRun": "Vérification de veille",
+    "channelReply": "Réponse dans un canal",
     "issue": {
       "routineStopped": "{name} s'est arrêtée après des échecs répétés",
       "routineSetup": "{name} doit être configurée avant de pouvoir s'exécuter",

@@ -29812,6 +29812,7 @@
     "recentEmptyHint": "Bu ajanın rutinlerinden ve izlemelerinden gelen çalıştırmalar burada görünür.",
     "routineRun": "Rutin çalıştırması",
     "watchRun": "İzleme kontrolü",
+    "channelReply": "Kanal yanıtı",
     "issue": {
       "routineStopped": "{name} tekrarlanan hatalardan sonra kendini durdurdu",
       "routineSetup": "{name} çalışmadan önce kurulmalı",

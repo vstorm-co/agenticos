@@ -33034,6 +33034,7 @@
     "recentEmptyHint": "Các lượt chạy từ quy trình và mục theo dõi của tác tử này hiển thị ở đây.",
     "routineRun": "Lượt chạy quy trình",
     "watchRun": "Lượt kiểm tra theo dõi",
+    "channelReply": "Trả lời trong kênh",
     "issue": {
       "routineStopped": "{name} đã tự dừng sau nhiều lần lỗi",
       "routineSetup": "{name} cần được thiết lập trước khi chạy",

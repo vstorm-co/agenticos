@@ -32618,6 +32618,7 @@
     "recentEmptyHint": "此 agent 的例行任务和监视产生的 run 会显示在这里。",
     "routineRun": "例行任务 run",
     "watchRun": "监视检查",
+    "channelReply": "渠道回复",
     "issue": {
       "routineStopped": "{name} 因反复失败而自行停止",
       "routineSetup": "{name} 需要先设置才能运行",

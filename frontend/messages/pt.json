@@ -32918,6 +32918,7 @@
     "recentEmptyHint": "As execuções das rotinas e dos monitoramentos deste agente aparecem aqui.",
     "routineRun": "Execução de rotina",
     "watchRun": "Verificação de monitoramento",
+    "channelReply": "Resposta no canal",
     "issue": {
       "routineStopped": "{name} parou sozinha após falhas repetidas",
       "routineSetup": "{name} precisa ser configurada antes de executar",

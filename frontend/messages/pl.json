@@ -32801,6 +32801,7 @@
     "recentEmptyHint": "Tu pojawiają się uruchomienia z rutyn i obserwacji tego agenta.",
     "routineRun": "Uruchomienie rutyny",
     "watchRun": "Sprawdzenie obserwacji",
+    "channelReply": "Odpowiedź na kanale",
     "issue": {
       "routineStopped": "{name} zatrzymała się po powtarzających się błędach",
       "routineSetup": "{name} wymaga konfiguracji, zanim się uruchomi",

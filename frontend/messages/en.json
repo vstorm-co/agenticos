@@ -33034,6 +33034,7 @@
     "recentEmptyHint": "Runs from this agent's routines and watches show here.",
     "routineRun": "Routine run",
     "watchRun": "Watch check",
+    "channelReply": "Channel reply",
     "issue": {
       "routineStopped": "{name} stopped itself after repeated failures",
       "routineSetup": "{name} needs setting up before it can run",

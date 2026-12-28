@@ -32918,6 +32918,7 @@
     "recentEmptyHint": "Runs van de routines en watches van deze agent verschijnen hier.",
     "routineRun": "Routinerun",
     "watchRun": "Watchcontrole",
+    "channelReply": "Antwoord in een kanaal",
     "issue": {
       "routineStopped": "{name} is na herhaalde fouten zelf gestopt",
       "routineSetup": "{name} moet worden ingesteld voordat hij kan draaien",
