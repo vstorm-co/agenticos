@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Choosing another **Source** in Activity loads that source's runs and their
+  count at once, and going back to **Any source** shows all of them again. The
+  list used to keep the rows it already had, while the CSV export followed the
+  filter. (#4397)
+
 ## [1.134.0] - 2026-12-25
 
 ### Added
