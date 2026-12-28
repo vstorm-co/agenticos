@@ -59,7 +59,7 @@ export async function LegalPage({ title, summary, lastUpdated, locale, children 
 
         <article
           className="prose-legal mt-12 wrap-anywhere"
-          lang={locale === "uk" ? "en" : undefined}
+          lang={locale === "uk" || locale === "it" ? "en" : undefined}
         >
           {children}
         </article>

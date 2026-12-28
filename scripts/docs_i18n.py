@@ -47,12 +47,7 @@ UNPUBLISHED = frozenset({"ROADMAP.md", "about/design.md", "assets/screens/README
 # `docs/howto/translate.md` already says those entries stay English.
 ROOT_PAGES = ("README.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md")
 # Community README translations need not introduce an entire documentation locale.
-ROOT_EXTRA_LOCALES: dict[str, tuple[str, ...]] = {
-    "README.md": ("tr", "it"),
-    "CONTRIBUTING.md": ("it",),
-    "SECURITY.md": ("it",),
-    "CODE_OF_CONDUCT.md": ("it",),
-}
+ROOT_EXTRA_LOCALES: dict[str, tuple[str, ...]] = {"README.md": ("tr", "it")}
 
 _SUFFIX = re.compile(r"\.(?P<locale>[a-z]{2})\.md$")
 _FRONT_MATTER = re.compile(r"\A---\n(?P<body>.*?)\n---\n", re.DOTALL)

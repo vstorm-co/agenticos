@@ -480,7 +480,7 @@ La sicurezza è strutturata su più livelli. Le credenziali risiedono in un vaul
 - **Profilo HIPAA:** [`deploy/profiles/hipaa/`](deploy/profiles/hipaa/) e `agenticos cmd doctor --profile hipaa` verificano un'istanza attiva rispetto alle misure tecniche §164.312. È un controllo di configurazione, non una certificazione. [Cosa non dichiara di offrire](https://vstorm-co.github.io/agenticos/security/#the-hipaa-profile-and-what-it-does-not-claim)
 - **Resta in carico al tuo IT:** cifratura del disco a riposo, firewall in uscita, MFA tramite il tuo identity provider (niente MFA, SAML o SCIM nativi) e backup che includano la chiave del vault.
 
-[Sicurezza e flussi di dati](https://vstorm-co.github.io/agenticos/security/) · [Protezione dei dati](https://vstorm-co.github.io/agenticos/data-protection/) · [Segreti](https://vstorm-co.github.io/agenticos/secrets/) · [SECURITY.md](SECURITY.it.md)
+[Sicurezza e flussi di dati](https://vstorm-co.github.io/agenticos/security/) · [Protezione dei dati](https://vstorm-co.github.io/agenticos/data-protection/) · [Segreti](https://vstorm-co.github.io/agenticos/secrets/) · [SECURITY.md](SECURITY.md)
 
 </details>
 
@@ -622,7 +622,7 @@ Docker Compose su un singolo host. Basta una macchina con 4 vCPU e 8 GB di RAM, 
 
 - **Domande e idee:** [GitHub Discussions](https://github.com/vstorm-co/agenticos/discussions).
 - **Bug e richieste:** [issue](https://github.com/vstorm-co/agenticos/issues); il lavoro pianificato è raccolto nelle [milestone](https://github.com/vstorm-co/agenticos/milestones).
-- **Contribuire:** leggi la [guida per contribuire](CONTRIBUTING.it.md) e il [codice di condotta](CODE_OF_CONDUCT.it.md). Segnala le vulnerabilità in privato come descritto in [SECURITY.md](SECURITY.it.md).
+- **Contribuire:** leggi la [guida per contribuire](CONTRIBUTING.md) e il [codice di condotta](CODE_OF_CONDUCT.md). Segnala le vulnerabilità in privato come descritto in [SECURITY.md](SECURITY.md).
 - **Rilasci:** leggi le [note di rilascio](https://vstorm-co.github.io/agenticos/release-notes/), oppure scegli **Watch → Custom → Releases** su GitHub per ricevere le notifiche.
 
 ## 📄 Licenza
