@@ -358,6 +358,11 @@ CALLS: list[tuple[str, dict[str, Any], tuple[Any, ...]]] = [
         ("GET", "/runs", {"params": {"limit": 10, "skip": 0, "agent_id": str(AGENT)}}),
     ),
     ("list_runs", {}, ("GET", "/runs", {"params": {"limit": 10, "skip": 0}})),
+    (
+        "list_runs",
+        {"include_background": False},
+        ("GET", "/runs", {"params": {"limit": 10, "skip": 0, "include_background": "false"}}),
+    ),
     ("get_run", {"run_id": str(RUN)}, ("GET", f"/runs/{RUN}", {})),
     (
         "report_run_outcome",

@@ -1,5 +1,5 @@
 ---
-source_sha: "57e1e8a06c52"
+source_sha: "775d4da8d4f9"
 ---
 
 # Koncepcje { #concepts }
@@ -437,6 +437,10 @@ już złożyć ten wątek, iterując po transkryptach jego runów. Odczyt szczeg
 niesie też `prev_run_id` / `next_run_id`, czyli runy po obu stronach _w tej samej
 rozmowie_, więc przechodzenie po wątku to dwie strzałki, a nie wycieczki z
 powrotem do listy.
+
+Strzałki omijają [pracę platformy](governance.md#what-the-dashboards-aggregates-show),
+na przykład run, który podpowiedział kolejne pytania, chyba że czeka na decyzję
+człowieka.
 
 !!! warning "To powiązanie jest kolumną, a nie oknem czasowym — i tak ma być"
 

@@ -1485,7 +1485,10 @@ eval run, the knowledge-gap topic or the dataset.
 
 The **Source** filter narrows the list to **Conversations**, **Improve and
 evals** or **System agents**. It starts on every source, so a link from a draft
-or a session to its run lands on a row the list shows.
+or a session to its run lands on a row the list shows. **Conversations** holds the
+rest, including routines, workflows and tables, but not
+[platform work](governance.md#what-the-dashboards-aggregates-show). No option lists
+platform work: it shows only when no source is chosen.
 
 The page's address keeps the list's filters, the open tab and how **Spend** splits the
 cost, so a link you share opens the same view. `/runs?tab=spend&by=person`, for example,

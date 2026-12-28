@@ -1656,6 +1656,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         started_from: AwareDatetime | None = None,
         started_to: AwareDatetime | None = None,
         agent_version_id: UUID | None = None,
+        include_background: bool = True,
     ) -> dict[str, JsonValue]:
         """Recent runs, newest first, with status, tokens and cost. Needs `runs:view`.
 
@@ -1663,6 +1664,9 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         surface, frozen spec with agent_version_id, and dates with timezone-aware
         started_from/started_to. Historical failures do not establish that the
         currently published version still fails. Use get_run for the recorded error.
+        include_background=false leaves out what the platform does on its own (personal
+        looks, memory upkeep, follow-ups, channel checks), and background_left_out
+        then says how many runs that was and what they cost.
         """
         params: dict[str, str | int] = {"limit": limit, "skip": skip}
         if agent_id is not None:
@@ -1673,6 +1677,8 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
             params["surface"] = surface.value
         if agent_version_id is not None:
             params["agent_version_id"] = str(agent_version_id)
+        if not include_background:
+            params["include_background"] = "false"
         for key, instant in (("started_from", started_from), ("started_to", started_to)):
             if instant is not None:
                 params[key] = instant.isoformat()

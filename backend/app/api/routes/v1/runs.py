@@ -52,6 +52,7 @@ from app.schemas.agent_run import (
     CostByKey,
     CostByProvider,
     CostSummary,
+    RunsLeftOutRead,
     RunTranscript,
     RunTranscriptMessage,
     ToolConsentRead,
@@ -98,7 +99,8 @@ async def list_runs(
         description=(
             "`false` leaves out what the platform does on its own to look after people: "
             "looking for something to tell them, tidying their memory, suggesting follow-ups "
-            "and deciding whether to answer in a watched channel. A run waiting for somebody's "
+            "and deciding whether to answer in a watched channel. `background_left_out` then "
+            "says how many runs that was and what they cost. A run waiting for somebody's "
             "decision is listed either way"
         ),
     ),
@@ -129,8 +131,9 @@ async def list_runs(
     source: RunSource | None = Query(
         None,
         description=(
-            "Conversations, the organization's agents answering evals, or the "
-            "platform's own agents at work - the judge, the assistant, the "
+            "`conversation` leaves out evals and what the platform does on its own to look "
+            "after people. `evaluation` is the organization's agents answering evals, "
+            "`system` the platform's own agents at work - the judge, the assistant, the "
             "knowledge-gap and case helpers"
         ),
     ),
@@ -178,32 +181,33 @@ async def list_runs(
     out, and the first run carries `voice_chain` - every connection summed.
     `modality=voice` lists calls alone.
     """
+    filters = RunFilters(
+        statuses=RunStatus.parse_csv(status),
+        partial=partial,
+        surface=None if surface is None else surface.value,
+        exclude_surface=None if exclude_surface is None else exclude_surface.value,
+        include_background=include_background,
+        user_id=user_id,
+        conversation_id=conversation_id,
+        trigger_id=trigger_id,
+        model_label=model_label,
+        started_from=started_from,
+        started_to=started_to,
+        environment_id=environment_id,
+        exposure_id=exposure_id,
+        agent_version_id=agent_version_id,
+        rated=rated,
+        modality=modality,
+        one_row_per_call=True,
+        is_test=test,
+        source=source,
+    )
     items, total = await service.list_runs(
         ctx,
         agent_id=agent_id,
         parent_run_id=parent_run_id,
         include_delegations=include_delegations,
-        filters=RunFilters(
-            statuses=RunStatus.parse_csv(status),
-            partial=partial,
-            surface=None if surface is None else surface.value,
-            exclude_surface=None if exclude_surface is None else exclude_surface.value,
-            include_background=include_background,
-            user_id=user_id,
-            conversation_id=conversation_id,
-            trigger_id=trigger_id,
-            model_label=model_label,
-            started_from=started_from,
-            started_to=started_to,
-            environment_id=environment_id,
-            exposure_id=exposure_id,
-            agent_version_id=agent_version_id,
-            rated=rated,
-            modality=modality,
-            one_row_per_call=True,
-            is_test=test,
-            source=source,
-        ),
+        filters=filters,
         order_by=order_by,
         descending=descending,
         skip=skip,
@@ -228,6 +232,17 @@ async def list_runs(
         if run.initiated_by_publisher_fallback and run.channel_identity_id is not None
     ]
     askers = await service.run_chat_askers(ctx, channel_runs) if channel_runs else {}
+    left_out = None
+    if not include_background:
+        left_out = RunsLeftOutRead.model_validate(
+            await service.background_left_out(
+                ctx,
+                agent_id=agent_id,
+                parent_run_id=parent_run_id,
+                include_delegations=include_delegations,
+                filters=filters,
+            )
+        )
     return AgentRunList(
         items=[
             AgentRunRead.model_validate(run).model_copy(
@@ -243,6 +258,7 @@ async def list_runs(
             for run in items
         ],
         total=total,
+        background_left_out=left_out,
     )
 
 
@@ -268,7 +284,10 @@ async def export_runs(
     exclude_surface: RunSurface | None = Query(None),
     include_background: bool = Query(
         True,
-        description="As on `GET /runs`: `false` leaves out what the platform does on its own",
+        description=(
+            "As on `GET /runs`: `false` leaves out what the platform does on its own, "
+            "and the file's name says so"
+        ),
     ),
     user_id: UUID | None = Query(None),
     model_label: str | None = Query(None, max_length=255),

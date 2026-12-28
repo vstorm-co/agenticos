@@ -1,5 +1,5 @@
 ---
-source_sha: "bf6628873e45"
+source_sha: "07333ae86dc2"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1517,7 +1517,10 @@ sesji Improve, ewaluacji, tematu luki w wiedzy albo datasetu.
 
 Filtr **Pochodzenie** zawęża listę do **Rozmów**, **Improve i ewaluacji** albo
 **Agentów systemowych**. Domyślnie obejmuje każde pochodzenie, więc link ze
-szkicu albo z sesji do jej runa trafia na wiersz, który lista pokazuje.
+szkicu albo z sesji do jej runa trafia na wiersz, który lista pokazuje. **Rozmowy**
+obejmują całą resztę, także rutyny, workflow i tabele, ale bez
+[pracy platformy](governance.md#what-the-dashboards-aggregates-show). Żadna opcja jej
+nie pokazuje: widać ją tylko wtedy, gdy nie wybrano pochodzenia.
 
 Adres strony zapamiętuje filtry listy, otwartą zakładkę i podział kosztów w
 **Wydatkach**, więc udostępniony link otwiera ten sam widok. Na przykład

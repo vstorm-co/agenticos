@@ -175,9 +175,10 @@ class AgentRunRead(BaseSchema):
         default=None,
         description=(
             "The run before this one in its own conversation, by start time - "
-            "how a run detail walks to its neighbours. Sent on the single-run "
-            "read only, like `logfire_url`; null at the history's edge, and on "
-            "a run that never started or ran with no conversation"
+            "how a run detail walks to its neighbours. Steps over what the platform "
+            "does on its own, unless that waits for a person's decision. Sent on "
+            "the single-run read only, like `logfire_url`; null at the history's "
+            "edge, and on a run that never started or ran with no conversation"
         ),
     )
     next_run_id: UUID | None = Field(
@@ -338,9 +339,28 @@ class AgentRunRead(BaseSchema):
         return self
 
 
+class RunsLeftOutRead(BaseSchema):
+    """How many runs a list does not show, and what they cost."""
+
+    run_count: int
+    cost_usd: Decimal
+    partial_run_count: int = Field(
+        description=(
+            "How many of those runs could not be fully priced. Above zero, `cost_usd` is a floor"
+        )
+    )
+
+
 class AgentRunList(BaseSchema):
     items: list[AgentRunRead]
     total: int
+    background_left_out: RunsLeftOutRead | None = Field(
+        default=None,
+        description=(
+            "What `include_background=false` leaves out under the same filters. "
+            "Null when the list was not asked to leave it out"
+        ),
+    )
 
 
 class RunTranscriptMessage(MessageRead):

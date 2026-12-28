@@ -1,5 +1,5 @@
 ---
-source_sha: "6f1c1db1925f"
+source_sha: "00f9126f2835"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -2006,7 +2006,7 @@ MCP platformy zwraca najpierw podsumowania, a pełne kontrakty dopiero na żąda
 
 `list_capabilities(q, limit, skip)` zwraca podsumowania; przed konfiguracją wywołaj `get_capability(capability_id)`, aby poznać schemat, wartości domyślne i kontrakty narzędzi. `list_skills` domyślnie zwraca 20 pozycji, przekazuje `q` do API i pomija fragmenty treści. `get_skill` czyta treść, a `include_usage=true` dodaje agentów korzystających z umiejętności. Odpowiedzi odkrywania mają limit 64 KiB i jawnie odmawiają przekroczenia, wskazując potrzebę zawężenia zapytania. Nie usuwają po cichu wymaganych pól schematu. Klienci MCP odczytujący konfigurację bezpośrednio z list muszą używać narzędzi szczegółów i stronicowania. Odpowiedzi REST konsoli pozostają bez zmian.
 
-W diagnostyce `list_runs` obsługuje filtry statusu, kanału, zapisanej wersji oraz dat ze strefą czasową. Historyczne awarie nie dowodzą błędu obecnej wersji. `read_conversation` nadal czyta tylko własne chaty. `read_run_transcript` pozwala czytać autoryzowane uruchomienie, także kolegi lub kanału, według istniejących zasad `runs:view`. Pomija tury odrzucone przez guardrails przed stronicowaniem i wyklucza cytowane odpowiedzi.
+W diagnostyce `list_runs` obsługuje filtry statusu, kanału, zapisanej wersji oraz dat ze strefą czasową. `include_background=false` pomija [pracę platformy](governance.md#what-the-dashboards-aggregates-show), na przykład podpowiedzi kolejnych pytań, a `background_left_out` podaje wtedy liczbę tych runów i ich koszt. Historyczne awarie nie dowodzą błędu obecnej wersji. `read_conversation` nadal czyta tylko własne chaty. `read_run_transcript` pozwala czytać autoryzowane uruchomienie, także kolegi lub kanału, według istniejących zasad `runs:view`. Pomija tury odrzucone przez guardrails przed stronicowaniem i wyklucza cytowane odpowiedzi.
 
 Indeksy wiadomości dotyczą przefiltrowanej transkrypcji. Zwraca ograniczone okna tekstu i metadane wywołań, bez wszystkich argumentów i wyników. Korzystaj z `next_skip`, `next_offset` i `next_tool_skip`; dla dalszego fragmentu długiej wiadomości ustaw `limit=1`. `read_run_tool_call` czyta okno `args` albo `result` jednego wywołania, sprawdza zgodność identyfikatora wiadomości ze stroną i niczego nie wykonuje. Niezapisany wynik jest null. Nie przyznaje to dodatkowego dostępu do prywatnych rozmów.
 

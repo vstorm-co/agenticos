@@ -1,5 +1,5 @@
 ---
-source_sha: "7806edbb3e2e"
+source_sha: "6372e3215b07"
 ---
 
 # Governance { #governance }
@@ -1140,7 +1140,7 @@ zeigt, was _dieser Agent_ getan hat, die Arbeit seiner Delegates eingeschlossen:
 | `GET /runs` | Runs, die jemand gestartet hat. `parent_run_id IS NULL` |
 | `GET /runs?agent_id=<id>&include_delegations=true` | Die eigene Historie eines Agents. Das fragen das Panel Recent runs im Builder und `?agent=` in **Aktivität** (Aktivität), denn die Zeilen eines Delegates sind der einzige Datensatz darüber, was er selbst getan hat |
 | `GET /runs?parent_run_id=<id>` | Was dieser Run delegiert hat — die Abfrage, für die `agent_runs_parent_run_id_idx` existiert. Hat Vorrang vor `include_delegations` |
-| `GET /runs?include_background=false` | Dieselbe Liste ohne die [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show). Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer darauf. Ohne den Parameter enthält die Liste diese Arbeit ganz |
+| `GET /runs?include_background=false` | Dieselbe Liste ohne die [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show). Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer darauf. `background_left_out` nennt die Zahl der ausgelassenen Runs, ihre Kosten und wie viele von ihnen sich nicht vollständig bepreisen ließen. Ohne den Parameter enthält die Liste sie, und das Feld ist null |
 | `GET /runs/<id>` | Ein Run, delegiert oder nicht. Wo ein Link aus einem Transkript landet |
 | `GET /runs/<id>/transcript` | Die Turns dieses Runs, der Reihe nach - was eine Run-Detailansicht als Schritte rendert. Autorisiert, nicht besessen (unten) |
 
@@ -1388,8 +1388,9 @@ anonym.
 
 | Parameter |  |
 | --- | --- |
-| `status` | Wiederholbar. `?status=failed&status=budget_exceeded` ist die Zeig-mir-die-Probleme-Abfrage, und die beiden sind genau deshalb getrennte Status, damit nach dem einen zu fragen nicht heißt, nach dem anderen zu fragen |
+| `status` | Durch Kommas getrennt. `?status=failed,budget_exceeded` ist die Zeig-mir-die-Probleme-Abfrage, und die beiden sind genau deshalb getrennte Status, damit nach dem einen zu fragen nicht heißt, nach dem anderen zu fragen |
 | `surface` | Woher der Run kam |
+| `source` | `evaluation`: die Agents der Organisation, die Evals beantworten. `system`: die eigenen Agents der Plattform, etwa der Bewerter. `conversation`: alles Übrige, auch Routinen, Workflows und Tabellen, aber ohne die [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show), selbst wenn sie auf die Entscheidung eines Menschen wartet. Kein Wert listet diese Arbeit auf: Lassen Sie `source` weg, um sie zu sehen |
 | `user_id` | Als wer der Run lief, was nicht immer der ist, der gefragt hat — die Runs eines Widgets tragen die Identität des Widget-Besitzers, weil der Besucher anonym ist |
 | `model_label` | Das Modell **so, wie der Run es festgehalten hat**, exakt verglichen. Nicht über den Modellkatalog aufgelöst: Die Spalte ist das, was geantwortet hat, und ein Profil, aus dem es kam, kann seither umbenannt oder gelöscht worden sein. Die Modellkarte des Dashboards zählt dieselben Zeichenketten, sodass „die Runs hinter diesem Balken" auf beiden Bildschirmen eine Menge ist |
 | `started_from`, `started_to` | An beiden Enden einschließlich, denn ein Bereichswähler übergibt ganze Tage |
@@ -1567,7 +1568,7 @@ quer aufsummiert. Eine heruntergeladene Datei trägt eine Zeitbasis, nämlich da
 Fenster, nach dem gefragt wurde.
 
 Ein Export ist ein Massen-Lesevorgang und keine Schaltfläche, und er beantwortet
-sechs Fragen, die die Listen-Routen nicht beantworten müssen:
+Fragen, die die Listen-Routen nicht beantworten müssen:
 
 - **Mandantentrennung.** Jeder Export trägt das Gate des Tabs, aus dem er kommt,
   und jeder Lesevorgang ist auf die Organisation des Aufrufers begrenzt — die
@@ -1602,6 +1603,10 @@ sechs Fragen, die die Listen-Routen nicht beantworten müssen:
   gestartet hat, und gesetzt für eine Delegation, sodass ein Leser, der sich für
   `include_delegations` entscheidet, sehen kann, welche Zeilen bei einer
   Gesamtsumme doppelt zählen würden.
+- **Arbeit der Plattform.** Mit `include_background=false` lässt die Datei die
+  [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show) aus, ihre
+  Kosten ergeben also weniger als die Rechnung. Das sagt ihr Name:
+  `runs_without_platform_work_export_<time>.csv`.
 - **Personenbezogene Daten.** Jeder Export liefert genau die Identität, die sein
   Tab ohnehin zeigt. Die Run-Tabelle zeigt eine `user_id` und keinen Namen, also
   liefert der Run-Export allein die Id — eine CSV, wer was ausgeführt hat, mit
