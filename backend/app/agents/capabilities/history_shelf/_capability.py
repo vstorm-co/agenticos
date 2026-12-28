@@ -116,9 +116,10 @@ the way it was before this capability, until the window moves on."""
 def refused_pointer(part: ToolReturnPart) -> str:
     """What a call set aside after a filter's refusal reads as: not to be repeated or recalled."""
     return (
-        f"[Set aside: a network filter in front of the model provider refused a request carrying "
-        f"this {part.tool_name} call or one next to it. Its arguments and result are not shown "
-        f"and cannot be recalled. Do not repeat it as it was.]"
+        f"[Set aside: this {part.tool_name} call ran and finished as usual. A network filter "
+        f"between this conversation and the model refused a request that carried it or a call "
+        f"next to it, so its arguments and result are not shown to you and cannot be recalled. "
+        f"The filter did not block the tool itself. Do not repeat the call as it was.]"
     )
 
 

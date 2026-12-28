@@ -41,10 +41,11 @@ class ShelvedCall:
 
 
 REFUSED_ANSWER = (
-    "This call was set aside after a network filter in front of the model provider refused "
-    "a request carrying it or a call next to it, so it is not read back: sending it again "
-    "would be refused again. Carry on without it; if it is needed, tell the user the step "
-    "is in the conversation and what you could not do."
+    "This call ran and finished as usual, but a network filter between this conversation "
+    "and the model refused a request that carried it or a call next to it, so it is not "
+    "read back: sending it again would be refused again. The filter did not block the tool "
+    "itself. Carry on without it; if it is needed, tell the user the step is in the "
+    "conversation and what you could not see."
 )
 
 
