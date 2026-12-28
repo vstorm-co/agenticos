@@ -1,5 +1,5 @@
 ---
-source_sha: "d6bd48fdcd00"
+source_sha: "784c1d953679"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3425,8 +3425,10 @@ Gespräch scheitert in jedem weiteren Zug. Die Capability erkennt die Seite, leg
 alle Aufrufe und Denkschritte vor dem laufenden Zug zurück und sendet erneut; lehnt
 der Filter weiter ab, legt sie auch die Aufrufe und Denkschritte des laufenden Zugs
 zurück. Denkschritte gehen mit den Aufrufen, weil ein Modell darin den Befehl
-wiederholt, den es gleich ausführt; ein Schritt, der denselben Verlauf erneut
-senden würde, wird übersprungen. Was ein Filter
+wiederholt, den es gleich ausführt. Zuletzt legt sie die Nachrichten und Antworten
+früherer Züge zurück, da eine Antwort den Befehl in Worten wiedergeben kann; die
+letzte Nachricht bleibt, und das Protokoll behält alles. Ein Schritt, der denselben
+Verlauf erneut senden würde, wird übersprungen. Was ein Filter
 danach ablehnt, beendet den Zug mit einem Satz, dass ein Filter abgelehnt hat, samt
 Ray ID für den Betreiber des Endpunkts. Ein nach einer Ablehnung zurückgelegter
 Aufruf wird nicht zurückgelesen, da er erneut abgelehnt würde. Wiederholungen sind

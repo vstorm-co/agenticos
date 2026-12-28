@@ -25,6 +25,7 @@ from pydantic_ai.capabilities import CompactionModelRequest, CompactionRequest
 from pydantic_ai.exceptions import ModelHTTPError, ModelRetry
 from pydantic_ai.messages import (
     CompactionPart,
+    ImageUrl,
     ModelMessage,
     ModelRequest,
     ModelResponse,
@@ -447,7 +448,7 @@ class TestReasoning:
         notes = [
             part.content for part in model.sent[1][0].parts if isinstance(part, CompactionPart)
         ]
-        assert notes == [capability_module.REASONING_NOTE]
+        assert notes == [capability_module.SET_ASIDE_NOTE]
         assert events == [
             CompactionEvent(kind="history_shelved", reason=FILTERED_REASON, calls_shelved=0)
         ]
@@ -470,18 +471,20 @@ class TestReasoning:
             for part in message.parts
             if isinstance(part, CompactionPart)
         ]
-        assert notes == [f"Earlier: fonts.\n\n{capability_module.REASONING_NOTE}"]
+        assert notes == [f"Earlier: fonts.\n\n{capability_module.SET_ASIDE_NOTE}"]
 
     def test_a_note_is_not_repeated_or_put_in_a_provider_compaction(self):
-        note = capability_module.REASONING_NOTE
-        marked = capability_module._with_reasoning_note(
+        note = capability_module.SET_ASIDE_NOTE
+        marked = capability_module._with_note(
             [ModelRequest(parts=[CompactionPart(content=None, kind="truncation")])]
         )
         assert marked is not None and marked[1].content == note
-        again = capability_module._with_reasoning_note(marked[0])
+        again = capability_module._with_note(marked[0])
         assert again is not None and again[1].content == note
-        provider = [ModelResponse(parts=[CompactionPart(encrypted_content="e", provider_name="x")])]
-        assert capability_module._with_reasoning_note(provider) is None
+        provider: list[ModelMessage] = [
+            ModelResponse(parts=[CompactionPart(encrypted_content="e", provider_name="x")])
+        ]
+        assert capability_module._with_note(provider) is None
 
     async def test_reasoning_that_cannot_be_marked_is_reported(self):
         model = _Filtered()
@@ -490,13 +493,55 @@ class TestReasoning:
             ModelResponse(parts=[ThinkingPart(f"Something like {COMMAND}"), TextPart("Use curl.")]),
         ]
         with (
-            patch.object(capability_module, "_with_reasoning_note", return_value=None),
+            patch.object(capability_module, "_with_note", return_value=None),
             pytest.raises(RequestFilteredError),
         ):
             await Agent(
                 FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]
             ).run("thanks", message_history=history, deps=_deps())
         assert len(model.sent) == 2
+
+    async def test_an_earlier_reply_that_repeats_the_command_is_set_aside_last(self):
+        """The reply that ended a refused turn spelled the command out in prose
+        (VM, 28 December 2026), and every later turn was refused for it."""
+        model = _Filtered()
+        events: list[CompactionEvent] = []
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[UserPromptPart("write the script")]),
+            ModelResponse(parts=[TextPart(f"I could not run it: {COMMAND}")]),
+        ]
+
+        result = await Agent(
+            FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]
+        ).run("which files are there?", message_history=history, deps=_deps(events))
+
+        assert result.output == "ok"
+        assert len(model.sent) == 2
+        texts = [
+            part.content
+            for message in model.sent[1]
+            for part in message.parts
+            if isinstance(part, UserPromptPart | TextPart)
+        ]
+        assert texts == [
+            capability_module.MESSAGE_PLACEHOLDER,
+            capability_module.REPLY_PLACEHOLDER,
+            "which files are there?",
+        ]
+        assert len(events) == 1
+
+    def test_words_already_set_aside_are_left_as_they_are(self):
+        reply = ModelResponse(parts=[TextPart(capability_module.REPLY_PLACEHOLDER)])
+        assert capability_module._set_aside_words(reply) is reply
+        image = ImageUrl("https://example.com/a.png")
+        message = ModelRequest(parts=[UserPromptPart(["look", image])])
+        rebuilt = capability_module._set_aside_words(message)
+        prompt = rebuilt.parts[0]
+        assert isinstance(prompt, UserPromptPart)
+        assert prompt.content == [capability_module.MESSAGE_PLACEHOLDER, image]
+        assert capability_module._set_aside_words(rebuilt) is rebuilt
+        returns = ModelRequest(parts=[ToolReturnPart("execute", "ok", tool_call_id="c1")])
+        assert capability_module._without_words([returns], 1) == ([returns], False)
 
     def test_a_history_without_a_prompt_starts_its_turn_at_the_top(self):
         assert capability_module._current_turn_start([ModelResponse(parts=[TextPart("x")])]) == 0

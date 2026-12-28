@@ -1,5 +1,5 @@
 ---
-source_sha: "d6bd48fdcd00"
+source_sha: "784c1d953679"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3278,7 +3278,10 @@ en cada turno siguiente. La capacidad reconoce la página, aparta todas las llam
 y todo el razonamiento anteriores al turno en curso y reenvía; si el filtro sigue
 rechazando, aparta también las llamadas y el razonamiento del turno en curso. El
 razonamiento va con las llamadas porque el modelo repite en él el comando que va a
-ejecutar; un paso que volvería a enviar el mismo historial se omite. Lo que un filtro rechace después termina el turno
+ejecutar. Por último aparta los mensajes y respuestas de turnos anteriores, porque
+una respuesta puede describir el comando con palabras; el último mensaje se queda y
+la transcripción lo conserva todo. Un paso que volvería a enviar el mismo historial
+se omite. Lo que un filtro rechace después termina el turno
 con una frase que dice que lo rechazó un filtro, con el Ray ID para quien opera el
 endpoint. Una llamada apartada tras un rechazo no se vuelve a leer, porque se
 rechazaría otra vez. Los reenvíos están limitados por ejecución (6) y por proceso

@@ -3084,8 +3084,10 @@ an authentication error, and the conversation fails on every turn after it. The
 capability recognises the page, sets aside every call and every reasoning part
 before the current turn and sends the request again; if the filter still refuses,
 it sets aside the current turn's calls and reasoning too. Reasoning goes with the
-calls because a model's reasoning repeats the command it is about to run; a step
-that would send the same history again is skipped. What a filter refuses after that stops the turn with a sentence
+calls because a model's reasoning repeats the command it is about to run. Last, it
+sets aside the messages and replies of earlier turns, since a reply can spell the
+command out in prose; the latest message stays, and the transcript keeps them all.
+A step that would send the same history again is skipped. What a filter refuses after that stops the turn with a sentence
 saying a filter refused it, with the Ray ID for whoever runs the endpoint. A call
 set aside after a refusal is not read back, since it would be refused again. Resends
 are capped per run (6) and per process (20 in five minutes), and content is never disguised or

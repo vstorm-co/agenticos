@@ -23,8 +23,11 @@ read as an authentication error.
   and reasoning are set aside too. Reasoning goes with the calls because a model's
   reasoning repeats the command it is about to run; a reasoning part keeps its
   place with a one-line placeholder, so a provider that expects reasoning next to
-  a tool call still gets one. A step that would send the same history again is
-  skipped. The steps start afresh with every run and after any answered
+  a tool call still gets one. If it still refuses, the messages and replies of
+  earlier turns are set aside last, since a reply can spell the command out in
+  prose and a message can carry it as written; the latest message stays, and the
+  person still sees everything in the transcript. A step that would send the same
+  history again is skipped. The steps start afresh with every run and after any answered
   request, so a model that runs the refused command again is recovered again. After
   that the turn ends with `RequestFilteredError`, a sentence that names the
   filter and its Ray ID, and the chat frame carries `code: request_filtered`.
@@ -54,5 +57,5 @@ still sees every step in the transcript.
 
 - Disguise, encode or rewrite content to get past a filter. The fix for a filter
   is an exemption from whoever runs it.
-- Set aside the assistant's reply text. A filter that matches it is reported,
-  not worked around.
+- Set aside the latest message or the current turn's own words. A filter that
+  matches those is reported, not worked around.

@@ -51,6 +51,7 @@ from pydantic_ai.messages import (
     ModelRequest,
     ModelResponse,
     ModelResponsePart,
+    TextPart,
     ThinkingPart,
     ToolCallPart,
     ToolReturnPart,
@@ -137,8 +138,20 @@ REASONING_PLACEHOLDER: Final = "[Set aside: this reasoning is not shown.]"
 """What a set-aside reasoning part reads as. The part stays, so a provider that
 expects reasoning back next to a tool call still gets one."""
 
-REASONING_NOTE: Final = "Earlier reasoning was set aside; it is not shown."
-"""The note marking a history whose only change is reasoning set aside."""
+REPLY_PLACEHOLDER: Final = (
+    "[Set aside: this earlier reply is not shown. A network filter in front of the model "
+    "provider refused a request carrying it or a message next to it.]"
+)
+"""What an earlier turn's reply reads as once the last step of the ladder set it aside."""
+
+MESSAGE_PLACEHOLDER: Final = (
+    "[Set aside: this earlier message is not shown. A network filter in front of the model "
+    "provider refused a request carrying it or a message next to it.]"
+)
+"""What an earlier turn's message reads as once the last step of the ladder set it aside."""
+
+SET_ASIDE_NOTE: Final = "Parts of the earlier conversation were set aside; they are not shown."
+"""The note marking a history whose only change is reasoning or words set aside."""
 
 
 class RequestFilteredError(AppException):
@@ -184,11 +197,14 @@ class _Shelving:
     keep_pairs: int = 0
     reasoning: bool = False
     """Whether reasoning goes too: that of earlier turns with `keep_turns=0`, else all of it."""
+    words: bool = False
+    """Whether earlier turns' messages and replies go too; the latest message always stays."""
 
 
 _LADDER: Final = (
     _Shelving(FILTERED_REASON, keep_turns=0, reasoning=True),
     _Shelving(FILTERED_REASON, keep_pairs=0, reasoning=True),
+    _Shelving(FILTERED_REASON, keep_pairs=0, reasoning=True, words=True),
 )
 """What each resend of a refused request sets aside: earlier turns' calls and reasoning, then all."""
 
@@ -355,6 +371,9 @@ async def _shelve(
     messages = result.messages if result is not None else request.messages
     start = _current_turn_start(messages) if shelving.keep_turns == 0 else len(messages)
     stripped, changed = _without_reasoning(messages, start)
+    if shelving.words:
+        stripped, said = _without_words(stripped, _current_turn_start(stripped))
+        changed = changed or said
     if not changed:
         return result
     if result is not None:
@@ -366,7 +385,7 @@ async def _shelve(
             usage=result.usage,
             metadata=result.metadata,
         )
-    marked = _with_reasoning_note(stripped)
+    marked = _with_note(stripped)
     if marked is None:
         return None
     compacted, part = marked
@@ -405,13 +424,61 @@ def _without_reasoning(
     return out, changed
 
 
-def _with_reasoning_note(
+def _without_words(messages: Sequence[ModelMessage], end: int) -> tuple[list[ModelMessage], bool]:
+    """`messages` with the text of every message and reply before `end` set aside, and whether any was.
+
+    A model's reply can repeat the command the filter matches in prose, and a
+    message can carry it as the person wrote it; either left in makes every later
+    turn of the conversation refused. The person still sees both in the transcript.
+    """
+    out: list[ModelMessage] = []
+    changed = False
+    for index, message in enumerate(messages):
+        if index < end:
+            rebuilt = _set_aside_words(message)
+            if rebuilt is not message:
+                changed = True
+                message = rebuilt
+        out.append(message)
+    return out, changed
+
+
+def _set_aside_words(message: ModelMessage) -> ModelMessage:
+    """`message` with its text replaced by a placeholder, or `message` itself when it has none left."""
+    if isinstance(message, ModelResponse):
+        parts: list[Any] = [
+            replace(part, content=REPLY_PLACEHOLDER)
+            if isinstance(part, TextPart) and part.content != REPLY_PLACEHOLDER
+            else part
+            for part in message.parts
+        ]
+    else:
+        parts = [
+            replace(part, content=_placeholder_content(part.content))
+            if isinstance(part, UserPromptPart)
+            and _placeholder_content(part.content) != part.content
+            else part
+            for part in message.parts
+        ]
+    if all(new is old for new, old in zip(parts, message.parts, strict=True)):
+        return message
+    return replace(message, parts=parts)
+
+
+def _placeholder_content(content: Any) -> Any:
+    """A message's content with its text set aside and anything else, an image say, kept."""
+    if isinstance(content, str):
+        return MESSAGE_PLACEHOLDER
+    return [MESSAGE_PLACEHOLDER if isinstance(item, str) else item for item in content]
+
+
+def _with_note(
     messages: list[ModelMessage],
 ) -> tuple[list[ModelMessage], CompactionPart] | None:
     """`messages` marked as compacted by a note, which takes the latest compaction's place if any."""
     latest = latest_compaction(messages)
     if latest is None:
-        part = CompactionPart(content=REASONING_NOTE, kind="truncation")
+        part = CompactionPart(content=SET_ASIDE_NOTE, kind="truncation")
         standing, rest = split_standing_prompt(messages)
         return [with_part(standing, part), *rest], part
     index, previous = latest
@@ -419,8 +486,8 @@ def _with_reasoning_note(
     if not isinstance(holder, ModelRequest):
         return None  # a provider's compaction: nothing of ours can go in its place
     text = previous.content or ""
-    if not text.endswith(REASONING_NOTE):
-        text = f"{text}\n\n{REASONING_NOTE}" if text else REASONING_NOTE
+    if not text.endswith(SET_ASIDE_NOTE):
+        text = f"{text}\n\n{SET_ASIDE_NOTE}" if text else SET_ASIDE_NOTE
     part = CompactionPart(content=text, kind=previous.kind, metadata=previous.metadata)
     rebuilt = replace(holder, parts=[part if p is previous else p for p in holder.parts])
     return [*messages[:index], rebuilt, *messages[index + 1 :]], part
