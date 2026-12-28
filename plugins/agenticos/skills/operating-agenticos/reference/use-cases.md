@@ -23,7 +23,7 @@ The **Needs** column names what must already exist. Check it with the chain's fi
 Combinations that only make sense with a repository and a terminal at hand. Each uses chains from the tables below.
 
 - After a deploy, list failed runs since the deploy time and group them by `error`.
-- Pair `get_spend` with per-run token counts to find the agent burning context.
+- Pair `get_spend` with per-run token counts to find the agent burning context. Rank agents by `cost_usd` minus `background_usd`.
 - Run a fixed set of regression prompts against an agent draft before publishing it.
 - Load the repository's Markdown docs into a knowledge base so agents answer from them.
 - Record each release or CI result as a table row keyed by commit SHA, for an agent or workflow to react to.

@@ -1,5 +1,5 @@
 ---
-source_sha: "ab76a346a86b"
+source_sha: "68514e5bd0b2"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1589,6 +1589,10 @@ elección. Borrar los filtros o cambiar el periodo no la cambia.
 Un run que espera la decisión de una persona siempre aparece en la lista. Elegir la
 superficie **Proactive** o **Follow-ups** también muestra el trabajo de la plataforma,
 porque ahí es donde se registra.
+
+**Spend → By agent** tiene una columna **Platform work** junto a **Cost**. Juntas son lo
+que costaron los runs del agent. El mes de un agent frente a su budget incluye las dos,
+porque el budget cuenta las dos.
 
 La dirección de la página conserva los filtros de la lista, la elección sobre el trabajo
 de la plataforma, la pestaña abierta y cómo reparte el coste **Spend**, así que un enlace

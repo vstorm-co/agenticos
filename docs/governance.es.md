@@ -1,5 +1,5 @@
 ---
-source_sha: "fce840d9d48f"
+source_sha: "59b7bb9ee655"
 ---
 
 # Governance { #governance }
@@ -1202,7 +1202,7 @@ pertenece a ese y no a una tabla de runs hecha a medida.
 
 ### Qué muestra la pantalla de coste { #what-the-cost-screen-shows }
 
-El gasto del periodo seleccionado procede de `window_cost_usd`. Incluye las ejecuciones de agentes, la indexación, los costes directos de los workflows y los costes conservados tras eliminar ejecuciones. La media por ejecución y los desgloses solo incluyen ejecuciones de agentes. El total ya incluye los resúmenes cobrados en esas ejecuciones.
+El gasto del periodo seleccionado procede de `window_cost_usd`. Incluye las ejecuciones de agentes, la indexación, los costes directos de los workflows y los costes conservados tras eliminar ejecuciones. La media por ejecución y los desgloses solo incluyen ejecuciones de agentes, y la media tampoco cuenta el [trabajo de la plataforma](#what-the-dashboards-aggregates-show). El total ya incluye los resúmenes cobrados en esas ejecuciones.
 
 El campo `window_retained_usd` indica el coste de las ejecuciones eliminadas. Tras la eliminación solo quedan totales mensuales. Para meses parciales, Actividad marca el total con ≈ y muestra la parte que procede de esos totales mensuales. El coste real puede ser menor.
 
@@ -1222,13 +1222,21 @@ mismo defecto que la #198 nombra un panel más arriba.
 agent medido contra él. Un techo mensual comparado con siete días móviles se lee como
 un 20% usado el día en que el tope se alcanzó de verdad.
 
-Cada fila por agent lleva **dos cifras de coste bajo dos nombres distintos**, que es
+Cada fila por agent lleva **tres cifras de coste bajo tres nombres distintos**, que es
 la regla de esta página de principio a fin:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Su parte de la ventana, **solo runs de nivel superior** |
-| `month_to_date_usd` | Su **propio** mes natural, filas delegadas **incluidas** — el gasto del que su `monthly_cap_usd` es tope. No suma el mes de la organización y no se dibuja como si lo hiciera |
+| `cost_usd` | Lo que costaron sus runs en la ventana, trabajo de la plataforma incluido, **solo runs de nivel superior** |
+| `background_usd` | La parte de `cost_usd` que fue trabajo de la plataforma. Está dentro de `cost_usd`, nunca se le suma |
+| `month_to_date_usd` | Su **propio** mes natural, filas delegadas y trabajo de la plataforma **incluidos** — el gasto del que su `monthly_cap_usd` es tope. No suma el mes de la organización y no se dibuja como si lo hiciera |
+
+**By agent**, en la pestaña **Spend**, muestra las dos partes de `cost_usd` una junto a
+otra. **Runs**, **Share** y **Cost** son los runs propios del agent, y **Platform work**
+tiene su propia columna. **Cost per run** y **Spending the most** tampoco cuentan el
+trabajo de la plataforma. La API mantiene las cifras completas y dice cuánto de cada una
+fue trabajo de la plataforma: `background_usd` de `cost_usd`, `background_run_count` de
+`run_count` y `background_partial_run_count` de `partial_run_count`.
 
 `partial_run_count` dice cuánto de todo eso es un hecho: cuántos **runs de nivel
 superior** de la ventana no se pudieron tarifar del todo, de modo que el coste es un
@@ -1271,8 +1279,8 @@ muestra el resto de la pestaña, en vez de un valor móvil propio.
 **Cuándo se gastó** es una barra por día UTC en la misma ventana, desde `by_day` — el
 coste propio de cada run, así que los días suman la misma factura que reparten los
 desgloses. Un día sin runs se dibuja en cero en vez de omitirse. Cada desglose muestra
-la parte de cada fila en su propio total, y un agente con tope mensual muestra el mes
-hasta ahora frente a ese tope.
+la parte de cada fila en el total de su columna **Cost**, y un agente con tope mensual
+muestra el mes hasta ahora frente a ese tope.
 
 Nombrar a las personas de la organización es la misma decisión que toma la tarjeta
 del dashboard, así que toma la misma puerta: `runs:view`, que tienen builder y
@@ -1473,12 +1481,17 @@ Lleva exactamente los campos que expone el modelo de lectura de `GET /audit` —
 — y, como toda exportación aquí, registra su propia lectura en el rastro
 (`audit.export`, nombrando la ventana, el formato y el número de filas).
 
-La exportación de gasto lleva solo las cifras de la ventana — `cost_usd`, `run_count`
-y `partial_run_count`. El `month_to_date_usd` y el `monthly_cap_usd` de la pestaña
-Spend se quedan fuera: leen el mes natural mientras `cost_usd` lee la ventana de la
-exportación, y dos columnas de dólares sobre dos bases de tiempo en un mismo archivo
-descargado acaban sumadas por quien no ve la diferencia. Un archivo descargado lleva
-una base de tiempo, la ventana que se pidió.
+La exportación de gasto lleva solo las cifras de la ventana: `cost_usd`, `run_count` y
+`partial_run_count`. Las tres últimas columnas dicen cuánto de cada una fue trabajo de la
+plataforma: `background_usd`, `background_run_count` y `background_partial_run_count`. No
+las sumes a las tres primeras, que ya las incluyen. **Cost** en la pantalla es `cost_usd`
+menos `background_usd`.
+
+El `month_to_date_usd` y el `monthly_cap_usd` de la pestaña Spend se quedan fuera del
+archivo: leen el mes natural mientras `cost_usd` lee la ventana de la exportación, y dos
+columnas de dólares sobre dos bases de tiempo en un mismo archivo descargado acaban
+sumadas por quien no ve la diferencia. Un archivo descargado lleva una base de tiempo, la
+ventana que se pidió.
 
 Una exportación es una lectura masiva, no un botón, y responde a preguntas que
 las rutas de listado no tienen por qué responder:

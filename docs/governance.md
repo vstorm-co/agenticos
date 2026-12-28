@@ -1125,7 +1125,7 @@ nesting belongs in that rather than in one bespoke run table.
 
 ### What the cost screen shows
 
-The **Spend** figure uses `window_cost_usd` for the selected period. It includes agent runs, indexing, direct workflow charges and costs retained after run deletion. The average per run and the breakdowns cover agent runs only. The organization total already includes any summaries charged to those runs.
+The **Spend** figure uses `window_cost_usd` for the selected period. It includes agent runs, indexing, direct workflow charges and costs retained after run deletion. The average per run and the breakdowns cover agent runs only, and the average also leaves out [platform work](#what-the-dashboards-aggregates-show). The organization total already includes any summaries charged to those runs.
 
 The API reports the retained portion in `window_retained_usd`. Only monthly totals survive deletion. For partial months, Activity marks the total with ≈ and shows how much comes from those monthly totals. The actual cost may be lower.
 
@@ -1144,13 +1144,21 @@ runs. That is the same defect #198 names one panel further up.
 measured against it. A monthly ceiling compared with a rolling seven days reads as
 20% used on the day the cap was actually reached.
 
-Each per-agent row carries **two cost figures under two different names**, which is
-this page's rule throughout:
+Each per-agent row carries **three cost figures under three different names**, which
+is this page's rule throughout:
 
 |                     |                                                                                                                                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cost_usd`          | Its share of the window, **top-level runs only** |
-| `month_to_date_usd` | Its **own** calendar month, delegated rows **included** — the spend its `monthly_cap_usd` is a cap on. It does not sum to the organization's month and is not drawn as if it did |
+| `cost_usd`          | What its runs in the window cost, platform work included, **top-level runs only** |
+| `background_usd`    | The part of `cost_usd` that was platform work. It is inside `cost_usd`, never on top of it |
+| `month_to_date_usd` | Its **own** calendar month, delegated rows and platform work **included** — the spend its `monthly_cap_usd` is a cap on. It does not sum to the organization's month and is not drawn as if it did |
+
+**By agent** on the **Spend** tab shows the two parts of `cost_usd` side by side.
+**Runs**, **Share** and **Cost** are the agent's own runs, and **Platform work** has a
+column of its own. **Cost per run** and **Spending the most** leave platform work out
+too. The API keeps the whole figures and says how much of each was platform work:
+`background_usd` of `cost_usd`, `background_run_count` of `run_count`, and
+`background_partial_run_count` of `partial_run_count`.
 
 `partial_run_count` says how much of any of it is a fact: how many **top-level
 runs** in the window could not be fully priced, so the cost is a floor by exactly
@@ -1192,7 +1200,7 @@ default of its own.
 **When it was spent** is a bar per UTC day over the same window, from `by_day` -
 each run's own spend, so the days sum to the bill the breakdowns split. A day with no
 runs is drawn at zero rather than skipped. Every breakdown carries each row's share of
-its own total, and an agent with a monthly cap shows the month so far against it.
+its **Cost** column, and an agent with a monthly cap shows the month so far against it.
 
 Naming the organization's people is the same call the dashboard card makes, so it
 takes the same gate: `runs:view`, held by builder and operator as well as the two
@@ -1384,12 +1392,17 @@ lines. It ships exactly the fields the `GET /audit` read model exposes — the s
 export here, it records its own read in the trail (`audit.export`, naming the window,
 the format and the row count).
 
-The spend export carries only the window figures — `cost_usd`, `run_count` and
-`partial_run_count`. The Spend tab's `month_to_date_usd` and `monthly_cap_usd` are
-left off it: they read the calendar month while `cost_usd` reads the export's
-window, and two dollar columns on two time bases in one downloaded file get summed
-across by a reader who cannot see the difference. A downloaded file carries one
-time base, the window it was asked for.
+The spend export carries only the window figures: `cost_usd`, `run_count` and
+`partial_run_count`. Its last three columns say how much of each was platform work:
+`background_usd`, `background_run_count` and `background_partial_run_count`. Do not add
+them to the first three, which already include them. **Cost** on the screen is
+`cost_usd` minus `background_usd`.
+
+The Spend tab's `month_to_date_usd` and `monthly_cap_usd` are left off the file: they
+read the calendar month while `cost_usd` reads the export's window, and two dollar
+columns on two time bases in one downloaded file get summed across by a reader who
+cannot see the difference. A downloaded file carries one time base, the window it was
+asked for.
 
 An export is a bulk read, not a button, and it answers questions the list routes
 do not have to:

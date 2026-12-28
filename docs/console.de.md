@@ -1,5 +1,5 @@
 ---
-source_sha: "ab76a346a86b"
+source_sha: "68514e5bd0b2"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1627,6 +1627,10 @@ Zeitraum ändert, ändert diese Wahl nicht.
 Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer in der Liste. Auch
 die Wahl der Oberfläche **Proaktiv** oder **Nächste Schritte** zeigt die Arbeit der
 Plattform, denn dort wird sie erfasst.
+
+**Ausgaben → Nach Agent** hat neben **Kosten** eine Spalte **Arbeit der Plattform**.
+Zusammen sind sie das, was die Runs des Agents gekostet haben. Der Monatsbetrag eines
+Agents neben seinem Budget enthält beides, weil das Budget beides zählt.
 
 Die Adresse der Seite behält die Filter der Liste, die Wahl zur Arbeit der Plattform,
 den offenen Tab und die Aufteilung der Kosten unter **Ausgaben**, sodass ein geteilter
