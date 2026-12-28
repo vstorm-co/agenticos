@@ -215,6 +215,16 @@ class TestTheTwoFiguresAreDifferentQuestions:
         assert rows["Clerk"].cost_usd == Decimal("0.00")
         assert rows["Clerk"].month_to_date_usd == Decimal("2.00")
 
+    async def test_platform_work_outside_the_window_is_in_the_month_alone(self, db) -> None:
+        org, owner = await _org(db)
+        agent = await _agent(db, org, name="Clerk", cap=10.0)
+        await _run(db, org, agent, cost="0.30", surface=RunSurface.FOLLOW_UPS.value)
+
+        rows = await _rows(db, org, owner, since=datetime.now(UTC) + timedelta(days=1))
+
+        assert (rows["Clerk"].background_usd, rows["Clerk"].background_run_count) == (0, 0)
+        assert rows["Clerk"].month_to_date_usd == Decimal("0.30")
+
 
 class TestTheWindowAndTheTenant:
     async def test_a_run_outside_the_window_is_not_in_the_column(self, db) -> None:
