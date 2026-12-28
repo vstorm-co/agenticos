@@ -13,6 +13,7 @@ import { SCROLL_FADE, useScrollFade } from "@/components/ui/scroll-fade";
 import type { DashboardView } from "@/lib/dashboard/layouts";
 import type { Group } from "@/types/groups";
 
+import { crossfade } from "@/lib/page-swap";
 import { cn } from "@/lib/utils";
 
 const VIEW_ICONS: Record<DashboardView, LucideIcon> = {
@@ -81,7 +82,7 @@ export function ViewSwitcher({
                 key={option}
                 type="button"
                 aria-pressed={active}
-                onClick={() => onViewChange(option)}
+                onClick={() => crossfade(strip.current, () => onViewChange(option))}
                 className={cn(
                   TAB_TRIGGER,
                   active ? "bg-accent text-foreground" : "text-muted-foreground",

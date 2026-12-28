@@ -19,6 +19,7 @@ import { TaskFinder } from "./task-finder";
 import { useExplore } from "@/hooks/use-explore";
 import { quickRank, useQuickAccess } from "@/hooks/use-quick-access";
 import { choices, matchesSearch, type CatalogItem } from "@/lib/explore";
+import { crossfade } from "@/lib/page-swap";
 import { cn } from "@/lib/utils";
 
 function ResourceIcon({ item, small = false }: { item: CatalogItem; small?: boolean }) {
@@ -197,7 +198,7 @@ export function ExploreCatalog() {
               type="button"
               key={key}
               aria-pressed={section === key}
-              onClick={() => setSection(key)}
+              onClick={() => crossfade(strip.current, () => setSection(key))}
               className={cn(
                 TAB_TRIGGER,
                 key === section ? "bg-accent text-foreground" : "text-muted-foreground",

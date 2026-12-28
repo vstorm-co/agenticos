@@ -4,11 +4,40 @@ import { useTabIndicator } from "@/components/ui/use-tab-indicator";
 import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { TAB_TRIGGER } from "./control-styles";
+import { crossfade } from "@/lib/page-swap";
 import { cn } from "@/lib/utils";
 
 import { SCROLL_FADE, useScrollFade } from "./scroll-fade";
 
-const Tabs = TabsPrimitive.Root;
+/** Radix's tabs, with one panel crossfading into the next wherever they are used. */
+const Tabs = React.forwardRef<
+  React.ComponentRef<typeof TabsPrimitive.Root>,
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>
+>(({ value, defaultValue = "", onValueChange, ...props }, ref) => {
+  const root = React.useRef<HTMLDivElement | null>(null);
+  const [own, setOwn] = React.useState(defaultValue);
+  // One press asks twice, on the press and on the focus it brings. The second
+  // would start over from a page that has already changed.
+  const asked = React.useRef<string | null>(null);
+  React.useImperativeHandle(ref, () => root.current!, []);
+  return (
+    <TabsPrimitive.Root
+      ref={root}
+      value={value ?? own}
+      onValueChange={(next) => {
+        if (asked.current === next) return;
+        asked.current = next;
+        crossfade(root.current, () => {
+          asked.current = null;
+          setOwn(next);
+          onValueChange?.(next);
+        });
+      }}
+      {...props}
+    />
+  );
+});
+Tabs.displayName = TabsPrimitive.Root.displayName;
 
 const TabsList = React.forwardRef<
   React.ComponentRef<typeof TabsPrimitive.List>,

@@ -12925,7 +12925,6 @@
     "runAsMeEventHint": "Cada execução usa sua memória e suas próprias conexões, como o seu próprio chat faz. Lê as suas notas, mas nunca salva nenhuma, porque o que um evento traz veio de fora; nunca pesquisa suas conversas anteriores. Desativada, é executada como o agente: só com o acesso do próprio agente, nada seu.",
     "runAsCreatorOthersHint": "Cada execução usa a memória e as próprias conexões dessa pessoa. Somente ela pode ativar isto, e alterar a mensagem, o ambiente, o filtro ou o canal do Teams desativa a opção.",
     "limitsCreatorOnly": "Enquanto esta rotina executa como a pessoa que a criou, somente ela pode retomá-la, alterar a data de término ou aumentar seus limites. Desmarque \"Executa como a pessoa que a criou\" primeiro para fazer isso.",
-    "actsAsCreator": "Como seu criador",
     "personalReachHint": "Este agente usa memória, pesquisa de conversas ou uma conexão pessoal. Uma agenda ou evento só acessa memória e conexões pessoais quando executa como a pessoa que o criou, e nunca as conversas dela.",
     "cadence": {
       "everyMinutes": "{count, plural, =1 {A cada minuto} other {A cada # minutos}}",

@@ -13003,7 +13003,6 @@
     "runAsMeEventHint": "Mỗi run dùng bộ nhớ và các kết nối của riêng bạn, như cuộc trò chuyện của bạn. Nó đọc ghi chú của bạn nhưng không bao giờ lưu ghi chú nào, vì nội dung của sự kiện đến từ bên ngoài; nó không bao giờ tìm trong các hội thoại cũ của bạn. Khi tắt, quy trình chạy dưới danh nghĩa tác tử: chỉ với quyền truy cập riêng của tác tử, không dùng gì của bạn.",
     "runAsCreatorOthersHint": "Mỗi run dùng bộ nhớ và các kết nối riêng của họ. Chỉ họ mới bật được mục này, và việc đổi tin nhắn, môi trường, bộ lọc hoặc kênh Teams sẽ tắt nó.",
     "limitsCreatorOnly": "Khi tác vụ định kỳ này chạy bằng người đã tạo nó, chỉ họ mới có thể tiếp tục nó, đổi ngày kết thúc hoặc nâng giới hạn. Hãy bỏ chọn \"Chạy bằng người đã tạo nó\" trước để làm vậy.",
-    "actsAsCreator": "Bằng người tạo",
     "personalReachHint": "Agent này dùng bộ nhớ, tìm kiếm hội thoại hoặc một kết nối cá nhân. Lịch hoặc sự kiện chỉ chạm tới bộ nhớ và các kết nối cá nhân khi chạy bằng người đã tạo nó, và không bao giờ chạm tới hội thoại của họ.",
     "cadence": {
       "everyMinutes": "{count, plural, =1 {Mỗi phút} other {Mỗi # phút}}",

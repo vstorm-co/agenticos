@@ -13042,7 +13042,6 @@
     "runAsMeEventHint": "Each run uses your memory and your own connections, as your own chat does. It reads your notes but never saves any, because what an event carries came from outside; it never searches your past conversations. Turned off, it runs as the agent: only the agent's own access, nothing of yours.",
     "runAsCreatorOthersHint": "Each run uses their memory and their own connections. Only they can turn this on, and changing the message, the environment, the filter or the Teams channel turns it off.",
     "limitsCreatorOnly": "While this routine runs as the person who made it, only they can resume it, change its end date or raise its limits. Clear \"Runs as the person who made it\" first to do that.",
-    "actsAsCreator": "As its creator",
     "personalReachHint": "This agent uses memory, conversation search or a personal connection. A schedule or event reaches memory and personal connections only when it runs as the person who made it, and never their conversations.",
     "cadence": {
       "everyMinutes": "{count, plural, =1 {Every minute} other {Every # minutes}}",

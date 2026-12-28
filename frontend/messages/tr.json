@@ -14979,7 +14979,6 @@
     "runAsMeScheduleHint": "Her run sizin belleğinizi ve kendi bağlantılarınızı (posta kutunuz, takviminiz gibi) kendi sohbetinizdeki gibi kullanır. Sizin için not kaydedebilir; geçmiş konuşmalarınızı asla aramaz. Kapalıyken agent olarak çalışır: yalnızca agent'ın kendi erişimiyle, sizden hiçbir şey olmadan.",
     "runAsMeEventHint": "Her run belleğinizi ve kendi bağlantılarınızı kendi sohbetinizdeki gibi kullanır. Notlarınızı okur ama hiçbirini kaydetmez; çünkü olay dışarıdan gelir. Geçmiş konuşmalarınızı da asla aramaz. Kapalıyken agent olarak çalışır: yalnızca agent'ın kendi erişimiyle, sizden hiçbir şey olmadan.",
     "runAsCreatorOthersHint": "Her run, oluşturan kişinin belleğini ve kendi bağlantılarını kullanır. Bunu yalnızca o kişi açabilir; mesajı, ortamı, filtreyi veya Teams kanalını değiştirmek bu seçeneği kapatır.",
-    "actsAsCreator": "Oluşturan kişi adına",
     "personalReachHint": "Bu agent bellek, konuşma araması veya kişisel bağlantı kullanıyor. Schedule veya event, belleğe ve kişisel bağlantılara yalnızca oluşturan kişi adına çalışırken erişir; konuşmalarına hiçbir zaman erişmez.",
     "cadence": {
       "everyMinutes": "{count, plural, =1 {Her dakika} other {Her # dakikada bir}}",

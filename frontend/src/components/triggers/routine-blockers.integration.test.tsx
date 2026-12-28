@@ -171,9 +171,11 @@ it("greys out a paused routine and says what resuming would meet", async () => {
   expect(screen.getByText("Resuming will not help until this is fixed:")).toBeVisible();
   expect(row()).toHaveAttribute("data-state", "paused");
   expect(row().className).not.toContain("border-destructive");
-  expect(
-    screen.getByRole("button", { name: "See what this trigger has done" }).className,
-  ).toContain("opacity-60");
+  // What it is and when it runs grey out; the word saying why does not.
+  expect(screen.getByText("Every", { exact: false, selector: "p" }).className).toContain(
+    "opacity-60",
+  );
+  expect(screen.getByText("Paused").closest(".opacity-60")).toBeNull();
 });
 
 it("greys out a paused routine with nothing in its way, without a resume warning", async () => {

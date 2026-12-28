@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { CalendarClock, Pause, Pencil, Play, ShieldCheck, Trash2, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -83,6 +83,8 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [viewing, setViewing] = useState(false);
+  const marksId = useId();
+  const dim = !trigger.is_active && "opacity-60 grayscale";
   const blockers = read ?? listedBlockers(trigger);
   const blocked = blockers.some((blocker) => blocker.severity === "blocked");
   const attention = blockers.some((blocker) => blocker.severity === "attention");
@@ -145,14 +147,17 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
         type="button"
         onClick={openRuns}
         aria-label={t("viewRuns")}
-        className={cn(
-          "hover:bg-muted/40 -m-1 flex w-full min-w-0 flex-1 basis-full items-center gap-3 rounded-lg p-1 text-left transition-colors @min-[48rem]/routine:basis-0",
-          !trigger.is_active && "opacity-60 grayscale",
-        )}
+        aria-describedby={marksId}
+        className="hover:bg-muted/40 -m-1 flex w-full min-w-0 flex-1 basis-full items-center gap-3 rounded-lg p-1 text-left transition-colors @min-[48rem]/routine:basis-0"
       >
         {/* The kind of routine in a tile, with the agent that runs it tucked into
             its corner - one mark to scan down the list rather than two loose icons. */}
-        <span className="bg-muted relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
+        <span
+          className={cn(
+            "bg-muted relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
+            dim,
+          )}
+        >
           <TriggerMark trigger={trigger} className="text-muted-foreground h-5 w-5" />
           {showAgent && trigger.agent_name && (
             <AgentAvatar
@@ -167,15 +172,39 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
         </span>
         <div className="min-w-0 flex-1 space-y-0.5">
           {/* The routine's own name leads - it was the smallest text in the row,
-              under the cadence it is only a property of. */}
-          {(trigger.name || (showAgent && trigger.agent_name)) && (
-            <p className="text-sm font-medium [overflow-wrap:anywhere]">
-              {trigger.name ?? trigger.agent_name}
-            </p>
-          )}
+              under the cadence it is only a property of. Its state sits beside it, where
+              the eye already is; at the far end of a wide row it read as one more button. */}
+          <div id={marksId} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            {(trigger.name || (showAgent && trigger.agent_name)) && (
+              <p className={cn("text-sm font-medium [overflow-wrap:anywhere]", dim)}>
+                {trigger.name ?? trigger.agent_name}
+              </p>
+            )}
+            {trigger.last_delivery_status === "pending" && (
+              <Badge variant="outline">{t("deliveryPending")}</Badge>
+            )}
+            {trigger.last_delivery_status === "unavailable" && (
+              <Badge variant="secondary">{t("deliveryUnavailable")}</Badge>
+            )}
+            {trigger.access_mode === "trust_agent" && (
+              <Badge variant="warning">{t("access.trustsAgent")}</Badge>
+            )}
+            {(trigger.waiting_device_count ?? 0) > 0 && (
+              <Badge variant="secondary">
+                {t("local.waitingDevice", { count: trigger.waiting_device_count ?? 0 })}
+              </Badge>
+            )}
+            <RoutineAutoPause
+              stoppedAt={trigger.auto_stopped_at}
+              count={trigger.consecutive_failures}
+            />
+            {!trigger.is_active && !trigger.auto_stopped_at && !trigger.setup_required && (
+              <Badge variant="secondary">{t("paused")}</Badge>
+            )}
+          </div>
           {/* Running text, not a wrapping flex row: a row broke after the dot and
               left "Finance Analyst ·" alone on a phone's first line. */}
-          <p className="text-muted-foreground min-w-0 text-xs [overflow-wrap:anywhere]">
+          <p className={cn("text-muted-foreground min-w-0 text-xs [overflow-wrap:anywhere]", dim)}>
             {trigger.name && showAgent && trigger.agent_name && (
               <>
                 <span className="text-foreground/80">{trigger.agent_name}</span>
@@ -184,34 +213,17 @@ export function TriggerRow({ trigger, showAgent = false, blockers: read }: Trigg
             )}
             <TriggerSummary trigger={trigger} />
           </p>
-          <p className="text-muted-foreground/80 line-clamp-2 text-xs [overflow-wrap:anywhere]">
+          <p
+            className={cn(
+              "text-muted-foreground/80 line-clamp-2 text-xs [overflow-wrap:anywhere]",
+              dim,
+            )}
+          >
             {trigger.prompt}
           </p>
         </div>
       </button>
-      {trigger.last_delivery_status === "pending" && (
-        <Badge variant="outline">{t("deliveryPending")}</Badge>
-      )}
-      {trigger.last_delivery_status === "unavailable" && (
-        <Badge variant="secondary">{t("deliveryUnavailable")}</Badge>
-      )}
       <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 empty:hidden @min-[48rem]/routine:max-w-[50%] @min-[48rem]/routine:basis-auto">
-        {trigger.runs_as_creator && <Badge variant="outline">{t("actsAsCreator")}</Badge>}
-        {trigger.access_mode === "trust_agent" && (
-          <Badge variant="warning">{t("access.trustsAgent")}</Badge>
-        )}
-        {(trigger.waiting_device_count ?? 0) > 0 && (
-          <Badge variant="secondary">
-            {t("local.waitingDevice", { count: trigger.waiting_device_count ?? 0 })}
-          </Badge>
-        )}
-        <RoutineAutoPause
-          stoppedAt={trigger.auto_stopped_at}
-          count={trigger.consecutive_failures}
-        />
-        {!trigger.is_active && !trigger.auto_stopped_at && !trigger.setup_required && (
-          <Badge variant="secondary">{t("paused")}</Badge>
-        )}
         {trigger.can_manage && (
           <TooltipProvider>
             <div className="ml-auto flex shrink-0 flex-wrap items-center gap-0.5">

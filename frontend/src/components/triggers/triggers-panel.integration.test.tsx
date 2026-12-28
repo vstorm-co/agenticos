@@ -467,7 +467,6 @@ describe("TriggersPanel", () => {
     vi.mocked(apiClient.patch).mockResolvedValue(trigger());
     await mount();
 
-    expect(await screen.findByText("As its creator")).toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     const dialog = await screen.findByRole("dialog");
     const box = within(dialog).getByRole("checkbox", { name: /Runs as the person who made it/ });
@@ -564,7 +563,9 @@ describe("TriggersPanel", () => {
     ]);
     await mount();
 
-    await screen.findByText("As its creator");
+    expect(
+      await screen.findByRole("button", { name: "See what this trigger has done" }),
+    ).toHaveAccessibleDescription(/Paused/);
     expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
   });
 

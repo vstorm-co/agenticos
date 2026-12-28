@@ -59,6 +59,26 @@ describe("the page transition wrapper", () => {
     }
   });
 
+  it("raises a page on a wide screen, unless a swap is drawing it already", () => {
+    const root = document.documentElement;
+    const animate = vi.fn((_: Keyframe[]) => ({ cancel: vi.fn() }));
+    pathname = "/agents";
+    const view = render(<PageTransition>Agents</PageTransition>);
+    Object.defineProperty(view.container.firstElementChild!, "animate", { value: animate });
+    pathname = "/tables";
+    view.rerender(<PageTransition>Tables</PageTransition>);
+    expect(animate.mock.calls[0]![0][0]).toEqual({ opacity: 0, transform: "translateY(8px)" });
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    pathname = "/agents";
+    view.rerender(<PageTransition>Agents</PageTransition>);
+    expect(animate.mock.calls[1]![0][0]).toEqual({ opacity: 0, transform: "translateY(-8px)" });
+    root.dataset.pageSwap = "slide";
+    pathname = "/skills";
+    view.rerender(<PageTransition>Skills</PageTransition>);
+    delete root.dataset.pageSwap;
+    expect(animate).toHaveBeenCalledTimes(2);
+  });
+
   it("preserves the shared layout DOM and unsaved input when the path changes", () => {
     pathname = "/settings/profile";
     const view = render(

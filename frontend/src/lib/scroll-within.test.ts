@@ -53,6 +53,18 @@ describe("scrollWithin", () => {
     expect(target.scrollIntoView).not.toHaveBeenCalled();
   });
 
+  it("leaves the room an element asks for above it, and never scrolls past the start", () => {
+    const { scroller, target } = layout({ scrollTop: 0, offset: 300 });
+    target.style.scrollMarginTop = "64px";
+    scrollWithin(target, "start", "auto");
+    expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 236, behavior: "auto" });
+    // The first thing on the page has only the page's own inset over it.
+    const first = layout({ scrollTop: 0, offset: 20 });
+    first.target.style.scrollMarginTop = "64px";
+    scrollWithin(first.target, "start", "auto");
+    expect(first.scroller.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+  });
+
   it("puts the element at the top of the scroller", () => {
     const { scroller, target } = layout({ scrollTop: 50, offset: 300 });
     scrollWithin(target, "start", "auto");

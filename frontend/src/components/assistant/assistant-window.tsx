@@ -121,6 +121,7 @@ export function AssistantWindow({
       role="dialog"
       data-assistant-window
       aria-label={name}
+      data-page-float="window"
       className={cn(WINDOW_CLASSES, !open && "hidden")}
     >
       <header className="border-border flex items-center gap-0.5 border-b px-3 py-2">

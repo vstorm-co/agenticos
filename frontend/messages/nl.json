@@ -12925,7 +12925,6 @@
     "runAsMeEventHint": "Elke run gebruikt je geheugen en je eigen koppelingen, zoals je eigen chat dat doet. Hij leest je notities maar slaat er nooit op, omdat wat een gebeurtenis meebrengt van buiten komt; hij doorzoekt nooit je eerdere gesprekken. Uitgeschakeld draait hij als de agent: alleen met de eigen toegang van de agent, niets van jou.",
     "runAsCreatorOthersHint": "Elke run gebruikt hun geheugen en hun eigen koppelingen. Alleen zij kunnen dit inschakelen, en als je het bericht, de omgeving, het filter of het Teams-kanaal wijzigt, wordt het uitgeschakeld.",
     "limitsCreatorOnly": "Zolang deze routine namens de persoon die hem maakte draait, kan alleen die persoon hem hervatten, de einddatum wijzigen of de limieten verhogen. Wis eerst \"Draait namens de persoon die hem maakte\" om dat te doen.",
-    "actsAsCreator": "Namens de maker",
     "personalReachHint": "Deze agent gebruikt geheugen, gesprekken zoeken of een persoonlijke koppeling. Een planning of gebeurtenis bereikt geheugen en persoonlijke koppelingen alleen als hij namens de persoon die hem maakte draait, en nooit diens gesprekken.",
     "cadence": {
       "everyMinutes": "{count, plural, =1 {Elke minuut} other {Elke # minuten}}",

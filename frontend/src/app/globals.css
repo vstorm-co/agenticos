@@ -3719,7 +3719,101 @@ body .tour-spotlight {
   transition-duration: 150ms;
 }
 
-/* Panels enter without moving their tab strip or changing retained form state. */
+/* A page or a tab turning into the next one (lib/page-swap.ts). Only the sheet it
+   lies on is captured: without a name of its own the rest of the console stays live
+   under the picture, and takes clicks. What floats over a page is named too, or the
+   page's picture would cover it for as long as it moves. */
+:root[data-page-swap] {
+  view-transition-name: none;
+}
+[data-swap-surface] {
+  view-transition-name: page;
+}
+:root[data-page-swap] [data-phone-nav] {
+  view-transition-name: phone-nav;
+}
+:root[data-page-swap] [data-page-float="assistant"] {
+  view-transition-name: assistant;
+}
+:root[data-page-swap] [data-page-float="window"] {
+  view-transition-name: assistant-window;
+}
+:root[data-page-swap] [data-page-float="bubble"] {
+  view-transition-name: assistant-bubble;
+}
+:root[data-page-swap] [data-page-float="call"] {
+  view-transition-name: room-call;
+}
+:root[data-page-swap]::view-transition {
+  pointer-events: none;
+}
+/* The sheet is where it was; only what it shows changes. */
+:root[data-page-swap]::view-transition-group(*) {
+  animation-duration: 0s;
+}
+:root[data-page-swap]::view-transition-group(page) {
+  overflow: clip;
+}
+:root[data-page-swap="fade"]::view-transition-old(page) {
+  animation: page-swap-out 200ms ease both;
+}
+:root[data-page-swap="fade"]::view-transition-new(page) {
+  animation: page-swap-in 200ms ease both;
+}
+:root[data-page-swap="slide"] {
+  --swap-far: 28px;
+}
+:root[data-page-swap="slide"]::view-transition-old(page) {
+  animation: page-slide-out 160ms ease-in both;
+}
+:root[data-page-swap="slide"]::view-transition-new(page) {
+  animation: page-slide-in 300ms var(--ease-out) 60ms both;
+}
+@keyframes page-swap-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-swap-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-slide-out {
+  to {
+    opacity: 0;
+    transform: translate(
+      calc(var(--swap-x) * var(--swap-far) * -1),
+      calc(var(--swap-y) * var(--swap-far) * -1)
+    );
+  }
+}
+@keyframes page-slide-in {
+  from {
+    opacity: 0;
+    transform: translate(
+      calc(var(--swap-x) * var(--swap-far)),
+      calc(var(--swap-y) * var(--swap-far))
+    );
+  }
+}
+
+/* A page that has its rows within a blink shows no placeholder at all: drawn for a
+   frame or two, it made every first visit jump twice. */
+:root:not([data-motion="reduce"]) .skeleton {
+  animation:
+    skeleton-late 260ms linear,
+    pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 260ms infinite;
+}
+@keyframes skeleton-late {
+  0%,
+  55% {
+    opacity: 0;
+  }
+}
+
+/* Panels enter without moving their tab strip or changing retained form state,
+   in a browser that cannot crossfade them. */
 @keyframes tab-panel-enter {
   from {
     opacity: 0;
@@ -3730,8 +3824,10 @@ body .tour-spotlight {
     transform: translateY(0);
   }
 }
-:root:not([data-motion="reduce"]) .tab-panel[data-state="active"] {
-  animation: tab-panel-enter 160ms var(--ease-out);
+@supports not (view-transition-name: none) {
+  :root:not([data-motion="reduce"]) .tab-panel[data-state="active"] {
+    animation: tab-panel-enter 160ms var(--ease-out);
+  }
 }
 
 /* Command palettes use the same surface on the main and embedded chats. */

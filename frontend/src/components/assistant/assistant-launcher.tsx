@@ -52,6 +52,7 @@ export function AssistantLauncher({
       // right edge and peeks out with one eye, which keeps following the
       // pointer - a bare grey sliver read as something cut off by mistake. A
       // pointer over it shows the whole face again.
+      data-page-float="assistant"
       className={cn(
         "bg-background border-border fixed top-[calc(var(--fullscreen-inset-top,0px)+0.125rem)] right-14 z-40 rounded-full p-1 transition-transform duration-300 ease-out md:top-auto md:right-6 md:bottom-6 md:z-50 md:border md:shadow-lg [html[data-typing]_&]:hidden",
         docked &&

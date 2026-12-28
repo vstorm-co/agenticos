@@ -12448,7 +12448,6 @@
     "runAsMeEventHint": "Chaque run utilise votre mémoire et vos propres connexions, comme le fait votre propre chat. Il lit vos notes mais n’en enregistre jamais, car ce que transporte un événement vient de l’extérieur ; il ne recherche jamais dans vos conversations passées. Désactivée, elle s'exécute en tant qu'agent : uniquement avec les accès de l'agent, rien de vous.",
     "runAsCreatorOthersHint": "Chaque run utilise sa mémoire et ses propres connexions. Seule cette personne peut l’activer, et modifier le message, l’environnement, le filtre ou le canal Teams le désactive.",
     "limitsCreatorOnly": "Tant que cette routine s’exécute au nom de la personne qui l’a créée, elle seule peut la reprendre, changer sa date de fin ou relever ses limites. Décochez d’abord « S’exécute au nom de la personne qui l’a créée » pour le faire.",
-    "actsAsCreator": "Comme son créateur",
     "personalReachHint": "Cet agent utilise la mémoire, la recherche dans les conversations ou une connexion personnelle. Une planification ou un événement n’atteint la mémoire et les connexions personnelles que s’il s’exécute au nom de la personne qui l’a créé, et jamais ses conversations.",
     "cadence": {
       "everyMinutes": "{count, plural, =1 {Toutes les minutes} other {Toutes les # minutes}}",

@@ -1,12 +1,13 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { stripLocale } from "@/lib/active-route";
 import { directionFor } from "@/lib/navigation-direction";
 import { PAGE_CLEARANCE } from "@/lib/page-clearance";
+import { isSwapping, pageArrived, swapOnClick } from "@/lib/page-swap";
 import { cn } from "@/lib/utils";
 
 /**
@@ -60,17 +61,24 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
   const direction = directionFor(pathname);
 
+  // On the window, ahead of every listener on the document: they see the click once,
+  // when the swap lets it through.
+  useEffect(() => {
+    window.addEventListener("click", swapOnClick, true);
+    return () => window.removeEventListener("click", swapOnClick, true);
+  }, []);
+
+  // The entrance of a page no swap is drawing: one opened from code or by Back,
+  // one that took too long, or a browser without view transitions.
   // The shared layout survives navigation. A CSS entrance alone would only play
   // on the first mount and when switching direction, skipping consecutive links.
   useLayoutEffect(() => {
     const node = frame.current;
     const root = document.documentElement;
+    pageArrived();
     if (
       !node?.animate ||
-      !(
-        root.matches('[data-shell="ios"], [data-shell="android"]') ||
-        window.matchMedia(PHONE_QUERY).matches
-      ) ||
+      isSwapping() ||
       root.dataset.motion === "reduce" ||
       root.hasAttribute("data-phone-pop") ||
       root.hasAttribute("data-edge-drawer") ||
@@ -78,12 +86,15 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     )
       return;
 
+    const phone =
+      root.matches('[data-shell="ios"], [data-shell="android"]') ||
+      window.matchMedia(PHONE_QUERY).matches;
+    const aside = direction === "back" ? "translateX(-12px)" : "translateX(18px)";
     const motion = node.animate(
       [
-        {
-          opacity: 0.88,
-          transform: direction === "back" ? "translateX(-12px)" : "translateX(18px)",
-        },
+        phone
+          ? { opacity: 0.88, transform: aside }
+          : { opacity: 0, transform: `translateY(${direction === "back" ? "-8px" : "8px"})` },
         { opacity: 1, transform: "none" },
       ],
       { duration: 260, easing: "cubic-bezier(0.2, 0.75, 0.18, 1)" },

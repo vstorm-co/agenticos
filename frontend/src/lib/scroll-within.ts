@@ -28,7 +28,10 @@ export function scrollWithin(
   // How far the element's top sits below the top of the scroller's viewport.
   const offset = box.top - scroller.getBoundingClientRect().top;
   let top = scroller.scrollTop + offset;
-  if (block === "center") {
+  if (block === "start") {
+    // The room an element asks for above itself, which `scrollIntoView` honours.
+    top -= Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
+  } else if (block === "center") {
     top -= (view - box.height) / 2;
   } else if (block === "nearest") {
     // A strip that fades its foot keeps that much clear with `scroll-padding`.
@@ -37,5 +40,5 @@ export function scrollWithin(
     if (offset >= 0 && overhang <= 0) return;
     if (offset > 0 && box.height <= view) top = scroller.scrollTop + overhang;
   }
-  scroller.scrollTo({ top, behavior });
+  scroller.scrollTo({ top: Math.max(0, top), behavior });
 }

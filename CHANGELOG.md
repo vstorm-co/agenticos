@@ -108,6 +108,12 @@ Two things are versioned separately from this file and worth knowing about:
   **Overview** opens with what waits for your decision, and **Spend** with what the
   period cost, each drawn larger than the figures beside it. The bars that float
   over a phone's page let it show through.
+- One page turns into the next instead of cutting to it: it slides the way its entry
+  lies in the menu, and a tab crossfades in place. A page that loads at once no
+  longer flashes grey placeholders first, and changing a tab in your settings no
+  longer nudges the header. Nothing moves with reduced motion on.
+- A routine shows its state beside its name, and no longer repeats on every row that
+  it acts as its creator; its settings say so.
 - An open app shows **Edit**, **Comments** and **Share**. Following it and the page's
   tips moved to the **⋯** menu, as did history, linked data and the source view in
   the editor. The app follows the console's theme; its own light and dark switch is
