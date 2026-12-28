@@ -1,5 +1,5 @@
 ---
-source_sha: "fb66b05d56e5"
+source_sha: "24ba5a7c25e8"
 ---
 
 # Governance { #governance }
@@ -256,10 +256,20 @@ Cap kommen sie nacheinander dran, sodass benachbarte Tool-Aufrufe ihn zusammen u
 höchstens eine Anfrage überschreiten statt um eine je Aufruf.
 
 Ein Aufruf, der länger als das Timeout seiner Anfrage auf Platz wartet, wird
-übersprungen wie bei einem erschöpften Budget. Bild-, Video- und Sprach-Tools
-sowie Tools, die einen eigenen Agenten ausführen - der Browser, ein
-Coding-Agent, ein entfernter A2A-Agent -, halten ihre Kosten noch nicht: Mehrere
-gleichzeitig können den Cap jeweils überschreiten.
+übersprungen wie bei einem erschöpften Budget.
+
+Bild-, Video- und Sprach-Tools sowie die Sitzung eines Coding-Agenten in einer
+Sandbox halten ihre Kosten genauso, warten aber nie: Sie laufen minutenlang,
+daher wird nahe an einem Cap ein Aufruf, der neben den laufenden keinen Platz
+hat, sofort abgelehnt. Ein Video- oder Sprachclip hält seinen Preis, der vor der
+Erstellung bekannt ist; ein Bild und eine Coding-Sitzung halten die größte
+Anfrage, die der Run bisher gebucht hat.
+
+Der Browser führt eine Browsing-Aufgabe nach der anderen aus und prüft jeden
+Schritt, bevor er gesendet wird. Ein entfernter A2A-Agent und ein Coding-Agent
+auf dem eigenen Computer der Person werden über ihre eigenen Konten abgerechnet,
+nicht über den Run: Sie buchen einen Eintrag ohne Preis, der die Kosten des Runs
+als Untergrenze kennzeichnet, und geben nichts aus, was ein Cap zählt.
 
 Der Guard ist ein harter Stopp für einen Run, der die Ausgaben _sieht_, und die
 eigenen Kosten eines Runs landen erst auf seiner Zeile, wenn er fertig ist.

@@ -50,14 +50,16 @@ every entry is a line the model reads on every turn.
 ## Cost
 
 Speech is sold per character, so a clip's price is known before it is made. The
-tool asks the budget with that price (`can_afford_ambient_call(estimate)`) and
-refuses a clip that would carry the run past a cap, rather than only refusing the
-call after a cap is reached. What was spoken is booked with `record_ambient_cost`
-piece by piece, as `synthesize` reports each one spoken: a long text that fails, or
+tool is admitted with that price (`ambient_call_admission(estimate,
+wait_seconds=0)`) and refuses a clip that would carry the run past a cap, counting
+what other calls in flight have reserved, rather than only refusing the call after
+a cap is reached. The admission holds the price until the clip's cost is booked.
+What was spoken is booked with `record_ambient_cost` piece by piece, as
+`synthesize` reports each one spoken: a long text that fails, or
 a run cancelled partway through it, leaves nothing the provider billed unbooked,
 even though the half-clip is discarded. `max_characters` bounds what one call can
-cost at all. The check reserves nothing, so the tool runs one call at a time
-(`sequential`): two clips priced together could each fit and together pass a cap.
+cost at all. The tool runs one call at a time (`sequential`), so clips asked for
+together reach the provider in order.
 
 `instructions` - a direction on how to speak - is capped at 1,000 characters and is
 not priced. It goes to the provider with every piece of a long text.
