@@ -17,6 +17,7 @@ from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.project import Project
+from app.repositories.agent_run import background_work
 
 
 @dataclass(frozen=True)
@@ -57,8 +58,8 @@ async def set_pin(db: AsyncSession, *, user_id: UUID, agent_id: UUID, pinned: bo
 def _own_agent_runs(organization_id: UUID, user_id: UUID) -> list[ColumnElement[bool]]:
     """Runs this person started or set going, of the organization's own agents.
 
-    Not an eval case, not a test from the builder, not a platform agent at work:
-    those are nobody's errand.
+    Not an eval case, not a test from the builder, not a platform agent at work or
+    the platform looking after the person: those are nobody's errand.
     """
     return [
         AgentRun.organization_id == organization_id,
@@ -66,6 +67,7 @@ def _own_agent_runs(organization_id: UUID, user_id: UUID) -> list[ColumnElement[
         AgentRun.initiated_by_publisher_fallback.is_(False),
         AgentRun.is_test.is_(False),
         AgentRun.surface != RunSurface.EVAL.value,
+        ~background_work(),
         # A run can outlive its speaker's membership and even its room.
         or_(
             AgentRun.was_in_room.is_(False),

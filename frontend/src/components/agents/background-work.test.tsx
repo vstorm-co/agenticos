@@ -128,7 +128,7 @@ describe("BackgroundWork", () => {
     expect(document.querySelector('[data-background-run="r2"]')).toHaveTextContent("Watch check");
     expect(runQueries).toHaveBeenCalledWith(
       "a1",
-      expect.objectContaining({ surface: "proactive" }),
+      expect.objectContaining({ surface: "proactive", includeBackground: false }),
     );
   });
 

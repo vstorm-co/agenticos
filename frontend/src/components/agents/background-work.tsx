@@ -88,7 +88,11 @@ export function BackgroundWork({
   const { watches } = useWatches();
   const since = weekAgo();
   const scheduled = useRuns(agentId, { enabled: canViewRuns, surface: "schedule" });
-  const proactive = useRuns(agentId, { enabled: canViewRuns, surface: "proactive" });
+  const proactive = useRuns(agentId, {
+    enabled: canViewRuns,
+    surface: "proactive",
+    includeBackground: false,
+  });
   const failed = useRuns(agentId, {
     enabled: canViewRuns,
     surface: "schedule",

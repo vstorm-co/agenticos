@@ -14,13 +14,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent, AgentKind, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
+from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.group import Group, GroupMember
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.organization import Organization
 from app.db.models.user import User
-from app.repositories import agent_run_repo
+from app.repositories import agent_presence_repo, agent_run_repo
+from app.repositories import table_column_fill as fill_repo
 from app.repositories.agent_run import RunFilter, RunFilters
 from app.schemas.stats import UsageStats
+from app.services.agent_presence import AgentPresenceService
+from app.services.run_export import RunExportService
 from app.services.spend import organization_spend_since
 from app.services.stats import StatsService
 from tests.integration.virtual_table_support import ctx_for, make_org, make_user
@@ -31,6 +36,8 @@ FIRST, LAST = date(2026, 12, 14), date(2026, 12, 20)
 START = datetime(2026, 12, 14, tzinfo=UTC)
 END = START + timedelta(days=7)
 DAY = timedelta(days=1)
+WAITING = (RunStatus.AWAITING_APPROVAL, RunStatus.AWAITING_ANSWER)
+UNDER_WAY = (RunStatus.RUNNING, *WAITING)
 
 
 async def _agent(
@@ -55,6 +62,7 @@ async def _run(
     at: datetime = START,
     seconds: int = 1,
     provider: str = "openai",
+    status: RunStatus = RunStatus.COMPLETED,
     **marks: object,
 ) -> AgentRun:
     run = AgentRun(
@@ -63,12 +71,13 @@ async def _run(
         agent_id=agent.id,
         user_id=None if user is None else user.id,
         surface=surface.value,
-        status=RunStatus.COMPLETED.value,
+        status=status.value,
         cost_usd=Decimal(cost),
         provider=provider,
         model_label="Default",
+        created_at=at,
         started_at=at,
-        ended_at=at + timedelta(seconds=seconds),
+        ended_at=None if status in UNDER_WAY else at + timedelta(seconds=seconds),
         **marks,
     )
     db.add(run)
@@ -495,3 +504,180 @@ async def test_run_history_shows_everything_until_it_is_asked_not_to(db: AsyncSe
 
     assert await listed(RunFilters()) == {run.id for run in (chat, watch, *looks)}
     assert await listed(RunFilters(include_background=False)) == {chat.id, watch.id}
+
+
+def _ago(minutes: int) -> datetime:
+    return datetime.now(UTC) - timedelta(minutes=minutes)
+
+
+async def _published(db: AsyncSession, org: Organization, owner: User) -> Agent:
+    agent = await _agent(db, org, owner)
+    version = AgentVersion(
+        id=uuid.uuid4(), organization_id=org.id, agent_id=agent.id, version=1, spec={"name": "A"}
+    )
+    db.add(version)
+    await db.flush()
+    agent.current_version_id = version.id
+    await db.flush()
+    return agent
+
+
+async def test_an_agent_is_busy_or_was_active_only_for_work_of_its_own(db: AsyncSession) -> None:
+    """One agent per sort of run, each with that run under way."""
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    sort_of: dict[uuid.UUID, str] = {}
+    for name, marks, _whose in _kinds():
+        agent = await _agent(db, org, owner)
+        sort_of[agent.id] = name
+        await _run(db, agent, owner, at=_ago(5), status=RunStatus.RUNNING, **marks)
+    person = {"organization_id": org.id, "user_id": owner.id}
+
+    shown = await AgentPresenceService(db).for_person(ctx_for(owner, org))
+    recent = await agent_presence_repo.recent_agent_ids(db, **person, since=_ago(10), limit=100)
+    active = await agent_presence_repo.last_active(db, **person, agent_ids=list(sort_of))
+
+    # A stand-in's run and an eval's case are nobody's errand, whoever they name.
+    errands = {
+        name
+        for name, marks, whose in _kinds()
+        if whose != PLATFORM
+        and marks["surface"] is not RunSurface.EVAL
+        and "initiated_by_publisher_fallback" not in marks
+    }
+    assert {sort_of[item.agent_id] for item in shown.items if item.state != "idle"} == errands
+    assert {sort_of[agent_id] for agent_id in recent} == errands
+    assert {sort_of[agent_id] for agent_id in active} == errands
+
+
+@pytest.mark.parametrize("opened", [False, True], ids=["unopened", "opened"])
+@pytest.mark.parametrize(
+    "status", [RunStatus.RUNNING, RunStatus.FAILED, RunStatus.COMPLETED], ids=str
+)
+async def test_an_answer_speaks_for_its_agent_whatever_becomes_of_the_follow_ups(
+    db: AsyncSession, status: RunStatus, opened: bool
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    chat = Conversation(organization_id=org.id, user_id=owner.id, title="Weekly report")
+    db.add(chat)
+    await db.flush()
+    answer = await _run(db, agent, owner, at=_ago(5), conversation_id=chat.id)
+    db.add(
+        Message(
+            conversation_id=chat.id,
+            run_id=answer.id,
+            role="assistant",
+            content="Spend is 6% over plan.\n\nMostly travel.",
+            created_at=_ago(5),
+        )
+    )
+    if opened:
+        db.add(ConversationLastRead(conversation_id=chat.id, user_id=owner.id, read_at=_ago(4)))
+    await db.flush()
+    presence = AgentPresenceService(db)
+    before = await presence.for_person(ctx_for(owner, org))
+
+    await _run(
+        db,
+        agent,
+        owner,
+        at=_ago(3),
+        status=status,
+        conversation_id=chat.id,
+        error="The provider did not answer.",
+        **FOLLOW_UPS,
+    )
+
+    after = await presence.for_person(ctx_for(owner, org))
+    assert after == before
+    (item,) = after.items
+    assert [(run.run_id, run.state, run.headline) for run in item.runs] == (
+        [] if opened else [(answer.id, "done", "Spend is 6% over plan.")]
+    )
+
+
+@pytest.mark.parametrize("status", WAITING, ids=str)
+async def test_platform_work_waiting_for_a_person_is_never_left_out(
+    db: AsyncSession, status: RunStatus
+) -> None:
+    """A watch older than the marker watches carry reads as the platform's own, and can ask."""
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent = await _agent(db, org, owner)
+    waiting = await _run(db, agent, owner, at=_ago(5), status=status, surface=RunSurface.PROACTIVE)
+    await _run(db, agent, owner, at=_ago(4), **LOOK)
+    ctx = ctx_for(owner, org)
+    quiet = RunFilters(include_background=False, started_from=_ago(60), started_to=_ago(0))
+
+    listed, total = await agent_run_repo.list_runs(db, organization_id=org.id, filters=quiet)
+    exported = await RunExportService(db).export_runs(
+        ctx, agent_id=None, parent_run_id=None, include_delegations=False, filters=quiet
+    )
+    shown = await AgentPresenceService(db).for_person(ctx)
+
+    assert ([run.id for run in listed], total) == ([waiting.id], 1)
+    assert exported.row_count == 1 and str(waiting.id) in exported.content
+    assert [(item.agent_id, item.state) for item in shown.items] == [(agent.id, "waiting")]
+
+
+async def test_a_failure_counts_against_an_agent_only_for_work_of_its_own(
+    db: AsyncSession,
+) -> None:
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    sort_of: dict[uuid.UUID, str] = {}
+    for name, marks, _whose in _kinds():
+        agent = await _published(db, org, owner)
+        sort_of[agent.id] = name
+        await _run(
+            db,
+            agent,
+            owner,
+            status=RunStatus.FAILED,
+            agent_version_id=agent.current_version_id,
+            **marks,
+        )
+
+    counted = await agent_run_repo.failed_by_agent(db, organization_id=org.id, start=START, end=END)
+
+    assert {sort_of[agent_id]: failures for agent_id, failures in counted.items()} == {
+        name: 1
+        for name, marks, whose in _kinds()
+        if whose != PLATFORM and marks["surface"] is not RunSurface.EVAL
+    }
+
+
+async def test_an_estimate_is_made_from_what_an_agent_did_for_people(db: AsyncSession) -> None:
+    """The platform's calls are newer and far cheaper, and there are enough to fill the sample."""
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    agent, unused = await _agent(db, org, owner), await _agent(db, org, owner)
+    for cost, tokens in (("0.10", 1000), ("0.30", 3000)):
+        await _run(db, agent, owner, cost, input_tokens=tokens, output_tokens=tokens // 10)
+    for marks in (LOOK, MEMORY, FOLLOW_UPS, CHANNEL_CHECK):
+        for worked_for in (agent, unused):
+            await _run(
+                db,
+                worked_for,
+                owner,
+                "0.001",
+                at=START + DAY,
+                input_tokens=9,
+                output_tokens=1,
+                **marks,
+            )
+
+    async def estimates(
+        of: Agent,
+    ) -> tuple[Decimal | None, Decimal | None, tuple[int, float, float]]:
+        asked = {"organization_id": org.id, "agent_id": of.id}
+        return (
+            await agent_run_repo.average_cost(db, **asked, sample=2),
+            await fill_repo.agent_average_cost(db, **asked),
+            await agent_run_repo.recent_usage(db, **asked, sample=2),
+        )
+
+    assert await estimates(agent) == (Decimal("0.20"), Decimal("0.20"), (2, 2000.0, 200.0))
+    assert await estimates(unused) == (None, None, (0, 0.0, 0.0))

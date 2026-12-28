@@ -1,5 +1,5 @@
 ---
-source_sha: "270461d8bb21"
+source_sha: "bf6628873e45"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -355,9 +355,9 @@ Ebenso wenig zählt die **Arbeit der Plattform** (Platform work): was die Plattf
 sich aus für Personen tut, zum Beispiel nach Neuigkeiten suchen, ihr Gedächtnis aufräumen
 und Folgefragen vorschlagen. Beides kostet trotzdem Geld, deshalb nennt **Ausgaben**
 (Spend) es neben den anderen Teilen der Rechnung. Fehlgeschlagene Arbeit der Plattform
-steht unter **Aktivität**, nicht bei den jüngsten Fehlschlägen. In der Ansicht **Ich**
-sind die Runs die, die Sie selbst gestartet haben, und die Kosten umfassen alles, was in
-Ihrem Namen geschah.
+steht unter **Aktivität**, nicht bei den jüngsten Fehlschlägen, und durch sie braucht
+kein Agent Aufmerksamkeit. In der Ansicht **Ich** sind die Runs die, die Sie selbst
+gestartet haben, und die Kosten umfassen alles, was in Ihrem Namen geschah.
 
 **Wer es nutzt** (Who is using it) listet die Personen, die selbst einen Agent benutzt
 haben, und wann sie es zuletzt taten. Unter den Kosten einer Person steht, was die Arbeit
@@ -435,7 +435,9 @@ an. Die Auswahl und die zuletzt verwendeten Einträge gelten für dieses Konto,
 diese Organisation und diesen Browser. Die Agent-Auswahl im Chat zeigt diese
 Agents zuerst und durchsucht Namen und Beschreibungen.
 
-Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
+Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig.
+
+Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen und Beobachtungen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Durch die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show), etwa eine vorgeschlagene Folgefrage oder das Aufräumen Ihres Gedächtnisses, sieht kein Agent beschäftigt, angehalten oder kürzlich genutzt aus. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
 
 Er zeigt jeden Agenten, der arbeitet, wartet, angehalten hat oder eine fertige Antwort hat, jeden angehefteten und sonst die ersten drei; der Rest wartet hinter **N weitere Agenten**. Der Bereich erscheint, solange **Chats nach Projekt gruppieren** eingeschaltet ist; eine einfache Chatliste lässt ihn weg. Unter **Filtern und sortieren → Layout** verschieben Sie ihn unter die Chats, blenden ihn aus oder zeigen ihn über einer einfachen Liste. Dort blenden Sie auch **Mit Ihnen geteilt** aus und schalten die Überschriften nach Tag ab. Seine Überschrift klappt ihn ein wie die Chatgruppen darunter, und die Wahl wird mit ihnen gespeichert.
 
@@ -463,7 +465,7 @@ Jede Zeile beginnt außerdem einen **Neuen Chat** mit ihrem Agent und hat eine S
 
 ### Der Tab Hintergrund eines Agents { #background-tab }
 
-Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs, jeweils mit der Routine, die sie gestartet hat. **Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die diese Woche mit einem Problem endeten.
+Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs, jeweils mit der Routine, die sie gestartet hat. Arbeit der Plattform steht dort nicht. **Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die diese Woche mit einem Problem endeten.
 
 ## Routinen und Beobachtungen { #routines-and-watches }
 
@@ -722,6 +724,7 @@ ab, und die Karte hakt sie ab, während sie laufen
 Neben Freigaben und einer leeren
 Organisation meldet sich seine Sprechblase, wenn ein Run von Ihnen gerade
 fehlgeschlagen ist und wenn ein Formular seit einer Minute unfertig offen ist.
+Fehlgeschlagene Arbeit der Plattform erwähnt sie nicht.
 
 Vor dem Verbinden eines Modells öffnet der Architect denselben Chat mit einer Einrichtungskarte. Wer ein Modell verbinden darf - `connections:manage` und `agents:edit`, beim Architect zusätzlich `org:settings` -, bekommt drei Wege angeboten: das eigene Abonnement, einen Anbieterschlüssel oder ein lokales Modell. Alle anderen erfahren, dass ein Administrator eines für das Team verbindet und sie keinen eigenen Schlüssel brauchen, mit einem Link für eine E-Mail an den Eigentümer der Organisation, und ihre Sprechblase fordert sie nicht auf, etwas zu verbinden.
 
@@ -1606,6 +1609,10 @@ Der Filter **Herkunft** grenzt die Liste auf **Unterhaltungen**, **Improve und
 Evals** oder **System-Agents** ein. Er beginnt bei jeder Herkunft, damit ein
 Link aus einem Entwurf oder einer Sitzung zu ihrem Run auf einer Zeile landet,
 die die Liste zeigt.
+
+Die Adresse der Seite behält die Filter der Liste, den offenen Tab und die
+Aufteilung der Kosten unter **Ausgaben**, sodass ein geteilter Link dieselbe Ansicht
+öffnet. `/runs?tab=spend&by=person` öffnet zum Beispiel die Kosten nach Person.
 
 ### Teilantworten { #partial-answers }
 

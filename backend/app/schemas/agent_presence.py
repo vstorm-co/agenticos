@@ -121,7 +121,8 @@ class AgentPresence(BaseSchema):
     last_active_at: datetime | None = Field(
         default=None,
         description="When the agent last ran for this person, in any conversation or "
-        "routine of theirs; `null` when it never has.",
+        "routine of theirs; `null` when it never has. What the platform does on its own to "
+        "look after them does not count.",
     )
     state: PresenceState = Field(
         description="The most demanding state among `runs`; `idle` when none."

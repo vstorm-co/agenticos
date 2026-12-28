@@ -1,5 +1,5 @@
 ---
-source_sha: "2ed3d0366712"
+source_sha: "7806edbb3e2e"
 ---
 
 # Governance { #governance }
@@ -1094,7 +1094,7 @@ agent_, trabajo delegado incluido:
 | `GET /runs` | Los runs que alguien inició. `parent_run_id IS NULL` |
 | `GET /runs?agent_id=<id>&include_delegations=true` | El historial propio de un agent. Lo que piden el panel Recent runs del Builder y el `?agent=` de Activity, porque las filas de un delegado son el único registro de lo que hizo él mismo |
 | `GET /runs?parent_run_id=<id>` | Lo que delegó ese run — la consulta para la que existe `agent_runs_parent_run_id_idx`. Tiene prioridad sobre `include_delegations` |
-| `GET /runs?include_background=false` | La misma lista sin el [trabajo en segundo plano de la plataforma](#what-the-dashboards-aggregates-show). Sin el parámetro, la lista lo incluye |
+| `GET /runs?include_background=false` | La misma lista sin el [trabajo en segundo plano de la plataforma](#what-the-dashboards-aggregates-show). Un run que espera la decisión de una persona siempre aparece en ella. Sin el parámetro, la lista incluye todo ese trabajo |
 | `GET /runs/<id>` | Un run, delegado o no. Donde aterriza un enlace desde una transcripción |
 | `GET /runs/<id>/transcript` | Los turnos de ese run, en orden — lo que una vista de detalle de run dibuja como pasos. Autorizado, no en propiedad (abajo) |
 
@@ -1159,6 +1159,13 @@ Ambos cuestan dinero igualmente, así que `cost` nombra cada parte: `model_usd` 
 trabajo de los agents, `eval_usd`, `authoring_usd`, `background_usd` por el trabajo en
 segundo plano de la plataforma e `ingestion_usd`. Juntas suman `period_usd`.
 `previous_period_usd` es la misma suma para la ventana anterior.
+
+**A un agent también se lo juzga por su propio trabajo.** El trabajo en segundo plano de
+la plataforma no cambia su estado en la barra lateral del chat ni cuándo estuvo activo por
+última vez. Si ese trabajo falla, el agent no necesita atención por ello, e
+[Improve](authoring.md#what-it-reads) no lee el fallo. Las estimaciones hechas con los
+runs recientes de un agent también lo dejan fuera. La única excepción es un run que
+espera la decisión de una persona: siempre se ve, sin importar qué lo inició.
 
 **Una persona cuenta como activa cuando usó un agent ella misma**: con un chat, un
 mensaje en un canal, una llamada a la API o un workflow que inició. Una rutina, una
@@ -1353,7 +1360,8 @@ no había nada honesto a lo que apuntarlas.
 
 **Incluida la pestaña que está abierta.** `?tab=approvals` y `?tab=spend` abren la
 cola y la pantalla de coste; el historial de runs es el valor por defecto y nunca se
-escribe.
+escribe. Junto a `?tab=spend`, `?by=provider`, `?by=key` o `?by=person` dice cómo se
+reparte el coste. El reparto por agent es el valor por defecto y tampoco se escribe nunca.
 
 Esa es la dirección que necesita un enlace a una _decisión_, y la razón de que el
 parámetro exista: el "See all" de la tarjeta de aprobaciones y la alerta que dice que

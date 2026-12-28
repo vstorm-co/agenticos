@@ -243,6 +243,7 @@ class AssistantService:
                 organization_id=ctx.organization_id,
                 filters=RunFilters(
                     statuses=[RunStatus.FAILED.value],
+                    include_background=False,
                     user_id=ctx.user_id,
                     started_from=datetime.now(UTC) - RECENT_FAILURE,
                 ),

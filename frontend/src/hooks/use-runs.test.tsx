@@ -135,6 +135,19 @@ describe("useRuns", () => {
     });
   });
 
+  it("leaves the platform's own work out only when asked to", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    for (const [includeBackground, sent] of [
+      [undefined, undefined],
+      [true, undefined],
+      [false, { params: { include_background: "false" } }],
+    ] as const) {
+      const { result } = renderHook(() => useRuns(undefined, { includeBackground }), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(apiClient.get).toHaveBeenLastCalledWith("/runs", sent);
+    }
+  });
+
   it("passes the partial-answer filter in both directions", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
     for (const partial of [true, false]) {

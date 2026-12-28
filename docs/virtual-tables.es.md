@@ -1,5 +1,5 @@
 ---
-source_sha: "68fb01a3a415"
+source_sha: "48b9b7f8e22f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -632,7 +632,8 @@ tabla o ya no puede ejecutar el agente, esa celda se omite y las demás siguen.
 
 El diálogo estima un relleno antes de empezar: cuántas celdas y cuánto costarían, según lo
 que ha costado esta columna hasta ahora o, si nunca se ha rellenado, según las ejecuciones
-recientes del agente. **Start** rellena las celdas vacías; **Fill every cell again**
+recientes del agente sin el
+[trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show). **Start** rellena las celdas vacías; **Fill every cell again**
 también sobrescribe las que editaron personas. El relleno también puede ejecutarse
 solo cuando se añade un registro, cuando cambia una columna que lee, o en ambos casos. Una
 franja sobre la tabla muestra su progreso, lo que ha costado y **Stop**.

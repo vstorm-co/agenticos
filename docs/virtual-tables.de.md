@@ -1,5 +1,5 @@
 ---
-source_sha: "68fb01a3a415"
+source_sha: "48b9b7f8e22f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -670,7 +670,8 @@ wird diese Zelle übersprungen, und die übrigen laufen weiter.
 
 Der Dialog schätzt ein Füllen vor dem Start: wie viele Zellen und was sie kosten würden,
 nach den bisherigen Kosten dieser Spalte oder, falls sie nie gefüllt wurde, nach den
-letzten Läufen des Agenten. **Start** füllt die leeren Zellen; **Fill every cell again**
+letzten Läufen des Agenten ohne die
+[Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show). **Start** füllt die leeren Zellen; **Fill every cell again**
 überschreibt auch Zellen, die Personen bearbeitet haben. Das Füllen kann auch von selbst
 laufen, wenn ein Datensatz hinzukommt, wenn sich eine gelesene Spalte ändert, oder in
 beiden Fällen. Ein Streifen über der Tabelle zeigt den Fortschritt, die Kosten und

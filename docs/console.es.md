@@ -1,5 +1,5 @@
 ---
-source_sha: "270461d8bb21"
+source_sha: "bf6628873e45"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -365,8 +365,9 @@ no cuentan. Tampoco el trabajo de la plataforma (**Platform work**), es decir, l
 plataforma hace por las personas por su cuenta, como buscar novedades, ordenar su memoria
 y sugerir preguntas de seguimiento. Ambos cuestan dinero igualmente, así que **Spend** los
 nombra junto a las demás partes de la factura. El trabajo de la plataforma que falla
-aparece en **Activity**, no entre los fallos recientes. En **Me**, los runs son los que
-iniciaste tú, y el coste es todo lo que se hizo en tu nombre.
+aparece en **Activity**, no entre los fallos recientes, y no hace que un agent necesite
+atención. En **Me**, los runs son los que iniciaste tú, y el coste es todo lo que se hizo
+en tu nombre.
 
 **Who is using it** muestra las personas que usaron un agent ellas mismas y cuándo lo
 hicieron por última vez. Bajo el coste de una persona aparece lo que costó el trabajo de
@@ -442,7 +443,9 @@ actuales. Fija una tarjeta en la barra lateral. Los elementos fijados y los
 recientes se guardan por cuenta, organización y navegador. El selector del
 chat muestra esos agentes primero y busca por nombre y descripción.
 
-La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo. Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas que creaste y el trabajo que un agent delegó por ti. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
+La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo.
+
+Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas y los seguimientos que creaste y el trabajo que un agent delegó por ti. El [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show), como sugerir una pregunta de seguimiento u ordenar tu memoria, no hace que un agent parezca ocupado, detenido o usado hace poco. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
 
 Muestra cada agente que trabaja, espera, se detuvo o tiene una respuesta lista, cada agente fijado y, si no, los tres primeros; el resto espera tras **N more agents**. La sección aparece mientras **Group chats by project** está activado; una lista simple de chats la omite. En **Filter and sort → Layout** puedes moverla debajo de los chats, ocultarla o mostrarla sobre una lista simple. Esa pestaña también oculta **Shared with you** y desactiva los encabezados por día. Su encabezado la pliega como los grupos de chats debajo, y la elección se recuerda junto con ellos.
 
@@ -470,7 +473,7 @@ Cada fila también abre un **New chat** con su agent y tiene un alfiler. Los fij
 
 ### La pestaña Background de un agent { #background-tab }
 
-La página de un agent tiene una pestaña **Background** para el trabajo que hace sin nadie al teclado: sus rutinas y seguimientos, y sus últimas ejecuciones desatendidas, cada una con la rutina que la inició. **Needs attention** arriba enumera lo que conviene mirar: una rutina que se detuvo sola, necesita configuración, gastó su presupuesto mensual o falló en su última ejecución; un seguimiento que se detuvo o sigue fallando; y las ejecuciones de rutinas que terminaron con un problema esta semana.
+La página de un agent tiene una pestaña **Background** para el trabajo que hace sin nadie al teclado: sus rutinas y seguimientos, y sus últimas ejecuciones desatendidas, cada una con la rutina que la inició. El trabajo de la plataforma no aparece ahí. **Needs attention** arriba enumera lo que conviene mirar: una rutina que se detuvo sola, necesita configuración, gastó su presupuesto mensual o falló en su última ejecución; un seguimiento que se detuvo o sigue fallando; y las ejecuciones de rutinas que terminaron con un problema esta semana.
 
 ## Rutinas y seguimientos { #routines-and-watches }
 
@@ -709,7 +712,8 @@ y la tarjeta los va tachando mientras se ejecutan
 
 Además de las
 aprobaciones y de una organización vacía, su bocadillo avisa cuando un run tuyo
-acaba de fallar y cuando un formulario lleva un minuto abierto sin terminar.
+acaba de fallar y cuando un formulario lleva un minuto abierto sin terminar. No
+menciona el trabajo de la plataforma que falló.
 
 Antes de conectar un modelo, el Architect abre el mismo chat con una tarjeta de configuración. Quien puede conectar un modelo - `connections:manage` y `agents:edit`, y para el Architect también `org:settings` - recibe tres caminos: tu propia suscripción, una clave de proveedor o un modelo local. A los demás se les dice que un administrador conecta uno para el equipo y que no necesitan una clave propia, con un enlace para escribir al propietario de la organización, y su bocadillo no les pide conectar nada.
 
@@ -1569,6 +1573,10 @@ sesión de Improve, el eval run, el tema de la carencia o el dataset.
 El filtro **Source** reduce la lista a **Conversations**, **Improve and evals**
 o **System agents**. Empieza en todas las fuentes, así que un enlace desde un
 borrador o una sesión a su run llega a una fila que la lista muestra.
+
+La dirección de la página conserva los filtros de la lista, la pestaña abierta y cómo
+reparte el coste **Spend**, así que un enlace compartido abre la misma vista. Por ejemplo,
+`/runs?tab=spend&by=person` abre el coste por persona.
 
 ### Respuestas parciales { #partial-answers }
 

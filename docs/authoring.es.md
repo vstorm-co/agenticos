@@ -1,5 +1,5 @@
 ---
-source_sha: "880bf94b795e"
+source_sha: "a9fd1720f330"
 title: "Asistente de autoría"
 description: "El asistente de autoría lee lo que la gente valoró negativamente y cómo acabaron los runs, y sugiere cambios a las instrucciones, las herramientas, la configuración, los skills y los archivos de contexto de un agent. Una persona decide cada uno."
 ---
@@ -49,7 +49,8 @@ Un [resultado posterior](#outcomes) cuenta como una valoración: uno `bad` con l
 respuestas valoradas negativamente, con su etiqueta y nota leídas como su
 comentario, uno `good` como contraste. Un run sin valorar que salió bien no dice
 nada y no se lee. Tampoco una prueba
-del panel de pruebas del Builder ni el run de un delegado.
+del panel de pruebas del Builder, el run de un delegado ni el
+[trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show).
 
 El asistente integrado no tiene herramientas. Un agent auxiliar elegido en su
 lugar puede vincular `thinking`, `knowledge`, `context` o `skills` y nada que llegue más
@@ -304,8 +305,9 @@ cualquier otra persona se rechaza, como lo rechazaría el Builder.
 ### Un cambio de modelo { #a-change-of-model }
 
 Una sugerencia de cambiar el modelo dice cuánto costaría un run con cada modelo,
-calculado a partir de los runs recientes del agent. Si se calcula con menos de
-cinco, dice que es una estimación aproximada y con cuántos runs.
+calculado a partir de los runs recientes del agent, sin contar el trabajo de la
+plataforma. Si se calcula con menos de cinco, dice que es una estimación aproximada
+y con cuántos runs.
 
 Un cambio de modelo solo se acepta cuando ha dado resultado. **Aceptar** sigue
 desactivado, y dice por qué, hasta que una

@@ -328,8 +328,9 @@ routines, watches, table columns and workflow steps. Evals are not counted. Neit
 **platform work**, which the platform does for people on its own, such as checking for
 news, tidying their memory and suggesting follow-up questions. Both still cost money, so
 **Spend** names them beside the other parts of the bill. Failed platform work shows in
-**Activity**, not under recent failures. On **Me**, the runs are the ones you started
-yourself, and the cost is everything done in your name.
+**Activity**, not under recent failures, and it does not mark an agent as needing
+attention. On **Me**, the runs are the ones you started yourself, and the cost is
+everything done in your name.
 
 **Who is using it** lists the people who used an agent themselves, and when each of them
 last did. Under a person's cost it shows what platform work cost for them. A line below
@@ -399,7 +400,9 @@ Pin a card to add a sidebar shortcut. Pins and recent choices are specific to
 your account, organization and browser. The agent picker in chat puts pinned
 and recent agents first and searches names and descriptions.
 
-The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
+The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle.
+
+Only your own runs count: chats you started, routines and watches you created, and work an agent delegated for you. [Platform work](governance.md#what-the-dashboards-aggregates-show), such as suggesting a follow-up question or tidying your memory, does not make an agent look busy, stopped or recently used. Another person's run of a shared agent shows on the agent's own page, not here.
 
 It lists every agent at work, waiting, stopped or with an answer ready, every pinned agent, and the first three otherwise; the rest wait behind **N more agents**. The section shows while **Group chats by project** is on; a plain list of chats leaves it out. To move it below the chats, hide it or show it over a plain list, open **Filter and sort → Layout**. That tab also hides **Shared with you** and turns off the headings by day. Its heading folds it away like the chat groups below, and the choice is remembered with theirs.
 
@@ -427,7 +430,7 @@ Every row also starts a **New chat** with its agent and has a pin. Pins are per 
 
 ### An agent's Background tab { #background-tab }
 
-An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs, each naming the routine that started it. **Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
+An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs, each naming the routine that started it. Platform work is not listed there. **Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
 
 ## Routines and watches
 
@@ -665,7 +668,8 @@ marks, and the card then ticks them off as they run
 
 Besides approvals and an
 empty organization, its bubble speaks up when a run of yours has just failed
-and when a form has been open, unfinished, for a minute.
+and when a form has been open, unfinished, for a minute. It does not mention
+platform work that failed.
 
 Before a model is connected, the Architect opens the same chat with a setup card. Somebody who may connect a model - `connections:manage` and `agents:edit`, and for the Architect also `org:settings` - is offered three ways: your own subscription, a provider key or a local model. Everybody else is told that an administrator connects one for the team and needs no key of their own, with a link to email the organization's owner, and their bubble does not ask them to connect anything.
 
@@ -1482,6 +1486,10 @@ eval run, the knowledge-gap topic or the dataset.
 The **Source** filter narrows the list to **Conversations**, **Improve and
 evals** or **System agents**. It starts on every source, so a link from a draft
 or a session to its run lands on a row the list shows.
+
+The page's address keeps the list's filters, the open tab and how **Spend** splits the
+cost, so a link you share opens the same view. `/runs?tab=spend&by=person`, for example,
+opens the cost by person.
 
 ### Partial answers { #partial-answers }
 

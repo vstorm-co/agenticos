@@ -1,5 +1,5 @@
 ---
-source_sha: "2ed3d0366712"
+source_sha: "7806edbb3e2e"
 ---
 
 # Governance { #governance }
@@ -1076,7 +1076,7 @@ agent_, wraz z pracą delegatów:
 | `GET /runs` | Runy, które ktoś uruchomił. `parent_run_id IS NULL` |
 | `GET /runs?agent_id=<id>&include_delegations=true` | Własna historia jednego agenta. O to pytają panel Recent runs w Builderze i `?agent=` na stronie **Aktywność** (Activity), bo wiersze delegata to jedyny zapis tego, co on sam zrobił |
 | `GET /runs?parent_run_id=<id>` | Co ten run zdelegował — zapytanie, dla którego istnieje `agent_runs_parent_run_id_idx`. Ma pierwszeństwo przed `include_delegations` |
-| `GET /runs?include_background=false` | Ta sama lista bez [pracy platformy w tle](#what-the-dashboards-aggregates-show). Bez tego parametru lista ją zawiera |
+| `GET /runs?include_background=false` | Ta sama lista bez [pracy platformy w tle](#what-the-dashboards-aggregates-show). Run, który czeka na decyzję człowieka, jest na niej zawsze. Bez tego parametru lista zawiera całą tę pracę |
 | `GET /runs/<id>` | Jeden run, zdelegowany albo nie. Tu ląduje link z transkryptu |
 | `GET /runs/<id>/transcript` | Tury tego runa, po kolei — to, co widok szczegółów runa rysuje jako kroki. Autoryzowane, nie posiadane (niżej) |
 
@@ -1143,6 +1143,13 @@ Obie nadal kosztują, więc `cost` nazywa każdą część: `model_usd` to praca
 dalej `eval_usd`, `authoring_usd`, `background_usd` za pracę platformy w tle i
 `ingestion_usd`. Razem dają `period_usd`. `previous_period_usd` to ta sama suma dla
 poprzedniego okna.
+
+**Agenta też ocenia się po jego własnej pracy.** Praca platformy w tle nie zmienia ani
+jego statusu w pasku bocznym czatu, ani tego, kiedy był ostatnio aktywny. Błąd w tej
+pracy nie oznacza agenta jako wymagającego uwagi, a [Popraw](authoring.md#what-it-reads)
+go nie czyta. Pomijają ją też szacunki liczone z ostatnich runów agenta. Jedyny wyjątek
+to run, który czeka na decyzję człowieka: widać go zawsze, niezależnie od tego, co go
+uruchomiło.
 
 **Osoba jest aktywna, gdy sama użyła agenta**: w czacie, wiadomością na kanale,
 wywołaniem API albo uruchamiając workflow. Rutyna, obserwacja, kolumna tabeli i
@@ -1340,7 +1347,9 @@ uczciwego, na co można by je skierować.
 
 **W tym również tego, która zakładka jest otwarta.** `?tab=approvals` i
 `?tab=spend` otwierają kolejkę i ekran kosztów; historia runów jest domyślna i
-nigdy nie jest zapisywana.
+nigdy nie jest zapisywana. Obok `?tab=spend` parametr `?by=provider`, `?by=key` albo
+`?by=person` mówi, jak podzielić koszt. Podział według agenta jest domyślny i też
+nigdy nie jest zapisywany.
 
 To jest adres, którego potrzebuje link do _decyzji_, i powód, dla którego ten
 parametr istnieje: „See all” na karcie zatwierdzeń i alert mówiący, że run jest

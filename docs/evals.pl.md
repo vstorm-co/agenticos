@@ -1,5 +1,5 @@
 ---
-source_sha: "59950089c34d"
+source_sha: "80271bbca3a4"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---
@@ -140,7 +140,9 @@ Body wskazuje dataset (`dataset_id`, `dataset_version`), kandydata
 `environment_id`, `model_profile_ids` do porównania oraz `paired_baseline`.
 Szacunek to średni koszt runa agenta na każdym modelu, liczony z jego ostatnich
 zakończonych runów, razy liczba przypadków, plus jedno wywołanie sędziego na
-przypadek, gdy dataset wymaga oceniania modelem.
+przypadek, gdy dataset wymaga oceniania modelem. Średnia pomija
+[pracę platformy](governance.md#what-the-dashboards-aggregates-show), bo mówi
+ona niewiele o koszcie odpowiedzi.
 
 Szacunek uwzględnia ocenianie modelem zawsze, gdy wymaga go dataset, według modelu wybranego w Ocenianiu. Nie wyłącza go przełącznik organizacji.
 

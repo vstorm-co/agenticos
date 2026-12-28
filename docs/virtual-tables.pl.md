@@ -1,5 +1,5 @@
 ---
-source_sha: "68fb01a3a415"
+source_sha: "48b9b7f8e22f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -622,8 +622,9 @@ Jeśli osoba, dla której komórkę dodano do kolejki, odejdzie, straci tabelę 
 uruchamiania agenta, ta komórka zostaje pominięta, a pozostałe idą dalej.
 
 Okno szacuje wypełnianie przed startem: ile komórek i ile by kosztowały, na podstawie
-dotychczasowego kosztu tej kolumny albo ostatnich przebiegów agenta, gdy kolumna nie była
-jeszcze wypełniana. **Start** wypełnia puste komórki; **Fill every cell again** nadpisuje
+dotychczasowego kosztu tej kolumny albo, gdy kolumna nie była jeszcze wypełniana,
+ostatnich przebiegów agenta bez [pracy platformy](governance.md#what-the-dashboards-aggregates-show).
+**Start** wypełnia puste komórki; **Fill every cell again** nadpisuje
 też komórki poprawione przez ludzi. Wypełnianie może też ruszać samo, gdy dodano rekord,
 gdy zmieni się czytana kolumna, albo w obu przypadkach. Pasek nad tabelą pokazuje postęp,
 koszt i **Zatrzymaj** (Stop).
