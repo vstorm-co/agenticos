@@ -1,5 +1,5 @@
 ---
-source_sha: "270461d8bb21"
+source_sha: "bf6628873e45"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -346,9 +346,9 @@ rutyny, obserwacje, kolumny tabel i kroki workflow. Ewaluacje się nie liczą. N
 się też **praca platformy** (Platform work), czyli to, co platforma robi dla ludzi sama:
 na przykład sprawdza nowości, porządkuje ich pamięć i podpowiada kolejne pytania. Jedno i
 drugie nadal kosztuje, więc **Wydatki** (Spend) wymieniają je obok innych części rachunku.
-Nieudana praca platformy jest widoczna w **Aktywności**, a nie wśród ostatnich błędów. W
-widoku **Ja** runy to te uruchomione przez ciebie, a koszt obejmuje wszystko, co powstało
-w twoim imieniu.
+Nieudana praca platformy jest widoczna w **Aktywności**, a nie wśród ostatnich błędów, i
+nie oznacza agenta jako wymagającego uwagi. W widoku **Ja** runy to te uruchomione przez
+ciebie, a koszt obejmuje wszystko, co powstało w twoim imieniu.
 
 **Kto z tego korzysta** (Who is using it) wymienia osoby, które same użyły agenta, i mówi,
 kiedy zrobiły to ostatnio. Pod kosztem osoby widać, ile kosztowała praca platformy dla
@@ -419,7 +419,9 @@ Przypięte i ostatnio używane narzędzia są zapisywane osobno dla każdego kon
 organizacji i przeglądarki. Na czacie wybór agenta pokazuje je na początku
 listy i pozwala wyszukiwać po nazwie i opisie.
 
-Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
+Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni.
+
+Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny i obserwacje, które utworzyłeś, oraz praca, którą agent zlecił w twoim imieniu. [Praca platformy](governance.md#what-the-dashboards-aggregates-show), na przykład podpowiedź kolejnego pytania albo porządkowanie twojej pamięci, nie sprawia, że agent wygląda na zajętego, zatrzymanego lub ostatnio używanego. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
 Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Aby przenieść ją pod czaty, ukryć albo pokazać nad zwykłą listą, otwórz **Filtruj i sortuj → Układ**. Ta karta ukrywa też **Udostępnione Tobie** i wyłącza nagłówki dni. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
 
@@ -447,7 +449,7 @@ Każdy wiersz zaczyna też **Nowy czat** ze swoim agentem i ma pinezkę. Przypi�
 
 ### Zakładka W tle agenta { #background-tab }
 
-Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru, każdy z nazwą rutyny, która go uruchomiła. **Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w tym tygodniu.
+Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru, każdy z nazwą rutyny, która go uruchomiła. Pracy platformy tam nie ma. **Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w tym tygodniu.
 
 ## Rutyny i obserwacje { #routines-and-watches }
 
@@ -684,7 +686,8 @@ odhacza je w trakcie wykonania
 
 Oprócz
 akceptacji i pustej organizacji dymek odzywa się, gdy twój run właśnie się nie
-udał, i gdy formularz jest otwarty, niedokończony, od minuty.
+udał, i gdy formularz jest otwarty, niedokończony, od minuty. Nie wspomina o
+nieudanej pracy platformy.
 
 Przed podłączeniem modelu Architect otwiera ten sam czat z kartą konfiguracji. Kto może podłączyć model - `connections:manage` i `agents:edit`, a w przypadku Architecta także `org:settings` - dostaje trzy drogi: własną subskrypcję, klucz dostawcy albo model lokalny. Pozostali dowiadują się, że model podłącza dla zespołu administrator i nie potrzebują własnego klucza, z linkiem do e-maila do właściciela organizacji, a ich dymek nie prosi ich o podłączanie czegokolwiek.
 
@@ -1515,6 +1518,10 @@ sesji Improve, ewaluacji, tematu luki w wiedzy albo datasetu.
 Filtr **Pochodzenie** zawęża listę do **Rozmów**, **Improve i ewaluacji** albo
 **Agentów systemowych**. Domyślnie obejmuje każde pochodzenie, więc link ze
 szkicu albo z sesji do jej runa trafia na wiersz, który lista pokazuje.
+
+Adres strony zapamiętuje filtry listy, otwartą zakładkę i podział kosztów w
+**Wydatkach**, więc udostępniony link otwiera ten sam widok. Na przykład
+`/runs?tab=spend&by=person` otwiera koszty według osoby.
 
 ### Odpowiedzi częściowe { #partial-answers }
 

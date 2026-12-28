@@ -1,5 +1,5 @@
 ---
-source_sha: "0759c1debf16"
+source_sha: "2e98210c0f48"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -323,7 +323,8 @@ zaczyna czat z tym plikiem w załączniku.
 Stworek w stylu awatarów agentów, który siedzi na pulpicie, gdy konsola jest
 otwarta, zminimalizowana albo zamknięta: jeden z obsady sześciu, twarz jednego z
 twoich agentów albo twarz własna. Mówi, kiedy czeka akceptacja, w skrzynce jest
-coś nowego albo twoje runy są w toku, i otwiera to po kliknięciu. Przeciągnij go
+coś nowego albo twoje runy są w toku, i otwiera to po kliknięciu. Nie liczy
+[pracy platformy](governance.md#what-the-dashboards-aggregates-show). Przeciągnij go
 gdziekolwiek; uszczypnij, przewiń nad nim z wciśniętym `⌘` albo użyj suwaka w
 Ustawieniach, żeby zmienić rozmiar. Jego własna zakładka w Ustawieniach wybiera
 postać, jak bardzo jest gadatliwy i czy w ogóle pokazuje aktywność.

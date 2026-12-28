@@ -1,5 +1,5 @@
 ---
-source_sha: "2ed3d0366712"
+source_sha: "7806edbb3e2e"
 ---
 
 # Governance { #governance }
@@ -1140,7 +1140,7 @@ zeigt, was _dieser Agent_ getan hat, die Arbeit seiner Delegates eingeschlossen:
 | `GET /runs` | Runs, die jemand gestartet hat. `parent_run_id IS NULL` |
 | `GET /runs?agent_id=<id>&include_delegations=true` | Die eigene Historie eines Agents. Das fragen das Panel Recent runs im Builder und `?agent=` in **Aktivität** (Aktivität), denn die Zeilen eines Delegates sind der einzige Datensatz darüber, was er selbst getan hat |
 | `GET /runs?parent_run_id=<id>` | Was dieser Run delegiert hat — die Abfrage, für die `agent_runs_parent_run_id_idx` existiert. Hat Vorrang vor `include_delegations` |
-| `GET /runs?include_background=false` | Dieselbe Liste ohne die [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show). Ohne den Parameter enthält die Liste sie |
+| `GET /runs?include_background=false` | Dieselbe Liste ohne die [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show). Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer darauf. Ohne den Parameter enthält die Liste diese Arbeit ganz |
 | `GET /runs/<id>` | Ein Run, delegiert oder nicht. Wo ein Link aus einem Transkript landet |
 | `GET /runs/<id>/transcript` | Die Turns dieses Runs, der Reihe nach - was eine Run-Detailansicht als Schritte rendert. Autorisiert, nicht besessen (unten) |
 
@@ -1209,6 +1209,13 @@ Beide kosten trotzdem Geld, deshalb nennt `cost` jeden Teil: `model_usd` für di
 Arbeit der Agents, `eval_usd`, `authoring_usd`, `background_usd` für die
 Hintergrundarbeit der Plattform und `ingestion_usd`. Zusammen ergeben sie
 `period_usd`. `previous_period_usd` ist dieselbe Summe für das Fenster davor.
+
+**Auch ein Agent wird nach seiner eigenen Arbeit beurteilt.** Die Hintergrundarbeit der
+Plattform ändert weder seinen Status in der Chat-Seitenleiste noch, wann er zuletzt aktiv
+war. Schlägt sie fehl, braucht der Agent deshalb keine Aufmerksamkeit, und
+[Verbessern](authoring.md#what-it-reads) liest den Fehler nicht. Auch Schätzungen aus den
+letzten Runs eines Agents lassen sie weg. Die einzige Ausnahme ist ein Run, der auf die
+Entscheidung eines Menschen wartet: Er ist immer sichtbar, egal, was ihn gestartet hat.
 
 **Eine Person gilt als aktiv, wenn sie selbst einen Agent benutzt hat**: mit einem
 Chat, einer Kanalnachricht, einem API-Aufruf oder einem Workflow, den sie gestartet
@@ -1422,7 +1429,9 @@ Link trugen — es gab nichts Ehrliches, worauf man sie hätte zeigen lassen kö
 
 **Einschließlich dessen, welcher Tab offen ist.** `?tab=approvals` und
 `?tab=spend` öffnen die Queue und den Kostenbildschirm; die Run-Historie ist die
-Voreinstellung und wird nie geschrieben.
+Voreinstellung und wird nie geschrieben. Neben `?tab=spend` sagt `?by=provider`,
+`?by=key` oder `?by=person`, wie die Kosten aufgeteilt sind. Die Aufteilung nach Agent
+ist die Voreinstellung und wird ebenfalls nie geschrieben.
 
 Das ist die Adresse, die ein Link auf eine _Entscheidung_ braucht, und der Grund,
 warum es den Parameter gibt: Das „See all" der Freigabe-Karte und der Alert, der

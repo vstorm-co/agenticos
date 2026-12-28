@@ -1009,7 +1009,7 @@ work included:
 | `GET /runs`                                        | Runs somebody started. `parent_run_id IS NULL`                                                                                                                  |
 | `GET /runs?agent_id=<id>&include_delegations=true` | One agent's own history. What the Builder's Recent runs panel and Activity's `?agent=` ask, because a delegate's rows are the only record of what it itself did |
 | `GET /runs?parent_run_id=<id>`                     | What that run delegated — the query `agent_runs_parent_run_id_idx` exists for. Takes precedence over `include_delegations`                                      |
-| `GET /runs?include_background=false`               | The same list without [the platform's background work](#what-the-dashboards-aggregates-show). Left out of the request, the list includes it                     |
+| `GET /runs?include_background=false`               | The same list without [the platform's background work](#what-the-dashboards-aggregates-show). A run waiting for a person's decision is always listed. Left out of the request, the list includes all of it |
 | `GET /runs/<id>`                                   | One run, delegated or not. Where a link from a transcript lands                                                                                                 |
 | `GET /runs/<id>/transcript`                        | That run's turns, in order - what a run detail view renders as steps. Authorized, not owned (below)                                                             |
 
@@ -1074,6 +1074,13 @@ Both still cost money, so `cost` names every part: `model_usd` for the agents' w
 `eval_usd`, `authoring_usd`, `background_usd` for the platform's background work, and
 `ingestion_usd`. They add up to `period_usd`. `previous_period_usd` is the same sum
 for the window before.
+
+**An agent is judged by its own work too.** The platform's background work changes
+neither its status in the chat sidebar nor when it was last active. A failure in that
+work does not mark the agent as needing attention, and
+[Improve](authoring.md#what-it-reads) does not read it. Estimates made from an agent's
+recent runs leave it out. The one exception is a run that waits for a person's decision:
+it always shows, whatever started it.
 
 **A person counts as active when they used an agent themselves**: a chat, a channel
 message, an API call or a workflow they started. A routine, a watch, a table column
@@ -1258,7 +1265,9 @@ the dashboard that could reach the runs behind it and three cards carried no lin
 at all — there was nothing honest to point them at.
 
 **Including which tab is open.** `?tab=approvals` and `?tab=spend` open the queue
-and the cost screen; the run history is the default and is never written.
+and the cost screen; the run history is the default and is never written. Beside
+`?tab=spend`, `?by=provider`, `?by=key` or `?by=person` says how the cost is split. By
+agent is the default and is never written either.
 
 That is the address a link to a _decision_ needs, and the reason the parameter
 exists: the approvals card's "See all" and the alert that says a run is parked both

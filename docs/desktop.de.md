@@ -1,5 +1,5 @@
 ---
-source_sha: "0759c1debf16"
+source_sha: "2e98210c0f48"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -338,7 +338,8 @@ Ein Wesen im Stil der Agent-Avatare, das auf dem Desktop sitzt, während die
 Konsole offen, minimiert oder geschlossen ist: einer aus einer Besetzung von sechs,
 das Gesicht eines Ihrer Agents oder ein eigenes Gesicht. Es sagt, wenn eine
 Freigabe wartet, etwas Neues im Posteingang ist oder Ihre Runs laufen, und öffnet
-es per Klick. Ziehen Sie es irgendwohin; ziehen Sie es mit zwei Fingern auf, scrollen
+es per Klick. Die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show)
+zählt es nicht mit. Ziehen Sie es irgendwohin; ziehen Sie es mit zwei Fingern auf, scrollen
 Sie mit gedrücktem `⌘` darüber oder nutzen Sie den Regler in den Einstellungen, um
 die Größe zu ändern. Sein eigener Tab in den Einstellungen wählt die Figur, wie
 gesprächig sie ist und ob sie überhaupt Aktivität zeigt.

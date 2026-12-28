@@ -47,7 +47,8 @@ days of the agent's runs:
 A [later outcome](#outcomes) counts as a rating: a `bad` one with the answers
 rated down, its label and note read as their comment, a `good` one as the
 contrast. An unrated run that succeeded says nothing either way and is not read. Neither is
-a test from the Builder's test panel, nor a delegate's run.
+a test from the Builder's test panel, a delegate's run or
+[platform work](https://vstorm-co.github.io/agenticos/governance/#what-the-dashboards-aggregates-show).
 
 The built-in assistant has no tools. A helper agent picked in its place may bind
 `thinking`, `knowledge`, `context` or `skills` and nothing that reaches further, and one that
@@ -285,8 +286,8 @@ the Builder would refuse it.
 ### A change of model { #a-change-of-model }
 
 A suggestion to change the model says what one run would cost on each model,
-priced from the agent's recent runs. Priced from fewer than five, it says it is
-a rough estimate and from how many runs.
+priced from the agent's recent runs, platform work not counted. Priced from fewer
+than five, it says it is a rough estimate and from how many runs.
 
 A change of model is accepted only after it has paid off. **Accept** stays
 disabled, and says why, until a [check with evals](#check-with-evals) of exactly
