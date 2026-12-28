@@ -91,6 +91,7 @@ def _service(
                 last_sync_at=None,
                 last_sync_status=None,
                 last_error=None,
+                paused_at=None,
                 credential_refused_at=None,
                 created_at=None,
             )
@@ -174,6 +175,7 @@ class TestTheCredentialIsReferencedNotCarried:
         source = SimpleNamespace(
             id=uuid.uuid4(),
             name="Their drive",
+            knowledge_base_id=None,
             connector_type="gdrive",
             config={"folder_id": "1AbC_-def"},
             secret_id=uuid.uuid4(),
@@ -191,7 +193,11 @@ class TestTheCredentialIsReferencedNotCarried:
                 SyncSourceClone(collection_name="mine"),
                 ctx=_ctx(_ORG),
                 knowledge_base=MagicMock(
-                    id=uuid.uuid4(), collection_name="mine", scope="org", organization_id=_ORG
+                    id=uuid.uuid4(),
+                    collection_name="mine",
+                    scope="org",
+                    organization_id=_ORG,
+                    archived_at=None,
                 ),
             )
 
@@ -272,9 +278,11 @@ class TestACredentialInTheConfigIsRefused:
         applies to a credential."""
         service = _service(monkeypatch)
         existing = SimpleNamespace(
+            knowledge_base_id=None,
             connector_type="gdrive",
             collection_name="handbook",
             ctx=_ctx(_ORG),
+            organization_id=_ORG,
             config={"folder_id": "1AbC"},
             secret_id=None,
         )
@@ -294,11 +302,14 @@ class TestACredentialInTheConfigIsRefused:
         stored config, anything else would keep the value the editor cleared."""
         service = _service(monkeypatch)
         existing = SimpleNamespace(
+            knowledge_base_id=None,
             connector_type="s3",
             ctx=_ctx(_ORG),
+            organization_id=_ORG,
             config={"bucket": "docs", "prefix": "marketing/"},
             secret_id=None,
             collection_name="handbook",
+            schedule_minutes=None,
         )
         monkeypatch.setattr(service, "get_source", AsyncMock(return_value=existing))
         update = AsyncMock(return_value=None)
@@ -323,11 +334,14 @@ class TestACredentialInTheConfigIsRefused:
         )
         service = _service(monkeypatch, secret=secret)
         existing = SimpleNamespace(
+            knowledge_base_id=None,
             connector_type="notion",
             ctx=_ctx(_ORG),
+            organization_id=_ORG,
             config={},
             secret_id=old,
             collection_name="handbook",
+            schedule_minutes=None,
         )
         monkeypatch.setattr(service, "get_source", AsyncMock(return_value=existing))
         monkeypatch.setattr(
@@ -347,11 +361,14 @@ class TestACredentialInTheConfigIsRefused:
         old = uuid.uuid4()
         service = _service(monkeypatch)
         existing = SimpleNamespace(
+            knowledge_base_id=None,
             connector_type="notion",
             ctx=_ctx(_ORG),
+            organization_id=_ORG,
             config={},
             secret_id=old,
             collection_name="handbook",
+            schedule_minutes=None,
         )
         monkeypatch.setattr(service, "get_source", AsyncMock(return_value=existing))
         monkeypatch.setattr(
@@ -480,6 +497,7 @@ def test_there_is_no_second_encryption_mechanism():
 async def test_secret_only_patch_cannot_bypass_an_existing_connected_account(monkeypatch):
     service = _service(monkeypatch)
     existing = SimpleNamespace(
+        knowledge_base_id=None,
         connector_type="gdrive",
         config={"connection_id": str(uuid.uuid4())},
         secret_id=None,

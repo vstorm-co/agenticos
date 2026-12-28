@@ -191,7 +191,7 @@ class McpIdentityDispatch:
         )
         if (
             connection is None
-            or not connection.is_enabled
+            or not connection.usable
             or not connection.send_identity
             or connection.url != self.url
             or connection.authorization_generation != self.generation

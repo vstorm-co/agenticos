@@ -13,7 +13,7 @@ from decimal import Decimal
 from unittest.mock import AsyncMock
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.db.models.agent_run import RunStatus
@@ -357,6 +357,30 @@ async def test_a_stop_clears_the_empty_fills_a_start_and_stop_loop_leaves(db):
     ).scalars()
     # The fill that answered a cell stays for the estimate; the one just stopped, for its status.
     assert set(kept) == {worked.id, running.id}
+
+
+async def test_a_second_start_joins_the_running_fill_under_a_generic_plan(db):
+    """A long-lived connection plans a repeated insert without its values, so the
+    conflict target must name the running index without a parameter."""
+    ctx, _, table = await _leads(db)
+    quantity = uuid.UUID(cid(table, "Quantity"))
+    await db.execute(text("SET LOCAL plan_cache_mode = force_generic_plan"))
+
+    fills = [
+        await fill_repo.running(
+            db,
+            organization_id=ctx.organization_id,
+            table_id=table.id,
+            column_id=quantity,
+            agent_id=AGENT,
+            runs_as_user_id=ctx.user_id,
+            started_by=ctx.user_id,
+            trigger="manual",
+        )
+        for _ in range(6)
+    ]
+
+    assert {fill.id for fill in fills} == {fills[0].id}
 
 
 async def test_a_stopped_fill_with_an_answer_still_out_keeps_its_cost(db):

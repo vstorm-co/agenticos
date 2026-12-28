@@ -178,6 +178,9 @@ class LockScope(IntEnum):
     ARTIFACT_FILES_PER_ORG = 48
     #: Creation and autosave share one allowance for Apps with draft history.
     ARTIFACT_DRAFTS_PER_ORG = 49
+    #: One organization's housekeeping pass against its Keep decisions: a pass
+    #: that read the keeps before a Keep committed would reopen what it closed.
+    HOUSEKEEPING_PER_ORGANIZATION = 52
 
 
 def _key(subject: UUID) -> int:

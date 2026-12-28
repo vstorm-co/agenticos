@@ -1014,9 +1014,10 @@ class TestReactivatingALine:
                 "app.services.channel_bot.spawn_after_commit",
                 side_effect=lambda _db, coro, **_: coro.close(),
             ),
+            patch("app.services.channel_bot.record_audit", new=AsyncMock()),
         ):
             await ChannelBotService(MagicMock(), organization_id=bot.organization_id).activate(
-                bot.id
+                bot.id, MagicMock()
             )
         return update, bot
 
@@ -1043,7 +1044,7 @@ class TestReactivatingALine:
             pytest.raises(BadRequestError),
         ):
             await ChannelBotService(MagicMock(), organization_id=bot.organization_id).activate(
-                bot.id
+                bot.id, MagicMock()
             )
 
         update.assert_not_awaited()

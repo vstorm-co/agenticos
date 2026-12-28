@@ -31,6 +31,7 @@ export { useReducedMotion } from "./use-reduced-motion";
 export { useUrlList, useUrlState } from "./use-url-state";
 export { useInvitations } from "./use-invitations";
 export { useKnowledgeBaseFor, useKnowledgeBases, useKBDetail } from "./use-knowledge-bases";
+export { useKBArchive, useKBArchiveImpact, useKBCanRestore } from "./use-kb-archive";
 export { useSlashCommands, isBuiltinEnabled, BUILTIN_COMMAND_LIST } from "./use-slash-commands";
 export { useNotificationPreferences } from "./use-notification-preferences";
 export { useNotificationInbox, useUnreadNotificationCount } from "./use-notifications";
@@ -59,6 +60,7 @@ export {
 } from "./use-permissions";
 export { useCustomRoleMutations } from "./use-custom-roles";
 export { useRetention } from "./use-retention";
+export { useHousekeepingSettings } from "./use-housekeeping-settings";
 export {
   useAddDepartments,
   useGroups,

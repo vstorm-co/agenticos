@@ -4,9 +4,10 @@ import hashlib
 import json
 import logging
 import uuid
+from collections.abc import Awaitable, Callable, Iterable
 from contextvars import ContextVar
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Protocol
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -67,15 +68,20 @@ def set_acting_trigger(trigger_id: UUID, acting_as: UUID) -> None:
     _acting_trigger.set({"id": str(trigger_id), "acting_as": str(acting_as)})
 
 
-def set_api_key(api_key_id: UUID, prefix: str, *, assistant: str | None = None) -> None:
+def set_api_key(
+    api_key_id: UUID, prefix: str, *, assistant: str | None = None, ai_client: bool = False
+) -> None:
     """Record which organization key this request authenticated with, for the audit trail.
 
     `assistant` names the in-app assistant whose run key it is, so an entry says the
     Architect acted for the person rather than reading as the person at their desk.
+    `ai_client` marks a key an AI client was granted over OAuth, for the same reason.
     """
     entry: dict[str, str | bool] = {"id": str(api_key_id), "prefix": prefix}
     if assistant is not None:
         entry |= {"name": assistant, "internal": True}
+    if ai_client:
+        entry |= {"ai_client": True}
     _api_key.set(entry)
 
 
@@ -144,6 +150,60 @@ def chain_hash(
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+type DeferredAudit = Callable[[], Awaitable[None]]
+"""An audit entry a step leaves for its caller to write once every notice is out."""
+
+
+class DetailsHook(Protocol):
+    """Reads what an organization's entry is about to record and answers what to add."""
+
+    async def __call__(
+        self,
+        db: AsyncSession,
+        *,
+        organization_id: UUID,
+        action: str,
+        target_id: str | None,
+        details: dict[str, Any],
+    ) -> dict[str, Any] | None: ...
+
+
+_details_hooks: list[DetailsHook] = []
+
+
+def add_details_hook(hook: DetailsHook) -> None:
+    """Have `hook` add to the details of every organization's entry from now on.
+
+    For a layer above this one that reads entries back later and needs to know
+    something about the moment they were written. A hook reads, takes no lock, and
+    runs before the chain lock is taken.
+    """
+    if hook not in _details_hooks:
+        _details_hooks.append(hook)
+
+
+async def hold_housekeeping_then_audit(
+    db: AsyncSession, *, organizations: Iterable[UUID], audit_organization_id: UUID | None
+) -> None:
+    """Take the housekeeping lock of each organization, then the audit chain, until commit.
+
+    `HousekeepingService.reconsider` takes an organization's housekeeping lock
+    whenever the resource still has an open finding, and `record_keep` holds it
+    while it writes its audit entry. A change that writes its audit entry and
+    then reconsiders takes the two the other way round, and two such
+    transactions in one organization deadlock. A change that both audits and
+    reconsiders - itself or through what it cascades to - calls this before its
+    first `record_audit`; `tests/test_housekeeping_lock_order.py` holds the
+    sites to it. The organizations are taken in id order, so two changes judged
+    in the same several cannot cross either.
+    """
+    for organization_id in sorted(set(organizations)):
+        await hold_subject(db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
+    await hold_subject(
+        db, LockScope.AUDIT_CHAIN_PER_ORG, audit_organization_id or _DEPLOYMENT_CHAIN
+    )
 
 
 async def record_audit(
@@ -215,6 +275,17 @@ async def record_audit(
     acting_trigger = _acting_trigger.get()
     if acting_trigger is not None:
         details = {**(details or {}), "via_trigger": acting_trigger}
+    if organization_id is not None:
+        for hook in _details_hooks:
+            added = await hook(
+                db,
+                organization_id=organization_id,
+                action=action,
+                target_id=None if target_id is None else str(target_id),
+                details=details or {},
+            )
+            if added:
+                details = {**(details or {}), **added}
     # Before reading the head, not after: a lock taken afterwards serializes
     # nothing, because the head both writers read is already the same stale one.
     await hold_subject(db, LockScope.AUDIT_CHAIN_PER_ORG, organization_id or _DEPLOYMENT_CHAIN)

@@ -26,6 +26,7 @@ from app.repositories import routine_delivery as delivery_repo
 from app.schemas.agent_trigger import TriggerUpdate
 from app.services.agent_trigger import AgentTriggerService
 from app.services.authz import PrincipalService
+from app.services.housekeeping import answer_fingerprint
 from app.services.routine_delivery import RoutineDeliveryService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -651,6 +652,31 @@ async def test_a_group_session_per_run_answer_reads_delivered_and_queues_nothing
     )
 
 
+@pytest.mark.parametrize(
+    ("by_hand", "archived", "delivered"),
+    [(True, False, True), (False, False, False), (True, True, False)],
+)
+async def test_a_paused_routine_delivers_only_the_answer_of_a_run_started_by_hand(
+    db: AsyncSession, world: World, by_hand: bool, archived: bool, delivered: bool
+) -> None:
+    """Run now on a paused routine still answers; a run it fired before the pause does not."""
+    world.run.routine_policy = {"manual": True} if by_hand else {}
+    await RoutineDeliveryService(db).queue(world.run, answer="Nothing  new\n")
+    world.trigger.is_active = False
+    if archived:
+        world.trigger.archived_at = datetime.now(UTC)
+    await db.flush()
+    org_id, run_id = world.org.id, world.run.id
+
+    await AgentTriggerService(db).deliver_resumed_answer(org_id, run_id)
+
+    delivered_messages = await db.scalars(select(Message).where(Message.run_id == run_id))
+    assert len(list(delivered_messages)) == int(delivered)
+    assert world.run.answer_fingerprint == (
+        answer_fingerprint("Nothing new") if delivered else None
+    )
+
+
 async def _room_with(db: AsyncSession, world: World) -> Conversation:
     """A private room whose only member is the routine's creator, where it now answers."""
     room = Conversation(
@@ -685,6 +711,30 @@ async def test_a_routine_answers_in_its_creators_room_whatever_chat_it_runs_in(
     (message,) = await messages(db, world)
     assert message.conversation_id == room.id and message.agent_id == world.agent.id
     assert message.content == "**My report**\n\nAll green"
+
+
+@pytest.mark.parametrize(
+    ("by_hand", "archived", "delivered"),
+    [(True, False, True), (False, False, False), (True, True, False)],
+)
+async def test_a_paused_routine_answers_in_its_room_only_when_run_by_hand(
+    db: AsyncSession, world: World, by_hand: bool, archived: bool, delivered: bool
+) -> None:
+    room = await _room_with(db, world)
+    world.run.routine_policy = {"delivers_to": str(room.id), "manual": by_hand}
+    await RoutineDeliveryService(db).queue(world.run, answer="All green")
+    world.trigger.is_active = False
+    if archived:
+        world.trigger.archived_at = datetime.now(UTC)
+    await db.flush()
+
+    await AgentTriggerService(db).deliver_resumed_answer(world.org.id, world.run.id)
+
+    posted = [message.conversation_id for message in await messages(db, world)]
+    assert posted == ([room.id] if delivered else [])
+    receipt = await delivery_repo.get(db, run_id=world.run.id, organization_id=world.org.id)
+    assert receipt is not None
+    assert receipt.status == ("delivered" if delivered else "unavailable")
 
 
 @pytest.mark.parametrize("change", ["left", "archived", "paused", "agent", "lost-agent", "gone"])

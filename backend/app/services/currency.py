@@ -1,6 +1,7 @@
 """Resolve deployment defaults and tenant overrides without changing old money."""
 
-from decimal import Decimal, localcontext
+from collections.abc import Iterable
+from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +17,7 @@ from app.schemas.currency import CurrencyContext
 from app.schemas.token_pricing import TokenPricing
 
 _DEPLOYMENT = UUID(int=0)
+_CENT = Decimal("0.01")
 
 
 class CurrencyService:
@@ -112,6 +114,30 @@ class CurrencyService:
                 message="Organization not found", details={"organization_id": organization_id}
             )
         return ReportingQuote.model_validate(organization.reporting_quote)
+
+    @staticmethod
+    def reported_sum(quote: ReportingQuote, usd: Iterable[Decimal]) -> Decimal | None:
+        """Amounts added up in the reporting currency as they are shown: each converted and
+        rounded to the cent first, so a total equals the sum of the parts printed beside it.
+
+        None when the organization's quote has no rate.
+        """
+        if quote.units_per_usd is None:
+            return None
+        rate = quote.units_per_usd
+        return sum(
+            ((amount * rate).quantize(_CENT, rounding=ROUND_HALF_EVEN) for amount in usd),
+            Decimal(0),
+        )
+
+    @staticmethod
+    def reported(quote: ReportingQuote, amount: Decimal | None) -> str:
+        """An English delivery amount already in the reporting currency, such as a
+        `reported_sum`."""
+        if amount is None or not amount.is_finite():
+            return f"{quote.currency} amount unavailable"
+        symbol = "$" if quote.currency == "USD" else f"{quote.currency} "
+        return f"{symbol}{amount:.2f}"
 
     @staticmethod
     def amount(quote: ReportingQuote, usd: Decimal | None) -> str:

@@ -46,6 +46,7 @@ from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import KEY_GONE
 from app.services.dataset import DatasetService
 from app.services.key_coverage import (
+    ARCHIVED_BASE,
     FAILED,
     NO_KEYS,
     NOT_PUBLISHED,
@@ -452,6 +453,34 @@ class TestJudging:
             and scope[bound.collection_name].knowledge_base_id == bound.id
             for scope in scopes
         )
+
+    async def test_an_archived_base_is_said_to_be_archived_and_not_searched(
+        self, db, monkeypatch, searched
+    ) -> None:
+        owner = await _owner(db)
+        dataset = await _dataset(db, owner, INVOICE)
+        archived = KnowledgeBase(
+            organization_id=owner.organization_id,
+            owner_user_id=owner.user_id,
+            name="old invoices",
+            scope="org",
+            collection_name=f"kb_old_{uuid.uuid4().hex[:8]}",
+            embedding_model="text-embedding-3-small",
+            embedding_dim=1536,
+            embedding_provider="openrouter",
+            visibility="org",
+            archived_at=datetime.now(UTC),
+        )
+        db.add(archived)
+        await db.flush()
+        agent = await _agent(db, owner, collection_ids=[str(archived.id)])
+        report = await KeyCoverageService(db).start(owner, dataset.id, agent.id)
+        calls = _answer(monkeypatch, JudgedCoverage(keys=[]), await _run(db, owner, agent))
+
+        await KeyCoverageService(db).judge(report.id, owner.organization_id)
+
+        searched.assert_not_awaited()
+        assert ARCHIVED_BASE in calls.await_args.kwargs["prompt"]
 
     async def test_a_server_reached_through_each_persons_account_is_left_unread(
         self, db, monkeypatch

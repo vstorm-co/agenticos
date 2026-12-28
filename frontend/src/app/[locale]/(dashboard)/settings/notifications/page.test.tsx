@@ -148,7 +148,7 @@ describe("the notifications settings page", () => {
       await userEvent.click(next);
     }
 
-    // In-app for each of 35 events; push and the selected chat channel for all but the inbox-only one; email for all but that one and the four with legacy columns; plus the three agent-activity email switches in the card above.
+    // In-app for each of 39 events; push and the selected chat channel for all but the inbox-only one; email for all but that one and the four with legacy columns; plus the three agent-activity email switches in the card above.
     expect(available.has("Run completed - In-app")).toBe(true);
     expect(available.has("Run completed - Email")).toBe(true);
     expect(available.has("Per-agent usage report - In-app")).toBe(true);
@@ -202,6 +202,15 @@ describe("the notifications settings page", () => {
       }
     }
     expect(available.has("Mentions - In-app")).toBe(true);
+    for (const channel of ["In-app", "Email", "Push"]) {
+      expect(available.has(`Unused API keys - ${channel}`)).toBe(true);
+      expect(available.has(`Planned housekeeping pauses - ${channel}`)).toBe(true);
+    }
+    expect(available.has("Weekly housekeeping digest - In-app")).toBe(true);
+    expect(available.has("Weekly housekeeping digest - Email")).toBe(true);
+    expect(available.has("Weekly housekeeping digest - Push")).toBe(false);
+    expect(available.has("Routines archived with their agent - In-app")).toBe(true);
+    expect(available.has("Routines archived with their agent - Email")).toBe(false);
     expect(
       [...available].filter((label) => label.startsWith("Memory deadline changes - ")),
     ).toEqual(["Memory deadline changes - In-app"]);
@@ -211,7 +220,11 @@ describe("the notifications settings page", () => {
     for (const channel of ["In-app", "Email", "Push"]) {
       expect(available.has(`Cells to review - ${channel}`)).toBe(true);
     }
-    expect(available.size).toBe(136);
+    for (const channel of ["In-app", "Email", "Push", "Slack"]) {
+      expect(available.has(`Members who stopped acting - ${channel}`)).toBe(true);
+      expect(available.has(`Ownership changes - ${channel}`)).toBe(true);
+    }
+    expect(available.size).toBe(157);
   });
 
   it("renders the stored preference, not a hardcoded on", () => {

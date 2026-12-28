@@ -240,6 +240,24 @@ async def update(
     return org
 
 
+async def set_housekeeping_settings(
+    db: AsyncSession, org: Organization, *, settings: dict[str, JsonValue] | None
+) -> Organization:
+    org.housekeeping_settings = settings
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
+async def list_ids(db: AsyncSession) -> list[UUID]:
+    """Every organization's id, for a nightly pass that runs once per tenant.
+
+    Deliberately unscoped, like :func:`list_all`.
+    """
+    result = await db.execute(select(Organization.id).order_by(Organization.created_at))
+    return list(result.scalars().all())
+
+
 async def lock_mcp_field_templates(db: AsyncSession, org_id: UUID) -> Organization | None:
     """Refresh after taking the lock. Authentication may already have loaded this row."""
     org = await get_by_id_for_update(db, org_id)

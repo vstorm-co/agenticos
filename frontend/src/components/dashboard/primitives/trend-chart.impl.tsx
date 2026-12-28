@@ -47,13 +47,18 @@ export function TrendChartImpl({
   data,
   variant = "area",
   money = false,
+  seriesName,
+  everyLabel = false,
 }: {
   data: TrendPoint[];
   variant?: "area" | "bars";
-  money?: boolean;
+  money?: boolean | "reported";
+  seriesName?: string;
+  everyLabel?: boolean;
 }) {
   const locale = useLocale();
-  const { format: formatMoney } = useMoney();
+  const display = useMoney();
+  const formatMoney = money === "reported" ? display.reported : display.format;
   // One axis configuration, two marks. Recharts wants a different chart element
   // for each, and duplicating the axes to switch between them is how the two
   // drift into disagreeing about their own scale.
@@ -80,9 +85,9 @@ export function TrendChartImpl({
           fontSize={12}
           tickLine={false}
           axisLine={false}
-          minTickGap={28}
+          minTickGap={everyLabel ? 0 : 28}
           tickMargin={8}
-          interval="preserveStartEnd"
+          interval={everyLabel ? 0 : "preserveStartEnd"}
           tick={{
             fontFamily: "var(--font-mono)",
             fill: "var(--color-muted-foreground)",
@@ -98,7 +103,7 @@ export function TrendChartImpl({
           domain={baseline?.domain}
           ticks={baseline?.ticks}
           // Counts are whole; dollars are not, and a run costs cents.
-          allowDecimals={money}
+          allowDecimals={money !== false}
           tickFormatter={money ? (value: number) => formatMoney(value, locale) : undefined}
           tick={{
             fontFamily: "var(--font-mono)",
@@ -114,6 +119,7 @@ export function TrendChartImpl({
           contentStyle={CHART_TOOLTIP_CONTENT}
           itemStyle={CHART_TOOLTIP_ITEM}
           labelStyle={CHART_TOOLTIP_LABEL}
+          separator=": "
           formatter={money ? (value) => formatMoney(Number(value), locale) : undefined}
         />
         <defs>
@@ -125,7 +131,7 @@ export function TrendChartImpl({
         {variant === "bars" ? (
           <Bar
             dataKey="value"
-            name={t(money ? "cost" : "runs")}
+            name={seriesName ?? t(money ? "cost" : "runs")}
             fill="var(--color-chart-fill)"
             radius={[3, 3, 0, 0]}
             maxBarSize={28}
@@ -134,7 +140,7 @@ export function TrendChartImpl({
           <Area
             type="monotone"
             dataKey="value"
-            name={t(money ? "cost" : "runs")}
+            name={seriesName ?? t(money ? "cost" : "runs")}
             stroke="var(--color-chart)"
             strokeWidth={LINE_WIDTH}
             fill={`url(#${washId})`}

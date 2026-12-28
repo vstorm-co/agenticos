@@ -399,7 +399,7 @@ class CallToolAuthority:
                 connection is not None
                 and connection.organization_id == self.organization_id
                 and connection.purpose == "mcp"
-                and connection.is_enabled
+                and connection.usable
                 and not _narrowed(before, _state(connection))
                 and await mcp_policy.connection_allowed(db, connection, self.organization_id)
             ):
@@ -430,7 +430,7 @@ class CallToolAuthority:
                 account is None
                 or account.purpose != "mcp"
                 or account.scope != "user"
-                or not account.is_enabled
+                or not account.usable
                 or account.user_id != ctx.user_id
                 or account.catalog_key is None
                 or account.catalog_key not in personal

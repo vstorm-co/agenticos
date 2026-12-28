@@ -1,5 +1,5 @@
 ---
-source_sha: "f3dba1d7839c"
+source_sha: "bace2fa7de36"
 ---
 
 # Ein Modell wählen { #choosing-a-model }
@@ -125,6 +125,11 @@ Prüfen Sie also drei Dinge, bevor Sie das Modell wechseln:
 stoppt einen Run vor der Modellanfrage, sodass ein falsch eingeschätztes Modell
 als Agent auffällt, der aufgehört hat zu antworten, und nicht als Rechnung am
 Monatsende.
+
+Das Aufräumen weist auf einen Agent hin, der in 30 Tagen 1 bis 20 Mal auf einem
+der teuersten Modelle der Organisation lief. Es nennt ein günstigeres Modell,
+auf dem bereits ein anderer Agent läuft, und was ein Run darauf gekostet hätte.
+Ob Sie wechseln, entscheiden Sie; siehe [Aufräumen](governance.md#housekeeping).
 
 ## Später die Meinung ändern { #changing-your-mind-later }
 

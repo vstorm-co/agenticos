@@ -340,7 +340,7 @@ async def resolve_workflow_tools(
     connections = [
         row
         for row in await McpConnectionService(db).list_usable(ctx)
-        if row.is_enabled and row.last_tools
+        if row.usable and row.last_tools
     ]
     prefixes = Counter(_namespace_part(row.name) for row in connections)
     for row in connections:

@@ -1,5 +1,6 @@
 """Knowledge Base schemas."""
 
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -207,6 +208,10 @@ class KnowledgeBaseRead(BaseSchema, TimestampSchema):
     scope: KBScopeLiteral
     collection_name: str
     is_default: bool = False
+    archived_at: datetime | None = Field(
+        default=None,
+        description="When it was archived: read-only, and skipped by runs and syncs until restored",
+    )
     visibility: VisibilityLiteral = "private"
     editions_enabled: bool = True
     ingestion_config: IngestionConfig
@@ -259,3 +264,12 @@ class KnowledgeBaseList(BaseSchema):
 
     items: list[KnowledgeBaseRead]
     total: int
+
+
+class KnowledgeBaseArchiveImpact(BaseSchema):
+    """Who archiving a knowledge base reaches, read before somebody confirms."""
+
+    agents: list[AgentUsage] = Field(
+        description="Live agents whose draft or a served version binds it, that the caller may see"
+    )
+    hidden_agents: int = Field(description="Other live agents binding it, counted, not named")

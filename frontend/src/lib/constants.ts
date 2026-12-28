@@ -60,6 +60,7 @@ export const ROUTES = {
   WORKFLOW_LOGS: (id: string) => `/workflows/${id}/logs`,
   WORKFLOW_RUN_DETAIL: (id: string, runId: string) => `/workflows/${id}/runs/${runId}`,
   RUNS: "/runs",
+  HOUSEKEEPING: "/housekeeping",
   ROUTINES: "/routines",
   EVENT_SOURCES: "/event-sources",
   VAULT: "/vault",
@@ -75,6 +76,7 @@ export const ROUTES = {
   CONTEXT: "/context",
   DATASETS: "/datasets",
   EVALS: "/evals",
+  EVALS_SUITES: "/evals/suites",
   DATASET_DETAIL: (id: string) => `/datasets/${id}`,
   TABLES: "/tables",
   TABLE_DETAIL: (id: string) => `/tables/${id}`,
@@ -116,3 +118,6 @@ export const DOCS = {
   API_KEYS: `${DOCS_URL}/api/#organization-api-keys`,
   MCP_SERVER: `${DOCS_URL}/mcp/#agenticos-as-an-mcp-server`,
 } as const;
+
+/** The fragment that opens Customise rules on the housekeeping settings, scrolled to. */
+export const HOUSEKEEPING_RULES_ANCHOR = "housekeeping-rules";

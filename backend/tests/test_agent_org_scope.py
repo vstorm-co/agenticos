@@ -8,8 +8,9 @@ Covers the two halves of the WebSocket org boundary:
 
 import uuid
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, create_autospec, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, create_autospec, patch
 
 import pytest
 from fastapi import WebSocketException
@@ -121,9 +122,11 @@ class TestActiveOrganizationWS:
 
     @pytest.mark.anyio
     async def test_falls_back_to_the_organization_a_session_lands_in(self):
-        """No organization_id parameter -> where a request naming none acts (#2156)."""
+        """No organization_id parameter -> where a request naming none acts (#2156),
+        and chatting there counts as the member's activity in it."""
         user = _user()
         personal = _org()
+        seen = datetime.now(UTC) - timedelta(days=3)
 
         with (
             patch("app.api.deps.get_db_context", _fake_db_context),
@@ -131,10 +134,18 @@ class TestActiveOrganizationWS:
                 "app.api.deps.OrganizationService.fallback_for",
                 new=AsyncMock(return_value=personal),
             ),
+            patch(
+                "app.api.deps._member_repo.get_with_organization",
+                new=AsyncMock(return_value=(MagicMock(last_active_at=seen), personal)),
+            ),
+            patch("app.api.deps.note_member_activity") as stamp,
         ):
             org = await get_active_organization_ws(_session_socket(), user, organization_id=None)
 
         assert org.id == personal.id
+        stamp.assert_called_once_with(
+            ANY, organization_id=personal.id, user_id=user.id, last_active_at=seen
+        )
 
     @pytest.mark.anyio
     async def test_a_user_with_a_choice_must_name_the_organization(self):
@@ -160,7 +171,9 @@ class TestActiveOrganizationWS:
             patch("app.api.deps.get_db_context", _fake_db_context),
             patch(
                 "app.api.deps._member_repo.get_with_organization",
-                new=AsyncMock(return_value=(MagicMock(), requested)),
+                new=AsyncMock(
+                    return_value=(MagicMock(last_active_at=datetime.now(UTC)), requested)
+                ),
             ),
         ):
             org = await get_active_organization_ws(

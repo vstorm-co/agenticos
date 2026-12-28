@@ -353,3 +353,22 @@ def test_custom_token_price_arithmetic_does_not_use_the_process_decimal_precisio
 )
 def test_inconsistent_token_measurements_never_become_a_reported_cost(usage: RequestUsage) -> None:
     assert TokenPricing(input=1, output=1).cost(usage) is None
+
+
+def test_a_reported_sum_converts_and_rounds_each_part_before_adding() -> None:
+    from app.core.currency import ReportingQuote
+
+    quote = ReportingQuote(currency="EUR", units_per_usd=Decimal("0.92"))
+    parts = [Decimal("10.104")] * 3
+
+    total = CurrencyService.reported_sum(quote, parts)
+
+    assert total == Decimal("27.90")
+    assert CurrencyService.reported(quote, total) == "EUR 27.90"
+    assert CurrencyService.amount(quote, sum(parts, Decimal(0))) == "EUR 27.89"
+    assert (
+        CurrencyService.reported_sum(ReportingQuote(currency="EUR", units_per_usd=None), parts)
+        is None
+    )
+    assert CurrencyService.reported(quote, None) == "EUR amount unavailable"
+    assert CurrencyService.reported(ReportingQuote(), Decimal("3.5")) == "$3.50"

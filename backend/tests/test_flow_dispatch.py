@@ -106,6 +106,7 @@ async def test_a_triggered_source_sync_is_queued_waiting_behind_any_other_sync_o
     session, queued, monkeypatch
 ) -> None:
     source = SimpleNamespace(
+        archived_at=None,
         id=uuid4(),
         organization_id=uuid4(),
         connector_type="google_drive",
@@ -158,6 +159,7 @@ async def test_a_source_with_nowhere_to_write_is_not_queued(
 
 def _source() -> SimpleNamespace:
     return SimpleNamespace(
+        archived_at=None,
         id=uuid4(),
         organization_id=uuid4(),
         connector_type="google_drive",
@@ -287,6 +289,7 @@ async def test_an_uploaded_document_is_queued_for_parsing_on_the_session_that_wr
     """The upload path, which is where #417 was actually noticed."""
     document = SimpleNamespace(id=uuid4(), organization_id=uuid4())
     collection = SimpleNamespace(
+        archived_at=None,
         collection_name="handbooks",
         embedding_model="text-embedding-3-small",
         embedding_provider="openai",
@@ -341,6 +344,7 @@ async def test_a_streamed_upload_is_stored_and_queued_without_being_held_whole(
         scope="org",
         embedding_dim=1536,
         ingestion_config=IngestionConfig().model_dump(mode="json"),
+        archived_at=None,
     )
     create = AsyncMock(return_value=document)
     monkeypatch.setattr(settings, "MEDIA_DIR", str(tmp_path))
@@ -386,6 +390,7 @@ async def test_an_upload_to_a_name_mid_teardown_is_refused(session, monkeypatch)
     losing its vectors (#1364). Refused before the file is stored, so nothing to unlink.
     """
     collection = SimpleNamespace(
+        archived_at=None,
         collection_name="handbooks",
         embedding_model="text-embedding-3-small",
         embedding_provider="openai",
@@ -417,6 +422,7 @@ async def test_an_upload_to_a_name_mid_teardown_is_refused(session, monkeypatch)
 def _failed_document() -> SimpleNamespace:
     """A document whose ingestion failed, with the file the upload kept."""
     return SimpleNamespace(
+        archived_at=None,
         id=uuid4(),
         status="error",
         storage_path="rag/handbooks/policy.txt",
@@ -443,7 +449,9 @@ async def test_a_retry_parses_with_the_collections_settings_as_they_are_now(
     """
     document = _failed_document()
     retried = SimpleNamespace(**{**vars(document), "status": "processing", "ingestion_attempt": 2})
-    base = SimpleNamespace(scope="org", ingestion_config={"pdf_parser": "liteparse", "ocr": True})
+    base = SimpleNamespace(
+        scope="org", archived_at=None, ingestion_config={"pdf_parser": "liteparse", "ocr": True}
+    )
     monkeypatch.setattr(settings, "MEDIA_DIR", str(tmp_path))
     monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=document))
     monkeypatch.setattr(rag_document_repo, "update_status", AsyncMock(return_value=retried))
@@ -467,7 +475,9 @@ async def test_a_retry_with_pending_upload_settings_uses_them_instead_of_the_fil
     uploads apply - and replace the ones the file was uploaded with."""
     document = _failed_document()
     retried = SimpleNamespace(**{**vars(document), "status": "processing", "ingestion_attempt": 2})
-    base = SimpleNamespace(scope="org", ingestion_config={"pdf_parser": "liteparse", "ocr": False})
+    base = SimpleNamespace(
+        scope="org", archived_at=None, ingestion_config={"pdf_parser": "liteparse", "ocr": False}
+    )
     monkeypatch.setattr(settings, "MEDIA_DIR", str(tmp_path))
     monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=document))
     monkeypatch.setattr(rag_document_repo, "update_status", AsyncMock(return_value=retried))
@@ -498,7 +508,9 @@ async def test_a_retry_with_nothing_pending_uses_the_collections_settings_alone(
     monkeypatch.setattr(
         "app.services.rag_document.knowledge_base_repo.get_by_id",
         AsyncMock(
-            return_value=SimpleNamespace(scope="org", ingestion_config={"pdf_parser": "pymupdf"})
+            return_value=SimpleNamespace(
+                scope="org", archived_at=None, ingestion_config={"pdf_parser": "pymupdf"}
+            )
         ),
     )
     storage = SimpleNamespace(load=AsyncMock(return_value=b"a policy nobody reads"))
@@ -545,7 +557,9 @@ async def test_a_retry_the_current_parser_cannot_read_is_refused_and_changes_not
     monkeypatch.setattr(
         "app.services.rag_document.knowledge_base_repo.get_by_id",
         AsyncMock(
-            return_value=SimpleNamespace(scope="org", ingestion_config={"pdf_parser": "pymupdf"})
+            return_value=SimpleNamespace(
+                scope="org", archived_at=None, ingestion_config={"pdf_parser": "pymupdf"}
+            )
         ),
     )
 
@@ -568,7 +582,9 @@ async def test_a_retry_through_the_api_without_a_body_keeps_the_files_own(
     monkeypatch.setattr(
         "app.services.rag_document.knowledge_base_repo.get_by_id",
         AsyncMock(
-            return_value=SimpleNamespace(scope="org", ingestion_config={"pdf_parser": "pymupdf"})
+            return_value=SimpleNamespace(
+                scope="org", archived_at=None, ingestion_config={"pdf_parser": "pymupdf"}
+            )
         ),
     )
     storage = SimpleNamespace(load=AsyncMock(return_value=b"a policy nobody reads"))
@@ -716,6 +732,7 @@ async def test_a_scheduled_runs_log_is_opened_with_nothing_queued(session, monke
 
     assert log is created
     assert create.await_args.kwargs["triggered_by_user_id"] is None
+    assert create.await_args.kwargs["scheduled"] is True
     assert create.await_args.kwargs["collection_name"] == "handbooks"
     queued.assert_not_awaited()
 

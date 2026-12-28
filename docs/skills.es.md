@@ -1,5 +1,5 @@
 ---
-source_sha: "fb503dd901b4"
+source_sha: "3f7346cf6d2c"
 ---
 
 # Skills { #skills }
@@ -625,10 +625,19 @@ versión propia, un fork sirve la versión de main de la que partió.
 - Los archivos de un fork son los de la versión de la que se creó. Los archivos se
   editan solo en main y llegan a un fork cuando se pone al día.
 - **Archive** hace que un fork no acepte versiones nuevas. Conserva sus versiones y
-  nunca se borra. Un fork que ningún run ha leído en 30 días se propone para
-  archivar; nada se archiva automáticamente. Una versión anterior de un agent que
+  nunca se borra. Un fork de más de 30 días que ningún run ha leído en ese tiempo
+  y que ningún agent lee, ni en una versión servida ni en su borrador, se propone
+  para archivar, en la lista de forks y bajo el filtro **To review** de la
+  biblioteca; nada se archiva automáticamente. Un fork sin versión propia nunca
+  se propone: sirve su base, y un run registra solo la versión que se le sirvió.
+  Una versión anterior de un agent que
   aún lee un fork archivado no se promueve a ningún entorno: mueve el agent a otra
   versión y promueve la versión que se publica.
+- **Restaurar** recupera un fork archivado con su propio nombre, desde **Forks
+  archivados** en la pestaña Agents del skill
+  (`POST /skills/{id}/forks/{fork_id}/unarchive`, con acceso de edición al skill).
+  Vuelve a aceptar versiones nuevas y se pueden mover agents a él. El fork de un
+  skill archivado se restaura después del skill.
 
 ### Qué versión lee un agent { #which-version-an-agent-reads }
 
@@ -751,6 +760,47 @@ Aceptar se rechaza en cuanto main o el fork tienen una versión más nueva que l
 leyó la combinación, y una sesión cuyas líneas avanzaron mientras esperaba termina
 como obsoleta: empieza otra para incluir la versión más nueva.
 
+### Archivar un skill { #archiving-a-skill }
+
+Un skill que nadie usa puede archivarse en lugar de borrarse
+(`POST /skills/{id}/archive`, con acceso de edición). No se borra nada: sus
+versiones, forks, archivos e historial se conservan. Mientras está archivado:
+
+- los agents que lo vinculan conservan el vínculo y no lo cargan, lean main,
+  una versión fijada o un fork. Sus specs no cambian, y publicar con el vínculo
+  está permitido. El Builder y la página del agent dicen que el skill está
+  archivado y ofrecen **Restaurar** y **Desvincular**;
+- es de solo lectura. Editar el skill, sus archivos y sus versiones, iniciar una
+  comprobación o una sesión de mejora y mover un agent a otra de sus versiones se
+  rechazan con «Restore it first». Leerlo y borrarlo siguen siendo posibles;
+- si [sigue a GitHub](#while-it-follows), su rama no se lee para él y no se
+  publica ninguna actualización, tampoco por sí sola. Las comprobaciones se
+  reanudan al restaurarlo;
+- la biblioteca, los selectores y las herramientas de la plataforma lo dejan
+  fuera; `GET /skills?archived=true` lista los skills archivados, y el filtro
+  **Archivados** de la biblioteca los muestra.
+
+Archivar cancela las sesiones de mejora abiertas del skill y detiene sus
+comprobaciones en curso. `GET /skills/{id}/archive-impact` dice cuántas son antes
+de confirmar, y nombra los agents activos que vinculan el skill entre los que
+puedes inspeccionar, contando el resto. La entrada de auditoría `skill.archived`
+registra lo que se canceló. `POST /skills/{id}/unarchive` restaura el skill tal
+como estaba: los agents lo cargan en su siguiente run. Un skill archivado sigue
+ocupando su nombre, así que instalar un skill de la galería con ese nombre lo
+indica como ya presente.
+
+Una actualización de la plataforma deja como está la copia archivada de un skill
+incluido y actualiza igualmente los agents que lo vinculan. Un skill restaurado se
+pone al día con la siguiente actualización de la plataforma.
+
+Housekeeping sugiere archivar un skill que ningún run ha cargado durante el
+umbral de skills, 60 días por defecto, salvo que un agent que lo vincula se haya
+ejecutado en ese tiempo. Sugiere borrar un skill archivado hace mucho una vez que
+ningún agent activo lo vincula, y el borrado pide el nombre del skill. El filtro
+**To review** de la biblioteca lista estos skills con los forks que nadie lee, y
+la página de un skill dice cuándo lo cargó un run por última vez. Consulta
+[Housekeeping](governance.md#housekeeping).
+
 ### Borrar un skill { #deleting-a-skill }
 
 Un skill que usa un agent no se puede borrar. Es un skill vinculado por el borrador
@@ -791,7 +841,7 @@ decisión que le corresponde a esa persona.
 | `POST /api/v1/skills/{id}/versions` | Guarda una edición en main o en un fork, frente a `base_version_id` |
 | `POST /api/v1/skills/{id}/versions/{version_id}/restore` | Restaura una versión en su propia línea |
 | `GET`, `POST /api/v1/skills/{id}/forks` | Lista los forks o crea uno desde una versión de main |
-| `PATCH /api/v1/skills/{id}/forks/{fork_id}`, `POST …/archive` | Cambia el nombre de un fork o lo archiva |
+| `PATCH /api/v1/skills/{id}/forks/{fork_id}`, `POST …/archive`, `POST …/unarchive` | Cambia el nombre de un fork, lo archiva o lo restaura |
 | `GET /api/v1/skills/{id}/agents` | Los agents del skill, la versión que lee cada uno y cuántos están ocultos |
 | `PUT /api/v1/skills/{id}/agents/{agent_id}/binding` | Mueve un agent a main, a una versión de main o a un fork |
 | `GET /api/v1/skills/behind-main` | Los agents fijados y los forks que main ha dejado atrás, en toda la organización |
@@ -882,6 +932,10 @@ reembolsos editada sobrevive a un reseed; `--replace` es la única forma de toma
 la versión incluida por encima de esas ediciones, y la entrada de auditoría lo
 dice. Una copia hecha antes de que se registraran las versiones y distinta de la
 incluida también se informa y se deja, porque nada puede decir si se editó.
+
+Una copia [archivada](#archiving-a-skill) también se deja como está, incluso con
+`--replace`. Una vez restaurada, el comando la actualiza como cualquier otra, sin
+esperar a la siguiente actualización de la plataforma.
 
 El comando imprime qué hizo con cada skill, y `--dry-run` imprime el mismo plan
 sin escribir.

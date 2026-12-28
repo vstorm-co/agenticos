@@ -17,7 +17,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext, OrgRoleName
@@ -166,6 +166,23 @@ async def test_a_second_waiting_result_for_the_same_version_is_absorbed(db) -> N
         .all()
     )
     assert [row.trigger for row in rows] == ["publish"]
+
+
+async def test_waiting_results_coalesce_under_a_generic_plan(db) -> None:
+    """A long-lived connection plans a repeated insert without its values, so the
+    conflict target must name the waiting index without a parameter."""
+    ctx = await _owner(db)
+    suite, version = await _suite(db, ctx, on_publish=True)
+    await db.execute(text("SET LOCAL plan_cache_mode = force_generic_plan"))
+
+    written = [
+        await _result(db, ctx, suite, version, baseline_version_number=number)
+        for number in range(1, 7)
+    ]
+    absorbed = await _result(db, ctx, suite, version, baseline_version_number=3)
+
+    assert all(result is not None for result in written)
+    assert absorbed is None
 
 
 async def test_a_change_while_the_suite_runs_waits_for_the_next_run(db) -> None:

@@ -13,6 +13,7 @@ import { POST as stepUp } from "./step-up/route";
 import { PATCH as patchMe } from "../users/me/route";
 import { GET as listCredentials } from "../users/me/credentials/route";
 import { POST as revokeCredentials } from "../users/me/credentials/revoke/route";
+import { POST as dismissCredentialReview } from "../users/me/credentials/review/dismiss/route";
 import { BackendApiError, backendFetch } from "@/lib/server-api";
 
 vi.mock("@/lib/server-api", async () => {
@@ -153,8 +154,9 @@ describe("a profile write the backend asks to confirm first", () => {
 });
 
 describe("what acts as the person", () => {
-  it("is read and revoked through the console's own proxy, signed in", async () => {
+  it("is read, revoked and kept through the console's own proxy, signed in", async () => {
     expect((await listCredentials(request({}, undefined, "GET"))).status).toBe(401);
     expect((await revokeCredentials(request({}, {}))).status).toBe(401);
+    expect((await dismissCredentialReview(request({}, {}))).status).toBe(401);
   });
 });

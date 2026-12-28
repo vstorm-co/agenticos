@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm
+from app.db.locks import LockScope, hold_subject
 from app.db.models.organization import MembershipSource, OrganizationMember, OrgRole
 from app.repositories import (
     agent_trigger_repo,
@@ -53,7 +54,9 @@ def _requester_principal(
     )
 
 
-async def end_membership(db: AsyncSession, membership: OrganizationMember) -> None:
+async def end_membership(
+    db: AsyncSession, membership: OrganizationMember, *, actor_user_id: UUID | None
+) -> None:
     """Remove a membership and every credential and share that acted through it.
 
     Keys and connected apps are revoked with it, in the same transaction. Left
@@ -63,9 +66,13 @@ async def end_membership(db: AsyncSession, membership: OrganizationMember) -> No
     widget, page or channel a departed publisher left behind lends only what a
     Viewer has, and a grant still naming them would lend more.
     Rooms go the same way: inviting them back must not reopen a private room.
+    Each key's revocation is audited as `actor_user_id` removing its holder; `None`
+    when no person did, as for a directory or Discord sync.
     """
     at = datetime.now(UTC)
     organization_id, user_id = membership.organization_id, membership.user_id
+    # The unused-key policy takes this lock before it locks the member's key rows.
+    await hold_subject(db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
     await member_repo.get(db, organization_id=organization_id, user_id=user_id, for_update=True)
     await group_repo.delete_memberships_in_org(db, organization_id=organization_id, user_id=user_id)
     await resource_grant_repo.revoke_for_member(
@@ -75,7 +82,7 @@ async def end_membership(db: AsyncSession, membership: OrganizationMember) -> No
     await oauth_repo.revoke_grants_for_member(
         db, organization_id=organization_id, user_id=user_id, at=at
     )
-    await api_key_repo.revoke_for_member(
+    revoked = await api_key_repo.revoke_for_member(
         db, organization_id=organization_id, user_id=user_id, at=at
     )
     from app.services.sandbox_workspace import SandboxWorkspaceService
@@ -103,6 +110,9 @@ async def end_membership(db: AsyncSession, membership: OrganizationMember) -> No
     await resource_grant_repo.lower_edit_data(
         db, organization_id=organization_id, owner_user_id=user_id
     )
+    from app.services.api_key import ApiKeyService
+
+    await ApiKeyService(db).audit_member_removed(revoked, actor_user_id=actor_user_id)
 
 
 class MemberService:
@@ -116,6 +126,7 @@ class MemberService:
         skip: int = 0,
         limit: int = 100,
         include_mfa: bool = False,
+        include_activity: bool = False,
     ) -> tuple[
         list[
             tuple[
@@ -135,7 +146,12 @@ class MemberService:
         int,
     ]:
         """List members with their joined user info and whether the caller may
-        change each one's role. Any org member may list."""
+        change each one's role. Any org member may list.
+
+        Each member's last audited action is read only with `include_activity`,
+        which the caller sets for someone who may read the audit log; otherwise
+        it is `None` for every row.
+        """
         organization_id = ctx.organization_id
         # Path-org app admins hold `members:view` via bypass without a membership
         # row (F-208); refuse everyone else the same way a missing org reads.
@@ -154,8 +170,12 @@ class MemberService:
         # same ceiling the engine uses for app admins (owner's assignable set).
         may_manage = PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
         ceiling = OrgRole.OWNER.value if PrincipalService.app_admin_bypass_for(ctx) else ctx.role
-        activity = await audit_log_repo.latest_member_actions(
-            self.db, organization_id=organization_id, user_ids=[row[0].user_id for row in rows]
+        activity = (
+            await audit_log_repo.latest_member_actions(
+                self.db, organization_id=organization_id, user_ids=[row[0].user_id for row in rows]
+            )
+            if include_activity
+            else {}
         )
         accounts = {
             user.id: user
@@ -388,7 +408,7 @@ class MemberService:
             )
 
         removed_role = role_snapshot(target)
-        await end_membership(self.db, target)
+        await end_membership(self.db, target, actor_user_id=ctx.subject_id)
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -425,7 +445,7 @@ class MemberService:
                 )
             raise BadRequestError(message="Transfer ownership before leaving the organization")
 
-        await end_membership(self.db, membership)
+        await end_membership(self.db, membership, actor_user_id=requester_id)
 
     async def transfer_ownership(
         self,

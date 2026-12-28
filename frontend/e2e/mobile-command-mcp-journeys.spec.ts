@@ -1,6 +1,7 @@
 import { test, expect } from "./fixtures";
 import { AUTH_STATE, nowMatching, submitDialog, SEEDED_ORG_MCP_URL } from "./helpers";
 import { expectTouchTarget } from "./touch-hit";
+import type { Locator } from "@playwright/test";
 import { join } from "node:path";
 
 test.use({
@@ -248,19 +249,20 @@ test("phone MCP form freezes a refused write, retries and persists configuration
     expect(saved.label).toBe("Company workspace");
     expect(saved.url).toBe(serverUrl);
     await page.reload();
-    const connections = page.getByRole("dialog", { name: prefix, exact: true });
-    const openConnections = async (): Promise<void> => {
+    const openConnections = async (label: string): Promise<Locator> => {
+      const connections = page.getByRole("dialog", { name: label, exact: true });
       await page.getByRole("textbox", { name: "Search integrations…", exact: true }).fill(prefix);
-      const row = page.getByRole("main").getByRole("button", { name: prefix, exact: true });
+      const row = page.getByRole("main").getByRole("button", { name: label, exact: true });
       await expectTouchTarget(row);
       await row.tap();
-      const details = page.getByRole("dialog", { name: `Details — ${prefix}`, exact: true });
+      const details = page.getByRole("dialog", { name: `Details — ${label}`, exact: true });
       await details
-        .getByRole("button", { name: `Manage 1 connection on ${prefix}`, exact: true })
+        .getByRole("button", { name: `Manage 1 connection on ${label}`, exact: true })
         .tap();
       await expect(connections).toBeVisible();
+      return connections;
     };
-    await openConnections();
+    const connections = await openConnections("Company workspace");
     await connections
       .getByRole("button", { name: "More for Company workspace", exact: true })
       .click();
@@ -284,9 +286,9 @@ test("phone MCP form freezes a refused write, retries and persists configuration
     );
     expect(reread.name).toBe(prefix);
     expect(reread.url).toBe(serverUrl);
-    await openConnections();
+    const reviewed = await openConnections("Reviewed workspace");
     await expect(
-      connections.getByRole("button", { name: "More for Reviewed workspace", exact: true }),
+      reviewed.getByRole("button", { name: "More for Reviewed workspace", exact: true }),
     ).toBeVisible();
   } finally {
     if (id) expect((await page.request.delete(`/api/mcp-connections/${id}`)).ok()).toBe(true);

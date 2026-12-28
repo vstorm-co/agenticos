@@ -213,7 +213,7 @@ class MentionService:
                 connection = connections.get(ref.connection_id)
                 # Disabled since publish: the run leaves its tools out, so a chip
                 # pointing at it would send the model after tools it lacks.
-                if connection is None or not connection.is_enabled:
+                if connection is None or not connection.usable:
                     continue
                 entry = get_entry(connection.catalog_key) if connection.catalog_key else None
                 items.append(
@@ -303,6 +303,7 @@ class MentionService:
                 for collection_id in spec.collection_ids
                 if (found := collections.get(collection_id)) is not None
                 and found.organization_id == ctx.organization_id
+                and found.archived_at is None
             ]
         if _bound(spec, "skills"):
             skills = await skill_repo.get_many(
@@ -311,7 +312,7 @@ class MentionService:
             items += [
                 Mentionable(kind="skill", id=str(skill.id), name=skill.name)
                 for skill_id in spec.skill_ids
-                if (skill := skills.get(skill_id)) is not None
+                if (skill := skills.get(skill_id)) is not None and skill.archived_at is None
             ]
         if _bound(spec, "context"):
             files = await context_repo.get_many(

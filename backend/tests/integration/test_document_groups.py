@@ -927,6 +927,24 @@ async def test_switched_off_every_file_is_its_own_and_the_groups_wait(db: AsyncS
     assert entries.all() == [{"enabled": False}, {"enabled": True}]
 
 
+async def test_an_archived_base_keeps_its_editions_as_they_are(db: AsyncSession) -> None:
+    ctx = await owner(db)
+    kb = await base(db, ctx)
+    first, second = await file(db, kb, "rules-2024.pdf"), await file(db, kb, "rules-2025.pdf")
+    groups = DocumentGroupService(db)
+    asked = change("Rules", [first, second])
+    shown = await groups.preview(ctx, kb.id, asked)
+    await KnowledgeBaseService(db).archive(kb.id, ctx=ctx)
+
+    with pytest.raises(BadRequestError, match="Restore it first"):
+        await groups.preview(ctx, kb.id, asked)
+    with pytest.raises(BadRequestError, match="Restore it first"):
+        await groups.save(
+            ctx, kb.id, GroupingSave(**asked.model_dump(), preview_token=shown.preview_token)
+        )
+    assert (await db.scalars(select(RAGDocumentGroup))).all() == []
+
+
 async def test_the_listing_says_what_each_file_is_an_edition_of(db: AsyncSession) -> None:
     ctx = await owner(db)
     kb = await base(db, ctx)

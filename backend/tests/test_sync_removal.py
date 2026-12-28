@@ -34,6 +34,7 @@ _BASE = MagicMock(
     ingestion_config={},
     embedding_model="text-embedding-3-small",
     vector_scope=VectorScope(tenant=None),
+    archived_at=None,
 )
 
 SOURCE_ID = uuid.uuid4()

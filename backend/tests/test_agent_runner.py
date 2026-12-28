@@ -999,9 +999,13 @@ class TestPrepare:
         service = AgentRunnerService(_db())
         live_id, deleted_id, foreign_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
         collections = {
-            live_id: MagicMock(organization_id=ctx.organization_id, collection_name="kb_live"),
+            live_id: MagicMock(
+                archived_at=None, organization_id=ctx.organization_id, collection_name="kb_live"
+            ),
             deleted_id: None,
-            foreign_id: MagicMock(organization_id=uuid.uuid4(), collection_name="kb_other_tenant"),
+            foreign_id: MagicMock(
+                archived_at=None, organization_id=uuid.uuid4(), collection_name="kb_other_tenant"
+            ),
         }
         agent = MagicMock(
             id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
@@ -1053,6 +1057,7 @@ class TestPrepare:
         ids = [uuid.uuid4(), uuid.uuid4()]
         collections = {
             cid: SimpleNamespace(
+                archived_at=None,
                 id=cid,
                 organization_id=ctx.organization_id,
                 collection_name="shared",
@@ -1085,6 +1090,7 @@ class TestPrepare:
         ]
         collections = {
             cid: SimpleNamespace(
+                archived_at=None,
                 id=cid,
                 organization_id=ctx.organization_id,
                 collection_name="shared",
@@ -1141,7 +1147,9 @@ class TestPrepare:
         service = AgentRunnerService(_db())
         ids = [uuid.uuid4() for _ in range(5)]
         collections = {
-            cid: MagicMock(organization_id=ctx.organization_id, collection_name=f"kb{n}")
+            cid: MagicMock(
+                archived_at=None, organization_id=ctx.organization_id, collection_name=f"kb{n}"
+            )
             for n, cid in enumerate(ids)
         }
         agent = MagicMock(
@@ -9302,7 +9310,12 @@ class TestWhichGapsAreAskedForOnUse:
         gaps = [UnavailablePersonalService("notion", "not_connected")]
 
         on_use, briefed = _connect_on_use(
-            gaps, refs=[self._NOTION], user_id=uuid.uuid4(), request_connection=None, taken_names={}
+            gaps,
+            refs=[self._NOTION],
+            user_id=uuid.uuid4(),
+            request_connection=None,
+            taken_names={},
+            origins={},
         )
 
         assert on_use is None
@@ -9312,7 +9325,12 @@ class TestWhichGapsAreAskedForOnUse:
         gaps = [UnavailablePersonalService("notion", "nobody_to_speak_as")]
 
         on_use, briefed = _connect_on_use(
-            gaps, refs=[self._NOTION], user_id=None, request_connection=AsyncMock(), taken_names={}
+            gaps,
+            refs=[self._NOTION],
+            user_id=None,
+            request_connection=AsyncMock(),
+            taken_names={},
+            origins={},
         )
 
         assert on_use is None
@@ -9325,6 +9343,7 @@ class TestWhichGapsAreAskedForOnUse:
             user_id=uuid.uuid4(),
             request_connection=AsyncMock(),
             taken_names={},
+            origins={},
         )
 
         assert on_use is None
@@ -9336,6 +9355,7 @@ class TestWhichGapsAreAskedForOnUse:
         start of the run are (#2890)."""
         person, organization = uuid.uuid4(), uuid.uuid4()
         taken = {"web_search": "the web_research capability"}
+        origins: dict[str, uuid.UUID] = {}
         with patch(
             "app.services.agent_runner.connect_personal_toolset",
             new=AsyncMock(return_value="unreachable"),
@@ -9347,12 +9367,17 @@ class TestWhichGapsAreAskedForOnUse:
                 organization_id=organization,
                 request_connection=AsyncMock(),
                 taken_names=taken,
+                origins=origins,
             )
             assert on_use is not None
             assert await on_use.services[0].resolve() == "unreachable"
 
         reread.assert_awaited_once_with(
-            self._NOTION, user_id=person, organization_id=organization, taken_names=taken
+            self._NOTION,
+            user_id=person,
+            origins=origins,
+            organization_id=organization,
+            taken_names=taken,
         )
 
 

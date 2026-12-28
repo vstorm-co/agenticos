@@ -23,6 +23,7 @@ from app.schemas.eval_suite import (
     EvalSuiteResultRead,
     EvalSuiteUpdate,
 )
+from app.schemas.resource_grant import NewOwner
 
 router = APIRouter()
 
@@ -87,6 +88,18 @@ async def update_eval_suite(
 ) -> Any:
     """Change, pause or resume a suite. The caller becomes its owner."""
     return await service.update(ctx, agent_id, suite_id, data)
+
+
+@router.put("/agents/{agent_id}/eval-suites/{suite_id}/owner", response_model=EvalSuiteRead)
+async def transfer_eval_suite_owner(
+    agent_id: UUID, suite_id: UUID, data: NewOwner, service: EvalSuiteSvc, ctx: Auth
+) -> Any:
+    """Hand a suite to another member, whom its scheduled runs then run as.
+
+    Its owner or an Owner or Admin, signed in as themselves. The new owner must be able
+    to edit and run the agent and run the suite's dataset.
+    """
+    return await service.transfer_owner(ctx, agent_id, suite_id, to_user_id=data.user_id)
 
 
 @router.delete(

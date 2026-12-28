@@ -161,6 +161,7 @@ async def create(
     triggered_by_user_id: UUID | None = None,
     organization_id: UUID | None = None,
     knowledge_base_id: UUID | None = None,
+    scheduled: bool = False,
 ) -> SyncLog:
     """Create a new sync log record."""
     log = SyncLog(
@@ -172,6 +173,7 @@ async def create(
         status=status,
         sync_source_id=sync_source_id,
         triggered_by_user_id=triggered_by_user_id,
+        scheduled=scheduled,
     )
     db.add(log)
     await db.flush()

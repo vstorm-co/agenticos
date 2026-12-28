@@ -53,6 +53,10 @@ export type EventSource =
 export interface Trigger {
   consecutive_failures?: number;
   auto_stopped_at?: string | null;
+  /** When it last stopped running; null while it runs. */
+  paused_at?: string | null;
+  /** Set when it was archived: off, out of the default listing, its provider hook removed. */
+  archived_at?: string | null;
   max_failures?: number | null;
   notification_channels?: RoutineNotificationChannel[] | null;
   id: string;

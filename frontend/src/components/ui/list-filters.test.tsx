@@ -98,6 +98,7 @@ describe("ListFilters", () => {
               active={1}
               compact
               mobilePopover
+              phoneTour="projects"
               desktopInline={{ active: 1, controls: <button>Projects</button> }}
             >
               <select aria-label="Status" />
@@ -106,6 +107,7 @@ describe("ListFilters", () => {
         </NextIntlClientProvider>,
       );
       const trigger = screen.getByRole("button", { name: "Filters 2" });
+      expect(trigger).toHaveAttribute("data-tour", "projects");
       expect(screen.queryByRole("button", { name: "Projects" })).not.toBeInTheDocument();
       trigger.focus();
       await user.keyboard("{Enter}");

@@ -582,6 +582,7 @@ class TestForks:
         busy_read = await self._fork(db, ctx, skill, name="busy")
         quiet, busy = await db.get(SkillFork, quiet_read.id), await db.get(SkillFork, busy_read.id)
         assert quiet is not None and busy is not None
+        await versions.edit(ctx, skill.id, _edit(skill, quiet_read.base.id, "Quiet.", quiet))
         busy_version = await versions.edit(
             ctx, skill.id, _edit(skill, busy_read.base.id, "Busy.", busy)
         )

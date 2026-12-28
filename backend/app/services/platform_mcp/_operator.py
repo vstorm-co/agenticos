@@ -1007,7 +1007,12 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         return _without_link(await call("POST", f"/artifacts/{artifact_id}/unarchive"))
 
     async def archive_agent(agent_id: UUID) -> dict[str, JsonValue]:
-        """Archive an agent: it stops answering everywhere and leaves lists. Needs `agents:edit` on it."""
+        """Archive an agent: it stops answering everywhere and leaves lists. Needs `agents:edit` on it.
+
+        Its routines and watches are archived, its eval suites paused and its
+        channel bindings and embeds turned off; the card lists them. Restoring
+        brings back the agent alone.
+        """
         return await call("POST", f"/agents/{agent_id}/archive")
 
     async def restore_agent(agent_id: UUID) -> dict[str, JsonValue]:

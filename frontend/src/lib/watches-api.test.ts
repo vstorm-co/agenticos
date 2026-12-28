@@ -9,10 +9,12 @@ const client = vi.hoisted(() => ({
 vi.mock("./api-client", () => ({ apiClient: client }));
 
 import {
+  archiveWatch,
   createWatch,
   deleteWatch,
   listWatchPresets,
   listWatches,
+  unarchiveWatch,
   updateWatch,
 } from "./watches-api";
 
@@ -44,5 +46,18 @@ describe("the watches API", () => {
     expect(client.post).toHaveBeenCalledWith("/me/watches", draft);
     expect(client.patch).toHaveBeenCalledWith("/me/watches/w2", { is_active: false });
     expect(client.delete).toHaveBeenCalledWith("/me/watches/w2");
+  });
+
+  it("asks for archived watches only when told, and archives and restores by id", async () => {
+    client.get.mockResolvedValue({ items: [], total: 0 });
+    client.post.mockResolvedValue({ id: "w3" });
+
+    await listWatches(true);
+    await archiveWatch("w3");
+    await unarchiveWatch("w3");
+
+    expect(client.get).toHaveBeenLastCalledWith("/me/watches?include_archived=true");
+    expect(client.post).toHaveBeenCalledWith("/me/watches/w3/archive", {});
+    expect(client.post).toHaveBeenCalledWith("/me/watches/w3/unarchive", {});
   });
 });

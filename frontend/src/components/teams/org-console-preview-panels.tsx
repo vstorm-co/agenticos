@@ -6,7 +6,7 @@ import { resolveEffectiveLayout } from "@/lib/dashboard/preference";
 import { resolveAudience, viewLayout, visibleSections } from "@/lib/dashboard/layouts";
 import type { ConsolePresentation, ConsoleRoleDefaults } from "@/lib/console-experience-api";
 import type { OrgRole } from "@/types/organization";
-import type { Permission } from "@/types/permissions";
+import { Perm, type Permission } from "@/types/permissions";
 
 export function OrganizationConsolePreviewPanels({
   role,
@@ -30,7 +30,7 @@ export function OrganizationConsolePreviewPanels({
   const audience = resolveAudience(role, false);
   const layout =
     defaults?.dashboard == null
-      ? viewLayout("me", audience)
+      ? viewLayout("me", audience, can(Perm.runsView))
       : resolveEffectiveLayout(audience, defaults.dashboard.entries);
   const sections = visibleSections(layout, can, false);
   return (

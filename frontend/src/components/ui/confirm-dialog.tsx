@@ -35,6 +35,8 @@ export interface ConfirmDialogProps {
   confirmText?: string;
   /** Show a busy state on the confirm button while the action runs. */
   loading?: boolean;
+  /** Hold the confirm button while what it is about is still being read. */
+  confirmDisabled?: boolean;
   onConfirm: () => void | Promise<void>;
 }
 
@@ -54,6 +56,7 @@ export function ConfirmDialog({
   destructive,
   confirmText,
   loading,
+  confirmDisabled = false,
   onConfirm,
 }: ConfirmDialogProps) {
   const t = useTranslations("ui");
@@ -67,7 +70,7 @@ export function ConfirmDialog({
   // effect commits the typed value once more before clearing it.
   if (useChanged(open) && !open) setTyped("");
 
-  const canConfirm = !loading && (!confirmText || typed.trim() === confirmText);
+  const canConfirm = !loading && !confirmDisabled && (!confirmText || typed.trim() === confirmText);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

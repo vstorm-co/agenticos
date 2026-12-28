@@ -55,6 +55,26 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
     words: "prefMcpServerRecovered",
   },
   {
+    eventType: "housekeeping_pause_planned",
+    words: "prefHousekeepingPausePlanned",
+  },
+  {
+    eventType: "housekeeping_digest",
+    words: "prefHousekeepingDigest",
+  },
+  {
+    eventType: "housekeeping_member_inactive",
+    words: "prefHousekeepingMemberInactive",
+  },
+  {
+    eventType: "resource_owner_changed",
+    words: "prefResourceOwnerChanged",
+  },
+  {
+    eventType: "routine_moved_with_agent",
+    words: "prefRoutineMovedWithAgent",
+  },
+  {
     eventType: "eval_run_finished",
     words: "prefEvalRunFinished",
   },
@@ -147,6 +167,10 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
     words: "prefArtifactOwnerChanged",
   },
   {
+    eventType: "api_key_revocation",
+    words: "prefApiKeyRevocation",
+  },
+  {
     eventType: "artifact_share_requested",
     words: "prefArtifactShareRequested",
   },
@@ -191,7 +215,24 @@ export const IN_APP_ONLY_EVENTS: ReadonlySet<string> = new Set(["memory_deadline
  */
 export function offersChannel(eventType: string, channel: NotificationChannel): boolean {
   if (IN_APP_ONLY_EVENTS.has(eventType)) return channel === "in_app";
+  if ((channel === "email" || channel === "push") && !sentByEmailOrPush(eventType, channel)) {
+    return false;
+  }
   return channel !== "email" || !LEGACY_EMAIL_EVENTS.has(eventType);
+}
+
+/**
+ * Events whose sender writes only some of e-mail and push: a switch for the other
+ * would change nothing. The weekly housekeeping digest is never pushed, and a routine
+ * moved with its agent is told in the inbox alone.
+ */
+const EMAIL_OR_PUSH_SENT: Readonly<Record<string, readonly NotificationChannel[]>> = {
+  housekeeping_digest: ["email"],
+  routine_moved_with_agent: [],
+};
+
+function sentByEmailOrPush(eventType: string, channel: NotificationChannel): boolean {
+  return EMAIL_OR_PUSH_SENT[eventType]?.includes(channel) ?? true;
 }
 
 /** The `channel` select value the copy keys on: the three fixed columns by name, any chat platform as `other`. */

@@ -62,9 +62,16 @@ async def test_a_session_sorts_its_failed_training_answers_beside_its_bad_chat_a
     failed = _run("train_eval", status="train_eval_failure")
     reviewed = _run("train_eval", status="train_eval_reviewed")
     pack = EvidencePack(runs=[rated_down, rated_up, failed, reviewed])
-    kb = SimpleNamespace(id=uuid.uuid4(), organization_id=uuid.uuid4())
+    kb = SimpleNamespace(id=uuid.uuid4(), organization_id=uuid.uuid4(), archived_at=None)
+    archived = SimpleNamespace(
+        id=uuid.uuid4(), organization_id=kb.organization_id, archived_at=object()
+    )
     message = uuid.uuid4()
-    monkeypatch.setattr(knowledge_base_repo, "get_by_ids", AsyncMock(return_value={kb.id: kb}))
+    monkeypatch.setattr(
+        knowledge_base_repo,
+        "get_by_ids",
+        AsyncMock(return_value={kb.id: kb, archived.id: archived}),
+    )
     monkeypatch.setattr(improvement_pipeline, "writable_kb", AsyncMock(return_value=True))
     monkeypatch.setattr(
         knowledge_gap_repo, "answers_for_runs", AsyncMock(return_value={rated_down.run_id: message})
@@ -148,7 +155,7 @@ async def test_training_answers_stay_the_improver_s_and_count_as_missing_knowled
 
     agent, missing, excluded = await service._knowledge_branches(
         SimpleNamespace(organization_id=uuid.uuid4()),
-        SimpleNamespace(id=uuid.uuid4(), organization_id=uuid.uuid4()),
+        SimpleNamespace(id=uuid.uuid4(), organization_id=uuid.uuid4(), archived_at=None),
     )
 
     # Three training answers stay the improver's; the chat answer missing knowledge leaves it.

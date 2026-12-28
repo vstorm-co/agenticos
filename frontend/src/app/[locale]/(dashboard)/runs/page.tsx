@@ -16,7 +16,7 @@ import { RunHistoryTab } from "@/components/runs/run-history-tab";
 import { hasPartialMonthSpend } from "@/lib/spend-series";
 import { SpendTab } from "@/components/runs/spend-tab";
 import { ErrorState, LoadingState } from "@/components/states";
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
+import { Button, TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import {
   useApprovals,
   usePermissions,
@@ -54,23 +54,6 @@ import { useMoney } from "@/components/providers/currency-provider";
  * loading flag and one empty state to spend across four concerns, and the
  * reassuring reading is the one that wins by default.
  */
-/**
- * A figure on a tab: how many runs, how much spent, how many are waiting.
- *
- * Its own pill rather than a bare number, because a bare one reads as part of
- * the tab's label - "Runs 189" is a tab called Runs 189 - and its own ground
- * rather than `bg-secondary`, which is the *active* tab's background too and so
- * disappeared on whichever tab was open. Tabular figures so switching windows
- * does not shuffle the strip sideways.
- */
-function TabCount({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="bg-foreground/10 text-foreground/80 ml-2 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
-      {children}
-    </span>
-  );
-}
-
 export default function RunsPage() {
   const t = useTranslations("pages.runs");
   const common = useTranslations("common");

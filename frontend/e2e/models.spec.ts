@@ -7,6 +7,7 @@ import {
   SEEDED_MODEL_ID,
   SEEDED_MODEL_LABEL,
   expectNoRenderedSecret,
+  fillModelEndpoint,
   nameModelProfile,
   openAgent,
   saveDraft,
@@ -151,7 +152,7 @@ test.describe("Models", () => {
     await expect(submit).toBeDisabled();
 
     await nameModelProfile(page, label);
-    await page.locator('[id$="-add-model-endpoint"]:visible').fill("https://example.com/v1");
+    await fillModelEndpoint(page, "https://example.com/v1");
     await expect(submit).toBeEnabled();
     await submit.click();
 
@@ -214,14 +215,15 @@ test.describe("Models", () => {
     await pickModel(page, "llama3.2");
     await nameModelProfile(page, `e2e-refused-${Date.now().toString(36)}`);
 
-    const endpoint = page.locator('[id$="-add-model-endpoint"]:visible');
-    await endpoint.fill("file:///etc/passwd");
+    await fillModelEndpoint(page, "file:///etc/passwd");
     await page.getByRole("button", { name: "Add model" }).click();
 
     await expect(page.getByText(/must be an http or https URL/)).toBeVisible();
     // And what was typed is still there. A form that cleared itself on a refusal
     // would throw away the thing that needs correcting.
-    await expect(endpoint).toHaveValue("file:///etc/passwd");
+    await expect(page.locator('[id$="-add-model-endpoint"]:visible')).toHaveValue(
+      "file:///etc/passwd",
+    );
   });
 });
 

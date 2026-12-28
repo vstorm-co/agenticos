@@ -1,5 +1,5 @@
 ---
-source_sha: "ed3e45cb33d7"
+source_sha: "21a9293523e5"
 ---
 
 # AgenticOS mit einem KI-Client bedienen { #operate-agenticos-with-an-ai-client }
@@ -69,6 +69,15 @@ Version und promoten eine Umgebung. Fixieren Sie Produktion vor der Veröffentli
 wenn sie der neuesten Version folgt und Staging nötig ist. Testverbindungen,
 Gates und Override-Regeln gelten weiter. Ein Rollback setzt die Umgebung auf
 eine vorhandene Version zurück und bewahrt die Historie. Siehe [Umgebungen](../environments.md).
+
+## Aufräumen { #clean-up }
+
+Fragen Sie, was sich aufräumen lässt: `list_housekeeping_suggestions` listet
+ungenutzte Agents, Routinen, Wissensdatenbanken und andere Ressourcen, mit denen
+Sie etwas tun dürfen, mit dem Grund für jede und den Tools, die darauf wirken.
+Archivieren, Pausieren, ein seltenerer Zeitplan und Behalten brauchen jedes Mal
+Ihre Bestätigung im Client. Über diese Tools wird nichts gelöscht; Löschen
+bleibt in der Konsole. Siehe [Aufräumen](../governance.md#housekeeping).
 
 ## Bereitstellung oder Fork prüfen { #verify-a-deployment-or-fork }
 

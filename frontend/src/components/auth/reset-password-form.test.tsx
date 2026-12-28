@@ -36,12 +36,31 @@ describe("resetting a forgotten password", () => {
     vi.mocked(apiClient.post).mockResolvedValue({});
     render(<ResetPasswordForm token="a-reset-token" />);
 
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(
+      screen.getByRole("checkbox", { name: "Also revoke everything that acts as me" }),
+    ).not.toBeChecked();
     await reset();
 
     expect(apiClient.post).toHaveBeenCalledWith("/auth/password-reset/confirm", {
       token: "a-reset-token",
       new_password: "a-new-password",
+      revoke_credentials: false,
+    });
+  });
+
+  it("revokes what acts as the person too when they choose it", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({});
+    render(<ResetPasswordForm token="a-reset-token" />);
+
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Also revoke everything that acts as me" }),
+    );
+    await reset();
+
+    expect(apiClient.post).toHaveBeenCalledWith("/auth/password-reset/confirm", {
+      token: "a-reset-token",
+      new_password: "a-new-password",
+      revoke_credentials: true,
     });
   });
 });

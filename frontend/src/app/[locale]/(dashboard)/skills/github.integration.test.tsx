@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
+import type { ResourceUsage } from "@/lib/housekeeping-api";
 import type {
   GitHubFileDiff,
   GitHubSkillsPreview,
@@ -116,6 +117,22 @@ const DIFFS: Record<string, Partial<GitHubFileDiff>> = {
   "old.md": { before: "Old rules" },
   " notes.md": { before: "", after: "spaced" },
   "notes.md": { before: "", after: "plain" },
+};
+
+const USAGE: ResourceUsage = {
+  resource_type: "skill",
+  resource_id: "s1",
+  last_used_at: null,
+  last_used_by_user_id: null,
+  unused_since: null,
+  as_of: null,
+  keep: null,
+  cost_30d_usd: null,
+  fires_30d: null,
+  read_days_60d: null,
+  syncs_30d: null,
+  dependants: [],
+  hidden_dependants: 0,
 };
 
 /** What the server holds; each test sets it up and the page changes it. */
@@ -233,6 +250,7 @@ async function read(path: string): Promise<unknown> {
       total: 2,
     };
   if (pathname === "/skills/s1/improvements") return [];
+  if (pathname === "/housekeeping/resources/skill/s1/usage") return USAGE;
   if (pathname === "/skills/s1/usage")
     return { days: 30, since: "", loads: 0, agents: [], hidden_agents: 0, hidden_loads: 0 };
   return { items: [], total: 0, categories: [], suggested_categories: [] };

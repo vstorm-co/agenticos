@@ -24,6 +24,14 @@ vi.mock("@/hooks", () => ({
   useAgents: (...args: unknown[]) => useAgentsMock(...args),
 }));
 
+const summary = {
+  read: true,
+  items: [] as { resource_type: string; count: number }[],
+};
+vi.mock("@/hooks/use-housekeeping-findings", () => ({
+  useHousekeepingSummary: () => ({ data: summary.read ? summary : undefined }),
+}));
+
 const PERIOD: Period = { preset: "30d", from: "2026-07-19", to: "2026-08-18" };
 
 function renderWidget(dense = false) {
@@ -53,13 +61,6 @@ function renderWidget(dense = false) {
   });
   if (dense) {
     const ranked = ["AgenticOS", "Haiku", "Sonnet", "Glossary radar", "Opus"];
-    const idle = [
-      "Antoni Ghostwriter",
-      "Client analysis",
-      "Buying journey verifier",
-      "vincent_v2",
-      "oss-dashboard",
-    ];
     useUsageStatsMock.mockReturnValue({
       usage: {
         total_runs: 331,
@@ -73,7 +74,7 @@ function renderWidget(dense = false) {
       error: null,
     });
     useAgentsMock.mockReturnValue({
-      agents: [...ranked, ...idle].map((name, index) => ({
+      agents: ranked.map((name, index) => ({
         id: `a-${index}`,
         slug: name,
         name,
@@ -94,24 +95,40 @@ function renderWidget(dense = false) {
 beforeEach(() => {
   useUsageStatsMock.mockReset();
   useAgentsMock.mockReset();
+  summary.read = true;
+  summary.items = [];
 });
 
 describe("the agent adoption widget", () => {
-  it("keeps all five ranked agents and all five idle agents in the card", () => {
+  it("keeps all five ranked agents in the card", () => {
     renderWidget(true);
     for (const name of ["AgenticOS", "Haiku", "Sonnet", "Glossary radar", "Opus"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
-    for (const name of [
-      "Antoni Ghostwriter",
-      "Client analysis",
-      "Buying journey verifier",
-      "vincent_v2",
-      "oss-dashboard",
-    ]) {
-      expect(screen.getByText(name, { exact: true })).toBeInTheDocument();
-    }
-    expect(screen.getByText(/Published but idle this period:/)).toBeInTheDocument();
+  });
+
+  it("links the agents housekeeping found forgotten to their review on the agents page", () => {
+    summary.items = [
+      { resource_type: "agent", count: 2 },
+      { resource_type: "routine", count: 5 },
+    ];
+    renderWidget();
+
+    expect(screen.getByRole("link", { name: "2 agents to review" })).toHaveAttribute(
+      "href",
+      "/agents?show=review",
+    );
+  });
+
+  it("says nothing about review while no agent waits for one, or before that is known", () => {
+    summary.items = [{ resource_type: "routine", count: 5 }];
+    const { unmount } = renderWidget();
+    expect(screen.queryByRole("link", { name: /to review/ })).toBeNull();
+    unmount();
+
+    summary.read = false;
+    renderWidget();
+    expect(screen.queryByRole("link", { name: /to review/ })).toBeNull();
   });
 
   it("draws each agent's face at the size the run table draws it", () => {

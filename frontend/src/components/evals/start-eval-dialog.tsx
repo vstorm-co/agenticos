@@ -47,6 +47,8 @@ interface StartEvalDialogProps {
   datasetId?: string;
   /** What to test, when the caller already knows - the draft's own Test button. */
   target?: EvalTarget;
+  /** Models to run it on side by side, the first one every other is compared with. */
+  models?: { id: string; label: string }[];
   onOpenChange: (open: boolean) => void;
 }
 
@@ -68,6 +70,7 @@ export function StartEvalDialog({
   agentId: givenAgent,
   datasetId: givenDataset,
   target: givenTarget,
+  models,
   onOpenChange,
 }: StartEvalDialogProps) {
   const t = useTranslations("evals");
@@ -85,6 +88,7 @@ export function StartEvalDialog({
   const [request, setRequest] = useState<EvalRunRequest>({
     ...BLANK,
     dataset_id: givenDataset ?? "",
+    model_profile_ids: models?.map((model) => model.id) ?? [],
   });
   const {
     agents,
@@ -218,6 +222,13 @@ export function StartEvalDialog({
               draftDiffers={draftDiffers}
               onChange={setChosenTarget}
             />
+          )}
+          {models !== undefined && (
+            <p className="text-sm">
+              {t("comparingModels", {
+                models: new Intl.ListFormat(locale).format(models.map((model) => model.label)),
+              })}
+            </p>
           )}
           <StartEvalFields
             agentId={agentId}

@@ -65,6 +65,7 @@ export function useAgentEnvironments(agentId: string | null) {
     onSuccess: () => {
       invalidate();
       void queryClient.invalidateQueries({ queryKey: qk.agents.detail(agentId ?? "") });
+      void queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() });
       toast.success(t("promoted"));
     },
     onError: (error) => {

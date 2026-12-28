@@ -7,7 +7,7 @@ it finds is theirs alone, so there is no view of anybody else's.
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import Auth, WatchSvc, key_needs
 from app.api.public_api import PUBLIC
@@ -32,9 +32,13 @@ async def watch_connections(service: WatchSvc, ctx: Auth) -> Any:
 
 
 @router.get("", response_model=WatchList)
-async def list_my_watches(service: WatchSvc, ctx: Auth) -> Any:
+async def list_my_watches(
+    service: WatchSvc,
+    ctx: Auth,
+    include_archived: bool = Query(False, description="Include archived watches"),
+) -> Any:
     """The person's watches here, and why any that is on is not being read."""
-    items = await service.list_mine(ctx)
+    items = await service.list_mine(ctx, include_archived=include_archived)
     return WatchList(items=items, total=len(items))
 
 
@@ -64,6 +68,18 @@ async def create_watch(data: WatchCreate, service: WatchSvc, ctx: Auth) -> Any:
 async def update_watch(watch_id: UUID, data: WatchUpdate, service: WatchSvc, ctx: Auth) -> Any:
     """Change what it looks for, how often, what to leave out, or switch it off."""
     return await service.update(ctx, watch_id, data)
+
+
+@router.post("/{watch_id}/archive", response_model=WatchRead)
+async def archive_watch(watch_id: UUID, service: WatchSvc, ctx: Auth) -> Any:
+    """Switch it off for good and take it out of the default list; restore brings it back paused."""
+    return await service.archive(ctx, watch_id)
+
+
+@router.post("/{watch_id}/unarchive", response_model=WatchRead)
+async def unarchive_watch(watch_id: UUID, service: WatchSvc, ctx: Auth) -> Any:
+    """Bring an archived watch back, paused, for its person to switch on."""
+    return await service.unarchive(ctx, watch_id)
 
 
 @router.delete("/{watch_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)

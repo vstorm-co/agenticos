@@ -1,5 +1,5 @@
 ---
-source_sha: "94841257d909"
+source_sha: "ac6b08351946"
 ---
 
 # Glossar { #glossary }
@@ -52,6 +52,10 @@ nicht bricht.
 | Raum | Eine Unterhaltung, die Menschen durch Mitgliedschaft teilen, offen oder privat; ein Agent antwortet darin, wenn ihn jemand mit `@` nennt. Kein Kanal: Ein Kanal ist ein anderes Produkt, in dem Menschen einen Agent erreichen | `conversation` mit `kind: room`, `/rooms` |
 | Thread | Die Antworten auf eine Nachricht in einem Raum, gelesen in einer Spalte daneben | `reply_to_message_id` |
 | Routine | Ein Agent, der selbstständig läuft, nach Zeitplan oder Ereignis | `trigger` |
+| Archiviert (Wissensdatenbank) | Eine Wissensdatenbank, die weggelegt wurde, ohne etwas zu löschen: schreibgeschützt, ihre geplanten Syncs angehalten, von den Agents, die sie binden, übersprungen; **Wiederherstellen** bringt sie unverändert zurück | `archived_at` |
+| Archiviert (Skill) | Ein Skill, der weggelegt wurde, ohne etwas zu löschen: schreibgeschützt, von den Agents, die ihn binden, nicht geladen, seine offenen Verbesserungssitzungen und Prüfungen abgebrochen; **Wiederherstellen** bringt ihn unverändert zurück | `archived_at` |
+| Archiviert (MCP-Verbindung) | Ein MCP-Konto, weggelegt, ohne etwas zu löschen: schreibgeschützt, Zugangsdaten und Bindungen bleiben, seine Tools fehlen in jedem Run; **Wiederherstellen** bringt es an oder aus zurück, wie es war | `archived_at` |
+| Archiviert (Routine) | Eine Routine, die als nicht mehr benötigt weggelegt wurde: angehalten, nicht in der Standardliste, ihr Webhook beim Anbieter entfernt; **Wiederherstellen** bringt sie pausiert zurück | `archived_at` |
 | Eval-Suite | Ein Dataset, an dem ein Agent gemessen wird, nach Zeitplan, bei Veröffentlichung oder Promotion oder nach einer Änderung | `eval_suite` |
 | Run | Ein Mal, dass ein Agent geantwortet hat, mit Kosten und Schritten | `agent_run` |
 | Environment | Eine benannte Stufe, etwa Produktion, die auf eine Version zeigt | `environment` |
@@ -79,6 +83,11 @@ nicht bricht.
 | Schutzregeln | Prüfungen, die schwärzen oder blockieren, was durch einen Run fließt | `guardrails` |
 | Vault | Wo Schlüssel und Tokens liegen, versiegelt und nie wieder angezeigt | `secret` |
 | Evaluierungshelfer | Im Code definierte Bewertungs-, Generierungs- und Verbesserungsprozesse mit Dataset-Konfiguration | `scoring.judge`, `helper_settings` |
+| Aufräumen | Der nächtliche Blick auf das, was niemand mehr nutzt: schlägt Archivieren vor oder Löschen, was lange archiviert ist; über jeden Vorschlag entscheidet ein Mensch | `/housekeeping` |
+| Zu prüfen | Der Filter jeder Liste, der zeigt, was das Aufräumen vorschlägt | `?show=review` |
+| Behalten | Ein Vermerk, dass eine Ressource gebraucht wird, sodass das Aufräumen sie nicht vorschlägt, solange er gilt | `housekeeping_keep` |
+| Später erinnern | Blendet einen Vorschlag nur für Sie aus, für eine Woche oder einen Monat | `snoozed_until` |
+| Nie | Blendet jeden Vorschlag zu einer Ressource nur für Sie aus, bis Sie es auf ihrer Karte Nutzung rückgängig machen | `/housekeeping/resources/{type}/{id}/mute` |
 
 ## Wie getestet wird { #how-it-is-tested }
 

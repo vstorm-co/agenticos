@@ -50,7 +50,7 @@ import { cn, isAppAdmin } from "@/lib/utils";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { Perm } from "@/types/permissions";
 import type { AgentList } from "@/types/agents";
-import type { KnowledgeBaseList } from "@/types";
+import { listKnowledgeBases, notArchived } from "@/lib/knowledge-bases";
 
 /**
  * ⌘K: every destination the product has, plus the things you would name rather
@@ -148,7 +148,7 @@ export function CommandPalette() {
   });
   const kbs = useQuery({
     queryKey: qk.kb.list(),
-    queryFn: async () => (await apiClient.get<KnowledgeBaseList>("/kb")).items,
+    queryFn: listKnowledgeBases,
     enabled: open && can(Perm.collectionsView),
   });
   const conversations = useQuery({
@@ -161,7 +161,9 @@ export function CommandPalette() {
   });
 
   const agentItems = can(Perm.agentsView) ? (agents.data?.items.slice(0, MAX_ENTITIES) ?? []) : [];
-  const kbItems = can(Perm.collectionsView) ? (kbs.data?.slice(0, MAX_ENTITIES) ?? []) : [];
+  const kbItems = can(Perm.collectionsView)
+    ? (kbs.data?.filter(notArchived).slice(0, MAX_ENTITIES) ?? [])
+    : [];
   const conversationItems = conversations.data?.items ?? [];
   const failedQueries = [
     ...(can(Perm.projectsView)

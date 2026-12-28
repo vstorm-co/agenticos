@@ -56,13 +56,23 @@ class _World:
             label=None,
             catalog_key="github",
             is_enabled=True,
+            archived_at=None,
+            usable=True,
             url="https://api.githubcopilot.com/mcp/?token=secret",
         )
-        self.collection = SimpleNamespace(id=uuid.uuid4(), name="Contracts", organization_id=ORG)
+        self.collection = SimpleNamespace(
+            id=uuid.uuid4(), name="Contracts", organization_id=ORG, archived_at=None
+        )
         self.stranger_collection = SimpleNamespace(
             id=uuid.uuid4(), name="Elsewhere", organization_id=uuid.uuid4()
         )
-        self.skill = SimpleNamespace(id=uuid.uuid4(), name="refund-policy")
+        self.archived_collection = SimpleNamespace(
+            id=uuid.uuid4(), name="Old contracts", organization_id=ORG, archived_at=object()
+        )
+        self.skill = SimpleNamespace(id=uuid.uuid4(), name="refund-policy", archived_at=None)
+        self.archived_skill = SimpleNamespace(
+            id=uuid.uuid4(), name="old-policy", archived_at=object()
+        )
         self.context = SimpleNamespace(id=uuid.uuid4(), name="glossary")
         self.reviewer = _agent("Reviewer")
         self.writer = _agent("Writer")
@@ -89,8 +99,13 @@ class _World:
                         },
                     },
                 ],
-                collection_ids=[self.collection.id, self.stranger_collection.id, uuid.uuid4()],
-                skill_ids=[self.skill.id, uuid.uuid4()],
+                collection_ids=[
+                    self.collection.id,
+                    self.stranger_collection.id,
+                    self.archived_collection.id,
+                    uuid.uuid4(),
+                ],
+                skill_ids=[self.skill.id, self.archived_skill.id, uuid.uuid4()],
                 context_ids=[self.context.id],
                 mcp_servers=[
                     {"account": "organization", "connection_id": self.connection.id},
@@ -150,11 +165,19 @@ class _World:
                     return_value={
                         self.collection.id: self.collection,
                         self.stranger_collection.id: self.stranger_collection,
+                        self.archived_collection.id: self.archived_collection,
                     }
                 ),
             ),
             patch.object(
-                module.skill_repo, "get_many", AsyncMock(return_value={self.skill.id: self.skill})
+                module.skill_repo,
+                "get_many",
+                AsyncMock(
+                    return_value={
+                        self.skill.id: self.skill,
+                        self.archived_skill.id: self.archived_skill,
+                    }
+                ),
             ),
             patch.object(
                 module.context_repo,
@@ -195,7 +218,8 @@ class TestWhatIsOffered:
         # its inline specialist; never one that is gone, or an agent it does not
         # delegate to.
         assert by_kind["agent"] == ["Reviewer", "Locked", "summariser"]
-        # Another tenant's collection is not offered, nor files whose capability is off.
+        # Another tenant's collection is not offered, nor an archived one the run skips,
+        # nor files whose capability is off.
         assert by_kind["collection"] == ["Contracts"]
         assert by_kind["skill"] == ["refund-policy"]
         assert "context" not in by_kind
@@ -248,6 +272,7 @@ class TestWhatTheRunWouldNotHave:
     async def test_a_server_disabled_since_publish_is_not_offered(self, world: Any) -> None:
         """The run leaves its tools out; a chip would send the model after them."""
         world.connection.is_enabled = False
+        world.connection.usable = False
         offered = await MentionService(MagicMock()).available(_ctx(), CHAT_AGENT)
         assert "GitHub" not in [item.name for item in offered if item.kind == "mcp"]
 

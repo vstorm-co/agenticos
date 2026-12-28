@@ -97,10 +97,12 @@ async def needing_attention(
     """The skills with an update waiting, a failed check or publishing paused, and their number.
 
     With each skill's name, and only those `skill_repo.list_visible` would show the
-    same member. No skill's text is read, nor the waiting update's.
+    same member; an archived skill waits for nobody. No skill's text is read, nor the
+    waiting update's.
     """
     where = (
         Skill.organization_id == organization_id,
+        Skill.archived_at.is_(None),
         visible_to_caller(
             Skill.owner_user_id,
             Skill.visibility,
@@ -141,10 +143,15 @@ async def delete(db: AsyncSession, source: SkillGitHubSource) -> None:
 
 
 async def due_branches(db: AsyncSession, *, now: datetime, limit: int) -> list[tuple[str, str]]:
-    """The branches some skill is due a check of, longest waiting first."""
+    """The branches some skill is due a check of, longest waiting first.
+
+    An archived skill is due none. Its `next_check_at` stays as it was, so restoring
+    it makes it due again.
+    """
     result = await db.execute(
         select(SkillGitHubSource.repository, SkillGitHubSource.branch)
-        .where(SkillGitHubSource.next_check_at <= now)
+        .join(Skill, Skill.id == SkillGitHubSource.skill_id)
+        .where(SkillGitHubSource.next_check_at <= now, Skill.archived_at.is_(None))
         .group_by(SkillGitHubSource.repository, SkillGitHubSource.branch)
         .order_by(func.min(SkillGitHubSource.next_check_at))
         .limit(limit)
@@ -155,11 +162,15 @@ async def due_branches(db: AsyncSession, *, now: datetime, limit: int) -> list[t
 async def followers(
     db: AsyncSession, *, repository: str, branch: str
 ) -> Sequence[tuple[SkillGitHubSource, str]]:
-    """Every skill following the branch, in every organization, with its name."""
+    """Every skill following the branch, in every organization, with its name; no archived one."""
     result = await db.execute(
         select(SkillGitHubSource, Skill.name)
         .join(Skill, Skill.id == SkillGitHubSource.skill_id)
-        .where(SkillGitHubSource.repository == repository, SkillGitHubSource.branch == branch)
+        .where(
+            SkillGitHubSource.repository == repository,
+            SkillGitHubSource.branch == branch,
+            Skill.archived_at.is_(None),
+        )
         .order_by(SkillGitHubSource.organization_id, SkillGitHubSource.path)
     )
     return result.tuples().all()

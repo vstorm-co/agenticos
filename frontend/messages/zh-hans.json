@@ -1265,6 +1265,55 @@
     "testedSpecUnread": "无法读取此 run 所测试的版本。{reason}",
     "keyNotStoredForEndpoint": "此密钥未针对该端点存储，因此绝不会发送到这里。请在 vault 中打开该密钥并添加此地址，或选择已为其存储的密钥。",
     "endpointBeforeKey": "请先输入端点：密钥是针对该地址存储的，不会发送到其他任何地方。",
+    "archiveStops": {
+      "title": "归档时关闭的项目",
+      "description": "归档此 agent 时关闭了以下项目。请开启仍需要的项目；每一项都会经过各自的检查。",
+      "select": "选择 {name}",
+      "kind": {
+        "routine": "例行任务",
+        "watch": "监视",
+        "eval_suite": "评估套件",
+        "exposure": "渠道",
+        "embed": "Embed",
+        "task": "任务"
+      },
+      "blocked": {
+        "creator_only": "只有其创建者可以开启",
+        "owner_at_limit": "仍处于归档状态：其所有者的监视数量已达上限",
+        "not_permitted": "需要发布此 agent 的权限",
+        "task_cancelled": "归档 agent 时已取消"
+      },
+      "turnAllOn": "全部开启",
+      "turnSelectedOn": "{count, plural, =0 {开启所选项} =1 {开启所选的 1 项} other {开启所选的 # 项}}",
+      "turnedOn": "已重新开启",
+      "othersWatches": "{count, plural, =1 {另有 1 个其他成员的监视也已关闭；只有其所有者可以开启} other {另有 # 个其他成员的监视也已关闭；只有其所有者可以开启}}",
+      "someRefused": "{count, plural, =1 {1 项无法开启} other {# 项无法开启}}",
+      "scheduleAgain": "重新安排",
+      "hiddenTasks": "{count, plural, =1 {你无法查看的看板上有 1 个任务也已取消} other {你无法查看的看板上有 # 个任务也已取消}}"
+    },
+    "archiveImpact": {
+      "stops": "同时停止 {list}。",
+      "failed": "无法读取归档会停止哪些内容。请关闭此窗口后重试。",
+      "routine": "{count, plural, =1 {1 个例行任务} other {# 个例行任务}}",
+      "watch": "{count, plural, =1 {1 个监视} other {# 个监视}}",
+      "eval_suite": "{count, plural, =1 {1 个评估套件} other {# 个评估套件}}",
+      "exposure": "{count, plural, =1 {1 个渠道绑定} other {# 个渠道绑定}}",
+      "embed": "{count, plural, =1 {1 个 embed} other {# 个 embed}}",
+      "task": "{count, plural, =1 {1 个计划任务} other {# 个计划任务}}",
+      "delegators": "{named, plural, =0 {{hidden, plural, other {有 # 个你无法查看的 agent 委派给它}}} other {委派给它的 agent：<names></names>{hidden, plural, =0 {} other {，以及另外 # 个你无法查看的 agent}}}}。归档期间，它们的 run 会失败。"
+    },
+    "archivedBinding": {
+      "notice": "知识库“{name}”已归档，agent 运行时会跳过它",
+      "restore": "恢复",
+      "unbind": "解除绑定",
+      "publishNote": "{count, plural, =1 {已归档的知识库 {names} 仍保持绑定，但 agent 不会搜索它。} other {已归档的知识库 {names} 仍保持绑定，但 agent 不会搜索它们。}}",
+      "skillNotice": "Skill “{name}”已归档，agent 运行时会跳过它",
+      "publishSkillNote": "{count, plural, =1 {已归档的 skill {names} 仍保持绑定，但 agent 不会加载它。} other {已归档的 skill {names} 仍保持绑定，但 agent 不会加载它们。}}",
+      "connectionNotice": "MCP 连接“{name}”已归档；agent 运行时会跳过它的工具",
+      "publishConnectionNote": "{count, plural, =1 {已归档的 MCP 连接 {names} 仍保持绑定，但 agent 不会使用它的工具。} other {已归档的 MCP 连接 {names} 仍保持绑定，但 agent 不会使用它们的工具。}}",
+      "title": "已归档的项目",
+      "summary": "{count, plural, other {仍关联 # 个已归档项目}} · {names}"
+    },
     "onePerLine": "每行一个",
     "enableIntegrationTool": "启用 {tool}",
     "contextFilesDetail": "此 agent 读取的常驻上下文——注入其 prompt 的术语表或政策，或按需读取的文件。",
@@ -2495,6 +2544,14 @@
       "approveAcceptImprovement": "接受 {agent} 的第 {attempt} 次尝试（{verdict, select, better {更好} criteria_better {标准上更好} no_change {无变化} criteria_worse {标准上更差} regression {更差} inconclusive {无定论} other {未测量}}）{publish, select, yes {并发布} other {为草稿}}",
       "approvePublishAgent": "发布 {agent}",
       "approveProposePlan": "{steps} 个步骤中有 {covered_count} 个，之后无需再次询问即可运行",
+      "approveArchiveAgent": "归档 agent {agent}",
+      "approveArchiveRoutine": "归档 {agent} 的{named, select, yes {例行任务 {routine}} other {一个例行任务}}",
+      "approveArchiveKnowledgeBase": "归档知识库 {name}{bound, select, named {。使用它的 agent 会跳过它：{agents}} hidden {。使用它的 agent 会跳过它} other {}}",
+      "approveArchiveSkill": "归档 skill {name}{bound, select, named {。使用它的 agent 会跳过它：{agents}} hidden {。使用它的 agent 会跳过它} other {}}",
+      "approveArchiveMcpConnection": "归档 MCP 服务器 {name}{bound, select, named {。使用它的 agent 会跳过它：{agents}} hidden {。使用它的 agent 会跳过它} other {}}",
+      "approveArchiveWorkflow": "归档工作流 {workflow}",
+      "approveUpdateKnowledgeSource": "更改 {base} 的同步源 {source}",
+      "approveKeepResource": "保留 {name}{duration, select, 3m {，为期 3 个月} 6m {，为期 6 个月} other {，直到有人停止保留}}",
       "approveChangeSkillVersion": "{state, select, main {将 {agent} 切换到 {skill} 的主线} pinned {将 {agent} 固定到 {skill} v{version}} other {将 {agent} 切换到 {skill} 的分支 {fork}}}",
       "approveAcceptSkillImprovement": "{outcome, select, apply {应用改进后的 skill {skill}} apply_and_pin {应用改进后的 skill {skill}，并固定会受其影响的 agent} fork_for_helped {为受益的 agent 派生 {skill} 的分支} fork_for_chosen {为 {agents} 派生 {skill} 的分支} catch_up {让 {skill} 的分支赶上主线} other {将 {skill} 的分支还原到主线}}",
       "approveStartEvalRun": "在 dataset {dataset} v{version} 上测试 {agent}",
@@ -2513,6 +2570,9 @@
       "documentText": "文档正文",
       "documentPicture": "文档图片",
       "documentPictureFrom": "{document}，第 {page} 页",
+      "approveArchiveSkillFork": "归档 skill {skill} 的分支 {fork}",
+      "approveDeactivateChannelBot": "关闭渠道机器人 {bot}",
+      "approveArchiveWatch": "归档你的监视 {watch}",
       "resultHidden": "结果已隐藏",
       "hiddenFromOthers": "对其他人隐藏",
       "resultHiddenFromOthers": "结果对其他人隐藏",
@@ -3542,9 +3602,9 @@
           "description": "此组织尚未发布任何内容。",
           "title": "没有已发布的 agent"
         },
-        "idle": "已发布但本周期闲置：",
         "title": "Agent：被采用的与被遗忘的",
-        "description": "哪些 agent 被采用，哪些被遗忘。"
+        "description": "哪些 agent 被采用，哪些被遗忘。",
+        "toReview": "{count, plural, other {# 个 agent}} 待查看"
       },
       "approvals": {
         "empty": {
@@ -4142,7 +4202,8 @@
         "waitingLabel": {
           "approvals": "待批准的操作",
           "questions": "待回答的问题",
-          "suggestions": "agent 的建议"
+          "suggestions": "agent 的建议",
+          "deadlines": "本周到期"
         },
         "review": "去审核"
       },
@@ -4347,6 +4408,49 @@
       "background-tasks": {
         "title": "后台主题",
         "description": "你委派的工作及其结果"
+      },
+      "housekeeping": {
+        "title": "清理",
+        "description": "因无人使用而可以归档或降低频率的内容、按类型和过去八周统计的可节省金额，以及每条待查看的建议。",
+        "empty": "没有待查看的内容。",
+        "toReview": "{count, plural, other {# 项待查看}}",
+        "amount": "每月可节省约 {amount}",
+        "typeNames": {
+          "agent": "Agent",
+          "workflow": "工作流",
+          "routine": "例行任务",
+          "watch": "监视",
+          "knowledge_base": "知识库",
+          "skill": "Skill",
+          "skill_fork": "Skill 分支",
+          "mcp_connection": "MCP 服务器",
+          "channel_bot": "渠道机器人",
+          "api_key": "API 密钥",
+          "secret": "Vault 密钥",
+          "eval_suite": "评估套件",
+          "model_profile": "模型",
+          "member": "人员"
+        },
+        "open": "打开",
+        "unnamed": "未命名的例行任务",
+        "measure": {
+          "label": "显示",
+          "count": "数量",
+          "amount": "节省"
+        },
+        "noAmount": "无金额",
+        "byType": "按类型",
+        "otherTypes": "{count, plural, other {# 种其他类型}}",
+        "otherBar": "其他",
+        "typeWithCount": "{type} · {count}",
+        "trend": "过去 8 周",
+        "trendCaption": "每周末的未处理建议",
+        "trendCaptionAmount": "每周末的每月可节省金额",
+        "first": "建议先看",
+        "reviewAll": "查看全部",
+        "history": "历史",
+        "off": "清理已关闭。",
+        "switchOn": "开启"
       },
       "reachable": {
         "title": "谁可以联系",
@@ -4553,7 +4657,8 @@
         "approvals": "{count, plural, other {# 项操作待批准}}",
         "review": "{count, plural, =1 {1 条回答待审核} other {# 条回答待审核}}",
         "suites": "{count, plural, =1 {1 个失败的套件} other {# 个失败的套件}}",
-        "suggestions": "{count, plural, other {收件箱中有 # 条建议}}"
+        "suggestions": "{count, plural, other {收件箱中有 # 条建议}}",
+        "deadlines": "{count, plural, other {本周有 # 项计划的暂停或撤销可由你处理}}"
       },
       "summary": "本周期内，你的 agent <b>{runs, plural, =0 {没有运行} =1 {运行了 1 次} other {运行了 # 次}}</b>。{waiting, plural, =0 {没有等你处理的事项。} =1 {有 <b>1 项</b>待你决定。} other {有 <b>#</b> 项待你决定。}}",
       "help": "一览你的一天：agent 做了什么、哪些事项在等你，以及还有哪些待设置。标签页可在个人工作、组织和部署之间切换。"
@@ -5333,7 +5438,18 @@
     "uploadFailed": "上传失败",
     "uploaded": "已上传 {name}",
     "pictureRetryQueued": "图片描述已排队等待重试",
-    "documentIndexingQueued": "文档索引已排队"
+    "documentIndexingQueued": "文档索引已排队",
+    "archived": "知识库已归档",
+    "restored": "知识库已恢复",
+    "archive": {
+      "title": "归档 {name}？",
+      "description": "不会删除任何内容。其文档、文件和同步源都会保留；它会变为只读，计划同步会停止，agent 会跳过它，直到恢复为止。可在“知识库 → 已归档”中恢复。",
+      "confirm": "归档",
+      "usedBy": "{count, plural, =1 {1 个正在使用的 agent 绑定了它。该 agent 会保留绑定并跳过此知识库：} other {# 个正在使用的 agent 绑定了它。这些 agent 会保留绑定并跳过此知识库：}}",
+      "hiddenAgents": "{count, plural, =1 {以及 1 个你无法查看的 agent} other {以及 # 个你无法查看的 agent}}",
+      "impactFailed": "无法读取哪些 agent 绑定了此知识库。请关闭此窗口后重试。"
+    },
+    "failedResumeSource": "恢复同步源失败"
   },
   "layout": {
     "breadcrumb": "面包屑导航",
@@ -5609,7 +5725,37 @@
     "sendMemberIdentityHint": "通过签名断言发送成员的 ID、已验证的电子邮件地址和显示名称。需要使用 HTTPS 的 Streamable HTTP 或 SSE 端点。",
     "showServerPagesHint": "部分工具附带交互式页面（MCP Apps），例如图表或仪表盘。开启后，页面会显示在网页聊天的回答下方，并可使用此服务器的工具，且仍受 agent 的工具和审批约束。默认关闭：页面是服务器运营方的代码。",
     "serverPageDomains": "允许的页面来源",
-    "serverPageDomainsHint": "每行一个 HTTPS 来源，例如 https://viewer.diagrams.net。已批准的来源可以接收页面数据；留空则阻止外部资源。"
+    "serverPageDomainsHint": "每行一个 HTTPS 来源，例如 https://viewer.diagrams.net。已批准的来源可以接收页面数据；留空则阻止外部资源。",
+    "archive": {
+      "action": "归档",
+      "filter": "已归档",
+      "title": "归档 {name}？",
+      "description": "不会删除任何内容。其凭据、工具和绑定都会保留，但不会再被使用；在恢复或删除之前，其名称仍被占用。可在“集成 → 已归档”中恢复。",
+      "confirm": "归档",
+      "usedBy": "{count, plural, =1 {1 个正在使用的 agent 绑定了它。该 agent 会保留绑定，但不再包含其工具：} other {# 个正在使用的 agent 绑定了它。这些 agent 会保留绑定，但不再包含其工具：}}",
+      "hiddenAgents": "{count, plural, =1 {以及 1 个你无法查看的 agent} other {以及 # 个你无法查看的 agent}}",
+      "routines": "{count, plural, =1 {1 个例行任务通过它注册了 webhook。在恢复之前，无法通过它设置新的内容。} other {# 个例行任务通过它注册了 webhook。在恢复之前，无法通过它设置新的内容。}}",
+      "watches": "{count, plural, =1 {1 个监视读取它，将暂停到它恢复为止。} other {# 个监视读取它，将暂停到它恢复为止。}}",
+      "workflows": "{count, plural, =1 {1 个已发布的工作流会调用它。在恢复之前，其 MCP 调用步骤会失败。} other {# 个已发布的工作流会调用它。在恢复之前，其 MCP 调用步骤会失败。}}",
+      "archived": "连接已归档",
+      "restored": "连接已恢复",
+      "restoredNeedsReconnect": "连接已恢复，但无法访问。请重新连接后再让 agent 使用。",
+      "deleted": "连接已删除",
+      "none": "没有已归档的连接",
+      "noneHint": "从菜单中归档的账户会列在这里，可恢复或删除。",
+      "ownerOrganization": "组织的",
+      "ownerPersonal": "你的",
+      "archivedOn": "归档于 {date}",
+      "restore": "恢复",
+      "restoreNamed": "恢复 {name}",
+      "delete": "删除",
+      "deleteNamed": "删除 {name}",
+      "deleteTitle": "删除 {name}？",
+      "deleteDescription": "连接及其凭据将被永久移除。绑定它的 agent 会失去该服务器。",
+      "impactFailed": "无法读取归档会停止哪些内容。请关闭此窗口后重试。"
+    },
+    "nothingToReview": "没有待查看的内容",
+    "nothingToReviewDescription": "清理会建议处理一段时间内没有 agent 调用其工具的 MCP 服务器，包括组织的和你自己的。目前没有待查看的服务器。"
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -5768,6 +5914,7 @@
     "eventSources": "事件源",
     "more": "更多",
     "reports": "报表",
+    "housekeeping": "清理",
     "developer": "开发者",
     "drawerMode": "导航模式"
   },
@@ -6538,6 +6685,10 @@
         "title": "系统 agent",
         "body": "平台自己运行的 agent，按职能分组：为评估回答评分的评审、用例生成器、缺口起草器和分类器，以及创作助手。打开某个 agent 可更改它的指令、模型或 budget；dataset 在其“评分”标签页上选择评审，“新建 agent”可添加另一个评审。"
       },
+      "agents-review-banner": {
+        "title": "值得一看",
+        "body": "清理会统计一段时间内无人运行的 agent、从未发布的草稿和很久以前归档的 agent。点击“查看”即可显示；在你操作之前不会有任何更改。"
+      },
       "dataset-judge": {
         "title": "评审",
         "body": "通过搜索选择已保存的模型；如果你有权限，也可以添加模型。设置评判标准和参考对比。旧的评分会保留它们当时使用的评分配置。"
@@ -6781,6 +6932,14 @@
       "evals-all": {
         "title": "所有评估 run",
         "body": "你能看到的所有 agent 的 run，最新的在前。每个都会打开到其结论；agent 的“评估”标签页只保存该 agent 自己的 run。"
+      },
+      "evals-review-banner": {
+        "title": "值得一看",
+        "body": "清理会统计这样的计划套件：其大多数 run 之前，agent 及其读取的内容都没有变化。点击“查看”即可显示；在你操作之前不会有任何更改。"
+      },
+      "evals-suites": {
+        "title": "待查看的套件",
+        "body": "清理建议改为仅在有更改时运行的计划套件。每个套件会在其 agent 的“评估”标签页中打开，也可在此处用“查看”处理。"
       },
       "routines-watches": {
         "title": "监视你账户的功能",
@@ -7046,6 +7205,18 @@
         "title": "后台工作",
         "body": "关注你的 agent 正在处理的主题，并回到它们的结果。"
       },
+      "housekeeping-summary": {
+        "title": "清理发现了什么",
+        "body": "“可节省”汇总各条建议，点击某个类型的条形可筛选列表。“本周”列出清理将暂停或撤销的内容及时间，“已搁置”统计你暂缓、不再提醒或保留的内容。"
+      },
+      "housekeeping-tabs": {
+        "title": "查看、搁置与回顾",
+        "body": "“待查看”为每个资源显示一张卡片，收益最大的在前。“已隐藏和已保留”列出你暂缓、不再提醒或保留的内容，“历史”显示谁做了什么决定以及清理做了什么。"
+      },
+      "housekeeping-detail": {
+        "title": "打开卡片查看完整情况",
+        "body": "卡片会在列表旁打开：资源每周的活动、为何被建议、接下来会发生什么，以及每个操作会带来的更改。用方向键可切换到下一张卡片。"
+      },
       "org-system-agents": {
         "title": "后台服务",
         "body": "为平台服务选择模型和 budget，并查看它们的用量。每日简报设置在“主动式”中。"
@@ -7286,6 +7457,54 @@
         "title": "逐步或搜索",
         "body": "“逐步”每次尝试提出一次修改。“搜索变体”会编写 skill 文本的多个版本，在某个 agent 的训练问题上为它们评分，并把最好的带到“更改”。"
       },
+      "mcp-archived": {
+        "title": "收起一个连接",
+        "body": "无人使用的账户可从其菜单中归档：它会保留凭据和绑定，agent 不再包含其工具，其监视会暂停。“已归档”会再次列出它们，并提供恢复和删除。"
+      },
+      "routines-archived": {
+        "title": "收起，而非删除",
+        "body": "不再需要的例行任务可以归档：它会停止运行，从此列表中移除，并保留历史。“已归档”会再次显示它们，恢复后处于暂停状态。“待查看”显示清理建议你查看的内容。"
+      },
+      "org-housekeeping": {
+        "title": "清理",
+        "body": "多少天未使用后控制台会建议归档，以及归档多久后会建议删除。不希望收到建议的类型可以关闭。"
+      },
+      "org-housekeeping-history": {
+        "title": "清理历史",
+        "body": "谁更改了设置、保留了内容，或在清理提出建议期间归档、删除或暂停了内容，以及清理自行执行了什么。没有组织设置权限时，你只会看到与自己相关的部分。“打开历史”会在“清理”页面中显示。"
+      },
+      "org-key-auto-revoke": {
+        "title": "未使用的 API 密钥",
+        "body": "撤销超过此天数无人使用的 API 密钥。默认关闭，需手动开启；密钥的签发者会提前一周收到提醒，已撤销的密钥无法恢复。"
+      },
+      "routines-review-banner": {
+        "title": "值得一看",
+        "body": "清理会统计无人阅读结果、长期暂停或运行频率高于需要的例行任务。点击“查看”即可显示；在你操作之前不会有任何更改。"
+      },
+      "knowledge-review-banner": {
+        "title": "值得一看",
+        "body": "清理会统计无人搜索或同步频率高于需要的知识库。点击“查看”即可显示；在你操作之前不会有任何更改。"
+      },
+      "agent-archive-stops": {
+        "title": "归档关闭了什么",
+        "body": "恢复后，因归档而停止的例行任务、监视、套件、渠道和 embed 会列在这里。请重新开启仍需要的项目。"
+      },
+      "knowledge-archived": {
+        "title": "收起，而非删除",
+        "body": "无人使用的知识库可以归档：它会保留全部内容，停止同步，agent 会跳过它。“已归档”会再次显示它们，可随时恢复。"
+      },
+      "skills-archived": {
+        "title": "收起，而非删除",
+        "body": "无人使用的 skill 可以归档：它会保留全部内容，agent 不再加载它，其进行中的会话和检查会被取消。“已归档”会再次显示它们，可随时恢复。"
+      },
+      "skills-review-banner": {
+        "title": "值得一看",
+        "body": "清理会统计一段时间内没有 run 加载的 skill、无人读取的分支和很久以前归档的 skill。点击“查看”即可显示；在你操作之前不会有任何更改。"
+      },
+      "mcp-review-banner": {
+        "title": "值得一看",
+        "body": "清理会统计一段时间内没有 agent 调用其工具的组织 MCP 服务器，以及很久以前归档的服务器。点击“查看”即可显示；在你操作之前不会有任何更改。"
+      },
       "integration-provider-setup": {
         "title": "组织集成",
         "body": "管理员在此一次性配置 Google、Microsoft 或 Slack。成员从“集成”或聊天中连接自己的账户。"
@@ -7334,6 +7553,34 @@
         "title": "打开记忆表单",
         "body": "描述这条事实，并在需要时添加有类型的值或生效日期。",
         "absent": "在“个人”中打开“声明”视图，或切换到你可以编辑的组织库。"
+      },
+      "channels-review-banner": {
+        "title": "值得一看",
+        "body": "清理会统计一段时间内无人发消息的机器人，以及很久以前关闭的机器人。点击“查看”即可显示；在你操作之前不会有任何更改。"
+      },
+      "api-keys-review-banner": {
+        "title": "值得一看",
+        "body": "清理会统计你的密钥中一段时间内无人使用的密钥。点击“查看”即可显示；在你操作之前不会有任何更改，除非你的组织会撤销未使用的密钥，届时你会提前一周收到提醒。"
+      },
+      "secrets-review-banner": {
+        "title": "值得一看",
+        "body": "清理会统计没有任何引用的密钥：没有 agent、连接、工作流或 run 使用它们。点击“查看”即可显示；在你确认之前不会删除任何内容。"
+      },
+      "workflows-review-banner": {
+        "title": "值得一看",
+        "body": "清理会统计一段时间内未被启动的已发布工作流，以及从未发布的草稿。点击“查看”即可显示；在你操作之前不会有任何更改。"
+      },
+      "skill-archived-forks": {
+        "title": "你归档的分支",
+        "body": "无人使用的分支可以归档。打开此列表可查看已归档的分支并将其恢复：恢复后它会重新接收新版本，agent 也可以移回该分支。"
+      },
+      "models-review-banner": {
+        "title": "没有被使用的模型",
+        "body": "清理会列出自创建以来没有 agent、工作流或 run 使用过的模型。可以输入名称确认后删除、保留，或稍后再处理。"
+      },
+      "housekeeping-member-estate": {
+        "title": "收尾处理成员留下的内容",
+        "body": "成员的查看页面会列出其拥有的内容，并标出其他人仍在使用的部分。其余内容可一步收尾处理，也可用“撤销”恢复。"
       },
       "org-custom-roles": {
         "title": "自定义角色",
@@ -8040,6 +8287,8 @@
       "nameRequired": "请输入此工作流的名称。",
       "startRunFileField": "文件来自 App 任务：请打开此工作流所属的 App，并在那里添加。",
       "startRunFileUpload": "文档、电子表格、文本和图片。run 会保留自己的副本。",
+      "nothingToReview": "没有待查看的内容",
+      "nothingToReviewDescription": "目前清理没有建议归档或删除的工作流。",
       "startRunJsonHint": "为触发器添加输入字段，即可用表单代替 JSON 填写。",
       "startRunKeepInput": "为测试 run 保留此输入",
       "startRunKeepInputHint": "测试草稿会重复使用这些值，直到你修改为止。",
@@ -8669,7 +8918,11 @@
       "discardVersionChanged": "已发布了更新的版本。放弃草稿前请先查看。",
       "speechUseOrganizationDefaults": "使用组织默认值",
       "speechOrganizationDefaultsHint": "一并继承组织的 provider、模型、语音和密钥。关闭后可为此 agent 配置自己的语音。",
-      "background": "后台"
+      "background": "后台",
+      "filterToReview": "待查看",
+      "nothingToReview": "没有待查看的内容",
+      "nothingToReviewDescription": "目前清理没有建议归档或删除的 agent。",
+      "deleteDraftDescription": "这会删除从未发布过的草稿，以及指向它的每个共享。其测试 run 会保留作为记录。"
     },
     "auth": {
       "backSign": "返回登录",
@@ -9028,7 +9281,11 @@
       "mattermostPluginOrganization": "组织 ID：<code>{id}</code>",
       "mattermostPluginInstructions": "插件与安装说明",
       "mattermostPluginFinishHint": "在 Mattermost 中连接后，请在此刷新渠道。每个人在聊天前都必须关联自己的 AgenticOS 账户。",
-      "mattermostPluginRefresh": "刷新渠道"
+      "mattermostPluginRefresh": "刷新渠道",
+      "showLabel": "显示",
+      "showAll": "所有机器人",
+      "reviewEmptyTitle": "没有待查看的机器人",
+      "showAllBots": "显示所有机器人"
     },
     "invitations": {
       "acceptInvitation": "接受邀请",
@@ -9136,9 +9393,23 @@
       "uploadOptions": "上传选项",
       "uploadWithDifferentSettings": "使用不同设置上传…",
       "retryDocumentHint": "使用当前知识库设置和待生效的上传更改重试。可能产生 provider 费用。",
+      "restore": "恢复",
+      "archiveKnowledgeBase": "归档知识库",
+      "archivedTitle": "此知识库已归档",
+      "archivedDescription": "它是只读的，计划同步不会运行，agent 也不会搜索它。恢复后即可再次使用。",
+      "noArchivedBases": "没有已归档的知识库",
+      "noBasesToReview": "没有待查看的知识库",
+      "everyBaseArchived": "所有知识库都已归档",
+      "archivedBadge": "已归档",
+      "viewFilterLabel": "显示",
+      "viewFilterAll": "全部",
+      "viewFilterArchived": "已归档",
       "credentialRefused": "凭据 ··{hint} 已于 {date} 被拒绝。请在 vault 中修复。",
       "credentialRefusedNoHint": "凭据已于 {date} 被拒绝。请在 vault 中修复。",
-      "credentialRefusedVault": "打开 vault"
+      "credentialRefusedVault": "打开 vault",
+      "paused": "已暂停",
+      "pausedSince": "自 {date} 起暂停",
+      "resumeSource": "继续"
     },
     "mcp-servers": {
       "integrations": "集成",
@@ -9256,6 +9527,7 @@
       "deploymentAdminHint": "在此拥有全部组织权限，与分配的角色无关。",
       "removeFromOrganization": "从组织中移除",
       "removeMemberHint": "{name} 将立即失去对此组织的访问权限。其账户和其他组织不受影响。",
+      "tabUnavailable": "你在此组织中无法使用该标签页，因此改为显示“成员”。",
       "customRoles": "自定义角色",
       "customRolesBody": "所有者和管理员可以为该组织定义角色。",
       "newCustomRole": "新建角色",
@@ -9906,6 +10178,12 @@
       "prefMcpServerDownTrigger": "组织的某个 MCP 服务器对其检查或某个 run 不再响应。每次故障只向管理员和绑定它的 agent 的所有者发送一次。",
       "prefMcpServerRecovered": "MCP 服务器恢复响应",
       "prefMcpServerRecoveredTrigger": "之前不再响应的服务器已恢复，绑定它的 agent 重新拥有其工具。",
+      "prefHousekeepingPausePlanned": "计划中的清理暂停",
+      "prefHousekeepingPausePlannedTrigger": "你负责的例行任务或知识库因无人使用，将在一周后暂停。",
+      "prefHousekeepingDigest": "每周清理摘要",
+      "prefHousekeepingDigestTrigger": "每周一早上：因无人使用而可以清理的内容，以及能节省多少。",
+      "prefRoutineMovedWithAgent": "随 agent 归档的例行任务",
+      "prefRoutineMovedWithAgentTrigger": "你负责的例行任务因其 agent 被归档或恢复而随之归档或恢复。",
       "prefArtifactShareRequested": "页面请求",
       "prefArtifactShareRequestedTrigger": "有人请求打开或共享你拥有的页面，或更改其显示的数据。",
       "agentContext": {
@@ -10017,7 +10295,12 @@
       "prefTableCellsReview": "待审核的单元格",
       "prefTableCellsReviewTrigger": "agent 填充表的某一列时，对部分单元格不确定。每列每天最多发送一次，发给其更改或“开始”操作触发此次填充的成员。",
       "prefMemoryDeadlineChange": "记忆截止日期变更",
-      "prefMemoryDeadlineChangeTrigger": "你能阅读的共享承诺更改了截止日期、被取消或需要审核。"
+      "prefMemoryDeadlineChangeTrigger": "你能阅读的共享承诺更改了截止日期、被取消或需要审核。",
+      "prefApiKeyRevocation": "未使用的 API 密钥",
+      "prefApiKeyRevocationTrigger": "你的某个 API 密钥因无人使用即将被撤销或已被撤销。",
+      "prefHousekeepingMemberInactive": "不再活跃的成员",
+      "prefResourceOwnerChanged": "所有权变更",
+      "prefHousekeepingMemberInactiveTrigger": "在你管理成员的组织中，有人不活跃的时间已达到清理阈值。"
     },
     "skills": {
       "allCategories": "全部分类",
@@ -10059,7 +10342,13 @@
       "skills2": "Skill",
       "sort": "排序",
       "writeDownSomethingYour": "把可重复的流程变成 skill：审核清单、报告格式或支持流程。再把它附加到需要的 agent 上。",
-      "youCannotSeeOrganization": "你无法查看此组织的 skill"
+      "youCannotSeeOrganization": "你无法查看此组织的 skill",
+      "viewFilterLabel": "显示",
+      "viewFilterAll": "全部",
+      "viewFilterArchived": "已归档",
+      "noArchivedSkills": "没有已归档的 skill",
+      "nothingToReview": "没有待查看的内容",
+      "nothingToReviewDescription": "清理会建议处理没有 run 加载的 skill 和无人读取的分支。目前没有待查看的项目。"
     },
     "vault": {
       "accessTo": "{name} 的访问权限",
@@ -10185,7 +10474,12 @@
       },
       "emptyTitle": "暂无凭据",
       "emptyDetail": "添加密钥或连接账户，即可在 agent 中使用。",
-      "connectAccount": "连接账户"
+      "connectAccount": "连接账户",
+      "filterLabel": "显示",
+      "filterAll": "所有密钥",
+      "nothingToReview": "没有待查看的内容",
+      "nothingToReviewDetail": "你可以编辑的每个密钥都在使用中，或存储时间不足 30 天。",
+      "deleteUnreferenced": "没有任何内容引用此密钥。删除后会将其从 vault 中永久移除。"
     },
     "workspaces": {
       "failedLoadWorkspaces": "加载 workspace 失败",
@@ -11249,6 +11543,34 @@
     "appReadComments": "查看内容和评论",
     "appComment": "评论"
   },
+  "ownership": {
+    "transfer": "转移",
+    "transferAria": "转移所有权",
+    "noOwner": "目前没有所有者",
+    "title": "转移所有权",
+    "why": "将其交给另一位成员。你确认后对方立即成为所有者；它使用的凭据仍归存储者所有。",
+    "newOwner": "新所有者",
+    "choose": "选择成员",
+    "keepMine": "保留我的编辑者访问权限",
+    "keepTheirs": "保留 {name} 的编辑者权限",
+    "noTakingBack": "转移后，只有对方、所有者或管理员才能将其交还。",
+    "back": "返回",
+    "cancel": "取消",
+    "continue": "继续",
+    "submit": "转移所有权",
+    "handedOver": "{name} 现在是所有者。",
+    "handedBack": "{kind, select, routine {已交还给原所有者。如果转移使其暂停，它会保持暂停，直到所有者重新审查。} other {已交还给原所有者。}}",
+    "undo": "撤销",
+    "consequence": {
+      "agent": "从现在起，{name} 拥有此 agent，并管理其配置、共享和版本。其连接和凭据保持不变。",
+      "workflow": "从现在起，{name} 拥有并管理此工作流。其触发器仍以发布者的身份运行。",
+      "collection": "从现在起，{name} 拥有此知识库，并管理其文档和同步源。",
+      "skill": "从现在起，{name} 拥有并管理此 skill 及其版本。",
+      "dataset": "从现在起，{name} 拥有此 dataset 并管理其用例。",
+      "routine": "从现在起，{name} 拥有此例行任务，它将以其身份运行。它会暂停，直到 {name} 审查它可以访问的内容；原先以创建者身份操作的例行任务将不再如此。原所有者仅保留其对该 agent 已有的访问权限。",
+      "eval_suite": "从现在起，{name} 拥有此评估套件，其计划 run 将以其身份运行。原所有者仅保留其对该 agent 已有的访问权限。"
+    }
+  },
   "skills": {
     "addFile": "添加文件",
     "apply": "应用",
@@ -11623,7 +11945,12 @@
         }
       },
       "skillDetails": "Skill 详情",
-      "openFullView": "打开完整视图"
+      "openFullView": "打开完整视图",
+      "archivedBadge": "已归档",
+      "archive": "归档",
+      "restore": "恢复",
+      "archivedTitle": "此 skill 已归档",
+      "archivedDescription": "它是只读的，绑定它的 agent 不会加载它。恢复后即可再次使用。"
     },
     "check": {
       "title": "在每个使用它的 agent 上检查此更改",
@@ -11723,7 +12050,28 @@
       "download": "下载文件",
       "binaryHelp": "二进制文件会原样保留。请下载此文件，或通过上传替换它。"
     },
+    "archivedBadge": "已归档",
+    "archive": {
+      "archived": "Skill 已归档",
+      "restored": "Skill 已恢复",
+      "title": "归档 {name}？",
+      "description": "不会删除任何内容。其版本、分支、文件和历史都会保留；它会变为只读，agent 会跳过它，直到恢复为止。可在“Skill → 已归档”中恢复。",
+      "confirm": "归档",
+      "usedBy": "{count, plural, =1 {1 个正在使用的 agent 绑定了它。该 agent 会保留绑定并跳过此 skill：} other {# 个正在使用的 agent 绑定了它。这些 agent 会保留绑定并跳过此 skill：}}",
+      "hiddenAgents": "{count, plural, =1 {以及 1 个你无法查看的 agent} other {以及 # 个你无法查看的 agent}}",
+      "cancels": "归档会取消正在运行的{sessions, plural, =0 {改进会话（0 个）} =1 { 1 个改进会话} other { # 个改进会话}}和{checks, plural, =0 {检查（0 个）} =1 { 1 个检查} other { # 个检查}}。",
+      "impactFailed": "无法读取归档会停止哪些内容。请关闭此窗口后重试。",
+      "forkArchived": "分支已归档",
+      "forkRestored": "分支已恢复"
+    },
     "savingReachesEveryAgent": "保存后，所有绑定此 skill 的 agent 在下次 run 时都会生效。没有草稿，也没有发布步骤。",
+    "archivedForks": {
+      "title": "已归档的分支",
+      "loading": "正在加载已归档的分支…",
+      "none": "此 skill 没有已归档的分支。",
+      "archivedOn": "归档于 {date}",
+      "restore": "恢复"
+    },
     "github": {
       "title": "GitHub",
       "import": "从 GitHub 导入",
@@ -12016,6 +12364,126 @@
     "agentsPerChatCount": "{count, plural, other {# 个 agent}}",
     "agentsPerChatSaved": "一次聊天现在最多可有 {count} 个 agent",
     "agentsPerChatFailed": "无法更改一次聊天可有多少个 agent",
+    "housekeeping": {
+      "title": "清理",
+      "description": "建议可以清理的内容：归档一段时间内无人使用的内容，删除长期归档的内容，暂停无人阅读结果的例行任务和同步，以及降低它们的运行频率。开启自动暂停后，清理会在提前一周通知后自行暂停其中一部分。每条规则都有各自的阈值，也可以关闭。",
+      "readOnly": "只有可以更改组织设置的人才能更改这些阈值。",
+      "loadFailed": "无法加载清理阈值。",
+      "days": "天",
+      "daysRange": "请输入 {min} 到 {max} 之间的整数天数。",
+      "saved": "清理阈值已保存",
+      "keysTitle": "未使用的 API 密钥",
+      "keysDescription": "撤销一段时间内无人使用的 API 密钥。其签发者会提前一周收到提醒，已撤销的密钥无法恢复。",
+      "keysSaved": "未使用密钥的撤销设置已保存",
+      "rules": {
+        "agent": "没有实际 run 的 agent",
+        "workflow": "没有 run 的工作流",
+        "routine_unread": "无人阅读结果的例行任务",
+        "routine_paused": "已暂停的例行任务",
+        "knowledge_base": "无人搜索的知识库",
+        "skill": "没有 agent 加载的 skill",
+        "mcp_connection": "没有调用的 MCP 连接",
+        "channel_bot": "没有消息的渠道机器人",
+        "api_access_unused": "未使用的 API 密钥",
+        "api_access_never_used": "自创建以来从未使用的 API 密钥",
+        "vault_key": "自创建以来没有任何内容使用的 vault 密钥",
+        "delete_after_archived": "归档多久后建议删除",
+        "routine_cadence": "运行频率高于阅读频率的例行任务",
+        "routine_unchanged": "一直给出相同答案的例行任务",
+        "kb_sync_cadence": "同步频率高于搜索频率的知识库",
+        "kb_noop_sync": "计划同步没有带来任何更改的知识库",
+        "key_auto_revoke_policy": "撤销超过此时长未使用的 API 密钥；其所有者会提前一周收到提醒",
+        "eval_schedule_unchanged": "run 未检查到任何更改的计划评估套件",
+        "model_profile": "自添加以来从未使用的模型",
+        "agent_expensive_model": "很少使用且采用最昂贵模型之一的 agent",
+        "auto_pause": "自动暂停无人阅读的例行任务和无人搜索的同步",
+        "member_inactive": "在此不再活跃的成员",
+        "member_removal": "移除不活跃达到此时长且已查看的成员"
+      },
+      "autoPauseHint": "默认关闭，需手动开启。当例行任务的输出无人阅读或知识库无人搜索达到阈值时，其负责人会收到提醒，一周后它会被暂停，除非有人先保留或使用它。清理从不归档或删除任何内容，用普通开关即可恢复。",
+      "keyAutoRevokeHint": "默认关闭，需手动开启。已撤销的密钥无法恢复。选择“保留”可阻止撤销；“稍后提醒我”则不会。",
+      "memberRemovalHint": "默认关闭，需手动开启。在成员的查看页面提供移除选项；绝不会自动执行，也不适用于所有者或由目录或 Discord 管理的成员，且无法撤销。",
+      "customise": "自定义规则",
+      "offHint": "关闭后，不会提出建议、不会暂停任何内容，也不会撤销 API 密钥。重新开启后，已有的未处理建议会恢复显示。",
+      "keysSuspended": "此组织已关闭清理，因此在重新开启之前不会提醒或撤销任何密钥。",
+      "history": {
+        "title": "历史",
+        "description": "有关清理的决定和操作：设置、保留、它暂停、撤销或取消的内容，以及在它提出建议期间进行的每次归档、删除或暂停。内容来自审计日志，保留时间与审计日志相同。",
+        "descriptionOwn": "你对清理做出的决定和操作，以及它对你的密钥、例行任务和知识库自行执行的操作。内容来自审计日志，保留时间与审计日志相同。",
+        "none": "还没有任何记录。",
+        "loadFailed": "无法加载历史。",
+        "count": "{count, plural, other {# 条记录}}",
+        "via": {
+          "api_key": "{label, select, none {通过 API 密钥} other {通过 API 密钥 {label}…}}",
+          "assistant": "{label, select, none {通过助手} other {通过 {label}}}",
+          "ai_client": "通过 AI 客户端",
+          "routine": "{label, select, none {通过例行任务} other {通过例行任务 {label}}}",
+          "promotion": "通过自动晋升",
+          "member_removed": "因将其持有者移出组织",
+          "member_left": "因离开组织"
+        },
+        "open": "打开历史",
+        "filterType": "类型",
+        "anyType": "任何类型",
+        "filterPerson": "人员",
+        "anyone": "任何人",
+        "types": {
+          "agent": "Agent",
+          "workflow": "工作流",
+          "routine": "例行任务",
+          "watch": "监视",
+          "knowledge_base": "知识库",
+          "skill": "Skill",
+          "skill_fork": "Skill 分支",
+          "mcp_connection": "MCP 服务器",
+          "channel_bot": "渠道机器人",
+          "api_key": "API 密钥",
+          "secret": "Vault 密钥",
+          "eval_suite": "评估套件",
+          "model_profile": "模型",
+          "member": "成员"
+        },
+        "calledOff": {
+          "kept": "它已被保留",
+          "paused": "它已被手动暂停",
+          "policy_off": "自动暂停已关闭",
+          "used": "它再次被使用",
+          "gone": "它已被归档或删除",
+          "waiting": "其建议已不再适用"
+        },
+        "revocationWithdrawn": {
+          "kept": "它已被保留",
+          "used": "它再次被使用",
+          "policy_off": "自动撤销已关闭",
+          "later": "其撤销日期已推迟到一周以后"
+        },
+        "dueOn": "{date} 到期",
+        "until": "直到 {date}",
+        "suggestedAgain": "{date} 再次建议",
+        "retrying": "将在下一次夜间处理时重试",
+        "pausePlannedFor": "计划于 {date} 暂停",
+        "pausedByHousekeeping": "已被清理暂停",
+        "resolvedWhy": "已解决：{why}",
+        "alsoStopped": "同时停止了 {list}",
+        "setting": {
+          "days": "{rule}：{before} → {after, plural, other {# 天}}",
+          "switch": "{rule}：{before, select, true {开启} other {关闭}} → {after, select, true {开启} other {关闭}}"
+        },
+        "change": {
+          "model": "模型：{before} → {after}",
+          "syncSchedule": "同步：{before} → {after}",
+          "schedule": "计划：{before} → {after}",
+          "sourceRemoved": "移除了同步源 {name}",
+          "paused": "已暂停",
+          "resumed": "已恢复",
+          "published": "发布了新版本",
+          "deployed": "部署了新版本",
+          "other": "更改了其设置",
+          "byHand": "仅手动",
+          "unknown": "未知"
+        }
+      }
+    },
     "routineTrust": "例行任务可信任其 agent",
     "routineTrustDescription": "例行任务是否可以使用其 agent 日后获得的工具和数据源，而无需创建者再次审阅。",
     "routineTrustHint": "开启后，有权决定审批的人可以让计划型例行任务跟随其 agent：agent 日后获得的组织账户、工具和数据源无需新的审阅即可使用。其个人账户仍需审阅，且访问权限扩大时会通知他们。默认开启。",
@@ -12260,7 +12728,10 @@
     "dropboxUnreachable": "无法连接 Dropbox 以完成授权。请重新开始。",
     "dropboxPreviousKept": "此前的 Dropbox 授权保持有效，因为这里的另一个凭据在使用它。",
     "dropboxPreviousRevoking": "AgenticOS 正在请求 Dropbox 撤销此前的授权。如果 Dropbox 未确认，会通知此组织的管理员到 Dropbox 中结束它。",
-    "secretDeletedDropbox": "密钥已删除。使用它的 agent 下次 run 时会失败。除非这里的另一个凭据在使用，否则 AgenticOS 会请求 Dropbox 撤销此授权。"
+    "secretDeletedDropbox": "密钥已删除。使用它的 agent 下次 run 时会失败。除非这里的另一个凭据在使用，否则 AgenticOS 会请求 Dropbox 撤销此授权。",
+    "usedByEntry": "{name}（{kind, select, agent {agent} agent_environment {环境} routine {例行任务} workflow {工作流} knowledge_base {知识库} sync_source {同步源} model_profile {模型配置} mcp_connection {MCP 连接} channel_bot {渠道机器人} service_connection {服务连接} sandbox_connection {sandbox 连接} external_agent {远程 agent} organization {组织} watch {监视} conversation_task {任务} other {}}）",
+    "usedByHidden": "{kind, select, agent {一个隐藏的 agent} agent_environment {一个隐藏的环境} routine {一个隐藏的例行任务} workflow {一个隐藏的工作流} knowledge_base {一个隐藏的知识库} sync_source {一个隐藏的同步源} model_profile {一个隐藏的模型配置} mcp_connection {一个隐藏的 MCP 连接} channel_bot {一个隐藏的渠道机器人} service_connection {一个隐藏的服务连接} sandbox_connection {一个隐藏的 sandbox 连接} external_agent {一个隐藏的远程 agent} organization {组织的设置} watch {某位成员的监视} conversation_task {某位成员聊天中的任务} other {}}",
+    "usedByMore": "+{count}"
   },
   "context": {
     "created": "已创建 {name}",
@@ -12707,6 +13178,20 @@
       "readiness_unavailable": "无法检查此例行任务能否运行。“立即运行”仍会检查其权限。",
       "trust_not_allowed": "它信任其 agent，但其创建者或组织已不再允许这样做。请重新审核其访问权限。"
     },
+    "archive": "归档",
+    "restore": "恢复",
+    "archivedBadge": "已归档",
+    "archivedToast": "例行任务已归档",
+    "restoredToast": "例行任务已恢复。在你继续运行之前，它会保持暂停",
+    "listFilter": {
+      "label": "显示例行任务",
+      "all": "全部",
+      "archived": "已归档"
+    },
+    "archivedEmptyTitle": "没有已归档的例行任务",
+    "showArchived": "{count, plural, =1 {显示 1 个已归档的例行任务} other {显示 # 个已归档的例行任务}}",
+    "hideArchived": "隐藏已归档的例行任务",
+    "reviewEmptyTitle": "没有待查看的内容",
     "access": {
       "label": "例行任务访问权限",
       "title": "{named, select, yes {例行任务访问权限：{name}} other {例行任务访问权限}}",
@@ -12767,6 +13252,7 @@
       "kind": "{kind, select, capability {Capability} skill {Skill} context {上下文文件} knowledge {知识库} table {表} delegate {委托 agent} remote_agent {远程 agent} platform {平台} mcp_account {MCP 账户} chat_connection {聊天连接} phone {电话} terminal_account {终端账户} terminal_credential {终端凭据} event_source {事件源} other {其他}}",
       "unnamed": "已不可用"
     },
+    "runsNotYours": "你无法查看此例行任务的 run。",
     "roomPost": {
       "label": "发布到房间",
       "hint": "房间里的每个人都会看到回答。只要您在房间中就会发布。",
@@ -13642,6 +14128,9 @@
       "tableCellsReview": "“{table}”表中“{column}”列的单元格需要你审核：{count}。",
       "mcpServerDown": "MCP 服务器 {server} 已停止响应。绑定到它的 agent 在其恢复前将不带其工具运行。",
       "mcpServerRecovered": "MCP 服务器 {server} 已恢复响应。",
+      "housekeepingPausePlanned": "{kind, select, routine {清理将于 {day} 暂停例行任务“{name}”：已有 {days, plural, other {# 天}}无人阅读其输出。选择“保留”可阻止暂停；“稍后提醒我”则不会。} other {清理将于 {day} 暂停“{name}”的计划同步：已有 {days, plural, other {# 天}}无人搜索它。选择“保留”可阻止暂停；“稍后提醒我”则不会。}}",
+      "housekeepingDigest": "清理：{org} 中有 {count, plural, other {# 项}}待查看{priced, select, yes {，每月约 {saving}} other {}}{dated, select, yes {，截至 {asOf}} other {}}。",
+      "housekeepingDigestOrg": "清理：整个 {org} 中有 {count, plural, other {# 项}}值得查看{priced, select, yes {，每月约 {saving}} other {}}{dated, select, yes {，截至 {asOf}} other {}}。",
       "verdict": {
         "passed": "通过",
         "failed": "未通过",
@@ -13691,9 +14180,21 @@
         "configurationChanged": "一分钟内部署设置的更改次数多于此收件箱逐条列出的数量。所有更改都在审计日志中。",
         "backgroundTaskPaused": "一分钟内暂停的后台作业种类多于此收件箱逐条列出的数量。所有种类都在“后台作业”页面。"
       },
+      "routineMovedWithAgent": "{moved, select, restored {{actor} 恢复了 agent {agent}；{routine} 已恢复，处于暂停状态。} other {{actor} 归档了 agent {agent}；{routine} 已随之归档。}}",
       "routineAccessExpanded": "{named, select, yes {{routine}} other {你的例行任务}} 信任其 agent，现在还能访问：{sources}",
       "memoryDeadlineChange": "{name} · {change, select, changed {截止日期已更改} cancelled {截止日期已取消} other {截止日期需要审核}} · {before} → {after} · {source, select, gmail {Gmail} webhook {已签名的 webhook} other {已审核的记忆}}",
-      "briefingNeedsModel": "建议已开启，但尚未选择模型。请在“AI 与服务”中选择。"
+      "briefingNeedsModel": "建议已开启，但尚未选择模型。请在“AI 与服务”中选择。",
+      "apiKeyRevocationWarning": "你的 API 密钥“{key}”已有 {days, plural, other {# 天}}未使用，将于 {date} 撤销。已撤销的密钥无法恢复。选择“保留”可阻止撤销；“稍后提醒我”则不会。",
+      "apiKeyRevoked": "你的 API 密钥“{key}”因 {days, plural, other {# 天}}未使用而被撤销。",
+      "resolved": "已解决：{text}",
+      "housekeepingPauseDone": "{kind, select, routine {清理已按提醒暂停例行任务“{name}”。如果仍需要，请恢复运行。} other {清理已按提醒暂停“{name}”的计划同步。如果仍需要，请恢复同步。}}",
+      "housekeepingPauseCalledOff": "{kind, select, routine {清理不会再暂停例行任务“{name}”：{reason, select, kept {有人保留了它} paused {它已被手动暂停} policy_off {自动暂停已关闭} used {其输出再次被阅读} gone {它已被归档或删除} other {其建议已不再适用}}。} other {清理不会再暂停“{name}”的计划同步：{reason, select, kept {有人保留了它} paused {它们已被手动暂停} policy_off {自动暂停已关闭} used {它再次被搜索} gone {它已被归档或删除} other {其建议已不再适用}}。}}",
+      "housekeepingPauseFailed": "清理无法暂停{kind, select, routine {例行任务“{name}”} other {“{name}”的计划同步}}。将在下一次处理时重试。",
+      "apiKeyRevocationCalledOff": "你的 API 密钥“{key}”不会再被撤销：{reason, select, kept {有人保留了它} used {它再次被使用} policy_off {自动撤销已关闭} other {其撤销日期已推迟到一周以后}}。",
+      "apiKeyRevokeFailed": "清理无法撤销 API 密钥“{key}”。将在下一次处理时重试。",
+      "housekeepingMemberInactive": "{name} 在此已有 {days, plural, other {# 天}}不活跃。{owned, plural, =0 {请查看其成员资格。} other {请查看其拥有的 # 个项目。}}",
+      "resourceOwnerGiven": "{by} 已将你设为{kind, select, agent { agent } workflow {工作流} collection {知识库} skill { skill } dataset { dataset } routine {例行任务} eval_suite {评估套件} other {项目}}“{name}”的所有者。{paused, select, yes {在你恢复运行之前，它会保持暂停。} other {}}",
+      "resourceOwnerTaken": "{by} 已将 {owner} 设为{kind, select, agent { agent } workflow {工作流} collection {知识库} skill { skill } dataset { dataset } routine {例行任务} eval_suite {评估套件} other {项目}}“{name}”的所有者。"
     },
     "needsAttention": "需要处理",
     "repeated": "已重复 {count} 次"
@@ -16198,7 +16699,13 @@
     "permissionPlaceholder": "搜索权限…",
     "noPermissions": "没有匹配此搜索的权限。",
     "permissionDetails": "{count, plural, =1 {查看 1 项权限} other {查看 # 项权限}}",
-    "couldNotLoadScopes": "无法加载可用权限"
+    "couldNotLoadScopes": "无法加载可用权限",
+    "usageLastUsed": "上次使用 {used} · 由 {issuer} 创建于 {created}",
+    "usageNeverUsed": "从未使用 · 由 {issuer} 创建于 {created}",
+    "filterLabel": "显示",
+    "filterAll": "所有密钥",
+    "nothingToReview": "没有待查看的内容",
+    "nothingToReviewDescription": "你的密钥中没有闲置时间长到需要建议撤销的。"
   },
   "mcpOauth": {
     "title": "{client} 想以你的身份操作",
@@ -18745,6 +19252,7 @@
     "urgentBadge": "紧急时立即通知",
     "stopped": {
       "watches_off": "组织已关闭",
+      "connection_archived": "连接已归档",
       "connection_disabled": "连接已关闭",
       "needs_agent": "请选择 agent"
     },
@@ -18908,7 +19416,11 @@
     "reportMode": "报告时机",
     "reportModeHint": "读取失败或不可用时，始终显示为失败。",
     "changesOnly": "仅在相关内容有变化时",
-    "everyCheck": "每次检查后，包括没有变化时"
+    "everyCheck": "每次检查后，包括没有变化时",
+    "archiveLabel": "归档 {title}",
+    "restoreLabel": "恢复 {title}",
+    "archived": "监视已归档",
+    "restored": "监视已恢复。在你开启之前，它会保持暂停"
   },
   "inbox": {
     "title": "收件箱",
@@ -20113,6 +20625,8 @@
       },
       "created": "套件已创建",
       "saved": "套件已保存",
+      "pausedToast": "套件已暂停",
+      "onChangeOnlyToast": "仅在其检查的内容发生更改时运行",
       "runningToast": "套件已启动",
       "pinMoved": "守卫现在按 dataset 的当前状态检查",
       "pin": {
@@ -20294,7 +20808,15 @@
         "title": "还没有评估 run",
         "body": "在 agent 的“评估”标签页或 dataset 中启动一个。",
         "cta": "打开 dataset"
-      }
+      },
+      "showLabel": "显示",
+      "showRunsOption": "Run",
+      "nothingToReview": "没有待查看的内容",
+      "nothingToReviewDescription": "清理会建议处理 run 大多未检查到新内容的计划套件。目前没有待查看的套件。",
+      "showRuns": "显示 run",
+      "suitesTitle": "待查看的套件",
+      "suitesDescription": "各 agent 中 run 大多未检查到新内容的计划评估套件。每个套件会在其 agent 的“评估”标签页中打开。",
+      "suiteCount": "{count, plural, other {# 个套件}}"
     },
     "changedSinceBaseline": "自基线作答以来，{count, plural, =1 {有 1 个用例} other {有 # 个用例}}发生了变化，因此不进行比较。",
     "baselineNotRerun": "基线没有重新回答这些用例，因此这些变化未得到确认。",
@@ -20384,7 +20906,8 @@
       "details": "测试方式 · 标准、成本和 run 详情",
       "answers": "复核回答",
       "answersHint": "打开一个问题，查看回复内容，以及它为何通过或需要关注。"
-    }
+    },
+    "comparingModels": "在 {models} 上并排运行，各自显示通过率、成本和延迟。"
   },
   "authoring": {
     "strip": {
@@ -32531,7 +33054,671 @@
     "cancel": "取消",
     "revoked": "{count, plural, =0 {没有可撤销的内容} =1 {已撤销 1 个凭据} other {已撤销 # 个凭据}}",
     "failedRevoke": "无法撤销。请重试。",
-    "failedLoad": "无法加载以你身份行事的内容。"
+    "failedLoad": "无法加载以你身份行事的内容。",
+    "alsoRevoke": "同时撤销所有以我的身份操作的凭据",
+    "alsoRevokeHint": "API 密钥、已连接的应用、已关联的聊天账户，以及例行任务和工作流 webhook 的签名密钥，都会在每个组织中停止工作。",
+    "passwordChangedAndRevoked": "密码已更新。所有以你的身份操作的凭据都已撤销。",
+    "passwordResetAndRevoked": "密码已重置。所有以你的身份操作的凭据都已撤销。",
+    "reviewTitle": "你的密码已更改。以下凭据仍可以你的身份操作",
+    "reviewDescription": "更改密码已结束你的会话，但没有影响这些凭据。如果你不认识其中任何一项，请全部撤销。",
+    "keep": "保留它们",
+    "failedDismiss": "无法关闭此提示。请重试。"
+  },
+  "housekeeping": {
+    "reasons": {
+      "output_unread": "无人阅读输出",
+      "paused_long": "已暂停 {days, plural, other {# 天}}",
+      "fires_more_than_read": "运行频率高于阅读频率",
+      "same_answer": "{runs} 次给出相同答案",
+      "archived_long": "已归档 {days, plural, other {# 天}}",
+      "never_published": "从未发布",
+      "other": "待查看",
+      "not_searched": "{days, plural, other {# 天}}未被搜索",
+      "synced_more_than_searched": "同步频率高于搜索频率",
+      "syncs_change_nothing": "同步没有带来任何更改",
+      "no_real_run": "{days, plural, other {# 天}}没有实际 run",
+      "not_loaded": "{days, plural, other {# 天}}未被加载",
+      "fork_unused": "分支已有 {days, plural, other {# 天}}未使用",
+      "not_called": "{days, plural, other {# 天}}未被调用",
+      "personal_not_called": "你已有 {days, plural, other {# 天}}未调用",
+      "no_message": "{days, plural, other {# 天}}没有消息",
+      "deactivated_long": "已暂停 {days, plural, other {# 天}}",
+      "unused": "{days, plural, other {# 天}}未使用",
+      "never_used": "{days, plural, other {# 天}}从未使用",
+      "unreferenced": "没有任何内容使用它",
+      "schedule_unchanged": "{runs, plural, other {运行了 # 次}}，其中 {changed} 次在更改之后",
+      "no_run": "{days, plural, other {# 天}}没有 run",
+      "model_never_used": "从未使用",
+      "expensive_model": "高成本模型，30 天内 {runs, plural, other {# 次 run}}",
+      "archived_bindings": "{count, plural, other {仍关联 # 个已归档项目}}",
+      "member_inactive": "{days, plural, other {# 天}}不活跃"
+    },
+    "details": {
+      "output_unread": "已有 {days, plural, other {# 天}}无人打开其结果。",
+      "paused_long": "已暂停 {days, plural, other {# 天}}。",
+      "fires_more_than_read": "30 天内运行了 {fires, plural, other {# 次}}；其结果大约每 {readEvery, plural, other {# 天}}被阅读一次。",
+      "same_answer": "最近 {runs} 次 run 给出了相同答案。",
+      "archived_long": "已归档 {days, plural, other {# 天}}。",
+      "never_published": "已创建但从未发布。",
+      "not_searched": "已有 {days, plural, other {# 天}}无人搜索它，但其计划同步仍在运行。",
+      "synced_more_than_searched": "30 天内同步了 {syncs, plural, other {# 次}}，有 {searchDays, plural, other {# 天}}被搜索。改为{proposed, select, hourly {每小时} sixHours {每六小时} daily {每天} weekly {每周} other {较低频率}}同步可避免约 {avoided, plural, other {# 次同步}}。",
+      "syncs_change_nothing": "30 天内的 {syncs, plural, other {# 次同步}}中有 {unchanged} 次没有任何更改。改为{proposed, select, hourly {每小时} sixHours {每六小时} daily {每天} weekly {每周} other {较低频率}}同步可避免约 {avoided, plural, other {# 次同步}}。",
+      "no_real_run": "已有 {days, plural, other {# 天}}无人运行它。构建器测试和评估不计入。",
+      "not_loaded": "已有 {days, plural, other {# 天}}没有 run 加载它，且在此期间绑定它的 agent 均未运行。构建器测试和评估不计入。",
+      "fork_unused": "已有 {days, plural, other {# 天}}没有 run 使用此分支，也没有 agent 读取它。",
+      "not_called": "已有 {days, plural, other {# 天}}没有 agent 调用其工具，且在此期间绑定它的 agent 均未运行。{checks, plural, =0 {它已关闭。} other {归档会停止其健康检查，该检查每天最多运行 # 次；30 天内{alerts, plural, =0 {没有发出中断警报} other {发出了 # 次中断警报}}。}}",
+      "personal_not_called": "你已有 {days, plural, other {# 天}}未调用其工具，且在此期间没有使用你此服务账户的 agent 为你运行。归档后，它会从你的聊天和 agent 中移除，直到你恢复它。",
+      "no_message": "已有 {days, plural, other {# 天}}无人给它发消息。暂停后它会停止应答；其设置和 agent 会保留。",
+      "deactivated_long": "已暂停 {days, plural, other {# 天}}。",
+      "unused": "已有 {days, plural, other {# 天}}无人使用此密钥。",
+      "never_used": "创建于 {days, plural, other {# 天}}前，从未使用。",
+      "unreferenced": "没有 agent、连接、工作流或 run 引用此密钥，它存储于 {days, plural, other {# 天}}前。",
+      "schedule_unchanged": "{days} 天内的 {runs, plural, other {# 次计划 run}}中，有 {unchanged} 次之前 agent 及其读取的内容没有更改。“仅在有更改时运行”对每次更改只检查一次。",
+      "no_run": "已有 {days, plural, other {# 天}}没有任何内容启动它。编辑器中的测试 run 不计入。归档会暂停其触发器。",
+      "model_never_used": "自添加以来的 {days, plural, other {# 天}}内没有任何内容使用此模型：没有 agent、工作流、知识库或 run 指定它。",
+      "archived_bindings": "它仍关联{count, plural, other { # 个已归档的 skill、知识库或 MCP 服务器，运行时会跳过它们}}。请从 agent 中移除它们并发布。",
+      "member_inactive": "已有 {days, plural, other {# 天}}未在此组织中活动{owned, plural, =0 {。} other {，并在此拥有 # 个项目。}}"
+    },
+    "expensiveModel": {
+      "spending": "支出：{amount} · {profile}",
+      "couldSave": "可节省：每月 {amount} · {model}",
+      "model": "模型：{profile}",
+      "cheaperOption": "更便宜的选项：{model}",
+      "about": "关于这些数字",
+      "runs": "{profile}：{days} 天内 {runs, plural, other {# 次 run}}{spent, select, none {} other {，成本约 {spent}}}。",
+      "cheaper": "{model}{source, select, own {（来自同一 provider）} add {（来自同一 provider，尚未添加）} elsewhere {（来自你的组织已有密钥的其他 provider）} other {}}在相同 token 用量下{cost, select, none {成本更低} other {成本约为 {cost}}}。",
+      "rest": "这段时间记录的支出 {recorded} 还包括{rest, select, test {测试 run} models {其他模型上的 run} other {测试 run 和其他模型上的 run}}，上述数字未将其计入。",
+      "nothingChanges": "在你切换模型之前不会有任何更改。"
+    },
+    "saving": "每月节省约 {amount}",
+    "spends": "每月成本约 {amount}",
+    "review": "查看",
+    "snoozed": "在此之前对你隐藏",
+    "muted": "不会再提醒你",
+    "unmuted": "会再次提醒你",
+    "actions": {
+      "changeFrequency": "更改频率",
+      "runManually": "仅手动运行",
+      "pause": "暂停",
+      "archive": "归档",
+      "delete": "删除…",
+      "switchToWatch": "改为监视",
+      "keep": "保留…",
+      "remindLater": "稍后提醒我",
+      "remindWeek": "一周后",
+      "remindMonth": "一个月后",
+      "remindNever": "从不",
+      "pauseSync": "暂停计划同步",
+      "changeSchedule": "更改计划",
+      "openToReview": "打开查看",
+      "archiveFork": "归档分支",
+      "deactivate": "暂停",
+      "runOnChangeOnly": "仅在有更改时运行",
+      "openModelSettings": "打开模型设置",
+      "removeFromAgent": "从 agent 中移除 {name}"
+    },
+    "keep": {
+      "title": "保留",
+      "description": "在保留结束之前，不会再向组织中的任何人询问此内容。",
+      "reason": "原因",
+      "reasons": {
+        "seasonal": "特定时期需要它",
+        "used_outside_platform": "它在控制台之外使用",
+        "other": "其他原因"
+      },
+      "duration": "保留多久",
+      "durations": {
+        "3m": "3 个月",
+        "6m": "6 个月",
+        "never": "直到有人停止保留"
+      },
+      "note": "备注（可选）",
+      "notePlaceholder": "下一位查看者应该知道的内容",
+      "save": "保留",
+      "saved": "已保留",
+      "descriptionPersonal": "在保留结束之前，不会再向你询问此内容。",
+      "notePlaceholderPersonal": "你想记住的相关内容",
+      "durationsPersonal": {
+        "never": "直到你停止保留"
+      },
+      "reasonPlaceholder": "选择原因"
+    },
+    "delete": {
+      "title": "删除 {name}？",
+      "routineDescription": "例行任务及其计划将被删除。其过去的 run 和结果会保留在 run 历史中。输入其名称以确认。",
+      "watchDescription": "监视将永久停止并被删除。它已发现的内容会保留在发现结果中。输入其名称以确认。",
+      "confirm": "删除",
+      "skillDescription": "此 skill 及其版本和分支将被删除。没有 agent 使用它。如果有测试问题，它们会作为普通 dataset 保留在“Dataset”中。输入其名称以确认。",
+      "serverDescription": "连接及其凭据和工具选择将被删除。没有 agent 绑定它，也没有例行任务、监视或已发布的工作流使用它。其审计条目和 run 历史会保留。输入其名称以确认。",
+      "personalServerDescription": "你的连接及其凭据和工具选择将被删除。你的例行任务和监视均未使用它。输入其名称以确认。",
+      "botDescription": "机器人及其聊天和 agent 绑定将被删除。其对话会在保留期限内保留，审计日志会保留其条目。输入其名称以确认。",
+      "workflowDescription": "工作流及其版本、run、存储的文件和共享将被删除。其审计条目会保留。输入其名称以确认。",
+      "modelDescription": "此模型将从该组织中删除。没有任何内容使用过它，因此不会更改任何 agent。输入其名称以确认。"
+    },
+    "kb": {
+      "scheduleTitle": "更改 {source} 的同步频率？",
+      "scheduleDescription": "该同步源目前{current, select, hourly {每小时} sixHours {每六小时} daily {每天} weekly {每周} other {按自己的计划}}同步，之后将{proposed, select, hourly {每小时} sixHours {每六小时} daily {每天} weekly {每周} other {以较低频率}}同步。知识库中已有的内容不会更改。",
+      "scheduleConfirm": "更改计划",
+      "pauseTitle": "暂停 {name} 的计划同步？",
+      "pauseDescription": "{count, plural, other {其 # 个计划同步源将停止同步}}。知识库中已有的内容仍可搜索，并且可以随时恢复或手动同步某个来源。",
+      "pauseConfirm": "暂停同步"
+    },
+    "usage": {
+      "title": "使用情况",
+      "you": "你",
+      "lastRead": "结果上次阅读于 {when}",
+      "lastReadBy": "结果上次由 {name} 阅读于 {when}",
+      "neverRead": "自 {since} 起无人阅读其结果",
+      "fires": "30 天内 {count, plural, other {# 次 run}}",
+      "readDays": "60 天内有 {count, plural, other {# 天}}被阅读",
+      "cost": "30 天内支出 {amount}",
+      "noCost": "30 天内没有支出",
+      "kept": "保留至 {until}",
+      "keptForever": "保留到有人停止为止",
+      "keptBy": "{reason}。由 {name} 于 {date} 保留。",
+      "keptByYou": "{reason}。由你于 {date} 保留。",
+      "keptOn": "{reason}。于 {date} 保留。",
+      "revoke": "停止保留",
+      "revoked": "不再保留",
+      "muted": "你已选择不再收到相关提醒",
+      "unmute": "撤销",
+      "neverSearched": "自 {since} 起无人搜索它",
+      "lastSearched": "上次搜索于 {when}",
+      "lastSearchedBy": "上次由 {name} 搜索于 {when}",
+      "syncs": "30 天内 {count, plural, other {# 次同步}}",
+      "searchDays": "60 天内有 {count, plural, other {# 天}}被搜索",
+      "noAgents": "没有 agent 使用它",
+      "agents": "{named, plural, =0 {{hidden, plural, other {由 # 个你无法查看的 agent 使用}}} other {由 {names}{hidden, plural, =0 {} other { 以及 # 个你无法查看的 agent}} 使用}}",
+      "neverRun": "自 {since} 起无人运行它",
+      "lastRun": "上次运行于 {when}",
+      "lastRunBy": "上次由 {name} 运行于 {when}",
+      "neverLoaded": "自 {since} 起没有 run 加载它",
+      "lastLoaded": "上次加载于 {when}",
+      "lastLoadedBy": "上次由 {name} 加载于 {when}",
+      "neverCalled": "自 {since} 起没有 agent 调用其工具",
+      "lastCalled": "上次调用于 {when}",
+      "lastCalledBy": "上次由 {name} 调用于 {when}",
+      "checks": "{count, plural, =0 {关闭期间不检查} other {每天最多检查 # 次}}",
+      "outageAlerts": "{count, plural, =0 {30 天内没有中断警报} other {30 天内 # 次中断警报}}",
+      "heldBy": "还被{routines, plural, =0 {例行任务（0 个）} other { # 个例行任务}}、{watches, plural, =0 {监视（0 个）} other { # 个监视}}和{workflows, plural, =0 {已发布的工作流（0 个）} other { # 个已发布的工作流}}使用",
+      "neverMessaged": "自 {since} 起无人给它发消息",
+      "lastMessaged": "上次消息 {when}",
+      "chats": "30 天内{count, plural, =0 {没有聊天} other { # 个聊天}}",
+      "neverChecked": "自 {since} 起未运行",
+      "lastChecked": "上次运行于 {when}",
+      "suiteRuns": "30 天内{count, plural, =0 {没有 run} other { # 次 run}}",
+      "scheduledAfterChange": "{scheduled, plural, other {# 次计划 run}}中有 {changed} 次在更改之后",
+      "checksAgent": "{named, plural, =0 {检查一个你无法查看的 agent} other {检查 {name}}}",
+      "workflowRuns": "30 天内{count, plural, =0 {没有 run} other { # 次 run}}",
+      "lastStartedBy": "上次启动方式：{trigger}",
+      "uses": "{named, plural, =0 {{hidden, plural, other {使用 # 个你无法查看的 agent 或表}}} other {使用 {names}{hidden, plural, =0 {} other { 以及另外 # 个你无法查看的项目}}}}",
+      "usesNothing": "未使用 agent 或表",
+      "delegatedBy": "委派给它的 agent：<names></names>",
+      "neverReadEver": "从未阅读 · 创建于 {since}",
+      "neverSearchedEver": "从未搜索 · 创建于 {since}",
+      "neverRunEver": "从未运行 · 创建于 {since}",
+      "neverLoadedEver": "从未被 run 加载 · 创建于 {since}",
+      "neverCalledEver": "从未有 agent 调用其工具 · 创建于 {since}",
+      "neverMessagedEver": "从未收到消息 · 创建于 {since}",
+      "neverCheckedEver": "从未运行 · 创建于 {since}",
+      "evalCost": "30 天内评估支出 {amount}",
+      "summary": "{use}{spend, select, none {} other { · {spend}}}",
+      "summaryCost": "{amount} / 30 天"
+    },
+    "banner": {
+      "toReview": "自 {since} 起有 {count, plural, other {# 个例行任务}}待查看",
+      "basesToReview": "自 {since} 起有 {count, plural, other {# 个知识库}}待查看",
+      "amount": "每月可节省约 {amount}",
+      "review": "查看",
+      "allSuggestions": "所有建议",
+      "dismiss": "关闭",
+      "hint": "建议来自每晚对使用和阅读情况的检查。在你操作之前不会有任何更改；“保留”或“稍后提醒我”可隐藏某条建议。",
+      "hintDismiss": "知道了",
+      "agentsToReview": "自 {since} 起有 {count, plural, other {# 个 agent}} 待查看",
+      "skillsToReview": "自 {since} 起有 {shape, select, second {{forks, plural, other {# 个分支}}} both {{skills, plural, other {# 个 skill}} 和 {forks, plural, other {# 个分支}}} other {{skills, plural, other {# 个 skill}}}} 待查看",
+      "serversToReview": "自 {since} 起有 {count, plural, other {# 个集成}}待查看",
+      "botsToReview": "自 {since} 起有 {count, plural, other {# 个渠道机器人}}待查看",
+      "keysToReview": "自 {since} 起有 {count, plural, other {# 个 API 密钥}}待查看",
+      "secretsToReview": "自 {since} 起有 {count, plural, other {# 个密钥}}待查看",
+      "suitesToReview": "自 {since} 起有 {count, plural, other {# 个评估套件}}待查看",
+      "workflowsToReview": "自 {since} 起有 {count, plural, other {# 个工作流}}待查看",
+      "modelsToReview": "自 {since} 起有 {count, plural, other {# 个模型}}待查看",
+      "hintAutomatic": "建议来自每晚对使用和阅读情况的检查。除非你保留该项目，否则计划的暂停和密钥撤销会在对应日期执行；其他所有内容都会等待你处理。"
+    },
+    "autoPause": {
+      "planned": "清理将于 {date} 暂停此项目。选择“保留”可阻止暂停；“稍后提醒我”则不会。",
+      "badge": "{date} 暂停",
+      "pauseNow": "立即暂停",
+      "pausedBy": "已于 {date} 被清理暂停",
+      "revokePlanned": "清理将于 {date} 撤销此密钥。选择“保留”可阻止撤销；“稍后提醒我”则不会。",
+      "revokeBadge": "{date} 撤销",
+      "syncsPlanned": "清理将于 {date} 暂停此知识库的计划同步。选择“保留”可阻止暂停；“稍后提醒我”则不会。",
+      "syncsBadge": "{date} 暂停同步"
+    },
+    "modelSwitch": {
+      "switchTo": "切换到 {model}",
+      "addAndSwitch": "添加 {model} 并切换",
+      "switched": "草稿中已设置 {model}。发布后即可生效。",
+      "askToAdd": "{model} 尚未添加到你的组织。请让管理模型的人添加它，然后在此处切换。",
+      "compare": "通过评估进行比较",
+      "noDataset": "要通过评估比较这两个模型，此 agent 需要先有一个 dataset。<link>创建 dataset</link>。",
+      "title": "高成本模型",
+      "summary": "支出 {spent} · 每月可节省 {saving}",
+      "summaryNames": "{profile} · {cheaper} 成本更低"
+    },
+    "filter": {
+      "toReview": "待查看",
+      "toReviewCount": "待查看（{count}）",
+      "hidden": "已被你隐藏"
+    },
+    "kept": {
+      "label": "{until, select, never {已保留} other {保留至 {until}}}{who, select, you {，由你设置} nobody {} other {，由 {name} 设置}}",
+      "stop": "停止保留",
+      "stopped": "不再保留",
+      "confirmTitle": "停止保留？",
+      "confirmPause": "因保留而取消的暂停将重新生效：清理会在 {date} 将其暂停。其建议也会重新出现。"
+    },
+    "undo": "撤销",
+    "removedFromDraft": "已从草稿中移除。发布 agent 后，其 run 才会停止使用它。",
+    "openAgent": "打开 agent",
+    "hidden": {
+      "until": "隐藏至 {date}",
+      "remindNow": "立即提醒我",
+      "empty": "你没有隐藏任何内容"
+    },
+    "page": {
+      "title": "清理",
+      "subtitle": "{organization} 中未使用的内容，以及接下来会发生什么",
+      "asOf": "截至 {date}",
+      "loadFailed": "无法加载清理。",
+      "off": "清理已关闭，因此不会提出建议或制定计划。",
+      "switchOn": "开启",
+      "tabs": {
+        "review": "待查看",
+        "hidden": "已隐藏和已保留",
+        "history": "历史"
+      },
+      "review": {
+        "loadFailed": "无法加载建议。",
+        "empty": "没有待查看的内容",
+        "emptyHint": "清理目前没有你可以处理的建议。你搁置的内容在“已隐藏和已保留”中。",
+        "unnamed": "未命名的资源",
+        "openList": "打开 {list}",
+        "organization": "组织",
+        "aMonth": "每月",
+        "noSaving": "无节省",
+        "moreReasons": "{count, plural, other {还有 # 条}}",
+        "biggestWins": "收益最大的在前",
+        "biggestWinsCount": "{shown} / {total} · 可节省金额或即将到期",
+        "biggestWinsYoursCount": "{shown} / {total} · 先显示你的，再显示可节省金额或即将到期的",
+        "all": "所有建议",
+        "otherTypes": "其他",
+        "countSaving": "{count} · 每月可节省 {amount}",
+        "dueThisWeek": "本周到期",
+        "removeFilter": "移除“{filter}”筛选条件",
+        "noMatch": "没有符合这些筛选条件的建议",
+        "clearFilters": "清除筛选条件",
+        "showOthers": "{count, plural, other {显示其余 # 条}}",
+        "yours": "你",
+        "filters": {
+          "type": "类型",
+          "anyType": "任何类型",
+          "owner": "所有者",
+          "anyOwner": "任何所有者",
+          "reason": "原因",
+          "anyReason": "任何原因",
+          "otherReason": "其他原因"
+        },
+        "sort": {
+          "label": "排序",
+          "saving": "节省",
+          "waiting": "等待最久",
+          "due": "到期日期"
+        },
+        "moreReasonsNamed": "{count, plural, other {还有 # 条建议：{list}}}",
+        "groups": {
+          "yours": "你的",
+          "others": "其他人的"
+        }
+      },
+      "hidden": {
+        "loadFailed": "无法加载你搁置的内容。",
+        "empty": "没有隐藏或保留的内容",
+        "emptyHint": "你暂缓的建议、选择不再提醒的资源，以及对你可处理内容的保留都会显示在这里。",
+        "filter": {
+          "snoozed": "已暂缓",
+          "muted": "不再提醒我",
+          "kept": "已保留",
+          "all": "全部",
+          "label": "显示"
+        },
+        "comesBack": "{date} 重新出现",
+        "since": "自 {date} 起",
+        "until": "{until, select, never {直到有人停止保留} other {直到 {until}}}{who, select, you { · 由你设置} nobody {} other { · 由 {name} 设置}}",
+        "reasonNote": "{reason} · “{note}”",
+        "noMatch": "没有符合条件的已搁置内容"
+      },
+      "row": {
+        "member": "成员",
+        "owner": "所有者：{name}",
+        "you": "你",
+        "ownedByYou": "归你所有"
+      },
+      "sections": {
+        "agents": "Agent",
+        "knowledgeBases": "知识库",
+        "routines": "例行任务",
+        "workflows": "工作流",
+        "integrations": "集成（MCP）",
+        "skills": "Skill",
+        "channelBots": "渠道机器人",
+        "apiKeys": "API 密钥",
+        "models": "模型",
+        "evalSuites": "评估套件",
+        "vault": "Vault",
+        "people": "人员"
+      },
+      "rules": {
+        "archived_long": "已长期归档",
+        "no_history": "从未发布的草稿",
+        "agent_unused": "无人使用的 agent",
+        "agent_expensive_model": "很少使用且采用高成本模型的 agent",
+        "agent_archived_bindings": "绑定了已归档资源的 agent",
+        "workflow_no_history": "从未发布的工作流",
+        "workflow_unused": "从不运行的工作流",
+        "routine_unread": "无人阅读的例行任务",
+        "routine_paused": "长期暂停的例行任务",
+        "routine_cadence": "运行频率高于阅读频率的例行任务",
+        "routine_unchanged": "一直给出相同答案的例行任务",
+        "knowledge_unsearched": "无人搜索的知识库",
+        "kb_sync_cadence": "同步频率高于搜索频率的知识库",
+        "kb_noop_sync": "没有带来任何更改的知识库同步",
+        "skill_unused": "没有 agent 加载的 skill",
+        "fork_unused": "无人使用的 skill 分支",
+        "mcp_unused": "没有任何内容调用的 MCP 服务器",
+        "mcp_personal_unused": "你从未调用的个人 MCP 服务器",
+        "bot_unused": "无人发消息的渠道机器人",
+        "api_key_unused": "无人使用的 API 密钥",
+        "secret_unreferenced": "没有任何内容引用的 vault 密钥",
+        "eval_schedule_unchanged": "在没有更改的情况下重复运行的计划评估",
+        "model_profile_no_history": "没有任何内容使用的模型",
+        "member_inactive": "在此不再活跃的成员"
+      },
+      "rail": {
+        "couldSave": "可节省",
+        "toReview": "待查看",
+        "aMonth": "每月",
+        "suggestionsPriced": "{count, plural, other {# 条建议}} · {priced, plural, =0 {均没有金额} other {其中 # 条有金额}}",
+        "thisWeek": "本周",
+        "plannedCount": "本周 · 已计划 {count} 项",
+        "showInList": "在列表中显示",
+        "weekFailed": "无法加载本周的计划。",
+        "nothingPlanned": "清理没有对你的内容制定任何计划。",
+        "firstDue": "首先：{name} 将于 {date} {kind, select, revoke {被撤销} other {暂停}}",
+        "pauses": "暂停",
+        "revokes": "撤销",
+        "keepToCallOff": "保留某个资源即可取消对它的操作。",
+        "setAside": "已搁置",
+        "open": "打开",
+        "nothingSetAside": "你没有暂缓、不再提醒或保留任何内容。",
+        "plannedListed": "本周 · 已计划 {count} 项 · 你的列表中有 {listed} 项",
+        "othersKey": "{name} 的密钥 · 不在你的列表中",
+        "notListed": "不在你的列表中"
+      },
+      "header": {
+        "rules": "规则和开关"
+      },
+      "history": {
+        "sentence": {
+          "resolved": "<actor>{actor}</actor> 通过更改解决了 <resource></resource>",
+          "settings_updated": "<actor>{actor}</actor> 更改了清理设置",
+          "kept": "<actor>{actor}</actor> 保留了 <resource></resource>",
+          "keep_withdrawn": "<actor>{actor}</actor> 停止保留 <resource></resource>",
+          "keep_expired": "<resource></resource> 的保留已到期",
+          "paused_by_policy": "<actor>{actor}</actor> 暂停了 <resource></resource>",
+          "revoked_by_policy": "<actor>{actor}</actor> 撤销了 <resource></resource>",
+          "pause_called_off": "<actor>{actor}</actor> 取消了对 <resource></resource> 的暂停",
+          "archived": "<actor>{actor}</actor> 归档了 <resource></resource>",
+          "deleted": "<actor>{actor}</actor> 删除了 <resource></resource>",
+          "paused": "<actor>{actor}</actor> 暂停了 <resource></resource>",
+          "deactivated": "<actor>{actor}</actor> 关闭了 <resource></resource>",
+          "revoked": "<actor>{actor}</actor> 撤销了 <resource></resource>",
+          "changed": "<actor>{actor}</actor> 更改了 <resource></resource>",
+          "restored": "<actor>{actor}</actor> 恢复了 <resource></resource>",
+          "resumed": "<actor>{actor}</actor> 继续运行 <resource></resource>",
+          "pause_planned": "<actor>{actor}</actor> 计划暂停 <resource></resource>",
+          "revocation_planned": "<actor>{actor}</actor> 计划撤销 <resource></resource>",
+          "revocation_withdrawn": "<actor>{actor}</actor> 取消了对 <resource></resource> 的撤销",
+          "pause_failed": "<actor>{actor}</actor> 无法暂停 <resource></resource>",
+          "revoke_failed": "<actor>{actor}</actor> 无法撤销 <resource></resource>",
+          "muted": "<actor>{actor}</actor> 选择不再收到关于 <resource></resource> 的提醒",
+          "unmuted": "<actor>{actor}</actor> 要求再次收到关于 <resource></resource> 的提醒",
+          "snoozed": "<actor>{actor}</actor> 将 <resource></resource> 推迟到以后处理",
+          "unsnoozed": "<actor>{actor}</actor> 重新显示了 <resource></resource>",
+          "switchedOn": "<actor>{actor}</actor> 开启了清理",
+          "switchedOff": "<actor>{actor}</actor> 关闭了清理",
+          "wound_down": "<actor>{actor}</actor> 收尾处理了 <resource></resource> 拥有的项目",
+          "member_removed": "<actor>{actor}</actor> 将 <resource></resource> 移出了组织",
+          "pause_replanned": "<actor>{actor}</actor> 再次计划暂停 <resource></resource>"
+        },
+        "actor": "{who, select, you {你} policy {清理} system {系统} former {前成员} other {{name}}}",
+        "caption": "谁做了什么决定，以及清理做了什么",
+        "today": "今天",
+        "yesterday": "昨天"
+      },
+      "memberToReview": "不活跃 · 查看"
+    },
+    "detail": {
+      "label": "建议详情",
+      "unnamed": "未命名的资源",
+      "open": "打开{type, select, agent { agent} workflow {工作流} routine {例行任务} watch {监视} knowledge_base {知识库} skill { skill} skill_fork { skill} mcp_connection {集成} channel_bot {渠道} api_key { API 密钥} secret { vault} eval_suite {评估套件} model_profile {模型} member {成员} other {资源}}",
+      "noSaving": "无节省",
+      "couldSave": "每月可节省",
+      "resize": "调整详情面板的大小",
+      "back": "建议",
+      "stepPrevious": "上一条建议",
+      "stepNext": "下一条建议",
+      "next": {
+        "title": "接下来会发生什么",
+        "planned": "清理将于 <b>{date}</b> {kind, select, revoke {撤销它} syncs {暂停其计划同步} other {暂停它}} · {days, plural, =0 {今天} other {# 天后}}",
+        "undoable": "可以撤销",
+        "notUndoable": "无法撤销",
+        "consequence": {
+          "pause": "它会停止，直到有人恢复运行；不会删除任何内容。",
+          "revoke": "仍在发送此密钥的任何内容都会被拒绝，需要使用新密钥。",
+          "syncs": "已有内容仍可搜索；其计划同步会停止，直到有人重新开启。"
+        },
+        "nothing": "没有计划",
+        "member": "清理没有对你的内容制定任何计划。",
+        "nothingFor": {
+          "agent": "清理从不自行归档 agent。在有人做出决定之前，它会保持现状。",
+          "workflow": "清理从不自行归档工作流。",
+          "routine": "清理从不自行更改计划。在有人做出决定之前，它会继续运行。",
+          "watch": "清理从不自行暂停监视。",
+          "knowledge_base": "只有在开启相应策略后，清理才会自行暂停同步。",
+          "skill": "清理从不自行归档 skill。",
+          "skill_fork": "清理从不自行归档分支。",
+          "mcp_connection": "清理从不自行归档集成。",
+          "channel_bot": "清理从不自行关闭渠道。",
+          "api_key": "只有在开启相应策略后，清理才会在提醒之后自行撤销密钥。",
+          "secret": "清理从不自行删除 vault 密钥。",
+          "eval_suite": "清理从不自行暂停评估套件。",
+          "model_profile": "清理从不自行移除模型。",
+          "member": "清理从不自行移除成员，也不会自行收尾处理其拥有的内容。"
+        },
+        "kept": "{until, select, never {保留到有人停止为止} other {保留至 {until}}}{who, select, you { · 由你设置} nobody {} other { · 由 {name} 设置}}",
+        "muted": "你已选择不再收到相关提醒。",
+        "snoozed": "推迟至 {date}。"
+      },
+      "notInList": "不在此列表中",
+      "position": "{index} / {total} · {title}",
+      "close": "关闭",
+      "notFound": "此建议已不存在，或者你无权查看。",
+      "loadFailed": "无法加载详情。",
+      "footer": "<key>←</key> <key>→</key> 上一条 / 下一条建议 · <key>Esc</key> 关闭",
+      "activity": {
+        "title": "活动",
+        "window": "过去 90 天，按周",
+        "chart": "每周活动",
+        "flagged": "使用{model, select, none {高成本模型} other { {model}}}",
+        "measure": {
+          "runs": "Run",
+          "fires": "Run",
+          "opened_days": "打开结果的天数",
+          "read_days": "阅读结果的天数",
+          "syncs": "同步",
+          "search_days": "搜索的天数",
+          "uses": "使用次数",
+          "messages": "消息",
+          "calls": "工具调用",
+          "eval_runs": "评估 run",
+          "other": "使用其他模型"
+        },
+        "eventCount": "{count, plural, other {# 个事件}}",
+        "empty": {
+          "agent": "这 90 天内无人运行它",
+          "routine": "这 90 天内它没有运行",
+          "watch": "这 90 天内它没有运行",
+          "workflow": "这 90 天内它没有运行",
+          "knowledge_base": "这 90 天内它没有被同步或搜索",
+          "skill": "这 90 天内没有 agent 使用它",
+          "channel_bot": "这 90 天内无人给它写消息",
+          "mcp_connection": "这 90 天内没有 agent 调用它",
+          "model_profile": "这 90 天内没有 run 使用它",
+          "eval_suite": "这 90 天内它没有运行"
+        },
+        "gap": {
+          "created": "它创建于 {date} 所在的那一周；在此之前没有任何记录。",
+          "retention": "更早的周数据已不再保留。图表从 {date} 开始。",
+          "tracking_started": "阅读情况从 {date} 所在的那一周开始记录。"
+        },
+        "notKept": "未保留",
+        "spent": "支出 {amount}",
+        "week": "{date} 所在的那一周",
+        "lastUsedOn": "上次使用于 {date}",
+        "modelChange": "{model, select, none {模型已更改} other {已切换到 {model}}} · {date}",
+        "figures": {
+          "failed": "失败",
+          "callers": "调用它的 agent",
+          "people": "写过消息的人",
+          "agents": "使用它的 agent",
+          "lastUsed": "上次使用",
+          "notUsed": "没有记录"
+        },
+        "judgedOn": "此建议依据最近 {days, plural, other {# 天}}的数据。"
+      },
+      "months": {
+        "title": "每月成本",
+        "soFar": "{month} 至今",
+        "incomplete": "不完整",
+        "compare": "按建议操作，每月可从 {cost} 的成本中节省约 <b>{saving}</b>。"
+      },
+      "timeline": {
+        "title": "已知信息",
+        "lead": {
+          "api_key": "API 密钥不会按天记录使用情况，因此没有图表。以下是已记录的内容。",
+          "secret": "Vault 不会按天记录使用情况，因此没有图表。以下是已记录的内容。",
+          "skill_fork": "分支的使用情况不会按天记录，因此没有图表。以下是已记录的内容。",
+          "member": "成员的活动不会绘制成图表。以下是已记录的内容。"
+        },
+        "kind": {
+          "created": "创建",
+          "first_published": "首次发布",
+          "last_used": "上次使用",
+          "last_changed": "上次更改",
+          "suggestion_raised": "首次建议",
+          "action_planned": "清理执行操作",
+          "kept_until": "保留至",
+          "expires": "到期"
+        },
+        "neverUsed": "没有使用记录"
+      },
+      "why": {
+        "title": "为何出现在这里",
+        "saving": "每月 {amount}",
+        "first": "首次建议于 {date}"
+      },
+      "actions": {
+        "title": "你可以做什么",
+        "effect": {
+          "archive": "将其归档。其设置和历史会保留，并且可以恢复。",
+          "pause": "停止其运行。其设置会保留；可以随时继续。",
+          "deactivate": "将其关闭。在重新开启之前，它会停止应答。",
+          "open": "在其所在位置打开，以便在那里更改。"
+        },
+        "saves": "每月节省约 {amount}。",
+        "keepEffect": "在保留结束之前，不会再向组织中的任何人询问此内容；你需要说明原因和期限。",
+        "keepPersonal": "在保留结束之前，不会再向你询问此内容。",
+        "callsOff": "取消{kind, select, revoke {撤销} other {暂停}}。",
+        "remindEffect": "将其隐藏一周或一个月，然后重新出现在这里。",
+        "stillHappens": "{date} 的{kind, select, revoke {撤销} other {暂停}}仍会执行。",
+        "never": "不再提醒我",
+        "neverEffect": "停止对它提出这些建议；你可以在“已隐藏和已保留”中撤销此设置。",
+        "remindNowEffect": "立即将建议移回“待查看”。",
+        "unmuteEffect": "从下一次处理起，会再次显示对它的建议。",
+        "stopKeepingEffect": "结束保留；从下一次处理起可能会再次建议它。",
+        "cadence": {
+          "proposed": "建议的计划：{schedule}。",
+          "saving": "当前计划每月约 {now}，建议的计划每月约 {after}：减少 {saving}。"
+        }
+      },
+      "history": {
+        "title": "历史",
+        "all": "全部历史（{count}）",
+        "none": "它还没有任何记录。"
+      },
+      "estate": {
+        "title": "其拥有的内容",
+        "loadFailed": "无法加载此成员拥有的内容。",
+        "empty": "其在此没有清理可以收尾处理的内容。",
+        "choose": "选择 {name}",
+        "line": "{kind} · {action, select, pause {将被暂停} revoke {将被撤销} other {将被归档}}",
+        "othersUse": "其他人仍在使用此内容。在收尾处理之前，请在其页面上指定新所有者，或将其共享。",
+        "personal": "{count, plural, other {# 个监视或个人知识库}}仅归其个人所有，只有其本人可以停止。",
+        "refused": "{name} 未更改：{reason}",
+        "revokeWarning": "已撤销的 API 密钥无法恢复。其他所有内容都可以用“撤销”恢复。",
+        "windDown": "{count, plural, =0 {收尾处理} other {收尾处理 # 项}}",
+        "transferTo": "转移给…",
+        "transferTitle": "{count, plural, other {将 # 项转交给另一位成员}}",
+        "transferWhy": "从现在起，对方拥有你选择的内容，{name} 不再保留访问权限。例行任务会暂停，直到新所有者审查它。",
+        "transferSkipped": "{count, plural, other {你选择的 # 项无法转移，将保持现状。}}",
+        "transferSubmit": "{count, plural, other {将 # 项转交给 {name}}}",
+        "handedOver": "{count, plural, =0 {没有转移任何内容} other {# 项现在归 {name} 所有}}",
+        "handedBack": "{routines, select, yes {{count, plural, other {已交还 # 项。因转移而暂停的例行任务会保持暂停，直到重新审查。}}} other {{count, plural, other {已交还 # 项}}}}",
+        "done": "{count, plural, =0 {没有收尾处理任何内容} other {已收尾处理 # 项}}",
+        "restored": "{count, plural, =0 {没有恢复任何内容} other {已恢复 # 项}}",
+        "remove": "在“成员”标签页中移除该成员"
+      },
+      "removal": {
+        "title": "从组织中移除",
+        "past": "已不活跃 {days, plural, other {# 天}}，超过了组织为移除设置的 {threshold, plural, other {# 天}}。",
+        "open": "移除 {name}…",
+        "confirmTitle": "从组织中移除 {name}？",
+        "ends": "移除该成员会结束其在此的以下内容：",
+        "confirm": "移除",
+        "removed": "{name} 已从组织中移除",
+        "stays": "{count, plural, =0 {其在此没有拥有任何内容} other {其拥有的 # 项仍归其所有}}。不会重新分配任何内容；请先在上方收尾处理无人需要的内容。",
+        "irreversible": "此操作无法撤销。重新邀请该成员不会恢复其中任何内容。",
+        "steps": {
+          "groups": "{count, plural, other {退出 # 个群组}}",
+          "shares": "{count, plural, other {直接与其共享的 # 个项目将不再共享}}",
+          "rooms": "{count, plural, other {退出 # 个房间和私聊}}",
+          "connected_apps": "{count, plural, other {断开 # 个已连接的应用}}",
+          "api_keys": "{count, plural, other {撤销 # 个 API 密钥}}",
+          "coding_workspaces": "{count, plural, other {删除 # 个个人编码 workspace}}",
+          "coding_accounts": "{count, plural, other {断开 # 个编码账户}}",
+          "account_connections": "{count, plural, other {删除 # 个账户连接}}",
+          "routines": "{count, plural, other {其创建的 # 个例行任务会停止并等待审查}}",
+          "phone_contact": "删除其在此的电话联系人",
+          "subscription_sign_ins": "删除其在此的订阅登录信息",
+          "page_edit_consents": "{count, plural, other {其拥有的 # 个页面的编辑者将无法再重新发布}}"
+        }
+      }
+    },
+    "strip": {
+      "show": "详情",
+      "hide": "隐藏详情"
+    }
   },
   "accountActivity": {
     "title": "近期安全活动",

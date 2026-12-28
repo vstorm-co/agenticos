@@ -51,6 +51,13 @@ class PasswordResetConfirm(BaseSchema):
 
     token: str = Field(..., min_length=10)
     new_password: str = Field(..., min_length=8, max_length=128)
+    revoke_credentials: bool = Field(
+        default=False,
+        description=(
+            "Also revoke everything that acts as the person without a session, in every "
+            "organization, in the same request"
+        ),
+    )
 
 
 class PasswordChangeRequest(BaseSchema):
@@ -63,6 +70,13 @@ class PasswordChangeRequest(BaseSchema):
 
     current_password: str = Field(..., min_length=1)
     new_password: str = Field(..., min_length=8, max_length=128)
+    revoke_credentials: bool = Field(
+        default=False,
+        description=(
+            "Also revoke everything that acts as the person without a session, in every "
+            "organization, in the same request"
+        ),
+    )
 
 
 class StepUpRequest(BaseSchema):

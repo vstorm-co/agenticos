@@ -121,6 +121,7 @@ vi.mock("@/hooks/use-connected-accounts", () => ({
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   usePathname: () => "/en/vault",
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },

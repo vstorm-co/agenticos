@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -60,6 +60,8 @@ const OrganizationSettingsContext = createContext<{
   tabParam: string | null;
   canConfigureAssistant: boolean;
   canSystemServices: boolean;
+  /** Whether the AI & services tab holds the organization's settings, not only its models. */
+  canAssistantSettings: boolean;
 } | null>(null);
 
 export function useOrganizationSettings() {
@@ -92,8 +94,10 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
   // Off by default, with no agent until switched on: the switch is how it is installed.
   const canConfigureAssistant = activeOrgId === id && !!assistant?.can_configure;
   const canSystemServices = canBudget;
-  const canShowServices =
+  const canAssistantSettings =
     canConfigureAssistant || canSystemServices || canSettings || tenantId !== id;
+  // Model profiles are managed with models:manage alone, and their review sits here.
+  const canShowServices = canAssistantSettings || (tenantId === id && can(Perm.modelsManage));
   const { roles: systemRoles, error: systemRolesError } = useSystemAgents(canSystemServices);
   const [tabParam, setTabParam] = useUrlState("tab");
 
@@ -113,6 +117,20 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
     (requestedTab === "assistant" && canShowServices)
       ? requestedTab
       : "members";
+  // Only tabs decided by permissions alone: AI & services also waits on the assistant read.
+  const refused =
+    memberPage &&
+    isLoaded &&
+    tenantId === id &&
+    tab === "members" &&
+    (["reports", "governance", "security", "account-activity"] as const).some(
+      (name) => name === requestedTab,
+    );
+  const [unavailable, setUnavailable] = useState(false);
+  if (refused && !unavailable) setUnavailable(true);
+  useEffect(() => {
+    if (refused) setTabParam(null);
+  }, [refused, setTabParam]);
 
   const hints = [
     ...(org && canSettings ? voiceSetupHints(org) : []),
@@ -199,12 +217,13 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
       current.hash = "";
       window.history.replaceState(window.history.state, "", current);
     }
+    setUnavailable(false);
     setTabParam(next);
   };
 
   return (
     <OrganizationSettingsContext
-      value={{ org, tab, tabParam, canConfigureAssistant, canSystemServices }}
+      value={{ org, tab, tabParam, canConfigureAssistant, canSystemServices, canAssistantSettings }}
     >
       <div data-settings-layout className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 md:gap-4">
         <PageHeader
@@ -269,6 +288,11 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
             </span>
           )}
         </div>
+        {unavailable && (
+          <p role="status" className="text-muted-foreground text-sm">
+            {t("tabUnavailable")}
+          </p>
+        )}
         <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">{!needsRoles && children}</div>
       </div>
       <Dialog

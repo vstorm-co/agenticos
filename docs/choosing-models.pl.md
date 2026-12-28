@@ -1,5 +1,5 @@
 ---
-source_sha: "f3dba1d7839c"
+source_sha: "bace2fa7de36"
 ---
 
 # Wybór modelu { #choosing-a-model }
@@ -120,6 +120,11 @@ Zanim więc zmienisz model, sprawdź trzy rzeczy:
 [Budżety](governance.md#budgets) są zabezpieczeniem, a nie planem: budżet
 zatrzymuje run przed żądaniem do modelu, więc źle dobrany model objawia się jako
 agent, który przestał odpowiadać, a nie jako faktura na koniec miesiąca.
+
+Porządki wskazują agenta, który w 30 dni działał od 1 do 20 razy na jednym z
+najdroższych modeli organizacji. Podają tańszy model, na którym działa już inny
+agent, i ile run kosztowałby na nim. Przełączenie to Twoja decyzja; zobacz
+[Porządki](governance.md#housekeeping).
 
 ## Zmiana zdania później { #changing-your-mind-later }
 

@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TriggerRow } from "./trigger-row";
 import { TriggerRunsView } from "./trigger-runs-view";
 import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores";
 import { qk } from "@/lib/query-keys";
 import { useTriggers } from "@/hooks/use-triggers";
@@ -22,6 +24,18 @@ vi.mock("@/lib/api-client", async () => {
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const access = vi.hoisted(() => ({ granted: new Set<string>(["runs:view"]) }));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({
+    can: (permission: string) => access.granted.has(permission),
+    canAll: (...permissions: string[]) => permissions.every((each) => access.granted.has(each)),
+    scopeOf: (permission: string) => (access.granted.has(permission) ? "all" : "none"),
+    isLoaded: true,
+  }),
+}));
+beforeEach(() => {
+  access.granted = new Set(["runs:view"]);
+});
 
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => (
@@ -200,7 +214,7 @@ describe("TriggerRow run list", () => {
     await user.unhover(screen.getByRole("button", { name: "Edit" }));
     fireEvent.focus(screen.getByRole("button", { name: "Pause" }));
     await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Pause"));
-    rerender(<TriggerRow trigger={trigger({ is_active: false })} />);
+    rerender(<TriggerRow trigger={trigger({ is_active: false, setup_required: true })} />);
     expect(screen.getByRole("button", { name: "Run now" })).toBeDisabled();
     await user.hover(screen.getByRole("button", { name: "Run now" }).parentElement!);
     await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Run now"));
@@ -248,6 +262,42 @@ describe("TriggerRow run list", () => {
     await userEvent.click(screen.getByRole("button", OPEN));
 
     expect(within(await screen.findByRole("dialog")).getByText(/\$0\.0042/)).toBeVisible();
+  });
+
+  it("rounds a fire's cost to cents rather than printing the stored decimal", async () => {
+    serveRuns([run({ cost_usd: "0.090000" })]);
+    render(<TriggerRow trigger={trigger()} />, { wrapper });
+
+    await userEvent.click(screen.getByRole("button", OPEN));
+
+    const sheet = await screen.findByRole("dialog");
+    expect(await within(sheet).findByText(/\$0\.09$/)).toBeVisible();
+    expect(within(sheet).queryByText(/0\.090000/)).toBeNull();
+  });
+
+  it("reviews the routine's suggestion in the sheet's Usage card", async () => {
+    serveRuns([run()]);
+    const finding: HousekeepingFinding = {
+      id: "f1",
+      resource_type: "routine",
+      resource_id: "t1",
+      resource_name: "Morning digest",
+      rule: "routine_unchanged",
+      reason_key: "same_answer",
+      params: { runs: 5 },
+      estimated_monthly_usd: null,
+      personal: false,
+      evidence_as_of: "2026-12-06T03:00:00Z",
+      first_seen_at: "2026-12-06T03:00:00Z",
+      snoozed_until: null,
+    };
+    render(<TriggerRow trigger={trigger()} finding={finding} />, { wrapper });
+
+    await userEvent.click(screen.getByRole("button", OPEN));
+
+    const usage = within(await screen.findByRole("dialog")).getByRole("region", { name: "Usage" });
+    expect(usage).toHaveTextContent("Same answer 5 times");
+    expect(within(usage).getByRole("button", { name: "Review" })).toBeVisible();
   });
 
   it("links each fire to its own run detail and execution chat", async () => {
@@ -362,6 +412,54 @@ describe("TriggerRow run list", () => {
     await userEvent.click(screen.getByRole("button", OPEN));
 
     expect(await screen.findByText(/could not be read/)).toBeVisible();
+  });
+
+  it("says a refused read is not the reader's to see, not a broken connection", async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path.includes("/activations/")) return { state: "pending" };
+      if (path === "/agents") return { items: [], total: 0 };
+      if (path.includes("/attempts?")) throw new ApiError(404, "Not found");
+      if (path.startsWith("/agents/")) return { items: [trigger()], total: 1 };
+      throw new ApiError(403, "Forbidden");
+    });
+    render(<TriggerRow trigger={trigger()} />, { wrapper });
+
+    await userEvent.click(screen.getByRole("button", OPEN));
+
+    expect(await screen.findByText("You can't see this routine's runs.")).toBeVisible();
+    expect(screen.queryByText(/Check your connection/)).toBeNull();
+    expect(screen.queryByText(/Could not read attempts/)).toBeNull();
+  });
+
+  it("keeps the sheet's usage and attempts for a member, and asks for no runs they may not read", async () => {
+    access.granted = new Set(["agents:view", "agents:configuration"]);
+    serveRuns([run({ status: "completed" })]);
+    const finding: HousekeepingFinding = {
+      id: "f1",
+      resource_type: "routine",
+      resource_id: "t1",
+      resource_name: "Morning digest",
+      rule: "routine_unchanged",
+      reason_key: "same_answer",
+      params: { runs: 5 },
+      estimated_monthly_usd: null,
+      personal: false,
+      evidence_as_of: "2026-12-06T03:00:00Z",
+      first_seen_at: "2026-12-06T03:00:00Z",
+      snoozed_until: null,
+    };
+    render(<TriggerRow trigger={trigger()} finding={finding} />, { wrapper });
+
+    await userEvent.click(screen.getByRole("button", OPEN));
+
+    const sheet = await screen.findByRole("dialog");
+    expect(await within(sheet).findByText("You can't see this routine's runs.")).toBeVisible();
+    expect(within(sheet).getByRole("region", { name: "Usage" })).toHaveTextContent(
+      "Same answer 5 times",
+    );
+    const asked = vi.mocked(apiClient.get).mock.calls.map(([path]) => path);
+    expect(asked).not.toContain("/runs");
+    expect(asked.some((path) => path.includes("/attempts?"))).toBe(true);
   });
 });
 

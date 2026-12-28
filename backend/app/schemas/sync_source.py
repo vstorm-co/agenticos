@@ -148,6 +148,8 @@ class SyncSourceRead(BaseSchema):
     sync_mode: str
     schedule_minutes: int | None
     is_active: bool
+    # Since when it has been paused; `None` while it is active.
+    paused_at: str | None = None
     last_sync_at: str | None
     last_sync_status: str | None
     last_error: str | None

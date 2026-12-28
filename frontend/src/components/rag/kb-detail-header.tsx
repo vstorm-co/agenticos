@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Archive,
+  ArchiveRestore,
   Database,
   ChevronDown,
   Loader2,
@@ -33,7 +35,8 @@ import type { KnowledgeBase } from "@/types";
  * Every write control follows the server's effective access to this base.
  * That is presentation and never enforcement - the routes behind these buttons
  * resolve access per row on the server - but offering a Viewer an action that
- * can only refuse is worse than not offering it.
+ * can only refuse is worse than not offering it. An archived base is read-only:
+ * it offers Restore and Delete, and nothing that adds to it or changes it.
  */
 export function KBDetailHeader({
   kb,
@@ -45,6 +48,8 @@ export function KBDetailHeader({
   onUploadWithSettings,
   onChooseFiles,
   onDelete,
+  onArchive,
+  onRestore,
 }: {
   kb: KnowledgeBase;
   mayEdit: boolean;
@@ -58,8 +63,13 @@ export function KBDetailHeader({
   onChooseFiles: () => void;
   /** Asks for the deletion; the page owns the confirmation and the call. */
   onDelete: () => void;
+  /** Asks for the archive; the page owns the confirmation. */
+  onArchive: () => void;
+  onRestore: () => void;
 }) {
   const t = useTranslations("pages.kb");
+  const archived = kb.archived_at != null;
+  const writable = mayEdit && !archived;
   const phone = usePhoneLayout();
   const tCommon = useTranslations("common");
   const access = useAudienceAccess(kb.visibility ?? "private", kb.shared_groups);
@@ -84,13 +94,19 @@ export function KBDetailHeader({
       descriptionMode="summary"
       secondaryActions={
         <>
-          {mayEdit && (
+          {writable && (
             <Button variant="outline" onClick={onEdit} data-tour="kb-edit">
               <Pencil className="h-4 w-4" />
               {tCommon("edit")}
             </Button>
           )}
-          <AddToAgent resource={{ kind: "collection", id: kb.id }} name={kb.name} size="default" />
+          {!archived && (
+            <AddToAgent
+              resource={{ kind: "collection", id: kb.id }}
+              name={kb.name}
+              size="default"
+            />
+          )}
           <ShareResourceButton
             resourceType="collection"
             resourceId={kb.id}
@@ -103,7 +119,7 @@ export function KBDetailHeader({
       // tab edits the same thing, beside what it shows.
       menu={[
         phone &&
-          mayEdit && {
+          writable && {
             kind: "item",
             label: t("uploadWithDifferentSettings"),
             icon: SlidersHorizontal,
@@ -117,6 +133,13 @@ export function KBDetailHeader({
           onSelect: onRefresh,
           disabled: isLoading,
         },
+        writable &&
+          !kb.is_default && {
+            kind: "item",
+            label: t("archiveKnowledgeBase"),
+            icon: Archive,
+            onSelect: onArchive,
+          },
         // Not offered for the default collection, which
         // `KnowledgeBaseService.delete` refuses outright - it could only answer 400.
         // Its name and description stay editable.
@@ -130,32 +153,39 @@ export function KBDetailHeader({
           },
       ]}
       actions={
-        mayEdit &&
-        (phone ? (
-          upload
+        mayEdit && archived ? (
+          <Button variant="outline" onClick={onRestore}>
+            <ArchiveRestore className="h-4 w-4" />
+            {t("restore")}
+          </Button>
         ) : (
-          <div data-split-button className="inline-flex items-stretch">
-            {upload}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="icon"
-                  disabled={isUploading}
-                  className="border-primary-foreground/20 rounded-l-none border-l"
-                  aria-label={t("uploadOptions")}
-                >
-                  <ChevronDown className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={onUploadWithSettings}>
-                  <SlidersHorizontal className="h-4 w-4" />
-                  {t("uploadWithDifferentSettings")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        ))
+          writable &&
+          (phone ? (
+            upload
+          ) : (
+            <div data-split-button className="inline-flex items-stretch">
+              {upload}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="icon"
+                    disabled={isUploading}
+                    className="border-primary-foreground/20 rounded-l-none border-l"
+                    aria-label={t("uploadOptions")}
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={onUploadWithSettings}>
+                    <SlidersHorizontal className="h-4 w-4" />
+                    {t("uploadWithDifferentSettings")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          ))
+        )
       }
     />
   );

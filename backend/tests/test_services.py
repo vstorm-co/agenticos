@@ -19,6 +19,7 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.db.models.user import User
+from app.schemas.credential_revocation import ActingCredentialList
 from app.schemas.user import CurrentUserUpdate, UserCreate, UserUpdate
 from app.services.user import _DUMMY_HASH, UserService, _LockedAccount
 
@@ -445,6 +446,10 @@ class TestUserServicePostgresql:
             patch("app.services.user.user_repo") as mock_repo,
             patch("app.services.user.session_repo") as mock_sessions,
             patch("app.services.user.verify_password", return_value=True),
+            patch(
+                "app.services.credential_revocation.CredentialRevocationService.list_for",
+                AsyncMock(return_value=ActingCredentialList(items=[], total=0)),
+            ),
         ):
             mock_repo.get_by_id_for_no_key_update = AsyncMock(return_value=mock_user)
             mock_repo.get_by_id = AsyncMock(return_value=mock_user)
@@ -473,6 +478,10 @@ class TestUserServicePostgresql:
             patch("app.services.user.user_repo") as mock_repo,
             patch("app.services.user.session_repo") as mock_sessions,
             patch("app.services.user.verify_password", return_value=True) as verify,
+            patch(
+                "app.services.credential_revocation.CredentialRevocationService.list_for",
+                AsyncMock(return_value=ActingCredentialList(items=[], total=0)),
+            ),
         ):
             mock_repo.get_by_id_for_no_key_update = AsyncMock(return_value=locked)
             mock_repo.get_by_id = AsyncMock(return_value=locked)

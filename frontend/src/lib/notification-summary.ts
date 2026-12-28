@@ -99,7 +99,8 @@ function criteriaSentence(criteria: MovedCriterion[], t: Translate): string {
 function paramsSummary(item: Notification, t: Translate, locale: string): string | null {
   const money = moneyForQuote(item.reporting_quote ?? null);
   const amount = (value: string) => money.cost(value, locale);
-  if (item.wording_params) return wordedSummary(item.wording_params, t, amount);
+  const reported = (value: string) => money.reported(value, locale);
+  if (item.wording_params) return wordedSummary(item.wording_params, t, amount, reported);
   const params = item.params;
   if (!params) return null;
   switch (item.event_type) {

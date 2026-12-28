@@ -9,7 +9,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import ColumnElement, DateTime, and_, cast, delete, func, or_, select
+from sqlalchemy import ColumnElement, DateTime, and_, cast, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -96,7 +96,7 @@ async def running(
         )
         .on_conflict_do_nothing(
             index_elements=[TableColumnFill.column_id],
-            index_where=TableColumnFill.state == FillState.RUNNING.value,
+            index_where=text("state = 'running'"),
         )
     )
     result = await db.execute(

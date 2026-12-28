@@ -1,8 +1,9 @@
-"""Credential revocation is explicit; recovering an account ends sessions only.
+"""Credential revocation is explicit; recovering an account ends sessions unless asked.
 
 The account's keys, connected applications, linked chat accounts and automations
-survive password recovery. A separate requested revocation still ends them in
-every organization, through the real routes, against real rows.
+survive password recovery by default, and the console then shows them once. The
+person may revoke them in the same request, or separately at any time, in every
+organization, through the real routes, against real rows.
 """
 
 import uuid
@@ -17,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
+from app.api.routes.v1 import auth as auth_routes
 from app.api.routes.v1 import users as users_routes
 from app.core.config import settings
 from app.core.exceptions import AppException
@@ -25,6 +27,7 @@ from app.core.security import (
     create_access_token,
     create_password_reset_token,
     get_password_hash,
+    verify_password,
 )
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
@@ -497,3 +500,262 @@ class TestRecoveringTheAccount:
 
         assert response.status_code == 200
         assert await _works(api, world.acme_key)
+
+
+async def _review_at(db: AsyncSession, user: User) -> datetime | None:
+    await db.refresh(user)
+    return user.credential_review_at
+
+
+async def _password_changed(db: AsyncSession, user: User, password: str) -> bool:
+    await db.refresh(user)
+    return user.hashed_password is not None and verify_password(password, user.hashed_password)
+
+
+def _secrets_absent(text: str, world: World) -> bool:
+    return world.acme_key not in text and world.globex_key not in text
+
+
+class TestChoosingAtRecovery:
+    """Recovery keeps integrations by default; the person may end them in the same request."""
+
+    async def test_a_change_that_keeps_them_asks_the_console_to_show_them(
+        self, db: AsyncSession, api: AsyncClient, world: World
+    ) -> None:
+        changed = await api.post(
+            _url("/auth/password/change"),
+            json={"current_password": _PASSWORD, "new_password": "a-replacement-password"},
+            headers=await _signed_in(db, world.person),
+        )
+
+        assert changed.status_code == 200
+        assert await _review_at(db, world.person) is not None
+        replacement = {"Authorization": f"Bearer {changed.json()['access_token']}"}
+        me = await api.get(_url("/auth/me"), headers=replacement)
+        assert me.json()["credential_review_at"] is not None
+        await _assert_integrations_remain(db, api, world)
+
+    async def test_nothing_is_shown_when_nothing_acts_as_the_person(
+        self, db: AsyncSession, api: AsyncClient
+    ) -> None:
+        person = await _person(db)
+
+        changed = await api.post(
+            _url("/auth/password/change"),
+            json={"current_password": _PASSWORD, "new_password": "a-replacement-password"},
+            headers=await _signed_in(db, person),
+        )
+
+        assert changed.status_code == 200
+        assert await _review_at(db, person) is None
+
+    async def test_a_change_that_revokes_ends_them_in_every_organization(
+        self, db: AsyncSession, api: AsyncClient, world: World, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level("DEBUG")
+        changed = await api.post(
+            _url("/auth/password/change"),
+            json={
+                "current_password": _PASSWORD,
+                "new_password": "a-replacement-password",
+                "revoke_credentials": True,
+            },
+            headers=await _signed_in(db, world.person),
+        )
+
+        assert changed.status_code == 200
+        left = await CredentialRevocationService(db).list_for(world.person.id)
+        assert [item.kind for item in left.items] == ["routine_secret"]
+        assert world.signed.event_secret_encrypted != "sealed-ciphertext"
+        assert not await _works(api, world.acme_key)
+        assert not await _works(api, world.globex_key)
+        assert await _works(api, world.bystander_key)
+        assert world.not_as_them.event_secret_encrypted == "sealed-ciphertext"
+        assert await _review_at(db, world.person) is None
+        entry = (
+            await db.execute(
+                select(AppAdminAuditLog).where(
+                    AppAdminAuditLog.action == "user.credentials_revoked",
+                    AppAdminAuditLog.organization_id.is_(None),
+                )
+            )
+        ).scalar_one()
+        assert entry.details is not None and entry.details["reason"] == "password_changed"
+        assert _secrets_absent(changed.text, world)
+        assert _secrets_absent(str(entry.details), world)
+        assert _secrets_absent(caplog.text, world)
+
+    async def test_a_reset_that_revokes_ends_them_with_the_sessions(
+        self, db: AsyncSession, api: AsyncClient, world: World
+    ) -> None:
+        world.person.email_verified_at = datetime.now(UTC)
+        previous_session = await _signed_in(db, world.person)
+        token = create_password_reset_token(
+            subject=str(world.person.id), credential_version=world.person.credential_version
+        )
+
+        response = await api.post(
+            _url("/auth/password-reset/confirm"),
+            json={"token": token, "new_password": "a-reset-password", "revoke_credentials": True},
+        )
+
+        assert response.status_code == 200
+        assert _secrets_absent(response.text, world)
+        assert (await api.get(_url("/users/me"), headers=previous_session)).status_code == 401
+        left = await CredentialRevocationService(db).list_for(world.person.id)
+        assert [item.kind for item in left.items] == ["routine_secret"]
+        assert world.signed.event_secret_encrypted != "sealed-ciphertext"
+        assert await _works(api, world.bystander_key)
+        assert await _review_at(db, world.person) is None
+        reasons = (
+            (
+                await db.execute(
+                    select(AppAdminAuditLog.details).where(
+                        AppAdminAuditLog.action == "user.credentials_revoked"
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert reasons and all(d is not None and d["reason"] == "password_reset" for d in reasons)
+
+    async def test_a_reset_that_keeps_them_asks_the_console_to_show_them(
+        self, db: AsyncSession, api: AsyncClient, world: World
+    ) -> None:
+        world.person.email_verified_at = datetime.now(UTC)
+        token = create_password_reset_token(
+            subject=str(world.person.id), credential_version=world.person.credential_version
+        )
+
+        response = await api.post(
+            _url("/auth/password-reset/confirm"),
+            json={"token": token, "new_password": "a-reset-password"},
+        )
+
+        assert response.status_code == 200
+        assert await _review_at(db, world.person) is not None
+        await _assert_integrations_remain(db, api, world)
+
+    async def test_an_invalid_reset_link_revokes_nothing(
+        self, db: AsyncSession, api: AsyncClient, world: World
+    ) -> None:
+        token = create_password_reset_token(
+            subject=str(world.person.id), credential_version=world.person.credential_version + 1
+        )
+
+        response = await api.post(
+            _url("/auth/password-reset/confirm"),
+            json={"token": token, "new_password": "a-reset-password", "revoke_credentials": True},
+        )
+
+        assert response.status_code == 401
+        assert not await _password_changed(db, world.person, "a-reset-password")
+        await _assert_integrations_remain(db, api, world)
+
+    async def test_a_wrong_current_password_revokes_nothing(
+        self, db: AsyncSession, api: AsyncClient, world: World
+    ) -> None:
+        response = await api.post(
+            _url("/auth/password/change"),
+            json={
+                "current_password": "not-the-password",
+                "new_password": "a-replacement-password",
+                "revoke_credentials": True,
+            },
+            headers=await _signed_in(db, world.person),
+        )
+
+        assert response.status_code == 401
+        await _assert_integrations_remain(db, api, world)
+
+    async def test_an_impersonation_cannot_revoke_through_a_password_change(
+        self, db: AsyncSession, api: AsyncClient, world: World
+    ) -> None:
+        with patch.object(auth_routes, "current_impersonation", return_value=object()):
+            response = await api.post(
+                _url("/auth/password/change"),
+                json={
+                    "current_password": _PASSWORD,
+                    "new_password": "a-replacement-password",
+                    "revoke_credentials": True,
+                },
+                headers=await _signed_in(db, world.person),
+            )
+
+        assert response.status_code == 403
+        assert not await _password_changed(db, world.person, "a-replacement-password")
+        await _assert_integrations_remain(db, api, world)
+
+    async def test_a_non_boolean_choice_is_refused_on_its_field(
+        self, db: AsyncSession, api: AsyncClient, world: World
+    ) -> None:
+        response = await api.post(
+            _url("/auth/password/change"),
+            json={
+                "current_password": _PASSWORD,
+                "new_password": "a-replacement-password",
+                "revoke_credentials": "perhaps",
+            },
+            headers=await _signed_in(db, world.person),
+        )
+
+        assert response.status_code == 422
+        assert "revoke_credentials" in response.text
+        assert not await _password_changed(db, world.person, "a-replacement-password")
+
+
+class TestTheReviewAfterRecovery:
+    async def test_dismissing_it_keeps_everything(
+        self, db: AsyncSession, api: AsyncClient, world: World
+    ) -> None:
+        world.person.credential_review_at = datetime.now(UTC)
+        await db.flush()
+
+        response = await api.post(
+            _url("/users/me/credentials/review/dismiss"),
+            headers=await _signed_in(db, world.person),
+        )
+
+        assert response.status_code == 204
+        assert await _review_at(db, world.person) is None
+        await _assert_integrations_remain(db, api, world)
+
+    async def test_an_impersonation_cannot_dismiss_it_for_the_person(
+        self, db: AsyncSession, api: AsyncClient, world: World
+    ) -> None:
+        world.person.credential_review_at = datetime.now(UTC)
+        await db.flush()
+
+        with patch.object(users_routes, "current_impersonation", return_value=object()):
+            response = await api.post(
+                _url("/users/me/credentials/review/dismiss"),
+                headers=await _signed_in(db, world.person),
+            )
+
+        assert response.status_code == 403
+        assert await _review_at(db, world.person) is not None
+
+    async def test_revoking_everything_closes_it(self, db: AsyncSession, world: World) -> None:
+        world.person.credential_review_at = datetime.now(UTC)
+        await db.flush()
+
+        await CredentialRevocationService(db).revoke_all(
+            world.person.id, reason="requested", actor_user_id=world.person.id
+        )
+
+        assert await _review_at(db, world.person) is None
+
+    async def test_another_persons_review_is_not_theirs_to_dismiss(
+        self, db: AsyncSession, api: AsyncClient, world: World
+    ) -> None:
+        world.bystander.credential_review_at = datetime.now(UTC)
+        await db.flush()
+
+        response = await api.post(
+            _url("/users/me/credentials/review/dismiss"),
+            headers=await _signed_in(db, world.person),
+        )
+
+        assert response.status_code == 204
+        assert await _review_at(db, world.bystander) is not None

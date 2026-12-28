@@ -181,3 +181,35 @@ it("saves calendar options while retaining its other filters", async () => {
     }),
   );
 });
+
+it("opens on a cadence housekeeping proposed and saves it as an edit", async () => {
+  const trigger = eventTrigger({
+    trigger_type: "schedule",
+    schedule_kind: "cron",
+    cron_expression: "0 9 * * *",
+    time_zone: "UTC",
+    event_source: null,
+    webhook_url: null,
+    delivery_mode: null,
+  });
+  vi.mocked(apiClient.patch).mockResolvedValue(trigger);
+  render(
+    <TriggerFormDialog
+      agentId="a1"
+      open
+      trigger={trigger}
+      proposedCadence={7 * 86400}
+      onOpenChange={vi.fn()}
+    />,
+    { wrapper },
+  );
+  const dialog = within(await screen.findByRole("dialog"));
+  await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+
+  await waitFor(() =>
+    expect(apiClient.patch).toHaveBeenCalledWith(
+      "/agents/a1/triggers/t1",
+      expect.objectContaining({ schedule_kind: "interval", interval_seconds: 604800 }),
+    ),
+  );
+});

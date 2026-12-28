@@ -14,6 +14,7 @@ import { AuthHeading } from "@/components/auth/auth-heading";
 import { BackToSignIn } from "@/components/auth/back-to-sign-in";
 import { AUTH_FIELD } from "@/components/auth/auth-field";
 import { Button, Input, Label } from "@/components/ui";
+import { RevokeCredentialsChoice } from "@/components/settings/acting-credentials";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { signInPageHref } from "@/lib/auth-landing";
 import { ROUTES } from "@/lib/constants";
@@ -34,12 +35,14 @@ export function ResetPasswordForm({ token }: Props) {
   const tErrors = useTranslations("errors");
 
   const t = useTranslations("auth.resetPassword");
+  const tc = useTranslations("actingCredentials");
   const router = useRouter();
   const signInHref = signInPageHref(ROUTES.LOGIN, useSearchParams().get("returnTo"));
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [revokeCredentials, setRevokeCredentials] = useState(false);
 
   const { score } = useMemo(() => getPasswordStrength(password), [password]);
   const strengthLabel = useMemo(() => {
@@ -67,8 +70,9 @@ export function ResetPasswordForm({ token }: Props) {
       await apiClient.post("/auth/password-reset/confirm", {
         token,
         new_password: password,
+        revoke_credentials: revokeCredentials,
       });
-      toast.success(t("successToast"));
+      toast.success(revokeCredentials ? tc("passwordResetAndRevoked") : t("successToast"));
       router.push(signInHref);
     } catch (err) {
       const msg = err instanceof ApiError ? getErrorMessage(err, tErrors) : t("invalidLink");
@@ -149,6 +153,12 @@ export function ResetPasswordForm({ token }: Props) {
             </p>
           )}
         </div>
+
+        <RevokeCredentialsChoice
+          checked={revokeCredentials}
+          onCheckedChange={setRevokeCredentials}
+          disabled={submitting}
+        />
 
         {error && (
           <p

@@ -215,7 +215,7 @@ class DirectorySyncService:
         for mapping in matched:
             by_organization[mapping.organization_id].append(mapping)
 
-        for organization_id, mappings in by_organization.items():
+        for organization_id, mappings in sorted(by_organization.items()):
             await self._place(
                 user_id,
                 organization_id,
@@ -286,7 +286,7 @@ class DirectorySyncService:
                     },
                 )
                 continue
-            await end_membership(self.db, membership)
+            await end_membership(self.db, membership, actor_user_id=None)
             await self._audit(
                 "directory.member_removed",
                 user_id,

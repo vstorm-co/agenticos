@@ -37,6 +37,7 @@ from app.schemas.document_group import (
     GroupingTotals,
     GroupPreview,
 )
+from app.services.collection_access import refuse_archived
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag.edition_names import EditionPattern, ParsedName, PatternReader
 from app.services.rag.editions import (
@@ -431,9 +432,10 @@ class DocumentGroupService:
         """The base, if this caller may group its files.
 
         Raises:
-            BadRequestError: If editions are switched off for it.
+            BadRequestError: If it is archived, or editions are switched off for it.
         """
         kb = await KnowledgeBaseService(self.db).get_for_write(kb_id, ctx=ctx)
+        refuse_archived(kb)
         if not kb.editions_enabled:
             raise BadRequestError(
                 message="Versions are switched off for this knowledge base. "

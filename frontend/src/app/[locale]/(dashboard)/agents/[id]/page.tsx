@@ -1,6 +1,12 @@
 "use client";
 
 import { AgentAccessPage } from "@/components/agents/agent-access-page";
+import { ArchiveImpactLine } from "@/components/agents/archive-impact";
+import { ArchiveStopsCard } from "@/components/agents/archive-stops-card";
+import { HousekeepingStrip, UsageCard } from "@/components/housekeeping";
+import { AgentReview, useAgentFinding } from "@/components/agents/agent-review";
+import { ExpensiveModelNotice } from "@/components/agents/expensive-model-notice";
+import { useUnusedModels } from "@/components/agents/model-review";
 
 import { MonetaryInput } from "@/components/money/monetary-input";
 import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
@@ -80,6 +86,7 @@ import { runsAgents, usableForAgents } from "@/lib/model-profiles";
 import { glideOrJump } from "@/lib/motion";
 import { insertVariable } from "@/lib/variable-completion";
 import { useAgentTabAttention } from "@/hooks/use-agent-tab-attention";
+import { useArchiveImpact } from "@/hooks/use-agent-archive";
 import { useRemoteDraft } from "@/hooks/use-remote-draft";
 import { AssistantStrip } from "@/components/authoring/assistant-strip";
 import { AlertsPanel } from "@/components/agents/alerts-panel";
@@ -109,6 +116,8 @@ import type { ToolPickerState } from "@/components/mcp/mcp-server-list-types";
 import { McpServerPicker } from "@/components/agents/mcp-server-picker";
 import { McpToolLoadNotice } from "@/components/agents/mcp-tool-load-notice";
 import { StaleReferences } from "@/components/agents/stale-references";
+import { ArchivedBindingsNote, ArchivedReferences } from "@/components/agents/archived-references";
+import { withoutArchived } from "@/lib/agent-unbind";
 import { McpServerList } from "@/components/mcp/mcp-server-list";
 import { MetadataEditor } from "@/components/agents/metadata-editor";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
@@ -177,6 +186,7 @@ import {
   useAgent,
   useAgentEnvironments,
   useAgents,
+  useAgentVersion,
   useAgentVersions,
   useDraftBase,
   useCapabilityCatalog,
@@ -210,6 +220,10 @@ import {
   VISUALS_ID,
 } from "@/lib/agent-spec";
 import { useContextFiles } from "@/hooks/use-context";
+import {
+  useAgentArchivedConnections,
+  useArchivedMcpConnections,
+} from "@/hooks/use-mcp-connection-archive";
 import type { SpecRefusal } from "@/hooks/use-agents";
 import { ApiError, getErrorMessage, type FieldProblem } from "@/lib/api-error";
 import { applySpecFix, type SpecFix } from "@/lib/spec-fixes";
@@ -227,6 +241,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { DIALOG_CANVAS, DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { applyMcpToolSelection, bindingKey } from "@/lib/mcp-servers";
+import { notArchived } from "@/lib/knowledge-bases";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -334,6 +349,17 @@ function AgentBuilderPage({ params }: PageProps) {
     isLoading: skillsLoading,
     error: skillsError,
   } = useSkills({ limit: 100 });
+  // Archived skills are listed apart; read here so a bound one is told apart from a
+  // deleted one, and offered back.
+  const {
+    skills: archivedSkills,
+    total: archivedSkillCount,
+    isLoading: archivedSkillsLoading,
+    error: archivedSkillsError,
+  } = useSkills({
+    limit: 100,
+    archived: true,
+  });
   const {
     files: contextFiles,
     total: contextCount,
@@ -350,7 +376,9 @@ function AgentBuilderPage({ params }: PageProps) {
   // list nothing on it renders.
   const { versions } = useAgentVersions(id, { limit: 1 });
   const { base: draftBase } = useDraftBase(id);
+  const { version: served } = useAgentVersion(id, agent?.current_version_id ?? null);
   const { can, isLoaded: permissionsLoaded } = usePermissions();
+  const unusedModels = useUnusedModels(can(Perm.modelsManage)).findings;
   // The organization's servers, never the author's own: a personal connection
   // is refused at publish, so offering one would be offering a choice that
   // cannot be published. `useMcpCatalog` only supplies the names and logos -
@@ -361,6 +389,14 @@ function AgentBuilderPage({ params }: PageProps) {
     isLoading: connectionsLoading,
     error: connectionsError,
   } = useOrgMcpConnections({ enabled: can(Perm.mcpManage) });
+  // Archived connections are left out of that list; read here so a bound one is
+  // told apart from a deleted one, and offered back.
+  const { connections: archivedMcpConnections, isLoading: archivedConnectionsLoading } =
+    useArchivedMcpConnections("organization", can(Perm.mcpManage));
+  const boundArchivedConnections = useAgentArchivedConnections(id, !can(Perm.mcpManage));
+  const archivedBoundConnections = can(Perm.mcpManage)
+    ? archivedMcpConnections
+    : boundArchivedConnections;
   const [connectingServer, setConnectingServer] = useState<McpCatalogEntry | null>(null);
   const [connectingOwnServer, setConnectingOwnServer] = useState<McpCatalogEntry | null>(null);
   const connectServer = useConnectEntry("organization", {
@@ -403,6 +439,7 @@ function AgentBuilderPage({ params }: PageProps) {
   const [fixes, setFixes] = useState<SpecFix[]>([]);
   const [fixing, setFixing] = useState(false);
   const [confirming, setConfirming] = useState<"archive" | "delete" | null>(null);
+  const archiveImpact = useArchiveImpact(confirming === "archive" ? id : null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const tPortability = useTranslations("portability");
@@ -421,7 +458,8 @@ function AgentBuilderPage({ params }: PageProps) {
   // From another tab the card mounts a render after the tab changes, so the
   // scroll waits for the card to attach rather than for the tab.
   const modelCard = useRef<HTMLDivElement | null>(null);
-  const revealModel = useRef(false);
+  // A link from a housekeeping suggestion asks for the card with `?focus=model`.
+  const revealModel = useRef(searchParams.get("focus") === "model");
   const attachModelCard = useCallback((node: HTMLDivElement | null) => {
     modelCard.current = node;
     if (node && revealModel.current) {
@@ -500,6 +538,7 @@ function AgentBuilderPage({ params }: PageProps) {
   // workflow step's own agent is changed in that step, so nothing here edits it.
   const ownedByWorkflow = agent?.workflow_id ?? null;
   const canEdit = agent?.can_edit === true && ownedByWorkflow === null;
+  const finding = useAgentFinding(agent, canEdit);
   const canPublish = agent?.can_publish === true && ownedByWorkflow === null;
   // Duplicating creates an agent, which only the role allows - a grant on this
   // one never does.
@@ -589,9 +628,12 @@ function AgentBuilderPage({ params }: PageProps) {
     !contextError &&
     !skillsLoading &&
     !skillsError &&
+    !archivedSkillsLoading &&
+    !archivedSkillsError &&
     can(Perm.mcpManage) &&
     !connectionsLoading &&
     !connectionsError &&
+    !archivedConnectionsLoading &&
     !catalogLoading &&
     !catalogError;
 
@@ -897,7 +939,9 @@ function AgentBuilderPage({ params }: PageProps) {
               mcp: { icon: entry?.icon ?? null, name, url: entry?.url ?? null },
             };
           }
-          const connection = mcpConnections.find((row) => row.id === ref.connection_id);
+          const connection = [...mcpConnections, ...archivedMcpConnections].find(
+            (row) => row.id === ref.connection_id,
+          );
           // The mark belongs to the *catalog* entry a connection matches, not to
           // the connection - which is how the picker resolves it, and the same
           // three-source fallback `McpServerIcon` applies underneath.
@@ -987,6 +1031,7 @@ function AgentBuilderPage({ params }: PageProps) {
     profiles,
     capabilities,
     mcpConnections,
+    archivedMcpConnections,
     mcpCatalog,
     skills,
     t,
@@ -1155,7 +1200,7 @@ function AgentBuilderPage({ params }: PageProps) {
     contextTotal: offeredContext.total,
     contextIds: spec.context_ids,
     onContextToggle: (fileId: string) => setContext(toggleId(spec.context_ids, fileId)),
-    collections,
+    collections: collections.filter(notArchived),
     collectionIds: spec.collection_ids,
     onCollectionToggle: (collectionId: string) =>
       update({ collection_ids: toggleId(spec.collection_ids, collectionId) }),
@@ -1721,6 +1766,12 @@ function AgentBuilderPage({ params }: PageProps) {
             }
           }}
         >
+          <ArchivedBindingsNote
+            spec={spec}
+            collections={collections}
+            skills={archivedSkills}
+            connections={archivedBoundConnections}
+          />
           {canViewRuns && (
             <DraftEvalNote
               agentId={id}
@@ -1756,11 +1807,14 @@ function AgentBuilderPage({ params }: PageProps) {
             description={t("stopsAnsweringEverywhereAvailable")}
             confirmLabel={t("archive")}
             loading={archive.isPending}
+            confirmDisabled={!archiveImpact.current}
             onConfirm={async () => {
               await archive.mutateAsync(id);
               setConfirming(null);
             }}
-          />
+          >
+            <ArchiveImpactLine agentId={id} />
+          </ConfirmDialog>
         )}
 
         {confirming === "delete" && (
@@ -1819,9 +1873,9 @@ function AgentBuilderPage({ params }: PageProps) {
           collections={collections}
           contextFiles={contextFiles}
           contextTotal={contextCount}
-          skills={skills}
-          skillTotal={skillCount}
-          connections={mcpConnections}
+          skills={[...skills, ...archivedSkills]}
+          skillTotal={skillCount + archivedSkillCount}
+          connections={[...mcpConnections, ...archivedMcpConnections]}
           catalog={mcpCatalog}
           loaded={referenceListsLoaded}
           onRemove={update}
@@ -1857,6 +1911,39 @@ function AgentBuilderPage({ params }: PageProps) {
             {gapsReason}
           </span>
         )}
+        <ArchiveStopsCard agentId={id} enabled={canEdit && agent.status !== "archived"} />
+        <HousekeepingStrip storageId={id}>
+          <ArchivedReferences
+            spec={spec}
+            collections={collections}
+            skills={archivedSkills}
+            connections={archivedBoundConnections}
+            canRestoreConnections={can(Perm.mcpManage)}
+            onUnbind={update}
+            canUnbind={canEdit}
+          />
+          {canEdit && (
+            <ExpensiveModelNotice
+              agentId={id}
+              draftProfileId={spec.model_profile_id ?? null}
+              servedProfileId={served?.spec.model_profile_id ?? null}
+              profiles={profiles}
+              canAddModel={can(Perm.modelsManage)}
+              canCompare={canViewRuns && couldStartEvals}
+              hasDataset={runsADataset}
+              onSwitch={(model_profile_id) => update({ model_profile_id })}
+            />
+          )}
+          {finding && (
+            <AgentReview
+              agent={agent}
+              finding={finding}
+              onArchive={() => setConfirming("archive")}
+              onDelete={() => setConfirming("delete")}
+              onRemove={(resource) => update(withoutArchived(spec, resource))}
+            />
+          )}
+        </HousekeepingStrip>
         <Tabs value={tab} onValueChange={setTab} className="flex flex-1 flex-col">
           {phone && (
             <SectionPicker
@@ -2015,6 +2102,7 @@ function AgentBuilderPage({ params }: PageProps) {
                       // The Builder is where an organization's models are managed,
                       // so it is the one panel that also takes one away.
                       allowRemove={can(Perm.modelsManage)}
+                      findings={unusedModels}
                       requireOrganizationKey={spec.model_credential_mode !== "personal"}
                       profiles={profiles}
                       profilesStatus={profilesStatus}
@@ -2438,6 +2526,8 @@ function AgentBuilderPage({ params }: PageProps) {
           </TabsContent>
 
           <TabsContent value="availability" className="mt-4 space-y-4">
+            {/* With a suggestion, the card above the tabs already reports the usage. */}
+            {!finding && <UsageCard resourceType="agent" resourceId={id} />}
             {spec.model_credential_mode === "personal" && (
               <p role="status" className="bg-muted text-muted-foreground rounded-xl p-4 text-sm">
                 {t("personalModelLimits")}

@@ -83,8 +83,10 @@ def _connection(ctx: AuthContext, **overrides: Any) -> MagicMock:
         "organization_id": ctx.organization_id,
         "allowed_tools": None,
         "authorization_generation": UUID(GENERATION),
+        "archived_at": None,
     }
-    return MagicMock(**(fields | overrides))
+    merged = fields | overrides
+    return MagicMock(**merged, usable=merged["is_enabled"])
 
 
 def _tool(name: str, *, meta: dict[str, Any] | None = None, read_only: bool = True) -> Tool:
@@ -271,7 +273,7 @@ class TestFrame:
         "change",
         [
             {"purpose": "account"},
-            {"is_enabled": False},
+            {"is_enabled": False, "usable": False},
             {"mcp_apps": False},
             {"organization_id": "another organization"},
         ],
@@ -1111,7 +1113,7 @@ class TestProductionCeiling:
     @pytest.mark.parametrize(
         "change",
         [
-            {"is_enabled": False},
+            {"is_enabled": False, "usable": False},
             {"purpose": "account"},
             {"scope": "user"},
             {"organization_id": uuid4()},

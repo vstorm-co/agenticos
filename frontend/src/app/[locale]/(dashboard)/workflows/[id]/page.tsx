@@ -22,6 +22,7 @@ import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ResourceIcon, ResourceIconPicker } from "@/components/ui/resource-icon";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { FindingActions, FindingBadge, UsageCard } from "@/components/housekeeping";
 import { visibilityAccess } from "@/components/sharing/audience-chip";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
 import { LiveRun, WorkflowCanvas } from "@/components/workflows/canvas";
@@ -69,6 +70,13 @@ import { TagsEditor } from "@/components/workflows/tags-editor";
 import { ActiveSwitch } from "@/components/workflows/editor/active-switch";
 import { WorkflowStatus } from "@/components/workflows/editor/workflow-status";
 import {
+  DeleteWorkflowDialog,
+  useWorkflowReviewActions,
+} from "@/components/workflows/workflow-review";
+import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
+import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
+import { stillApplies } from "@/lib/housekeeping-api";
+import {
   WorkflowEditorLoading,
   WORKFLOW_EDITOR_CANVAS,
   WORKFLOW_EDITOR_LAYOUT,
@@ -80,6 +88,8 @@ import { useWorkflowEditorStore } from "@/stores";
 interface PageProps {
   params: Promise<{ id: string }>;
 }
+
+const WORKFLOW_TYPES = ["workflow"] as const;
 
 /** The graph a workflow nobody has edited starts from, since its `draft_graph` is null. */
 const EMPTY_GRAPH: WorkflowGraph = {
@@ -135,6 +145,10 @@ export default function WorkflowEditorPage({ params }: PageProps) {
   } = useWorkflow(id);
   const actions = useWorkflowActions();
   const exporting = useWorkflowExport();
+  const router = useRouter();
+  const reviewActions = useWorkflowReviewActions();
+  const suggestions = useHousekeepingFindings(WORKFLOW_TYPES);
+  const [deleting, setDeleting] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const tPortability = useTranslations("portability");
   const restoreVersion = useRestoreVersion(restore.mutateAsync);
@@ -221,10 +235,32 @@ export default function WorkflowEditorPage({ params }: PageProps) {
     );
   }
 
+  const finding = canEdit ? suggestions.findingFor("workflow", workflow.id) : undefined;
+  const review =
+    finding &&
+    stillApplies(finding, {
+      active: true,
+      archived: workflow.status === "archived",
+      published: workflow.current_version_id !== null,
+    })
+      ? finding
+      : undefined;
   const statusBadge = (
     <div className="flex flex-wrap items-center gap-2">
       <WorkflowStatus workflow={workflow} draft={draft} />
       {canEdit && <DraftAutosave saveDraft={saveDraft.mutateAsync} />}
+      {review && (
+        <>
+          <FindingBadge finding={review} />
+          <FindingActions
+            finding={review}
+            actions={reviewActions(review, {
+              onArchive: () => actions.archive.mutate(workflow.id),
+              onDelete: () => setDeleting(true),
+            })}
+          />
+        </>
+      )}
     </div>
   );
 
@@ -432,6 +468,21 @@ export default function WorkflowEditorPage({ params }: PageProps) {
             </section>
             {settingsOpen && (
               <>
+                {canEdit && (
+                  <UsageCard
+                    resourceType="workflow"
+                    resourceId={workflow.id}
+                    review={
+                      review && {
+                        finding: review,
+                        actions: reviewActions(review, {
+                          onArchive: () => actions.archive.mutate(workflow.id),
+                          onDelete: () => setDeleting(true),
+                        }),
+                      }
+                    }
+                  />
+                )}
                 <section
                   aria-labelledby="workflow-access-heading"
                   className="space-y-3 border-b pb-6"
@@ -461,6 +512,19 @@ export default function WorkflowEditorPage({ params }: PageProps) {
           </div>
         </SheetContent>
       </Sheet>
+      {deleting && (
+        <DeleteWorkflowDialog
+          name={workflow.name}
+          pending={actions.remove.isPending}
+          onClose={() => setDeleting(false)}
+          onConfirm={() =>
+            actions.remove.mutate(workflow.id, {
+              onSuccess: () => router.push(ROUTES.WORKFLOWS),
+              onSettled: () => setDeleting(false),
+            })
+          }
+        />
+      )}
       <ExportResourceDialog
         resourceId={workflow.id}
         rootKind="workflow"

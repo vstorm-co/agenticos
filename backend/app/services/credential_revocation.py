@@ -6,7 +6,9 @@ them, the signing secrets of routines and workflow webhooks that run as them, an
 the event sources they own, whose credentials they chose. Whoever held one of their
 sessions could have set any of these up. The separate, explicitly requested
 revocation ends them together in every organization the person belongs to.
-Changing or resetting the password preserves them and only ends sessions.
+Changing or resetting the password preserves them and only ends sessions, unless
+the person asks for both at once; when it preserves them, the console shows them
+what is left (`users.credential_review_at`) until they revoke it or dismiss that.
 
 The platform's own short-lived run keys are left alone: nobody holds them, and a
 run in flight would fail for nothing.
@@ -196,7 +198,11 @@ class CredentialRevocationService:
         """
         # A credential minted under a recent sign-in holds a share of this row until
         # it commits (`require_recent_sign_in`), so it is revoked here or refused there.
-        await user_repo.get_by_id_for_no_key_update(self.db, user_id)
+        person = await user_repo.get_by_id_for_no_key_update(self.db, user_id)
+        if person is not None and person.credential_review_at is not None:
+            await user_repo.update(
+                self.db, db_user=person, update_data={"credential_review_at": None}
+            )
         routines = await agent_trigger_repo.list_signed_acting_as(
             self.db, user_id=user_id, for_update=True
         )
@@ -303,6 +309,14 @@ class CredentialRevocationService:
         if reason == "requested":
             await queue_security_notice(self.db, user_id=user_id, event="credentials_revoked")
         return revoked
+
+    async def dismiss_review(self, user_id: UUID) -> None:
+        """Stop showing what a password change left acting as the person; it stays."""
+        person = await user_repo.get_by_id(self.db, user_id)
+        if person is not None and person.credential_review_at is not None:
+            await user_repo.update(
+                self.db, db_user=person, update_data={"credential_review_at": None}
+            )
 
     async def _replace_secret(self, trigger: AgentTrigger, creator: UUID) -> None:
         """Replace one routine's signing secret as its creator, or pause it if that fails."""

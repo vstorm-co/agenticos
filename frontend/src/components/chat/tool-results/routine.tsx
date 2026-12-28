@@ -57,7 +57,8 @@ export function writtenRoutines(calls: readonly ToolCall[]): RoutineReference[] 
 export function RoutineResult({ routine }: { routine: RoutineReference }) {
   const t = useTranslations("triggers");
   const format = useFormatter();
-  const { triggers, isLoading, error, refetch } = useTriggers(routine.agentId);
+  const { triggers: live, archived, isLoading, error, refetch } = useTriggers(routine.agentId);
+  const triggers = [...live, ...archived];
   const readiness = useRoutinesReadiness(triggers.filter((item) => item.id === routine.id));
   if (isLoading)
     return (

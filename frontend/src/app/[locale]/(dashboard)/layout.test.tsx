@@ -6,6 +6,7 @@ import { AccountNotices } from "@/components/layout/account-notices";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MainViewport } from "@/components/layout/main-viewport";
 import { StaleReadBanner } from "@/components/layout/stale-read-banner";
+import { CredentialReviewPrompt } from "@/components/settings/acting-credentials";
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -66,4 +67,9 @@ it("says on every page when part of it stopped updating", () => {
   expect(
     find(DashboardLayout({ children: null }), (el) => el.type === StaleReadBanner),
   ).not.toBeNull();
+});
+
+it("offers the review a password change left open on every console page", () => {
+  const tree = DashboardLayout({ children: null });
+  expect(find(tree, (el) => el.type === CredentialReviewPrompt)).not.toBeNull();
 });

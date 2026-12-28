@@ -11,6 +11,8 @@ import { Badge, BlankPeek, ResourceCard, DocPeek, TextPeek } from "@/components/
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { UsedBy } from "@/components/agents/used-by";
 import { AudienceChip, useAudienceAccess } from "@/components/sharing/audience-chip";
+import { FindingActions, FindingSlot, type FindingAction } from "@/components/housekeeping";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import type { SkillSummary } from "@/types/providers";
 import { categoryLabel } from "@/components/skills/category-input";
 import { SkillGitHubBadge, gitHubState } from "@/components/skills/skill-github-badge";
@@ -18,11 +20,15 @@ import { ROUTES } from "@/lib/constants";
 
 interface SkillCardProps {
   skill: SkillSummary;
+  /** The open housekeeping suggestion about this skill, if any. */
+  finding?: HousekeepingFinding;
+  /** What the suggestion's Review menu offers; no menu without them. */
+  actions?: FindingAction[];
   onOpen?: () => void;
 }
 
 /** Preview, usage and the next action, with concise metadata beside the action. */
-export function SkillCard({ skill, onOpen }: SkillCardProps) {
+export function SkillCard({ skill, finding, actions, onOpen }: SkillCardProps) {
   const t = useTranslations("skills");
   const access = useAudienceAccess(skill.visibility, skill.shared_groups);
   if (usePhoneLayout()) {
@@ -36,6 +42,10 @@ export function SkillCard({ skill, onOpen }: SkillCardProps) {
           <PhoneResourceIcon>
             <BookOpen />
           </PhoneResourceIcon>
+        }
+        archived={skill.archived_at ? t("archivedBadge") : undefined}
+        actions={
+          finding && actions ? <FindingActions finding={finding} actions={actions} /> : undefined
         }
       />
     );
@@ -57,6 +67,7 @@ export function SkillCard({ skill, onOpen }: SkillCardProps) {
           >
             {skill.name}
           </span>
+          {skill.archived_at && !finding && <Badge variant="secondary">{t("archivedBadge")}</Badge>}
           {skill.github && <SkillGitHubBadge status={skill.github} />}
           {skill.built_in && <Badge variant="secondary">built-in</Badge>}
           {skill.architect && (
@@ -65,6 +76,7 @@ export function SkillCard({ skill, onOpen }: SkillCardProps) {
             </Badge>
           )}
         </span>
+        {finding && <FindingSlot finding={finding} />}
         <span className="text-foreground/85 line-clamp-3 min-h-16 text-sm leading-relaxed">
           {skill.description}
         </span>
@@ -102,12 +114,15 @@ export function SkillCard({ skill, onOpen }: SkillCardProps) {
           )}
           <AudienceChip visibility={skill.visibility} groups={skill.shared_groups} />{" "}
         </div>
-        <AddToAgent
-          resource={{ kind: "skill", id: skill.id }}
-          name={skill.name}
-          has={skill.used_by?.map((usage) => usage.id)}
-          className="relative z-10 ml-auto h-8 shrink-0"
-        />
+        <span className="relative z-10 ml-auto flex shrink-0 items-center gap-2">
+          {finding && actions && <FindingActions finding={finding} actions={actions} />}
+          <AddToAgent
+            resource={{ kind: "skill", id: skill.id }}
+            name={skill.name}
+            has={skill.used_by?.map((usage) => usage.id)}
+            className="h-8"
+          />
+        </span>
       </div>
     </ResourceCard>
   );

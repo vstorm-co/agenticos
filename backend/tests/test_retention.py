@@ -331,6 +331,10 @@ class TestTheSweep:
         monkeypatch.setattr(f"{MODULE}.room_repo.global_room", AsyncMock(return_value=None))
         # One active member, matching the budget the table-sweep tests below already assume.
         monkeypatch.setattr(f"{MODULE}.member_repo.count_active_for_org", AsyncMock(return_value=1))
+        mocks["aggregate_organization"] = AsyncMock()
+        monkeypatch.setattr(
+            f"{MODULE}.UsageService.aggregate_organization", mocks["aggregate_organization"]
+        )
         # Every locked thread queues its media prefix, so a cleanup is queued on every pass.
         monkeypatch.setattr(
             "app.worker.tasks.teardown_tasks.queue_external_state_cleanup", AsyncMock()
@@ -347,6 +351,43 @@ class TestTheSweep:
             AsyncMock(return_value=[(organization_id, policy)]),
         )
         return organization_id
+
+    async def test_an_organizations_uses_are_copied_before_its_runs_are_deleted(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        service = _service()
+        organization_id = self._one_organization(monkeypatch, {"runs": 30, "audit": None})
+        monkeypatch.setattr(f"{MODULE}.deployment_settings_repo.get", AsyncMock(return_value=None))
+        repo = self._repo(monkeypatch, runs=1)
+        order: list[str] = []
+        repo["aggregate_organization"].side_effect = lambda *_a, **_k: order.append("copy")
+        repo["delete_runs_keeping_their_spend"].side_effect = lambda *_a, **_k: (
+            order.append("delete") or (0, [])
+        )
+        monkeypatch.setattr(f"{MODULE}.record_audit", AsyncMock())
+
+        await service.sweep(now=NOW)
+
+        assert order[0] == "copy" and "delete" in order
+        assert repo["aggregate_organization"].await_args.args[0] == organization_id
+        assert repo["aggregate_organization"].await_args.kwargs == {"now": NOW}
+
+    async def test_an_organization_whose_uses_could_not_be_copied_keeps_its_runs(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        service = _service()
+        self._one_organization(monkeypatch, {"runs": 30, "conversations": 30, "audit": None})
+        monkeypatch.setattr(f"{MODULE}.deployment_settings_repo.get", AsyncMock(return_value=None))
+        repo = self._repo(monkeypatch, runs=5)
+        repo["aggregate_organization"].side_effect = RuntimeError("database went away")
+        audit = AsyncMock()
+        monkeypatch.setattr(f"{MODULE}.record_audit", audit)
+
+        results = await service.sweep(now=NOW)
+
+        repo["delete_runs_keeping_their_spend"].assert_not_awaited()
+        repo["delete_conversations"].assert_not_awaited()
+        assert [result.failed for result in results] == [["usage"]]
 
     async def test_a_class_with_no_period_is_not_swept(
         self, monkeypatch: pytest.MonkeyPatch

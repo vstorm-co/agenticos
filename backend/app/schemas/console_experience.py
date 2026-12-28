@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, StrictBool, field_validator
 
 from app.core.chat_costs import ChatCostVisibility, permits_chat_costs
 from app.schemas.base import BaseSchema
-from app.schemas.console_presentation import ConsolePreferences, ConsolePresentationRead
+from app.schemas.console_presentation import ConsolePresentationRead, MemberConsolePreferences
 
 
 class ChatHomeOverrides(BaseSchema):
@@ -177,7 +177,7 @@ class ConsoleExperienceRead(BaseSchema):
 class ConsoleExperienceUpdate(BaseSchema):
     """Change named settings of my active membership; null clears an override."""
 
-    console: ConsolePreferences | None = None
+    console: MemberConsolePreferences | None = None
 
     model_config = ConfigDict(extra="forbid")
     chat_costs: StrictBool | None = None

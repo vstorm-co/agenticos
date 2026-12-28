@@ -445,6 +445,26 @@ describe("StartEvalDialog", () => {
     expect(screen.getByRole("radio", { name: /v7 alone/ })).toBeChecked();
   });
 
+  it("runs the version on each model it was asked to compare, the first one the baseline", async () => {
+    open({
+      target: "version",
+      models: [
+        { id: "p-opus", label: "Opus" },
+        { id: "p-haiku", label: "Haiku" },
+      ],
+    });
+
+    expect(screen.getByText(/Runs it on Opus and Haiku side by side/)).toBeVisible();
+    await waitFor(() =>
+      expect(estimated()).toHaveBeenCalledWith({
+        ...COMPARE,
+        candidate: "version",
+        paired_baseline: false,
+        model_profile_ids: ["p-opus", "p-haiku"],
+      }),
+    );
+  });
+
   it("runs what was priced, says what grades it, and opens the run", async () => {
     hooks.estimate = mutation({ data: ESTIMATE, variables: COMPARE });
     hooks.start = mutation({ mutateAsync: vi.fn().mockResolvedValue(evalRun()) });

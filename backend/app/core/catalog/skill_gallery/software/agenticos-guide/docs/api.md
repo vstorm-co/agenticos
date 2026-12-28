@@ -46,7 +46,9 @@ is stored, and it never appears in a log line, an audit entry or an error body.
 Lists show its prefix (`aos_1a2b3c4d`), which is also how an audit entry names
 the key that acted — every entry recorded during a key-authenticated request
 carries `via_api_key` in its details. A key can have an expiry, and revoking it
-(`DELETE /api/v1/api-keys/{id}`) takes effect on its next request.
+(`DELETE /api/v1/api-keys/{id}`) takes effect on its next request. An
+organization can also revoke keys nobody uses: see
+[API keys and vault keys](https://vstorm-co.github.io/agenticos/governance/#housekeeping-keys).
 
 The console puts your keys before the connection guide, with active keys first.
 Search by name, prefix or issuer; phone cards keep expiry and last use visible.
@@ -176,7 +178,14 @@ of event routines that run as them keep working. `GET /api/v1/users/me/credentia
 lists them across every organization, and `POST /api/v1/users/me/credentials/revoke`
 ends them together only when you explicitly request it. Changing the password
 (`POST /auth/password/change`) or resetting it (`POST /auth/password-reset/confirm`)
-ends existing sessions while preserving these integrations.
+ends existing sessions while preserving these integrations, unless the request sets
+`"revoke_credentials": true`, which revokes them in the same transaction.
+
+When a change or reset leaves them in place, the account's `credential_review_at`
+is set, and the console shows the person what still acts as them, once, with
+**Revoke all**. `POST /api/v1/users/me/credentials/review/dismiss` keeps them and
+clears it. Revoking them clears it too. An administrator acting as the person can
+neither revoke them through a password change nor dismiss the review.
 
 A routine's replaced secret is shown to
 nobody: rotate it again to read one to paste into the sender. Workflow webhooks

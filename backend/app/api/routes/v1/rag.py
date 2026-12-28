@@ -50,6 +50,7 @@ from app.api.deps import (
     RAGSyncSvc,
     RetrievalSvc,
     SyncSourceSvc,
+    UsageSvc,
     VectorStoreSvc,
     require,
 )
@@ -88,6 +89,7 @@ from app.schemas.sync_source import (
     SyncSourceRead,
     SyncSourceUpdate,
 )
+from app.services.collection_access import refuse_archived
 from app.services.ingestion_config import IngestionOverride, PdfParserName, parse_override
 from app.services.model_profile import validate_endpoint_url
 from app.services.rag import embedding_providers
@@ -322,13 +324,15 @@ async def search_documents(
     request: RAGSearchRequest,
     retrieval_service: RetrievalSvc,
     access: CollectionAccessSvc,
+    usage: UsageSvc,
     ctx: Auth,
 ) -> Any:
     """Search for relevant document chunks. Supports multi-collection search.
 
     Every collection named is resolved before the first vector is read, and one
     the caller cannot reach refuses the whole search rather than being dropped
-    from it - see `CollectionAccessService.readable_all`.
+    from it - see `CollectionAccessService.readable_all`. A search that answers
+    counts as a use of each base it read.
 
     A document kept in several editions is read in its current one, and
     `older_editions` says which others there are. `document` searches one document
@@ -373,6 +377,7 @@ async def search_documents(
             min_score=request.min_score,
             selection=reading.selections[searched[0]],
         )
+    await usage.record_searches(ctx.organization_id, kbs, user_id=ctx.user_id)
     left_out = reading.left_out(results)
     return RAGSearchResponse(
         results=[
@@ -580,7 +585,7 @@ async def retry_pictures(
     Requires document edit access. The worker reuses cached descriptions and
     refreshes the searchable chunks only when more pictures were described.
     """
-    tracked = await access.writable_document(ctx, doc_id)
+    tracked = await access.writable_document(ctx, doc_id, reingest=True)
     doc = await rag_doc_svc.retry_ingestion(str(tracked.id), pictures_only=True)
     return RAGRetryResponse(id=str(doc.id), status="processing", message="Picture retry queued")
 
@@ -604,7 +609,7 @@ async def retry_ingestion(
     absent one means the collection's settings alone. No body keeps the file's
     own.
     """
-    tracked = await access.writable_document(ctx, doc_id)
+    tracked = await access.writable_document(ctx, doc_id, reingest=True)
     override = None if body is None else (body.ingestion_override or IngestionOverride())
     doc = await rag_doc_svc.retry_ingestion(str(tracked.id), override=override)
     return RAGRetryResponse(id=str(doc.id), status="processing", message="Retry queued")
@@ -672,6 +677,7 @@ async def trigger_local_sync(
     still resolved against the caller's organization.
     """
     collection = await access.writable(ctx, request.collection_name)
+    refuse_archived(collection)
     sync_log = await rag_sync_svc.start_local_sync(
         collection_name=collection.collection_name,
         mode=request.mode,

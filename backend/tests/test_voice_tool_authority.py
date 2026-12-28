@@ -2,6 +2,7 @@
 
 import hashlib
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
@@ -30,6 +31,7 @@ from app.agents.spec import (
 )
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext
+from app.db.models.mcp_connection import McpConnection
 from app.services.voice.tool_authority import CallToolAuthority
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -81,7 +83,7 @@ def _binding(**changes: object) -> OrgMcpServerRef:
     return OrgMcpServerRef(connection_id=_SERVER, **changes)
 
 
-def _connection(**changes: object) -> SimpleNamespace:
+def _connection(**changes: object) -> McpConnection:
     values: dict[str, object] = {
         "organization_id": _ORG,
         "purpose": "mcp",
@@ -90,7 +92,7 @@ def _connection(**changes: object) -> SimpleNamespace:
         "authorization_generation": _GENERATION,
         "allowed_tools": ["delete_contact", "find_contact"],
     }
-    return SimpleNamespace(**{**values, **changes})
+    return McpConnection(**{**values, **changes})
 
 
 def _personal(**changes: object) -> PersonalMcpServerRef:
@@ -101,7 +103,7 @@ def _platform(**changes: object) -> PlatformMcpServerRef:
     return PlatformMcpServerRef(account="platform", **changes)
 
 
-def _account(**changes: object) -> SimpleNamespace:
+def _account(**changes: object) -> McpConnection:
     values: dict[str, object] = {
         "organization_id": None,
         "user_id": _CTX.user_id,
@@ -113,7 +115,7 @@ def _account(**changes: object) -> SimpleNamespace:
         "authorization_generation": _GENERATION,
         "allowed_tools": None,
     }
-    return SimpleNamespace(**{**values, **changes})
+    return McpConnection(**{**values, **changes})
 
 
 def _prepared(spec: AgentSpec, *, required: frozenset[str] = frozenset()) -> SimpleNamespace:
@@ -136,8 +138,8 @@ class _World:
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch, *, spec: AgentSpec) -> None:
         self.spec = spec
-        self.connection: SimpleNamespace | None = _connection()
-        self.account: SimpleNamespace | None = _account()
+        self.connection: McpConnection | None = _connection()
+        self.account: McpConnection | None = _account()
         self.keys_allowed = True
         self.policy_allows = True
         self.ctx: AuthContext | None = _CTX
@@ -452,13 +454,22 @@ async def test_a_gate_already_there_at_connect_is_left_to_the_approval_gate(monk
     "change",
     [
         {"is_enabled": False},
+        {"archived_at": datetime(2026, 12, 1, tzinfo=UTC)},
         {"purpose": "parser"},
         {"organization_id": uuid4()},
         {"url": "https://elsewhere.example.com/mcp"},
         {"authorization_generation": uuid4()},
         {"allowed_tools": ["find_contact"]},
     ],
-    ids=["disabled", "repurposed", "other-org", "moved", "reauthorized", "allowlist-narrowed"],
+    ids=[
+        "disabled",
+        "archived",
+        "repurposed",
+        "other-org",
+        "moved",
+        "reauthorized",
+        "allowlist-narrowed",
+    ],
 )
 async def test_an_mcp_connection_that_changed_withdraws_its_tools(monkeypatch, change):
     spec = _spec(server=_binding())
@@ -648,6 +659,7 @@ async def test_a_personal_server_unbound_mid_call_withdraws_its_tools(monkeypatc
     "change",
     [
         {"is_enabled": False},
+        {"archived_at": datetime(2026, 12, 1, tzinfo=UTC)},
         {"authorization_generation": uuid4()},
         {"url": "https://elsewhere.example.com/mcp"},
         {"user_id": uuid4()},

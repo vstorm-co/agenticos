@@ -114,6 +114,20 @@ async def list_runs(
     return list(result.scalars().all())
 
 
+async def open_for_skill(
+    db: AsyncSession, *, organization_id: UUID, skill_id: UUID
+) -> list[SkillImprovementRun]:
+    """A skill's sessions still open, on any of its lines."""
+    result = await db.execute(
+        select(SkillImprovementRun).where(
+            SkillImprovementRun.organization_id == organization_id,
+            SkillImprovementRun.skill_id == skill_id,
+            SkillImprovementRun.status.in_([status.value for status in OPEN_STATUSES]),
+        )
+    )
+    return list(result.scalars().all())
+
+
 async def list_for_person(
     db: AsyncSession,
     *,

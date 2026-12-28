@@ -362,6 +362,27 @@ it("formats a budget notice from its own frozen quote while preserving legacy US
   expect(notificationSummary(routine, t, stop, "pl")).toContain("104,00");
 });
 
+it("shows a digest's total as kept in the reporting currency, converting only a stored dollar one", () => {
+  const digest: Notification = {
+    ...row("housekeeping_digest", null),
+    params: null,
+    reporting_quote: { currency: "EUR", units_per_usd: "0.92" },
+    wording_params: {
+      wording: "housekeeping_digest",
+      org_name: "Acme",
+      count: "3",
+      saving: "30.31",
+      saving_reported: "27.90",
+    },
+  };
+  expect(notificationSummary(digest, t, stop)).toMatch(/EUR\s27\.90/);
+  const stored = { ...digest.wording_params! };
+  delete stored.saving_reported;
+  expect(notificationSummary({ ...digest, wording_params: stored }, t, stop)).toMatch(
+    /EUR\s27\.89/,
+  );
+});
+
 it("words the hourly breaker in the reader's language", async () => {
   const { createTranslator } = await import("next-intl");
   const en = (await import("../../messages/en.json")).default;

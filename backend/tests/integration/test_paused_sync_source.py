@@ -33,6 +33,7 @@ from app.db.models.sync_source import SyncSource
 from app.db.models.user import User
 from app.repositories import background_job as background_job_repo
 from app.repositories import knowledge_base_repo
+from app.repositories.sync_log import SyncLogScope
 from app.services.collection_access import CollectionAccessService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag_sync import RAGSyncService
@@ -315,3 +316,24 @@ async def test_syncing_again_after_a_queued_run_was_cancelled_queues_a_real_run(
     queued = await background_job_repo.latest_with_dedupe_key(db, sync_source_key(source.id))
     assert queued is not None
     assert SYNC_SOURCE.load(queued.payload).sync_log_id == second.id
+
+
+async def test_a_base_lists_since_when_each_source_has_been_paused(db: AsyncSession) -> None:
+    organization = await _org(db)
+    source = await _source(db, organization)
+    service = SyncSourceService(db)
+
+    async def listed() -> str | None:
+        await db.refresh(source)
+        scope = SyncLogScope(collections=["docs"], sync_source_ids=[source.id])
+        return (await service.as_kb_list([source], scope=scope)).items[0].paused_at
+
+    assert await listed() is None
+    source.is_active = False
+    await db.flush()
+    paused_at = await listed()
+    assert paused_at is not None
+    assert datetime.fromisoformat(paused_at) <= datetime.now(UTC)
+    source.is_active = True
+    await db.flush()
+    assert await listed() is None

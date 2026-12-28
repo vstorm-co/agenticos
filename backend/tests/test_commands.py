@@ -553,6 +553,7 @@ class TestSeedSkillsSaysWhatItDoes:
             "skill-2 - updated to the bundled version",
             "skill-3 - edited here, left alone (--replace takes the bundled version)",
             "skill-4 - differs from the bundled version",
+            "skill-6 - archived here, left alone until it is restored",
         ):
             assert line in result.output
         assert service.refresh_from_library.await_args.kwargs == {"replace_edited": False}

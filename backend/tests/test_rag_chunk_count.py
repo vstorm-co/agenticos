@@ -265,7 +265,7 @@ class TestWhatTheUploadPathRecords:
             patch("app.worker.tasks.rag_tasks.assert_organization_within_budget", new=AsyncMock()),
             patch(
                 "app.worker.tasks.rag_tasks.knowledge_base_repo.get_by_id",
-                new=AsyncMock(return_value=MagicMock(vector_scope=scope)),
+                new=AsyncMock(return_value=MagicMock(vector_scope=scope, archived_at=None)),
             ),
             patch("app.worker.tasks.rag_tasks._ingestion_service", new=_pipeline),
             patch("app.worker.tasks.rag_tasks._record_embedding_spend", new=AsyncMock()),

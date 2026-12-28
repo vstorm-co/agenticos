@@ -99,6 +99,19 @@ async def test_never_published_assistant_refreshes_only_instructions_in_draft(in
     service.registry.publish.assert_not_awaited()
 
 
+async def test_an_unpublished_assistant_still_says_its_guide_is_archived(installed, monkeypatch):
+    service, ctx, row, agent, version = installed
+    agent.current_version_id = None
+    agent.draft_spec["instructions"] = "Old shipped instructions"
+    row.instructions_fingerprint = instructions_fingerprint("Old shipped instructions")
+    monkeypatch.setattr(
+        SkillService, "refresh_gallery", AsyncMock(return_value=LibraryRefresh.ARCHIVED)
+    )
+    result = await service.refresh(ctx)
+    assert result.guide is LibraryRefresh.ARCHIVED
+    assert "guide archived" in result.detail and "in draft" in result.detail
+
+
 async def test_broken_version_reference_is_an_explicit_failure(installed, monkeypatch):
     service, ctx, row, agent, version = installed
     monkeypatch.setattr(assistant.agent_repo, "get_version", AsyncMock(return_value=None))

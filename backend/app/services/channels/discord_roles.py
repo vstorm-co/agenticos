@@ -412,7 +412,7 @@ class DiscordRoleSync:
         current = held_role(membership)
         role = retained_role(current, role, unread_roles)
         if role is None:
-            await end_membership(self.db, membership)
+            await end_membership(self.db, membership, actor_user_id=None)
             await self._audit(
                 "discord.member_removed", user_id, organization_id, {"role": current.label}
             )

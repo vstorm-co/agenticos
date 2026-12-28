@@ -89,7 +89,9 @@ async def test_recovery_does_not_count_a_discord_unlink_completed_by_another_req
 
 
 @pytest.mark.parametrize("with_sources", [False, True])
-@pytest.mark.parametrize("mode", ["requested", "first_reset", "first_link"])
+@pytest.mark.parametrize(
+    "mode", ["requested", "first_reset", "first_link", "chosen_reset", "chosen_change"]
+)
 async def test_discord_and_sources_finish_before_sorted_aggregate_audit(
     db: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
@@ -97,6 +99,8 @@ async def test_discord_and_sources_finish_before_sorted_aggregate_audit(
     mode: str,
 ) -> None:
     user = await _person(db)
+    if mode.startswith("chosen"):
+        user.email_verified_at = datetime.now(UTC)
     organizations = [
         await _organization(db, user, "First"),
         await _organization(db, user, "Second"),
@@ -194,6 +198,23 @@ async def test_discord_and_sources_finish_before_sorted_aggregate_audit(
             "a-replacement-password",
         )
         reason = "address_confirmed"
+    elif mode == "chosen_reset":
+        await service.confirm_password_reset(
+            create_password_reset_token(
+                subject=str(user.id), credential_version=user.credential_version
+            ),
+            "a-replacement-password",
+            revoke_credentials=True,
+        )
+        reason = "password_reset"
+    elif mode == "chosen_change":
+        await service.change_password(
+            user,
+            current_password=_PASSWORD,
+            new_password="a-replacement-password",
+            revoke_credentials=True,
+        )
+        reason = "password_changed"
     else:
         issued = await service.issue_magic_link_token(user.email)
         assert issued is not None

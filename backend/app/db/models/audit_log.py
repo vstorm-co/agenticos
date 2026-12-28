@@ -19,6 +19,13 @@ class AppAdminAuditLog(Base, TimestampMixin):
     # both walk.
     __table_args__ = (
         Index("app_admin_audit_logs_org_seq_idx", "organization_id", "seq"),
+        Index(
+            "ix_app_admin_audit_logs_target",
+            "organization_id",
+            "target_type",
+            "target_id",
+            "created_at",
+        ),
         # MCP identity dispatch looks up whether a run already sent its assertion
         # to a connection; only those few audit rows are indexed (#4267).
         Index(

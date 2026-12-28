@@ -16,6 +16,8 @@ import {
   OrgApprovalWaiver,
   OrgRoutineTrust,
   OrgAssistant,
+  OrgHousekeeping,
+  OrgKeyAutoRevoke,
   OrgPublicAttribution,
   OrgPublicLiveData,
   OrgProactivity,
@@ -60,10 +62,12 @@ import { Perm } from "@/types/permissions";
 import { heldRoleKey } from "@/lib/assignable-roles";
 import type { OrganizationMember } from "@/types";
 import { formatDate } from "@/lib/utils";
+import { ModelsToReview } from "@/components/agents/model-review";
 import { OrgAttachmentReader } from "@/components/teams/org-attachment-reader";
 import { OrgChatHomeSettings } from "@/components/teams/org-chat-home-settings";
 import { OrgCurrency } from "@/components/teams/org-currency";
 import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
+import { MemberReviewBadge } from "@/components/housekeeping/member-review-badge";
 import { OrgMfaPolicy } from "@/components/teams/org-mfa-policy";
 import { MemberAccountActivitySection } from "@/components/settings/account-activity";
 import { ContentReportsSection } from "@/components/orgs/content-reports-section";
@@ -125,7 +129,8 @@ export default function OrgMembersPage({ params }: PageProps) {
   // so adding a role that may manage members needs no change here.
   const canSettings = can(Perm.orgSettings);
   const canSeeMemberActivity = tenantId === id && can(Perm.auditRead);
-  const { org, tab, tabParam, canConfigureAssistant, canSystemServices } =
+  const reviewsMembers = tenantId === id && canManage;
+  const { org, tab, tabParam, canConfigureAssistant, canSystemServices, canAssistantSettings } =
     useOrganizationSettings();
   // Deployment admins can manage members, but only the actual Owner can transfer.
   const canTransfer =
@@ -208,16 +213,19 @@ export default function OrgMembersPage({ params }: PageProps) {
         key: "lastAction",
         header: <span title={t("lastActionHint")}>{t("lastAction")}</span>,
         cell: (member) => (
-          <span
-            className="text-muted-foreground text-sm"
-            title={
-              member.last_action_at
-                ? new Date(member.last_action_at).toLocaleString(locale)
-                : t("noRecordedAction")
-            }
-          >
-            {member.last_action_at ? formatDate(member.last_action_at, locale) : "—"}
-          </span>
+          <div>
+            <span
+              className="text-muted-foreground text-sm"
+              title={
+                member.last_action_at
+                  ? new Date(member.last_action_at).toLocaleString(locale)
+                  : t("noRecordedAction")
+              }
+            >
+              {member.last_action_at ? formatDate(member.last_action_at, locale) : "—"}
+            </span>
+            {reviewsMembers && <MemberReviewBadge membershipId={member.id} />}
+          </div>
         ),
       },
     ];
@@ -249,7 +257,7 @@ export default function OrgMembersPage({ params }: PageProps) {
     });
 
     return cols;
-  }, [showMfaStatus, mfa, user?.id, t, tAdmin, locale, onboarding]);
+  }, [showMfaStatus, mfa, user?.id, t, tAdmin, locale, onboarding, reviewsMembers]);
 
   if (tab === "members" && permissionsError)
     return <ErrorState description={getErrorMessage(permissionsError, tErrors)} />;
@@ -495,9 +503,15 @@ export default function OrgMembersPage({ params }: PageProps) {
           {org && <OrgRoutineTrust org={org} />}
           {org && <OrgPublicAttribution org={org} />}
           {org && <OrgPublicLiveData org={org} />}
+          {org && <OrgHousekeeping org={org} />}
         </SettingsDrafts>
       </section>
-      {tab === "security" && org && canSettings && <OrgMfaPolicy org={org} />}
+      {tab === "security" && org && canSettings && (
+        <>
+          <OrgMfaPolicy org={org} />
+          <OrgKeyAutoRevoke org={org} />
+        </>
+      )}
       {tab === "security" &&
         org?.is_personal === false &&
         tenantId === id &&
@@ -509,27 +523,30 @@ export default function OrgMembersPage({ params }: PageProps) {
         aria-label={t("tabAssistant")}
         className="flex flex-1 flex-col gap-4"
       >
-        <SettingsDrafts>
-          <div className="space-y-4">
-            <h2 className={GROUP_HEADING}>{t("assistantServices")}</h2>
-            {canConfigureAssistant && <OrgAssistant orgId={id} />}
-            <div data-tour="org-proactivity">
-              {org && (
-                <OrgProactivity org={org} collapsible defaultOpen={tabParam === "proactivity"} />
+        {can(Perm.modelsManage) && <ModelsToReview alone={!canAssistantSettings} />}
+        {canAssistantSettings && (
+          <SettingsDrafts>
+            <div className="space-y-4">
+              <h2 className={GROUP_HEADING}>{t("assistantServices")}</h2>
+              {canConfigureAssistant && <OrgAssistant orgId={id} />}
+              <div data-tour="org-proactivity">
+                {org && (
+                  <OrgProactivity org={org} collapsible defaultOpen={tabParam === "proactivity"} />
+                )}
+              </div>
+              {org && canSettings && (
+                <OrgVoiceSettings org={org} collapsible={tabParam !== "voice"} />
               )}
             </div>
-            {org && canSettings && (
-              <OrgVoiceSettings org={org} collapsible={tabParam !== "voice"} />
+            {org && canSystemServices && (
+              <section className="space-y-4" aria-label={t("backgroundServices")}>
+                <h2 className={GROUP_HEADING}>{t("backgroundServices")}</h2>
+                <OrgSystemAgents org={org} excludeBriefing />
+              </section>
             )}
-          </div>
-          {org && canSystemServices && (
-            <section className="space-y-4" aria-label={t("backgroundServices")}>
-              <h2 className={GROUP_HEADING}>{t("backgroundServices")}</h2>
-              <OrgSystemAgents org={org} excludeBriefing />
-            </section>
-          )}
-          {org && canSettings && <OrgChatHomeSettings org={org} />}
-        </SettingsDrafts>
+            {org && canSettings && <OrgChatHomeSettings org={org} />}
+          </SettingsDrafts>
+        )}
       </section>
       {tab === "members" && memberDetails && (
         <MemberDetails

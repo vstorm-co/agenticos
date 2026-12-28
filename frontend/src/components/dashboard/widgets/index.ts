@@ -25,6 +25,7 @@ import { KnowledgeFreshnessWidget } from "./knowledge-freshness";
 import { KnowledgeGapsWidget } from "./knowledge-gaps";
 import { ImprovementsWaitingWidget } from "./improvements-waiting";
 import { GitHubSkillsWidget } from "./github-skills";
+import { HousekeepingWidget } from "./housekeeping";
 import { NeedsAttentionWidget } from "./needs-attention";
 import { LatencyWidget } from "./latency";
 import { McpHealthWidget } from "./mcp-health";
@@ -124,6 +125,7 @@ export const WIDGET_COMPONENTS: Record<WidgetId, ComponentType<DashboardWidgetPr
   datasets: DatasetsWidget,
   "knowledge-gaps": KnowledgeGapsWidget,
   "needs-attention": NeedsAttentionWidget,
+  housekeeping: HousekeepingWidget,
   "improvements-waiting": ImprovementsWaitingWidget,
   "github-skills": GitHubSkillsWidget,
   "review-queue": ReviewQueueWidget,

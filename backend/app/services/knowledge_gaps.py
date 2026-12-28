@@ -127,7 +127,7 @@ from app.services.authz import (
     PrincipalService,
 )
 from app.services.background_jobs import enqueue
-from app.services.collection_access import readable_kb, writable_kb
+from app.services.collection_access import readable_kb, refuse_archived, writable_kb
 from app.services.context import ContextService
 from app.services.dataset import DatasetService
 from app.services.embedding_resolution import ResolvedEmbeddings, embeddings_for_collection
@@ -740,6 +740,8 @@ class KnowledgeGapService:
         )
         if kb is None or not allowed:
             raise _kb_not_found(knowledge_base_id)
+        if edit:
+            refuse_archived(kb)
         return kb
 
     async def _agents(self, ctx: AuthContext, ids: list[UUID]) -> dict[UUID, KnowledgeGapAgent]:
@@ -2212,7 +2214,7 @@ class KnowledgeGapService:
         if not misses:
             return 0
         kb = await knowledge_base_repo.get_by_id(self.db, knowledge_base_id)
-        if kb is None or kb.organization_id != organization_id:
+        if kb is None or kb.organization_id != organization_id or kb.archived_at is not None:
             return 0
         resolved = await embeddings_for_collection(kb.collection_name, organization_id)
         if resolved is None:

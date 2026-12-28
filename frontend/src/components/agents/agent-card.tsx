@@ -49,7 +49,9 @@ import { isSystemAgent } from "@/lib/system-agents";
 import type { Agent } from "@/types/agents";
 import { useLocale, useTranslations } from "next-intl";
 
+import { FindingActions, FindingSlot, type FindingAction } from "@/components/housekeeping";
 import { groupsLabel } from "@/components/sharing/audience-chip";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { attentionParts } from "@/lib/attention";
 import type { AgentAttention } from "@/types/stats";
 
@@ -99,6 +101,7 @@ export function AgentCard({
   busy,
   footer,
   attention,
+  review,
 }: {
   agent: Agent;
   canCreate: boolean;
@@ -109,6 +112,8 @@ export function AgentCard({
   footer?: ReactNode;
   /** What makes the agent need a look lately, for a reader who may see runs. */
   attention?: AgentAttention;
+  /** Housekeeping's open suggestion about the agent, and what the card can do about it. */
+  review?: { finding: HousekeepingFinding; actions: FindingAction[] };
 }) {
   const t = useTranslations("agents");
   const tc = useTranslations("common");
@@ -142,7 +147,14 @@ export function AgentCard({
         busy={busy}
         avatar={avatar}
         access={access}
-        actions={attention ? <AttentionBadge attention={attention} /> : undefined}
+        actions={
+          attention || review ? (
+            <>
+              {attention && <AttentionBadge attention={attention} />}
+              {review && <FindingActions finding={review.finding} actions={review.actions} />}
+            </>
+          ) : undefined
+        }
       />
     );
   }
@@ -176,6 +188,7 @@ export function AgentCard({
               <AccessChip icon={access.icon} label={access.label} />
               {attention && <AttentionBadge attention={attention} />}
             </div>
+            {review && <FindingSlot finding={review.finding} />}
           </div>
         </ResourceCardHeader>
         <ResourceCardDescription className="pointer-events-none max-sm:my-3">
@@ -215,8 +228,9 @@ export function AgentCard({
               : t("neverEdited")}
           </span>
 
-          {(editable || canDuplicate) && (
+          {(editable || canDuplicate || review) && (
             <div className="flex items-center gap-1">
+              {review && <FindingActions finding={review.finding} actions={review.actions} />}
               {editable && (
                 <IconAction
                   icon={Pencil}
