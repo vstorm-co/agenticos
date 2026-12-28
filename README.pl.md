@@ -1,4 +1,4 @@
-<!-- source_sha: bc50e24ba45e -->
+<!-- source_sha: 5ca7f999a132 -->
 
 <div align="center">
 
@@ -8,6 +8,12 @@
   <b>AgenticOS to platforma open source do pracy z agentami AI w całej firmie.</b><br>
   Uruchamiaj agentów na własnych serwerach. Ty decydujesz, z jakich narzędzi i plików może korzystać każdy agent i które działania wymagają akceptacji.<br>
   <sub>Apache-2.0 &middot; zbudowany na Pydantic AI</sub>
+</p>
+
+<p>
+  <b>AgenticOS Cloud</b><br>
+  Nie masz serwera? Uruchomimy prywatny dla Twojej firmy, 29 USD za osobę miesięcznie.<br>
+  <a href="https://buy.stripe.com/4gMcN4awwgkZcwPelm73G00?locale=en"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Zamów workspace"></a>
 </p>
 
 <p>
@@ -236,6 +242,7 @@ Działa na Twojej infrastrukturze z Docker Compose i współpracuje z 28 dostawc
 |---|---|
 | Firma ma już AgenticOS | Poproś o adres workspace i zaloguj się w przeglądarce lub [zainstaluj aplikację](#instalacja-aplikacji-desktopowej). |
 | Chcesz uruchomić workspace w firmie | Poproś IT o [wdrożenie serwera](#wdrożenie-serwera-firmowego) albo [skorzystaj z pomocy Vstorm](https://vstorm.co/contact-us/). |
+| Chcesz mieć workspace bez utrzymywania serwera | [Wybierz AgenticOS Cloud](https://vstorm-co.github.io/vstormos-landing/cloud/): prywatny serwer, który Vstorm konfiguruje i utrzymuje, 29 USD za osobę miesięcznie. Podłączasz własne modele AI. |
 | Chcesz spróbować na swoim komputerze bez terminala | [Zainstaluj aplikację desktopową](#instalacja-aplikacji-desktopowej), wybierz **Na tym komputerze** i przejdź konfigurację. Najpierw sprawdź [wymagania](https://vstorm-co.github.io/agenticos/pl/desktop/#running-it); AI wymaga modelu, a zapisane przykłady są dostępne bez niego. |
 | Jesteś deweloperem i chcesz sprawdzić lokalnie | [Uruchom quickstart Docker](#wypróbuj-lokalnie). |
 
@@ -604,7 +611,7 @@ Miesięczne budżety agentów i organizacji są sprawdzane przed każdym żądan
 <details>
 <summary><b>Czym różni się od ChatGPT Enterprise, Copilot Studio czy n8n?</b></summary>
 
-AgenticOS działa na Twojej infrastrukturze z dowolnym z 28 dostawców modeli i nie pobiera własnych opłat za stanowiska ani kredyty. Tworzy agentów dla organizacji, publikowanych w czatach, na stronach i przez API, a nie stanowiska asystenta dla poszczególnych pracowników. W porównaniu z n8n zaczyna od agenta, a nie od kanwy workflow, i wiele zespołów używa obu. Poradniki omawiają też kreator [Dify](https://vstorm-co.github.io/agenticos/pl/about/dify/) uruchamiany na własnej infrastrukturze oraz agentów programistycznych, takich jak Claude Code. [Porównania](https://vstorm-co.github.io/agenticos/pl/about/comparison/)
+AgenticOS działa na Twojej infrastrukturze z dowolnym z 28 dostawców modeli i na własnym serwerze nie pobiera opłat za stanowiska ani kredyty. Tworzy agentów dla organizacji, publikowanych w czatach, na stronach i przez API, a nie stanowiska asystenta dla poszczególnych pracowników. W porównaniu z n8n zaczyna od agenta, a nie od kanwy workflow, i wiele zespołów używa obu. Poradniki omawiają też kreator [Dify](https://vstorm-co.github.io/agenticos/pl/about/dify/) uruchamiany na własnej infrastrukturze oraz agentów programistycznych, takich jak Claude Code. [Porównania](https://vstorm-co.github.io/agenticos/pl/about/comparison/)
 
 </details>
 

@@ -1,4 +1,4 @@
-<!-- source_sha: bc50e24ba45e -->
+<!-- source_sha: 5ca7f999a132 -->
 
 <div align="center">
 
@@ -8,6 +8,12 @@
   <b>AgenticOS, tüm şirketiniz için açık kaynaklı bir yapay zekâ ajanı platformudur.</b><br>
   Ajanları kendi sunucularınızda çalıştırın. Her ajanın hangi araçları ve dosyaları kullanabileceğine ve hangi işlemlerin onay gerektirdiğine siz karar verirsiniz.<br>
   <sub>Apache-2.0 &middot; Pydantic AI üzerine inşa edildi</sub>
+</p>
+
+<p>
+  <b>AgenticOS Cloud</b><br>
+  Sunucunuz yok mu? Şirketiniz için özel bir sunucuyu biz işletiriz, kişi başı aylık 29 USD.<br>
+  <a href="https://buy.stripe.com/4gMcN4awwgkZcwPelm73G00?locale=en"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Çalışma alanımı al"></a>
 </p>
 
 <p>
@@ -238,6 +244,7 @@ Docker Compose ile kendi altyapınızda çalışır ve ChatGPT aboneliğiniz ile
 |---|---|
 | Şirketinizde zaten AgenticOS var | Çalışma alanı URL'sini isteyin ve tarayıcınızdan oturum açın veya [masaüstü uygulamasını yükleyin](#masaüstü-uygulamasını-yükleyin). |
 | Şirketiniz için bir çalışma alanı istiyorsunuz | BT ekibinizin [bir sunucu dağıtmasını](#bir-şirket-sunucusu-dağıtın) sağlayın veya [Vstorm'dan yardım isteyin](https://vstorm.co/contact-us/). |
+| Sunucu işletmeden bir çalışma alanı istiyorsunuz | [AgenticOS Cloud'u alın](https://vstorm-co.github.io/vstormos-landing/cloud/): Vstorm'un kurup işlettiği özel bir sunucu, kişi başı aylık 29 USD. Kendi yapay zeka modellerinizi bağlarsınız. |
 | Terminal komutları olmadan bilgisayarınızda denemek istiyorsunuz | [Masaüstü uygulamasını yükleyin](#masaüstü-uygulamasını-yükleyin), **On this computer** seçeneğini seçin ve kurulumu izleyin. Önce [gereksinimleri](https://vstorm-co.github.io/agenticos/desktop/#running-it) inceleyin; yapay zeka yapılandırılmış bir model gerektirirken, kaydedilmiş örnekler gerektirmez. |
 | Yerel olarak keşfeden bir geliştiricisiniz | [Docker hızlı başlangıcını çalıştırın](#yerel-olarak-deneyin). |
 
@@ -606,7 +613,7 @@ Agent başına ve kuruluş başına aylık budgetler her model isteğinden önce
 <details>
 <summary><b>ChatGPT Enterprise, Copilot Studio veya n8n'den farkı nedir?</b></summary>
 
-AgenticOS 28 model sağlayıcısından herhangi biriyle kendi altyapınızda çalışır ve kendi koltuk veya kredi ücreti yoktur. Bireysel çalışanlar için asistan koltukları yerine kuruluş için sohbete, web sitelerine ve API'lere yayınlanan agentlar oluşturur. n8n ile karşılaştırıldığında bir iş akışı tuvalinden ziyade agentdan başlar ve birçok ekip ikisini birden kullanır. Kılavuzlar ayrıca kendi sunucunuzda barındırabileceğiniz oluşturucu [Dify](https://vstorm-co.github.io/agenticos/about/dify/) ve Claude Code gibi kodlama agentlarını da kapsar. [Karşılaştırmalar](https://vstorm-co.github.io/agenticos/about/comparison/)
+AgenticOS 28 model sağlayıcısından herhangi biriyle kendi altyapınızda çalışır ve kendiniz barındırdığınızda koltuk veya kredi ücreti yoktur. Bireysel çalışanlar için asistan koltukları yerine kuruluş için sohbete, web sitelerine ve API'lere yayınlanan agentlar oluşturur. n8n ile karşılaştırıldığında bir iş akışı tuvalinden ziyade agentdan başlar ve birçok ekip ikisini birden kullanır. Kılavuzlar ayrıca kendi sunucunuzda barındırabileceğiniz oluşturucu [Dify](https://vstorm-co.github.io/agenticos/about/dify/) ve Claude Code gibi kodlama agentlarını da kapsar. [Karşılaştırmalar](https://vstorm-co.github.io/agenticos/about/comparison/)
 
 </details>
 
