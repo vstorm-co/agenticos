@@ -295,7 +295,7 @@ class TestRecovery:
 
     async def test_a_refused_call_reads_as_not_to_be_repeated(self):
         model = _Filtered()
-        shelf = HistoryShelf(budget=RecoveryBudget())
+        shelf = _Watched(budget=RecoveryBudget())
         await Agent(FunctionModel(model), capabilities=[shelf]).run(
             "next", message_history=_earlier_turn(), deps=_deps()
         )
@@ -303,7 +303,7 @@ class TestRecovery:
             part.content for part in model.sent[1][2].parts if isinstance(part, ToolReturnPart)
         ]
         assert notes == [refused_pointer(ToolReturnPart("execute", "", tool_call_id="c1"))]
-        assert shelf.shelved["c1"].refused
+        assert shelf.runs[0].shelved["c1"].refused
         assert TRIGGER not in notes[0]
 
     async def test_a_run_that_keeps_producing_what_is_refused_stops(self):
