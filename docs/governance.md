@@ -546,11 +546,11 @@ spend.
 
 **Every query has to say which of the two it is answering**, and the first column
 is the default. The month-to-date figure and the per-agent breakdown behind it
-exclude child rows, so they add up to the total printed above them — and the
-organization's usage email reports that same total rather than a sum of one of
-them. Only a question asked _about one agent_ includes them. Three of these five
-queries shipped without the distinction and each reported $1.40 for $1.00 of work;
-if a new one is added, the default is the safe one.
+exclude child rows, so no run is billed twice — and the organization's usage email
+reports the whole bill for its period rather than a sum of one of them. Only a
+question asked _about one agent_ includes them. Three of these five queries shipped
+without the distinction and each reported $1.40 for $1.00 of work; if a new one is
+added, the default is the safe one.
 
 #### The two vendor questions need a third answer
 
@@ -1090,12 +1090,12 @@ workflow that another workflow called does not count as started by a person. Nei
 does an older workflow run whose history was already deleted when this distinction
 was added.
 
-`?group_by=user` also gives each person's `background_usd`. Somebody who cost money
-without using an agent comes last, with `runs: 0` and no `last_run_at`.
-`people_without_use` says how many of them the whole window has and what they cost,
-however few rows were asked for. `?user_id=` narrows the composed response in the
-same way: its counts are what that person did, and its costs are everything agents
-did in their name. A day can therefore have a cost and no runs.
+`?group_by=user` also gives each person's `background_usd`, which here comes on top of
+their `cost_usd`. Somebody who cost money without using an agent comes last, with
+`runs: 0` and no `last_run_at`. `people_without_use` says how many of them the whole
+window has and what they cost, however few rows were asked for. `?user_id=` narrows the
+composed response in the same way: its counts are what that person did, and its costs
+are everything agents did in their name. A day can therefore have a cost and no runs.
 
 Two aggregates take the other side, and both are asked about one agent:
 
@@ -1199,8 +1199,9 @@ default of its own.
 
 **When it was spent** is a bar per UTC day over the same window, from `by_day` -
 each run's own spend, so the days sum to the bill the breakdowns split. A day with no
-runs is drawn at zero rather than skipped. Every breakdown carries each row's share of
-its **Cost** column, and an agent with a monthly cap shows the month so far against it.
+runs is drawn at zero rather than skipped. By agent, By provider and By key carry each
+row's share of their **Cost** column, and an agent with a monthly cap shows the month so
+far against it.
 
 Naming the organization's people is the same call the dashboard card makes, so it
 takes the same gate: `runs:view`, held by builder and operator as well as the two

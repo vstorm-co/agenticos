@@ -1628,9 +1628,10 @@ Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer in der List
 die Wahl der Oberfläche **Proaktiv** oder **Nächste Schritte** zeigt die Arbeit der
 Plattform, denn dort wird sie erfasst.
 
-**Ausgaben → Nach Agent** hat neben **Kosten** eine Spalte **Arbeit der Plattform**.
-Zusammen sind sie das, was die Runs des Agents gekostet haben. Der Monatsbetrag eines
-Agents neben seinem Budget enthält beides, weil das Budget beides zählt.
+**Ausgaben → Nach Agent** (Spend → By agent) hat neben **Kosten** (Cost) eine Spalte
+**Arbeit der Plattform** (Platform work). Zusammen sind sie das, was die Runs des Agents
+gekostet haben. Der Monatsbetrag eines Agents neben seinem Budget enthält beides, weil das
+Budget beides zählt.
 
 Die Adresse der Seite behält die Filter der Liste, die Wahl zur Arbeit der Plattform,
 den offenen Tab und die Aufteilung der Kosten unter **Ausgaben**, sodass ein geteilter

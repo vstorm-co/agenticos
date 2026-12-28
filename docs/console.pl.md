@@ -1536,9 +1536,9 @@ Run, który czeka na decyzję człowieka, jest na liście zawsze. Wybór powierz
 **Proaktywność** albo **Następne kroki** też pokazuje pracę platformy, bo właśnie tam
 jest ona zapisywana.
 
-**Wydatki → Według agenta** ma kolumnę **Praca platformy** obok kolumny **Koszt**. Razem
-to pełny koszt runów agenta. Kwota za miesiąc przy budżecie agenta obejmuje obie części,
-bo budżet liczy obie.
+**Wydatki → Według agenta** (Spend → By agent) ma kolumnę **Praca platformy** (Platform
+work) obok kolumny **Koszt** (Cost). Razem to pełny koszt runów agenta. Kwota za miesiąc
+przy budżecie agenta obejmuje obie części, bo budżet liczy obie.
 
 Adres strony zapamiętuje filtry listy, wybór dotyczący pracy platformy, otwartą zakładkę
 i podział kosztów w **Wydatkach**, więc udostępniony link otwiera ten sam widok.

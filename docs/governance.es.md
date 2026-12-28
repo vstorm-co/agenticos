@@ -1,5 +1,5 @@
 ---
-source_sha: "59b7bb9ee655"
+source_sha: "642cf2936ee5"
 ---
 
 # Governance { #governance }
@@ -584,11 +584,11 @@ ventana de una persona por una colección que sincronizó otra sería inventarle
 
 **Cada consulta tiene que decir a cuál de las dos responde**, y la primera columna es
 la predeterminada. La cifra de mes en curso y el desglose por agent detrás de ella
-excluyen las filas hijas, así que suman al total impreso encima — y el correo de uso
-de la organización informa de ese mismo total y no de una suma de uno de ellos. Solo
-una pregunta hecha _sobre un agent_ las incluye. Tres de estas cinco consultas se
-entregaron sin la distinción y cada una informaba de $1,40 por $1,00 de trabajo; si
-se añade otra, el valor por defecto es el seguro.
+excluyen las filas hijas, así que ningún run se factura dos veces — y el correo de uso
+de la organización informa de la factura completa de su periodo y no de una suma de uno
+de ellos. Solo una pregunta hecha _sobre un agent_ las incluye. Tres de estas cinco
+consultas se entregaron sin la distinción y cada una informaba de $1,40 por $1,00 de
+trabajo; si se añade otra, el valor por defecto es el seguro.
 
 #### Las dos preguntas sobre el proveedor necesitan una tercera respuesta { #the-two-vendor-questions-need-a-third-answer }
 
@@ -1166,12 +1166,12 @@ sus `runs`, ni su `last_run_at`. Un workflow que llamó otro workflow no cuenta 
 iniciado por una persona. Tampoco un run de workflow anterior cuyo historial ya se
 había borrado cuando se añadió esta distinción.
 
-`?group_by=user` da también el `background_usd` de cada persona. Quien costó dinero sin
-usar un agent aparece al final, con `runs: 0` y sin `last_run_at`. `people_without_use`
-dice cuántas personas así hay en toda la ventana y cuánto costaron, por pocas filas que
-se pidan. `?user_id=` acota la respuesta compuesta del mismo modo: las cantidades son lo
-que hizo esa persona, y los costes todo lo que hicieron los agents en su nombre. Por eso
-un día puede tener coste y ningún run.
+`?group_by=user` da también el `background_usd` de cada persona, que aquí se suma a su
+`cost_usd`. Quien costó dinero sin usar un agent aparece al final, con `runs: 0` y sin
+`last_run_at`. `people_without_use` dice cuántas personas así hay en toda la ventana y
+cuánto costaron, por pocas filas que se pidan. `?user_id=` acota la respuesta compuesta
+del mismo modo: las cantidades son lo que hizo esa persona, y los costes todo lo que
+hicieron los agents en su nombre. Por eso un día puede tener coste y ningún run.
 
 Dos agregados toman la otra cara, y ambos se preguntan sobre un agent:
 
@@ -1278,9 +1278,9 @@ muestra el resto de la pestaña, en vez de un valor móvil propio.
 
 **Cuándo se gastó** es una barra por día UTC en la misma ventana, desde `by_day` — el
 coste propio de cada run, así que los días suman la misma factura que reparten los
-desgloses. Un día sin runs se dibuja en cero en vez de omitirse. Cada desglose muestra
-la parte de cada fila en el total de su columna **Cost**, y un agente con tope mensual
-muestra el mes hasta ahora frente a ese tope.
+desgloses. Un día sin runs se dibuja en cero en vez de omitirse. By agent, By provider y
+By key muestran la parte de cada fila en el total de su columna **Cost**, y un agente con
+tope mensual muestra el mes hasta ahora frente a ese tope.
 
 Nombrar a las personas de la organización es la misma decisión que toma la tarjeta
 del dashboard, así que toma la misma puerta: `runs:view`, que tienen builder y

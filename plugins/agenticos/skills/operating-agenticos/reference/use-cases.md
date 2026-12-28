@@ -36,7 +36,7 @@ Combinations that only make sense with a repository and a terminal at hand. Each
 |---|---|---|---|
 | Explain a failed run | "Why did my last run fail?" | `list_runs` (`status: "failed"`, `include_background: false`) → `read_run_transcript` → `read_run_tool_call` → `get_run` → `get_agent` | a failed run |
 | Triage one channel or period | "What failed on Telegram since yesterday?" | `list_runs` with `surface`, `status`, `started_from` | |
-| Spend report | "What did our agents cost this month?" | `get_spend`, then `list_runs` per agent for the expensive ones | |
+| Spend report | "What did our agents cost this month?" | `get_spend`, then `list_runs` (`include_background: false`) for the agents with the highest `cost_usd` minus `background_usd` | |
 | Organization snapshot | "Give me a status of this AgenticOS org" | `whoami` → `list_agents` → `list_routines` → `list_workflow_definitions` → `list_improvements` → `list_skills_behind_main` | |
 | Review a draft before publishing | "What is in this agent's draft?" | `get_agent` for `draft_spec`; the published side shows only as `current_version_id` (summary fields such as `published_capabilities` come from `list_agents`), so say when a full diff needs the console's version history | |
 | Reread a past chat | "What did Architect tell me about budgets?" | `list_conversations` (`search`) → `read_conversation` → `read_conversation_tool_call` | |

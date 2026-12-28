@@ -97,7 +97,7 @@ Full detail, bindings and Improve: [reference/agents.md](reference/agents.md).
 
 ### Report spend
 
-`agenticos:get_spend` returns month to date and per-agent cost. In `by_agent`, `background_usd` is the part of `cost_usd` that was platform work, which the platform did on its own: subtract it before you compare agents, and name it separately in the report. When `partial_run_count` is above zero or a run has `cost_is_partial: true`, some runs used a model with no price: report the figure as a lower bound and give token counts.
+`agenticos:get_spend` returns month to date and per-agent cost. In `by_agent`, where the answer has it, `background_usd` is the part of `cost_usd` that was platform work, which the platform did on its own: subtract it before you compare agents, and name it separately in the report. When `partial_run_count` is above zero or a run has `cost_is_partial: true`, some runs used a model with no price: report the figure as a lower bound and give token counts. `background_partial_run_count` says how many of those runs were platform work: above zero, the platform work figure is a lower bound, and the agent's own cost is one only when `partial_run_count` is higher.
 
 ## Reference files
 

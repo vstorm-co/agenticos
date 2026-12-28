@@ -1644,8 +1644,10 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         """What the organization's agents cost: month to date, and per agent over `days`.
 
         Needs `runs:view`. In `by_agent`, background_usd is the part of cost_usd that
-        was the platform's own work rather than the agent's, and background_run_count
-        the part of run_count. Subtract them to say what the agent's own runs cost.
+        was the platform's own work rather than the agent's, background_run_count the
+        part of run_count, and background_partial_run_count the part of
+        partial_run_count, the runs with no full price. Subtract them to say what the
+        agent's own runs cost and whether that is a lower bound.
         """
         return await api.request("GET", "/spend", params={"days": days})
 

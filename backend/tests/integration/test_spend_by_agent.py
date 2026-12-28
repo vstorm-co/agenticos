@@ -1,10 +1,11 @@
 """The Spend tab's per-agent rows, against Postgres.
 
-Two cost figures per agent, deliberately, and the whole point of the test is that
+Three cost figures per agent, deliberately, and the whole point of the test is that
 they are *different numbers under different names*: the window's share, top-level
-only, so the column sums to the total printed above it; and the agent's own
-calendar month, delegated rows included, because that is what its cap is a cap
-on. The same word over two different sums is the defect this shape exists to avoid.
+only, so no run is billed twice; the part of that share that was platform work; and
+the agent's own calendar month, delegated rows included, because that is what its cap
+is a cap on. The same word over two different sums is the defect this shape exists to
+avoid.
 
 Only a real database can answer any of it: the row is one query with two filtered
 aggregates, a join for the name and a JSONB path for the cap, and a mocked session
