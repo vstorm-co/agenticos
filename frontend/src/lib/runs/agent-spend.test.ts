@@ -45,14 +45,14 @@ describe("agentSpend", () => {
     expect(line?.ownCost).toBe("0.2");
   });
 
-  it("reads a row that does not say how much was platform work as having none", () => {
+  it("leaves a row whole, and platform work without a figure, where it does not say", () => {
     const [line] = agentSpend([row()]);
 
     expect(line).toMatchObject({
       ownCost: "1.25",
       ownRuns: 7,
       ownUnpriced: 3,
-      platformCost: "0",
+      platformCost: null,
       platformUnpriced: 0,
     });
   });

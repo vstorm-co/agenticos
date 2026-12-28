@@ -314,7 +314,7 @@ describe("the agent facet, which is the tab's opening view", () => {
 
     await screen.findAllByText("Billing clerk");
     expect(row("Billing clerk")).toBeVisible();
-    expect(screen.getByTitle(/3 runs in this row could not be priced/)).toBeVisible();
+    expect(screen.getByTitle(/^3 runs behind this amount could not be priced/)).toBeVisible();
   });
 
   it("says nothing about pricing when every run was priced", async () => {
@@ -379,6 +379,30 @@ describe("platform work on the agent facet", () => {
     expect(screen.getByText(/^Platform work is counted apart from the cost\./)).toBeVisible();
   });
 
+  it("takes the room of the share on a tablet, on this facet alone", async () => {
+    serve({
+      by_agent: [clerk],
+      by_provider: [{ provider: "openai", cost_usd: "1", run_count: 1 }],
+    });
+
+    render(<Tab />, { wrapper });
+
+    expect(await screen.findByRole("columnheader", { name: "Share" })).toHaveClass("lg:table-cell");
+    await facet("By provider");
+    expect(screen.getByRole("columnheader", { name: "Share" })).toHaveClass("sm:table-cell");
+  });
+
+  it.each<[SpendFacet, number]>([
+    ["agent", 5],
+    ["provider", 4],
+  ])("has its place held while the %s facet loads", (slice, columns) => {
+    vi.mocked(apiClient.get).mockReturnValue(new Promise(() => {}));
+
+    render(<SpendTab period={PERIOD} facet={slice} onFacetChange={vi.fn()} />, { wrapper });
+
+    expect(screen.getAllByRole("columnheader")).toHaveLength(columns);
+  });
+
   it("is left out of the average, and never makes an agent the dearest", async () => {
     serve({ window_cost_usd: "4.25", by_agent: [starter, clerk] });
 
@@ -386,7 +410,9 @@ describe("platform work on the agent facet", () => {
 
     await screen.findByText("Starter");
     expect(tile("Cost per run")).toHaveTextContent("$0.20");
-    expect(tile("Cost per run")).toHaveTextContent("Over 5 runs in this window.");
+    expect(tile("Cost per run")).toHaveTextContent(
+      "Over 5 runs in this window, without platform work.",
+    );
     expect(tile("Spending the most")).toHaveTextContent("Billing clerk");
     expect(tile("Spending the most")).toHaveTextContent("$1.00");
     expect(tile("Spend")).toHaveTextContent("$4.25");
@@ -411,9 +437,18 @@ describe("platform work on the agent facet", () => {
 
     await screen.findByText("Starter");
     expect(tile("Cost per run")).toHaveTextContent("\u2014");
-    expect(tile("Spending the most")).toHaveTextContent("No agent has cost anything yet.");
+    expect(tile("Spending the most")).toHaveTextContent("Only platform work has cost anything.");
     // The bill is still the whole of it, for a server that sends no total of its own.
     expect(tile("Spend")).toHaveTextContent("$3.00");
+  });
+
+  it("is not blamed where nothing has cost anything", async () => {
+    serve({ by_agent: [agentRow({ cost_usd: "0", background_usd: "0" })] });
+
+    render(<Tab />, { wrapper });
+
+    await screen.findByText("Billing clerk");
+    expect(tile("Spending the most")).toHaveTextContent("No agent has cost anything yet.");
   });
 
   it("marks the cost that is only a floor, and not the one beside it", async () => {
@@ -429,8 +464,8 @@ describe("platform work on the agent facet", () => {
     await screen.findAllByText("Starter");
     expect(cells("Billing clerk").slice(2)).toEqual(["$1.00", "$0.25 +"]);
     expect(cells("Starter").slice(2)).toEqual(["$0.50 +", "$3.00"]);
-    expect(screen.getByTitle(/^1 run in this row could not be priced/)).toBeVisible();
-    expect(screen.getByTitle(/^2 runs in this row could not be priced/)).toBeVisible();
+    expect(screen.getByTitle(/^1 run behind this amount could not be priced/)).toBeVisible();
+    expect(screen.getByTitle(/^2 runs behind this amount could not be priced/)).toBeVisible();
   });
 
   it("says that the month beside a budget includes it, where there is one", async () => {
@@ -448,13 +483,14 @@ describe("platform work on the agent facet", () => {
     expect(screen.queryByText(/^The month under an agent's name includes/)).toBeNull();
   });
 
-  it("reads an answer from before the split as having none", async () => {
+  it("is a dash, and never $0.00, where the answer does not say", async () => {
     serve({ by_agent: [agentRow()] });
 
     render(<Tab />, { wrapper });
 
     await screen.findAllByText("Billing clerk");
-    expect(cells("Billing clerk")).toEqual(["5", "100%", "$1.25", "$0.00"]);
+    expect(cells("Billing clerk")).toEqual(["5", "100%", "$1.25", "\u2014"]);
+    expect(screen.queryByText(/^Platform work is counted apart/)).toBeNull();
   });
 });
 

@@ -88,10 +88,10 @@ function CostCell({
   title: string;
 }) {
   const locale = useLocale();
-  const { format: formatMoney } = useMoney();
+  const money = useMoney();
   return (
-    <span className="font-mono text-xs tabular-nums">
-      {formatMoney(cost, locale)}
+    <span className="font-mono text-xs whitespace-nowrap tabular-nums">
+      {money.cost(cost, locale)}
       {partial && (
         <span className="text-muted-foreground" title={title}>
           {" +"}
@@ -203,7 +203,7 @@ export function SpendTab({
       </ListCard>
     );
   }
-  if (isLoading) return <SpendSkeleton />;
+  if (isLoading) return <SpendSkeleton facet={facet} />;
   // One guard for both absences: a failed request, and the body react-query
   // itself refuses (`undefined` data is an error there, so past this line the
   // answer exists - which is also what narrows the type for everything below).
@@ -259,7 +259,8 @@ export function SpendTab({
       align: "right",
       cell: (row) => <span className="font-mono text-xs tabular-nums">{row.ownRuns}</span>,
     },
-    shareColumn(t("share"), agents, (row) => row.ownCost),
+    // An upright tablet has no room for five columns, and this one restates Cost.
+    { ...shareColumn(t("share"), agents, (row) => row.ownCost), hideBelow: "lg" },
     {
       key: "cost",
       header: t("cost"),
@@ -392,7 +393,11 @@ export function SpendTab({
           <Figure
             label={t("dearestAgent")}
             caption={
-              dearest === undefined ? t("noAgentHasSpent") : formatMoney(dearest.ownCost, locale)
+              dearest !== undefined
+                ? formatMoney(dearest.ownCost, locale)
+                : agents.some((row) => Number(row.platformCost) > 0)
+                  ? t("onlyPlatformWorkHasSpent")
+                  : t("noAgentHasSpent")
             }
             value={dearest?.agent_name ?? "\u2014"}
           />
@@ -498,7 +503,9 @@ export function SpendTab({
                 empty={t("nothingSpentYet")}
                 className="rounded-none border-0 bg-transparent"
               />
-              <p className="text-muted-foreground px-5 text-xs">{t("platformWorkHint")}</p>
+              {agents.some((row) => row.platformCost !== null) && (
+                <p className="text-muted-foreground px-5 text-xs">{t("platformWorkHint")}</p>
+              )}
               {agents.some((row) => row.monthly_cap_usd !== null) && (
                 <p className="text-muted-foreground px-5 text-xs">{t("platformWorkInMonth")}</p>
               )}
