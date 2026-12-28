@@ -245,6 +245,50 @@ class TestRecovery:
         assert calls == 3  # one turn has no earlier calls: the first step is skipped, not sent
         assert not _carries_trigger(result.all_messages())
 
+    async def test_every_run_starts_with_the_whole_ladder(self):
+        """One capability serves a conversation's runs (VM, 28 December 2026): a run
+        that spent the ladder must not leave the next one without it."""
+        model = _Filtered()
+        shelf = HistoryShelf(budget=RecoveryBudget())
+        agent = Agent(FunctionModel(model), capabilities=[shelf])
+        with pytest.raises(RequestFilteredError):
+            await agent.run(f"why does {TRIGGER} fail", deps=_deps())
+
+        result = await agent.run("next", message_history=_earlier_turn(), deps=_deps())
+
+        assert result.output == "ok"
+
+    async def test_a_refusal_after_an_answer_climbs_the_ladder_afresh(self):
+        """The model ran the refused command again after the first recovery."""
+        calls = 0
+
+        def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            nonlocal calls
+            calls += 1
+            if _carries_trigger(messages):
+                raise _blocked()
+            if calls < 6 and not any(
+                isinstance(part, ToolReturnPart) and part.tool_call_id == "second"
+                for message in messages
+                for part in message.parts
+            ):
+                call_id = "first" if calls == 1 else "second"
+                return ModelResponse(
+                    parts=[ToolCallPart("execute", {"command": COMMAND}, tool_call_id=call_id)]
+                )
+            return ModelResponse(parts=[TextPart("ok")])
+
+        agent = Agent(FunctionModel(answer), capabilities=[HistoryShelf(budget=RecoveryBudget())])
+
+        @agent.tool_plain
+        def execute(command: str) -> str:
+            return "ran"
+
+        result = await agent.run("install the fonts", deps=_deps())
+
+        assert result.output == "ok"
+        assert not _carries_trigger(result.all_messages())
+
     async def test_what_the_filter_still_refuses_stops_with_a_sentence(self):
         model = _Filtered()
         with pytest.raises(RequestFilteredError) as raised:

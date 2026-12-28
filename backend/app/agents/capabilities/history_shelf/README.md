@@ -24,7 +24,8 @@ read as an authentication error.
   reasoning repeats the command it is about to run; a reasoning part keeps its
   place with a one-line placeholder, so a provider that expects reasoning next to
   a tool call still gets one. A step that would send the same history again is
-  skipped. After
+  skipped. The steps start afresh with every run and after any answered
+  request, so a model that runs the refused command again is recovered again. After
   that the turn ends with `RequestFilteredError`, a sentence that names the
   filter and its Ray ID, and the chat frame carries `code: request_filtered`.
 - **At a threshold** (`trigger_tokens`, unset by default): past it, calls older

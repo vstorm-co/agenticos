@@ -224,6 +224,22 @@ class HistoryShelf(AbstractCapability[Any]):
         """The calls this run set aside, by id, as they were."""
         return self._shelved
 
+    async def before_run(self, ctx: RunContext[Any]) -> None:
+        """Start every run with the whole ladder: one capability serves a conversation's runs."""
+        self._resends = 0
+        self._pending = None
+
+    async def after_model_request(
+        self,
+        ctx: RunContext[Any],
+        *,
+        request_context: ModelRequestContext,
+        response: ModelResponse,
+    ) -> ModelResponse:
+        """An answered request ends a refusal: a later one in the run climbs the ladder afresh."""
+        self._resends = 0
+        return response
+
     async def prepare_model_request(
         self, ctx: RunContext[Any], request_context: ModelRequestContext
     ) -> ModelRequestContext:
