@@ -1,5 +1,5 @@
 ---
-source_sha: "c3c14c13e4aa"
+source_sha: "f03edc6bdd69"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3422,8 +3422,11 @@ einem Gateway kann eine Anfrage wegen ihres Inhalts ablehnen — ein Shell-Befeh
 einem früheren Tool-Aufruf genügt — mit einer HTML-Seite und Status 403. Als
 Antwort des Anbieters gelesen, ist das ein Authentifizierungsfehler, und das
 Gespräch scheitert in jedem weiteren Zug. Die Capability erkennt die Seite, legt
-alle Aufrufe vor dem laufenden Zug zurück und sendet erneut; lehnt der Filter
-weiter ab, legt sie auch die Aufrufe des laufenden Zugs zurück. Was ein Filter
+alle Aufrufe und Denkschritte vor dem laufenden Zug zurück und sendet erneut; lehnt
+der Filter weiter ab, legt sie auch die Aufrufe und Denkschritte des laufenden Zugs
+zurück. Denkschritte gehen mit den Aufrufen, weil ein Modell darin den Befehl
+wiederholt, den es gleich ausführt; ein Schritt, der denselben Verlauf erneut
+senden würde, wird übersprungen. Was ein Filter
 danach ablehnt, beendet den Zug mit einem Satz, dass ein Filter abgelehnt hat, samt
 Ray ID für den Betreiber des Endpunkts. Wiederholungen sind pro Prozess begrenzt
 (20 in fünf Minuten), und Inhalte werden nie verschleiert oder umgeschrieben, um

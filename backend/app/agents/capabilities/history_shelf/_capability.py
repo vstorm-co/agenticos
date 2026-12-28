@@ -18,10 +18,12 @@ so nothing costs a model request.
 **When.**
 
 - A request a filter refused (`app.agents.proxy_block`): the request is sent again
-  on the same step, which the model never sees. First with every call of earlier
-  turns set aside, then with every call set aside. A third refusal means what is
-  left - the instructions, the latest message, the model's own words - is what the
-  filter matches, and the run stops with a sentence saying so. Because the set-aside
+  on the same step, which the model never sees. First with every call and every
+  reasoning part of earlier turns set aside, then with all of them set aside. A
+  model's reasoning repeats the command it is about to run, so it goes with the
+  calls. A step that would send the same history again is skipped. A third refusal
+  means what is left - the instructions, the latest message, the model's own reply
+  text - is what the filter matches, and the run stops with a sentence saying so. Because the set-aside
   history is what the run stores, the next turn starts from it and is not refused
   for the same content again.
 - A history past `trigger_tokens`: every call older than the last `keep_turns`
@@ -44,16 +46,25 @@ from pydantic_ai.capabilities import AbstractCapability, CompactionRequest, Comp
 from pydantic_ai.exceptions import RetryModelRequest
 from pydantic_ai.messages import (
     ERROR_OUTCOMES,
+    CompactionPart,
     ModelMessage,
     ModelRequest,
     ModelResponse,
     ModelResponsePart,
+    ThinkingPart,
     ToolCallPart,
     ToolReturnPart,
+    UserPromptPart,
 )
 from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai_harness.compaction import ClearToolResults, estimate_context_tokens
+from pydantic_ai_harness.compaction._handler import (
+    handler_result,
+    latest_compaction,
+    split_standing_prompt,
+    with_part,
+)
 
 from app.agents.capabilities.history_shelf._toolset import (
     RECALL_TOOL_NAME,
@@ -105,6 +116,14 @@ def pointer(part: ToolReturnPart) -> str:
     )
 
 
+REASONING_PLACEHOLDER: Final = "[Set aside: this reasoning is not shown.]"
+"""What a set-aside reasoning part reads as. The part stays, so a provider that
+expects reasoning back next to a tool call still gets one."""
+
+REASONING_NOTE: Final = "Earlier reasoning was set aside; it is not shown."
+"""The note marking a history whose only change is reasoning set aside."""
+
+
 class RequestFilteredError(AppException):
     """A filter refused the request after every earlier call was set aside."""
 
@@ -146,13 +165,15 @@ class _Shelving:
     reason: str
     keep_turns: int | None = None
     keep_pairs: int = 0
+    reasoning: bool = False
+    """Whether reasoning goes too: that of earlier turns with `keep_turns=0`, else all of it."""
 
 
 _LADDER: Final = (
-    _Shelving(FILTERED_REASON, keep_turns=0),
-    _Shelving(FILTERED_REASON, keep_pairs=0),
+    _Shelving(FILTERED_REASON, keep_turns=0, reasoning=True),
+    _Shelving(FILTERED_REASON, keep_pairs=0, reasoning=True),
 )
-"""What each resend of a refused request sets aside: earlier turns' calls, then all of them."""
+"""What each resend of a refused request sets aside: earlier turns' calls and reasoning, then all."""
 
 RECENT_CALLS_KEPT: Final = 3
 """Calls a threshold keeps whole when keeping whole turns sets nothing aside.
@@ -225,10 +246,15 @@ class HistoryShelf(AbstractCapability[Any]):
         if pending is None:
             return None
         before = _calls(request.messages)
-        result = await _clear(ctx, request, pending)
+        result = await _shelve(ctx, request, pending)
+        while result is None and pending.reason == FILTERED_REASON and self._resends < len(_LADDER):
+            # Sending the same history again would be refused again: take the next step now.
+            pending = _LADDER[self._resends]
+            self._resends += 1
+            result = await _shelve(ctx, request, pending)
         if result is None and pending.reason == THRESHOLD_REASON:
             # The latest turn holds every call there is: keep its newest instead.
-            result = await _clear(
+            result = await _shelve(
                 ctx, request, _Shelving(THRESHOLD_REASON, keep_pairs=RECENT_CALLS_KEPT)
             )
         if result is None:
@@ -270,6 +296,87 @@ class HistoryShelf(AbstractCapability[Any]):
             },
         )
         raise RetryModelRequest()
+
+
+async def _shelve(
+    ctx: RunContext[Any], request: CompactionRequest, shelving: _Shelving
+) -> CompactionResult | None:
+    """The history with what `shelving` asks set aside, or `None` when that changes nothing."""
+    result = await _clear(ctx, request, shelving)
+    if not shelving.reasoning:
+        return result
+    messages = result.messages if result is not None else request.messages
+    start = _current_turn_start(messages) if shelving.keep_turns == 0 else len(messages)
+    stripped, changed = _without_reasoning(messages, start)
+    if not changed:
+        return result
+    if result is not None:
+        return handler_result(
+            result.handler,
+            request,
+            stripped,
+            result.part,
+            usage=result.usage,
+            metadata=result.metadata,
+        )
+    marked = _with_reasoning_note(stripped)
+    if marked is None:
+        return None
+    compacted, part = marked
+    return handler_result(SHELF_HANDLER, request, compacted, part)
+
+
+def _current_turn_start(messages: Sequence[ModelMessage]) -> int:
+    """The index of the request holding the latest user prompt: where the current turn starts."""
+    for index in reversed(range(len(messages))):
+        message = messages[index]
+        if isinstance(message, ModelRequest) and any(
+            isinstance(part, UserPromptPart) for part in message.parts
+        ):
+            return index
+    return 0
+
+
+def _without_reasoning(
+    messages: Sequence[ModelMessage], end: int
+) -> tuple[list[ModelMessage], bool]:
+    """`messages` with the reasoning of every response before `end` set aside, and whether any was."""
+    out: list[ModelMessage] = []
+    changed = False
+    for index, message in enumerate(messages):
+        if index < end and isinstance(message, ModelResponse):
+            parts = [
+                replace(part, content=REASONING_PLACEHOLDER)
+                if isinstance(part, ThinkingPart) and part.content != REASONING_PLACEHOLDER
+                else part
+                for part in message.parts
+            ]
+            if any(new is not old for new, old in zip(parts, message.parts, strict=True)):
+                changed = True
+                message = replace(message, parts=parts)
+        out.append(message)
+    return out, changed
+
+
+def _with_reasoning_note(
+    messages: list[ModelMessage],
+) -> tuple[list[ModelMessage], CompactionPart] | None:
+    """`messages` marked as compacted by a note, which takes the latest compaction's place if any."""
+    latest = latest_compaction(messages)
+    if latest is None:
+        part = CompactionPart(content=REASONING_NOTE, kind="truncation")
+        standing, rest = split_standing_prompt(messages)
+        return [with_part(standing, part), *rest], part
+    index, previous = latest
+    holder = messages[index]
+    if not isinstance(holder, ModelRequest):
+        return None  # a provider's compaction: nothing of ours can go in its place
+    text = previous.content or ""
+    if not text.endswith(REASONING_NOTE):
+        text = f"{text}\n\n{REASONING_NOTE}" if text else REASONING_NOTE
+    part = CompactionPart(content=text, kind=previous.kind, metadata=previous.metadata)
+    rebuilt = replace(holder, parts=[part if p is previous else p for p in holder.parts])
+    return [*messages[:index], rebuilt, *messages[index + 1 :]], part
 
 
 async def _clear(

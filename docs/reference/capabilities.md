@@ -3081,9 +3081,11 @@ untouched: people still see every step.
 a gateway can refuse a request for what it carries — a shell command in an earlier
 tool call is enough — with a 403 HTML page. Read as the provider's answer, that is
 an authentication error, and the conversation fails on every turn after it. The
-capability recognises the page, sets aside every call before the current turn and
-sends the request again; if the filter still refuses, it sets aside the current
-turn's calls too. What a filter refuses after that stops the turn with a sentence
+capability recognises the page, sets aside every call and every reasoning part
+before the current turn and sends the request again; if the filter still refuses,
+it sets aside the current turn's calls and reasoning too. Reasoning goes with the
+calls because a model's reasoning repeats the command it is about to run; a step
+that would send the same history again is skipped. What a filter refuses after that stops the turn with a sentence
 saying a filter refused it, with the Ray ID for whoever runs the endpoint. Resends
 are capped per process (20 in five minutes), and content is never disguised or
 rewritten to get past a filter: the fix for a filter is an exemption from whoever

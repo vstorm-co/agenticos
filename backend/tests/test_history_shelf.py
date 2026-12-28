@@ -24,10 +24,12 @@ from pydantic_ai import Agent, RunContext
 from pydantic_ai.capabilities import CompactionModelRequest, CompactionRequest
 from pydantic_ai.exceptions import ModelHTTPError, ModelRetry
 from pydantic_ai.messages import (
+    CompactionPart,
     ModelMessage,
     ModelRequest,
     ModelResponse,
     TextPart,
+    ThinkingPart,
     ToolCallPart,
     ToolReturnPart,
     UserPromptPart,
@@ -49,6 +51,7 @@ from app.agents.capabilities.history_shelf import (
     ShelvedCall,
     pointer,
 )
+from app.agents.capabilities.history_shelf import _capability as capability_module
 from app.agents.capabilities.history_shelf import _toolset as toolset_module
 from app.agents.compaction_events import CompactionEvent
 from app.agents.failures import (
@@ -239,7 +242,7 @@ class TestRecovery:
         result = await agent.run("install the fonts", deps=_deps())
 
         assert result.output == "ok"
-        assert calls == 4
+        assert calls == 3  # one turn has no earlier calls: the first step is skipped, not sent
         assert not _carries_trigger(result.all_messages())
 
     async def test_what_the_filter_still_refuses_stops_with_a_sentence(self):
@@ -249,7 +252,7 @@ class TestRecovery:
                 FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]
             ).run(f"why does {TRIGGER} fail", deps=_deps())
 
-        assert len(model.sent) == 3
+        assert len(model.sent) == 2  # nothing to set aside: one resend, not one per step
         assert raised.value.message.startswith(FILTERED_PREFIX)
         assert raised.value.details == {"code": FILTERED_REASON, "ray_id": RAY}
         assert run_failure_summary(raised.value) == raised.value.message
@@ -302,6 +305,115 @@ class TestRecovery:
             assert result.output == "ok"
 
         assert [list(run.shelved) for run in shelf.runs] == [["a"], ["b"], ["c"]]
+
+
+class TestReasoning:
+    """A model's reasoning repeats the command it is about to run (DeepSeek on the
+    VM, 28 December 2026), so a filter refuses it as it would the call."""
+
+    async def test_reasoning_of_the_turn_itself_goes_with_its_call(self):
+        calls = 0
+
+        def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return ModelResponse(
+                    parts=[
+                        ThinkingPart(f"I will run {COMMAND} then check the file."),
+                        ToolCallPart("execute", {"command": COMMAND}, tool_call_id="now"),
+                    ]
+                )
+            return _Filtered()(messages, info)
+
+        agent = Agent(FunctionModel(answer), capabilities=[HistoryShelf(budget=RecoveryBudget())])
+
+        @agent.tool_plain
+        def execute(command: str) -> str:
+            return "ran"
+
+        result = await agent.run("install the fonts", deps=_deps())
+
+        assert result.output == "ok"
+        assert not _carries_trigger(result.all_messages())
+        thinking = [
+            part
+            for message in result.all_messages()
+            for part in message.parts
+            if isinstance(part, ThinkingPart)
+        ]
+        assert [part.content for part in thinking] == [capability_module.REASONING_PLACEHOLDER]
+
+    async def test_earlier_reasoning_alone_is_set_aside_with_a_note(self):
+        model = _Filtered()
+        events: list[CompactionEvent] = []
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[UserPromptPart("how do I fetch the font")]),
+            ModelResponse(parts=[ThinkingPart(f"Something like {COMMAND}"), TextPart("Use curl.")]),
+        ]
+
+        result = await Agent(
+            FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]
+        ).run("thanks", message_history=history, deps=_deps(events))
+
+        assert result.output == "ok"
+        assert len(model.sent) == 2
+        notes = [
+            part.content for part in model.sent[1][0].parts if isinstance(part, CompactionPart)
+        ]
+        assert notes == [capability_module.REASONING_NOTE]
+        assert events == [
+            CompactionEvent(kind="history_shelved", reason=FILTERED_REASON, calls_shelved=0)
+        ]
+
+    async def test_the_note_joins_an_earlier_summary(self):
+        model = _Filtered()
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[CompactionPart(content="Earlier: fonts.", kind="summary")]),
+            ModelRequest(parts=[UserPromptPart("how do I fetch the font")]),
+            ModelResponse(parts=[ThinkingPart(f"Something like {COMMAND}"), TextPart("Use curl.")]),
+        ]
+
+        await Agent(FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]).run(
+            "thanks", message_history=history, deps=_deps()
+        )
+
+        notes = [
+            part.content
+            for message in model.sent[1]
+            for part in message.parts
+            if isinstance(part, CompactionPart)
+        ]
+        assert notes == [f"Earlier: fonts.\n\n{capability_module.REASONING_NOTE}"]
+
+    def test_a_note_is_not_repeated_or_put_in_a_provider_compaction(self):
+        note = capability_module.REASONING_NOTE
+        marked = capability_module._with_reasoning_note(
+            [ModelRequest(parts=[CompactionPart(content=None, kind="truncation")])]
+        )
+        assert marked is not None and marked[1].content == note
+        again = capability_module._with_reasoning_note(marked[0])
+        assert again is not None and again[1].content == note
+        provider = [ModelResponse(parts=[CompactionPart(encrypted_content="e", provider_name="x")])]
+        assert capability_module._with_reasoning_note(provider) is None
+
+    async def test_reasoning_that_cannot_be_marked_is_reported(self):
+        model = _Filtered()
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[UserPromptPart("how do I fetch the font")]),
+            ModelResponse(parts=[ThinkingPart(f"Something like {COMMAND}"), TextPart("Use curl.")]),
+        ]
+        with (
+            patch.object(capability_module, "_with_reasoning_note", return_value=None),
+            pytest.raises(RequestFilteredError),
+        ):
+            await Agent(
+                FunctionModel(model), capabilities=[HistoryShelf(budget=RecoveryBudget())]
+            ).run("thanks", message_history=history, deps=_deps())
+        assert len(model.sent) == 2
+
+    def test_a_history_without_a_prompt_starts_its_turn_at_the_top(self):
+        assert capability_module._current_turn_start([ModelResponse(parts=[TextPart("x")])]) == 0
 
 
 class TestThreshold:

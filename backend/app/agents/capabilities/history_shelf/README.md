@@ -17,9 +17,14 @@ read as an authentication error.
 ## What it does
 
 - **On a filter's refusal** (`recover_filtered_requests`, on by default): the
-  page is recognised (`app.agents.proxy_block`), every tool call before the
-  current turn is set aside and the request is sent again on the same step. If
-  the filter still refuses, the current turn's calls are set aside too. After
+  page is recognised (`app.agents.proxy_block`), every tool call and every
+  reasoning part before the current turn is set aside and the request is sent
+  again on the same step. If the filter still refuses, the current turn's calls
+  and reasoning are set aside too. Reasoning goes with the calls because a model's
+  reasoning repeats the command it is about to run; a reasoning part keeps its
+  place with a one-line placeholder, so a provider that expects reasoning next to
+  a tool call still gets one. A step that would send the same history again is
+  skipped. After
   that the turn ends with `RequestFilteredError`, a sentence that names the
   filter and its Ray ID, and the chat frame carries `code: request_filtered`.
 - **At a threshold** (`trigger_tokens`, unset by default): past it, calls older
@@ -45,5 +50,5 @@ still sees every step in the transcript.
 
 - Disguise, encode or rewrite content to get past a filter. The fix for a filter
   is an exemption from whoever runs it.
-- Set aside assistant text or thinking. A filter that matches those is reported,
+- Set aside the assistant's reply text. A filter that matches it is reported,
   not worked around.
