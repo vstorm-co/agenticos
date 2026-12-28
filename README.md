@@ -29,6 +29,12 @@
 </p>
 
 <p>
+  <b>AgenticOS Cloud</b><br>
+  No server? We run a private one for your company, $29 per person a month.<br>
+  <a href="https://vstorm-co.github.io/vstormos-landing/cloud/"><img src="https://img.shields.io/badge/Get%20my%20workspace-5B3FD6?style=for-the-badge" alt="Get my workspace"></a>
+</p>
+
+<p>
   <b>Download the app</b><br>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_aarch64.dmg"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS, Apple silicon"></a>
   <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS, Intel"></a>
@@ -234,6 +240,7 @@ It runs on your own infrastructure with Docker Compose and works with 28 model p
 |---|---|
 | Your company already has AgenticOS | Ask for the workspace URL and sign in through your browser, or [install the desktop app](#install-the-desktop-app). |
 | You want a workspace for your company | Have your IT team [deploy a server](#deploy-a-company-server), or [ask Vstorm to help](https://vstorm.co/contact-us/). |
+| You want a workspace without running a server | [Get AgenticOS Cloud](https://vstorm-co.github.io/vstormos-landing/cloud/): a private server that Vstorm sets up and runs, $29 per person a month. You connect your own AI models. |
 | You want to try it on your computer without terminal commands | [Install the desktop app](#install-the-desktop-app), choose **On this computer** and follow setup. Review the [requirements](https://vstorm-co.github.io/agenticos/desktop/#running-it) first; AI requires a configured model, while recorded examples need none. |
 | You are a developer exploring locally | [Run the Docker quickstart](#try-it-locally). |
 
@@ -602,7 +609,7 @@ Monthly budgets per agent and per organisation are checked before each model req
 <details>
 <summary><b>How is it different from ChatGPT Enterprise, Copilot Studio or n8n?</b></summary>
 
-AgenticOS runs on your infrastructure with any of 28 model providers and has no seat or credit fee of its own. It builds agents for the organisation, published to chat, websites and APIs, rather than assistant seats for individual employees. Compared with n8n it starts from the agent rather than a workflow canvas, and many teams use both. The guides also cover the self-hosted builder [Dify](https://vstorm-co.github.io/agenticos/about/dify/) and coding agents such as Claude Code. [Comparisons](https://vstorm-co.github.io/agenticos/about/comparison/)
+AgenticOS runs on your infrastructure with any of 28 model providers and has no seat or credit fee when you host it. It builds agents for the organisation, published to chat, websites and APIs, rather than assistant seats for individual employees. Compared with n8n it starts from the agent rather than a workflow canvas, and many teams use both. The guides also cover the self-hosted builder [Dify](https://vstorm-co.github.io/agenticos/about/dify/) and coding agents such as Claude Code. [Comparisons](https://vstorm-co.github.io/agenticos/about/comparison/)
 
 </details>
 
