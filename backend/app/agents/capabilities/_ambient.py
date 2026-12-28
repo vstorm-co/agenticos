@@ -33,12 +33,16 @@ from pydantic_ai.tools import RunContext
 
 from app.agents.capabilities._metered import MeteredModel
 from app.agents.capabilities.budget import (
-    can_afford_ambient_call,
+    ambient_call_admission,
     metered_nested_run,
     reserved_limits,
 )
 from app.agents.model_fallback import inherited_settings
 from app.agents.observability import auxiliary_model
+
+AMBIENT_WAIT_SECONDS = 600.0
+"""How long an ambient call waits for room under a cap when its settings set no
+timeout: the longest request timeout an agent spec accepts."""
 
 
 class AmbientCallSkipped(Exception):
@@ -84,7 +88,10 @@ async def run_ambient_agent[OutputT](
     """Run a one-shot auxiliary agent for `ctx`, metered and capped like the run.
 
     Checks the run's caps first: at a ceiling it raises :class:`AmbientCallSkipped`
-    rather than spending (agenticos#1808). Builds the agent on a content-free model
+    rather than spending (agenticos#1808). Concurrent calls hold their estimated
+    cost until they settle, and near a cap wait for room - at most as long as the
+    call's own request timeout - so a fan-out passes a cap by at most one request
+    (see `BudgetGuard.ambient_admission`). Builds the agent on a content-free model
     when the run traces without content (agenticos#1809), runs it under the run's
     own `ModelSettings` (agenticos#1810), and meters its spend through a private
     copy of `ctx.usage` so a concurrent fan-out cannot double-count it
@@ -97,24 +104,31 @@ async def run_ambient_agent[OutputT](
     ledger, priced as that model.
 
     Raises:
-        AmbientCallSkipped: The run has reached a budget cap; the caller falls back
-            to its model-free path.
+        AmbientCallSkipped: The run has reached a budget cap, or no room opened under
+            it in time; the caller falls back to its model-free path.
         TypeError: The run's model is not request-response (a realtime model), so it
             cannot run an auxiliary agent. The caller falls back the same way.
     """
-    if not await can_afford_ambient_call():
-        raise AmbientCallSkipped("The run has reached a budget cap")
-    chosen = auxiliary_model(ctx, model, beneath=MeteredModel)
-    if not isinstance(chosen, Model):
-        raise TypeError(f"{type(ctx.model).__name__} cannot run an auxiliary agent")
-    agent = Agent[None, OutputT](chosen, instructions=instructions, output_type=output_type)
-    # RunUsage aggregation drops request-specific billing metadata. The model
-    # wrapper books each response, including those before a later request fails.
-    with metered_nested_run(ctx.usage, None) as usage:
-        result = await agent.run(
-            user_prompt,
-            usage=usage,
-            usage_limits=reserved_limits(ctx.usage_limits),
-            model_settings=run_model_settings(ctx) if model is None else model_settings,
-        )
+    settings = run_model_settings(ctx) if model is None else model_settings
+    async with ambient_call_admission(wait_seconds=_wait_seconds(settings)) as admitted:
+        if not admitted:
+            raise AmbientCallSkipped("The run has reached a budget cap")
+        chosen = auxiliary_model(ctx, model, beneath=MeteredModel)
+        if not isinstance(chosen, Model):
+            raise TypeError(f"{type(ctx.model).__name__} cannot run an auxiliary agent")
+        agent = Agent[None, OutputT](chosen, instructions=instructions, output_type=output_type)
+        # RunUsage aggregation drops request-specific billing metadata. The model
+        # wrapper books each response, including those before a later request fails.
+        with metered_nested_run(ctx.usage, None) as usage:
+            result = await agent.run(
+                user_prompt,
+                usage=usage,
+                usage_limits=reserved_limits(ctx.usage_limits),
+                model_settings=settings,
+            )
     return result.output
+
+
+def _wait_seconds(settings: ModelSettings | None) -> float:
+    timeout = (settings or {}).get("timeout")
+    return float(timeout) if isinstance(timeout, int | float) else AMBIENT_WAIT_SECONDS
