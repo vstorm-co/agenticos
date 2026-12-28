@@ -178,9 +178,9 @@ class TestTheTwoFiguresAreDifferentQuestions:
         org, owner = await _org(db)
         orchestrator = await _agent(db, org, name="Orchestrator")
         researcher = await _agent(db, org, name="Researcher")
-        look = RunSurface.PROACTIVE.value
-        parent = await _run(db, org, orchestrator, cost="1.00", surface=look)
-        await _run(db, org, researcher, cost="0.40", surface=look, parent_run_id=parent.id)
+        platform = RunSurface.FOLLOW_UPS.value
+        parent = await _run(db, org, orchestrator, cost="1.00", surface=platform)
+        await _run(db, org, researcher, cost="0.40", surface=platform, parent_run_id=parent.id)
 
         rows = await _rows(db, org, owner)
 
