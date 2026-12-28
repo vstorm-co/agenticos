@@ -64,6 +64,10 @@
 }
 /* The main step sits in the column an approval's yes has, with its extra before it. */
 @media (width >= 48rem) {
+  /* The rows are parted by a line, which a rounded corner would bend at its ends. */
+  .row {
+    border-radius: 0;
+  }
   .row .actions.controls {
     display: grid;
     grid-template-columns: 2.25rem 9rem;
@@ -73,8 +77,9 @@
     grid-column: 2;
     grid-row: 1;
     block-size: auto;
-    padding-block: 0.25rem;
+    padding: 0.25rem 0.5rem;
     line-height: 1.2;
+    text-align: center;
     white-space: normal;
   }
   .row .actions.controls > :last-child {
