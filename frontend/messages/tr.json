@@ -6390,7 +6390,7 @@
       "platformWorkHint": "Platform işleri maliyetten ayrı sayılır. Bunlar platformun kişiler için kendiliğinden yaptığı işlerdir: örneğin yenilikleri arar, belleklerini düzenler ve sonraki soruları önerir.",
       "platformWorkLeftOutCount": "Platform işleri gizli: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Göster</toggle>",
       "platformWorkLeftOut": "Platform işleri gizli. <toggle>Göster</toggle>",
-      "platformWorkIncluded": "Platform işleri listede. <toggle>Gizle</toggle>",
+      "platformWorkIncluded": "Platform işleri dahil. <toggle>Gizle</toggle>",
       "onlyPlatformWork": "Burada yalnızca platform işleri var",
       "onlyPlatformWorkHint": "Bu liste, platformun kişiler için kendiliğinden yaptığı işleri göstermez ve eşleşen başka run yok.",
       "showPlatformWork": "Platform işlerini göster",
@@ -6500,7 +6500,7 @@
       "version": "sürüm",
       "versionFilter": "Sürüme göre filtrele",
       "versionStripCouldNot": "Sürüme göre özet okunamadı",
-      "versionsCaption": "Son 30 gün gösterilir; bu nedenle sürümün run sayısı aşağıdaki tüm geçmiş tablosundakinden az olabilir. Tamamlananlar tüm durumları sayar; hiçbiri hariç tutulmaz ve bu nedenle Kontrol Panelindeki Sonuçlar halkasıyla eşleşir. Runlara, bu sürümün temsilci olarak yaptığı işler de dahildir.",
+      "versionsCaption": "Seçilen dönem; eval'ler, platform işleri ve kanallardaki otomatik yanıtlar hariç. Bu nedenle sürümün run sayısı aşağıdaki tablodakinden az olabilir. Tamamlananlar tüm durumları sayar; hiçbiri hariç tutulmaz ve bu nedenle Kontrol Panelindeki Sonuçlar halkasıyla eşleşir. Runlara, bu sürümün temsilci olarak yaptığı işler de dahildir.",
       "versionsTitle": "Sürüme göre",
       "whatWentIn": "Neler girdi",
       "whatYourAgentsDid2": "Agentlarınızın yaptıkları, maliyetleri ve kullanıcı bekleyen işler.",
@@ -11801,7 +11801,7 @@
       },
       "org-proactivity-model": {
         "title": "Proactivity modelini seçin",
-        "body": "Bir provider, model ve vault key’i seçip model profilini ekleyin. Profil oluşturulunca hemen kaydedilir; Kaydet, bunu gece önerilerine ve MCP watch’larına uygular. Bu kontroller, Activity’de görünen AgenticOS başlangıç agent’ından bağımsız olarak bu modeli kullanır."
+        "body": "Bir provider, model ve vault key’i seçip model profilini ekleyin. Profil oluşturulunca hemen kaydedilir; Kaydet, bunu gece önerilerine ve MCP watch’larına uygular. Bu kontroller, AgenticOS başlangıç agent’ından bağımsız olarak bu modeli kullanır."
       },
       "org-proactivity": {
         "title": "Proactivity",

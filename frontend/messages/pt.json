@@ -7186,7 +7186,7 @@
       },
       "org-proactivity-model": {
         "title": "Escolha o modelo de proatividade",
-        "body": "Escolha um provedor, um modelo e uma chave do vault e, em seguida, adicione o perfil do modelo. Criar um perfil o armazena imediatamente; Salvar o aplica às sugestões noturnas e aos monitoramentos MCP. Essas verificações usam este modelo de forma independente do agente inicial do AgenticOS mostrado em Atividade."
+        "body": "Escolha um provedor, um modelo e uma chave do vault e, em seguida, adicione o perfil do modelo. Criar um perfil o armazena imediatamente; Salvar o aplica às sugestões noturnas e aos monitoramentos MCP. Essas verificações usam este modelo de forma independente do agente inicial do AgenticOS."
       },
       "org-proactivity": {
         "title": "Proatividade",
@@ -9901,7 +9901,7 @@
       "version": "versão",
       "versionFilter": "Filtrar por versão",
       "versionStripCouldNot": "Não foi possível ler o resumo por versão",
-      "versionsCaption": "Os últimos 30 dias, por isso uma versão pode mostrar menos execuções do que todo o histórico na tabela abaixo. Concluídas conta todos os status, sem exclusões, então coincide com o gráfico de Resultados do painel. As execuções incluem o que esta versão fez como delegada.",
+      "versionsCaption": "O período escolhido, sem avaliações, trabalho da plataforma e respostas automáticas em canais, por isso uma versão pode mostrar menos execuções do que a tabela abaixo. Concluídas conta todos os status, sem exclusões, então coincide com o gráfico de Resultados do painel. As execuções incluem o que esta versão fez como delegada.",
       "versionsTitle": "Por versão",
       "whatWentIn": "O que foi enviado",
       "whatYourAgentsDid2": "O que seus agentes fizeram, quanto custou e o que está aguardando uma pessoa.",

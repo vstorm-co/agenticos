@@ -1,5 +1,5 @@
 ---
-source_sha: "7639390ffb06"
+source_sha: "ab76a346a86b"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -450,7 +450,7 @@ Każdy wiersz zaczyna też **Nowy czat** ze swoim agentem i ma pinezkę. Przypi�
 
 ### Zakładka W tle agenta { #background-tab }
 
-Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru. Każdy run ma nazwę swojej rutyny albo mówi, że był sprawdzeniem obserwacji lub odpowiedzią na kanale. [Praca platformy](governance.md#what-the-dashboards-aggregates-show) jest tam tylko wtedy, gdy czeka na decyzję człowieka.
+Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru. Każdy run ma nazwę swojej rutyny albo mówi, czym był: rutyną bez nazwy, sprawdzeniem obserwacji lub odpowiedzią na kanale. [Praca platformy](governance.md#what-the-dashboards-aggregates-show) jest tam tylko wtedy, gdy czeka na decyzję człowieka.
 
 **Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w tym tygodniu.
 
@@ -1526,11 +1526,11 @@ obejmują całą resztę, także rutyny, workflow i tabele, ale bez
 nie pokazuje: widać ją tylko wtedy, gdy nie wybrano pochodzenia.
 
 Aktywność otwiera się bez pracy platformy, na przykład bez sprawdzania nowości i
-podpowiadania kolejnych pytań. Wiersz nad listą mówi, ile to runów i ile kosztowały:
-**Pokaż ją** dodaje je do listy, a **Pomiń ją** znów je ukrywa. Znak `+` przy koszcie
-znaczy „co najmniej tyle”: części tych runów nie dało się w pełni wycenić. Liczba na
-zakładce **Runy** i **Eksportuj CSV** trzymają się tego samego wyboru. Wyczyszczenie
-filtrów ani zmiana okresu go nie zmienia.
+podpowiadania kolejnych pytań. Jeśli przez to lista pomija jakieś runy, wiersz nad nią
+mówi, ile ich jest i ile kosztowały: **Pokaż ją** dodaje je do listy, a **Pomiń ją** znów
+je ukrywa. Znak `+` przy koszcie znaczy „co najmniej tyle”: części tych runów nie dało
+się w pełni wycenić. Liczba na zakładce **Runy** i **Eksportuj CSV** trzymają się tego
+samego wyboru. Wyczyszczenie filtrów ani zmiana okresu go nie zmienia.
 
 Run, który czeka na decyzję człowieka, jest na liście zawsze. Wybór powierzchni
 **Proaktywność** albo **Następne kroki** też pokazuje pracę platformy, bo właśnie tam

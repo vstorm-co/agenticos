@@ -6891,7 +6891,7 @@
       },
       "org-proactivity-model": {
         "title": "選擇主動式模型",
-        "body": "選擇 provider、模型和 vault 金鑰，然後新增模型設定。建立設定會立即儲存；“儲存”會將其應用於夜間建議和 MCP 監視。這些檢查獨立使用此模型，與“活動”中顯示的 AgenticOS 起始項無關。"
+        "body": "選擇 provider、模型和 vault 金鑰，然後新增模型設定。建立設定會立即儲存；“儲存”會將其應用於夜間建議和 MCP 監視。這些檢查獨立使用此模型，與 AgenticOS 起始項無關。"
       },
       "org-proactivity": {
         "title": "主動式",
@@ -9490,7 +9490,7 @@
       "platformWorkHint": "平台工作與成本分開計算。它是平台主動為人們做的事，例如尋找新消息、整理他們的記憶和建議後續問題。",
       "platformWorkLeftOutCount": "已隱藏平台工作：{count, plural, =1 {1 個 run} other {# 個 run}}，{amount}。<toggle>顯示</toggle>",
       "platformWorkLeftOut": "已隱藏平台工作。<toggle>顯示</toggle>",
-      "platformWorkIncluded": "清單包含平台工作。<toggle>隱藏</toggle>",
+      "platformWorkIncluded": "已顯示平台工作。<toggle>隱藏</toggle>",
       "onlyPlatformWork": "這裡只有平台工作",
       "onlyPlatformWorkHint": "此清單不顯示平台主動為人們做的事，也沒有其他符合條件的 run。",
       "showPlatformWork": "顯示平台工作",
@@ -9601,7 +9601,7 @@
       "version": "版本",
       "versionFilter": "按版本篩選",
       "versionStripCouldNot": "無法讀取各版本彙總",
-      "versionsCaption": "最近 30 天，因此某個版本顯示的 run 可能少於下表中的完整歷史。“已完成”統計所有狀態，不排除任何項，因此與儀表板“結果”環形圖的讀數一致。Run 包含此版本作為被委派方所執行的部分。",
+      "versionsCaption": "所選時間段，不含評估、平台工作和頻道中的自動回覆，因此某個版本顯示的 run 可能少於下表。“已完成”統計所有狀態，不排除任何項，因此與儀表板“結果”環形圖的讀數一致。Run 包含此版本作為被委派方所執行的部分。",
       "versionsTitle": "按版本",
       "whatWentIn": "輸入內容",
       "whatYourAgentsDid2": "agent 做了什麼、花了多少成本，以及哪些在等待人工處理。",

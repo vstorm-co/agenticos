@@ -1,5 +1,5 @@
 ---
-source_sha: "80271bbca3a4"
+source_sha: "b6e600c7e7fd"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---

@@ -7122,7 +7122,7 @@
       },
       "org-proactivity-model": {
         "title": "Proaktivitätsmodell auswählen",
-        "body": "Wähle Anbieter, Modell und Vault-Schlüssel und füge das Modellprofil hinzu. Das Profil wird sofort gespeichert; Save übernimmt es für nächtliche Vorschläge und MCP-Beobachtungen. Diese Prüfungen verwenden dieses Modell unabhängig vom AgenticOS-Startagenten in der Aktivität."
+        "body": "Wähle Anbieter, Modell und Vault-Schlüssel und füge das Modellprofil hinzu. Das Profil wird sofort gespeichert; Save übernimmt es für nächtliche Vorschläge und MCP-Beobachtungen. Diese Prüfungen verwenden dieses Modell unabhängig vom AgenticOS-Startagenten."
       },
       "org-proactivity": {
         "title": "Proaktivität",
@@ -9183,7 +9183,7 @@
       "version": "Version",
       "versionFilter": "Nach Version filtern",
       "versionStripCouldNot": "Die Zusammenfassung pro Version konnte nicht gelesen werden",
-      "versionsCaption": "Die letzten 30 Tage, eine Version kann hier also weniger Runs zeigen als die ganze Historie in der Tabelle darunter. „Abgeschlossen“ zählt jeden Status – nichts ausgenommen, es liest sich also wie der Ergebnis-Donut des Dashboards. Die Runs schließen ein, was diese Version als Delegat getan hat.",
+      "versionsCaption": "Der gewählte Zeitraum ohne Evals, Arbeit der Plattform und automatische Antworten in Kanälen, eine Version kann hier also weniger Runs zeigen als die Tabelle darunter. „Abgeschlossen“ zählt jeden Status – nichts ausgenommen, es liest sich also wie der Ergebnis-Donut des Dashboards. Die Runs schließen ein, was diese Version als Delegat getan hat.",
       "versionsTitle": "Nach Version",
       "whatWentIn": "Was hineinging",
       "whatYourAgentsDid2": "Was Ihre Agents getan haben, was es gekostet hat und was auf einen Menschen wartet.",

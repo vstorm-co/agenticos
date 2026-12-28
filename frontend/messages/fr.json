@@ -6994,7 +6994,7 @@
       },
       "org-proactivity-model": {
         "title": "Choisir le modèle de proactivité",
-        "body": "Choisissez un provider, un modèle et une clé du vault, puis ajoutez le profil de modèle. Créer un profil l’enregistre immédiatement ; Enregistrer l’applique aux suggestions nocturnes et aux veilles MCP. Ces vérifications utilisent ce modèle indépendamment du starter AgenticOS affiché dans Activité."
+        "body": "Choisissez un provider, un modèle et une clé du vault, puis ajoutez le profil de modèle. Créer un profil l’enregistre immédiatement ; Enregistrer l’applique aux suggestions nocturnes et aux veilles MCP. Ces vérifications utilisent ce modèle indépendamment du starter AgenticOS."
       },
       "org-proactivity": {
         "title": "Proactivité",
@@ -9559,7 +9559,7 @@
       "version": "version",
       "versionFilter": "Filtrer par version",
       "versionStripCouldNot": "Le résumé par version n’a pas pu être lu",
-      "versionsCaption": "Les 30 derniers jours, une version peut donc afficher moins de runs que tout l’historique du tableau ci-dessous. Terminés compte tous les statuts - rien n’est exclu, donc cela se lit comme le donut Résultats du tableau de bord. Les runs incluent ce que cette version a fait comme délégué.",
+      "versionsCaption": "La période choisie, sans les évals, le travail de la plateforme ni les réponses automatiques dans les canaux, une version peut donc afficher moins de runs que le tableau ci-dessous. Terminés compte tous les statuts - rien n’est exclu, donc cela se lit comme le donut Résultats du tableau de bord. Les runs incluent ce que cette version a fait comme délégué.",
       "versionsTitle": "Par version",
       "whatWentIn": "Ce qui est entré",
       "whatYourAgentsDid2": "Ce que vos agents ont fait, ce que cela a coûté, et ce qui attend une personne.",

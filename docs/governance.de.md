@@ -1,5 +1,5 @@
 ---
-source_sha: "99ba56c27363"
+source_sha: "fce840d9d48f"
 ---
 
 # Governance { #governance }
@@ -1434,11 +1434,6 @@ Voreinstellung und wird nie geschrieben. Neben `?tab=spend` sagt `?by=provider`,
 `?by=key` oder `?by=person`, wie die Kosten aufgeteilt sind. Die Aufteilung nach Agent
 ist die Voreinstellung und wird ebenfalls nie geschrieben.
 
-**Und ob die Arbeit der Plattform zu sehen ist.** In der Run-Historie nimmt
-`?background=show` die [Arbeit der Plattform](#what-the-dashboards-aggregates-show) in
-die Liste auf, `?background=hide` lässt sie aus. Ohne den Parameter fehlt sie, außer bei
-`?surface=proactive` und `?surface=follow_ups`: Unter diesen Oberflächen wird sie erfasst.
-
 Das ist die Adresse, die ein Link auf eine _Entscheidung_ braucht, und der Grund,
 warum es den Parameter gibt: Das „See all" der Freigabe-Karte und der Alert, der
 sagt, dass ein Run geparkt ist, mussten beide auf die Run-Historie zeigen, wo
@@ -1453,6 +1448,11 @@ Den Tab zu wechseln schließt ein offenes Run-Detail und nimmt `?run=` mit. Ein
 Panel, das den Tab überlebt, der es geöffnet hat, steht neben einer Queue, mit
 der es nichts zu tun hat — und unterhalb von `lg` ersetzt es die Liste, sodass die
 Leiste lebendig blieb, während der Inhalt jedes Tabs verborgen war.
+
+**Und ob die Arbeit der Plattform zu sehen ist.** In der Run-Historie nimmt
+`?background=show` die [Arbeit der Plattform](#what-the-dashboards-aggregates-show) in
+die Liste auf, `?background=hide` lässt sie aus. Ohne den Parameter fehlt sie, außer bei
+`?surface=proactive` und `?surface=follow_ups`: Unter diesen Oberflächen wird sie erfasst.
 
 **Die Dauer wird in SQL berechnet, über die ganze eingeengte Menge.**
 
@@ -1610,7 +1610,8 @@ Fragen, die die Listen-Routen nicht beantworten müssen:
 - **Arbeit der Plattform.** Mit `include_background=false` lässt die Datei die
   [Hintergrundarbeit der Plattform](#what-the-dashboards-aggregates-show) aus, ihre
   Kosten ergeben also weniger als die Rechnung. Das sagt ihr Name:
-  `runs_without_platform_work_export_<time>.csv`.
+  `runs_without_platform_work_export_<time>.csv`. **CSV exportieren** in der Aktivität
+  liefert diese Datei, solange die Liste die Arbeit der Plattform weglässt.
 - **Personenbezogene Daten.** Jeder Export liefert genau die Identität, die sein
   Tab ohnehin zeigt. Die Run-Tabelle zeigt eine `user_id` und keinen Namen, also
   liefert der Run-Export allein die Id — eine CSV, wer was ausgeführt hat, mit

@@ -1270,11 +1270,6 @@ and the cost screen; the run history is the default and is never written. Beside
 `?tab=spend`, `?by=provider`, `?by=key` or `?by=person` says how the cost is split. By
 agent is the default and is never written either.
 
-**And whether platform work is shown.** On the run history, `?background=show` adds
-[platform work](#what-the-dashboards-aggregates-show) to the list and `?background=hide`
-leaves it out. Without the parameter it is left out, except with `?surface=proactive` or
-`?surface=follow_ups`: those are the surfaces it is recorded under.
-
 That is the address a link to a _decision_ needs, and the reason the parameter
 exists: the approvals card's "See all" and the alert that says a run is parked both
 had to point at the run history, where nothing can be decided (#934).
@@ -1288,6 +1283,11 @@ Switching tabs closes an open run detail and takes `?run=` with it. A panel that
 outlives the tab that opened it sits beside a queue it has nothing to do with — and
 below `lg` it replaces the list, so the strip stayed live while every tab's content
 was hidden.
+
+**And whether platform work is shown.** On the run history, `?background=show` adds
+[platform work](#what-the-dashboards-aggregates-show) to the list and `?background=hide`
+leaves it out. Without the parameter it is left out, except with `?surface=proactive` or
+`?surface=follow_ups`: those are the surfaces it is recorded under.
 
 **Duration is computed in SQL, over the whole narrowed set.**
 
@@ -1428,7 +1428,8 @@ do not have to:
 - **Platform work.** With `include_background=false` the file leaves out
   [the platform's background work](#what-the-dashboards-aggregates-show), so its
   costs add up to less than the bill. Its name says so:
-  `runs_without_platform_work_export_<time>.csv`.
+  `runs_without_platform_work_export_<time>.csv`. **Export CSV** in Activity gives this
+  file while the list leaves platform work out.
 - **PII.** Each export ships exactly the identity its tab already shows. The runs
   table shows a `user_id` and no name, so the runs export ships the id alone - a
   CSV of who-ran-what with names resolved is the per-person table decision 3 of the

@@ -7251,7 +7251,7 @@
       },
       "org-proactivity-model": {
         "title": "Chọn mô hình chủ động",
-        "body": "Chọn provider, mô hình và khoá vault, rồi thêm hồ sơ mô hình. Tạo hồ sơ sẽ lưu ngay; Lưu áp dụng nó cho các gợi ý hằng đêm và các trình theo dõi MCP. Các kiểm tra này dùng mô hình này, độc lập với bộ khởi tạo AgenticOS hiển thị trong Hoạt động."
+        "body": "Chọn provider, mô hình và khoá vault, rồi thêm hồ sơ mô hình. Tạo hồ sơ sẽ lưu ngay; Lưu áp dụng nó cho các gợi ý hằng đêm và các trình theo dõi MCP. Các kiểm tra này dùng mô hình này, độc lập với bộ khởi tạo AgenticOS."
       },
       "org-proactivity": {
         "title": "Chủ động",
@@ -9864,7 +9864,7 @@
       "platformWorkHint": "Công việc của nền tảng được tính riêng với chi phí. Đó là những việc nền tảng tự làm cho mọi người, chẳng hạn tìm tin mới, sắp xếp bộ nhớ của họ và gợi ý câu hỏi tiếp theo.",
       "platformWorkLeftOutCount": "Đã ẩn công việc của nền tảng: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Hiện</toggle>",
       "platformWorkLeftOut": "Đã ẩn công việc của nền tảng. <toggle>Hiện</toggle>",
-      "platformWorkIncluded": "Danh sách có cả công việc của nền tảng. <toggle>Ẩn</toggle>",
+      "platformWorkIncluded": "Đang hiện công việc của nền tảng. <toggle>Ẩn</toggle>",
       "onlyPlatformWork": "Ở đây chỉ có công việc của nền tảng",
       "onlyPlatformWorkHint": "Danh sách này ẩn những việc nền tảng tự làm cho mọi người và không còn run nào khác phù hợp.",
       "showPlatformWork": "Hiện công việc của nền tảng",
@@ -9974,7 +9974,7 @@
       "version": "phiên bản",
       "versionFilter": "Lọc theo phiên bản",
       "versionStripCouldNot": "Không thể đọc bản tóm tắt theo phiên bản",
-      "versionsCaption": "30 ngày qua, nên một phiên bản có thể hiện ít run hơn toàn bộ lịch sử trong bảng bên dưới. Hoàn tất tính mọi trạng thái - không loại trừ gì, nên con số khớp với biểu đồ donut Kết quả của bảng điều khiển. Run bao gồm cả những gì phiên bản này làm với tư cách người được uỷ quyền.",
+      "versionsCaption": "Khoảng thời gian đã chọn, không gồm đánh giá, công việc của nền tảng và phản hồi tự động trong kênh, nên một phiên bản có thể hiện ít run hơn bảng bên dưới. Hoàn tất tính mọi trạng thái - không loại trừ gì, nên con số khớp với biểu đồ donut Kết quả của bảng điều khiển. Run bao gồm cả những gì phiên bản này làm với tư cách người được uỷ quyền.",
       "versionsTitle": "Theo phiên bản",
       "whatWentIn": "Những gì đã đưa vào",
       "whatYourAgentsDid2": "Agent của bạn đã làm gì, tốn bao nhiêu, và điều gì đang chờ một người.",

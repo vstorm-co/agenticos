@@ -1,5 +1,5 @@
 ---
-source_sha: "99ba56c27363"
+source_sha: "fce840d9d48f"
 ---
 
 # Governance { #governance }
@@ -1352,11 +1352,6 @@ nigdy nie jest zapisywana. Obok `?tab=spend` parametr `?by=provider`, `?by=key` 
 `?by=person` mówi, jak podzielić koszt. Podział według agenta jest domyślny i też
 nigdy nie jest zapisywany.
 
-**Oraz tego, czy widać pracę platformy.** W historii runów `?background=show` dodaje do
-listy [pracę platformy](#what-the-dashboards-aggregates-show), a `?background=hide` ją
-pomija. Bez tego parametru jest pominięta, chyba że wybrano `?surface=proactive` albo
-`?surface=follow_ups`: pod tymi powierzchniami jest zapisywana.
-
 To jest adres, którego potrzebuje link do _decyzji_, i powód, dla którego ten
 parametr istnieje: „See all” na karcie zatwierdzeń i alert mówiący, że run jest
 zaparkowany, musiały oba wskazywać na historię runów, gdzie niczego nie da się
@@ -1371,6 +1366,11 @@ Przełączenie zakładek zamyka otwarte szczegóły runa i zabiera ze sobą `?ru
 Panel, który przeżywa zakładkę, która go otworzyła, siedzi obok kolejki, z którą
 nie ma nic wspólnego — a poniżej `lg` zastępuje listę, więc pasek pozostawał
 żywy, podczas gdy treść każdej zakładki była ukryta.
+
+**Oraz tego, czy widać pracę platformy.** W historii runów `?background=show` dodaje do
+listy [pracę platformy](#what-the-dashboards-aggregates-show), a `?background=hide` ją
+pomija. Bez tego parametru jest pominięta, chyba że wybrano `?surface=proactive` albo
+`?surface=follow_ups`: pod tymi powierzchniami jest zapisywana.
 
 **Czas trwania jest liczony w SQL-u, na całym zawężonym zbiorze.**
 
@@ -1519,7 +1519,8 @@ które route'y listujące odpowiadać nie muszą:
 - **Praca platformy.** Z `include_background=false` plik pomija
   [pracę platformy w tle](#what-the-dashboards-aggregates-show), więc jego koszty
   sumują się do mniej niż rachunek. Mówi o tym nazwa pliku:
-  `runs_without_platform_work_export_<time>.csv`.
+  `runs_without_platform_work_export_<time>.csv`. **Eksportuj CSV** w Aktywności daje
+  ten plik, dopóki lista pomija pracę platformy.
 - **Dane osobowe.** Każdy eksport wysyła dokładnie tę tożsamość, którą jego
   zakładka już pokazuje. Tabela runów pokazuje `user_id` i żadnego nazwiska, więc
   eksport runów wysyła samo id — CSV z tym, kto co uruchomił, z rozwiązanymi

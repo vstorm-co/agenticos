@@ -7186,7 +7186,7 @@
       },
       "org-proactivity-model": {
         "title": "Het proactiviteitsmodel kiezen",
-        "body": "Kies een provider, model en vault-sleutel, en voeg dan het modelprofiel toe. Een profiel aanmaken slaat het meteen op; Opslaan past het toe op nachtelijke suggesties en MCP-bewakingen. Deze controles gebruiken dit model los van de AgenticOS-starter die in Activiteit wordt getoond."
+        "body": "Kies een provider, model en vault-sleutel, en voeg dan het modelprofiel toe. Een profiel aanmaken slaat het meteen op; Opslaan past het toe op nachtelijke suggesties en MCP-bewakingen. Deze controles gebruiken dit model los van de AgenticOS-starter."
       },
       "org-proactivity": {
         "title": "Proactiviteit",
@@ -9790,7 +9790,7 @@
       "platformWorkHint": "Werk van het platform wordt apart van de kosten geteld. Het is wat het platform uit zichzelf voor mensen doet, zoals nieuws zoeken, hun geheugen opruimen en vervolgvragen voorstellen.",
       "platformWorkLeftOutCount": "Werk van het platform is weggelaten: {count, plural, =1 {1 run} other {# runs}}, {amount}. <toggle>Tonen</toggle>",
       "platformWorkLeftOut": "Werk van het platform is weggelaten. <toggle>Tonen</toggle>",
-      "platformWorkIncluded": "Werk van het platform staat in de lijst. <toggle>Weglaten</toggle>",
+      "platformWorkIncluded": "Werk van het platform is inbegrepen. <toggle>Weglaten</toggle>",
       "onlyPlatformWork": "Hier is alleen werk van het platform",
       "onlyPlatformWorkHint": "Deze lijst laat weg wat het platform uit zichzelf voor mensen doet, en er zijn geen andere passende runs.",
       "showPlatformWork": "Werk van het platform tonen",
@@ -9901,7 +9901,7 @@
       "version": "versie",
       "versionFilter": "Filteren op versie",
       "versionStripCouldNot": "De samenvatting per versie kon niet worden gelezen",
-      "versionsCaption": "De afgelopen 30 dagen, dus een versie kan minder runs tonen dan de hele geschiedenis in de tabel hieronder. Voltooid telt elke status - niets uitgesloten, zodat het overeenkomt met de donut Uitkomsten op het dashboard. Runs omvatten wat deze versie deed als gedelegeerde.",
+      "versionsCaption": "De gekozen periode, zonder evals, werk van het platform en automatische antwoorden in kanalen, dus een versie kan minder runs tonen dan de tabel hieronder. Voltooid telt elke status - niets uitgesloten, zodat het overeenkomt met de donut Uitkomsten op het dashboard. Runs omvatten wat deze versie deed als gedelegeerde.",
       "versionsTitle": "Per versie",
       "whatWentIn": "Wat erin ging",
       "whatYourAgentsDid2": "Wat je agents deden, wat het kostte, en wat op een persoon wacht.",

@@ -430,7 +430,7 @@ Every row also starts a **New chat** with its agent and has a pin. Pins are per 
 
 ### An agent's Background tab { #background-tab }
 
-An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs. Each run carries the name of its routine, or says that it was a watch check or a reply in a channel. [Platform work](governance.md#what-the-dashboards-aggregates-show) is listed there only while it waits for a person's decision.
+An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs. Each run carries the name of its routine, or says what it was: a routine with no name, a watch check or a reply in a channel. [Platform work](governance.md#what-the-dashboards-aggregates-show) is listed there only while it waits for a person's decision.
 
 **Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
 
@@ -1493,11 +1493,11 @@ rest, including routines, workflows and tables, but not
 platform work: it shows only when no source is chosen.
 
 Activity opens without platform work, such as checking for news or suggesting follow-up
-questions. A line above the list says how many runs that is and what they cost: **Show
-it** adds them, and **Leave it out** hides them again. A `+` after the cost means at
-least that much: some of those runs could not be fully priced. The number on the
-**Runs** tab and **Export CSV** follow the same choice. Clearing the filters or changing
-the period does not change it.
+questions. If that leaves runs out, a line above the list says how many and what they
+cost: **Show it** adds them, and **Leave it out** hides them again. A `+` after the cost
+means at least that much: some of those runs could not be fully priced. The number on
+the **Runs** tab and **Export CSV** follow the same choice. Clearing the filters or
+changing the period does not change it.
 
 A run that waits for a person's decision is always listed. Choosing the **Proactive** or
 **Follow-ups** surface shows platform work too, because that is where it is recorded.

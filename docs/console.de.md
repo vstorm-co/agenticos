@@ -1,5 +1,5 @@
 ---
-source_sha: "7639390ffb06"
+source_sha: "ab76a346a86b"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -466,7 +466,7 @@ Jede Zeile beginnt außerdem einen **Neuen Chat** mit ihrem Agent und hat eine S
 
 ### Der Tab Hintergrund eines Agents { #background-tab }
 
-Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs. Jeder Run trägt den Namen seiner Routine oder sagt, dass er eine Beobachtungsprüfung oder eine Antwort in einem Kanal war. Die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show) steht dort nur, solange sie auf die Entscheidung eines Menschen wartet.
+Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs. Jeder Run trägt den Namen seiner Routine oder sagt, was er war: eine Routine ohne Namen, eine Beobachtungsprüfung oder eine Antwort in einem Kanal. Die [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show) steht dort nur, solange sie auf die Entscheidung eines Menschen wartet.
 
 **Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die diese Woche mit einem Problem endeten.
 
@@ -1617,12 +1617,12 @@ Workflows und Tabellen, aber nicht die
 Auswahl zeigt diese Arbeit: Sie erscheint nur, wenn keine Herkunft gewählt ist.
 
 Aktivität öffnet ohne die Arbeit der Plattform, etwa die Suche nach Neuigkeiten oder
-Vorschläge für Folgefragen. Eine Zeile über der Liste sagt, wie viele Runs das sind und
-was sie gekostet haben: **Einblenden** nimmt sie in die Liste auf, **Ausblenden** nimmt
-sie wieder heraus. Ein `+` hinter den Kosten heißt „mindestens so viel“: Einige dieser
-Runs ließen sich nicht vollständig bepreisen. Die Zahl am Tab **Runs** und **CSV
-exportieren** folgen derselben Wahl. Wer die Filter löscht oder den Zeitraum ändert,
-ändert diese Wahl nicht.
+Vorschläge für Folgefragen. Fehlen dadurch Runs, sagt eine Zeile über der Liste, wie
+viele es sind und was sie gekostet haben: **Einblenden** nimmt sie in die Liste auf,
+**Ausblenden** nimmt sie wieder heraus. Ein `+` hinter den Kosten heißt „mindestens so
+viel“: Einige dieser Runs ließen sich nicht vollständig bepreisen. Die Zahl am Tab
+**Runs** und **CSV exportieren** folgen derselben Wahl. Wer die Filter löscht oder den
+Zeitraum ändert, ändert diese Wahl nicht.
 
 Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer in der Liste. Auch
 die Wahl der Oberfläche **Proaktiv** oder **Nächste Schritte** zeigt die Arbeit der

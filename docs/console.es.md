@@ -1,5 +1,5 @@
 ---
-source_sha: "7639390ffb06"
+source_sha: "ab76a346a86b"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -473,7 +473,7 @@ Cada fila también abre un **New chat** con su agent y tiene un alfiler. Los fij
 
 ### La pestaña Background de un agent { #background-tab }
 
-La página de un agent tiene una pestaña **Background** para el trabajo que hace sin nadie al teclado: sus rutinas y seguimientos, y sus últimas ejecuciones desatendidas. Cada una lleva el nombre de su rutina, o dice que fue la comprobación de un seguimiento o una respuesta en un canal. El [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show) solo aparece ahí mientras espera la decisión de una persona.
+La página de un agent tiene una pestaña **Background** para el trabajo que hace sin nadie al teclado: sus rutinas y seguimientos, y sus últimas ejecuciones desatendidas. Cada una lleva el nombre de su rutina, o dice qué fue: una rutina sin nombre, la comprobación de un seguimiento o una respuesta en un canal. El [trabajo de la plataforma](governance.md#what-the-dashboards-aggregates-show) solo aparece ahí mientras espera la decisión de una persona.
 
 **Needs attention** arriba enumera lo que conviene mirar: una rutina que se detuvo sola, necesita configuración, gastó su presupuesto mensual o falló en su última ejecución; un seguimiento que se detuvo o sigue fallando; y las ejecuciones de rutinas que terminaron con un problema esta semana.
 
@@ -1580,11 +1580,11 @@ reúne todo lo demás, también rutinas, workflows y tablas, pero no el
 opción muestra ese trabajo: solo aparece cuando no se elige ninguna fuente.
 
 Activity se abre sin el trabajo de la plataforma, como buscar novedades o sugerir
-preguntas de seguimiento. Una línea sobre la lista dice cuántos runs son y cuánto
-costaron: **Show it** los añade y **Leave it out** los vuelve a ocultar. Un `+` tras el
-coste significa «al menos esa cantidad»: algunos de esos runs no se pudieron tarifar por
-completo. El número de la pestaña **Runs** y **Export CSV** siguen la misma elección.
-Borrar los filtros o cambiar el periodo no la cambia.
+preguntas de seguimiento. Si eso deja runs fuera, una línea sobre la lista dice cuántos
+son y cuánto costaron: **Show it** los añade y **Leave it out** los vuelve a ocultar. Un
+`+` tras el coste significa «al menos esa cantidad»: algunos de esos runs no se pudieron
+tarifar por completo. El número de la pestaña **Runs** y **Export CSV** siguen la misma
+elección. Borrar los filtros o cambiar el periodo no la cambia.
 
 Un run que espera la decisión de una persona siempre aparece en la lista. Elegir la
 superficie **Proactive** o **Follow-ups** también muestra el trabajo de la plataforma,

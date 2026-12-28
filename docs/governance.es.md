@@ -1,5 +1,5 @@
 ---
-source_sha: "99ba56c27363"
+source_sha: "fce840d9d48f"
 ---
 
 # Governance { #governance }
@@ -1355,12 +1355,6 @@ cola y la pantalla de coste; el historial de runs es el valor por defecto y nunc
 escribe. Junto a `?tab=spend`, `?by=provider`, `?by=key` o `?by=person` dice cómo se
 reparte el coste. El reparto por agent es el valor por defecto y tampoco se escribe nunca.
 
-**Y si se muestra el trabajo de la plataforma.** En el historial de runs,
-`?background=show` añade a la lista el
-[trabajo de la plataforma](#what-the-dashboards-aggregates-show) y `?background=hide` lo
-deja fuera. Sin el parámetro queda fuera, salvo con `?surface=proactive` o
-`?surface=follow_ups`: son las superficies bajo las que se registra.
-
 Esa es la dirección que necesita un enlace a una _decisión_, y la razón de que el
 parámetro exista: el "See all" de la tarjeta de aprobaciones y la alerta que dice que
 un run está aparcado tenían ambos que apuntar al historial de runs, donde no se puede
@@ -1375,6 +1369,12 @@ Cambiar de pestaña cierra un detalle de run abierto y se lleva `?run=` con él.
 panel que sobrevive a la pestaña que lo abrió queda al lado de una cola con la que no
 tiene nada que ver — y por debajo de `lg` sustituye a la lista, así que la tira seguía
 viva mientras el contenido de cada pestaña estaba oculto.
+
+**Y si se muestra el trabajo de la plataforma.** En el historial de runs,
+`?background=show` añade a la lista el
+[trabajo de la plataforma](#what-the-dashboards-aggregates-show) y `?background=hide` lo
+deja fuera. Sin el parámetro queda fuera, salvo con `?surface=proactive` o
+`?surface=follow_ups`: son las superficies bajo las que se registra.
 
 **La duración se calcula en SQL, sobre todo el conjunto acotado.**
 
@@ -1515,7 +1515,8 @@ las rutas de listado no tienen por qué responder:
 - **Trabajo de la plataforma.** Con `include_background=false` el archivo deja fuera el
   [trabajo en segundo plano de la plataforma](#what-the-dashboards-aggregates-show), así
   que sus costes suman menos que la factura. Lo dice su nombre:
-  `runs_without_platform_work_export_<time>.csv`.
+  `runs_without_platform_work_export_<time>.csv`. **Export CSV** en Activity da este
+  archivo mientras la lista deja fuera el trabajo de la plataforma.
 - **Datos personales.** Cada exportación entrega exactamente la identidad que ya
   muestra su pestaña. La tabla de runs muestra un `user_id` y ningún nombre, así que
   la exportación de runs entrega solo el id — un CSV de quién-ejecutó-qué con los
