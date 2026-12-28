@@ -289,6 +289,44 @@ test("phone catalog filters leave room for search and keep their accessible stat
   }
 });
 
+test("a phone picks a list's view in its Filters sheet, beside a full-width search", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const lists = [
+    { path: "/skills", view: "Show", tour: "skills-archived" },
+    { path: "/workflows", view: "Filter by status", tour: "workflows-list" },
+    { path: "/mcp-servers", view: "Connection state", tour: "mcp-archived" },
+    { path: "/routines", view: "Show routines", tour: "routines-archived" },
+  ];
+  for (const { path, view, tour } of lists) {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto(path);
+    const search = page.locator("[data-phone-search] [data-search-input]");
+    const filters = page.locator("[data-phone-search]").getByRole("button", { name: /^Filters/ });
+    await expect(filters).toHaveAccessibleName("Filters");
+    await expect(page.getByRole("combobox", { name: view })).toHaveCount(0);
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expectTouchTarget(filters);
+      const [input, button] = await Promise.all([search.boundingBox(), filters.boundingBox()]);
+      expect(input!.width).toBeGreaterThan(120);
+      expect(input!.x + input!.width).toBeLessThanOrEqual(button!.x);
+      expect(button!.x + button!.width).toBeLessThanOrEqual(width - 12);
+      await expect(page.locator(`[data-tour="${tour}"]`)).toBeInViewport({ ratio: 1 });
+    }
+
+    await filters.tap();
+    const panel = page.getByRole("dialog", { name: "Filters", exact: true });
+    await panel.getByRole("combobox", { name: view }).click();
+    await page.getByRole("option", { name: "Archived", exact: true }).click();
+    await panel.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(filters).toHaveAccessibleName("Filters 1");
+    expect((await search.boundingBox())!.width).toBeGreaterThan(120);
+  }
+});
+
 test("a context file opens on its own phone screen and returns to the list", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/context");

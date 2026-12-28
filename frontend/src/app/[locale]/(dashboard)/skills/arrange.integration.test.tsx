@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import * as navigation from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +22,8 @@ vi.mock("@/lib/api-client", () => ({
   apiClient: { get, post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() },
   ApiError: class extends Error {},
 }));
+const layout = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => layout.phone }));
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: () => true, isLoading: false }),
 }));
@@ -115,6 +117,7 @@ async function arrangeBy(current: string, next: string) {
 beforeEach(async () => {
   const { ReadonlyURLSearchParams } = await vi.importActual<typeof navigation>("next/navigation");
   vi.clearAllMocks();
+  layout.phone = false;
   window.history.replaceState({}, "", "/skills?arrange=agent");
   vi.spyOn(navigation, "useSearchParams").mockImplementation(
     () => new ReadonlyURLSearchParams(window.location.search),
@@ -196,6 +199,27 @@ describe("arranging the skills page", () => {
 });
 
 describe("the To review view", () => {
+  it("is picked in the Filters sheet on a phone, whose button counts it and holds the tour", async () => {
+    layout.phone = true;
+    window.history.replaceState({}, "", "/skills");
+    render(<SkillsPage />, { wrapper });
+    await screen.findByText("refunds");
+    expect(screen.queryByRole("combobox", { name: "Show" })).toBeNull();
+    const filters = screen.getByRole("button", { name: "Filters" });
+    expect(document.querySelector('[data-tour="skills-archived"]')).toBe(filters);
+
+    await userEvent.click(filters);
+    const sheet = await screen.findByRole("dialog", { name: "Filters" });
+    await userEvent.click(within(sheet).getByRole("combobox", { name: "Show" }));
+    await userEvent.click(screen.getByRole("option", { name: "Archived" }));
+    await waitFor(() => expect(window.location.search).toBe("?show=archived"));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+
+    expect(await screen.findByRole("button", { name: "Filters 1" })).toHaveAttribute(
+      "data-filters-active",
+    );
+  });
+
   it("drops the group and category filters, which suggestions do not carry", async () => {
     window.history.replaceState({}, "", "/skills?group=g1");
     get.mockImplementation((url: string) =>

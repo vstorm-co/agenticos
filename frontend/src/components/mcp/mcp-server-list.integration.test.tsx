@@ -22,6 +22,8 @@ vi.mock("@/lib/api-client", async () => {
     apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   };
 });
+const layout = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => layout.phone }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const builtInNames = vi.hoisted(() => ({ current: [] as string[] }));
 vi.mock("./built-in-integrations", () => ({
@@ -291,6 +293,7 @@ async function mount({
 // Opening a server writes `?server=` into jsdom's one URL, which every test
 // shares; the next would start with that server's accounts open over the page.
 beforeEach(() => {
+  layout.phone = false;
   mcpScope = "all";
   permissions = [Perm.mcpManage, Perm.connectionsManage];
   window.history.replaceState({}, "", "/mcp-servers");
@@ -2272,6 +2275,29 @@ describe("the servers to review", () => {
 
     expect(await screen.findByText("GitHub")).toBeVisible();
     expect(window.location.search).toBe("");
+  });
+
+  it("keeps the view in the Filters sheet on a phone, with only it while reviewing", async () => {
+    layout.phone = true;
+    await mount({ org: [connection()] });
+    expect(screen.queryByLabelText("Connection state")).toBeNull();
+    const filters = screen.getByRole("button", { name: "Filters" });
+    expect(document.querySelector('[data-tour="mcp-archived"]')).toBe(filters);
+
+    await userEvent.click(filters);
+    const sheet = await screen.findByRole("dialog", { name: "Filters" });
+    expect(within(sheet).getByLabelText("Category")).toBeVisible();
+    await userEvent.click(within(sheet).getByLabelText("Connection state"));
+    await userEvent.click(screen.getByRole("option", { name: /^To review/ }));
+
+    expect(within(sheet).queryByLabelText("Category")).toBeNull();
+    await userEvent.click(within(sheet).getByLabelText("Connection state"));
+    await userEvent.click(screen.getByRole("option", { name: "Archived" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(await screen.findByRole("button", { name: "Filters 1" })).toHaveAttribute(
+      "data-filters-active",
+    );
+    expect(window.location.search).toBe("?show=archived");
   });
 
   it("arrives on the archived view from the address too", async () => {

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RoutinesList } from "./routines-list";
@@ -23,6 +23,8 @@ const state = vi.hoisted(() => ({
   orgEnabled: vi.fn(),
   agentQuery: vi.fn(),
 }));
+const layout = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => layout.phone }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
@@ -135,6 +137,7 @@ vi.mock("@/hooks/use-routine-readiness", () => ({
   },
 }));
 vi.mock("./trigger-row", () => ({
+  TriggerMark: () => null,
   TriggerRow: ({
     trigger,
     plannedPause,
@@ -192,6 +195,7 @@ vi.mock("@/components/watches/watch-dialog", () => ({
   ),
 }));
 beforeEach(() => {
+  layout.phone = false;
   state.error = null;
   state.loading = false;
   state.empty = false;
@@ -237,6 +241,27 @@ it("reads archived routines once and shows them only under the Archived filter",
 
   expect(screen.getByText("Old report")).toBeVisible();
   expect(screen.getByText("Old mail")).toBeVisible();
+  expect(screen.queryByText("Weekly report")).toBeNull();
+});
+
+it("keeps the view in the Filters sheet on a phone, whose button counts it and holds the tour", async () => {
+  layout.phone = true;
+  state.archived = true;
+  render(<RoutinesList />);
+  expect(screen.queryByRole("combobox", { name: "Show routines" })).toBeNull();
+  const filters = screen.getByRole("button", { name: "Filters" });
+  expect(document.querySelector('[data-tour="routines-archived"]')).toBe(filters);
+
+  await userEvent.click(filters);
+  const sheet = await screen.findByRole("dialog", { name: "Filters" });
+  await userEvent.click(within(sheet).getByRole("combobox", { name: "Show routines" }));
+  await userEvent.click(await screen.findByRole("option", { name: "Archived" }));
+  await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+
+  expect(await screen.findByRole("button", { name: "Filters 1" })).toHaveAttribute(
+    "data-filters-active",
+  );
+  expect(screen.getByText("Old report")).toBeInTheDocument();
   expect(screen.queryByText("Weekly report")).toBeNull();
 });
 

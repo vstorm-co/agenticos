@@ -17,6 +17,7 @@ export function ListFilters({
   mobilePopover = false,
   below = false,
   desktopInline,
+  phoneTour,
   open: controlled,
   onOpenChange,
 }: {
@@ -30,6 +31,8 @@ export function ListFilters({
   below?: boolean;
   /** Filters with room in the desktop toolbar that belong in the phone sheet. */
   desktopInline?: { controls: ReactNode; active: number };
+  /** The `data-tour` anchor of a control the phone sheet holds, on the button that opens it. */
+  phoneTour?: string;
   /** A parent may reveal a field containing a refused filter. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -63,6 +66,7 @@ export function ListFilters({
           <button
             type="button"
             data-filters-active={count > 0 || undefined}
+            data-tour={phoneTour}
             className={cn(
               FILTER_CONTROL,
               "touch-hit data-[state=open]:bg-accent inline-flex h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center gap-1 border px-2.5",

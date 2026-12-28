@@ -231,19 +231,6 @@ export default function SkillsPage() {
         placeholder={t("searchSkills")}
         className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
       />
-      <ReviewFilter
-        className="max-md:order-last max-md:w-full"
-        value={reviewing || hiding ? viewParam : showArchived ? "archived" : "all"}
-        onValueChange={(next) => showView(next === "all" ? null : next)}
-        options={[
-          { value: "all", label: t("viewFilterAll") },
-          { value: "archived", label: t("viewFilterArchived") },
-        ]}
-        resourceTypes={SKILL_REVIEW_TYPES}
-        hidden
-        aria-label={t("viewFilterLabel")}
-        data-tour="skills-archived"
-      />
       <ListFilters
         compact
         mobilePopover
@@ -252,22 +239,37 @@ export default function SkillsPage() {
             ? 0
             : selectedCategories.length + Number(groupId !== null) + Number(sort !== "name")
         }
+        phoneTour="skills-archived"
         desktopInline={{
-          active: Number(arrange !== "none"),
+          active: Number(arrange !== "none") + Number(reviewing || hiding || showArchived),
           controls: (
-            <div className="contents max-md:flex max-md:flex-col max-md:gap-1">
-              <span className="text-muted-foreground text-xs md:hidden" aria-hidden>
-                {t("arrangeBy")}
-              </span>
-              <ArrangeMenu
-                fullLabel
-                value={arrange}
-                onChange={(next) => {
-                  setArrangeParam(next === "none" ? null : next);
-                  setPage(0);
-                }}
+            <>
+              <ReviewFilter
+                value={reviewing || hiding ? viewParam : showArchived ? "archived" : "all"}
+                onValueChange={(next) => showView(next === "all" ? null : next)}
+                options={[
+                  { value: "all", label: t("viewFilterAll") },
+                  { value: "archived", label: t("viewFilterArchived") },
+                ]}
+                resourceTypes={SKILL_REVIEW_TYPES}
+                hidden
+                aria-label={t("viewFilterLabel")}
+                data-tour="skills-archived"
               />
-            </div>
+              <div className="contents max-md:flex max-md:flex-col max-md:gap-1">
+                <span className="text-muted-foreground text-xs md:hidden" aria-hidden>
+                  {t("arrangeBy")}
+                </span>
+                <ArrangeMenu
+                  fullLabel
+                  value={arrange}
+                  onChange={(next) => {
+                    setArrangeParam(next === "none" ? null : next);
+                    setPage(0);
+                  }}
+                />
+              </div>
+            </>
           ),
         }}
       >

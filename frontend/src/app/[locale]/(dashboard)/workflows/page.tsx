@@ -203,33 +203,36 @@ export default function WorkflowsPage() {
         }}
         placeholder={t("searchPlaceholder")}
       />
-      <ReviewFilter
-        className="max-md:order-last max-md:w-full"
-        value={filter}
-        onValueChange={(value) => onFilter(value as Filter)}
-        options={[
-          { value: "all", label: t("filter.all") },
-          // The colours of the cards' rings: the filter is their legend.
-          ...STATES.map((value) => ({
-            value,
-            label: (
-              <span className="inline-flex items-center gap-2">
-                <StatusDot className={cn("size-2", FILTER_DOT[value])} />
-                {t(`filter.${value}`)}
-              </span>
-            ),
-          })),
-        ]}
-        resourceTypes={WORKFLOW_TYPES}
-        hidden
-        aria-label={t("filterByStatus")}
-      />
       <ListFilters
         compact
         mobilePopover
         desktopInline={{
-          controls: <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />,
-          active: Number(projectId !== null),
+          controls: (
+            <>
+              <ReviewFilter
+                value={filter}
+                onValueChange={(value) => onFilter(value as Filter)}
+                options={[
+                  { value: "all", label: t("filter.all") },
+                  // The colours of the cards' rings: the filter is their legend.
+                  ...STATES.map((value) => ({
+                    value,
+                    label: (
+                      <span className="inline-flex items-center gap-2">
+                        <StatusDot className={cn("size-2", FILTER_DOT[value])} />
+                        {t(`filter.${value}`)}
+                      </span>
+                    ),
+                  })),
+                ]}
+                resourceTypes={WORKFLOW_TYPES}
+                hidden
+                aria-label={t("filterByStatus")}
+              />
+              <ProjectFilter value={projectId} onChange={setProjectId} fullLabel />
+            </>
+          ),
+          active: Number(filter !== "all") + Number(projectId !== null),
         }}
         active={Number(tagParam !== null) + Number(sort !== "edited")}
       >

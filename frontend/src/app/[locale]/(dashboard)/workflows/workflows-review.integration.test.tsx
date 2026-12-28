@@ -33,6 +33,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/workflows",
   useSearchParams: () => search.params,
 }));
+const layout = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => layout.phone }));
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: () => true, isLoading: false }),
 }));
@@ -141,6 +143,7 @@ function serve(findings: Promise<unknown> | (() => Promise<unknown>)) {
 
 beforeEach(() => {
   search.params = new URLSearchParams();
+  layout.phone = false;
   window.history.replaceState({}, "", "/workflows");
   vi.mocked(apiClient.get).mockReset();
   vi.mocked(apiClient.post)
@@ -188,6 +191,24 @@ describe("housekeeping on the workflows list", () => {
     for (const name of ["Idle", "Sketch", "Old"]) {
       expect(screen.getByText(name)).toBeInTheDocument();
     }
+  });
+
+  it("is picked in the Filters sheet on a phone, whose button counts it", async () => {
+    layout.phone = true;
+    render(<WorkflowsPage />, { wrapper });
+    await card("Busy");
+    expect(screen.queryByRole("combobox", { name: "Filter by status" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const sheet = await screen.findByRole("dialog", { name: "Filters" });
+    await userEvent.click(within(sheet).getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("option", { name: "To review (3)" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+
+    expect(await screen.findByRole("button", { name: "Filters 1" })).toHaveAttribute(
+      "data-filters-active",
+    );
+    await waitFor(() => expect(screen.queryByText("Busy")).toBeNull());
   });
 
   it("leaves the review list for a status chosen in the filter", async () => {

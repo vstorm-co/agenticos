@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { ListFilters } from "@/components/ui/list-filters";
 import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
 import { PhoneResourceDetails } from "@/components/ui/phone-resource-details";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
@@ -204,6 +205,18 @@ function RoutineResults({
     );
   };
   const editingFinding = editing ? openFinding("watch", editing) : undefined;
+  const viewFilter = (
+    <ReviewFilter
+      value={shown}
+      onValueChange={(value) => setShown(value as Shown)}
+      options={[
+        { value: "all", label: t("listFilter.all") },
+        { value: "archived", label: t("listFilter.archived") },
+      ]}
+      resourceTypes={ROUTINE_TYPES}
+      aria-label={t("listFilter.label")}
+    />
+  );
   return (
     <>
       {routineId === null && watchId === null && (
@@ -222,26 +235,19 @@ function RoutineResults({
         counted={loading || error ? null : t("routineCount", { count: items.length })}
         controls={
           !filtered ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <div data-tour="routines-archived">
-                <ReviewFilter
-                  value={shown}
-                  onValueChange={(value) => setShown(value as Shown)}
-                  options={[
-                    { value: "all", label: t("listFilter.all") },
-                    { value: "archived", label: t("listFilter.archived") },
-                  ]}
-                  resourceTypes={ROUTINE_TYPES}
-                  aria-label={t("listFilter.label")}
-                />
-              </div>
+            <div data-phone-search className="flex min-w-0 flex-wrap items-center gap-2">
+              {!phone && <div data-tour="routines-archived">{viewFilter}</div>}
               <SearchInput
-                phoneDock
                 value={list.query}
                 onChange={list.setQuery}
                 placeholder={t("searchRoutines")}
                 className="sm:w-56"
               />
+              {phone && (
+                <ListFilters compact active={Number(shown !== "all")} phoneTour="routines-archived">
+                  {viewFilter}
+                </ListFilters>
+              )}
             </div>
           ) : (
             <Button
