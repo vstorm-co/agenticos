@@ -1112,14 +1112,15 @@ class OrganizationService:
         in that gap is not held, and taking it now would invert the order, so
         the request is refused and retried.
 
-        The servers are held `FOR NO KEY UPDATE`, which excludes a move, a
-        deletion, another PATCH and the organization's purge as `FOR UPDATE` did,
-        but not the `FOR KEY SHARE` of a transcription's usage row naming the
-        server. That lock lasts until the transcription commits - a channel
-        turn's, after its last voice note - and a deployment's server is shared:
-        under `FOR UPDATE` one organization's PATCH waited for another
-        organization's turns, and for good under a stream of them overlapping,
-        which Postgres lets past a `FOR UPDATE` already waiting.
+        The servers are held `FOR NO KEY UPDATE`, which excludes an edit of the
+        server (a move among them), its deletion, another PATCH and the
+        organization's purge as `FOR UPDATE` did, but not the `FOR KEY SHARE` of
+        a transcription's usage row naming the server. That lock lasts until the
+        transcription commits - a channel turn's, after its last voice note - and
+        a deployment's server is shared: under `FOR UPDATE` one organization's
+        PATCH waited for another organization's turns, and for good under a stream
+        of them overlapping, which Postgres lets past a `FOR UPDATE` already
+        waiting.
 
         Raises:
             ConcurrentChangeError: If the stored server changed to one not held.

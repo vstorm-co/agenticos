@@ -24,9 +24,11 @@ cycle Postgres broke with `deadlock detected`:
   organization's deletion held, while holding the memberships the
   organization's cascade then waited for.
 
-One more was a wait rather than a cycle: a PATCH held its transcription server
-`FOR UPDATE`, waiting for every uncommitted usage row naming it, another
-organization's among them when the server is the deployment's.
+Two more were a wait rather than a cycle: a PATCH, and an edit of the server
+itself, held a transcription server `FOR UPDATE`, waiting for every uncommitted
+usage row naming it, another organization's among them when the server is the
+deployment's. Moving an embedding connection still waits for its references:
+its proof is bound to every collection using it.
 
 Each sets up its interleaving and runs it against the real database: only
 Postgres can show who waits for whom.
@@ -44,6 +46,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.background import discard_deferred
 from app.core.exceptions import ConcurrentChangeError
+from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.chat_file import ChatFile
 from app.db.models.knowledge_base import KnowledgeBase
@@ -54,11 +57,13 @@ from app.db.models.service_connection import ServiceConnection
 from app.db.models.user import User
 from app.repositories import organization_repo, service_connection_repo
 from app.schemas.organization import OrganizationUpdate
+from app.schemas.service_connection import ServiceConnectionUpdate
 from app.services import transcription_usage
 from app.services.ingestion_config import IngestionConfigService
 from app.services.notifications import NotificationService
 from app.services.organization import OrganizationService
 from app.services.organization_secret import OrganizationSecretService
+from app.services.service_connection import ServiceConnectionService
 from app.services.transcription_usage import TranscriptionCall
 from app.services.user import UserService
 from app.worker.jobs import RetireDropboxGrant
@@ -141,6 +146,17 @@ class _World:
             await _member(s, self.organization_id, member.id, "member")
             await s.commit()
         return member.id
+
+    async def add_app_admin(self) -> AuthContext:
+        """The deployment's administrator, in this organization's context."""
+        async with self.factory() as s:
+            admin = _user()
+            admin.is_app_admin = True
+            s.add(admin)
+            await s.commit()
+        return AuthContext(
+            user_id=admin.id, organization_id=self.organization_id, role="viewer", is_app_admin=True
+        )
 
     async def add_connection_created_by(self, user_id: uuid.UUID) -> uuid.UUID:
         async with self.factory() as s:
@@ -428,6 +444,95 @@ async def test_a_transcription_in_one_organization_does_not_hold_up_anothers_pat
     organization = await patching.organization()
     assert organization is not None and organization.speech_to_text_service_id == server
     assert await dictating.usage() == [server]
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("response_format", "verbose_json"), ("is_active", False)],
+    ids=["response-format", "turned-off"],
+)
+async def test_a_transcription_in_one_organization_does_not_hold_up_an_edit_of_the_server(
+    engine: AsyncEngine, field: str, value: object
+) -> None:
+    """One organization is transcribing on the deployment's server, its usage row
+    holding the server `FOR KEY SHARE` until the turn commits. An edit locked the
+    server `FOR UPDATE`, so the administrator correcting the format the server
+    answers in, or turning it off, waited for another organization's turns."""
+    dictating = _World(engine)
+    await dictating.open()
+    server = await dictating.choose_deployment_server()
+    admin = await dictating.add_app_admin()
+
+    async def edited() -> None:
+        async with dictating.factory() as s:
+            await ServiceConnectionService(s).update(
+                admin, server, ServiceConnectionUpdate.model_validate({field: value})
+            )
+            await s.commit()
+
+    async with dictating.factory() as turn:
+        assert await dictating.transcribed(turn) is not None
+        editing = asyncio.create_task(edited())
+        try:
+            await _until(dictating.factory, editing.done)
+            finished_first = editing.done()
+        finally:
+            await turn.commit()
+            await _settled(editing)
+
+    assert finished_first
+    assert editing.exception() is None
+    async with dictating.factory() as s:
+        row = await s.get(ServiceConnection, server)
+        assert row is not None and getattr(row, field) == value
+    assert await dictating.usage() == [server]
+
+
+async def test_a_move_of_an_embedding_connection_waits_for_a_collection_being_attached(
+    engine: AsyncEngine,
+) -> None:
+    """A move's proof is bound to every collection using the connection. One being
+    attached holds it `FOR KEY SHARE` until it commits; the move waits for it and
+    then counts it, rather than moving the connection under a collection its test
+    never saw."""
+    world = _World(engine)
+    await world.open()
+    endpoint = await world.add_connection("embedding", "ollama")
+    owner = AuthContext(user_id=world.owner_id, organization_id=world.organization_id, role="owner")
+
+    async def moved() -> None:
+        async with world.factory() as s:
+            await ServiceConnectionService(s).update(
+                owner,
+                endpoint,
+                ServiceConnectionUpdate(base_url="http://elsewhere:11434", unverified=True),
+            )
+            await s.commit()
+
+    async with world.factory() as attaching:
+        base = _org_collection(world.organization_id, f"kb_{uuid.uuid4().hex[:8]}")
+        base.embedding_provider = "ollama"
+        base.embedding_endpoint_id = endpoint
+        attaching.add(base)
+        await attaching.flush()
+        moving = asyncio.create_task(moved())
+        try:
+            await _until(world.factory, moving.done)
+            finished_first = moving.done()
+        finally:
+            await attaching.commit()
+            await _settled(moving)
+
+    assert not finished_first
+    assert moving.exception() is None
+    async with world.factory() as s:
+        details = await s.scalar(
+            select(AppAdminAuditLog.details).where(
+                AppAdminAuditLog.action == "service_connection.updated_unverified",
+                AppAdminAuditLog.target_id == str(endpoint),
+            )
+        )
+    assert details is not None and details["knowledge_bases"] == [str(base.id)]
 
 
 async def test_a_patch_choosing_a_server_and_a_security_notice_both_finish(

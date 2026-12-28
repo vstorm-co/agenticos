@@ -79,13 +79,13 @@ async def test_a_move_waits_for_a_choice_in_flight_and_then_unnames_it(
     try:
         # The settings request reads the server as `_speech_server` does: locked.
         assert await service_connection_repo.get_visible(
-            choosing, server.id, organization_id=org.id, for_update=True
+            choosing, server.id, organization_id=org.id, for_no_key_update=True
         )
 
         async def moved() -> list[uuid.UUID]:
             async with factory() as editing:
                 row = await service_connection_repo.get_visible(
-                    editing, server.id, organization_id=None, for_update=True
+                    editing, server.id, organization_id=None, for_no_key_update=True
                 )
                 assert row is not None
                 await service_connection_repo.update(
@@ -168,7 +168,7 @@ async def _a_server_the_organization_chose(
 async def _move(editing: AsyncSession, server_id: uuid.UUID) -> list[uuid.UUID]:
     """What `ServiceConnectionService.update` does to a `speech` connection's address."""
     row = await service_connection_repo.get_visible(
-        editing, server_id, organization_id=None, for_update=True
+        editing, server_id, organization_id=None, for_no_key_update=True
     )
     assert row is not None
     await service_connection_repo.update(

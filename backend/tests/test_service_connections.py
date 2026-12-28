@@ -571,6 +571,29 @@ class TestEditingAndRemoving:
 
         assert update.call_args.kwargs["update_data"] == {"name": "Bigger box", "is_active": False}
 
+    @pytest.mark.parametrize(
+        "change",
+        [
+            ServiceConnectionUpdate(response_format="verbose_json"),
+            ServiceConnectionUpdate(is_active=False),
+        ],
+        ids=["response-format", "turned-off"],
+    )
+    async def test_an_edit_holds_the_row_without_waiting_for_its_references(self, change):
+        """A usage row naming the server holds it `FOR KEY SHARE` until its transcription
+        commits; an edit keeps the row's key, so it does not wait for that."""
+        row = _row(kind="speech", provider="openai_compatible")
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)) as found,
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)),
+            patch(_AUDIT, new=AsyncMock()),
+        ):
+            await _service().update(_ctx(), row.id, change)
+
+        assert [
+            (c.kwargs["for_update"], c.kwargs["for_no_key_update"]) for c in found.await_args_list
+        ] == [(False, True)]
+
     @pytest.mark.parametrize("price", [Decimal("0.02"), None])
     async def test_an_embedding_connection_states_or_clears_its_price_without_a_test(self, price):
         """A price moves no vector, so it is saved without a Test; null takes it away."""
@@ -770,14 +793,16 @@ class TestTheRepositoryScopesEveryLookup:
         assert "service_connections.organization_id IS NULL" in sql
         assert "service_connections.organization_id = " not in sql
 
-    async def test_an_edit_locks_the_scoped_row_before_reading_its_price(self) -> None:
+    async def test_a_deletion_locks_the_scoped_row_against_its_references(self) -> None:
         session = _RecordingSession(_scalar(None))
         await service_connection_repo.get_visible(
             session, uuid.uuid4(), organization_id=_ORG, for_update=True
         )
-        assert "FOR UPDATE" in _sql(session)
+        sql = _sql(session)
+        assert "FOR UPDATE" in sql
+        assert "NO KEY" not in sql
 
-    async def test_a_settings_patch_locks_the_row_without_holding_off_its_references(
+    async def test_an_edit_or_a_settings_patch_locks_the_row_without_holding_off_its_references(
         self,
     ) -> None:
         session = _RecordingSession(_scalar(None))
@@ -931,6 +956,27 @@ class TestMovingAnEmbeddingConnection:
         assert written.call_args.kwargs["update_data"] == {"base_url": self._NEW}
         assert recorded.call_args.kwargs["action"] == "service_connection.updated"
         assert recorded.call_args.kwargs["details"] == {"fields": ["base_url"], "verified": True}
+
+    async def test_a_move_waits_for_a_collection_being_attached_before_counting_them(self):
+        """The proof is bound to every collection using the connection, and one being
+        attached holds the row `FOR KEY SHARE`: the move takes the row `FOR UPDATE`
+        before it lists them, once it knows it moves."""
+        row = _row()
+        ctx = _ctx()
+        token = _proof(ctx, _identity(row, base_url=self._NEW), [])
+        get, update, audit, attached = self._patches(row, [])
+        with get as found, update, audit, attached, patch(_IDENTIFY) as identify:
+            identify.return_value = _identity(row, base_url=self._NEW)
+            await _service().update(
+                ctx, row.id, ServiceConnectionUpdate(base_url=self._NEW, probe_token=token)
+            )
+
+        assert [
+            (c.kwargs["for_update"], c.kwargs["for_no_key_update"]) for c in found.await_args_list
+        ] == [
+            (False, True),
+            (True, False),
+        ]
 
     @pytest.mark.security
     async def test_a_base_attached_after_the_test_voids_the_connection_token(self):

@@ -114,10 +114,19 @@ class ServiceConnectionService:
         )
 
     async def get_visible(
-        self, ctx: AuthContext, service_id: UUID, *, for_update: bool = False
+        self,
+        ctx: AuthContext,
+        service_id: UUID,
+        *,
+        for_update: bool = False,
+        for_no_key_update: bool = False,
     ) -> ServiceConnection:
         row = await service_connection_repo.get_visible(
-            self.db, service_id, organization_id=ctx.organization_id, for_update=for_update
+            self.db,
+            service_id,
+            organization_id=ctx.organization_id,
+            for_update=for_update,
+            for_no_key_update=for_no_key_update,
         )
         if row is None:
             raise NotFoundError(
@@ -193,6 +202,18 @@ class ServiceConnectionService:
         audio of every dictation and voice note would otherwise follow it to a
         host nobody holding `org:settings` chose.
 
+        The row is held `FOR NO KEY UPDATE`: no edit changes its id. That excludes
+        another edit, a settings PATCH holding the server it names, the purge of
+        the owning organization and the row's deletion, all of which take the row
+        themselves, but not the `FOR KEY SHARE` a transcription's usage row holds
+        on its server until the transcription commits - another organization's,
+        on the deployment's server. Under `FOR UPDATE` an administrator correcting
+        a server's response format, or turning it off, waited for every turn still
+        on it. Moving an embedding connection does wait for those references, by
+        taking the row `FOR UPDATE` once it knows it moves: its proof is bound to
+        every collection using the connection, and one being attached holds the
+        row `FOR KEY SHARE` until it commits.
+
         Raises:
             BadRequestError: If the new key is not one this connection may carry,
                 or the edit would clear the key of a keyed connection.
@@ -201,7 +222,7 @@ class ServiceConnectionService:
                 connection is moved, without budgets:manage.
         """
         # A concurrent tariff edit must settle before authorizing an endpoint move.
-        row = await self._editable(ctx, service_id, for_update=True)
+        row = await self._editable(ctx, service_id, for_no_key_update=True)
         changes = writable(data, over=ServiceConnection, exclude={"probe_token", "unverified"})
         if "model" in changes:
             _check_model_fits(provider=row.provider, model=changes["model"])
@@ -263,6 +284,9 @@ class ServiceConnectionService:
         moves = row.kind == ServiceConnectionKind.EMBEDDING.value and (
             new_base_url != row.base_url or new_secret_id != row.secret_id
         )
+        if moves:
+            # A collection being attached is counted once it commits, not missed.
+            await self.get_visible(ctx, row.id, for_update=True)
         affected = (
             await knowledge_base_repo.list_by_endpoint(self.db, row.id, provider=row.provider)
             if moves
@@ -555,7 +579,9 @@ class ServiceConnectionService:
         A `speech` connection is unnamed from each organization that chose it
         before it goes, as a move unnames it, so each one's audit log records
         `organization.speech_server_unnamed` rather than the reference silently
-        clearing. The row is locked first, in the order a move takes its locks.
+        clearing. The row is locked `FOR UPDATE` first, in the order a move takes
+        its locks: unlike an edit, a deletion removes the key every reference
+        holds, so it waits for those references.
         """
         row = await self._editable(ctx, service_id, for_update=True)
         unnamed = (
@@ -585,11 +611,18 @@ class ServiceConnectionService:
         )
 
     async def _editable(
-        self, ctx: AuthContext, service_id: UUID, *, for_update: bool = False
+        self,
+        ctx: AuthContext,
+        service_id: UUID,
+        *,
+        for_update: bool = False,
+        for_no_key_update: bool = False,
     ) -> ServiceConnection:
         """A row this caller may change: the organization's own, or the
         deployment's for its administrator. A visible row is not an editable one."""
-        row = await self.get_visible(ctx, service_id, for_update=for_update)
+        row = await self.get_visible(
+            ctx, service_id, for_update=for_update, for_no_key_update=for_no_key_update
+        )
         if row.organization_id is None and not PrincipalService.app_admin_bypass_for(ctx):
             raise AuthorizationError(
                 message="Only the deployment's administrator can change a deployment-wide service",
