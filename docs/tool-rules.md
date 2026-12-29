@@ -1,5 +1,6 @@
 ---
-description: Make a person approve single tools in every agent and workflow of your organization, or refuse them, whatever an agent's own settings say.
+title: "Tool rules"
+description: "Make a person approve single tools in every agent and workflow of your organization, or refuse them, whatever an agent's own settings say."
 ---
 
 # Tool rules
@@ -150,7 +151,7 @@ A workflow step reads the rules before each attempt.
 
 Some workflow steps act without calling a tool, so no rule can name them:
 
-- **Mail, chat and notifications** - `email.send`, `notification.send`,
+- **Mail, chat and notifications** - `email.send`, `flow.await_reply`, `notification.send`,
   `outlook.message.mark`, and the steps that send through a
   [channel bot](reference/workflow-nodes.md#channels) in Slack, Teams, Telegram,
   Mattermost or WhatsApp, or read its channels and members (`slack.message.send`,

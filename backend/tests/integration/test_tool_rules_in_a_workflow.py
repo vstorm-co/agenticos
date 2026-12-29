@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from mcp.types import CallToolResult, ListToolsResult, TextContent, Tool, ToolAnnotations
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.agents.tool_rules import server_address
@@ -505,7 +505,7 @@ class TestConsent:
         async with flow.seeded.factory() as db:
             if revoked:
                 await db.execute(delete(ToolRuleConsent))
-            await db.execute(update(DispatchOutbox).values(available_at=datetime.now(UTC)))
+            await db.execute(update(DispatchOutbox).values(available_at=func.now()))
             await db.commit()
 
         statuses = await flow.run()

@@ -1,6 +1,7 @@
 ---
-description: Exige que una persona apruebe ciertas herramientas en todos los agents y workflows de tu organización, o prohíbelas, diga lo que diga el agent.
-source_sha: "4960bf50c36e"
+title: "Reglas de herramientas"
+description: "Exige que una persona apruebe ciertas herramientas en todos los agents y workflows de tu organización, o prohíbelas, diga lo que diga el agent."
+source_sha: "a967efcd657f"
 ---
 
 # Reglas de herramientas { #tool-rules }
@@ -157,7 +158,7 @@ workflow lee las reglas antes de cada intento.
 Algunos pasos de workflow actúan sin llamar a una herramienta, así que ninguna regla puede
 nombrarlos:
 
-- **Correo, chat y notificaciones** - `email.send`, `notification.send`,
+- **Correo, chat y notificaciones** - `email.send`, `flow.await_reply`, `notification.send`,
   `outlook.message.mark` y los pasos que envían mediante un
   [bot de canal](reference/workflow-nodes.md#channels) en Slack, Teams, Telegram,
   Mattermost o WhatsApp, o que leen sus canales y miembros (`slack.message.send`,
