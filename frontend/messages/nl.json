@@ -19944,7 +19944,7 @@
     "regroupStarted": "Groeperen gestart. Nieuwe onderwerpen verschijnen over een minuut of twee.",
     "checkAnswers": "{count, plural, =1 {1 antwoord controleren} other {# antwoorden controleren}}",
     "checkAnswersHint": "Een model leest recente antwoorden, en de opmerkingen bij negatieve beoordelingen, bij vragen die deze kennisbank niet kon beantwoorden.",
-    "checkStarted": "Antwoorden controleren. Nieuwe onderwerpen verschijnen zodra het klaar is. De runs ervan staan in Activiteit, met evals inbegrepen.",
+    "checkStarted": "Antwoorden controleren. Nieuwe onderwerpen verschijnen zodra het klaar is. De runs ervan staan in Activiteit. Kies de bron ‘Systeemagents’ om ze te vinden.",
     "ungrouped": "{count, plural, =1 {1 vraag wacht} other {# vragen wachten}} om te worden gegroepeerd. Groeperen gebeurt elke 15 minuten.",
     "questionCount": "{count, plural, =1 {Eén keer gevraagd} other {# keer gevraagd}}",
     "lastAsked": "Laatst gevraagd {ago}",

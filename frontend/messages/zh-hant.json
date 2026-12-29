@@ -19644,7 +19644,7 @@
     "regroupStarted": "已開始分組。新主題將在一兩分鐘內出現。",
     "checkAnswers": "{count, plural, =1 {檢查 1 個答案} other {檢查 # 個答案}}",
     "checkAnswersHint": "模型會讀取近期的答案，以及點踩評價上的評論，找出此知識庫無法回答的問題。",
-    "checkStarted": "正在檢查答案。完成後會出現新主題。其 run 在“活動”中，與評估一起列出。",
+    "checkStarted": "正在檢查答案。完成後會出現新主題。其 run 在“活動”中，選擇來源“系統 agent”即可找到。",
     "ungrouped": "{count, plural, =1 {有 1 個問題等待分組。} other {有 # 個問題等待分組。}}每 15 分鐘分組一次。",
     "questionCount": "{count, plural, =1 {被問過 1 次} other {被問過 # 次}}",
     "lastAsked": "上次提問：{ago}",

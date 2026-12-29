@@ -18552,7 +18552,7 @@
     "regroupStarted": "Regroupement lancé. Les nouveaux sujets apparaissent d’ici une minute ou deux.",
     "checkAnswers": "{count, plural, =1 {Vérifier 1 réponse} other {Vérifier # réponses}}",
     "checkAnswersHint": "Un modèle lit les réponses récentes, ainsi que les commentaires des notes pouce vers le bas, pour les questions auxquelles cette base de connaissances n’a pas pu répondre.",
-    "checkStarted": "Vérification des réponses en cours. Les nouveaux sujets apparaissent à la fin. Ses runs figurent dans Activité, avec les évals.",
+    "checkStarted": "Vérification des réponses en cours. Les nouveaux sujets apparaissent à la fin. Ses runs figurent dans Activité. Pour les trouver, choisissez la source « Agents système ».",
     "ungrouped": "{count, plural, =1 {1 question attend} other {# questions attendent}} d’être regroupée{count, plural, =1 {} other {s}}. Le regroupement s’exécute toutes les 15 minutes.",
     "questionCount": "{count, plural, =1 {Posée une fois} other {Posée # fois}}",
     "lastAsked": "Dernière question {ago}",

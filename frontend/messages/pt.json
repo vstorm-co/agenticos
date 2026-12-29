@@ -19944,7 +19944,7 @@
     "regroupStarted": "O agrupamento começou. Os novos tópicos aparecem em um ou dois minutos.",
     "checkAnswers": "{count, plural, =1 {Verificar 1 resposta} other {Verificar # respostas}}",
     "checkAnswersHint": "Um modelo lê respostas recentes e os comentários das avaliações negativas, em busca de perguntas que esta base de conhecimento não conseguiu responder.",
-    "checkStarted": "Verificando respostas. Os novos tópicos aparecem quando terminar. As execuções ficam em Atividade, incluindo as avaliações.",
+    "checkStarted": "Verificando respostas. Os novos tópicos aparecem quando terminar. As execuções ficam em Atividade. Para encontrá-las, escolha a origem “Agentes do sistema”.",
     "ungrouped": "{count, plural, =1 {1 pergunta está} other {# perguntas estão}} aguardando agrupamento. O agrupamento roda a cada 15 minutos.",
     "questionCount": "{count, plural, =1 {Perguntada uma vez} other {Perguntada # vezes}}",
     "lastAsked": "Última vez perguntada {ago}",
