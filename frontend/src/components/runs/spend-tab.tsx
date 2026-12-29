@@ -35,6 +35,7 @@ import { CacheBustsCard } from "@/components/runs/cache-busts-card";
 import { ExportMenu } from "@/components/runs/export-menu";
 import { SpendSkeleton } from "@/components/runs/spend-skeleton";
 import { SpendByPerson } from "@/components/runs/spend-by-person";
+import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { usePermissions, useSpend } from "@/hooks";
 import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
@@ -92,11 +93,7 @@ function CostCell({
   return (
     <span className="font-mono text-xs whitespace-nowrap tabular-nums">
       {money.cost(cost, locale)}
-      {partial && (
-        <span className="text-muted-foreground" title={title}>
-          {" +"}
-        </span>
-      )}
+      {partial && <UnpricedMark why={title} />}
     </span>
   );
 }

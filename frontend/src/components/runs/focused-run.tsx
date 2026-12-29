@@ -28,6 +28,7 @@ import { ModalityBadge, SurfaceIcon, surfaceLabel } from "@/components/runs/surf
 import { RunManifest } from "@/components/runs/run-manifest";
 import { RunMoreMenu } from "@/components/runs/run-more-menu";
 import { RunTimeline } from "@/components/runs/run-timeline";
+import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
@@ -351,11 +352,7 @@ export function FocusedRun({
           )}
           <Fact label={t("cost")}>
             {formatMoney(run.cost_usd, locale)}
-            {run.cost_is_partial && (
-              <span className="text-muted-foreground" title={t("modelRunHadNo")}>
-                {" +"}
-              </span>
-            )}
+            {run.cost_is_partial && <UnpricedMark why={t("modelRunHadNo")} />}
           </Fact>
           <Fact label={t("took")}>{formatRunDuration(run.started_at, run.ended_at, locale)}</Fact>
         </dl>

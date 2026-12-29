@@ -970,7 +970,7 @@ for (const platform of ["ios", "android"] as const) {
             if (!cost) throw new Error("Expected the spend cost column");
             expect(cost.x + cost.width).toBeLessThanOrEqual(width);
             const platformWork = await page
-              .getByRole("cell", { name: "$0.25 +", exact: true })
+              .getByRole("cell", { name: /^\$0\.25 .*could not be priced/ })
               .boundingBox();
             if (!platformWork) throw new Error("Expected the platform work figure");
             expect(platformWork.x + platformWork.width).toBeLessThanOrEqual(width);

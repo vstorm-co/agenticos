@@ -12,6 +12,7 @@ import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RunStatusBadge } from "@/components/agents/status-badge";
 import { PartialBadge } from "@/components/runs/partial-badge";
+import { UnpricedMark } from "@/components/runs/unpriced-mark";
 import { displayName, type IdentifiedMember } from "@/components/orgs/member-identity";
 import { RunSourceTag } from "@/components/runs/run-source";
 import { ModalityBadge, SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
@@ -356,11 +357,7 @@ export function RunTable({
       cell: (run) => (
         <span className="font-mono text-xs wrap-anywhere sm:whitespace-nowrap">
           {formatMoney(run.voice_chain?.cost_usd ?? run.cost_usd, locale)}
-          {run.cost_is_partial && (
-            <span className="text-muted-foreground" title={t("modelRunHadNo")}>
-              {" +"}
-            </span>
-          )}
+          {run.cost_is_partial && <UnpricedMark why={t("modelRunHadNo")} />}
         </span>
       ),
     },

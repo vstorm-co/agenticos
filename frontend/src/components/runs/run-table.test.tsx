@@ -217,7 +217,7 @@ describe("a run history row", () => {
     // know which kind of number they are looking at.
     render(<RunTable runs={[run({ cost_is_partial: true })]} />);
 
-    expect(within(row()).getByTitle(/had no price/)).toBeVisible();
+    expect(within(row()).getByRole("button", { name: /had no price/ })).toHaveTextContent("+");
   });
 
   it("admits a model it does not know, and a run that never started or finished", () => {

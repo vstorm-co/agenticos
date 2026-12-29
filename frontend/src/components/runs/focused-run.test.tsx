@@ -476,7 +476,7 @@ describe("the header a run opens on", () => {
     renderRun();
 
     expect(screen.getAllByText("-").length).toBeGreaterThan(0);
-    expect(screen.getByTitle(/no price/i)).toHaveTextContent("+");
+    expect(screen.getByRole("button", { name: /no price/i })).toHaveTextContent("+");
     expect(screen.queryByText(/ago$/)).toBeNull();
   });
 });
