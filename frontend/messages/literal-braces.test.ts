@@ -8,6 +8,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { createTranslator } from "next-intl";
 
+import bg from "./bg.json";
 import de from "./de.json";
 import en from "./en.json";
 import fr from "./fr.json";
@@ -234,6 +235,7 @@ describe("literal brace contract", () => {
 });
 
 describe.each([
+  ["bg", bg],
   ["de", de],
   ["fr", fr],
   ["nl", nl],

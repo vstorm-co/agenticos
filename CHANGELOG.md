@@ -85,6 +85,10 @@ Two things are versioned separately from this file and worth knowing about:
   placeholder. A step that would resend the same history is skipped, the steps
   start afresh after any answered request, and one run resends a refused request
   at most 6 times.
+### Added
+
+- The console is available in Bulgarian, along with the channel bot's replies
+  and the desktop start screens. The legal documents stay in English.
 
 ## [1.134.0] - 2026-12-25
 

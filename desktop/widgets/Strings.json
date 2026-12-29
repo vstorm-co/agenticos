@@ -70,5 +70,14 @@
     "widget.subtitle": "輸入、語音輸入，或呼叫你的 agent。",
     "widget.name": "AgenticOS 快捷方式",
     "widget.description": "你的 agent，一鍵直達。"
+  },
+  "bg": {
+    "widget.ask": "Бърз въпрос",
+    "widget.chat": "Чат",
+    "widget.inbox": "Входящи",
+    "widget.activity": "Активност",
+    "widget.subtitle": "Пишете, диктувайте или се обадете на agent-а си.",
+    "widget.name": "Преки пътища на AgenticOS",
+    "widget.description": "Вашите agent-и на един клик."
   }
 }

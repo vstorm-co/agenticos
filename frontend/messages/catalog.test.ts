@@ -12,6 +12,7 @@ import fr from "./fr.json";
 import nl from "./nl.json";
 import pt from "./pt.json";
 import uk from "./uk.json";
+import bg from "./bg.json";
 import vi from "./vi.json";
 import zhHans from "./zh-hans.json";
 import zhHant from "./zh-hant.json";
@@ -172,6 +173,7 @@ describe.each([
   ["vi.json", vi],
   ["zh-hans.json", zhHans],
   ["zh-hant.json", zhHant],
+  ["bg.json", bg],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
 
@@ -587,6 +589,39 @@ it("keeps Ukrainian setup reminder copy meaningful at one and twenty-one days", 
   expect(t("snoozeDays", { days: 21 })).toBe("Нагадати через 21 день");
   expect(t("snoozeDays", { days: 22 })).toBe("Нагадати через 22 дні");
   expect(t("snoozeDays", { days: 25 })).toBe("Нагадати через 25 днів");
+});
+
+describe("Bulgarian catalogue", () => {
+  it("covers the current English catalogue without missing or removed keys", () => {
+    expect(
+      entries(bg)
+        .map(([key]) => key)
+        .sort(),
+    ).toEqual(
+      entries(en)
+        .map(([key]) => key)
+        .sort(),
+    );
+  });
+
+  it("preserves every caller argument, rich-text tag and selector", () => {
+    const translated = new Map(entries(bg));
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      const value = translated.get(key);
+      return value !== undefined &&
+        JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
+  });
+
+  it("formats counts with the two Bulgarian plural forms", () => {
+    const t = createTranslator({ locale: "bg", messages: { inboxCount: bg.nav.inboxCount } });
+
+    expect(t("inboxCount", { count: 1 })).toBe("1 чака");
+    expect(t("inboxCount", { count: 2 })).toBe("2 чакат");
+  });
 });
 
 describe("Vietnamese catalogue", () => {

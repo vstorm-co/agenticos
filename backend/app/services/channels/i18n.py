@@ -40,14 +40,17 @@ PHRASES: dict[str, dict[str, str]] = {
     "bot.unavailable": {
         "en": "This bot is not available.",
         "fr": "Ce bot n'est pas disponible.",
+        "bg": "Този бот не е наличен.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "ask.channel_unreadable": {
         "en": "Could not read this channel. Try again.",
         "fr": "Impossible de lire ce salon. Réessayez.",
+        "bg": "Каналът не можа да бъде прочетен. Опитайте отново.",
     },
     "ask.not_posted": {
         "en": "Could not post your question. Try again.",
         "fr": "Impossible de publier votre question. Réessayez.",
+        "bg": "Въпросът ви не можа да бъде публикуван. Опитайте отново.",
     },
     "command.start": {
         "en": "Welcome! I'm {bot}. How can I help you today?\n\nUse /help to see available commands.",
@@ -55,82 +58,102 @@ PHRASES: dict[str, dict[str, str]] = {
             "Bienvenue ! Je suis {bot}. Comment puis-je vous aider ?\n\n"
             "Envoyez /help pour voir les commandes disponibles."
         ),
+        "bg": "Добре дошли! Аз съм {bot}. С какво мога да ви помогна днес?\n\nИзползвайте /help, за да видите наличните команди.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "command.help": {
         "en": "Available commands:",
         "fr": "Commandes disponibles :",
+        "bg": "Налични команди:",
     },
     "command.start.about": {
         "en": "Say hello",
         "fr": "Dire bonjour",
+        "bg": "Поздрав към бота",
     },
     "command.agents.about": {
         "en": "Who answers here, and what it does",
         "fr": "Qui répond ici, et ce qu'il fait",
+        "bg": "Кой отговаря тук и какво прави",
     },
     "command.new.about": {
         "en": "Start a new conversation",
         "fr": "Commencer une nouvelle conversation",
+        "bg": "Започване на нов разговор",
     },
     "command.status.about": {
         "en": "Show the state of your latest task in this thread",
         "fr": "Afficher l'état de votre dernière tâche dans ce fil",
+        "bg": "Показване на състоянието на последната ви задача в тази нишка",
     },
     "command.stop.about": {
         "en": "Stop your active task before its next model request",
         "fr": "Arrêter votre tâche en cours avant sa prochaine requête au modèle",
+        "bg": "Спиране на активната ви задача преди следващата заявка към модела",
     },
     "command.link.about": {
         "en": "Connect your chat account to your account",
         "fr": "Relier votre compte de messagerie à votre compte",
+        "bg": "Свързване на профила ви в чата с вашия акаунт",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "command.unlink.about": {
         "en": "Disconnect your account",
         "fr": "Délier votre compte",
+        "bg": "Прекъсване на връзката с акаунта ви",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "command.help.about": {
         "en": "Show the commands",
         "fr": "Afficher les commandes",
+        "bg": "Показване на командите",
     },
     "command.status.latest": {
         "en": "Your latest task in this thread: {status}.",
         "fr": "Votre dernière tâche dans ce fil : {status}.",
+        "bg": "Последната ви задача в тази нишка: {status}.",
     },
     "run.status.running": {
         "en": "running",
         "fr": "en cours",
+        "bg": "изпълнява се",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "run.status.completed": {
         "en": "completed",
         "fr": "terminée",
+        "bg": "завършена",
     },
     "run.status.failed": {
         "en": "failed",
         "fr": "en échec",
+        "bg": "неуспешна",
     },
     "run.status.cancelled": {
         "en": "cancelled",
         "fr": "annulée",
+        "bg": "отменена",
     },
     "run.status.awaiting_approval": {
         "en": "waiting for approval",
         "fr": "en attente d'approbation",
+        "bg": "чака одобрение",
     },
     "run.status.awaiting_answer": {
         "en": "waiting for an answer",
         "fr": "en attente d'une réponse",
+        "bg": "чака отговор",
     },
     "run.status.budget_exceeded": {
         "en": "stopped (budget exceeded)",
         "fr": "arrêtée (budget dépassé)",
+        "bg": "спряна (надхвърлен budget)",
     },
     "run.status.guardrail_blocked": {
         "en": "blocked by a guardrail",
         "fr": "bloquée par un garde-fou",
+        "bg": "блокирана от защитно правило",
     },
     "run.status.loop_stopped": {
         "en": "stopped (it was looping)",
         "fr": "arrêtée (elle tournait en boucle)",
+        "bg": "спряна (въртеше се в кръг)",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "command.stop.requested": {
         "en": (
@@ -141,18 +164,22 @@ PHRASES: dict[str, dict[str, str]] = {
             "Arrêt demandé. Je m'arrêterai avant la prochaine requête au modèle ; "
             "une action déjà en cours peut encore se terminer."
         ),
+        "bg": "Заявено е спиране. Ще спра преди следващата заявка към модела. Действие, което вече се изпълнява, все пак може да приключи.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "command.stop.not_running": {
         "en": "That task is {status}; it is not actively running.",
         "fr": "Cette tâche est {status} ; elle n'est pas en cours d'exécution.",
+        "bg": "Задачата не се изпълнява в момента. Състояние: {status}.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "command.no_task": {
         "en": "You have no task in this thread.",
         "fr": "Vous n'avez aucune tâche dans ce fil.",
+        "bg": "Нямате задача в тази нишка.",
     },
     "command.agents.none": {
         "en": "No agent answers on this bot yet - ask an administrator to add one.",
         "fr": "Aucun agent ne répond encore sur ce bot - demandez à un administrateur d'en ajouter un.",
+        "bg": "Все още никой agent не отговаря в този бот. Помолете администратор да добави agent.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "command.agents.described": {
         "en": "I am {agent}: {description}\nAsk me anything, or send /new to start over.",
@@ -160,22 +187,27 @@ PHRASES: dict[str, dict[str, str]] = {
             "Je suis {agent} : {description}\n"
             "Posez-moi votre question, ou envoyez /new pour recommencer."
         ),
+        "bg": "Аз съм {agent}: {description}\nПитайте ме каквото искате или изпратете /new, за да започнем отначало.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "command.agents.named": {
         "en": "I am {agent}.\nAsk me anything, or send /new to start over.",
         "fr": "Je suis {agent}.\nPosez-moi votre question, ou envoyez /new pour recommencer.",
+        "bg": "Аз съм {agent}.\nПитайте ме каквото искате или изпратете /new, за да започнем отначало.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "command.new": {
         "en": "New conversation started! How can I help you?",
         "fr": "Nouvelle conversation ! Comment puis-je vous aider ?",
+        "bg": "Започнахме нов разговор! С какво мога да помогна?",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "command.failed": {
         "en": "A system error occurred. Please try again later.",
         "fr": "Une erreur système s'est produite. Réessayez plus tard.",
+        "bg": "Възникна системна грешка. Опитайте отново по-късно.",
     },
     "command.unlinked": {
         "en": "Your account has been unlinked.",
         "fr": "Votre compte a été délié.",
+        "bg": "Връзката с акаунта ви е прекъсната.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "link.invitation": {
         "en": "Connect your account to start: {url}\n\nThe link is yours alone and expires shortly.",
@@ -183,6 +215,7 @@ PHRASES: dict[str, dict[str, str]] = {
             "Reliez votre compte pour commencer : {url}\n\n"
             "Ce lien n'est valable que pour vous et expire bientôt."  # codespell:ignore lien
         ),
+        "bg": "Свържете акаунта си, за да започнете: {url}\n\nВръзката е само за вас и скоро изтича.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "link.instruction": {
         "en": (
@@ -196,22 +229,27 @@ PHRASES: dict[str, dict[str, str]] = {
             "à AgenticOS, puis revenez ici et reposez votre question. Ne publiez pas ce lien "  # codespell:ignore lien
             "dans un canal."
         ),
+        "bg": "За да свържете акаунта си, отворете директно съобщение с този бот и изпратете `link` (без наклонена черта). Отворете личната връзка за свързване, докато сте влезли в AgenticOS, след което се върнете тук и попитайте отново. Не публикувайте връзката за свързване в канал.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "answer.needs_approval": {
         "en": "That needs approval before it can run - decide it here: {url}",
         "fr": "Cette action doit être approuvée avant de s'exécuter - décidez ici : {url}",
+        "bg": "За изпълнението на това е нужно одобрение. Вземете решение тук: {url}",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "answer.needs_approval_of_run": {
         "en": "That needs approval before it can run: {url}",
         "fr": "Cette action doit être approuvée avant de s'exécuter : {url}",
+        "bg": "За изпълнението на това е нужно одобрение: {url}",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "answer.question": {
         "en": "I have a question for you before I go on.",
         "fr": "J'ai une question à vous poser avant de continuer.",
+        "bg": "Преди да продължа, имам въпрос към вас.",
     },
     "answer.budget": {
         "en": "This assistant has reached its usage limit.",
         "fr": "Cet assistant a atteint sa limite d'utilisation.",  # codespell:ignore limite
+        "bg": "Този асистент достигна лимита си за използване.",
     },
     "answer.loop": {
         "en": (
@@ -222,74 +260,92 @@ PHRASES: dict[str, dict[str, str]] = {
             "Je répétais les mêmes étapes sans avancer, alors je me suis arrêté. "
             "Essayez de formuler la demande autrement."
         ),
+        "bg": "Повтарях едни и същи стъпки без напредък, затова спрях. Опитайте да попитате по друг начин.",
     },
     "answer.empty": {
         "en": "Sorry, I could not produce an answer to that. Please try again.",
         "fr": "Désolé, je n'ai pas pu produire de réponse. Réessayez.",
+        "bg": "За съжаление не успях да съставя отговор. Опитайте отново.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "feedback.question": {
         "en": "Was this answer helpful? A linked AgenticOS account is required to rate.",
         "fr": "Cette réponse vous a-t-elle aidé ? Un compte AgenticOS relié est nécessaire pour noter.",
+        "bg": "Беше ли полезен този отговор? За оценяване е нужен свързан акаунт в AgenticOS.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "feedback.helpful": {
         "en": "Helpful",
         "fr": "Utile",
+        "bg": "Полезен",
     },
     "feedback.not_helpful": {
         "en": "Not helpful",
         "fr": "Pas utile",
+        "bg": "Не е полезен",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "feedback.helpful.label": {
         "en": "This answer was helpful",
         "fr": "Cette réponse était utile",
+        "bg": "Този отговор беше полезен",
     },
     "feedback.not_helpful.label": {
         "en": "This answer was not helpful",
         "fr": "Cette réponse n'était pas utile",
+        "bg": "Този отговор не беше полезен",
     },
     "feedback.thanks": {
         "en": "Thanks for rating this answer.",
         "fr": "Merci d'avoir noté cette réponse.",
+        "bg": "Благодарим ви за оценката на отговора.",
     },
     "feedback.what_was_wrong": {
         "en": "What was wrong?",
         "fr": "Quel était le problème ?",
+        "bg": "Какво не беше наред?",
     },
     "feedback.tell_builders": {
         "en": "Tell the agent's builders",
         "fr": "Dites-le à l'équipe qui construit l'agent",
+        "bg": "Пишете на авторите на agent-а",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "feedback.comment_required": {
         "en": "Say what was wrong, or leave the card as it is.",
         "fr": "Dites ce qui n'allait pas, ou laissez la carte telle quelle.",
+        "bg": "Напишете какво не беше наред или оставете картата както е.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "feedback.send": {
         "en": "Send",
         "fr": "Envoyer",
+        "bg": "Изпращане",
     },
     "feedback.skip": {
         "en": "Skip",
         "fr": "Passer",
+        "bg": "Пропускане",
     },
     "feedback.comment_kept": {
         "en": "Thanks - that goes to the agent's builders.",
         "fr": "Merci - c'est transmis à l'équipe qui construit l'agent.",
+        "bg": "Благодарим. Коментарът ще стигне до авторите на agent-а.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "feedback.comment_not_saved": {
         "en": "Your comment was not saved. A current thumbs-down is required.",
         "fr": "Votre commentaire n'a pas été enregistré. Il faut un pouce vers le bas actif.",
+        "bg": "Коментарът ви не е запазен. Нужна е актуална отрицателна оценка.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "feedback.rating_saved": {
         "en": "Your rating was saved.",
         "fr": "Votre note a été enregistrée.",
+        "bg": "Оценката ви е запазена.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "feedback.rating_not_saved": {
         "en": "Your rating was not saved. This answer is no longer available to rate.",
         "fr": "Votre note n'a pas été enregistrée. Cette réponse ne peut plus être notée.",
+        "bg": "Оценката ви не е запазена. Този отговор вече не може да бъде оценяван.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "feedback.no_comment": {
         "en": "There was no comment to keep.",
         "fr": "Il n'y avait aucun commentaire à enregistrer.",
+        "bg": "Нямаше коментар за запазване.",
     },
     "feedback.comment_not_kept_discord": {
         "en": (
@@ -300,6 +356,7 @@ PHRASES: dict[str, dict[str, str]] = {
             "Ce commentaire n'a pas pu être enregistré. Si votre compte Discord n'est pas "
             "encore relié, lancez /link et réessayez."
         ),
+        "bg": "Коментарът не можа да бъде запазен. Ако акаунтът ви в Discord още не е свързан, изпълнете /link и опитайте отново.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     # What the message being written says while the agent works and there is
     # nothing to read yet (`live_reply`). A tool's line is `status.tool.<tool id>`,
@@ -308,14 +365,17 @@ PHRASES: dict[str, dict[str, str]] = {
     "status.thinking": {
         "en": "is thinking…",
         "fr": "réfléchit…",
+        "bg": "мисли…",
     },
     "status.on_it": {
         "en": "On it.",
         "fr": "Je m'en charge.",
+        "bg": "Заемам се.",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "status.working": {
         "en": "Working on it…",
         "fr": "Je m'en occupe…",
+        "bg": "Работя по въпроса…",
     },
     "status.summarising": {
         "en": "Summarising earlier messages… The conversation is approaching the model's context limit.",
@@ -327,6 +387,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "tr": "Önceki mesajlar özetleniyor… Sohbet, modelin bağlam sınırına yaklaşıyor.",  # codespell:ignore modelin
         "uk": "Підсумовую попередні повідомлення… Розмова наближається до межі контексту моделі.",
         "vi": "Đang tóm tắt các tin nhắn trước… Cuộc trò chuyện sắp đạt giới hạn ngữ cảnh của mô hình.",
+        "bg": "Обобщаване на по-ранните съобщения… Разговорът наближава лимита на контекста на модела.",
     },
     "status.summarised": {
         "en": "Earlier messages summarised",
@@ -338,6 +399,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "tr": "Önceki mesajlar özetlendi",
         "uk": "Попередні повідомлення підсумовано",
         "vi": "Đã tóm tắt các tin nhắn trước",
+        "bg": "По-ранните съобщения са обобщени",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "status.summary_failed": {
         "en": "Couldn't summarise earlier messages",
@@ -349,114 +411,142 @@ PHRASES: dict[str, dict[str, str]] = {
         "tr": "Önceki mesajlar özetlenemedi",
         "uk": "Підсумок попередніх повідомлень створити не вдалося",
         "vi": "Không thể tóm tắt các tin nhắn trước",
+        "bg": "По-ранните съобщения не можаха да бъдат обобщени",
     },
     "status.preparing_answer": {
         "en": "Preparing the answer…",
         "fr": "Je prépare la réponse…",
+        "bg": "Подготвяне на отговора…",
     },
     "status.elapsed": {
         "en": "{minutes}m {seconds}s · {steps} steps finished",
         "fr": "{minutes} min {seconds} s · {steps} étapes terminées",
+        "bg": "{minutes} мин {seconds} сек · завършени стъпки: {steps}",
     },
     "status.live_view": {
         "en": "Watch or take over",
         "fr": "Suivre ou prendre la main",
+        "bg": "Наблюдение или поемане на управлението",
     },
     "status.needs_you": {
         "en": "Needs you: {detail}",
         "fr": "Action requise : {detail}",
+        "bg": "Нужна е вашата намеса: {detail}",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "status.browser_held": {
         "en": "{who} has the browser",
         "fr": "{who} a la main sur le navigateur",
+        "bg": "{who} управлява браузъра",
     },
     "status.someone": {
         "en": "Someone",
         "fr": "Quelqu'un",
+        "bg": "Някой",
     },
     "status.tool.search_knowledge": {
         "en": "Looking through the knowledge base…",
         "fr": "Je consulte la base de connaissances…",
+        "bg": "Търсене в базата знания…",
     },
     "status.tool.web_search": {
         "en": "Searching the web…",
         "fr": "Je cherche sur le web…",
+        "bg": "Търсене в интернет…",
     },
     "status.tool.create_chart": {
         "en": "Drawing a chart…",
         "fr": "Je trace un graphique…",
+        "bg": "Чертане на диаграма…",
     },
     "status.tool.run_python": {
         "en": "Running some code…",
         "fr": "J'exécute du code…",
+        "bg": "Изпълняване на код…",
     },
     "status.tool.run_shell": {
         "en": "Running a command…",
         "fr": "J'exécute une commande…",
+        "bg": "Изпълняване на команда…",
     },
     "status.tool.search_documents": {
         "en": "Looking through the documents…",
         "fr": "Je consulte les documents…",
+        "bg": "Търсене в документите…",
     },
     "status.tool.read_document": {
         "en": "Reading a document…",
         "fr": "Je lis un document…",
+        "bg": "Четене на документ…",
     },
     "status.tool.web_fetch": {
         "en": "Reading a web page…",
         "fr": "Je lis une page web…",
+        "bg": "Четене на уеб страница…",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "status.tool.browse_web": {
         "en": "Browsing the web…",
         "fr": "Je navigue sur le web…",
+        "bg": "Разглеждане на уеб сайтове…",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "status.tool.generate_image": {
         "en": "Drawing an image…",
         "fr": "Je crée une image…",
+        "bg": "Създаване на изображение…",
     },
     "status.tool.generate_speech": {
         "en": "Recording the audio…",
         "fr": "J'enregistre l'audio…",
+        "bg": "Записване на аудиото…",
     },
     "status.tool.generate_video": {
         "en": "Making the video…",
         "fr": "Je réalise la vidéo…",
+        "bg": "Създаване на видеото…",
     },
     "status.tool.publish_artifact": {
         "en": "Building a page…",
         "fr": "Je construis une page…",
+        "bg": "Изграждане на страница…",
     },
     "status.tool.search_conversations": {
         "en": "Looking through earlier conversations…",
         "fr": "Je consulte les conversations précédentes…",
+        "bg": "Търсене в по-ранните разговори…",
     },
     "status.tool.read_context": {
         "en": "Reading the background notes…",
         "fr": "Je lis les notes de contexte…",
+        "bg": "Четене на бележките с контекст…",  # noqa: RUF001 - Bulgarian Cyrillic
     },
     "status.tool.execute": {
         "en": "Running a command…",
         "fr": "J'exécute une commande…",
+        "bg": "Изпълняване на команда…",
     },
     "status.tool.read_file": {
         "en": "Reading a file…",
         "fr": "Je lis un fichier…",
+        "bg": "Четене на файл…",
     },
     "status.tool.write_file": {
         "en": "Writing a file…",
         "fr": "J'écris un fichier…",
+        "bg": "Записване на файл…",
     },
     "status.tool.edit_file": {
         "en": "Editing a file…",
         "fr": "Je modifie un fichier…",
+        "bg": "Редактиране на файл…",
     },
     "status.tool.task": {
         "en": "Asking a specialist…",
         "fr": "Je consulte un spécialiste…",
+        "bg": "Допитване до специалист…",
     },
     "status.tool.ask_user_question": {
         "en": "Preparing a question…",
         "fr": "Je prépare une question…",
+        "bg": "Подготвяне на въпрос…",
     },
 }
 
