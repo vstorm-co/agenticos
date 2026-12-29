@@ -108,7 +108,7 @@ test.describe("Dashboard", () => {
   });
 
   test("sizes summary columns to the card rather than the screen", async ({ page }) => {
-    await page.route("**/api/me/dashboard-layout", (route) =>
+    await page.route("**/api/me/dashboard-layout?*", (route) =>
       route.fulfill({
         json: {
           entries: [
@@ -196,7 +196,7 @@ test.describe("Dashboard", () => {
       route.fulfill({ json: { items: agents, total: agents.length } }),
     );
     await page.route(/\/api\/stats\/usage(?:\?|$)/, (route) => route.fulfill({ json: usage }));
-    await page.route("**/api/me/dashboard-layout", (route) =>
+    await page.route("**/api/me/dashboard-layout?*", (route) =>
       route.fulfill({
         json: {
           entries: [

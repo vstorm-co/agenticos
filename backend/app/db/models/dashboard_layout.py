@@ -1,11 +1,11 @@
-"""A person's arrangement of their own dashboard, per organization.
+"""A person's arrangement of each dashboard view, per organization.
 
 The dashboard resolves an audience layout from the caller's permissions; this
 row is the third layer over that — a stored preference that reorders, hides,
 resizes or adds cards. It is deliberately **not** a column on `users`: the
 same person is a steward in one organization and a member in another, and a
 single layout across both is wrong in one of them. So the layout is keyed on
-`(user_id, organization_id)` and cascades from either side — a removed
+`(user_id, organization_id, view)` and cascades from either side — a removed
 membership leaves no orphan preference behind.
 
 The arrangement itself is a JSONB array of entries, each one of two kinds: a
@@ -24,7 +24,7 @@ knows rather than the backend refusing to return the row.
 import uuid
 from typing import Any
 
-from sqlalchemy import ForeignKey, UniqueConstraint
+from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import text
@@ -33,11 +33,13 @@ from app.db.base import Base, TimestampMixin
 
 
 class DashboardLayout(Base, TimestampMixin):
-    """One person's saved dashboard arrangement in one organization."""
+    """One person's saved arrangement of one dashboard view in one organization."""
 
     __tablename__ = "dashboard_layouts"
     __table_args__ = (
-        UniqueConstraint("user_id", "organization_id", name="uq_dashboard_layout_user_org"),
+        UniqueConstraint(
+            "user_id", "organization_id", "view", name="uq_dashboard_layout_user_org_view"
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -53,6 +55,9 @@ class DashboardLayout(Base, TimestampMixin):
         nullable=False,
         index=True,
     )
+    # Which dashboard this arranges: `me`, `org`, `group` or `deployment`. Every
+    # group shares one, because the view narrows the same cards to whichever is open.
+    view: Mapped[str] = mapped_column(String(16), nullable=False, server_default="org")
     # An ordered list of widget placements (`{"kind": "widget", "widget",
     # "span", "rows"?}`) and section dividers (`{"kind": "section", "label",
     # "accent", "collapsed"?}`). An empty list is a valid, deliberate state — a
@@ -65,5 +70,6 @@ class DashboardLayout(Base, TimestampMixin):
     def __repr__(self) -> str:
         return (
             f"<DashboardLayout(user={self.user_id}, org={self.organization_id}, "
+            f"view={self.view}, "
             f"widgets={len(self.entries)})>"
         )

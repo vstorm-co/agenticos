@@ -429,7 +429,7 @@ export function ComposerEditor({
         autoCapitalize="sentences"
         spellCheck
         className={cn(
-          "composer-editor relative block max-h-[min(8rem,calc(var(--app-height,100dvh)*0.25))] min-h-9 w-full scrollbar-thin overflow-y-auto py-(--composer-padding) text-base break-words whitespace-pre-wrap focus:outline-none sm:max-h-[200px] sm:min-h-10",
+          "composer-editor relative block max-h-[min(8rem,calc(var(--app-height,100dvh)*0.25))] min-h-[max(2.25rem,calc(1lh+var(--composer-padding)*2))] w-full scrollbar-thin overflow-y-auto py-(--composer-padding) text-base break-words whitespace-pre-wrap focus:outline-none sm:max-h-[200px]",
           disabled && "cursor-not-allowed opacity-50",
           readOnly && "text-foreground/55",
           className,

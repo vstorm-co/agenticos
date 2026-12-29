@@ -70,9 +70,10 @@ Two things are versioned separately from this file and worth knowing about:
 - `GET /tables?previews=true` returns each table's first columns and newest
   records. Knowledge bases list their `file_types`, and workflows their
   `first_steps`.
-- **Overview** opens on your day: what waits for your decision, what your agents are
-  doing and finished, the agents you use most, and beside them today's routines and
-  your tasks.
+- **Overview** opens on **Me**: what waits for your decision, your period, today's
+  routines and your tasks, your latest chats, projects and agents, what they are
+  working on and what they made last. Every view - Me, the organization, a group and
+  the deployment - has **Customize** and keeps an arrangement of its own.
 - Opening a row in **Inbox**, a document, a routine, an eval case or a table record
   shows it beside the list, so the next one is a click away. On a narrow window and
   on phones it opens over the list.
@@ -133,6 +134,16 @@ Two things are versioned separately from this file and worth knowing about:
 - A page's title, search, filters and actions share one line.
 - An agent's **Background** tab lays out its routines, watches and latest runs as
   three matching cards, with the buttons that start one in the card's header.
+- The sidebar lists every page under its heading, with **Knowledge**, **Monitoring**
+  and **Connections** folded until you open them. The version, and a newer one when
+  there is one, moved to the menu under your avatar.
+- A project's **Tasks** opens on its board right away, and **Home** leads to the first
+  chat, task and file instead of saying that there are none.
+- Opening a chat keeps the message box in its final place and size. Your access is
+  checked in the background and mentioned only when you cannot write there.
+- An app switches between **Edit** and **Preview**; **Publish** shows only when there is
+  something to publish.
+- Direct messages in **Rooms** stay where they are when you open one.
 - The collapsed sidebar keeps the everyday pages and the page you are on, and one
   **More** menu holds the rest. Search, recent projects and sidebar settings show
   when it is open.
@@ -251,6 +262,12 @@ Two things are versioned separately from this file and worth knowing about:
 - On **Activity**, approvals keep their count, text and buttons apart beside an
   open run. The current page in the sidebar is no longer hidden under its lower
   edge.
+
+### Upgrading
+
+- Migration `0522_dashboard_layout_view` adds a view to saved dashboard arrangements.
+  Existing ones stay the organization view's. `/me/dashboard-layout` takes an
+  optional `view`, the organization's when left out.
 
 ## [1.135.0] - 2026-12-29
 

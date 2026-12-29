@@ -125,7 +125,7 @@ export function HeldRow({
   );
 }
 
-/** What was answered and the way back, on one button that fills up as the time runs out. */
+/** What was answered and the way back, on one button with the time left along its edge. */
 export function UndoAnswer({ answer, className }: { answer: HeldAnswer; className?: string }) {
   const t = useTranslations("pages.runs");
   if (answer.held === null) return null;
@@ -138,7 +138,7 @@ export function UndoAnswer({ answer, className }: { answer: HeldAnswer; classNam
       onClick={answer.undo}
       className={cn("relative overflow-hidden", className)}
     >
-      <UndoTime ms={ANSWER_UNDO_MS} />
+      <UndoTime ms={ANSWER_UNDO_MS} className={styles.left} />
       <span role="status" className="relative inline-flex items-center gap-1.5">
         <svg
           viewBox="0 0 20 20"

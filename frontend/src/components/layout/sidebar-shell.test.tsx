@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SidebarShell } from "./sidebar-shell";
-import { version } from "../../../package.json";
 
 const auth = vi.hoisted(() => ({ user: { is_app_admin: false } }));
 vi.mock("@/stores/auth-store", () => ({
@@ -172,19 +171,6 @@ describe("SidebarShell", () => {
 
     expect(screen.queryByRole("button", { name: "the collapse control" })).not.toBeInTheDocument();
   });
-});
-
-it("keeps the running console version out of the column when nothing is newer", () => {
-  // Since round 3 the number is the account menu's last line; the column only
-  // shows an update waiting (console-version.test.tsx).
-  auth.user.is_app_admin = true;
-  renderShell();
-  expect(screen.queryByText(`v${version}`)).toBeNull();
-});
-
-it("leaves the running console version out of a member's column", () => {
-  renderShell();
-  expect(screen.queryByLabelText(`Console version ${version}`)).toBeNull();
 });
 
 it.each([false, true])(

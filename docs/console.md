@@ -16,7 +16,7 @@ New generated Inbox proposals carry a ready-to-send action request, rather than 
 
 Operators can plan a refresh with `agenticos cmd refresh-inbox --organization-id UUID`, then add `--queue` to enqueue it. The configured model and existing budgets still apply. Only open generated proposals are replaced, after a valid reading; a failed or refused reading leaves them intact. Accepted or dismissed decisions, findings, linked cases and approvals remain unchanged. A decision made while generation runs cancels that person's replacement.
 
-Dashboard usage and spending aggregates reuse the same in-memory answer for the same time window for up to 30 minutes. They are not live counters: run events do not refresh these aggregates after every run. A full browser reload starts with a cold cache and asks the API again. Saved layout presets are requested only in the organization view, where their arrangement controls are available.
+Dashboard usage and spending aggregates reuse the same in-memory answer for the same time window for up to 30 minutes. They are not live counters: run events do not refresh these aggregates after every run. A full browser reload starts with a cold cache and asks the API again.
 
 What your organization's setup still needs from you waits at the end of the **Inbox**, and the next step shows over the message box of a new chat. Only what is missing and what your role may do appears: connecting a model, a first task, your mail or files, and inviting the team.
 
@@ -40,7 +40,7 @@ Sources remains a separate compact panel, and following a citation scrolls only 
 
 Pages sit on a rounded sheet beside the sidebar. **New chat** is the dark button at the top of the sidebar, the open page has a white row, and Inbox counts what waits for you in a violet badge.
 
-Collapsed to its icon rail, the navigation keeps the pages you use every day - Overview, Chat, Rooms, Explore, Inbox, Projects and Agents - and the page you are on. One **More** menu holds every other page under its heading. The foot keeps the bell and your avatar; an update still shows as a green arrow. Search, your recent projects and sidebar settings return when you open the sidebar, and Cmd or Ctrl + K opens search either way.
+Collapsed to its icon rail, the navigation keeps the pages you use every day - Overview, Chat, Rooms, Explore, Inbox, Projects and Agents - and the page you are on. One **More** menu holds every other page under its heading. The foot keeps the bell and your avatar; the version you run, and a newer one when there is one, are in the menu under your avatar. Search, your recent projects and sidebar settings return when you open the sidebar, and Cmd or Ctrl + K opens search either way.
 
 The /chat conversation list starts open, with its fold control, New chat and search at the top. Folding it to its rail is remembered for your account in this browser until you open it again. As space narrows, the conversation list collapses before application navigation. Opening an automatically collapsed sidebar uses a drawer, keeping room for the chat and workspace. Widening the window restores the layout without changing saved preferences.
 
@@ -116,7 +116,7 @@ Organizations has a search field for membership names and slugs, with the matchi
 
 The AI Architect card controls organization availability without a separate Agent Builder action. Its model, instructions and knowledge remain editable from Agents. Personal, organization and deployment settings are one column of framed cards with the same header: a title, a visible description and an optional action at the right, without an icon tile. Rows put the label at the left and the control at the right. Narrow cards move larger selectors to a separate right-aligned row. A list page's primary action - **Invite teammate**, **New group**, **Add mapping**, **New command**, **Create key** - sits at the right of its header.
 
-The Me view opens with what waits for your decision, followed by your period, what your agents are doing now, what they finished and the agents you use most. Your day stands beside it: the routines scheduled for today and your open tasks for the week. A part with nothing in it is left out.
+The Me view is made of cards you can arrange. It opens with what waits for your decision, then your period, your day - the routines scheduled for today and your open tasks for the week - your latest chats, projects and agents, what those agents are working on and what they made last. What waits and what is being worked on leave the page while there is nothing in them.
 
 The parts of the personal dashboard load independently, and a failed read keeps its retry. The workspace has no expand control, on phones or on desktop; resizing the window keeps unsaved fields.
 
@@ -278,7 +278,7 @@ Members can narrow that selection under **Settings → Profile → My navigation
 
 The editor has no preview of its own: the sidebar beside it is the result. It lists the sections in one column, top to bottom like the sidebar it edits, keeps only Discard and Save in its footer, and opens as a bottom sheet on phones.
 
-An empty selection intentionally hides every primary entry. Pages the organization offers but the selection hides stay one click away under **More**, the last row of the sidebar: it opens beside the sidebar and lists only the pages the person may open, under the headings the full sidebar uses, shows as an icon with its name in the tooltip on the collapsed rail, appears in the phone drawer too, and is absent when nothing is hidden.
+**Knowledge**, **Monitoring** and **Connections** start folded under their headings; a heading opens or folds its pages, and the one holding the page you are on is always open. An empty selection intentionally hides every primary entry. Pages the organization offers but the selection hides stay one click away under **More**, the last row of the sidebar: it opens beside the sidebar and lists only the pages the person may open, under the headings the full sidebar uses, shows as an icon with its name in the tooltip on the collapsed rail, appears in the phone drawer too, and is absent when nothing is hidden.
 
 Navigation drafts require **Save** and warn before leaving with unsaved changes. Account settings, organization switching and administrator recovery remain reachable. Hiding a page does not revoke its permission: an authorized person can still open its URL. Normal permission checks run after presentation filtering.
 
@@ -307,7 +307,7 @@ The rule applies to answer prices, delegation costs, conversation totals and bud
 The landing page is an **arrangeable grid of widgets**, and it is the answer to
 "what is happening" without opening five pages.
 
-Fifty-seven cards exist. You will not see all of them: **a card is gated on the
+Sixty-six cards exist. You will not see all of them: **a card is gated on the
 permission its data needs**, so a widget you may not read is never mounted and
 its queries are never issued — except your own notifications, below, which need
 only that you are signed in. An empty band disappears with its heading rather
@@ -318,7 +318,7 @@ may open. Everybody opens on **Me**:
 
 | View             | Answers                                                                                                                                                                                                                                                                      |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Me**           | What waits for you, your period, work in progress and finished, your agents, and beside them your day: scheduled routines and your tasks. It is the same for everybody and is not arrangeable. |
+| **Me**           | What waits for you, your period, your day, your chats, projects and agents, work in progress and what was made last. |
 | **Organization** | The arrangeable page below                                                                                                                                                                                                                                                   |
 | **Group**        | One [group](departments.md)'s members - their runs, spend, models, when they work and who uses it most. Choose the group beside the switch. A group whose members ran nothing in the period says so once, with a way to the group, rather than showing a page of empty cards |
 | **Deployment**   | Only for a [deployment admin](permissions.md) — platform totals, health, busiest tenants, ratings                                                                                                                                                                            |
@@ -378,6 +378,11 @@ in minutes and a quarter's in weeks rather than as one spike at the right edge.
 Drag a card, resize it, hide one. The arrangement is **yours** — scoped to you
 and the organization you are in, not to the organization — so changing it changes
 nobody else's page.
+
+Each view keeps an arrangement of its own: **Customize** is on Me, the organization, a group and the
+deployment alike, and changing one leaves the others as they were. One arrangement
+serves every group, and holds only cards that can narrow to one. A role's default
+dashboard and its reset apply to the organization view.
 
 Save an arrangement as a named **preset** to keep more than one and switch
 between them. A duplicate name is refused rather than silently overwriting the
@@ -1650,7 +1655,7 @@ quiet one.
 
 ## Recap
 
-- The dashboard is **fifty-seven widgets** you arrange yourself, saved per
+- The dashboard is **sixty-six widgets** you arrange yourself, saved per
   person and per organization — all but your own notifications gated on the
   permission their data needs.
 - A saved arrangement **can hide and reorder but never reveal** — the gate runs
@@ -1668,7 +1673,7 @@ quiet one.
 
 Deployment administrators see the console build version at the foot of the account menu. The sidebar footer shows it only when an update is available, and on the collapsed rail that update appears as a green arrow. It comes from the frontend package version embedded in that build, so checking it needs no network request. The tooltip identifies it as the console version; an API process upgraded separately can run another version.
 
-A newer stable AgenticOS release highlights that version with a green dot. Click it to see the running and available versions and open the official release. A background check runs when the console opens, every 30 minutes while active, and when stale data is revisited after focus or connectivity returns. The server shares public release checks for five minutes and sends no account, organization or deployment data to GitHub. Network failures leave the running version visible without claiming it is current. The notice never reloads the page or installs an update automatically.
+A newer stable AgenticOS version shows as **Version … is available** in the menu under your avatar, over the version you run, and opens the official release. Click it to see the running and available versions and open the official release. A background check runs when the console opens, every 30 minutes while active, and when stale data is revisited after focus or connectivity returns. The server shares public release checks for five minutes and sends no account, organization or deployment data to GitHub. Network failures leave the running version visible without claiming it is current. The notice never reloads the page or installs an update automatically.
 
 After sign-in, **What’s new** shows the installed version’s public GitHub release notes once per account on this device. It opens on a computer, not on a phone, and waits for onboarding dialogs to close. An account opened in the last day skips it and starts from the installed version, since a list of changes is not news to somebody who has just arrived.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "4e05a9f13bee"
+source_sha: "1966a10531af"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -20,7 +20,7 @@ Operator może sprawdzić plan odświeżenia przez `agenticos cmd refresh-inbox 
 
 Domyślne motywy rozróżniają tło strony, sidebar, karty i panele pływające. Niebieski oznacza linki i fokus klawiatury, a włączone przełączniki są zielone. Nawigacja ma zwykłą grubość tekstu i mocniejszą etykietę aktywnej strony. Podsumowania sekcji Buildera pokazują bieżący model, zmienne, stan głosu i pierwsze wiadomości przed otwarciem edytorów. Logowanie i odzyskiwanie konta korzystają ze wspólnego, krótkiego nagłówka i statycznego panelu marki.
 
-Agregaty użycia i wydatków dashboardu korzystają z tej samej odpowiedzi w pamięci dla tego samego okresu przez maksymalnie 30 minut. Nie są licznikami na żywo: zdarzenia wykonań nie odświeżają agregatów po każdym wykonaniu. Pełne przeładowanie przeglądarki zaczyna od pustego cache i ponownie pyta API. Zapisane presety układu są pobierane wyłącznie w widoku organizacji, gdzie dostępne są kontrolki układu.
+Agregaty użycia i wydatków dashboardu korzystają z tej samej odpowiedzi w pamięci dla tego samego okresu przez maksymalnie 30 minut. Nie są licznikami na żywo: zdarzenia wykonań nie odświeżają agregatów po każdym wykonaniu. Pełne przeładowanie przeglądarki zaczyna od pustego cache i ponownie pyta API.
 
 To, czego konfiguracja organizacji jeszcze od ciebie potrzebuje, czeka na końcu **Inboxa**, a następny krok widać też nad polem wiadomości w nowym czacie. Pojawia się tylko to, czego brakuje i na co pozwala twoja rola: podłączenie modelu, pierwsze zadanie, poczta lub pliki oraz zaproszenie zespołu.
 
@@ -44,7 +44,7 @@ Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciąg
 
 Strony leżą na zaokrąglonym arkuszu obok paska bocznego. **Nowa rozmowa** to ciemny przycisk na górze paska, otwarta strona ma biały wiersz, a Inbox liczy czekające sprawy w fioletowej plakietce.
 
-Zwinięta do paska ikon nawigacja zostawia strony używane na co dzień - Przegląd, Czat, Pokoje, Odkrywaj, Inbox, Projekty i Agenci - oraz stronę, na której jesteś. Jedno menu **Więcej** zbiera wszystkie pozostałe strony pod ich nagłówkami. Na dole zostają dzwonek i twój awatar; dostępną aktualizację nadal widać jako zieloną strzałkę. Wyszukiwanie, ostatnie projekty i ustawienia sidebara wracają po jego rozwinięciu, a Cmd lub Ctrl + K otwiera wyszukiwanie w obu widokach.
+Zwinięta do paska ikon nawigacja zostawia strony używane na co dzień - Przegląd, Czat, Pokoje, Odkrywaj, Inbox, Projekty i Agenci - oraz stronę, na której jesteś. Jedno menu **Więcej** zbiera wszystkie pozostałe strony pod ich nagłówkami. Na dole zostają dzwonek i twój awatar; wersja, z której korzystasz, i nowsza, jeśli jest, są w menu pod awatarem. Wyszukiwanie, ostatnie projekty i ustawienia sidebara wracają po jego rozwinięciu, a Cmd lub Ctrl + K otwiera wyszukiwanie w obu widokach.
 
 Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czatem i wyszukiwaniem na górze. Zwinięcie jej do paska jest zapamiętywane dla twojego konta w tej przeglądarce, dopóki znowu jej nie rozwiniesz. Gdy okno się zwęża, najpierw zwija się lista rozmów, a potem nawigacja aplikacji. Rozwinięcie automatycznie zwiniętego paska otwiera szufladę, zachowując miejsce na czat i workspace. Poszerzenie okna przywraca układ bez zmiany zapisanych preferencji.
 
@@ -121,7 +121,7 @@ Organizacje mają wyszukiwanie po nazwie i slugu członkostwa, z liczbą wynikó
 
 Karta AI Architect służy do włączania asystenta w organizacji i nie zawiera osobnego przycisku Agent Builder. Model, instrukcje i wiedzę nadal edytujesz w Agents. Ustawienia osobiste, organizacji i wdrożenia to jedna kolumna kart w ramkach z takim samym nagłówkiem: tytuł, widoczny opis i opcjonalna akcja po prawej, bez kafelka z ikoną. Wiersze mają etykietę po lewej, a kontrolkę po prawej. W wąskiej karcie większy selektor przechodzi do osobnego wiersza wyrównanego do prawej. Główna akcja strony z listą - **Zaproś współpracownika** (Invite teammate), **Nowa grupa** (New group), **Dodaj mapowanie** (Add mapping), **Nowe polecenie** (New command), **Utwórz klucz** (Create key) - jest po prawej stronie jej nagłówka.
 
-Widok Ja otwiera się tym, co czeka na Twoją decyzję, a dalej pokazuje Twój okres, co agenci robią teraz, co skończyli i których agentów używasz najczęściej. Obok stoi Twój dzień: rutyny zaplanowane na dziś i Twoje otwarte zadania na ten tydzień. Część, w której nic nie ma, jest pomijana.
+Widok Ja składa się z kart, które możesz układać. Otwiera się tym, co czeka na Twoją decyzję, a dalej pokazuje Twój okres, Twój dzień - rutyny zaplanowane na dziś i otwarte zadania na ten tydzień - ostatnie czaty, projekty i agentów, to, nad czym ci agenci pracują, i to, co ostatnio zrobili. Karty z tym, co czeka, i z pracą w toku znikają ze strony, gdy nic w nich nie ma.
 
 Części osobistego dashboardu ładują się niezależnie, a nieudany odczyt zachowuje możliwość ponowienia. Obszar roboczy nie ma przycisku rozszerzania ani na telefonie, ani na komputerze; zmiana rozmiaru okna zachowuje niezapisane pola.
 
@@ -295,7 +295,7 @@ Użytkownik może zawęzić ten wybór w **Ustawienia → Profil → Moje menu**
 
 Edytor nie ma własnego podglądu: wynikiem jest sidebar obok. Wypisuje sekcje w jednej kolumnie, z góry na dół jak sidebar, który edytuje, w stopce zostawia tylko Odrzuć i Zapisz, a na telefonie otwiera się jako arkusz od dołu.
 
-Pusta lista celowo ukrywa wszystkie główne pozycje. Strony, które organizacja udostępnia, a wybór ukrywa, zostają o jedno kliknięcie dalej pod **Więcej**, ostatnim wierszem sidebara: otwiera się obok sidebara i obejmuje tylko strony, które ta osoba może otworzyć, pod nagłówkami pełnego sidebara, na zwiniętym pasku to ikona z nazwą w podpowiedzi, pojawia się też w szufladzie na telefonie i znika, gdy nic nie jest ukryte.
+**Wiedza**, **Monitorowanie** i **Połączenia** są na początku zwinięte pod swoimi nagłówkami; nagłówek rozwija i zwija swoje strony, a sekcja ze stroną, na której jesteś, jest zawsze otwarta. Pusta lista celowo ukrywa wszystkie główne pozycje. Strony, które organizacja udostępnia, a wybór ukrywa, zostają o jedno kliknięcie dalej pod **Więcej**, ostatnim wierszem sidebara: otwiera się obok sidebara i obejmuje tylko strony, które ta osoba może otworzyć, pod nagłówkami pełnego sidebara, na zwiniętym pasku to ikona z nazwą w podpowiedzi, pojawia się też w szufladzie na telefonie i znika, gdy nic nie jest ukryte.
 
 Zmiany menu wymagają **Zapisu**, a opuszczenie strony z niezapisanym wyborem wyświetla ostrzeżenie. Ustawienia konta, przełączanie organizacji i dostęp administratora pozostają osiągalne. Ukrycie strony nie odbiera uprawnień: uprawniona osoba nadal otworzy jej URL. Zwykłe sprawdzenie uprawnień działa po filtrowaniu widoku.
 
@@ -324,7 +324,7 @@ Reguła obejmuje ceny odpowiedzi, koszty delegacji, sumy rozmów i procent wykor
 Strona startowa to **układalna siatka widgetów** i jest odpowiedzią na pytanie
 "co się dzieje" bez otwierania pięciu stron.
 
-Istnieje pięćdziesiąt siedem kart. Nie zobaczysz wszystkich: **karta jest
+Istnieje sześćdziesiąt sześć kart. Nie zobaczysz wszystkich: **karta jest
 bramkowana uprawnieniem, którego wymagają jej dane**, więc widget, którego nie
 możesz odczytać, nigdy się nie montuje, a jego zapytania nigdy nie wychodzą —
 poza twoimi własnymi powiadomieniami, niżej, które wymagają tylko tego, żebyś
@@ -336,7 +336,7 @@ możesz otworzyć. Każdy zaczyna od widoku **Ja**:
 
 | Widok           | Odpowiada na                                                                                                                                                                                                                                                             |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Ja**          | Co czeka na Ciebie, Twój okres, praca w toku i skończona, Twoi agenci, a obok Twój dzień: zaplanowane rutyny i zadania. Jest taki sam dla wszystkich i nie da się go układać. |
+| **Ja**          | Co czeka na Ciebie, Twój okres, Twój dzień, czaty, projekty i agenci, praca w toku i to, co ostatnio powstało. |
 | **Organizacja** | Układalna strona opisana niżej                                                                                                                                                                                                                                           |
 | **Grupa**       | Członkowie jednej [grupy](departments.md) - ich runy, wydatki, modele, kiedy pracują i kto korzysta najwięcej. Grupę wybierasz obok przełącznika. Grupa, której członkowie nic nie uruchomili w okresie, mówi to raz, z przejściem do grupy, zamiast strony pustych kart |
 | **Wdrożenie**   | Tylko dla [admina deploymentu](permissions.md) — sumy platformy, kondycja, najbardziej obciążeni najemcy, oceny                                                                                                                                                          |
@@ -396,6 +396,11 @@ tygodniach, zamiast jednego skoku przy prawej krawędzi.
 Przeciągnij kartę, zmień jej rozmiar, ukryj którąś. Układ jest **twój** — przypisany
 do ciebie i organizacji, w której jesteś, a nie do organizacji — więc zmieniając
 go, nie zmieniasz strony nikomu innemu.
+
+Każdy widok ma własny układ: **Dostosuj** działa tak samo w widoku Ja, organizacji, grupy
+i wdrożenia, a zmiana jednego nie rusza pozostałych. Wszystkie grupy mają jeden
+wspólny układ, tylko z kart, które da się zawęzić do grupy. Domyślny dashboard roli
+i jego przywracanie dotyczą widoku organizacji.
 
 Zapisz układ jako nazwany **preset**, żeby mieć więcej niż jeden i przełączać się
 między nimi. Zduplikowana nazwa zostaje odrzucona, zamiast po cichu nadpisać
@@ -1680,7 +1685,7 @@ problem zostaje odczytany jako cisza.
 
 ## Podsumowanie { #recap }
 
-- Dashboard to **pięćdziesiąt siedem widgetów**, które układasz sam, zapisywanych
+- Dashboard to **sześćdziesiąt sześć widgetów**, które układasz sam, zapisywanych
   per osoba i per organizacja — wszystkie poza twoimi własnymi powiadomieniami
   bramkowane uprawnieniem, którego wymagają ich dane.
 - Zapisany układ **może ukrywać i zmieniać kolejność, ale nigdy nie odsłania** —
@@ -1698,7 +1703,7 @@ problem zostaje odczytany jako cisza.
 
 Administratorzy wdrożenia widzą wersję kompilacji konsoli na dole menu konta. Stopka panelu bocznego pokazuje ją tylko wtedy, gdy jest dostępna aktualizacja, a w zwiniętym panelu tę aktualizację sygnalizuje zielona strzałka. Numer pochodzi z wersji pakietu frontendu zapisanej w kompilacji, więc jego odczyt nie wymaga żądania sieciowego. Podpowiedź określa go jako wersję konsoli; osobno aktualizowany proces API może mieć inną wersję.
 
-Nowsze stabilne wydanie AgenticOS podświetla ten numer i dodaje zieloną kropkę. Kliknięcie pokazuje uruchomioną i dostępną wersję oraz odnośnik do oficjalnego wydania. Sprawdzenie w tle odbywa się przy otwarciu konsoli, co 30 minut podczas pracy oraz po odzyskaniu fokusu lub połączenia, jeśli dane są nieaktualne. Serwer współdzieli wyniki publicznych sprawdzeń przez pięć minut i nie wysyła do GitHuba danych konta, organizacji ani wdrożenia. Awaria sieci pozostawia numer uruchomionej wersji bez stwierdzenia, że jest najnowsza. Powiadomienie nie przeładowuje strony ani nie instaluje aktualizacji automatycznie.
+Nowsza stabilna wersja AgenticOS pojawia się jako **Dostępna jest wersja …** w menu pod awatarem, nad wersją, z której korzystasz, i otwiera oficjalne wydanie. Sprawdzenie w tle odbywa się przy otwarciu konsoli, co 30 minut podczas pracy oraz po odzyskaniu fokusu lub połączenia, jeśli dane są nieaktualne. Serwer współdzieli wyniki publicznych sprawdzeń przez pięć minut i nie wysyła do GitHuba danych konta, organizacji ani wdrożenia. Awaria sieci pozostawia numer uruchomionej wersji bez stwierdzenia, że jest najnowsza. Powiadomienie nie przeładowuje strony ani nie instaluje aktualizacji automatycznie.
 
 Po zalogowaniu **Co nowego** pokazuje publiczne informacje o zainstalowanej wersji z GitHub Releases, raz dla konta na tym urządzeniu. Okno otwiera się na komputerze, nie na telefonie, i czeka na zamknięcie onboardingu. Konto założone w ciągu ostatniej doby je pomija i zaczyna od zainstalowanej wersji, bo lista zmian nie jest nowością dla kogoś, kto właśnie dołączył.
 

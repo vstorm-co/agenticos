@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { ListTodo } from "lucide-react";
 import { TableDetail } from "@/components/tables/table-detail";
@@ -12,8 +13,9 @@ import type { Project } from "@/types/projects";
 
 /**
  * The project's task board, shown in place: the same table `/tables/<id>`
- * opens, without its own header. A project with no board yet offers to start
- * one to project users who may create tables and edit tasks.
+ * opens, without its own header. The first person who may start one opens the
+ * tab on its empty lanes: the request returns the board a project already has,
+ * so two people arriving together share it.
  */
 export function ProjectTasks({
   project,
@@ -29,28 +31,32 @@ export function ProjectTasks({
   const board = boards.data?.find(
     (entry) => entry.scope_kind === "project" && entry.scope_id === project.id,
   );
+  const starts =
+    boards.data !== undefined &&
+    !board &&
+    project.can_use &&
+    can(Perm.tablesCreate) &&
+    can(Perm.tablesEdit);
+  const { mutate: start, isIdle } = ensure;
+  useEffect(() => {
+    if (starts && isIdle) start({ kind: "project", id: project.id });
+  }, [starts, isIdle, start, project.id]);
 
   if (board) return <TableDetail id={board.table_id} embedded actionsSlot={actionsSlot} />;
-  // A project's board is a Kanban one: lanes stand in for it while boards load.
-  if (boards.isLoading) return <LoadingState variant="skeleton-board" />;
-  const canStart = project.can_use && can(Perm.tablesCreate) && can(Perm.tablesEdit);
+  const error = boards.error ?? ensure.error;
+  // A project's board is a Kanban one: lanes stand in for it while it is read or made.
+  if (!error && (boards.isLoading || starts)) return <LoadingState variant="skeleton-board" />;
   return (
-    <ListCard namedByPage fill title={t("tasks")} empty={!boards.error}>
-      {boards.error ? (
-        <ListCardEmpty error={boards.error} onRetry={() => void boards.refetch()} />
-      ) : (
+    <ListCard namedByPage fill title={t("tasks")} empty={!error}>
+      {error ? (
         <ListCardEmpty
-          icon={ListTodo}
-          title={t("empty")}
-          cta={
-            canStart && !ensure.isPending
-              ? {
-                  label: t("startBoard"),
-                  onClick: () => ensure.mutate({ kind: "project", id: project.id }),
-                }
-              : undefined
+          error={error}
+          onRetry={() =>
+            boards.error ? void boards.refetch() : start({ kind: "project", id: project.id })
           }
         />
+      ) : (
+        <ListCardEmpty icon={ListTodo} title={t("empty")} />
       )}
     </ListCard>
   );

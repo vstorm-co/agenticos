@@ -308,21 +308,23 @@ const DEFAULT_SECTIONS: SectionDef[] = [
 ];
 
 /**
- * A person's own page: their agents, their threads, their runs, and what is
- * waiting on them. The view a member without `runs:view` opens on, and one
- * click away for everybody else.
+ * A person's own page: what waits for their answer, how their runs did and what
+ * the day holds, then their threads, projects and agents, and what those agents
+ * made. The view everybody opens on. What waits and what is being worked on
+ * leave the page while there is nothing in them.
  */
 const ME_SECTIONS: SectionDef[] = [
   {
     id: "workspace",
     titleKey: null,
     entries: [
-      { widget: "my-summary", span: "s12", rows: "r3" },
-      { widget: "conversations", span: "s12", rows: "r3" },
-      // One agents card: "Agents you use most" beside "Your agents" listed the
-      // same agents twice, so the one left is sorted by runs.
-      { widget: "projects", span: "s6", rows: "r3" },
-      { widget: "my-agents", span: "s6", rows: "r3" },
+      { widget: "my-waiting", span: "s12", rows: "r3" },
+      { widget: "my-summary", span: "s8", rows: "r3" },
+      { widget: "my-day", span: "s4", rows: "r3" },
+      { widget: "conversations", span: "s4", rows: "r3" },
+      { widget: "projects", span: "s4", rows: "r3" },
+      { widget: "my-agents", span: "s4", rows: "r3" },
+      { widget: "my-work", span: "s12", rows: "r3" },
       { widget: "recent-visuals", span: "s12", rows: "r6" },
     ],
   },
@@ -375,9 +377,16 @@ const DEPLOYMENT_SECTIONS: SectionDef[] = [
 ];
 
 /**
- * Which dashboard is on screen. The organization's is the arrangeable one -
- * a person's saved layout and presets are an arrangement of it; the other
- * three are fixed pages, each made of the cards that answer its question.
+ * What a group's view may hold: only the cards that narrow to it. Any other
+ * would show the whole organization's numbers under the group's name.
+ */
+export const GROUP_WIDGETS: ReadonlySet<WidgetId> = new Set(
+  GROUP_SECTIONS.flatMap((section) => section.entries.map((entry) => entry.widget)),
+);
+
+/**
+ * Which dashboard is on screen. A person arranges each on its own; until they
+ * do, it is the cards that answer that view's question.
  */
 export type DashboardView = "me" | "org" | "group" | "deployment";
 
@@ -411,14 +420,13 @@ export const LAYOUTS: Record<AudienceId, SectionDef[]> = {
   viewer: DEFAULT_SECTIONS,
 };
 
-/** The fixed layout of a view other than the organization's arrangeable one. */
-export function viewLayout(
-  view: Exclude<DashboardView, "org">,
-  audience: AudienceId,
-): SectionDef[] {
+/** What a view shows until the person arranges it. */
+export function viewLayout(view: DashboardView, audience: AudienceId): SectionDef[] {
   switch (view) {
     case "me":
       return audience === "viewer" ? forViewer(ME_SECTIONS) : ME_SECTIONS;
+    case "org":
+      return LAYOUTS[audience];
     case "group":
       return GROUP_SECTIONS;
     case "deployment":

@@ -598,8 +598,6 @@
     "mobileApp": "Mobil uygulama",
     "consoleVersion": "Konsol sürümü {version}",
     "updateAvailable": "{version} sürümü kullanılabilir",
-    "updateTitle": "Güncelleme mevcut",
-    "updateDescription": "{current} kullanıyorsunuz. AgenticOS {latest} sürümü kullanılabilir.",
     "viewRelease": "Sürümü görüntüle",
     "whatsNewTitle": "{version} sürümündeki yenilikler",
     "whatsNewDescription": "Kullandığınız sürümdeki son değişiklikler.",
@@ -10725,17 +10723,11 @@
       },
       "my-summary": {
         "title": "Döneminiz",
-        "description": "Runlarınız, kaçının tamamlandığı, karar bekleyenler ve maliyetleri.",
+        "description": "Günlük çalıştırmalarınız, kaçının tamamlandığı ve maliyetleri.",
         "runs": "Runlarınız",
         "finished": "Tamamlandı",
-        "waiting": "İncelemeniz gerekiyor",
         "spent": "Harcanan",
-        "spentLabel": "{amount} harcandı",
-        "waitingLabel": {
-          "approvals": "Onay bekleyen işlemler",
-          "questions": "Yanıt bekleyen sorular",
-          "suggestions": "Agent önerileri"
-        }
+        "spentLabel": "{amount} harcandı"
       },
       "projects": {
         "title": "Projeler",
@@ -10844,6 +10836,18 @@
           "title": "Henüz oda yok",
           "description": "Sohbette bir oda oluşturun ya da orada açık bir odaya katılın."
         }
+      },
+      "my-waiting": {
+        "title": "Sizi bekliyor",
+        "description": "Burada yanıtlanacak onaylar, sorular ve öneriler. Hiçbiri yoksa sayfadan kalkar."
+      },
+      "my-day": {
+        "title": "Bugün",
+        "description": "Bugün için planlanan rutinler ve bu haftaki görevleriniz."
+      },
+      "my-work": {
+        "title": "Ajanlarınız ne üzerinde çalışıyor",
+        "description": "Arka planda süren işler ve en son bitenler. Hiçbiri yoksa sayfadan kalkar."
       }
     },
     "actions": {
@@ -10950,6 +10954,17 @@
     "finishedFigure": {
       "ofRuns": "{total, plural, =1 {1 run içinden} other {# run içinden}}",
       "ofRunsFailed": "{total, plural, =1 {1 run içinden} other {# run içinden}} · <link>{failed} başarısız</link>"
+    },
+    "myDay": {
+      "nothingWaiting": "Sizi bekleyen bir şey yok",
+      "noWork": "Devam eden iş yok",
+      "dayClear": "Bugün için plan yok",
+      "openInbox": "Gelen kutusunu aç",
+      "runsByDay": "Güne göre çalıştırmalar",
+      "runs": "{count, plural, =0 {Çalıştırma yok} one {# çalıştırma} other {# çalıştırma}}",
+      "today": "Bugün",
+      "tasks": "Görevleriniz",
+      "dueToday": "Bugün"
     }
   },
   "onboarding": {
@@ -13683,7 +13698,6 @@
     "accessChanged": "Erişim değiştirildi",
     "failedToChangeAccess": "Erişim değiştirilemedi",
     "accessLevelFor": "{name} için erişim düzeyi",
-    "accessChecking": "Sohbet erişimi kontrol ediliyor…",
     "accessFailed": "Bu sohbete erişim doğrulanamadı",
     "accessRetry": "Tekrar dene",
     "forking": "Sohbet dallandırılıyor…",
@@ -16440,7 +16454,6 @@
     "chats": "Sohbetler",
     "files": "Dosyalar",
     "untitledChat": "Adsız sohbet",
-    "openChat": "{title} öğesini aç",
     "columnChat": "Sohbet",
     "columnAgents": "Agent’lar",
     "columnActivity": "Son etkinlik",
@@ -17959,8 +17972,7 @@
       "user": "Sonraki adım: kişi",
       "agent": "Sonraki adım: ajan"
     },
-    "taskTable": "Görev tablosu",
-    "startBoard": "Görev tablosu oluştur"
+    "taskTable": "Görev tablosu"
   },
   "setupHints": {
     "title": "Yapılandırma mevcut",

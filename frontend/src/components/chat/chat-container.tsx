@@ -1758,8 +1758,14 @@ function ChatUIContent({
   );
   const room = inRoom && openingConversationId === null ? targetRoom : undefined;
   const roomPage = useRoomPage();
-  const openingRoom = checkingLayout && (roomPage || loadingRooms || !!targetRoom);
-  const isLoadingConversation = openingConversationId !== null || loadingMessages || openingRoom;
+  // A chat's address opens as a chat until the rooms say otherwise: guessing a
+  // room while they load drew every chat in a room's width first.
+  const openingRoom = checkingLayout && (roomPage || !!targetRoom);
+  const isLoadingConversation =
+    openingConversationId !== null ||
+    loadingMessages ||
+    openingRoom ||
+    (checkingLayout && loadingRooms);
   const wasLoading = useRef(isLoadingConversation);
   useLayoutEffect(() => {
     if (wasLoading.current && !isLoadingConversation) fadeIn(transcriptRef.current);
@@ -2166,6 +2172,11 @@ function ChatUIContent({
   // than nothing: whichever way they turn out, the composer does not move.
   const homePending = useConsolePresentation().pending;
   const loadingControls = !onCall && checkingLayout && isLoadingConversation;
+  // The composer stands in its final shape from the first frame and only takes
+  // no input until the chat and the reader's access to it are known.
+  const settling = loadingControls || (!onCall && accessState === "checking");
+  const composerRoom = room ?? (checkingLayout ? targetRoom : undefined);
+  const roomComposer = inRoom || openingRoom;
   const showWorkspaceHome =
     !compact &&
     !inRoom &&
@@ -2616,9 +2627,7 @@ function ChatUIContent({
                 same question: at 900px with the conversation list open this box
                 is 360px wide, and a viewport breakpoint showed a reading there
                 that had nowhere to go. */}
-                {loadingControls ? (
-                  <ComposerSkeleton />
-                ) : (viewOnly || accessState) && !onCall ? (
+                {!settling && (viewOnly || accessState) && accessState !== "checking" && !onCall ? (
                   <ConversationAccessNotice
                     state={accessState ?? "view"}
                     onRetry={onRetryAccess}
@@ -2671,11 +2680,11 @@ function ChatUIContent({
                         }
                       />
                       <div>
-                        {aboveComposer}
+                        {!settling && aboveComposer}
                         {!readOnly && !onCall && !inRoom && (
                           <NextSteps steps={nextSteps} onPick={(step) => sendMessage(step)} />
                         )}
-                        {callAgent?.personal_model_key && !inRoom && (
+                        {callAgent?.personal_model_key && !roomComposer && !settling && (
                           <PersonalModelConnection
                             key={selectedAgentId}
                             agentId={selectedAgentId}
@@ -2701,8 +2710,12 @@ function ChatUIContent({
                         <div
                           data-tour="chat-composer"
                           data-keyboard-anchor
+                          aria-busy={settling || undefined}
                           className={cn(
                             "panel composer-box chat-composer-width focus-within:border-foreground/20 rounded-2xl transition-colors",
+                            // Waiting a moment is not being refused: nothing dims and comes back.
+                            settling &&
+                              "[&_.composer-editor]:cursor-text [&_.composer-editor]:opacity-100 [&_button:disabled]:opacity-100",
                             composerStrip !== null && !minimalComposer && "rounded-t-none",
                           )}
                         >
@@ -2722,7 +2735,9 @@ function ChatUIContent({
                             className={cn(
                               "chat-composer-body px-3 pt-1 pb-0.5",
                               !compact && "sm:px-4 sm:pb-1",
-                              !compact && !inRoom && (showDailyBriefing ? "sm:pt-3" : "sm:pt-4"),
+                              !compact &&
+                                !roomComposer &&
+                                (showDailyBriefing ? "sm:pt-3" : "sm:pt-4"),
                             )}
                           >
                             {isArchived && (
@@ -2762,13 +2777,17 @@ function ChatUIContent({
                                 mentionsFromDraft={testingDraft}
                                 agentName={inRoom ? undefined : callAgent?.name}
                                 placeholder={
-                                  inRoom
-                                    ? room?.direct
-                                      ? t("room.directPlaceholder", { name: room.direct.name })
-                                      : t("room.placeholder", { name: room?.name ?? "none" })
+                                  roomComposer
+                                    ? composerRoom?.direct
+                                      ? t("room.directPlaceholder", {
+                                          name: composerRoom.direct.name,
+                                        })
+                                      : t("room.placeholder", {
+                                          name: composerRoom?.name ?? "none",
+                                        })
                                     : undefined
                                 }
-                                roomMentions={inRoom}
+                                roomMentions={roomComposer}
                                 roomConsentRequired={
                                   needsRoomConsent
                                     ? (mentions) => askedAgent(mentions, undefined) !== undefined
@@ -2776,7 +2795,7 @@ function ChatUIContent({
                                 }
                                 mentionRequest={mentionRequest}
                                 roomId={inRoom ? (conversationId ?? undefined) : undefined}
-                                roomTools={inRoom && !compact}
+                                roomTools={roomComposer && !compact}
                                 dropArea={threadRoot ? roomDropArea : undefined}
                                 disabled={
                                   isStopping ||
@@ -2829,7 +2848,9 @@ function ChatUIContent({
                                 controlsSlot={
                                   inRoom || (mainChat && phoneLayout) ? null : (
                                     <>
-                                      {(mainChat || !agentFixed) && <AgentPicker />}
+                                      {(mainChat || !agentFixed) && (
+                                        <AgentPicker settling={settling} />
+                                      )}
                                       {!minimalComposer && (
                                         <ChatApprovalSelector
                                           askAllLocked={askAllLocked}
@@ -3179,33 +3200,6 @@ function RoomHeaderSkeleton({ phoneBar }: { phoneBar: HTMLElement | null }) {
       <div className="space-y-2">
         <div className="bg-foreground/10 h-3 w-28 rounded-full" />
         <div className="bg-foreground/6 h-2.5 w-44 rounded-full" />
-      </div>
-    </div>
-  );
-}
-
-function ComposerSkeleton() {
-  const t = useTranslations("chat");
-  return (
-    <div className="panel composer-box chat-composer-width rounded-2xl">
-      <span className="sr-only" role="status">
-        {t("accessChecking")}
-      </span>
-      {/* Reuse the room's container query so a narrow composer reserves both lines. */}
-      <div aria-hidden className="chat-composer-body px-3 pt-1 pb-0.5 sm:px-4 sm:pb-1">
-        <div data-room-composer>
-          <div className="chat-input-line">
-            <div className="grid size-11 place-items-center">
-              <div className="bg-foreground/10 size-4 rounded-full" />
-            </div>
-            <div className="chat-input-editor flex items-center">
-              <div className="bg-foreground/6 h-3 w-48 max-w-[65%] rounded-full" />
-            </div>
-            <div className="chat-input-send grid size-11 place-items-center">
-              <div className="bg-foreground/10 size-9 rounded-full" />
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );

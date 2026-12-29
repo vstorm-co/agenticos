@@ -15,31 +15,31 @@ beforeEach(() => {
 describe("the dashboard layout client", () => {
   it("returns the saved arrangement when there is one", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ entries: [{ widget: "runs", span: "s8" }] });
-    await expect(getLayout()).resolves.toEqual({ entries: [{ widget: "runs", span: "s8" }] });
-    expect(apiClient.get).toHaveBeenCalledWith("/me/dashboard-layout");
+    await expect(getLayout("me")).resolves.toEqual({ entries: [{ widget: "runs", span: "s8" }] });
+    expect(apiClient.get).toHaveBeenCalledWith("/me/dashboard-layout?view=me");
   });
 
   it("reads a 404 as no saved layout, not as an error", async () => {
     vi.mocked(apiClient.get).mockRejectedValue(new ApiError(404, "No saved dashboard layout"));
-    await expect(getLayout()).resolves.toBeNull();
+    await expect(getLayout("me")).resolves.toBeNull();
   });
 
   it("rethrows any other failure", async () => {
     vi.mocked(apiClient.get).mockRejectedValue(new ApiError(500, "boom"));
-    await expect(getLayout()).rejects.toBeInstanceOf(ApiError);
+    await expect(getLayout("me")).rejects.toBeInstanceOf(ApiError);
   });
 
   it("saves the arrangement under an entries envelope", async () => {
     vi.mocked(apiClient.put).mockResolvedValue({ entries: [] });
-    await putLayout([{ widget: "spend", span: "s6" }]);
-    expect(apiClient.put).toHaveBeenCalledWith("/me/dashboard-layout", {
+    await putLayout("org", [{ widget: "spend", span: "s6" }]);
+    expect(apiClient.put).toHaveBeenCalledWith("/me/dashboard-layout?view=org", {
       entries: [{ widget: "spend", span: "s6" }],
     });
   });
 
   it("resets by deleting", async () => {
     vi.mocked(apiClient.delete).mockResolvedValue(undefined);
-    await deleteLayout();
-    expect(apiClient.delete).toHaveBeenCalledWith("/me/dashboard-layout");
+    await deleteLayout("group");
+    expect(apiClient.delete).toHaveBeenCalledWith("/me/dashboard-layout?view=group");
   });
 });

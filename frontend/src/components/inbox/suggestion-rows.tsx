@@ -96,7 +96,7 @@ export function SuggestionRows({
             >
               <SuggestionMark
                 suggestion={suggestion}
-                className={cn("bg-muted shadow-none", !dense && styles.mark)}
+                className={cn("bg-muted shadow-none", !dense && cn("rounded-full", styles.mark))}
               />
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-2">
@@ -209,7 +209,7 @@ export function SuggestionRows({
                   </>
                 ) : (
                   <>
-                    <Button asChild size="sm" className={styles.main}>
+                    <Button asChild size="sm" variant="secondary" className={styles.main}>
                       <Link href={workingChatUrl ?? suggestionChatUrl(suggestion.id)}>
                         {tInbox(workingChatUrl ? "card.open" : "card.discuss")}
                       </Link>
@@ -217,7 +217,7 @@ export function SuggestionRows({
                     <Button
                       type="button"
                       size="sm"
-                      variant="secondary"
+                      variant="ghost"
                       className={styles.second}
                       onClick={() => take(suggestion)}
                     >

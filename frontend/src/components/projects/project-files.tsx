@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
 import { useMemo, useRef, useState } from "react";
 import {
   FolderPlus,
@@ -250,10 +251,8 @@ function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
   const empty = files !== null && files.total === 0;
 
   const explorer = empty ? (
-    <div className="border-border flex min-h-0 flex-1 flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed px-3 py-12 text-center sm:px-6">
-      <span className="bg-muted text-foreground grid h-14 w-14 place-items-center rounded-xl">
-        <Upload className="h-6 w-6" aria-hidden />
-      </span>
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-3 py-12 text-center sm:px-6">
+      <EmptyIllustration icon={Upload} />
       <div className="max-w-md space-y-1">
         <p className="text-foreground text-base font-semibold">{t("noFilesYet")}</p>
         <p className="text-muted-foreground text-sm">

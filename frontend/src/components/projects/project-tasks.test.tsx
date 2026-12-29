@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   allowed: true,
   editTables: true,
   ensure: vi.fn(),
+  ensureError: null as Error | null,
+  idle: true,
   refetch: vi.fn(),
 }));
 vi.mock("@/hooks/use-durable-tasks", () => ({
@@ -23,7 +25,7 @@ vi.mock("@/hooks/use-durable-tasks", () => ({
       error: state.error,
       refetch: state.refetch,
     },
-    ensure: { mutate: state.ensure, isPending: false },
+    ensure: { mutate: state.ensure, isIdle: state.idle, error: state.ensureError },
   }),
 }));
 vi.mock("@/hooks/use-permissions", () => ({
@@ -53,6 +55,8 @@ beforeEach(() => {
   state.allowed = true;
   state.editTables = true;
   state.ensure.mockReset();
+  state.ensureError = null;
+  state.idle = true;
   state.refetch.mockReset();
 });
 
@@ -62,11 +66,23 @@ it("shows this project's own board in place, not another project's", () => {
   expect(screen.getByText("table t-mine embedded")).toBeInTheDocument();
 });
 
-it("starts the project's board for someone who may create tables", async () => {
+it("opens on empty lanes and starts the board for someone who may, once", () => {
+  const usable = { ...project, can_use: true };
+  const view = render(<ProjectTasks project={usable} />);
+  expect(state.ensure).toHaveBeenCalledExactlyOnceWith({ kind: "project", id: project.id });
+  expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+  expect(screen.queryByText("No tasks here yet")).toBeNull();
+  state.idle = false;
+  view.rerender(<ProjectTasks project={usable} />);
+  expect(state.ensure).toHaveBeenCalledOnce();
+});
+
+it("says a board could not be started, and starts it again on request", async () => {
+  state.idle = false;
+  state.ensureError = new Error("Offline");
   render(<ProjectTasks project={{ ...project, can_use: true }} />);
-  expect(screen.getByText("No tasks here yet")).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Start a task table" }));
-  expect(state.ensure).toHaveBeenCalledWith({ kind: "project", id: project.id });
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(state.ensure).toHaveBeenCalledExactlyOnceWith({ kind: "project", id: project.id });
 });
 
 it("offers no start to a reader who cannot create tables", () => {
@@ -74,6 +90,7 @@ it("offers no start to a reader who cannot create tables", () => {
   render(<ProjectTasks project={{ ...project, can_use: true }} />);
   expect(screen.getByText("No tasks here yet")).toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  expect(state.ensure).not.toHaveBeenCalled();
 });
 
 it("retries a failed board lookup instead of calling the project empty", async () => {
@@ -91,12 +108,13 @@ it("holds lanes in place while the boards load, neither empty nor a start", () =
   expect(loading.querySelectorAll(".grid-flow-col .w-80")).toHaveLength(6);
   expect(screen.queryByText("No tasks here yet")).not.toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  expect(state.ensure).not.toHaveBeenCalled();
 });
 
 it("keeps an existing board accessible when a table creator cannot edit tasks", () => {
   state.editTables = false;
   const view = render(<ProjectTasks project={project} />);
-  expect(screen.queryByRole("button", { name: "Start a task table" })).toBeNull();
+  expect(state.ensure).not.toHaveBeenCalled();
   state.boards = [{ ...board(project.id, "existing"), can_edit: false }];
   view.rerender(<ProjectTasks project={project} />);
   expect(screen.getByText("table existing embedded")).toBeVisible();

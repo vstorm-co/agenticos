@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { deleteLayout, getLayout, putLayout, type StoredLayout } from "@/lib/dashboard-layout-api";
+import type { DashboardView } from "@/lib/dashboard/layouts";
 import type { StoredEntry } from "@/lib/dashboard/preference";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
@@ -19,19 +20,22 @@ interface UseDashboardLayoutResult {
 }
 
 /**
- * The caller's saved dashboard arrangement for the active organization.
+ * The caller's saved arrangement of one dashboard view in the active organization.
  *
  * `null` means no preference, which the page turns into the audience default -
  * distinct from an empty arrangement (`[]`), which is a person who has hidden
  * every card. Both mutations write the query cache directly, so the page
  * re-renders from the new arrangement without a refetch round-trip.
  */
-export function useDashboardLayout(): UseDashboardLayoutResult {
+export function useDashboardLayout(view: DashboardView): UseDashboardLayoutResult {
   const queryClient = useQueryClient();
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
-  const queryKey = qk.dashboard.layout(activeOrgId ?? "current");
+  const queryKey = qk.dashboard.layout(activeOrgId ?? "current", view);
 
-  const { data, isLoading, error, refetch } = useQuery({ queryKey, queryFn: getLayout });
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey,
+    queryFn: () => getLayout(view),
+  });
 
   const saveMutation = useMutation({
     // Snapshot the key when the mutation starts, not when onSuccess runs: save,
@@ -39,7 +43,7 @@ export function useDashboardLayout(): UseDashboardLayoutResult {
     // in onSuccess would write org A's layout under org B's key.
     mutationFn: async (entries: StoredEntry[]) => ({
       key: queryKey,
-      layout: await putLayout(entries),
+      layout: await putLayout(view, entries),
     }),
     onSuccess: ({ key, layout }) => queryClient.setQueryData<StoredLayout | null>(key, layout),
   });
@@ -50,7 +54,7 @@ export function useDashboardLayout(): UseDashboardLayoutResult {
     // would write null under org B's key, dropping org B's saved arrangement.
     mutationFn: async () => {
       const key = queryKey;
-      await deleteLayout();
+      await deleteLayout(view);
       return key;
     },
     onSuccess: (key) => queryClient.setQueryData<StoredLayout | null>(key, null),

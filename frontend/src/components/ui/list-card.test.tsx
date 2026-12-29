@@ -151,16 +151,6 @@ describe("ListCard's content padding", () => {
 });
 
 describe("ListCardEmpty", () => {
-  it("has an agent look over a list with nothing yet, and an icon over one without matches", () => {
-    const { container, rerender } = render(<ListCardEmpty icon={BookOpen} title="No skills yet" />);
-    expect(container.querySelector("[data-peeking-agent]")).toHaveTextContent("No skills yet");
-
-    rerender(<ListCardEmpty icon={BookOpen} title="No matches" onClearFilters={vi.fn()} />);
-    expect(container.querySelector("[data-peeking-agent]")).toBeNull();
-    rerender(<ListCardEmpty icon={Lock} title="Not yours" />);
-    expect(container.querySelector("[data-peeking-agent]")).toBeNull();
-  });
-
   it("keeps the fading icon row around the section icon at all widths", () => {
     const { container } = render(<ListCardEmpty icon={Lock} title="Nothing here" />);
     const icons = Array.from(container.querySelectorAll("svg"));

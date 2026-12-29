@@ -1,5 +1,5 @@
 ---
-source_sha: "4e05a9f13bee"
+source_sha: "1966a10531af"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -20,7 +20,7 @@ Los operadores pueden consultar un plan con `agenticos cmd refresh-inbox --organ
 
 Los temas predeterminados distinguen el fondo, la barra lateral, las tarjetas y los paneles flotantes. El azul identifica enlaces y foco del teclado; los interruptores activados son verdes. Las etiquetas de navegación usan peso normal y la activa un peso medio. Los resúmenes del Builder muestran modelo, variables, estado de voz y primeros mensajes antes de abrir sus editores. El acceso y la recuperación de cuenta comparten un estilo de título conciso y un panel de marca estático.
 
-Los agregados de uso y gasto del dashboard reutilizan la misma respuesta en memoria para el mismo periodo durante un máximo de 30 minutos. No son contadores en directo: los eventos de ejecución no actualizan estos agregados después de cada ejecución. Una recarga completa del navegador parte de una caché vacía y consulta de nuevo la API. Los diseños guardados solo se solicitan en la vista de organización, donde están disponibles los controles de distribución.
+Los agregados de uso y gasto del dashboard reutilizan la misma respuesta en memoria para el mismo periodo durante un máximo de 30 minutos. No son contadores en directo: los eventos de ejecución no actualizan estos agregados después de cada ejecución. Una recarga completa del navegador parte de una caché vacía y consulta de nuevo la API.
 
 Lo que la configuración de tu organización aún necesita de ti espera al final de **Inbox**, y el siguiente paso aparece también sobre el cuadro de mensaje de un chat nuevo. Solo se muestra lo que falta y lo que tu rol permite: conectar un modelo, una primera tarea, tu correo o archivos e invitar al equipo.
 
@@ -46,7 +46,7 @@ Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista
 
 Las páginas se apoyan en una hoja redondeada junto a la barra lateral. **Nuevo chat** es el botón oscuro en la parte superior de la barra, la página abierta tiene una fila blanca y la bandeja de entrada cuenta lo pendiente en una insignia violeta.
 
-Plegada a su barra de iconos, la navegación conserva las páginas de uso diario - Overview, Chat, Rooms, Explore, Inbox, Projects y Agents - y la página en la que estás. Un único menú **More** reúne todas las demás páginas bajo sus encabezados. Abajo quedan la campana y tu avatar; una actualización sigue apareciendo como una flecha verde. La búsqueda, tus proyectos recientes y los ajustes de la barra lateral vuelven al abrirla, y Cmd o Ctrl + K abre la búsqueda en ambas vistas.
+Plegada a su barra de iconos, la navegación conserva las páginas de uso diario - Overview, Chat, Rooms, Explore, Inbox, Projects y Agents - y la página en la que estás. Un único menú **More** reúne todas las demás páginas bajo sus encabezados. Abajo quedan la campana y tu avatar; la versión que usas, y una más nueva si la hay, están en el menú de tu avatar. La búsqueda, tus proyectos recientes y los ajustes de la barra lateral vuelven al abrirla, y Cmd o Ctrl + K abre la búsqueda en ambas vistas.
 
 La lista de conversaciones de /chat empieza desplegada, con el control para plegarla, el chat nuevo y la búsqueda arriba. Plegarla en su barra se recuerda para tu cuenta en este navegador hasta que vuelvas a desplegarla. Al estrechar la ventana, primero se contrae la lista de conversaciones y después la navegación de la aplicación. Una barra contraída automáticamente se abre como panel superpuesto para conservar espacio para el chat y el workspace. Al ampliar la ventana se restaura la distribución sin cambiar las preferencias guardadas.
 
@@ -126,7 +126,7 @@ La tarjeta AI Architect controla la disponibilidad para la organización sin otr
 
 Los ajustes personales, de organización y de despliegue son una columna de tarjetas enmarcadas con el mismo encabezado: un título, una descripción visible y una acción opcional a la derecha, sin mosaico de icono. Las filas ponen la etiqueta a la izquierda y el control a la derecha. En tarjetas estrechas, los selectores grandes pasan a una fila independiente alineada a la derecha. La acción principal de una página de lista - **Invite teammate**, **New group**, **Add mapping**, **New command**, **Create key** - está a la derecha de su encabezado.
 
-La vista Me empieza con lo que espera tu decisión, seguido de tu período, lo que tus agentes hacen ahora, lo que han terminado y los agentes que más usas. Al lado está tu día: las rutinas programadas para hoy y tus tareas abiertas de la semana. Una parte sin contenido se omite.
+La vista Me está hecha de tarjetas que puedes reordenar. Empieza con lo que espera tu decisión y sigue con tu período, tu día - las rutinas programadas para hoy y tus tareas abiertas de la semana -, tus últimos chats, proyectos y agentes, en qué trabajan esos agentes y lo último que han hecho. Lo que espera y el trabajo en curso desaparecen de la página mientras no contienen nada.
 
 Las partes del dashboard personal cargan por separado y una lectura fallida permite reintentar. El área de trabajo no tiene botón para ampliarla, ni en el teléfono ni en escritorio; cambiar el tamaño de la ventana conserva los campos sin guardar.
 
@@ -310,7 +310,7 @@ Los miembros pueden reducir esa selección en **Ajustes → Perfil → Mi navega
 
 El editor no tiene vista previa propia: el resultado es la barra lateral de al lado. Enumera las secciones en una columna, de arriba abajo como la barra lateral que edita, deja en el pie solo Descartar y Guardar, y se abre como hoja inferior en el teléfono.
 
-Una selección vacía oculta intencionadamente todas las entradas principales. Las páginas que la organización ofrece pero la selección oculta quedan a un clic en **Más**, la última fila de la barra lateral: se abre junto a la barra lateral y solo enumera páginas que la persona puede abrir, bajo los encabezados de la barra lateral completa, en la barra plegada es un icono con su nombre en la información emergente, aparece también en el panel del teléfono y desaparece cuando no hay nada oculto.
+**Knowledge**, **Monitoring** y **Connections** empiezan plegadas bajo sus encabezados; un encabezado abre o pliega sus páginas, y la sección con la página en la que estás siempre está abierta. Una selección vacía oculta intencionadamente todas las entradas principales. Las páginas que la organización ofrece pero la selección oculta quedan a un clic en **Más**, la última fila de la barra lateral: se abre junto a la barra lateral y solo enumera páginas que la persona puede abrir, bajo los encabezados de la barra lateral completa, en la barra plegada es un icono con su nombre en la información emergente, aparece también en el panel del teléfono y desaparece cuando no hay nada oculto.
 
 Los borradores de navegación requieren **Guardar** y avisan antes de salir con cambios pendientes. Los ajustes de cuenta, el cambio de organización y el acceso del administrador siguen disponibles. Ocultar una página no revoca permisos: una persona autorizada aún puede abrir su URL. La comprobación normal de permisos se aplica después del filtro de presentación.
 
@@ -339,7 +339,7 @@ La regla cubre precios de respuestas, costes de delegaciones, totales de convers
 La página de inicio es una **cuadrícula de widgets que tú ordenas**, y es la
 respuesta a "qué está pasando" sin abrir cinco páginas.
 
-Existen cincuenta y siete tarjetas. No las verás todas: **cada tarjeta está
+Existen sesenta y seis tarjetas. No las verás todas: **cada tarjeta está
 protegida por el permiso que necesitan sus datos**, así que un widget que no
 puedes leer nunca se monta y sus consultas nunca se lanzan — excepto tus
 propias notificaciones, más abajo, que solo necesitan que hayas iniciado
@@ -351,7 +351,7 @@ puedes abrir. Todos empiezan en **Me**:
 
 | Vista            | Responde a                                                                                                                                                                                                                                                                                  |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Me**           | Lo que te espera, tu período, el trabajo en curso y terminado, tus agentes y, al lado, tu día: rutinas programadas y tareas. Es igual para todos y no se puede reorganizar. |
+| **Me**           | Lo que te espera, tu período, tu día, tus chats, proyectos y agentes, el trabajo en curso y lo último creado. |
 | **Organization** | La página que se ordena, descrita abajo                                                                                                                                                                                                                                                     |
 | **Group**        | Los miembros de un [grupo](departments.md) - sus runs, gasto, modelos, cuándo trabajan y quién lo usa más. El grupo se elige junto al selector. Un grupo cuyos miembros no ejecutaron nada en el periodo lo dice una vez, con un enlace al grupo, en lugar de una página de tarjetas vacías |
 | **Deployment**   | Solo para un [administrador del despliegue](permissions.md) — totales de la plataforma, salud, inquilinos más activos, valoraciones                                                                                                                                                         |
@@ -418,6 +418,12 @@ de como un pico en el borde derecho.
 Arrastra una tarjeta, cambia su tamaño, oculta otra. La disposición es **tuya** —
 ligada a ti y a la organización en la que estás, no a la organización — así que
 cambiarla no cambia la página de nadie más.
+
+Cada vista conserva su propia disposición: **Customize** está en Me, la organización, un grupo
+y el despliegue por igual, y cambiar una deja las demás como estaban. Todos los grupos
+comparten una disposición, solo con tarjetas que se pueden limitar a un grupo. El
+dashboard predeterminado de un rol y su restablecimiento se aplican a la vista de la
+organización.
 
 Guarda una disposición como **preset** con nombre para tener más de una e ir
 alternando. Un nombre repetido se rechaza en lugar de sobrescribir en silencio la
@@ -1743,7 +1749,7 @@ que un problema real se lea como algo tranquilo.
 
 ## Recapitulación { #recap }
 
-- El dashboard son **cincuenta y siete widgets** que ordenas tú, guardados por
+- El dashboard son **sesenta y seis widgets** que ordenas tú, guardados por
   persona y por organización — todos menos tus propias notificaciones
   protegidos por el permiso que necesitan sus datos.
 - Una disposición guardada **puede ocultar y reordenar, pero nunca revelar** — la
@@ -1761,7 +1767,7 @@ que un problema real se lea como algo tranquilo.
 
 Los administradores del despliegue ven la versión de compilación de la consola al pie del menú de la cuenta. El pie de la barra lateral solo la muestra cuando hay una actualización, y en la barra contraída esa actualización aparece como una flecha verde. Procede de la versión del paquete frontend incluida en la compilación y no requiere solicitudes de red. El texto emergente la identifica como versión de la consola; un proceso API actualizado por separado puede ejecutar otra versión.
 
-Una versión estable más reciente de AgenticOS resalta el número con un punto verde. Al pulsarlo se ven las versiones en uso y disponible y un enlace al lanzamiento oficial. La comprobación en segundo plano se ejecuta al abrir la consola, cada 30 minutos durante el uso y, si los datos están obsoletos, al recuperar el foco o la conexión. El servidor comparte los resultados públicos durante cinco minutos y no envía a GitHub datos de la cuenta, organización o despliegue. Los fallos de red mantienen visible la versión en uso sin afirmar que sea la última. El aviso no recarga la página ni instala actualizaciones automáticamente.
+Una versión estable más reciente de AgenticOS aparece como **Version … is available** en el menú de tu avatar, sobre la versión que usas, y abre el lanzamiento oficial. La comprobación en segundo plano se ejecuta al abrir la consola, cada 30 minutos durante el uso y, si los datos están obsoletos, al recuperar el foco o la conexión. El servidor comparte los resultados públicos durante cinco minutos y no envía a GitHub datos de la cuenta, organización o despliegue. Los fallos de red mantienen visible la versión en uso sin afirmar que sea la última. El aviso no recarga la página ni instala actualizaciones automáticamente.
 
 Tras iniciar sesión, **Novedades** muestra las notas públicas de GitHub de la versión instalada una vez por cuenta en este dispositivo. Se abre en el ordenador, no en el teléfono, y espera a que se cierre el onboarding. Una cuenta creada en el último día lo omite y parte de la versión instalada, porque una lista de cambios no es una novedad para quien acaba de llegar.
 

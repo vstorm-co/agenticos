@@ -7,7 +7,11 @@ import { AgentFace } from "@/components/dashboard/agent-face";
 import { OperatorPlanProposal } from "@/components/chat/operator-plan";
 import { RequestSubject, useRequestWords } from "@/components/chat/tool-approval-dialog";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
-import { AccountBadge, ApprovalDetails } from "@/components/runs/approval-request";
+import {
+  AccountBadge,
+  ApprovalDetails,
+  useArgumentLabel,
+} from "@/components/runs/approval-request";
 import { HeldRow, UndoAnswer, useHeldAnswer } from "@/components/runs/held-answer";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { quoteOf, RequestQuote } from "@/components/runs/request-quote";
@@ -19,7 +23,7 @@ import { visibleHandle } from "@/lib/asked-in-chat";
 import { approvalSummary } from "@/lib/agent-step-captions";
 import { InviteQuestion } from "@/components/chat/approval-subject";
 import { approvalKind, isSmallApproval, requestOf } from "@/lib/approval-card";
-import { callSummary } from "@/lib/approval-view";
+import { callSummary, summaryArgument } from "@/lib/approval-view";
 import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { isTableTool } from "@/lib/table-tool-calls";
 import { cn, formatDateTime, timeAgo } from "@/lib/utils";
@@ -122,6 +126,8 @@ export function PendingApproval({
     approval.tool_id === OPERATOR_PLAN_TOOL
       ? readOperatorPlan(approval.tool_args, approval.context?.covered ?? null)
       : null;
+  const argumentLabel = useArgumentLabel();
+  const summaryField = summaryArgument(approval.tool_args, summary);
   // Kept for a table write whose table this approver cannot read, so the card
   // still says what it targets; replaced by the named summary when it can.
   const tableLine =
@@ -153,7 +159,7 @@ export function PendingApproval({
   });
 
   const meta = (
-    <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+    <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs [&>*+*]:before:mr-1.5 [&>*+*]:before:inline-block [&>*+*]:before:content-['·']">
       {asksInWords && <span>{actor}</span>}
       <AccountBadge account={approval.account} />
       {askedLine && <span>{askedLine}</span>}
@@ -225,6 +231,11 @@ export function PendingApproval({
                   className="text-foreground/80 line-clamp-2 text-sm wrap-anywhere"
                   title={summary}
                 >
+                  {summaryField !== undefined && (
+                    <span className="text-muted-foreground inline-block w-21">
+                      {argumentLabel(summaryField)}
+                    </span>
+                  )}
                   {summary}
                 </p>
               )}

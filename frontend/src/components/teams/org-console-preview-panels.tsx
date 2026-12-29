@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { previewCatalogPolicies } from "@/lib/console-role-preview";
-import { resolveEffectiveLayout } from "@/lib/dashboard/preference";
+import { sanitizeEntries, sectionsFromItems } from "@/lib/dashboard/preference";
 import { resolveAudience, viewLayout, visibleSections } from "@/lib/dashboard/layouts";
 import type { ConsolePresentation, ConsoleRoleDefaults } from "@/lib/console-experience-api";
 import type { OrgRole } from "@/types/organization";
@@ -31,7 +31,7 @@ export function OrganizationConsolePreviewPanels({
   const layout =
     defaults?.dashboard == null
       ? viewLayout("me", audience)
-      : resolveEffectiveLayout(audience, defaults.dashboard.entries);
+      : sectionsFromItems(sanitizeEntries(defaults.dashboard.entries));
   const sections = visibleSections(layout, can, false);
   return (
     <div className="min-w-0 space-y-6">

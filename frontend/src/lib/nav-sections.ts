@@ -61,7 +61,7 @@ export type NavItem = {
   exact?: boolean;
   /** Stays on the collapsed rail, where every other destination waits under More. */
   rail?: boolean;
-  /** Joins the rail's entries in the full column; the others wait under More there too. */
+  /** Joins the rail's entries as a tile on a phone; the others wait under More there. */
   column?: boolean;
   /** A count beside the label: what waits in the inbox, or is unread in chats and rooms. */
   count?: "inbox" | "chat" | "rooms";
@@ -80,9 +80,9 @@ export type NavGroup = {
   adminOnly?: boolean;
   /**
    * Folded to its heading until somebody opens it, or until the page they are
-   * on is inside it. For the groups set up once and visited rarely - the
-   * connections an organization holds, its people - so the column a person
-   * reads every day is the part they use every day.
+   * on is inside it. For the groups visited less often, so the column a person
+   * reads every day is the part they use every day and the rest is one click
+   * away under its own heading.
    */
   collapsible?: boolean;
 };

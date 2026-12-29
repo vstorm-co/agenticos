@@ -46,6 +46,7 @@ import { useCreateAppDraft } from "@/hooks/use-create-app-draft";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import type { ArtifactDetail } from "@/types/artifact";
+import { AccessBadge } from "./artifact-viewer-bar";
 import { AppHistory } from "./app-history";
 import { AppReview, useAppDiscussion } from "./app-review";
 import { LinkData, ValueList, useAppValues } from "./app-values";
@@ -61,9 +62,14 @@ const HtmlEditor = dynamic(() => import("./html-editor").then((m) => m.HtmlEdito
 
 type Panel = "share" | "history" | "publish" | "link";
 interface Props {
-  app: Pick<ArtifactDetail, "id" | "title" | "can_edit" | "current_version">;
+  app: Pick<
+    ArtifactDetail,
+    "id" | "title" | "can_edit" | "current_version" | "public_url" | "visibility"
+  >;
   showDiscussion: boolean;
   onPublished: () => void;
+  /** Back to the page itself; absent while nothing of it is published. */
+  onView?: () => void;
   initialQuote: string;
   threadId: string | null;
   backHref: string;
@@ -73,6 +79,7 @@ export function AppWorkspace({
   app,
   showDiscussion,
   onPublished,
+  onView,
   initialQuote,
   threadId,
   backHref,
@@ -143,10 +150,9 @@ export function AppWorkspace({
   const linked = !!data.links.length;
   const invalid = !!(failure || draft?.outdated);
   const unavailable = invalid || offline;
-  const locked =
-    unavailable ||
-    !text.trim() ||
-    (linked ? data.rendered === null || data.unchanged : draft?.published && !dirty);
+  /** The working copy says what the published page says, so there is nothing to publish. */
+  const settled = !!(linked ? data.unchanged : draft?.published && !dirty);
+  const locked = unavailable || !text.trim() || (linked && data.rendered === null) || settled;
   const published = app.current_version?.id ?? null;
   const version = privateReview ? null : published;
   const { discussion } = useAppDiscussion(app.id, version, markdown && !raw && !review);
@@ -212,10 +218,45 @@ export function AppWorkspace({
   };
   const status = offline ? "offline" : working || dirty ? "saving" : "saved";
   const showSource = raw;
+  const mode = draft && (
+    <AppMode
+      preview={previewing}
+      change={(next) => {
+        // With nothing changed, what it would show is the page itself.
+        if (next && settled && !working && onView) {
+          onView();
+          return;
+        }
+        setRaw(false);
+        setPreviewing(next);
+      }}
+    />
+  );
+  const publishing = !(draft && settled && !dirty) && (
+    <Button
+      className="max-md:h-10 max-md:rounded-full max-md:px-3"
+      size="sm"
+      disabled={!draft || locked}
+      onClick={() => {
+        if (draft) {
+          setSnapshot({
+            revision: dirty ? null : draft.revision,
+            base: draft.base_version_id,
+            source: text,
+            rendered: data.rendered,
+            values: data.values,
+          });
+          setPanel("publish");
+        }
+      }}
+    >
+      {t(phone ? "publishShort" : "publish")}
+    </Button>
+  );
   return (
     <FileApp value={app.id}>
       <div className="bg-background relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex shrink-0 items-center gap-1 border-b px-2 py-1.5 md:flex-wrap md:gap-2 md:px-3 md:py-2">
+        <header className="flex shrink-0 items-center gap-1 border-b px-2 py-1.5 md:min-h-12 md:gap-2 md:px-3">
           <IconButton
             className="max-md:size-11 max-md:rounded-full"
             aria-label={t("back")}
@@ -224,12 +265,18 @@ export function AppWorkspace({
           >
             <ArrowLeft />
           </IconButton>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-sm font-semibold">{app.title}</h1>
-            <div role="status" className="text-muted-foreground flex items-center gap-1 text-xs">
-              <span className="hidden sm:inline">{t("workingCopy")}</span>
-              {draft && !invalid && (
+          <div className="flex min-w-0 flex-1 gap-x-3 max-md:flex-col md:items-center">
+            <h1 className="min-w-0 truncate text-sm font-semibold">{app.title}</h1>
+            {!phone && <AccessBadge artifact={app} />}
+            {!phone && mode}
+            <div
+              role="status"
+              className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs"
+            >
+              {/* Nothing to publish is nothing to tell: the page is what it says. */}
+              {draft && !invalid && !(settled && status === "saved") && (
                 <>
+                  <span className="hidden sm:inline">{t("workingCopy")}</span>
                   {status === "saved" ? <Check className="size-3" /> : <span>·</span>}
                   {t(status)}
                 </>
@@ -251,24 +298,21 @@ export function AppWorkspace({
             ))}
             {editors.length > 5 && <span className="ps-2 text-xs">+{editors.length - 5}</span>}
           </div>
-          {draft && (
-            <AppMode
-              preview={previewing}
-              change={(next) => {
-                setRaw(false);
-                setPreviewing(next);
-              }}
-            />
-          )}
-          <IconButton
-            className="aria-pressed:bg-accent rounded-full max-md:size-11"
+          {phone && mode}
+          {/* Before the rest, so what stays keeps its place when this comes and goes. */}
+          {!phone && publishing}
+          <Button
+            size="sm"
+            variant="ghost"
+            className="aria-pressed:bg-accent max-md:size-11 max-md:rounded-full max-md:p-0"
             disabled={!draft}
             aria-label={t("comments")}
             aria-pressed={review}
             onClick={() => setReview(!review)}
           >
-            <MessageSquare />
-          </IconButton>
+            <MessageSquare aria-hidden />
+            <span className="max-md:hidden">{t("comments")}</span>
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <IconButton
@@ -297,25 +341,7 @@ export function AppWorkspace({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button
-            className="rounded-full px-4 max-md:h-10 max-md:px-3"
-            size="sm"
-            disabled={!draft || locked}
-            onClick={() => {
-              if (draft) {
-                setSnapshot({
-                  revision: dirty ? null : draft.revision,
-                  base: draft.base_version_id,
-                  source: text,
-                  rendered: data.rendered,
-                  values: data.values,
-                });
-                setPanel("publish");
-              }
-            }}
-          >
-            {t(phone ? "publishShort" : "publish")}
-          </Button>
+          {phone && publishing}
         </header>
         {invalid && (
           <div

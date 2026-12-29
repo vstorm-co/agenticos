@@ -22,6 +22,7 @@ import {
   ApprovalDetails,
   Fields,
   ToolMark,
+  useArgumentLabel,
 } from "@/components/runs/approval-request";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
@@ -30,7 +31,7 @@ import { usePermissions } from "@/hooks";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { approvalSummary } from "@/lib/agent-step-captions";
 import { approvalKind, isSmallApproval, type ApprovalKind } from "@/lib/approval-card";
-import { callSummary, isMail, spokenArgs } from "@/lib/approval-view";
+import { callSummary, isMail, spokenArgs, summaryArgument } from "@/lib/approval-view";
 import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { cn } from "@/lib/utils";
 import type { ActionRequest, ReviewConfig, Decision, PendingApproval } from "@/types";
@@ -358,8 +359,11 @@ export function RequestSubject({
   action,
   meta,
   row = false,
+  titled = false,
 }: {
   action: ActionRequest;
+  /** The card around it already asks in a heading. */
+  titled?: boolean;
   /** Who asks and when, under a small call's own question. */
   meta?: ReactNode;
   /** In a list, where every row already carries the agent's face and a card would be a frame in a frame. */
@@ -371,7 +375,7 @@ export function RequestSubject({
     return isSmallApproval([action]) ? (
       <SmallRequest action={action} meta={meta} marked={!row} />
     ) : (
-      <GeneralRequest action={action} titled={planOf(action) !== null} large />
+      <GeneralRequest action={action} titled={titled || planOf(action) !== null} large />
     );
   return (
     <div className="space-y-1">
@@ -429,6 +433,7 @@ function GeneralRequest({
   const t = useTranslations("chat");
   const tTools = useTranslations("chat.tools");
   const phrase = useActionPhrase();
+  const argumentLabel = useArgumentLabel();
   // The Architect's agent draft is decided as a draft, not as a JSON call (#1799).
   const draft = action.tool_name === AGENT_DRAFT_TOOL ? draftArgs(action.args) : null;
   // An operator's plan is decided as the list of changes it is (#3904).
@@ -441,6 +446,7 @@ function GeneralRequest({
       ? (approvalSummary(action.capability_tool_id, action.context, tTools, action.tool_name) ??
         callSummary(args))
       : null;
+  const summaryField = summaryArgument(args, summary);
   return (
     <div className="flex gap-3">
       {!titled && <ToolMark toolName={action.tool_name} className={large ? "size-9" : "size-7"} />}
@@ -474,7 +480,14 @@ function GeneralRequest({
             )}
             title={summary}
           >
-            {summary}
+            {summaryField === undefined ? (
+              summary
+            ) : (
+              <>
+                <span className="inline-block w-21">{argumentLabel(summaryField)}</span>
+                <span className="text-foreground">{summary}</span>
+              </>
+            )}
           </p>
         )}
         {draft !== null ? (

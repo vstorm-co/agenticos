@@ -90,7 +90,7 @@ export function ChoiceGroup<T extends string>({
               CHOICE_OPTION,
               compact && "min-h-8",
               checked
-                ? "bg-control-active text-foreground font-semibold"
+                ? "bg-control-active text-foreground font-medium"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

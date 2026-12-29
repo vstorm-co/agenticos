@@ -3329,7 +3329,6 @@
     "accessChanged": "Достъпът е променен",
     "failedToChangeAccess": "Неуспешна промяна на достъпа",
     "accessLevelFor": "Ниво на достъп за {name}",
-    "accessChecking": "Проверка на достъпа до разговора…",
     "accessFailed": "Достъпът до този разговор не можа да бъде проверен",
     "accessRetry": "Нов опит",
     "forking": "Разклоняване на разговора…",
@@ -4599,18 +4598,11 @@
       },
       "my-summary": {
         "title": "Вашият период",
-        "description": "Вашите run-ове, колко са завършили, какво чака решение и колко са стрували.",
+        "description": "Вашите изпълнения по дни, колко са завършили и колко са стрували.",
         "runs": "Вашите run-ове",
         "finished": "Завършени",
-        "waiting": "Чакат вашия преглед",
         "spent": "Разход",
-        "spentLabel": "{amount} разход",
-        "waitingLabel": {
-          "approvals": "Действия за одобрение",
-          "questions": "Въпроси за отговор",
-          "suggestions": "Предложения от agent-и"
-        },
-        "review": "Прегледайте ги"
+        "spentLabel": "{amount} разход"
       },
       "eval-runs": {
         "title": "Run-ове на оценяване",
@@ -4821,6 +4813,18 @@
           "title": "Още няма стаи",
           "description": "Създайте стая в Чат или се присъединете към отворена стая там."
         }
+      },
+      "my-waiting": {
+        "title": "Чака ви",
+        "description": "Одобрения, въпроси и предложения, на които да отговорите тук. Изчезва от страницата, когато няма такива."
+      },
+      "my-day": {
+        "title": "Днес",
+        "description": "Рутини, планирани за днес, и вашите задачи за тази седмица."
+      },
+      "my-work": {
+        "title": "По какво работят вашите агенти",
+        "description": "Работата във фонов режим и последно завършеното. Изчезва от страницата, когато няма такава."
       }
     },
     "edit": {
@@ -5112,18 +5116,15 @@
       "ofRunsFailed": "{total, plural, =1 {от 1 run} other {от # run-а}} · <link>неуспешни: {failed}</link>"
     },
     "myDay": {
-      "waiting": "Чака ви",
       "openInbox": "Отваряне на Входящи",
-      "working": "Работят сега",
-      "finished": "Завършени",
-      "all": "Вижте всички",
-      "agents": "Вашите агенти",
       "runsByDay": "Run-ове по дни",
       "runs": "{count, plural, =0 {Няма run-ове} one {# run} other {# run-а}}",
-      "day": "Вашият ден",
       "today": "Днес",
       "tasks": "Вашите задачи",
-      "dueToday": "Днес"
+      "dueToday": "Днес",
+      "nothingWaiting": "Нищо не ви чака",
+      "noWork": "Няма текуща работа",
+      "dayClear": "Няма нищо планирано за днес"
     }
   },
   "errors": {
@@ -6427,8 +6428,6 @@
     "mobileApp": "Мобилно приложение",
     "consoleVersion": "Версия на конзолата {version}",
     "updateAvailable": "Има нова версия {version}",
-    "updateTitle": "Има обновяване",
-    "updateDescription": "Използвате {current}. Налична е AgenticOS {latest}.",
     "viewRelease": "Преглед на версията",
     "whatsNewTitle": "Какво ново в {version}",
     "whatsNewDescription": "Последните промени във версията, която използвате.",
@@ -19113,7 +19112,6 @@
     "chats": "Чатове",
     "files": "Файлове",
     "untitledChat": "Чат без заглавие",
-    "openChat": "Отваряне на {title}",
     "columnChat": "Чат",
     "columnAgents": "Agents",
     "columnActivity": "Последна активност",
@@ -22576,8 +22574,7 @@
       "user": "Следваща стъпка: човек",
       "agent": "Следваща стъпка: agent"
     },
-    "taskTable": "Таблица със задачи",
-    "startBoard": "Създаване на таблица със задачи"
+    "taskTable": "Таблица със задачи"
   },
   "setupHints": {
     "title": "Налични настройки",

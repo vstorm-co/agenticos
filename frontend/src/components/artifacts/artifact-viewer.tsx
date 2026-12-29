@@ -299,6 +299,15 @@ export function ArtifactViewer({
           setQuote("");
           void refetch();
         }}
+        onView={
+          artifact.current_version
+            ? () => {
+                setEditing(false);
+                setReview(false);
+                setQuote("");
+              }
+            : undefined
+        }
         initialQuote={quote}
         draftLink={draftLink === "1"}
         threadId={commentLink}

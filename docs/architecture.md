@@ -736,7 +736,7 @@ return await service.usage(ctx, scope=scope, ...)
     A row scoped to `(user_id, organization_id)` that only its owner reads and
     writes is not org data, so no permission gates it and there is no route that
     reaches somebody else's. `GET`/`PUT`/`DELETE /me/dashboard-layout` (the
-    saved dashboard arrangement) and its `/presets` shelf underneath (the named
+    saved arrangement of one dashboard `view`) and its `/presets` shelf underneath (the named
     arrangements a person switches between) are the pattern: `CurrentUser` +
     `ActiveOrg`, every query filtered on **both** ids. The composite key is the
     whole tenant boundary — a layout or preset saved in one organization is

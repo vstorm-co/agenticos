@@ -3313,7 +3313,6 @@
     "accessChanged": "Toegang gewijzigd",
     "failedToChangeAccess": "Toegang wijzigen mislukt",
     "accessLevelFor": "Toegangsniveau voor {name}",
-    "accessChecking": "Toegang tot het gesprek controleren…",
     "accessFailed": "Kon de toegang tot dit gesprek niet verifiëren",
     "accessRetry": "Opnieuw proberen",
     "forking": "Gesprek forken…",
@@ -4592,18 +4591,11 @@
       },
       "my-summary": {
         "title": "Jouw periode",
-        "description": "Je runs, hoeveel er klaar zijn, wat op een beslissing wacht en wat het kostte.",
+        "description": "Je runs per dag, hoeveel er klaar zijn en wat ze kostten.",
         "runs": "Je runs",
         "finished": "Klaar",
-        "waiting": "Wacht op jouw review",
         "spent": "Uitgegeven",
-        "spentLabel": "{amount} uitgegeven",
-        "waitingLabel": {
-          "approvals": "Acties om goed te keuren",
-          "questions": "Vragen om te beantwoorden",
-          "suggestions": "Suggesties van agents"
-        },
-        "review": "Verzoeken beoordelen"
+        "spentLabel": "{amount} uitgegeven"
       },
       "eval-runs": {
         "title": "Eval-runs",
@@ -4821,6 +4813,18 @@
           "title": "Nog geen ruimtes",
           "description": "Maak een ruimte aan in de chat, of word daar lid van een open ruimte."
         }
+      },
+      "my-waiting": {
+        "title": "Wacht op jou",
+        "description": "Goedkeuringen, vragen en voorstellen om hier te beantwoorden. Verdwijnt van de pagina als er geen zijn."
+      },
+      "my-day": {
+        "title": "Vandaag",
+        "description": "Routines die vandaag gepland staan en je eigen taken voor deze week."
+      },
+      "my-work": {
+        "title": "Waar je agents aan werken",
+        "description": "Werk op de achtergrond en wat het laatst klaar was. Verdwijnt van de pagina als er niets is."
       }
     },
     "edit": {
@@ -5112,18 +5116,15 @@
       "ofRunsFailed": "{total, plural, =1 {van 1 run} other {van # runs}} · <link>{failed} mislukt</link>"
     },
     "myDay": {
-      "waiting": "Wacht op jou",
       "openInbox": "Inbox openen",
-      "working": "Nu bezig",
-      "finished": "Klaar",
-      "all": "Alles bekijken",
-      "agents": "Je agents",
       "runsByDay": "Runs per dag",
       "runs": "{count, plural, =0 {Geen runs} one {# run} other {# runs}}",
-      "day": "Je dag",
       "today": "Vandaag",
       "tasks": "Je taken",
-      "dueToday": "Vandaag"
+      "dueToday": "Vandaag",
+      "nothingWaiting": "Er wacht niets op je",
+      "noWork": "Er loopt nu geen werk",
+      "dayClear": "Niets gepland voor vandaag"
     }
   },
   "errors": {
@@ -6311,8 +6312,6 @@
     "mobileApp": "Mobiele app",
     "consoleVersion": "Consoleversie {version}",
     "updateAvailable": "Versie {version} is beschikbaar",
-    "updateTitle": "Update beschikbaar",
-    "updateDescription": "Je gebruikt {current}. AgenticOS {latest} is beschikbaar.",
     "viewRelease": "Release bekijken",
     "whatsNewTitle": "Nieuw in {version}",
     "whatsNewDescription": "Recente wijzigingen in de versie die je gebruikt.",
@@ -18997,7 +18996,6 @@
     "chats": "Chats",
     "files": "Bestanden",
     "untitledChat": "Chat zonder titel",
-    "openChat": "{title} openen",
     "columnChat": "Chat",
     "columnAgents": "Agents",
     "columnActivity": "Laatste activiteit",
@@ -22460,8 +22458,7 @@
       "user": "Volgende stap: persoon",
       "agent": "Volgende stap: agent"
     },
-    "taskTable": "Takentabel",
-    "startBoard": "Takentabel aanmaken"
+    "taskTable": "Takentabel"
   },
   "setupHints": {
     "title": "Nog in te stellen",

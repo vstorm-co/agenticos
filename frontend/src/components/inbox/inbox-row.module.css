@@ -6,9 +6,11 @@
   gap: 0.5rem 0.75rem;
   -webkit-tap-highlight-color: transparent;
 }
+/* Round, as the agents' faces beside it are, so the list has one left edge. */
 .mark {
   width: 2.25rem;
   height: 2.25rem;
+  border-radius: 999px;
 }
 .title {
   color: var(--color-foreground);
@@ -53,7 +55,7 @@
 }
 /* The main step, the other one and the rest each keep one column down the list. */
 .controls {
-  --step: 8.5rem;
+  --step: 7rem;
 }
 .main {
   grid-column: 1;

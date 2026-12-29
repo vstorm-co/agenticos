@@ -641,7 +641,7 @@ export const qk = {
      * per user *and* per org, so switching org must refetch rather than paint
      * one org's arrangement onto another's dashboard.
      */
-    layout: (orgId: string) => ["dashboard", "layout", orgId] as const,
+    layout: (orgId: string, view: string) => ["dashboard", "layout", orgId, view] as const,
     /** The caller's named presets, keyed on the organization for the same reason. */
     presets: (orgId: string) => ["dashboard", "presets", orgId] as const,
   },

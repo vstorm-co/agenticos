@@ -31,7 +31,7 @@ interface Colleague {
 
 /**
  * Everybody the reader can write to alone, under their rooms: the ones they
- * already talk with first, then the rest of the organization by name. A press
+ * talked with last first, then the rest of the organization by name. A press
  * opens the conversation, and begins it where there was none.
  */
 export function DirectSection(props: {
@@ -85,16 +85,13 @@ function People({
   for (const room of rooms)
     if (room.direct) known.set(room.direct.user_id, { person: room.direct, room });
   if (known.size === 0) return null;
-  const said = ({ room }: Colleague) => (room ? Date.parse(room.updated_at ?? room.created_at) : 0);
-  const news = ({ room }: Colleague) => Number((room?.unread_count ?? 0) > 0);
+  // Only something said moves a person. A conversation nobody wrote in yet has no
+  // `updated_at`, and unread is told by the row itself: by either, pressing a name
+  // took it from under the pointer.
+  const said = ({ room }: Colleague) => (room?.updated_at ? Date.parse(room.updated_at) : 0);
   const found = [...known.values()]
     .filter(({ person }) => person.name.toLocaleLowerCase().includes(wanted))
-    .sort(
-      (a, b) =>
-        news(b) - news(a) ||
-        said(b) - said(a) ||
-        a.person.name.localeCompare(b.person.name, locale),
-    );
+    .sort((a, b) => said(b) - said(a) || a.person.name.localeCompare(b.person.name, locale));
   const last = Math.max(0, Math.ceil(found.length / PAGE) - 1);
   // Another search starts from its first page; a shorter list keeps the page it still has.
   const page = asked.term === term ? Math.min(asked.page, last) : 0;

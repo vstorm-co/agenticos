@@ -234,6 +234,15 @@ export function callSummary(
   return line.length > SUMMARY_LENGTH ? `${line.slice(0, SUMMARY_LENGTH - 1)}…` : line;
 }
 
+/**
+ * The argument `summary` came from, where the call's destinations are drawn as
+ * named rows: beside them a bare value ("member") says nothing about itself.
+ */
+export function summaryArgument(args: Record<string, unknown>, summary: string | null) {
+  if (summary === null || destinationArgs(spokenArgs(args)).length === 0) return undefined;
+  return Object.entries(args).find(([, value]) => value === summary)?.[0];
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }

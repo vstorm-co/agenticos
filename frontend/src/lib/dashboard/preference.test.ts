@@ -8,7 +8,6 @@ import {
   groupItems,
   newDivider,
   newPlacement,
-  resolveEffectiveLayout,
   sanitizeEntries,
   sectionsFromItems,
   toStored,
@@ -140,26 +139,6 @@ describe("sectionsFromItems", () => {
 
   it("drops a divider with no cards under it", () => {
     expect(sectionsFromItems([{ kind: "section", label: "Empty", accent: "neutral" }])).toEqual([]);
-  });
-});
-
-describe("resolveEffectiveLayout", () => {
-  it("falls back to the audience default when nothing is stored", () => {
-    expect(resolveEffectiveLayout("steward", null)).toBe(LAYOUTS.steward);
-  });
-
-  it("wraps a stored arrangement as one untitled custom section", () => {
-    expect(resolveEffectiveLayout("member", [{ widget: "runs", span: "s8", rows: "r4" }])).toEqual([
-      {
-        id: CUSTOM_SECTION_ID,
-        titleKey: null,
-        entries: [{ widget: "runs", span: "s8", rows: "r4" }],
-      },
-    ]);
-  });
-
-  it("drops a section left empty once its unknown widgets are sanitized out", () => {
-    expect(resolveEffectiveLayout("member", [{ widget: "retired", span: "s8" }])).toEqual([]);
   });
 });
 

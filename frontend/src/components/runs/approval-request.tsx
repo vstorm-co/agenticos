@@ -151,7 +151,7 @@ function argumentOrder(name: string): number {
 const NAMED = ["to", "cc", "bcc", "email", "recipients", "subject", "channel", "body"] as const;
 
 /** An argument's name in words: the reader's where it is a common one, else its own. */
-function useArgumentLabel(): (name: string) => string {
+export function useArgumentLabel(): (name: string) => string {
   const t = useTranslations("pages.runs.argument");
   return (name) => {
     const known = NAMED.find((key) => key === name);

@@ -383,8 +383,6 @@
     "mobileApp": "Aplikacja mobilna",
     "consoleVersion": "Wersja konsoli {version}",
     "updateAvailable": "Dostępna jest wersja {version}",
-    "updateTitle": "Dostępna aktualizacja",
-    "updateDescription": "Używasz wersji {current}. Dostępny jest AgenticOS {latest}.",
     "viewRelease": "Zobacz wydanie",
     "whatsNewTitle": "Co nowego w {version}",
     "whatsNewDescription": "Zmiany w wersji, z której korzystasz.",
@@ -2234,7 +2232,6 @@
     "accessChanged": "Zmieniono dostęp",
     "failedToChangeAccess": "Nie udało się zmienić dostępu",
     "accessLevelFor": "Poziom dostępu dla {name}",
-    "accessChecking": "Sprawdzanie dostępu do rozmowy…",
     "accessFailed": "Nie udało się sprawdzić dostępu do tej rozmowy",
     "accessRetry": "Spróbuj ponownie",
     "forking": "Tworzenie odgałęzienia rozmowy…",
@@ -7594,18 +7591,11 @@
       },
       "my-summary": {
         "title": "Twój okres",
-        "description": "Twoje runy, ile się skończyło, co czeka na decyzję i ile to kosztowało.",
+        "description": "Twoje uruchomienia dzień po dniu, ile się skończyło i ile kosztowały.",
         "runs": "Twoje runy",
         "finished": "Ukończone",
-        "waiting": "Do przejrzenia",
         "spent": "Wydane",
-        "spentLabel": "wydano {amount}",
-        "waitingLabel": {
-          "approvals": "Akcje do zatwierdzenia",
-          "questions": "Pytania do odpowiedzi",
-          "suggestions": "Sugestie agentów"
-        },
-        "review": "Przejrzyj"
+        "spentLabel": "wydano {amount}"
       },
       "eval-runs": {
         "title": "Runy ewaluacji",
@@ -7816,6 +7806,18 @@
           "title": "Nie jesteś jeszcze w żadnym pokoju",
           "description": "Utwórz pokój w czacie albo dołącz tam do otwartego."
         }
+      },
+      "my-waiting": {
+        "title": "Czeka na Ciebie",
+        "description": "Zgody, pytania i propozycje do rozpatrzenia na miejscu. Znika ze strony, gdy ich nie ma."
+      },
+      "my-day": {
+        "title": "Dzisiaj",
+        "description": "Rutyny zaplanowane na dziś i Twoje zadania na ten tydzień."
+      },
+      "my-work": {
+        "title": "Nad czym pracują Twoi agenci",
+        "description": "Praca w tle i to, co ostatnio skończono. Znika ze strony, gdy nic takiego nie ma."
       }
     },
     "edit": {
@@ -8107,18 +8109,15 @@
       "ofRunsFailed": "{total, plural, =1 {z 1 runu} other {z # runów}} · <link>nieudane: {failed}</link>"
     },
     "myDay": {
-      "waiting": "Czeka na Ciebie",
       "openInbox": "Otwórz Inbox",
-      "working": "Teraz pracują",
-      "finished": "Skończone",
-      "all": "Pokaż wszystko",
-      "agents": "Twoi agenci",
       "runsByDay": "Uruchomienia według dni",
       "runs": "{count, plural, =0 {Brak uruchomień} one {# uruchomienie} few {# uruchomienia} other {# uruchomień}}",
-      "day": "Twój dzień",
       "today": "Dzisiaj",
       "tasks": "Twoje zadania",
-      "dueToday": "Dzisiaj"
+      "dueToday": "Dzisiaj",
+      "nothingWaiting": "Nic na Ciebie nie czeka",
+      "noWork": "Nic teraz nie jest w toku",
+      "dayClear": "Na dziś nic nie zaplanowano"
     }
   },
   "ui": {
@@ -14787,7 +14786,6 @@
     "chats": "Czaty",
     "files": "Pliki",
     "untitledChat": "Czat bez tytułu",
-    "openChat": "Otwórz {title}",
     "columnChat": "Czat",
     "columnAgents": "Agenci",
     "columnActivity": "Ostatnia aktywność",
@@ -22343,8 +22341,7 @@
       "user": "Następny krok: osoba",
       "agent": "Następny krok: agent"
     },
-    "taskTable": "Tabela zadań",
-    "startBoard": "Utwórz tabelę zadań"
+    "taskTable": "Tabela zadań"
   },
   "setupHints": {
     "title": "Konfiguracja do uzupełnienia",

@@ -31,7 +31,7 @@ const REVIEWED: Partial<Record<RoutineBlockerCode, RoutineAccessTab>> = {
  * with the way to fix it where this caller has one.
  */
 export function RoutineBlockers({
-  blockers,
+  blockers: read,
   paused,
   canReview,
   onReview,
@@ -49,6 +49,8 @@ export function RoutineBlockers({
   const t = useTranslations("triggers.blockers");
   const common = useTranslations("common");
   const retry = useRetryRoutineReadiness();
+  // An answer on its way is nothing to act on, and a line for it came and went under every row.
+  const blockers = read.filter((blocker) => blocker.code !== "readiness_checking");
   if (blockers.length === 0) return null;
   // Every reviewed reason is fixed in the same dialog, so only the first offers it.
   const reviewAt = blockers.find((blocker) => REVIEWED[blocker.code] !== undefined)?.code;

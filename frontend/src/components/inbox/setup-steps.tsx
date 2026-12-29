@@ -143,7 +143,10 @@ export function SetupRows({ steps }: { steps: SetupStep[] }) {
       {steps.map((step) => (
         <li key={step.id} aria-label={step.title} className={styles.row}>
           <span
-            className={cn(styles.mark, "bg-muted grid place-items-center rounded-lg")}
+            className={cn(
+              styles.mark,
+              "bg-muted text-muted-foreground grid place-items-center rounded-full",
+            )}
             aria-hidden
           >
             <step.icon className="size-4" />
@@ -153,11 +156,11 @@ export function SetupRows({ steps }: { steps: SetupStep[] }) {
             <span className={styles.metadata}>{t("label")}</span>
           </div>
           <div className={cn(styles.controls, styles.actions)}>
-            <SetupAction step={step} size="sm" className={styles.main} />
+            <SetupAction step={step} size="sm" variant="secondary" className={styles.main} />
             <Button
               type="button"
               size="sm"
-              variant="secondary"
+              variant="ghost"
               className={styles.second}
               title={later}
               onClick={step.later}

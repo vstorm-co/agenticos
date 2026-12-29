@@ -16,6 +16,13 @@
   overflow: hidden;
 }
 
+/* A line along the button's edge: filling the whole of it read as a grey block. */
+[data-undo] > .left {
+  inset-block-start: auto;
+  block-size: 2px;
+  background: color-mix(in oklab, currentColor 45%, transparent);
+}
+
 .mark {
   fill: none;
   stroke: var(--color-card);

@@ -44,6 +44,7 @@ import {
   IconTooltip,
   InlineRename,
 } from "@/components/ui";
+import { AppMode } from "./app-mode";
 import { UseTemplateButton } from "./use-template-button";
 import { ArtifactActionsMenu } from "@/components/artifacts/artifact-actions-menu";
 import { LiveBadge, type LiveHealth } from "@/components/artifacts/live-badge";
@@ -61,7 +62,11 @@ const MAX_TITLE = 200;
  * carry grants, which this page does not load, and naming it private would tell
  * its owner nobody else can open it when somebody can.
  */
-function AccessBadge({ artifact }: { artifact: ArtifactDetail }) {
+export function AccessBadge({
+  artifact,
+}: {
+  artifact: Pick<ArtifactDetail, "public_url" | "visibility">;
+}) {
   const t = useTranslations("artifacts");
   const [Icon, label] =
     artifact.public_url !== null
@@ -315,6 +320,7 @@ export function ArtifactViewerBar({
               </Badge>
             )}
             {!phone && <AccessBadge artifact={artifact} />}
+            {!phone && !renaming && onEdit && <AppMode preview change={onEdit} />}
           </>
         )}
       </div>
@@ -323,16 +329,15 @@ export function ArtifactViewerBar({
           <LiveBadge health={live} />
         </span>
       )}
-      {!renaming && artifact && onEdit && (
+      {phone && !renaming && artifact && onEdit && (
         <Button
           size="sm"
           variant="ghost"
-          aria-label={phone ? work("edit") : undefined}
-          className="shrink-0 max-md:size-11 max-md:rounded-full max-md:border max-md:p-0"
+          aria-label={work("edit")}
+          className="size-11 shrink-0 rounded-full border p-0"
           onClick={onEdit}
         >
           <Pencil aria-hidden />
-          {!phone && tc("edit")}
         </Button>
       )}
       {artifact !== null && (

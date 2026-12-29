@@ -96,15 +96,35 @@ it("brings together what was made, what is left, what was said and what is read"
   }
 });
 
-it("says what is empty, and tells a finished board from an unused one", () => {
-  const { rerender } = render(<ProjectHome project={project} onOpen={vi.fn()} />);
-  const tasks = screen.getByRole("region", { name: "Tasks" }).textContent;
-  rerender(<ProjectHome project={{ ...project, task_count: 2, tasks_done: 2 }} onOpen={vi.fn()} />);
-  expect(screen.getByRole("region", { name: "Tasks" }).textContent).not.toBe(tasks);
-  const mine = screen.getByRole("region", { name: "Chats" }).textContent;
-  rerender(<ProjectHome project={{ ...project, can_use: false }} onOpen={vi.fn()} />);
-  expect(screen.getByRole("region", { name: "Chats" }).textContent).not.toBe(mine);
-  expect(screen.queryByRole("region", { name: "Files" })).toBeNull();
+it("leads to the first item of every part with nothing in it, instead of boxes saying so", async () => {
+  const onOpen = vi.fn();
+  const { rerender } = render(<ProjectHome project={project} onOpen={onOpen} />);
+  expect(screen.queryByRole("region")).toBeNull();
+  expect(screen.getByRole("link", { name: "New chat" })).toHaveAttribute(
+    "href",
+    expect.stringContaining(project.id),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "New task" }));
+  expect(onOpen).toHaveBeenLastCalledWith("tasks");
+  await userEvent.click(screen.getByRole("button", { name: "Add file" }));
+  expect(onOpen).toHaveBeenLastCalledWith("files");
+
+  state.chats = { chats: [chat("1")], total: 1 };
+  rerender(<ProjectHome project={{ ...project, task_count: 2, tasks_done: 2 }} onOpen={onOpen} />);
+  expect(screen.getByRole("region", { name: "Tasks" })).toHaveTextContent("Every task is done");
+  expect(screen.getByRole("region", { name: "Chats" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "New task" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Add file" })).toBeInTheDocument();
+});
+
+it("tells a reader who cannot add anything that the project is empty, once", () => {
+  const reader = { ...project, can_use: false };
+  const { rerender } = render(<ProjectHome project={reader} onOpen={vi.fn()} />);
+  expect(screen.getByText("Nothing in this project yet")).toBeInTheDocument();
+  expect(screen.queryByRole("button")).toBeNull();
+  state.chats = { chats: [chat("1")], total: 1 };
+  rerender(<ProjectHome project={{ ...reader }} onOpen={vi.fn()} />);
+  expect(screen.queryByText("Nothing in this project yet")).toBeNull();
 });
 
 it("offers a reader the files without a way to add one", () => {

@@ -25,75 +25,80 @@ const NOBODY = () => false;
 
 /** Which single permission opens each widget - the truth table of the page.
  * `"everyone"` is the one card whose primary read needs no permission at all. */
-const GATE_TABLE: Record<WidgetId, Permission | "app_admin" | "everyone"> = {
-  summary: Perm.runsView,
-  "activity-rhythm": Perm.runsView,
-  channels: Perm.channelsManage,
-  routines: Perm.agentsView,
-  "event-sources": Perm.eventSourcesView,
-  knowledge: Perm.collectionsView,
-  tables: Perm.tablesView,
-  workflows: Perm.workflowsView,
-  "approval-outcomes": Perm.workflowsView,
-  "workflow-logs": Perm.workflowsView,
-  platform: "app_admin",
-  health: "app_admin",
-  "background-tasks": "everyone",
-  "background-jobs": "app_admin",
-  "top-orgs": "app_admin",
-  "platform-ratings": "app_admin",
-  runs: Perm.runsView,
-  outcomes: Perm.runsView,
-  surfaces: Perm.runsView,
-  agents: Perm.runsView,
-  latency: Perm.runsView,
-  "active-users": Perm.runsView,
-  "top-people": Perm.runsView,
-  spend: Perm.runsView,
-  "model-mix": Perm.runsView,
-  "version-compare": Perm.runsView,
-  approvals: Perm.approvalsDecide,
-  "recent-failures": Perm.runsView,
-  "budget-headroom": Perm.runsView,
-  "department-spend": Perm.runsView,
-  "mcp-health": Perm.mcpManage,
-  "knowledge-freshness": Perm.collectionsView,
-  members: Perm.membersManage,
-  reachable: Perm.membersView,
-  "org-ratings": Perm.runsView,
-  "department-quality": Perm.runsView,
-  "my-agents": Perm.agentsView,
-  conversations: Perm.agentsRun,
-  rooms: "everyone",
-  "my-activity": Perm.agentsRun,
-  "my-summary": Perm.agentsRun,
-  "my-top-agents": Perm.agentsRun,
-  "my-quality": Perm.agentsRun,
-  "shared-with-you": Perm.agentsView,
-  artifacts: Perm.artifactsView,
-  datasets: Perm.datasetsView,
-  "knowledge-gaps": Perm.runsView,
-  "needs-attention": Perm.runsView,
-  "improvements-waiting": Perm.runsView,
-  "github-skills": Perm.skillsView,
-  "review-queue": Perm.datasetsView,
-  "eval-runs": Perm.runsView,
-  "eval-suites": Perm.runsView,
-  "authoring-suggestions": Perm.agentsEdit,
-  "voice-minutes": Perm.runsView,
-  "phone-calls": "everyone",
-  projects: Perm.projectsView,
-  "recent-visuals": Perm.agentsRun,
-  "sandbox-capacity": Perm.connectionsView,
-  "sandbox-sessions": Perm.connectionsView,
-  "sandbox-policy": Perm.connectionsView,
-  notifications: "everyone",
-  suggestions: Perm.agentsRun,
-};
+const GATE_TABLE: Record<WidgetId, Permission | readonly Permission[] | "app_admin" | "everyone"> =
+  {
+    summary: Perm.runsView,
+    "activity-rhythm": Perm.runsView,
+    channels: Perm.channelsManage,
+    routines: Perm.agentsView,
+    "event-sources": Perm.eventSourcesView,
+    knowledge: Perm.collectionsView,
+    tables: Perm.tablesView,
+    workflows: Perm.workflowsView,
+    "approval-outcomes": Perm.workflowsView,
+    "workflow-logs": Perm.workflowsView,
+    platform: "app_admin",
+    health: "app_admin",
+    "background-tasks": "everyone",
+    "background-jobs": "app_admin",
+    "top-orgs": "app_admin",
+    "platform-ratings": "app_admin",
+    runs: Perm.runsView,
+    outcomes: Perm.runsView,
+    surfaces: Perm.runsView,
+    agents: Perm.runsView,
+    latency: Perm.runsView,
+    "active-users": Perm.runsView,
+    "top-people": Perm.runsView,
+    spend: Perm.runsView,
+    "model-mix": Perm.runsView,
+    "version-compare": Perm.runsView,
+    approvals: Perm.approvalsDecide,
+    "recent-failures": Perm.runsView,
+    "budget-headroom": Perm.runsView,
+    "department-spend": Perm.runsView,
+    "mcp-health": Perm.mcpManage,
+    "knowledge-freshness": Perm.collectionsView,
+    members: Perm.membersManage,
+    reachable: Perm.membersView,
+    "org-ratings": Perm.runsView,
+    "department-quality": Perm.runsView,
+    "my-agents": Perm.agentsView,
+    conversations: Perm.agentsRun,
+    rooms: "everyone",
+    "my-activity": Perm.agentsRun,
+    "my-summary": Perm.agentsRun,
+    "my-waiting": "everyone",
+    // Two reads in one card: either alone fills it.
+    "my-day": [Perm.tablesView, Perm.agentsView],
+    "my-work": Perm.agentsRun,
+    "my-top-agents": Perm.agentsRun,
+    "my-quality": Perm.agentsRun,
+    "shared-with-you": Perm.agentsView,
+    artifacts: Perm.artifactsView,
+    datasets: Perm.datasetsView,
+    "knowledge-gaps": Perm.runsView,
+    "needs-attention": Perm.runsView,
+    "improvements-waiting": Perm.runsView,
+    "github-skills": Perm.skillsView,
+    "review-queue": Perm.datasetsView,
+    "eval-runs": Perm.runsView,
+    "eval-suites": Perm.runsView,
+    "authoring-suggestions": Perm.agentsEdit,
+    "voice-minutes": Perm.runsView,
+    "phone-calls": "everyone",
+    projects: Perm.projectsView,
+    "recent-visuals": Perm.agentsRun,
+    "sandbox-capacity": Perm.connectionsView,
+    "sandbox-sessions": Perm.connectionsView,
+    "sandbox-policy": Perm.connectionsView,
+    notifications: "everyone",
+    suggestions: Perm.agentsRun,
+  };
 
 describe("the widget catalog", () => {
-  it("holds all sixty-three widgets", () => {
-    expect(WIDGET_IDS).toHaveLength(63);
+  it("holds all sixty-six widgets", () => {
+    expect(WIDGET_IDS).toHaveLength(66);
   });
 
   it.each(WIDGET_IDS)("%s has a title and a description under its own id", (id) => {
@@ -113,6 +118,9 @@ describe("the widget catalog", () => {
       expect(gate(() => true, false)).toBe(false);
     } else if (expected === "everyone") {
       expect(gate(NOBODY, false)).toBe(true);
+    } else if (typeof expected !== "string") {
+      for (const one of expected) expect(gate(canOnly(one), false)).toBe(true);
+      expect(gate((permission) => !expected.includes(permission), false)).toBe(false);
     } else {
       expect(gate(canOnly(expected), false)).toBe(true);
       // Holding everything except the gate's permission is not enough.
@@ -129,7 +137,13 @@ describe("the widget catalog", () => {
     // are the rooms a person is in: membership, not a role, opens a room.
     const visible = WIDGET_IDS.filter((id) => WIDGETS[id].gate(NOBODY, false));
 
-    expect(visible).toEqual(["background-tasks", "notifications", "phone-calls", "rooms"]);
+    expect([...visible].sort()).toEqual([
+      "background-tasks",
+      "my-waiting",
+      "notifications",
+      "phone-calls",
+      "rooms",
+    ]);
   });
 
   it("every widget's default span is a class the grid knows", () => {

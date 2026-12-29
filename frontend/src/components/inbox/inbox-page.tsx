@@ -333,7 +333,10 @@ function Decided() {
     <ul className={styles.rows}>
       {decided.map((item) => (
         <li key={item.id} aria-label={item.title} className={styles.row}>
-          <SuggestionMark suggestion={item} className={`bg-muted shadow-none ${styles.mark}`} />
+          <SuggestionMark
+            suggestion={item}
+            className={`bg-muted rounded-full shadow-none ${styles.mark}`}
+          />
           <div className="min-w-0">
             <p className={styles.title}>{item.title}</p>
             <span className={styles.metadata}>

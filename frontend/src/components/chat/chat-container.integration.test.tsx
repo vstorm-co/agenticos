@@ -2449,10 +2449,11 @@ describe("the chat container - a conversation shared with the reader", () => {
     openShared(new Promise<never>(() => {}));
     mount();
 
-    expect(
-      await screen.findByText("Checking conversation access…", undefined, SETTLE),
-    ).toBeVisible();
-    expect(screen.queryByRole("textbox")).toBeNull();
+    // The composer is already there, in its place, without a word about the check.
+    const composer = await screen.findByRole("textbox", undefined, SETTLE);
+    expect(composer).toHaveAttribute("aria-disabled", "true");
+    expect(composer.closest(".composer-box")).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByText(/access/i)).toBeNull();
     // Not archived, and not said to be: it is only not known yet.
     expect(screen.queryByText("This conversation is archived")).toBeNull();
   });
@@ -2521,7 +2522,8 @@ describe("the chat container - a conversation shared with the reader", () => {
     );
     expect(screen.queryByText(room.name)).toBeNull();
     expect(container.querySelector("[data-chat-floating-controls]")).toBeNull();
-    expect(screen.queryByRole("textbox")).toBeNull();
+    // The composer already stands in its place, taking nothing yet.
+    expect(screen.getByRole("textbox")).toHaveAttribute("aria-disabled", "true");
     await act(async () => transcript.resolve());
     await waitFor(() => expect(get).toHaveBeenCalledWith("/conversations/c-room/metadata"));
     expect(screen.queryByText(text)).toBeNull();
@@ -2530,6 +2532,18 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(await screen.findByText(text)).toBeVisible();
     expect(container.querySelector("[data-room-transcript]")).not.toHaveAttribute("aria-busy");
     expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("opens a chat in a chat's width while the rooms are still being read", async () => {
+    const read = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url.startsWith("/rooms?joined=true") ? new Promise(() => {}) : read(url),
+    );
+    window.history.replaceState(null, "", "/chat?id=c-1");
+    const { container } = mount("c-1", true);
+    await screen.findByRole("textbox");
+    expect(container.querySelector(".chat-content-rail")).not.toBeNull();
+    expect(container.querySelector(".chat-room-rail")).toBeNull();
   });
 
   it("closes an open chat that quotes a room when the organization disables Rooms", async () => {
@@ -4239,7 +4253,6 @@ it("keeps the same composer when the first turn learns its new conversation id",
   mount();
   const composer = await screen.findByRole("textbox");
   receive("conversation_created", { conversation_id: "c-created" });
-  expect(screen.queryByText("Checking conversation access…")).toBeNull();
   expect(screen.getByRole("textbox")).toBe(composer);
 });
 

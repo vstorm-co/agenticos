@@ -50,7 +50,6 @@ vi.mock("@/hooks/use-waiting-workflow-questions", () => ({
 }));
 const sidebar = {
   openGroups: [] as string[],
-  closedGroups: [] as string[],
   toggleGroup: vi.fn<(key: string) => void>(),
 };
 vi.mock("@/stores", () => ({
@@ -59,7 +58,6 @@ vi.mock("@/stores", () => ({
 }));
 
 beforeEach(() => {
-  sidebar.closedGroups = [];
   approvals.mockReturnValue(0);
   questions.mockReturnValue(0);
   workflowQuestions.mockReturnValue(0);
@@ -176,30 +174,26 @@ describe("SidebarNav", () => {
     }
   });
 
-  it("keeps the column to everyday pages and the open one, with the rest under More", async () => {
+  it("lists every section under its heading, the rarer ones folded, with no More", () => {
+    can.mockReturnValue(true);
+    sidebar.openGroups = [];
+    renderNav();
+    expect(screen.getByRole("link", { name: "agents" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "datasets" })).toBeVisible();
+    for (const name of ["knowledge", "monitoring", "connections"])
+      expect(screen.getByRole("button", { name })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "more" })).toBeNull();
+  });
+
+  it("opens the section holding the page you are on", () => {
     can.mockReturnValue(true);
     currentPath.mockReturnValue("/vault");
     renderNav();
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "dashboard",
-      "chat",
-      "rooms",
-      "explore",
-      "inbox",
-      "",
-      "allProjects",
-      "agents",
-      "workflows",
-      "routines",
-      "artifacts",
-      "knowledgeBases",
-      "vault",
-    ]);
-    expect(screen.queryByRole("button", { name: "connections" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "more" }));
-    for (const name of ["datasets", "tables", "activity", "mcpServers"])
-      expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "vault" })).toBeNull();
+    expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByRole("link", { name: "vault" })).toHaveAttribute("aria-current", "page");
     currentPath.mockReturnValue("/dashboard");
   });
 
@@ -558,7 +552,7 @@ describe("daily-work navigation", () => {
       "/agents",
       "/workflows",
       "/routines",
-      "/apps",
+      "/event-sources",
     ]);
     expect(screen.queryByRole("link", { name: "backgroundWork" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "build" })).not.toBeInTheDocument();

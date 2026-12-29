@@ -15,6 +15,8 @@ import { WidgetOptionChips } from "./widget-option-chips";
 interface WidgetFrameProps {
   title: string;
   surface?: "card" | "plain";
+  /** Nothing to say right now: the page leaves the card out, the editor still shows it. */
+  quiet?: boolean;
   /**
    * What this card overrides about itself. Drawn in the header as chips, and
    * that is not decoration: a card answering about ninety days while the page
@@ -61,6 +63,7 @@ export function WidgetFrame({
   options,
   className,
   surface = "card",
+  quiet = false,
   children,
 }: WidgetFrameProps) {
   const t = useTranslations("dashboard");
@@ -71,6 +74,7 @@ export function WidgetFrame({
   return (
     <Card
       data-widget-surface={surface}
+      data-widget-quiet={quiet || undefined}
       // `group` so a body can answer the pointer over the whole card rather
       // than only over itself - `WidgetEmptyBody` brightens on it, which is how
       // a card that is waiting reads as waiting rather than as disabled.

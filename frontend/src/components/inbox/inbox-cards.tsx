@@ -24,7 +24,7 @@ import { SwipeToDecide } from "@/components/ui/swipe-to-decide";
 import { useDecideApproval } from "@/hooks/use-runs";
 import { useDecideWorkflowApproval } from "@/hooks/use-workflow-approvals";
 import { useActionPhrase } from "@/hooks/use-approval-action";
-import { requestOf } from "@/lib/approval-card";
+import { isSmallApproval, requestOf } from "@/lib/approval-card";
 import { ROUTES } from "@/lib/constants";
 import type { WaitingChatQuestion } from "@/lib/chat-questions-api";
 import type { Suggestion } from "@/lib/suggestions-api";
@@ -188,6 +188,8 @@ function ToolCard({ approval }: { approval: ToolApproval }) {
   const decide = useDecideApproval();
   const request = requestOf(approval);
   const words = useRequestWords(request);
+  // A small call asks in its own line, a cell with its old and new value.
+  const small = isSmallApproval([request]);
   const hidden = Boolean(approval.always_asks && approval.content_hidden);
   const mayApprove = approval.may_approve ?? !hidden;
   const actor = approval.subagent_name ?? approval.agent_name ?? runs("anAgent");
@@ -215,7 +217,7 @@ function ToolCard({ approval }: { approval: ToolApproval }) {
             approval.created_at ? `${actor}, ${timeAgo(approval.created_at, tTime, locale)}` : actor
           }
         />
-        {(words.ask || quote !== null) && (
+        {(words.ask !== null || !small) && (
           <h2 className={styles.title}>{words.ask ?? phrase(approval.tool_id)}</h2>
         )}
         {approval.content_hidden && (
@@ -224,7 +226,7 @@ function ToolCard({ approval }: { approval: ToolApproval }) {
         {quote !== null && !whole ? (
           <RequestQuote text={quote} onOpen={() => setWhole(true)} className={styles.quote} />
         ) : (
-          <RequestSubject action={request} />
+          <RequestSubject action={request} titled />
         )}
         {!mayApprove && (
           <p className="text-muted-foreground text-sm">

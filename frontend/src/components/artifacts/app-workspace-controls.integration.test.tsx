@@ -104,6 +104,7 @@ function openWorkspace(
     resolved: boolean;
     parent_id: string | null;
   }[] = [],
+  onView?: () => void,
 ) {
   let draft = { ...base, ...change };
   const post = vi.spyOn(apiClient, "post").mockImplementation(async () => ({
@@ -143,12 +144,15 @@ function openWorkspace(
         title: "Notebook",
         current_version: published ? version : null,
         can_edit: true,
+        public_url: null,
+        visibility: "org",
       }}
       onPublished={vi.fn()}
       initialQuote=""
       showDiscussion={false}
       threadId={null}
       backHref={backHref}
+      onView={onView}
     />,
     { wrapper: Wrapper },
   );
@@ -329,17 +333,32 @@ it("keeps the panel closed until an open thread in the document margin is clicke
   expect(screen.getByText("Checking now")).toBeVisible();
 });
 
+it("previews the page itself while nothing in it changed, and the changes once it did", async () => {
+  const user = userEvent.setup();
+  const view = vi.fn();
+  openWorkspace({ published: true, base_version_id: version.id }, true, "/apps", [], view);
+  await user.click(await screen.findByRole("button", { name: "Preview" }));
+  expect(view).toHaveBeenCalledOnce();
+  await choose("Source");
+  fireEvent.change(screen.getByRole("textbox", { name: "Source" }), {
+    target: { value: "changed" },
+  });
+  await user.click(screen.getByRole("button", { name: "Preview" }));
+  expect(view).toHaveBeenCalledOnce();
+  expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true");
+});
+
 it.each(["Frozen", "Previous"])(
   "only offers to republish changed linked values (published %s)",
   async (content) => {
     openWorkspace({ published: true, content: token, base_version_id: version.id }, { content });
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/apps/" + id + "/template"));
-    const publish = button("Publish changes");
     if (content === "Frozen") {
       await choose("Link data");
       await waitFor(() => expect(button("Freeze")).toBeEnabled());
-      expect(publish).toBeDisabled();
-    } else await waitFor(() => expect(publish).toBeEnabled());
+      // What it says is what is published, so there is nothing to offer.
+      expect(screen.queryByRole("button", { name: "Publish changes" })).toBeNull();
+    } else await waitFor(() => expect(button("Publish changes")).toBeEnabled());
   },
 );
 
@@ -404,7 +423,7 @@ it.each([
     const original = controls();
     fireEvent.click(preview);
     expect(controls()).toEqual(original);
-    fireEvent.click(button("Edit draft"));
+    fireEvent.click(button("Edit"));
     expect(controls()).toEqual(original);
   },
 );
@@ -430,7 +449,7 @@ it("returns to the same draft from preview and starts a comment at a selected pa
   const preview = await screen.findByRole("button", { name: "Preview" });
   fireEvent.click(preview);
   expect(preview).toHaveAttribute("aria-pressed", "true");
-  fireEvent.click(button("Edit draft"));
+  fireEvent.click(button("Edit"));
   await choose("Source");
   const field = screen.getByRole("textbox", { name: "Source" });
   field.focus();

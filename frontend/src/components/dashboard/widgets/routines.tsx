@@ -232,7 +232,7 @@ function verdict(
   const attention = reasons.find((reason) => reason.severity === "attention");
   if (attention && (tone === "ok" || tone === "neutral"))
     return [t(`reason.${attention.code}`), "warn"];
-  const unknown = reasons.find((reason) => reason.severity === "unknown");
+  const unknown = reasons.find((reason) => reason.code === "readiness_unavailable");
   if (unknown && (tone === "ok" || tone === "neutral"))
     return [tt(`blockers.${unknown.code}`), "neutral"];
   return [pill, tone];

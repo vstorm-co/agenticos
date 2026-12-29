@@ -1,5 +1,5 @@
 ---
-source_sha: "4e05a9f13bee"
+source_sha: "1966a10531af"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -20,7 +20,7 @@ Betreiber können mit `agenticos cmd refresh-inbox --organization-id UUID` eine 
 
 Die Standarddesigns unterscheiden Seitenfläche, Seitenleiste, Karten und schwebende Panels. Blau kennzeichnet Links und Tastaturfokus; eingeschaltete Schalter sind grün. Navigationsbeschriftungen sind normal gewichtet, die aktive Beschriftung mittelstark. Zusammenfassungen im Builder zeigen Modell, Variablen, Sprachstatus und erste Nachrichten vor dem Öffnen der Editoren. Anmeldung und Kontowiederherstellung verwenden denselben knappen Überschriftenstil und ein statisches Markenpanel.
 
-Nutzungs- und Ausgabenaggregate des Dashboards verwenden dieselbe Antwort im Arbeitsspeicher für dasselbe Zeitfenster bis zu 30 Minuten lang. Sie sind keine Live-Zähler: Ausführungsereignisse aktualisieren diese Aggregate nicht nach jeder Ausführung. Ein vollständiges Neuladen des Browsers beginnt mit leerem Cache und fragt die API erneut ab. Gespeicherte Layout-Vorlagen werden nur in der Organisationsansicht geladen, in der die Anordnungssteuerung verfügbar ist.
+Nutzungs- und Ausgabenaggregate des Dashboards verwenden dieselbe Antwort im Arbeitsspeicher für dasselbe Zeitfenster bis zu 30 Minuten lang. Sie sind keine Live-Zähler: Ausführungsereignisse aktualisieren diese Aggregate nicht nach jeder Ausführung. Ein vollständiges Neuladen des Browsers beginnt mit leerem Cache und fragt die API erneut ab.
 
 Was die Einrichtung Ihrer Organisation noch von Ihnen braucht, wartet am Ende des **Posteingangs**; der nächste Schritt steht außerdem über dem Nachrichtenfeld eines neuen Chats. Es erscheint nur, was fehlt und was Ihre Rolle darf: ein Modell verbinden, eine erste Aufgabe, E-Mail oder Dateien und das Team einladen.
 
@@ -46,7 +46,7 @@ Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste
 
 Seiten liegen auf einem abgerundeten Blatt neben der Seitenleiste. **Neuer Chat** ist die dunkle Schaltfläche oben in der Seitenleiste, die geöffnete Seite hat eine weiße Zeile, und der Posteingang zählt Wartendes in einem violetten Abzeichen.
 
-Zur Symbolleiste eingeklappt, behält die Navigation die täglich genutzten Seiten - Übersicht, Chat, Räume, Entdecken, Posteingang, Projekte und Agents - und die Seite, auf der du gerade bist. Ein einziges Menü **Mehr** enthält alle anderen Seiten unter ihren Überschriften. Unten bleiben die Glocke und dein Avatar; ein Update zeigt sich weiterhin als grüner Pfeil. Suche, letzte Projekte und Seitenleisten-Einstellungen kehren zurück, wenn du die Seitenleiste öffnest, und Cmd oder Strg + K öffnet die Suche in beiden Ansichten.
+Zur Symbolleiste eingeklappt, behält die Navigation die täglich genutzten Seiten - Übersicht, Chat, Räume, Entdecken, Posteingang, Projekte und Agents - und die Seite, auf der du gerade bist. Ein einziges Menü **Mehr** enthält alle anderen Seiten unter ihren Überschriften. Unten bleiben die Glocke und dein Avatar; die laufende Version und eine neuere, falls es sie gibt, stehen im Menü unter deinem Avatar. Suche, letzte Projekte und Seitenleisten-Einstellungen kehren zurück, wenn du die Seitenleiste öffnest, und Cmd oder Strg + K öffnet die Suche in beiden Ansichten.
 
 Die Gesprächsliste in /chat startet aufgeklappt, oben mit Einklappsteuerung, neuem Chat und Suche. Das Einklappen auf ihre Leiste wird für Ihr Konto in diesem Browser gespeichert, bis Sie sie wieder aufklappen. Wenn das Fenster schmaler wird, klappt zuerst die Gesprächsliste ein, danach die Anwendungsnavigation. Eine automatisch eingeklappte Seitenleiste öffnet sich als Schublade, damit Chat und Workspace Platz behalten. Ein breiteres Fenster stellt das Layout wieder her, ohne gespeicherte Einstellungen zu ändern.
 
@@ -127,7 +127,7 @@ Organisationen bietet eine Suche nach Namen und Slugs der Mitgliedschaften; die 
 
 Die AI-Architect-Karte steuert die Verfügbarkeit für die Organisation ohne zusätzliche Agent-Builder-Aktion. Modell, Anweisungen und Wissen bleiben unter Agents bearbeitbar. Persönliche, Organisations- und Deployment-Einstellungen sind eine Spalte gerahmter Karten mit demselben Kopf: Titel, sichtbare Beschreibung und eine optionale Aktion rechts, ohne Symbolkachel. Zeilen setzen die Beschriftung links und das Steuerelement rechts. In schmalen Karten wechseln größere Auswahllisten in eine eigene rechtsbündige Zeile. Die Hauptaktion einer Listenseite - **Ins Team einladen** (Invite teammate), **Neue Gruppe** (New group), **Zuordnung hinzufügen** (Add mapping), **Neuer Befehl** (New command), **Schlüssel erstellen** (Create key) - steht rechts in ihrem Kopf.
 
-Die Ich-Ansicht beginnt mit dem, was auf Ihre Entscheidung wartet, gefolgt von Ihrem Zeitraum, der laufenden Arbeit Ihrer Agents, dem Erledigten und den Agents, die Sie am häufigsten nutzen. Daneben steht Ihr Tag: die für heute geplanten Routinen und Ihre offenen Aufgaben der Woche. Ein leerer Teil entfällt.
+Die Ich-Ansicht besteht aus Karten, die Sie anordnen können. Sie beginnt mit dem, was auf Ihre Entscheidung wartet, dann folgen Ihr Zeitraum, Ihr Tag - die für heute geplanten Routinen und Ihre offenen Aufgaben der Woche -, Ihre letzten Chats, Projekte und Agents, die laufende Arbeit dieser Agents und was sie zuletzt erstellt haben. Die Karten mit Wartendem und laufender Arbeit verschwinden von der Seite, solange sie leer sind.
 
 Die Teile des persönlichen Dashboards laden unabhängig voneinander, und ein fehlgeschlagener Lesevorgang kann erneut versucht werden. Der Arbeitsbereich hat weder auf dem Smartphone noch auf dem Desktop eine Schaltfläche zum Erweitern; eine Größenänderung des Fensters behält nicht gespeicherte Felder.
 
@@ -303,7 +303,7 @@ Mitglieder können diese Auswahl unter **Einstellungen → Profil → Meine Navi
 
 Der Editor hat keine eigene Vorschau: Das Ergebnis ist die Seitenleiste daneben. Er führt die Bereiche in einer Spalte auf, von oben nach unten wie die Seitenleiste, die er bearbeitet, behält in seiner Fußzeile nur Verwerfen und Speichern und öffnet sich auf dem Smartphone als Sheet.
 
-Eine leere Auswahl blendet bewusst alle primären Einträge aus. Seiten, die die Organisation anbietet, die Auswahl aber ausblendet, bleiben einen Klick entfernt unter **Mehr**, der letzten Zeile der Seitenleiste: Es öffnet sich neben der Seitenleiste und listet nur Seiten, die die Person öffnen darf, unter den Überschriften der vollen Seitenleiste, erscheint auf der eingeklappten Leiste als Symbol mit dem Namen im Tooltip, ebenso in der Schublade auf dem Smartphone, und fehlt, wenn nichts ausgeblendet ist.
+**Wissen**, **Überwachung** und **Verbindungen** sind zunächst unter ihren Überschriften eingeklappt; eine Überschrift klappt ihre Seiten auf und zu, und der Abschnitt mit der aktuellen Seite ist immer offen. Eine leere Auswahl blendet bewusst alle primären Einträge aus. Seiten, die die Organisation anbietet, die Auswahl aber ausblendet, bleiben einen Klick entfernt unter **Mehr**, der letzten Zeile der Seitenleiste: Es öffnet sich neben der Seitenleiste und listet nur Seiten, die die Person öffnen darf, unter den Überschriften der vollen Seitenleiste, erscheint auf der eingeklappten Leiste als Symbol mit dem Namen im Tooltip, ebenso in der Schublade auf dem Smartphone, und fehlt, wenn nichts ausgeblendet ist.
 
 Navigationsentwürfe erfordern **Speichern** und warnen vor dem Verlassen mit ungespeicherten Änderungen. Kontoeinstellungen, Organisationswechsel und Administratorzugriff bleiben erreichbar. Das Ausblenden einer Seite entzieht keine Berechtigung: Berechtigte Personen können ihre URL weiterhin öffnen. Die normale Berechtigungsprüfung erfolgt nach dem Darstellungsfilter.
 
@@ -332,7 +332,7 @@ Die Regel gilt für Antwortpreise, Delegationskosten, Gesprächssummen und Budge
 Die Startseite ist ein **anordenbares Raster aus Widgets**, und sie ist die
 Antwort auf die Frage "was passiert gerade", ohne fünf Seiten zu öffnen.
 
-Es gibt siebenundfünfzig Karten. Sie werden nicht alle davon sehen: **eine Karte
+Es gibt sechsundsechzig Karten. Sie werden nicht alle davon sehen: **eine Karte
 hängt an der Berechtigung, die ihre Daten verlangen**, also wird ein Widget, das
 Sie nicht lesen dürfen, nie eingehängt und seine Abfragen werden nie gestellt —
 außer Ihren eigenen Benachrichtigungen weiter unten, die nur verlangen, dass Sie
@@ -344,7 +344,7 @@ an, die Sie öffnen dürfen. Alle starten in der Ansicht **Ich**:
 
 | Ansicht          | Beantwortet                                                                                                                                                                                                                                                                                                                   |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ich**          | Was auf Sie wartet, Ihr Zeitraum, laufende und erledigte Arbeit, Ihre Agents und daneben Ihr Tag: geplante Routinen und Aufgaben. Die Ansicht ist für alle gleich und nicht anpassbar. |
+| **Ich**          | Was auf Sie wartet, Ihr Zeitraum, Ihr Tag, Ihre Chats, Projekte und Agents, laufende Arbeit und zuletzt Erstelltes. |
 | **Organisation** | Die anordenbare Seite unten                                                                                                                                                                                                                                                                                                   |
 | **Gruppe**       | Die Mitglieder einer [Gruppe](departments.md) - ihre Runs, Ausgaben, Modelle, wann sie arbeiten und wer es am meisten nutzt. Die Gruppe wählen Sie neben dem Schalter. Eine Gruppe, deren Mitglieder im Zeitraum nichts ausgeführt haben, sagt das einmal, mit einem Weg zur Gruppe, statt eine Seite leerer Karten zu zeigen |
 | **Deployment**   | Nur für einen [Deployment-Admin](permissions.md) — Plattformsummen, Health, aktivste Tenants, Bewertungen                                                                                                                                                                                                                     |
@@ -409,6 +409,12 @@ Ziehen Sie eine Karte, ändern Sie ihre Größe, blenden Sie eine aus. Die
 Anordnung gehört **Ihnen** — sie ist an Sie und an die Organisation gebunden, in
 der Sie gerade sind, nicht an die Organisation allein —, also ändert eine
 Änderung die Seite von niemandem sonst.
+
+Jede Ansicht behält ihre eigene Anordnung: **Anpassen** gibt es in der Ich-, Organisations-,
+Gruppen- und Deployment-Ansicht, und eine Änderung lässt die anderen unberührt. Alle
+Gruppen teilen sich eine Anordnung, nur mit Karten, die sich auf eine Gruppe eingrenzen
+lassen. Das Standard-Dashboard einer Rolle und sein Zurücksetzen gelten für die
+Organisationsansicht.
 
 Speichern Sie eine Anordnung als benanntes **Preset**, um mehr als eine zu
 behalten und zwischen ihnen zu wechseln. Ein doppelter Name wird abgelehnt,
@@ -1779,7 +1785,7 @@ dem ein echtes Problem als ein stilles gelesen wird.
 
 ## Zusammenfassung { #recap }
 
-- Das Dashboard besteht aus **siebenundfünfzig Widgets**, die Sie selbst
+- Das Dashboard besteht aus **sechsundsechzig Widgets**, die Sie selbst
   anordnen, gespeichert pro Person und pro Organisation — alle außer Ihren
   eigenen Benachrichtigungen hängen an der Berechtigung, die ihre Daten
   verlangen.
@@ -1799,7 +1805,7 @@ dem ein echtes Problem als ein stilles gelesen wird.
 
 Administratoren der Installation sehen die Build-Version der Konsole unten im Kontomenü. Die Fußzeile der Seitenleiste zeigt sie nur, wenn ein Update verfügbar ist; in der eingeklappten Leiste meldet dieses Update ein grüner Pfeil. Sie stammt aus der im Build eingebetteten Frontend-Paketversion und benötigt keine Netzwerkanfrage. Der Tooltip kennzeichnet sie als Konsolenversion; ein separat aktualisierter API-Prozess kann eine andere Version ausführen.
 
-Eine neuere stabile AgenticOS-Version hebt die Versionsnummer mit einem grünen Punkt hervor. Ein Klick zeigt die laufende und verfügbare Version sowie einen Link zum offiziellen Release. Die Hintergrundprüfung läuft beim Öffnen der Konsole, während der Nutzung alle 30 Minuten und bei veralteten Daten nach erneutem Fokus oder Wiederherstellung der Verbindung. Der Server teilt öffentliche Prüfergebnisse fünf Minuten lang und sendet keine Konto-, Organisations- oder Bereitstellungsdaten an GitHub. Bei Netzwerkfehlern bleibt die laufende Version sichtbar, ohne als aktuell bezeichnet zu werden. Der Hinweis lädt die Seite nicht neu und installiert kein Update automatisch.
+Eine neuere stabile AgenticOS-Version erscheint als **Version … ist verfügbar** im Menü unter Ihrem Avatar, über der laufenden Version, und öffnet das offizielle Release. Die Hintergrundprüfung läuft beim Öffnen der Konsole, während der Nutzung alle 30 Minuten und bei veralteten Daten nach erneutem Fokus oder Wiederherstellung der Verbindung. Der Server teilt öffentliche Prüfergebnisse fünf Minuten lang und sendet keine Konto-, Organisations- oder Bereitstellungsdaten an GitHub. Bei Netzwerkfehlern bleibt die laufende Version sichtbar, ohne als aktuell bezeichnet zu werden. Der Hinweis lädt die Seite nicht neu und installiert kein Update automatisch.
 
 Nach der Anmeldung zeigt **Was ist neu** einmal pro Konto auf diesem Gerät die öffentlichen GitHub-Versionshinweise der installierten Version. Das Fenster öffnet sich am Computer, nicht auf einem Telefon, und wartet, bis das Onboarding geschlossen ist. Ein Konto, das am letzten Tag angelegt wurde, überspringt es und beginnt mit der installierten Version, denn eine Liste von Änderungen ist für jemanden, der gerade angekommen ist, nichts Neues.
 

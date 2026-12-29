@@ -3329,7 +3329,6 @@
     "accessChanged": "Acces modificat",
     "failedToChangeAccess": "Accesul nu a putut fi modificat",
     "accessLevelFor": "Nivel de acces pentru {name}",
-    "accessChecking": "Se verifică accesul la conversație…",
     "accessFailed": "Nu s-a putut verifica accesul la această conversație",
     "accessRetry": "Reîncearcă",
     "forking": "Se ramifică conversația…",
@@ -4599,18 +4598,11 @@
       },
       "my-summary": {
         "title": "Perioada ta",
-        "description": "Run-urile tale, câte s-au încheiat, ce așteaptă o decizie și cât a costat.",
+        "description": "Rulările dvs. pe zile, câte s-au terminat și cât au costat.",
         "runs": "Run-urile tale",
         "finished": "Finalizate",
-        "waiting": "Necesită revizuirea ta",
         "spent": "Cheltuit",
-        "spentLabel": "{amount} cheltuit",
-        "waitingLabel": {
-          "approvals": "Acțiuni de aprobat",
-          "questions": "Întrebări de răspuns",
-          "suggestions": "Sugestii de la agent"
-        },
-        "review": "Revizuiește-le"
+        "spentLabel": "{amount} cheltuit"
       },
       "eval-runs": {
         "title": "Run-uri de evaluare",
@@ -4821,6 +4813,18 @@
           "title": "Niciun canal încă",
           "description": "Creează un canal în Chat sau alătură-te unuia deschis acolo."
         }
+      },
+      "my-waiting": {
+        "title": "Vă așteaptă",
+        "description": "Aprobări, întrebări și sugestii la care răspundeți aici. Dispare din pagină când nu există niciuna."
+      },
+      "my-day": {
+        "title": "Astăzi",
+        "description": "Rutinele programate pentru astăzi și sarcinile dvs. din această săptămână."
+      },
+      "my-work": {
+        "title": "La ce lucrează agenții dvs.",
+        "description": "Lucrările din fundal și ce s-a terminat ultima dată. Dispare din pagină când nu există niciuna."
       }
     },
     "edit": {
@@ -5112,18 +5116,15 @@
       "ofRunsFailed": "{total, plural, =1 {din 1 run} few {din # run-uri} other {din # de run-uri}} · <link>{failed} eșuate</link>"
     },
     "myDay": {
-      "waiting": "Te așteaptă",
       "openInbox": "Deschide Inbox",
-      "working": "Lucrează acum",
-      "finished": "Finalizate",
-      "all": "Vezi tot",
-      "agents": "Agenții tăi",
       "runsByDay": "Run-uri pe zile",
       "runs": "{count, plural, =0 {Niciun run} one {# run} few {# run-uri} other {# de run-uri}}",
-      "day": "Ziua ta",
       "today": "Astăzi",
       "tasks": "Sarcinile tale",
-      "dueToday": "Astăzi"
+      "dueToday": "Astăzi",
+      "nothingWaiting": "Nimic nu vă așteaptă",
+      "noWork": "Nicio lucrare în curs",
+      "dayClear": "Nimic planificat pentru astăzi"
     }
   },
   "errors": {
@@ -6196,8 +6197,6 @@
     "mobileApp": "Aplicație mobilă",
     "consoleVersion": "Versiunea consolei {version}",
     "updateAvailable": "Este disponibilă versiunea {version}",
-    "updateTitle": "Actualizare disponibilă",
-    "updateDescription": "Folosești {current}. AgenticOS {latest} este disponibil.",
     "viewRelease": "Vezi versiunea",
     "whatsNewTitle": "Ce este nou în {version}",
     "whatsNewDescription": "Modificări recente din versiunea pe care o folosești.",
@@ -18881,7 +18880,6 @@
     "chats": "Chat-uri",
     "files": "Fișiere",
     "untitledChat": "Chat fără titlu",
-    "openChat": "Deschide {title}",
     "columnChat": "Chat",
     "columnAgents": "Agenți",
     "columnActivity": "Ultima activitate",
@@ -22344,8 +22342,7 @@
       "user": "Următorul pas: persoană",
       "agent": "Următorul pas: agent"
     },
-    "taskTable": "Tabel de sarcini",
-    "startBoard": "Începe un tabel de sarcini"
+    "taskTable": "Tabel de sarcini"
   },
   "setupHints": {
     "title": "Configurare disponibilă",

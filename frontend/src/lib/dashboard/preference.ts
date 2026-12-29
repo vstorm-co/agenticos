@@ -28,10 +28,8 @@
 
 import {
   isDivider,
-  LAYOUTS,
   ROW_CLASS,
   SPAN_CLASS,
-  type AudienceId,
   type DividerEntry,
   type LayoutEntry,
   type LayoutItem,
@@ -263,20 +261,6 @@ export function ungroupItems(sections: ItemSection[]): LayoutItem[] {
     items.push(...section.widgets);
   }
   return items;
-}
-
-/**
- * The layout to render before the gate: the saved arrangement grouped into its
- * own dividered sections when there is one, otherwise the audience default
- * untouched. The gate (`visibleSections`) still runs last on the result, so an
- * empty custom section drops out exactly as an empty default one does.
- */
-export function resolveEffectiveLayout(
-  audience: AudienceId,
-  stored: StoredEntry[] | null,
-): SectionDef[] {
-  if (stored === null) return LAYOUTS[audience];
-  return sectionsFromItems(sanitizeEntries(stored));
 }
 
 /**

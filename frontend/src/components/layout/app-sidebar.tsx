@@ -207,15 +207,6 @@ export function SidebarNav({
   const onRail = (item: NavItem) => item.rail === true || isActive(pathname, item.href);
   const shown = groups.flatMap((group) => group.items).filter(onRail);
   const rest = groups.flatMap((group) => group.items).filter((item) => !onRail(item));
-  // The full column is short too, until somebody picks their own entries: what a
-  // person opens most days, the page they are on, and the rest under More.
-  const short = !ownNavigation && !chatOnly;
-  const inColumn = (item: NavItem) => item.column === true || onRail(item);
-  const column = short ? shortColumn(groups, inColumn) : groups;
-  const waiting = short
-    ? groups.flatMap((group) => group.items).filter((item) => !inColumn(item))
-    : [];
-
   // More on a phone: the pages as tiles, since the bar already holds the daily three.
   if (phone && !collapsed && !chatOnly)
     return (
@@ -249,7 +240,7 @@ export function SidebarNav({
         </div>
       ) : (
         <>
-          {column.map((group) => (
+          {groups.map((group) => (
             <NavGroupBlock
               key={group.labelKey ?? "main"}
               group={group}
@@ -257,27 +248,12 @@ export function SidebarNav({
               onNavigate={onNavigate}
             />
           ))}
-          {!chatOnly && (
-            <SidebarMore onNavigate={onNavigate} waiting={waiting.map((item) => item.labelKey)} />
-          )}
+          {/* Only for somebody who hid pages themselves: every other one is under its heading. */}
+          {!chatOnly && <SidebarMore onNavigate={onNavigate} />}
         </>
       )}
     </nav>
   );
-}
-
-/**
- * The groups with only their everyday entries. What is left of the groups people
- * visit rarely joins Build, so one entry does not carry a heading of its own.
- */
-function shortColumn(groups: NavGroup[], inColumn: (item: NavItem) => boolean): NavGroup[] {
-  const own = groups.filter((group) => group.labelKey === null || group.labelKey === "projects");
-  const items = groups.filter((group) => !own.includes(group)).flatMap((group) => group.items);
-  const build = NAV_GROUPS.find((group) => group.labelKey === "build");
-  return [
-    ...own,
-    ...(build ? [{ ...build, collapsible: false, items: items.filter(inColumn) }] : []),
-  ].filter((group) => group.items.length > 0);
 }
 
 function NavGroupBlock({

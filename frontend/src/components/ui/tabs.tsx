@@ -114,7 +114,7 @@ const TabsTrigger = React.forwardRef<
       // takes the fill over once it has measured the strip.
       TAB_TRIGGER,
       "focus-visible:-outline-offset-2 disabled:pointer-events-none disabled:opacity-50",
-      "hover:bg-foreground/[0.04] hover:text-foreground data-[state=active]:bg-accent data-[state=active]:text-foreground",
+      "hover:bg-foreground/[0.04] hover:text-foreground data-[state=active]:bg-foreground/10 data-[state=active]:text-foreground",
       className,
     )}
     {...props}

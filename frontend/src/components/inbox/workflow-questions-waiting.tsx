@@ -74,7 +74,7 @@ export function WorkflowQuestionsWaiting({
               className={`${styles.row} focus-visible:ring-ring outline-none focus-visible:ring-2`}
             >
               <span
-                className={`${styles.mark} bg-muted/50 flex shrink-0 items-center justify-center rounded-lg`}
+                className={`${styles.mark} bg-muted flex shrink-0 items-center justify-center rounded-full`}
               >
                 <Workflow className="text-muted-foreground size-4" aria-hidden />
               </span>

@@ -1,6 +1,5 @@
 "use client";
 
-import { MyDayLoading } from "@/components/dashboard/my-day/my-day";
 import { useRoomsEnabled } from "@/hooks/use-organizations";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -9,13 +8,13 @@ import { ChevronDown, ChevronRight, LayoutGrid, MessageSquarePlus } from "lucide
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { DashboardLoading } from "@/components/dashboard/dashboard-loading";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
 import { DashboardPresetMenu } from "@/components/dashboard/dashboard-preset-menu";
 import { PeriodControl } from "@/components/dashboard/period-control";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { DashboardHeader, MeSummary } from "@/components/dashboard/me-header";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { MyDay } from "@/components/dashboard/my-day/my-day";
 import { PageToolbar } from "@/components/ui/page-toolbar";
 import { DiscoverTips } from "@/components/dashboard/discover-tips";
 import { QuietGroup } from "@/components/dashboard/quiet-group";
@@ -36,6 +35,7 @@ import type { DashboardPreset } from "@/lib/dashboard-preset-api";
 import { useOrgStore } from "@/stores";
 import {
   ARRANGED_GRID_CLASS,
+  GROUP_WIDGETS,
   isDivider,
   resolveAudience,
   ROW_CLASS,
@@ -48,7 +48,7 @@ import {
 } from "@/lib/dashboard/layouts";
 import {
   flattenDefaultToItems,
-  resolveEffectiveLayout,
+  sectionsFromItems,
   sanitizeEntries,
   toStored,
   visibleItems,
@@ -63,7 +63,7 @@ import {
 } from "@/lib/dashboard/period";
 import { BAND_GAP, HEADING_GAP } from "@/lib/dashboard/system";
 import { sectionLabel } from "@/lib/dashboard/sections";
-import { accentDecoration, isAccentColour, WIDGETS } from "@/lib/dashboard/registry";
+import { accentDecoration, isAccentColour, WIDGETS, type WidgetId } from "@/lib/dashboard/registry";
 import { ROUTES } from "@/lib/constants";
 import { cn, setUrlParam } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
@@ -73,7 +73,7 @@ import styles from "./dashboard.module.css";
  * The role-aware dashboard, now arrangeable. Three layers decide what renders,
  * in this order and no other:
  *
- *   effective = stored preference ?? audience default   (resolveEffectiveLayout)
+ *   effective = the view's stored preference ?? the view's default   (viewLayout)
  *   visible   = visibleSections(effective, can, isAppAdmin)   // the gate, last
  *
  * A person can reorder, hide, resize or add cards; the gate still runs last on
@@ -83,7 +83,7 @@ import styles from "./dashboard.module.css";
  * is dropped and an unknown span falls back, both before the gate.
  *
  * The period and sections filters live in the URL; the arrangement is the one
- * thing persisted, per user and per organization.
+ * thing persisted, per user, organization and view.
  */
 export default function DashboardPage() {
   const roomsEnabled = useRoomsEnabled();
@@ -92,18 +92,43 @@ export default function DashboardPage() {
   const tNav = useTranslations("nav");
   const phone = usePhoneLayout();
   const { can, role, isAppAdmin, isLoading } = usePermissions();
-  const {
-    storedEntries,
-    isLoading: layoutLoading,
-    error: layoutError,
-    refetch: retryLayout,
-    save,
-    reset,
-  } = useDashboardLayout();
   const presentation = useConsolePresentation();
-  const sourceEntries = storedEntries ?? presentation.dashboardDefault ?? null;
   const configuredHome = presentation.dashboardDefault != null;
   const searchParams = useSearchParams();
+  const activeOrgId = useOrgStore((state) => state.activeOrgId);
+  const { groups, isLoading: groupsLoading } = useGroups(activeOrgId ?? "");
+  const viewParam = searchParams.get("view");
+  const groupParam = searchParams.get("group");
+  const audience = resolveAudience(role, isAppAdmin);
+  // Read on every view: an arrangement of the organization's view is what keeps
+  // that view open to somebody whose role alone would not.
+  const orgLayout = useDashboardLayout("org");
+  // The views this reader may open, in the switcher's order. The organization's
+  // asks for `runs:view` - or for an arrangement the person already saved, which
+  // is theirs to keep reading - a group's for that and a group to read, and the
+  // deployment's for the app admin flag. Their own is everybody's.
+  const available = DASHBOARD_VIEWS.filter((option) => {
+    if (option === "org")
+      return can(Perm.runsView) || orgLayout.storedEntries !== null || configuredHome;
+    if (option === "group") return can(Perm.runsView) && groups.length > 0;
+    if (option === "deployment") return isAppAdmin;
+    return true;
+  });
+  // A configured role layout becomes the landing view; otherwise retain the
+  // personal greeting, activity and tips. Explicit view links still win.
+  const fallbackView: DashboardView = configuredHome ? "org" : "me";
+  const view: DashboardView = available.includes(viewParam as DashboardView)
+    ? (viewParam as DashboardView)
+    : fallbackView;
+  const group = groups.find((entry) => entry.id === groupParam) ?? groups[0] ?? null;
+  const viewSaved = useDashboardLayout(view);
+  const { storedEntries, save, reset } = viewSaved;
+  const layoutLoading = orgLayout.isLoading || viewSaved.isLoading;
+  const layoutError = orgLayout.error ?? viewSaved.error;
+  const { presets, savePreset, removePreset } = useDashboardPresets();
+  const isCustom = storedEntries !== null;
+  const sourceEntries =
+    storedEntries ?? (view === "org" ? (presentation.dashboardDefault ?? null) : null);
   const periodParam = searchParams.get("period");
   const period = useMemo(() => parsePeriodParam(periodParam), [periodParam]);
   const [editing, setEditing] = useState(false);
@@ -128,16 +153,11 @@ export default function DashboardPage() {
   // different one. A new `storedEntries` identity is exactly that renumbering, so
   // reset the map with it — during render, the pattern React recommends over an
   // effect for state that follows a changing value.
-  const [overridesFor, setOverridesFor] = useState(sourceEntries);
-  if (overridesFor !== sourceEntries) {
-    setOverridesFor(sourceEntries);
+  const [overridesFor, setOverridesFor] = useState({ view, sourceEntries });
+  if (overridesFor.view !== view || overridesFor.sourceEntries !== sourceEntries) {
+    setOverridesFor({ view, sourceEntries });
     setCollapseOverrides({});
   }
-  const activeOrgId = useOrgStore((state) => state.activeOrgId);
-  const { groups, isLoading: groupsLoading } = useGroups(activeOrgId ?? "");
-  const viewParam = searchParams.get("view");
-  const { presets, savePreset, removePreset } = useDashboardPresets(viewParam === "org");
-  const groupParam = searchParams.get("group");
   const personal = (viewParam === null && !configuredHome) || viewParam === "me";
   // The same question the summary asks, so it is one request: a person with
   // nothing run yet sees what the product does before empty figures.
@@ -161,7 +181,8 @@ export default function DashboardPage() {
         cta={{
           label: common("retry"),
           onClick: () => {
-            retryLayout();
+            orgLayout.refetch();
+            viewSaved.refetch();
             if (presentation.problem) presentation.retry();
           },
         }}
@@ -184,46 +205,27 @@ export default function DashboardPage() {
             )
           }
         />
-        <MyDayLoading />
+        <DashboardLoading />
       </div>
     );
   }
 
-  const audience = resolveAudience(role, isAppAdmin);
-  const isCustom = storedEntries !== null;
-
-  // The views this reader may open, in the switcher's order. The organization's
-  // asks for `runs:view` - or for an arrangement the person already saved, which
-  // is theirs to keep reading - a group's for that and a group to read, and the
-  // deployment's for the app admin flag. Their own is everybody's.
-  const available = DASHBOARD_VIEWS.filter((option) => {
-    if (option === "org") return can(Perm.runsView) || isCustom || configuredHome;
-    if (option === "group") return can(Perm.runsView) && groups.length > 0;
-    if (option === "deployment") return isAppAdmin;
-    return true;
-  });
-  // A configured role layout becomes the landing view; otherwise retain the
-  // personal greeting, activity and tips. Explicit view links still win.
-  const fallbackView: DashboardView = configuredHome ? "org" : "me";
-  const view: DashboardView = available.includes(viewParam as DashboardView)
-    ? (viewParam as DashboardView)
-    : fallbackView;
-  const group = groups.find((entry) => entry.id === groupParam) ?? groups[0] ?? null;
   const panelKey = `${view}:${view === "group" ? (group?.id ?? "") : ""}`;
-  const arrangeable = view === "org";
 
-  const effective = arrangeable
-    ? resolveEffectiveLayout(audience, sourceEntries)
-    : viewLayout(view, audience);
-  const allowedSections = visibleSections(effective, can, isAppAdmin);
-  const visible = roomsEnabled
-    ? allowedSections
-    : allowedSections
-        .map((section) => ({
-          ...section,
-          entries: section.entries.filter((entry) => entry.widget !== "rooms"),
-        }))
-        .filter((section) => section.entries.length > 0);
+  // What this view may hold at all, before anybody's permissions: Rooms while
+  // the organization has them, and in a group's view only what narrows to it.
+  const fits = (widget: WidgetId) =>
+    (roomsEnabled || widget !== "rooms") && (view !== "group" || GROUP_WIDGETS.has(widget));
+  const effective =
+    sourceEntries === null
+      ? viewLayout(view, audience)
+      : sectionsFromItems(sanitizeEntries(sourceEntries));
+  const visible = visibleSections(effective, can, isAppAdmin)
+    .map((section) => ({
+      ...section,
+      entries: section.entries.filter((entry) => fits(entry.widget)),
+    }))
+    .filter((section) => section.entries.length > 0);
 
   const changePeriod = (next: Period) => {
     setUrlParam("period", formatPeriodParam(next));
@@ -306,7 +308,7 @@ export default function DashboardPage() {
     ? []
     : sourceEntries !== null
       ? visibleItems(sanitizeEntries(sourceEntries), can, isAppAdmin).filter(
-          (item) => roomsEnabled || isDivider(item) || item.widget !== "rooms",
+          (item) => isDivider(item) || fits(item.widget),
         )
       : flattenDefaultToItems(visible, resolveSectionTitle);
 
@@ -318,9 +320,7 @@ export default function DashboardPage() {
         <PageHeader title={tNav("dashboard")} />
         <DashboardEditor
           initialEntries={initialItems}
-          catalog={widgetCatalog(can, isAppAdmin).filter(
-            (widget) => roomsEnabled || widget.id !== "rooms",
-          )}
+          catalog={widgetCatalog(can, isAppAdmin).filter((widget) => fits(widget.id))}
           period={period}
           onSave={handleSave}
           onCancel={() => setEditing(false)}
@@ -345,20 +345,19 @@ export default function DashboardPage() {
   };
   // Customize, with the saved layouts behind its own chevron: one control for
   // arranging the page rather than two buttons side by side.
-  const arrangeActions =
-    !phone && arrangeable ? (
-      <div
-        data-tour="dashboard-customize"
-        data-split-button
-        className="inline-flex items-stretch [&>button:first-child]:rounded-r-none [&>button:first-child]:border-r-0"
-      >
-        <Button variant="outline" size="sm" className="h-9 gap-2" onClick={() => openEditor(false)}>
-          <LayoutGrid className="size-4" aria-hidden />
-          {t("edit.customize")}
-        </Button>
-        <DashboardPresetMenu {...presetActions} />
-      </div>
-    ) : null;
+  const arrangeActions = !phone ? (
+    <div
+      data-tour="dashboard-customize"
+      data-split-button
+      className="inline-flex items-stretch [&>button:first-child]:rounded-r-none [&>button:first-child]:border-r-0"
+    >
+      <Button variant="outline" size="sm" className="h-9 gap-2" onClick={() => openEditor(false)}>
+        <LayoutGrid className="size-4" aria-hidden />
+        {t("edit.customize")}
+      </Button>
+      <DashboardPresetMenu {...presetActions} />
+    </div>
+  ) : null;
 
   // Beside the greeting on a phone: floating over the cards, it hid their controls.
   const headerActions = phone ? (
@@ -446,7 +445,12 @@ export default function DashboardPage() {
                   return (
                     <div
                       key={`${entry.widget}-${index}`}
-                      className={cn(cell, coloured && "dash-tile-accent")}
+                      className={cn(
+                        cell,
+                        coloured && "dash-tile-accent",
+                        // A card with nothing to say leaves its place to the next one.
+                        "has-[[data-widget-quiet]]:hidden",
+                      )}
                     >
                       <Widget
                         title={t(entry.titleKey ?? `widgets.${entry.widget}.title`)}
@@ -500,8 +504,7 @@ export default function DashboardPage() {
           groupId={group?.id ?? null}
           onGroupChange={changeGroup}
           actions={
-            !phone &&
-            view !== "me" && (
+            !phone && (
               <>
                 <div data-tour="dashboard-filters">
                   <PeriodControl period={period} onChange={changePeriod} variant="menu" />
@@ -524,13 +527,13 @@ export default function DashboardPage() {
           if (event.target === event.currentTarget) setAnimatedPanel(null);
         }}
       >
-        {view === "me" ? (
+        {view === "me" && nothingRunYet && (
           <>
-            {nothingRunYet && activeOrgId && <StartChecklist orgId={activeOrgId} />}
-            {nothingRunYet && <DiscoverTips />}
-            <MyDay period={period} onPeriodChange={changePeriod} />
+            {activeOrgId && <StartChecklist orgId={activeOrgId} />}
+            <DiscoverTips />
           </>
-        ) : visible.length === 0 ? (
+        )}
+        {visible.length === 0 ? (
           <EmptyState
             icon={LayoutGrid}
             title={t("edit.emptyTitle")}

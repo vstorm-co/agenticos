@@ -52,7 +52,16 @@ describe("the layouts", () => {
         viewLayout("me", audience).flatMap((section) =>
           section.entries.map((entry) => entry.widget),
         ),
-      ).toEqual(["my-summary", "conversations", "projects", "my-agents", "recent-visuals"]);
+      ).toEqual([
+        "my-waiting",
+        "my-summary",
+        "my-day",
+        "conversations",
+        "projects",
+        "my-agents",
+        "my-work",
+        "recent-visuals",
+      ]);
     }
   });
   it("every entry names a widget the registry has, with a span the grid knows", () => {
@@ -130,7 +139,11 @@ describe("visibleSections", () => {
     );
 
     expect(sections.map((section) => section.id)).toEqual(["workspace"]);
-    expect(sections[0]?.entries.map((entry) => entry.widget)).toEqual(["my-agents"]);
+    expect(sections[0]?.entries.map((entry) => entry.widget)).toEqual([
+      "my-waiting",
+      "my-day",
+      "my-agents",
+    ]);
   });
 
   it("leaves the notifications to the bell rather than repeating them as a card", () => {

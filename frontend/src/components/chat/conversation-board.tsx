@@ -296,7 +296,10 @@ function BoardRow({ group, conversation, run }: Row & { group: Group }) {
           </Button>
         )}
       </span>
-      {mayChangeStatus(conversation, userId) && (
+      {!mayChangeStatus(conversation, userId) ? (
+        // Its place is kept, so the columns stand in line with the rows that have one.
+        <span aria-hidden className="size-8 shrink-0" />
+      ) : (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <IconButton aria-label={t("moveNamed", { title })}>

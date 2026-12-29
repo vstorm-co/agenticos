@@ -4105,9 +4105,11 @@ body .tour-spotlight {
   transform: translate(var(--tab-x), var(--tab-y));
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
-  background: var(--color-accent);
+  /* Ink over whatever holds the strip: a fixed fill vanished on a popover. */
+  background: color-mix(in oklab, var(--color-foreground) 10%, transparent);
 }
 [data-tab-indicator="pill"][data-indicator-ready]::before {
+  border-radius: var(--radius-lg);
   background: var(--color-control-active);
 }
 /* The resolved application preference includes an explicit Full override of the OS. */
@@ -4696,15 +4698,15 @@ button[data-press-feedback="surface"]:active {
   .kb-document-list
     [data-slot="data-table"]
     tbody
-    tr:not([data-slot="filler"]):has(td:nth-child(4)) {
+    tr:not([data-slot="filler"]):has(td:nth-child(3)) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
-  .kb-document-list td:nth-child(3) {
+  .kb-document-list td:nth-last-child(2) {
     grid-column: 1 / -1;
   }
-  .kb-document-list td:nth-child(4) {
+  .kb-document-list td:nth-last-child(1) {
     grid-area: 1 / 2;
   }
 }

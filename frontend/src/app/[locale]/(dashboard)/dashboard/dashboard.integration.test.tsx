@@ -177,7 +177,8 @@ let presets: { items: { id: string; name: string; entries: unknown[] }[]; total:
 };
 
 function respond(path: string, options?: { params?: Record<string, string> }): unknown {
-  if (path === "/me/dashboard-layout") return savedLayout;
+  if (path === "/me/dashboard-layout?view=org") return savedLayout;
+  if (path.startsWith("/me/dashboard-layout?")) return null;
   if (path === "/me/dashboard-layout/presets") return presets;
   if (path === "/orgs/org1/groups") return groupList;
   // The sandbox cards carry their query in the path rather than in params, so
@@ -557,7 +558,8 @@ describe("the view switcher", () => {
       expect(screen.getByRole("heading", { name: /dashboard\.greeting/ })).toBeInTheDocument();
       expect(screen.getByRole("group", { name: "dashboard.views.label" })).toBeInTheDocument();
       expect(document.querySelector(`[data-dashboard-view="${view}"]`)).not.toBeNull();
-      expect(callsTo("/me/dashboard-layout/presets")).toHaveLength(view === "org" ? 1 : 0);
+      expect(callsTo("/me/dashboard-layout/presets")).toHaveLength(1);
+      expect(screen.getByText("dashboard.edit.customize")).toBeInTheDocument();
       if (view !== "me")
         expect(screen.getByText(`dashboard.views.${view}.description`)).toBeInTheDocument();
     },
@@ -570,7 +572,18 @@ describe("the view switcher", () => {
     );
 
     expect(screen.getByRole("heading", { name: /dashboard\.greeting/ })).toBeInTheDocument();
-    expect(screen.queryByText("dashboard.edit.customize")).not.toBeInTheDocument();
+    expect(document.querySelector('[data-dashboard-view="me"]')).not.toBeNull();
+  });
+
+  it("arranges a view on its own, a group's from the cards that narrow to it", async () => {
+    groupList = { items: [{ id: "g1", name: "Finance", icon: null, member_count: 3 }], total: 1 };
+    params.set("view", "group");
+    render(<DashboardPage />, { wrapper });
+    await userEvent.click(await screen.findByText("dashboard.edit.customize"));
+    await userEvent.click(await screen.findByText("dashboard.edit.addWidget"));
+    expect(await screen.findAllByText(/dashboard\.widgets\./)).not.toHaveLength(0);
+    expect(screen.queryByText("dashboard.widgets.members.title")).toBeNull();
+    expect(callsTo("/me/dashboard-layout?view=group")).toHaveLength(1);
   });
 
   it("moves to the organization's view and writes it to the URL", async () => {
@@ -731,7 +744,7 @@ describe("the viewer's dashboard", () => {
 
     // The agents they may read; nothing about runs they cannot start.
     expect(
-      await screen.findByRole("region", { name: "dashboard.myDay.agents" }),
+      await screen.findByRole("heading", { name: "dashboard.widgets.my-agents.sharedTitle" }),
     ).toBeInTheDocument();
     await waitFor(() => expect(callsTo("/agents").length).toBeGreaterThan(0));
 
@@ -776,7 +789,7 @@ describe("the member's dashboard", () => {
     );
 
     render(<DashboardPage />, { wrapper });
-    await screen.findByRole("region", { name: "dashboard.widgets.my-summary.title" });
+    await screen.findByRole("heading", { name: "dashboard.widgets.my-summary.title" });
     await waitFor(() =>
       expect(screen.queryByText("dashboard.discover.title") !== null).toBe(shown),
     );
@@ -1000,12 +1013,14 @@ describe("the saved-dashboards switcher", () => {
     // arrangement has.
     await waitFor(() =>
       expect(
-        vi.mocked(apiClient.put).mock.calls.some(([path]) => path === "/me/dashboard-layout"),
+        vi
+          .mocked(apiClient.put)
+          .mock.calls.some(([path]) => path === "/me/dashboard-layout?view=org"),
       ).toBe(true),
     );
     const [, body] = vi
       .mocked(apiClient.put)
-      .mock.calls.find(([path]) => path === "/me/dashboard-layout")!;
+      .mock.calls.find(([path]) => path === "/me/dashboard-layout?view=org")!;
     expect(body).toEqual({ entries: [{ widget: "spend", span: "s6", rows: "r3" }] });
   });
 
@@ -1038,12 +1053,14 @@ describe("the saved-dashboards switcher", () => {
     // with the widgets that still exist rather than 422-ing the whole preset.
     await waitFor(() =>
       expect(
-        vi.mocked(apiClient.put).mock.calls.some(([path]) => path === "/me/dashboard-layout"),
+        vi
+          .mocked(apiClient.put)
+          .mock.calls.some(([path]) => path === "/me/dashboard-layout?view=org"),
       ).toBe(true),
     );
     const [, body] = vi
       .mocked(apiClient.put)
-      .mock.calls.find(([path]) => path === "/me/dashboard-layout")!;
+      .mock.calls.find(([path]) => path === "/me/dashboard-layout?view=org")!;
     expect(body).toEqual({ entries: [{ widget: "runs", span: "s8", rows: "r3" }] });
   });
 
@@ -1063,7 +1080,9 @@ describe("the saved-dashboards switcher", () => {
 
     await waitFor(() =>
       expect(
-        vi.mocked(apiClient.delete).mock.calls.some(([path]) => path === "/me/dashboard-layout"),
+        vi
+          .mocked(apiClient.delete)
+          .mock.calls.some(([path]) => path === "/me/dashboard-layout?view=org"),
       ).toBe(true),
     );
   });
@@ -1186,10 +1205,10 @@ it("waits for a saved arrangement before mounting and fetching default widgets",
     finish = resolve;
   });
   vi.mocked(apiClient.get).mockImplementation((path: string) =>
-    path === "/me/dashboard-layout" ? pending : Promise.resolve(respond(path)),
+    path === "/me/dashboard-layout?view=org" ? pending : Promise.resolve(respond(path)),
   );
   const view = render(<DashboardPage />, { wrapper });
-  await waitFor(() => expect(callsTo("/me/dashboard-layout")).toHaveLength(1));
+  await waitFor(() => expect(callsTo("/me/dashboard-layout?view=org")).toHaveLength(1));
   expect(callsTo("/stats/usage")).toHaveLength(0);
   expect(callsTo("/approvals")).toHaveLength(0);
   finish({ entries: [{ widget: "my-agents", span: "s6" }] });
@@ -1201,13 +1220,13 @@ it("waits for a saved arrangement before mounting and fetching default widgets",
 it("shows the person's own figures once, under the greeting", async () => {
   render(<DashboardPage />, { wrapper });
   expect(
-    await screen.findAllByRole("region", { name: "dashboard.widgets.my-summary.title" }),
+    await screen.findAllByRole("heading", { name: "dashboard.widgets.my-summary.title" }),
   ).toHaveLength(1);
 });
 
 it("keeps Me free of quality-management cards and their requests", async () => {
   render(<DashboardPage />, { wrapper });
-  await screen.findByRole("region", { name: "dashboard.widgets.my-summary.title" });
+  await screen.findByRole("heading", { name: "dashboard.widgets.my-summary.title" });
   for (const widget of [
     "eval-runs",
     "eval-suites",
@@ -1236,10 +1255,10 @@ it("keeps Me free of quality-management cards and their requests", async () => {
 it("keeps requested help open when the personal dashboard layout finishes loading", async () => {
   const pending = Promise.withResolvers<unknown>();
   vi.mocked(apiClient.get).mockImplementation((path: string) =>
-    path === "/me/dashboard-layout" ? pending.promise : Promise.resolve(respond(path)),
+    path === "/me/dashboard-layout?view=org" ? pending.promise : Promise.resolve(respond(path)),
   );
   render(<DashboardPage />, { wrapper });
-  await waitFor(() => expect(callsTo("/me/dashboard-layout")).toHaveLength(1));
+  await waitFor(() => expect(callsTo("/me/dashboard-layout?view=org")).toHaveLength(1));
   await userEvent.click(screen.getByRole("button", { name: "common.moreInformation" }));
   expect(screen.getByRole("button", { name: "onboarding.pageHelp" })).toBeVisible();
   pending.resolve(null);

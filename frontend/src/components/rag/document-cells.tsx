@@ -20,7 +20,12 @@ import type { KBDocument } from "@/types";
 export function DocumentProvenance({ doc }: { doc: KBDocument }) {
   const t = useTranslations("pages.kb");
   if (doc.parser === null) {
-    return <span className="text-muted-foreground text-xs">{t("notRecorded")}</span>;
+    return (
+      <span className="text-muted-foreground text-xs" title={t("notRecorded")}>
+        <span aria-hidden>—</span>
+        <span className="sr-only">{t("notRecorded")}</span>
+      </span>
+    );
   }
   return (
     <div className="flex flex-wrap items-center gap-2">

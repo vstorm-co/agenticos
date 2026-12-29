@@ -33,7 +33,13 @@ export function RecentVisualsWidget({ title, hint, seeAll, options }: DashboardW
   const { visuals, isLoading, error, refetch } = useRecentVisuals(RECENT_VISUALS_SHOWN);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      hint={hint}
+      seeAll={seeAll}
+      options={options}
+      quiet={!isLoading && !error && visuals.length === 0}
+    >
       {isLoading ? (
         <WidgetSkeleton variant="gallery" rows={6} />
       ) : error ? (

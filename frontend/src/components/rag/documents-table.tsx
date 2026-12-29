@@ -280,6 +280,16 @@ export function DocumentsTable({
     ) : (
       label
     );
+  // Named only where some file here says what read it: a column of "Not recorded" says nothing.
+  const parsersKnown = !!query.parser || documents.some((doc) => doc.parser !== null);
+  const parserColumn: Column<KBDocument> = {
+    key: "parser",
+    header: header("parser", t("parsedWith")),
+    stackedLabel: t("parsedWith"),
+    className:
+      "w-[22%] wrap-anywhere whitespace-normal @max-3xl/table:hidden [&_span]:max-w-full [&_span]:whitespace-normal",
+    cell: (doc) => <DocumentProvenance doc={doc} />,
+  };
   const columns: Column<KBDocument>[] = [
     {
       key: "filename",
@@ -328,14 +338,7 @@ export function DocumentsTable({
         </div>
       ),
     },
-    {
-      key: "parser",
-      header: header("parser", t("parsedWith")),
-      stackedLabel: t("parsedWith"),
-      className:
-        "w-[22%] wrap-anywhere whitespace-normal @max-3xl/table:hidden [&_span]:max-w-full [&_span]:whitespace-normal",
-      cell: (doc) => <DocumentProvenance doc={doc} />,
-    },
+    ...(parsersKnown ? [parserColumn] : []),
     {
       key: "status",
       header: header("status", t("status2")),
@@ -343,7 +346,7 @@ export function DocumentsTable({
       className:
         "w-[37%] @3xl/table:w-[30%] @max-md/table:w-auto @max-md/table:min-w-0 @max-md/table:pt-0 @max-md/table:ps-[2.875rem] @max-md/table:pe-2 [&>[data-slot=stacked-column-label]]:sr-only",
       cell: (doc) => (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 @max-md/table:flex-nowrap @max-md/table:gap-x-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 @max-md/table:flex-nowrap @max-md/table:justify-between @max-md/table:gap-x-2">
           <div className="flex min-w-0 flex-col items-start gap-1 text-xs wrap-anywhere whitespace-normal [&_span]:max-w-full [&_span]:whitespace-normal">
             {doc.parse_state === "parsing" ? (
               <span className="flex items-center gap-1">
@@ -376,9 +379,9 @@ export function DocumentsTable({
               (doc.status === "done" &&
                 (doc.ingestion_warnings?.image_description?.failed ?? 0) > 0)) && (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
-                className="h-auto min-h-7 max-w-full shrink-0 gap-1 px-2 py-1 text-xs whitespace-normal @max-md/table:min-h-9 @max-md/table:max-w-[45%]"
+                className="h-auto min-h-8 max-w-full shrink-0 gap-1.5 px-2.5 py-1 text-xs whitespace-normal @max-md/table:min-h-9 @max-md/table:max-w-[45%]"
                 onClick={() => void handleRetry(doc)}
                 disabled={retryingId !== null || parsing}
                 aria-label={
@@ -423,7 +426,7 @@ export function DocumentsTable({
             {previewable && (
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 className="touch:h-11"
                 aria-label={t("openCollection", { name: doc.filename })}
                 onClick={() => onPreview(doc)}
@@ -509,7 +512,7 @@ export function DocumentsTable({
       {onQuery && documents.length > 0 && (
         <div className="flex scrollbar-none items-center gap-4 overflow-x-auto border-b px-4 py-1 whitespace-nowrap @3xl/documents:hidden">
           <div className="@md/documents:hidden">{header("filename", t("name"))}</div>
-          {header("parser", t("parsedWith"))}
+          {parsersKnown && header("parser", t("parsedWith"))}
           <div className="@md/documents:hidden">{header("status", t("status2"))}</div>
         </div>
       )}
@@ -533,7 +536,7 @@ export function DocumentsTable({
               cta={mayEdit ? { label: t("chooseFiles"), onClick: onChooseFiles } : undefined}
             />
           }
-          className="[&_table]:table-fixed [&_tbody_td]:static! [&_tbody_tr]:relative"
+          className="[&_table]:table-fixed [&_tbody_td]:static! [&_tbody_td]:[--line-from:var(--row-edge)]! [&_tbody_td]:[--line-to:var(--row-edge)]! [&_tbody_tr]:relative"
         />
       )}
       {onGroup && chosen.length > 0 && (

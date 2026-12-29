@@ -19,7 +19,7 @@ fails if they drift, in either direction, so the mirror cannot rot the way a
 hand-copied list does.
 
 The same placement shape serves two rows: the caller's single *active*
-arrangement (`dashboard_layouts`, one per person per organization) and their
+arrangement (`dashboard_layouts`, one per view per person per organization) and their
 saved *presets* (`dashboard_presets`, named arrangements they switch between).
 A preset is applied by writing its entries as the active arrangement, so the
 two are validated identically.
@@ -44,6 +44,10 @@ from uuid import UUID
 from pydantic import Discriminator, Field, Tag, field_validator
 
 from app.schemas.base import BaseSchema, TimestampSchema
+
+# Which dashboard an arrangement belongs to, mirroring `DashboardView` in
+# `frontend/src/lib/dashboard/layouts.ts`.
+DashboardView = Literal["me", "org", "group", "deployment"]
 
 # The closed set of card widths the 12-column grid supports. Narrowing it was
 # considered and rejected in design review: the audience defaults pair widths
@@ -162,6 +166,9 @@ WIDGET_IDS: frozenset[str] = frozenset(
         "phone-calls",
         "projects",
         "recent-visuals",
+        "my-waiting",
+        "my-day",
+        "my-work",
         "suggestions",
     }
 )
@@ -296,7 +303,7 @@ class StoredWidgetPlacement(BaseSchema):
 
 
 class DashboardLayoutUpdate(BaseSchema):
-    """Replace the caller's saved arrangement for the active organization.
+    """Replace the caller's saved arrangement of one view in the active organization.
 
     An empty `entries` list is valid: it is a person who has hidden every
     card, which the dashboard renders as an offer to reset rather than a broken
@@ -310,6 +317,7 @@ class DashboardLayoutUpdate(BaseSchema):
 class DashboardLayoutRead(BaseSchema, TimestampSchema):
     id: UUID
     organization_id: UUID
+    view: DashboardView
     entries: list[StoredWidgetPlacement]
 
 

@@ -60,7 +60,10 @@ export const isChattable = (workflow: WorkflowRead): boolean =>
  */
 export function AgentPicker({
   header,
+  settling = false,
 }: {
+  /** The chat is still opening, so whoever is selected now may not be who answers in it. */
+  settling?: boolean;
   header?: {
     title: string;
     label: string;
@@ -104,6 +107,7 @@ export function AgentPicker({
     ? chattable.filter((workflow) => matchesSearch(query, workflow.name, workflow.description))
     : chattable;
   const selectedWorkflow = chattable.find((workflow) => workflow.id === selectedWorkflowId) ?? null;
+  const loading = settling || (isLoading && !selected && !selectedWorkflow);
   const answererName = selectedWorkflow?.name ?? selected?.name;
   const routineAgentId = selectedWorkflow === null ? (selected?.id ?? null) : null;
   const { triggers, error: routineError } = useTriggers(routineAgentId);
@@ -167,24 +171,23 @@ export function AgentPicker({
     if (!next) search("");
   }
 
-  const avatar =
-    isLoading && !selected && !selectedWorkflow ? (
-      <Skeleton data-testid="agent-picker-loading-icon" className="size-6 shrink-0 rounded-full" />
-    ) : selectedWorkflow ? (
-      <WorkflowMark />
-    ) : selected ? (
-      <AgentAvatar
-        agentId={selected.id}
-        slug={selected.slug}
-        hasAvatar={selected.has_avatar}
-        colorSlot={selected.avatar_color}
-        size="sm"
-      />
-    ) : (
-      <span className="bg-foreground/8 flex h-6 w-6 items-center justify-center rounded-full">
-        <Bot className="h-3 w-3" />
-      </span>
-    );
+  const avatar = loading ? (
+    <Skeleton data-testid="agent-picker-loading-icon" className="size-6 shrink-0 rounded-full" />
+  ) : selectedWorkflow ? (
+    <WorkflowMark />
+  ) : selected ? (
+    <AgentAvatar
+      agentId={selected.id}
+      slug={selected.slug}
+      hasAvatar={selected.has_avatar}
+      colorSlot={selected.avatar_color}
+      size="sm"
+    />
+  ) : (
+    <span className="bg-foreground/8 flex h-6 w-6 items-center justify-center rounded-full">
+      <Bot className="h-3 w-3" />
+    </span>
+  );
   const filters = (
     <div
       className={cn("space-y-2 p-1.5", hidePhoneSearch && "max-md:hidden")}
@@ -376,15 +379,13 @@ export function AgentPicker({
           type="button"
           data-tour="chat-agent-picker"
           aria-label={
-            isLoading && !selected && !selectedWorkflow
-              ? t("loading")
-              : t("current", { name: answererName ?? t("noneSelected") })
+            loading ? t("loading") : t("current", { name: answererName ?? t("noneSelected") })
           }
-          aria-busy={isLoading && !selected && !selectedWorkflow}
+          aria-busy={loading}
           aria-description={
             routineCount > 0 ? routinesText("routineCount", { count: routineCount }) : undefined
           }
-          disabled={isLoading && !selected && !selectedWorkflow}
+          disabled={loading}
           // `min-w-0` so the name inside can actually give way: the trigger is
           // in a row that runs out of room at 390px, and `max-w-[160px]` on the
           // name is a cap rather than permission to shrink.
@@ -392,7 +393,7 @@ export function AgentPicker({
         >
           {avatar}
           <span className="max-w-[160px] truncate text-sm font-medium">
-            {isLoading && !selected && !selectedWorkflow ? (
+            {loading ? (
               <Skeleton data-testid="agent-picker-loading-name" className="h-3.5 w-20 rounded" />
             ) : (
               (answererName ?? t("none"))

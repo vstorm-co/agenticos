@@ -37,6 +37,7 @@ def _layout(entries: list[dict[str, Any]]) -> DashboardLayout:
         id=uuid4(),
         user_id=_USER_ID,
         organization_id=_ORG_ID,
+        view="org",
         entries=entries,
         created_at=datetime.now(UTC),
     )
@@ -159,6 +160,25 @@ async def test_saving_a_span_outside_the_closed_set_is_refused() -> None:
         )
     assert resp.status_code == 422
     service.save.assert_not_called()
+
+
+@pytest.mark.parametrize("view", ["me", "org", "group", "deployment"])
+async def test_each_view_is_read_saved_and_reset_on_its_own(view: str) -> None:
+    service = _service()
+    async with _client(service) as client:
+        await client.get(f"/api/v1/me/dashboard-layout?view={view}")
+        await client.put(f"/api/v1/me/dashboard-layout?view={view}", json={"entries": []})
+        await client.delete(f"/api/v1/me/dashboard-layout?view={view}")
+    for call in (service.get_for_user, service.save, service.reset):
+        assert call.call_args.kwargs["view"] == view
+
+
+async def test_a_view_the_console_does_not_have_is_refused() -> None:
+    service = _service()
+    async with _client(service) as client:
+        resp = await client.get("/api/v1/me/dashboard-layout?view=somebody-else")
+    assert resp.status_code == 422
+    service.get_for_user.assert_not_called()
 
 
 async def test_resetting_answers_204_and_asks_the_service_to_reset() -> None:

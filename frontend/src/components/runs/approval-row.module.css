@@ -30,6 +30,12 @@
   grid-row: 2;
 }
 
+/* The answer and its undo take the place the answers had. */
+.actions > [data-undo] {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
 /* Under what it decides, no wider than two thumbs need. */
 @container approval (width < 42rem) {
   .actions {
@@ -45,17 +51,14 @@
   }
   .actions {
     align-self: start;
-    grid-template-columns: 8.5rem 8.5rem 2.25rem;
+    grid-template-columns: 7rem 7rem 2.25rem;
   }
   .actions > button {
     min-block-size: 2.25rem;
   }
-}
-
-/* The answer and its undo take the whole row the answers had. */
-.actions > [data-undo] {
-  grid-column: 1 / -1;
-  grid-row: 1;
+  .actions > [data-undo] {
+    grid-column: 1 / 3;
+  }
 }
 
 /* The next request in line, once the one above it is answered. */
@@ -63,5 +66,5 @@
   transition: border-color 200ms ease-out;
 }
 :global(li:has([data-answered]) + li:not(:has([data-answered]))) .card {
-  border-color: color-mix(in oklab, var(--color-foreground) 55%, transparent);
+  border-color: color-mix(in oklab, var(--color-foreground) 28%, transparent);
 }

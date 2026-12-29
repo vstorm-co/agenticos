@@ -53,6 +53,9 @@ export type WidgetId =
   | "rooms"
   | "my-activity"
   | "my-summary"
+  | "my-waiting"
+  | "my-day"
+  | "my-work"
   | "my-top-agents"
   | "my-quality"
   | "shared-with-you"
@@ -680,6 +683,30 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r3",
     category: "workspace",
     seeAll: ROUTES.INBOX,
+  },
+  "my-waiting": {
+    id: "my-waiting",
+    gate: everyone,
+    defaultSpan: "s12",
+    defaultRows: "r3",
+    category: "workspace",
+    seeAll: ROUTES.INBOX,
+  },
+  "my-day": {
+    id: "my-day",
+    gate: (can) => can(Perm.tablesView) || can(Perm.agentsView),
+    defaultSpan: "s4",
+    defaultRows: "r3",
+    category: "workspace",
+    seeAll: ROUTES.ROUTINES,
+  },
+  "my-work": {
+    id: "my-work",
+    gate: holds(Perm.agentsRun),
+    defaultSpan: "s12",
+    defaultRows: "r3",
+    category: "workspace",
+    seeAll: ROUTES.WORK,
   },
   "my-summary": {
     id: "my-summary",

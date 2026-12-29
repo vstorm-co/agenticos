@@ -1037,6 +1037,8 @@ describe("Coediting", () => {
             title: "Notebook",
             current_version: null,
             can_edit: true,
+            public_url: null,
+            visibility: "org",
           }}
 
           onPublished={vi.fn()}
@@ -1078,6 +1080,8 @@ describe("Coediting", () => {
           title: "Notebook",
           current_version: null,
           can_edit: true,
+          public_url: null,
+          visibility: "org",
         }}
 
         onPublished={done}

@@ -436,7 +436,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           {failedCount > 0 && documentQuery?.status !== "error" && (
             <div
               role="status"
-              className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border px-4 py-3 text-sm"
+              className="mb-2 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 text-sm"
             >
               <span aria-hidden className="bg-destructive size-2 shrink-0 rounded-full" />
               <p className="min-w-0 flex-1">
@@ -444,16 +444,19 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
                   ? t("fileFailedNamed", { name: loadedFailed[0]!.filename })
                   : t("filesFailedWhy", { count: failedCount })}
               </p>
+              {/* One file has its own Retry in its row. */}
               {mayEdit && loadedFailed.length === failedCount ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={retryingFailed}
-                  onClick={() => void retryFailed()}
-                >
-                  <RefreshCw className="size-3.5" aria-hidden />
-                  {t("retry")}
-                </Button>
+                failedCount > 1 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={retryingFailed}
+                    onClick={() => void retryFailed()}
+                  >
+                    <RefreshCw className="size-3.5" aria-hidden />
+                    {t("retry")}
+                  </Button>
+                )
               ) : (
                 <Button
                   size="sm"

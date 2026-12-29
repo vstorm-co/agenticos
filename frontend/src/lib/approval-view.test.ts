@@ -7,6 +7,7 @@ import {
   quotedPrice,
   serviceAction,
   spokenArgs,
+  summaryArgument,
 } from "./approval-view";
 
 describe("serviceAction", () => {
@@ -263,5 +264,15 @@ describe("destinationArgs", () => {
 describe("callSummary and the agent's reason", () => {
   it("never reads the reason the agent gives as what the call is about", () => {
     expect(callSummary({ reason: "So the order shows as shipped." })).toBeNull();
+  });
+});
+
+describe("summaryArgument", () => {
+  it("names a bare value only beside rows that say who the call goes to", () => {
+    const invite = { role: "member", email: "zofia@example.com" };
+    expect(summaryArgument(invite, "member")).toBe("role");
+    expect(summaryArgument(invite, "Invites Zofia")).toBeUndefined();
+    expect(summaryArgument(invite, null)).toBeUndefined();
+    expect(summaryArgument({ query: "umowy" }, "umowy")).toBeUndefined();
   });
 });

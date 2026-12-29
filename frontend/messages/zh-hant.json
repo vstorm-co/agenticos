@@ -3126,7 +3126,6 @@
     "accessChanged": "存取權限已更改",
     "failedToChangeAccess": "無法更改存取權限",
     "accessLevelFor": "{name} 的存取級別",
-    "accessChecking": "正在檢查對話存取權限…",
     "accessFailed": "無法驗證對此對話的存取權限",
     "accessRetry": "重試",
     "forking": "正在派生對話…",
@@ -4398,18 +4397,11 @@
       },
       "my-summary": {
         "title": "你的本週期",
-        "description": "你的 run、已完成數量、等待決定的事項及其成本。",
+        "description": "你每天的執行次數、完成數量和費用。",
         "runs": "你的 run",
         "finished": "已完成",
-        "waiting": "需要你稽核",
         "spent": "已支出",
-        "spentLabel": "已支出 {amount}",
-        "waitingLabel": {
-          "approvals": "待核准的操作",
-          "questions": "待回答的問題",
-          "suggestions": "agent 的建議"
-        },
-        "review": "去稽核"
+        "spentLabel": "已支出 {amount}"
       },
       "eval-runs": {
         "title": "評估 run",
@@ -4637,6 +4629,18 @@
           "description": "待審核的更新、失敗的檢查和已暫停的自動發布會列在這裡。"
         },
         "more": "另有 {count} 個，已在 skill 頁面上標出。"
+      },
+      "my-waiting": {
+        "title": "等待你處理",
+        "description": "在此處理的核准、問題和建議。沒有時不在頁面上顯示。"
+      },
+      "my-day": {
+        "title": "今天",
+        "description": "今天排定執行的例程和你本週的任務。"
+      },
+      "my-work": {
+        "title": "你的代理程式正在做什麼",
+        "description": "背景中進行的工作和最近完成的工作。沒有時不在頁面上顯示。"
       }
     },
     "edit": {
@@ -4928,18 +4932,15 @@
       "ofRunsFailed": "{total, plural, =1 {共 1 個 run} other {共 # 個 run}} · <link>{failed} 個失敗</link>"
     },
     "myDay": {
-      "agents": "你的代理程式",
-      "all": "查看全部",
-      "day": "你的一天",
       "dueToday": "今天",
-      "finished": "已完成",
       "openInbox": "開啟收件匣",
       "runs": "{count, plural, =0 {沒有執行} other {# 次執行}}",
       "runsByDay": "每日執行",
       "tasks": "你的任務",
       "today": "今天",
-      "waiting": "等待你處理",
-      "working": "正在工作"
+      "nothingWaiting": "沒有等待你處理的事項",
+      "noWork": "沒有進行中的工作",
+      "dayClear": "今天沒有安排"
     }
   },
   "errors": {
@@ -6010,8 +6011,6 @@
     "mobileApp": "手機應用程式",
     "consoleVersion": "主控台版本 {version}",
     "updateAvailable": "版本 {version} 可用",
-    "updateTitle": "有可用更新",
-    "updateDescription": "你正在使用 {current}。AgenticOS {latest} 已發布。",
     "viewRelease": "檢視發布說明",
     "whatsNewTitle": "{version} 中的新功能",
     "whatsNewDescription": "你正在使用的版本中的最近更改。",
@@ -18684,7 +18683,6 @@
     "chats": "聊天",
     "files": "檔案",
     "untitledChat": "未命名聊天",
-    "openChat": "開啟 {title}",
     "columnChat": "聊天",
     "columnAgents": "agent",
     "columnActivity": "最近活動",
@@ -22147,8 +22145,7 @@
       "user": "下一步：人",
       "agent": "下一步：agent"
     },
-    "taskTable": "任務表",
-    "startBoard": "建立任務表"
+    "taskTable": "任務表"
   },
   "setupHints": {
     "title": "可進行的設定",

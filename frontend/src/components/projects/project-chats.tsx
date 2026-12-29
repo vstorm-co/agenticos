@@ -10,7 +10,6 @@ import { RunningFor } from "@/components/chat/conversation-sidebar";
 import { PersonFace } from "@/components/chat/person-face";
 import { Presence } from "@/components/presence/presence";
 import { ErrorState, LoadingState } from "@/components/states";
-import { ChevronRight } from "lucide-react";
 import { Button, DataTable, ListCard, ListCardEmpty, type Column } from "@/components/ui";
 import { useProjectChats } from "@/hooks/use-projects";
 import { getErrorMessage } from "@/lib/api-error";
@@ -39,7 +38,7 @@ export function ProjectChats({ project }: { project: Project }) {
     (chat: ProjectChat) => router.push(`${ROUTES.CHAT}?id=${chat.id}`),
     [router],
   );
-  const columns = useChatColumns(open);
+  const columns = useChatColumns();
 
   return (
     <ListCard
@@ -82,22 +81,17 @@ export function ProjectChats({ project }: { project: Project }) {
   );
 }
 
-/** A column as wide as its widest cell, on one line. */
-const FIT = "w-px whitespace-nowrap";
-
-function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[] {
+function useChatColumns(): Column<ProjectChat>[] {
   const t = useTranslations("projects");
   const tChat = useTranslations("chat");
   const tTime = useTranslations("time");
   const locale = useLocale();
   return useMemo<Column<ProjectChat>[]>(() => {
-    const all: Column<ProjectChat>[] = [
+    return [
       {
         key: "title",
         header: t("columnChat"),
-        // The title takes whatever the other columns leave: they fit their
-        // contents, so a wide page shows more of the title, not a gap on the right.
-        className: "w-full max-w-0 pl-3 sm:pl-(--card-pad)",
+        className: "w-1/2 max-w-0",
         sortable: true,
         sortValue: (chat) => (chat.title || "").toLowerCase(),
         cell: (chat) => (
@@ -140,7 +134,6 @@ function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[
         key: "agents",
         header: t("columnAgents"),
         hideBelow: "lg",
-        className: FIT,
         cell: (chat) =>
           (chat.agents ?? []).length > 0 || chat.coding_agents?.length ? (
             <ConversationAgents agents={chat.agents ?? []} codingAgents={chat.coding_agents} />
@@ -149,7 +142,6 @@ function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[
       {
         key: "activity",
         header: t("columnActivity"),
-        className: FIT,
         sortable: true,
         sortValue: (chat) => new Date(chat.updated_at ?? chat.created_at).getTime(),
         cell: (chat) =>
@@ -175,34 +167,10 @@ function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[
         key: "people",
         header: t("columnPeople"),
         hideBelow: "sm",
-        className: FIT,
         cell: (chat) => <SeenBy readers={chat.seen_by} here={chat.here} />,
       },
     ];
-    return [
-      ...all,
-      {
-        key: "open",
-        header: "",
-        align: "right",
-        className: "w-0 px-1 sm:pe-6",
-        cell: (chat) => (
-          <Button
-            variant="ghost"
-            size="icon"
-            tabIndex={-1}
-            aria-label={t("openChat", { title: chat.title || t("untitledChat") })}
-            onClick={(event) => {
-              event.stopPropagation();
-              open(chat);
-            }}
-          >
-            <ChevronRight className="rtl:rotate-180" aria-hidden />
-          </Button>
-        ),
-      },
-    ];
-  }, [t, tChat, tTime, locale, open]);
+  }, [t, tChat, tTime, locale]);
 }
 
 /** Faces shown before the rest of the people fold into a count. */

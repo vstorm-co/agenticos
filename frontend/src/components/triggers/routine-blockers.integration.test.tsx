@@ -223,7 +223,7 @@ it("marks runs that will stop on approval amber and still lets them be run", asy
 it("does not present an unanswered check as confirmed readiness", () => {
   serve(new Promise<never>(() => {}));
   render(<Listed triggers={[trigger()]} />, { wrapper });
-  expect(screen.getByText("Checking whether this routine can run…")).toBeVisible();
+  expect(screen.queryByRole("list", { name: "Routine readiness" })).toBeNull();
   expect(row()).toHaveAttribute("data-state", "unknown");
   expect(screen.getByRole("button", RUN_NOW)).toBeEnabled();
 });

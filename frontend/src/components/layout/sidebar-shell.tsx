@@ -8,8 +8,6 @@ import { Settings, SquarePen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, type ReactNode } from "react";
 
-import { ConsoleVersion } from "@/components/layout/console-version";
-
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { SidebarUser } from "@/components/layout/sidebar-user";
 import { OrganizationSwitcher } from "@/components/layout/organization-switcher";
@@ -87,7 +85,6 @@ export function SidebarShell({
           collapsed ? "items-center px-1" : "px-3",
         )}
       >
-        {!chatOnly && <ConsoleVersion collapsed={collapsed} />}
         {drawer && modeSwitch}
         {/* The person and the two things they reach for from anywhere, on one
             row: what happened while they were away, and their settings. */}

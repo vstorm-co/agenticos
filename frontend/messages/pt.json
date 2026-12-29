@@ -3313,7 +3313,6 @@
     "accessChanged": "Acesso alterado",
     "failedToChangeAccess": "Falha ao alterar o acesso",
     "accessLevelFor": "Nível de acesso para {name}",
-    "accessChecking": "Verificando acesso à conversa…",
     "accessFailed": "Não foi possível verificar o acesso a esta conversa",
     "accessRetry": "Tentar novamente",
     "forking": "Bifurcando conversa…",
@@ -4592,18 +4591,11 @@
       },
       "my-summary": {
         "title": "Seu período",
-        "description": "Suas execuções, quantas foram concluídas, o que aguarda uma decisão e quanto custou.",
+        "description": "As suas execuções dia a dia, quantas terminaram e quanto custaram.",
         "runs": "Suas execuções",
         "finished": "Concluídas",
-        "waiting": "Precisa da sua revisão",
         "spent": "Gasto",
-        "spentLabel": "{amount} gastos",
-        "waitingLabel": {
-          "approvals": "Ações para aprovar",
-          "questions": "Perguntas para responder",
-          "suggestions": "Sugestões do agente"
-        },
-        "review": "Revisar solicitações"
+        "spentLabel": "{amount} gastos"
       },
       "eval-runs": {
         "title": "Execuções de avaliação",
@@ -4821,6 +4813,18 @@
           "title": "Ainda sem salas",
           "description": "Crie uma sala no chat ou junte-se lá a uma sala aberta."
         }
+      },
+      "my-waiting": {
+        "title": "À sua espera",
+        "description": "Aprovações, perguntas e sugestões para responder aqui. Sai da página quando não há nenhuma."
+      },
+      "my-day": {
+        "title": "Hoje",
+        "description": "Rotinas agendadas para hoje e as suas tarefas desta semana."
+      },
+      "my-work": {
+        "title": "Em que trabalham os seus agentes",
+        "description": "Trabalho em segundo plano e o que terminou por último. Sai da página quando não há nada."
       }
     },
     "edit": {
@@ -5112,18 +5116,15 @@
       "ofRunsFailed": "{total, plural, =1 {de 1 run} other {de # runs}} · <link>{failed} com falha</link>"
     },
     "myDay": {
-      "waiting": "À sua espera",
       "openInbox": "Abrir Inbox",
-      "working": "A trabalhar agora",
-      "finished": "Concluído",
-      "all": "Ver tudo",
-      "agents": "Os seus agentes",
       "runsByDay": "Execuções por dia",
       "runs": "{count, plural, =0 {Nenhuma execução} one {# execução} other {# execuções}}",
-      "day": "O seu dia",
       "today": "Hoje",
       "tasks": "As suas tarefas",
-      "dueToday": "Hoje"
+      "dueToday": "Hoje",
+      "nothingWaiting": "Nada à sua espera",
+      "noWork": "Nenhum trabalho em curso",
+      "dayClear": "Nada planeado para hoje"
     }
   },
   "errors": {
@@ -6311,8 +6312,6 @@
     "mobileApp": "App para celular",
     "consoleVersion": "Versão do console {version}",
     "updateAvailable": "A versão {version} está disponível",
-    "updateTitle": "Atualização disponível",
-    "updateDescription": "Você está usando a {current}. A versão {latest} do AgenticOS está disponível.",
     "viewRelease": "Ver versão",
     "whatsNewTitle": "Novidades na {version}",
     "whatsNewDescription": "Mudanças recentes na versão que você está usando.",
@@ -18997,7 +18996,6 @@
     "chats": "Chats",
     "files": "Arquivos",
     "untitledChat": "Chat sem título",
-    "openChat": "Abrir {title}",
     "columnChat": "Chat",
     "columnAgents": "Agentes",
     "columnActivity": "Última atividade",
@@ -22460,8 +22458,7 @@
       "user": "Próximo passo: pessoa",
       "agent": "Próximo passo: agente"
     },
-    "taskTable": "Tabela de tarefas",
-    "startBoard": "Criar uma tabela de tarefas"
+    "taskTable": "Tabela de tarefas"
   },
   "setupHints": {
     "title": "Configuração disponível",

@@ -208,7 +208,7 @@ export function ViewSelect({
           >
             <SelectTrigger
               className={cn(
-                "h-full min-w-0 flex-1 gap-2 bg-transparent px-3 text-sm shadow-none sm:w-40 sm:flex-none",
+                "h-full min-w-0 flex-1 gap-2 bg-transparent px-3 text-sm shadow-none sm:w-auto sm:max-w-72 sm:flex-none",
                 menu && "rounded-r-none",
               )}
               aria-label={t("selectViewFor", { kind })}

@@ -3329,7 +3329,6 @@
     "accessChanged": "Đã đổi quyền truy cập",
     "failedToChangeAccess": "Không thể đổi quyền truy cập",
     "accessLevelFor": "Mức truy cập của {name}",
-    "accessChecking": "Đang kiểm tra quyền truy cập hội thoại…",
     "accessFailed": "Không thể xác minh quyền truy cập hội thoại này",
     "accessRetry": "Thử lại",
     "forking": "Đang tách hội thoại…",
@@ -4599,18 +4598,11 @@
       },
       "my-summary": {
         "title": "Kỳ của bạn",
-        "description": "Các run của bạn, bao nhiêu đã hoàn tất, bao nhiêu đang chờ quyết định và chi phí là bao nhiêu.",
+        "description": "Các lượt chạy của bạn theo ngày, bao nhiêu lượt hoàn tất và chi phí.",
         "runs": "Các run của bạn",
         "finished": "Đã hoàn tất",
-        "waiting": "Đang chờ bạn",
         "spent": "Đã chi",
-        "spentLabel": "Đã chi {amount}",
-        "waitingLabel": {
-          "approvals": "Hành động cần phê duyệt",
-          "questions": "Câu hỏi cần trả lời",
-          "suggestions": "Đề xuất của agent"
-        },
-        "review": "Xem lại đi."
+        "spentLabel": "Đã chi {amount}"
       },
       "eval-runs": {
         "title": "Run đánh giá",
@@ -4821,6 +4813,18 @@
           "title": "Chưa có phòng nào",
           "description": "Tạo một phòng trong Chat, hoặc tham gia một phòng mở ở đó."
         }
+      },
+      "my-waiting": {
+        "title": "Đang chờ bạn",
+        "description": "Các phê duyệt, câu hỏi và gợi ý để trả lời ngay tại đây. Ẩn khỏi trang khi không có mục nào."
+      },
+      "my-day": {
+        "title": "Hôm nay",
+        "description": "Các quy trình định kỳ đã lên lịch hôm nay và việc của bạn trong tuần này."
+      },
+      "my-work": {
+        "title": "Các agent của bạn đang làm gì",
+        "description": "Công việc chạy nền và những việc vừa hoàn tất. Ẩn khỏi trang khi không có gì."
       }
     },
     "edit": {
@@ -5112,18 +5116,15 @@
       "ofRunsFailed": "{total, plural, =1 {trên 1 run} other {trên # run}} · <link>{failed} thất bại</link>"
     },
     "myDay": {
-      "waiting": "Đang chờ bạn",
       "openInbox": "Mở Hộp thư đến",
-      "working": "Đang làm việc",
-      "finished": "Đã hoàn thành",
-      "all": "Xem tất cả",
-      "agents": "Agent của bạn",
       "runsByDay": "Lần chạy theo ngày",
       "runs": "{count, plural, =0 {Chưa có lần chạy} other {# lần chạy}}",
-      "day": "Ngày của bạn",
       "today": "Hôm nay",
       "tasks": "Nhiệm vụ của bạn",
-      "dueToday": "Hôm nay"
+      "dueToday": "Hôm nay",
+      "nothingWaiting": "Không có gì đang chờ bạn",
+      "noWork": "Không có việc nào đang chạy",
+      "dayClear": "Hôm nay chưa có kế hoạch nào"
     }
   },
   "errors": {
@@ -6427,8 +6428,6 @@
     "mobileApp": "Ứng dụng di động",
     "consoleVersion": "Phiên bản console {version}",
     "updateAvailable": "Đã có phiên bản {version}",
-    "updateTitle": "Có bản cập nhật",
-    "updateDescription": "Bạn đang dùng {current}. AgenticOS {latest} đã có.",
     "viewRelease": "Xem bản phát hành",
     "whatsNewTitle": "Có gì mới trong {version}",
     "whatsNewDescription": "Các thay đổi gần đây trong phiên bản bạn đang dùng.",
@@ -19112,7 +19111,6 @@
     "chats": "Trò chuyện",
     "files": "Tệp",
     "untitledChat": "Cuộc trò chuyện chưa đặt tên",
-    "openChat": "Mở {title}",
     "columnChat": "Trò chuyện",
     "columnAgents": "Agent",
     "columnActivity": "Hoạt động gần nhất",
@@ -22575,8 +22573,7 @@
       "user": "Bước tiếp theo: con người",
       "agent": "Bước tiếp theo: agent"
     },
-    "taskTable": "Bảng tác vụ",
-    "startBoard": "Tạo bảng công việc"
+    "taskTable": "Bảng tác vụ"
   },
   "setupHints": {
     "title": "Có thể thiết lập",
