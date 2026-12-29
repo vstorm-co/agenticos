@@ -19,6 +19,227 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- See what the platform's own work costs, apart from what agents did for people.
+  Nightly suggestions, memory maintenance, follow-up suggestions and deciding
+  whether to answer in a channel are now named **Platform work**: on the
+  dashboard's **Spend** card, under each person in **Who is using it**, and in a
+  column of its own in **Activity → Spend**, by agent and by person. The totals
+  still include it, and so do the monthly budgets of the organization and of
+  each agent. See [what the dashboard
+  counts](docs/governance.md#what-the-dashboards-aggregates-show) and
+  [Activity](docs/console.md#activity). (#4382)
+- `GET /runs`, `GET /runs/export` and the MCP tool `list_runs` take
+  `include_background=false`, which leaves platform work out. The two lists then
+  say how many runs that was and what they cost. The name of the exported file
+  says that platform work is missing. A run that waits for a person is still
+  listed. (#4386)
+
+### Changed
+
+- Work the platform does on its own no longer counts as use. The dashboard and
+  the usage reports count fewer runs, for past periods too, while the total cost
+  stays the same. The **Needs attention** mark, the **Agents** list beside the
+  chat, an agent's **Background** tab, the desktop app and the phone app leave
+  it out too. A run that waits for a person still shows in the list, the tab and
+  the apps. (#4384, #4385, #4386)
+- **Improve** and the comparison of an agent's versions leave platform work out.
+  So do the estimates shown before an eval, an improvement, a change of model or
+  a table column starts, so an estimate can be higher than before. (#4384,
+  #4385)
+- In a usage report, **Runs** and **Agents** are now counted as on the
+  dashboard, so without evals and platform work. **Agents** also counts an agent
+  that only did work another agent handed to it, so that number can go up.
+  **Spent** is still the whole bill. (#4383)
+- **Active people** on the dashboard counts only people who used an agent
+  themselves. A routine, a watch or a table column no longer makes somebody
+  active. (#4384)
+- Runs of people who visit a website widget or a hosted page, or who write in a
+  shared channel without a linked account, no longer count as use by the member
+  who published the agent there, so that member's **Runs** can drop. Their cost
+  still stands under that member's name. (#4384)
+- On the dashboard's **Me** view, **Your runs** and **Finished** count only the
+  runs you started yourself, not those of your routines, watches or table
+  columns. **Spent** is still everything done in your name, platform work
+  included. (#4384)
+- **Agents its people use most** on a group's page counts only runs that people
+  started themselves. (#4384)
+- **Last run** in **Who is using it** is now **Last used**: when the person last
+  used an agent themselves. **Runs** counts only those runs too. A line below
+  the list says how many people used no agent although work for them cost
+  something, and how much. The card names 5 people instead of 6. (#4384)
+- **By person** in **Activity → Spend** counts **Runs** the same way, so
+  somebody can have a cost and 0 runs. It lists up to 100 people instead of 10.
+  There and in **Who is using it**, a person's cost no longer holds platform
+  work, which stands beside it. (#4384)
+- **Agents: adopted and forgotten** on the dashboard now calls an agent idle
+  when only platform work ran under its name. The built-in agent **AgenticOS**
+  can be one of them. Do not delete it: nightly suggestions run through it. The
+  platform would only install it again, without your changes and without its
+  past runs. (#4384)
+- **Activity** opens without platform work. A line above the list says how many
+  runs that leaves out and what they cost, and **Show it** adds them. A run that
+  waits for a person stays in the list. The number on the **Runs** tab and
+  **Export CSV** follow the list, so the costs in that file add up to less than
+  the bill. In an open run, the arrows to the previous and next run step over
+  platform work, unless it waits for a person. (#4386)
+- In the **Source** filter of **Activity**, "Conversations" is now called
+  **Agent work**, because it also lists routines, watches, workflows and tables.
+  It no longer lists platform work. (#4386, #4399)
+- In **Activity → Spend**, each agent's **Runs**, **Share** and **Cost** and the
+  cards **Cost per run** and **Spending the most** leave platform work out. An
+  agent's **Cost** can be lower than before, and **Cost per run** is usually
+  higher. The total is the same. **By provider**, **By key** and the chart
+  **Spend over time** still count every run. On a tablet held upright or in a
+  narrow window, **By agent** no longer shows **Share**. (#4386)
+- **Activity → Spend** keeps the chosen table in the address, for example
+  `/runs?tab=spend&by=person`, so a reload or a shared link opens the same one.
+  (#4384)
+- When an agent fills a table column, a finished or failed cell no longer sends
+  a notice of its own. When the fill ends, or stops early at the daily limit, at
+  a spent budget, after an error or with **Stop**, one **Cells to review**
+  notice says how many cells the agent was unsure of or could not fill, at most
+  once a day for a column. Without such cells, nothing is sent. A request for
+  approval still comes for each cell that needs one. (#4383)
+
+### Fixed
+
+- An agent's automatic replies in a channel no longer use up the monthly **Limit
+  per person** of the member who turned them on. Before, they could stop that
+  member's watches and nightly suggestions. (#4383)
+- Failed platform work, such as a follow-up suggestion, no longer stands under
+  **Recent failures** on the dashboard. It also no longer shows its agent as
+  **Stopped** beside the chat, marks it **Needs attention** or makes the
+  assistant say that your latest run failed. (#4384, #4385)
+- The dashboard's **Spend** card shows what a period cost even when no run is
+  counted in it. Before, it said "Nothing spent yet". On a group's dashboard,
+  the card that says the group ran nothing names that cost. (#4384)
+- On the dashboard, a **Spend** card for one group, agent or person no longer
+  says **This month so far**. That was the month of the whole organization.
+  (#4425)
+- **Recent failures** on the dashboard lists the failures of the chosen period.
+  **Open run** beside a failure opens that run, the newest one if a line stands
+  for several. **See all** opens the failed runs of the same period, and on the
+  **Spend** card it opens **Activity → Spend** for that period. Before, all of
+  these opened **Activity** without a filter. (#4429)
+- The card **By version** in **Activity** no longer shows platform work and
+  automatic channel replies as a **Deleted version**. Its text now says that it
+  covers the chosen period, not "The last 30 days". (#4384, #4386)
+- In an agent's **Background** tab, an automatic reply in a channel is called
+  **Channel reply** instead of **Watch check**. (#4386)
+- Files exported from **Activity** and from datasets keep the name the server
+  gives them, with the time in it. (#4386)
+- The audit entry of an exported list of runs names every filter that was set.
+  (#4386)
+- Trying a workflow step on its cases, in the step's **Evals** tab, no longer
+  counts as use, and a case that finishes or fails no longer sends a notice. A
+  request for an approval or an answer still arrives. Those runs are a
+  measurement, like an agent's evals: the dashboard shows their cost with evals,
+  and **Activity** lists them under **Improve and evals** and counts them as
+  test runs, so **Without test runs** leaves them out. An agent tried this way
+  can no longer call anybody by phone. (#4390)
+- What an agent hands to another agent during a test, in the Builder or on the
+  cases of a workflow step, is marked as a test run too. **Without test runs**
+  in **Activity** now leaves it out. (#4390)
+- Closing a run in **Activity** keeps the filters chosen while it was open, on
+  the list and in the address. (#4406)
+- When you choose another period, the old figures are dimmed until the new ones
+  arrive in **Activity → Spend**, in **By version** in **Activity** and on seven
+  more dashboard cards, such as **Who is using it** and **When the work
+  happens**. (#4409, #4437)
+- The dates above the table in **Activity → Spend** are right in every time
+  zone. Before, one of them could be a day off. (#4421)
+- In **Activity → Spend**, the tables **By agent** and **Prompt cache** show
+  each agent's own picture or chosen colour. (#4432)
+- The column **Share** in **Activity → Spend**, a row's part of the cost, was
+  translated in eleven languages as if it were about sharing something. That is
+  corrected, and so are four more labels in Ukrainian, a sentence in Traditional
+  Chinese and a doubled dollar sign in Turkish. (#4386, #4410)
+- A long answer of the MCP tool `get_spend` can be read part by part to the end,
+  unless the figures change in between. (#4411)
+- In **Activity**, the **+** beside the cost of a run or an agent explains
+  itself on a tap, with the keyboard and to a screen reader, not only under a
+  mouse. It means that part of the cost could not be priced. (#4412)
+
+### Upgrading
+
+- Apply `0522_workflow_started_by_person.py`. It adds
+  `workflow_started_by_person` to `agent_runs` and fills it in for the steps of
+  workflows and for what those steps delegated. Until it is done, no agent can
+  run and no list of runs opens: filling in 105,000 steps in a table of 300,000
+  runs took 13 seconds. The downgrade drops the column. (#4384)
+- Figures drop with this upgrade, for past periods too: on the dashboard, in
+  `GET /stats/usage`, in the usage reports and in a group's most used agents.
+  Platform work, such as nightly suggestions, no longer counts as runs, and
+  people who only have routines or watches no longer count as active. The usage
+  reports and a group's most used agents also stop counting evals. Response
+  times can go up or down. The total cost does not change, so a usage report can
+  name a cost beside 0 runs. (#4383, #4384)
+- Estimates of evals can be higher than before, because cheap platform work on
+  the same model no longer lowers an agent's average. An eval that no longer
+  fits the budget is refused. A suite, which runs evals on its own, skips a run
+  whose estimate is above the suite's limit. If a suite stops running for that
+  reason, open it under **Suites** on the agent's **Evals** tab and raise **Skip
+  a run whose full estimate is above**, under **Efficiency and spend**. (#4385)
+- Automatic channel replies no longer count toward **Limit per person** under
+  **Assistant suggestions and monitoring**, in the current month too. If they
+  had used up a member's limit, that member's watches and nightly suggestions
+  run again. The limit never stopped the replies themselves. As before, only the
+  budgets of the agent and of the organization do. (#4383)
+- In `GET /stats/usage`, `cost` has the new part `background_usd` for platform
+  work. Its `model_usd` and `by_provider`, and the cost in `by_day` and
+  `timeline`, no longer hold it. A client that adds up the parts of `period_usd`
+  has to add this one. (#4384)
+- `GET /stats/usage` with `scope=own` or `user_id` counts only the runs the
+  person started themselves. Its cost still holds everything agents did in their
+  name, so a day can have a cost and no runs. (#4384)
+- In `GET /stats/usage?group_by=user`, `runs` and `last_run_at` also hold only
+  what the person started. People who cost money without starting a run come
+  last, with `runs` 0 and `last_run_at` null. Platform work moved out of
+  `cost_usd` into the new `background_usd`; add the two for the old figure. The
+  new `people_without_use` says how many people used no agent although work for
+  them cost something, and how much it cost. (#4384)
+- `GET /stats/usage?group_by=version` leaves out platform work and an agent's
+  automatic replies in channels. Before, follow-up suggestions counted for the
+  version whose answer they followed, and the rest stood in the row without a
+  version. (#4384)
+- Each agent in `GET /spend` has the new fields `background_usd`,
+  `background_run_count` and `background_partial_run_count`. They are the last
+  three columns of its CSV file too. Unlike in `GET /stats/usage`, they are
+  already inside `cost_usd`, `run_count` and `partial_run_count`, so do not add
+  them. Two more new fields, `agent_has_avatar` and `agent_avatar_color`, say
+  whether the agent has a picture of its own and which colour was chosen for it.
+  The rows of `cache_by_agent_model` have them too. (#4386, #4432)
+- Every answer of `GET /runs` and of the MCP tool `list_runs` has the new key
+  `background_left_out`. It is null unless `include_background=false` was sent.
+  (#4386)
+- `GET /runs?source=conversation` and `GET /runs/export?source=conversation`
+  return fewer runs, because they leave platform work out, even where it waits
+  for a person. Cases of a workflow step tried from now on are under
+  `source=evaluation` and `test=true` instead, and `GET /stats/usage` counts
+  their cost in `eval_usd` instead of `model_usd`. What a tested agent hands to
+  another agent is under `test=true` too. (#4386, #4390)
+- **Export CSV** in **Activity** and saved links to **Activity** leave platform
+  work out too, until you choose **Show it** or add `background=show` to the
+  address. Only links narrowed to the surface **Proactive** or **Follow-ups**
+  still show it. The name of a file without it starts with
+  `runs_without_platform_work`. (#4386)
+- The MCP tool `get_spend` leaves fields without a value out of its `by_agent`
+  rows. A missing `monthly_cap_usd` means no cap, and a missing `background_…`
+  field means zero. It counts whole days in UTC and today so far, so the same
+  `days` covers up to a day more than before, and `period_days` is null. (#4386,
+  #4411)
+- `GET /stats/attention` no longer counts failed platform work. `prev_run_id`
+  and `next_run_id` in `GET /runs/{run_id}` step over platform work, unless it
+  waits for a person. (#4385, #4386)
+- Some old runs stay in the wrong place. Watches that ran on versions 1.15 to
+  1.49 count as platform work, because those versions did not mark them. Cases
+  of a workflow step tried before the upgrade still count as use. A step whose
+  workflow history was already deleted counts as nobody's use, even if a person
+  started it. What a tested agent handed to another agent before the upgrade is
+  not marked as a test run. (#4384, #4390)
+
 ## [1.135.0] - 2026-12-29
 
 ### Added
