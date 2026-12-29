@@ -181,7 +181,7 @@ class RuleConsentRequestService:
     async def _who_may_consent(
         self, ctx: AuthContext, opened_through: Agent | Workflow
     ) -> list[UUID]:
-        """The members who decide approvals and can open the list, but the caller."""
+        """The members who decide approvals and can open the list."""
         perm, resource_type = (
             (Perm.AGENTS_VIEW, AGENT)
             if isinstance(opened_through, Agent)
@@ -198,8 +198,7 @@ class RuleConsentRequestService:
                 organization_id=ctx.organization_id, user_id=user_id
             )
             if (
-                user_id != ctx.subject_id
-                and person is not None
+                person is not None
                 and PrincipalService.holds(person, Perm.APPROVALS_DECIDE)
                 and await resolve_access(
                     self.db, person, opened_through, perm, resource_type=resource_type

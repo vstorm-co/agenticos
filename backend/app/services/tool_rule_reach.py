@@ -615,8 +615,8 @@ def _today(rule: RuleInForce, target: RuleTarget, book: RuleBook) -> _Today:
             continue
         asks = held.rule.decision == "ask"
         if asks and book.consent_to(held, target) is not None:
-            if released != "always":
-                released = "sometimes" if held.rule.when else "always"
+            whole = released == "always" or not held.rule.when
+            released = "always" if whole else "sometimes"
         elif not held.rule.when:
             stopped = True
         elif held.rule_id == rule.rule_id:
