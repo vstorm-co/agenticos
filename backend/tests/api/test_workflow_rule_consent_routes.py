@@ -18,6 +18,7 @@ from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.tool_rules import (
     RuleConsentRead,
+    RuleConsentRequested,
     RuledWorkflowStep,
     WorkflowRuleConsents,
     WorkflowRuledTool,
@@ -112,3 +113,16 @@ async def test_the_draft_lists_what_its_publish_may_consent_to(client: AsyncClie
     assert response.status_code == 200
     assert response.json() == LISTED.model_dump(mode="json")
     registry.draft_rule_consents.assert_awaited_once_with(CTX, WORKFLOW)
+
+
+async def test_somebody_else_is_asked_for_a_consent(client: AsyncClient) -> None:
+    requests = MagicMock()
+    requests.for_workflow = AsyncMock(
+        return_value=RuleConsentRequested(asked=2, already_asked=False)
+    )
+    app.dependency_overrides[deps.get_rule_consent_request_service] = lambda: requests
+
+    response = await client.post(f"{CONSENTS}/request")
+
+    assert (response.status_code, response.json()) == (200, {"asked": 2, "already_asked": False})
+    requests.for_workflow.assert_awaited_once_with(CTX, WORKFLOW, VERSION)

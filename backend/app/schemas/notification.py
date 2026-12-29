@@ -140,6 +140,7 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "routine_budget_paused": (("routine_kind", "limit", "spent"), ("routine_name",)),
     "routine_blocked": (("routine_detail",), ("routine_name", "failures", "partial_reason")),
     "routine_access_expanded": (("sources",), ("routine_name",)),
+    "rule_consent_requested": (("requester_name", "tools", "kind", "name"), ("more",)),
     "tool_rule_asks": (("names",), ("more",)),
     "tool_rule_refuses": (("names",), ("more",)),
     "capability_requested": (

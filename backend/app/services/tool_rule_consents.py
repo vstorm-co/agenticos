@@ -124,6 +124,13 @@ class RoutineRuleConsentService:
         """The routine's tools that a rule covers, delegates' included, with their consents."""
         return (await self._reviewed(ctx, await self._routine(ctx, agent_id, trigger_id)))[0]
 
+    async def reviewed(
+        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID
+    ) -> tuple[AgentTrigger, RuleReview]:
+        """The routine and its list, for whoever asks somebody else to consent."""
+        trigger = await self._routine(ctx, agent_id, trigger_id)
+        return trigger, (await self._reviewed(ctx, trigger))[1]
+
     async def give(
         self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, data: RuleConsentCreate
     ) -> RoutineRuleConsents:

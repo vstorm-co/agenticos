@@ -60,6 +60,7 @@ from app.services.memory_inbox_policy import InboxWording, inbox_wording
 from app.services.notification_catalog import ContentGate, content_gate_for, is_mandatory
 from app.services.notification_content_policy import (
     app_admin_visible,
+    approvals_decide_visible,
     channels_manage_visible,
     degrade_presentation_for,
     members_manage_visible,
@@ -1694,6 +1695,8 @@ class NotificationCenterService:
             return _Gate(visible=channels_manage_visible(ctx))
         if gate is ContentGate.MEMBERS_MANAGE:
             return _Gate(visible=members_manage_visible(ctx))
+        if gate is ContentGate.APPROVALS_DECIDE:
+            return _Gate(visible=approvals_decide_visible(ctx))
         if gate is ContentGate.TABLES_VIEW:
             try:
                 table_id = uuid.UUID(str(context.get("table_id")))

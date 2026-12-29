@@ -19,6 +19,7 @@ from app.main import app
 from app.schemas.tool_rules import (
     RoutineRuleConsents,
     RuleConsentRead,
+    RuleConsentRequested,
     RuledTool,
 )
 
@@ -116,3 +117,16 @@ async def test_one_is_taken_back_by_its_id(client: AsyncClient, service: MagicMo
 
     assert (response.status_code, response.content) == (204, b"")
     service.revoke.assert_awaited_once_with(CTX, AGENT, ROUTINE, consent_id)
+
+
+async def test_somebody_else_is_asked_for_a_consent(client: AsyncClient) -> None:
+    requests = MagicMock()
+    requests.for_routine = AsyncMock(
+        return_value=RuleConsentRequested(asked=2, already_asked=False)
+    )
+    app.dependency_overrides[deps.get_rule_consent_request_service] = lambda: requests
+
+    response = await client.post(f"{CONSENTS}/request")
+
+    assert (response.status_code, response.json()) == (200, {"asked": 2, "already_asked": False})
+    requests.for_routine.assert_awaited_once_with(CTX, AGENT, ROUTINE)

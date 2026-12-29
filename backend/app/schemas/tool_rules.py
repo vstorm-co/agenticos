@@ -370,6 +370,15 @@ class WorkflowRuleConsents(RuleConsents):
     )
 
 
+class RuleConsentRequested(BaseSchema):
+    """What became of asking somebody else for a consent."""
+
+    asked: int = Field(description="How many people who may consent were told")
+    already_asked: bool = Field(
+        description="They were told about the same list today, so nobody was told again"
+    )
+
+
 class RuleConsentTarget(BaseModel):
     """One listed tool to let run, under one rule."""
 

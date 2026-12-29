@@ -244,6 +244,24 @@ def test_a_workflow_approval_hands_over_its_title_and_a_step_s_own_notice_nothin
             {"wording": "routine_access_expanded", "sources": "Linear"},
         ),
         (
+            NotificationEventType.RULE_CONSENT_REQUESTED,
+            {
+                "wording": "rule_consent_requested",
+                "requester_name": "Ada Admin",
+                "tools": "send",
+                "kind": "routine",
+                "name": "Report",
+                "run_url": "https://console.example/routines",
+            },
+            {
+                "wording": "rule_consent_requested",
+                "requester_name": "Ada Admin",
+                "tools": "send",
+                "kind": "routine",
+                "name": "Report",
+            },
+        ),
+        (
             NotificationEventType.SHARED_CHANGE_APPLIED,
             {"wording": "tool_rule_asks", "names": "Report, Digest", "more": 2},
             {"wording": "tool_rule_asks", "names": "Report, Digest", "more": "2"},

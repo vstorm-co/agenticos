@@ -1359,6 +1359,48 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def rule_consent_requested(
+        self,
+        *,
+        organization_id: UUID,
+        recipients: Sequence[UUID],
+        requester_name: str,
+        tools: Sequence[str],
+        kind: Literal["routine", "workflow"],
+        name: str,
+        path: str,
+        occurrence: str,
+    ) -> int:
+        """Somebody asks for tools to run without asking. Answers how many people were told.
+
+        For those who decide approvals. It names the tools and where they run, never what a
+        rule looks for or what a call says.
+        """
+        named, more = ", ".join(tools[:5]), len(tools) - 5
+        context_url = self._link(path, organization_id)
+        written = await self._center.write(
+            recipients=list(recipients),
+            event_type=NotificationEventType.RULE_CONSENT_REQUESTED,
+            occurrence_id=occurrence,
+            summary=(
+                f"{requester_name} asks you to let these tools run without asking in the "
+                f"{kind} {name}: {named}{f' and {more} more' if more > 0 else ''}"
+            ),
+            context_url=context_url,
+            render_context={
+                "wording": "rule_consent_requested",
+                "requester_name": requester_name,
+                "tools": named,
+                "kind": kind,
+                "name": name,
+                **({"more": more} if more > 0 else {}),
+                "app_name": settings.PROJECT_NAME,
+                "run_url": absolute_context_url(context_url),
+            },
+            organization_id=organization_id,
+        )
+        return len(written)
+
     async def watch_blocked(
         self,
         watch: Watch,

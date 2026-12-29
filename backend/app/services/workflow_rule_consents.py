@@ -129,6 +129,13 @@ class WorkflowRuleConsentService:
         )
         return shown
 
+    async def reviewed(
+        self, ctx: AuthContext, workflow_id: UUID, version_id: UUID
+    ) -> tuple[WorkflowVersion, RuleReview]:
+        """The version and its list, for whoever asks somebody else to consent."""
+        version = await self._version(ctx, workflow_id, version_id)
+        return version, (await self._version_reviewed(ctx, version))[1]
+
     async def give(
         self, ctx: AuthContext, workflow_id: UUID, version_id: UUID, data: RuleConsentCreate
     ) -> WorkflowRuleConsents:

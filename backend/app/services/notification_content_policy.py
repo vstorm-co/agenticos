@@ -76,6 +76,10 @@ def members_manage_visible(ctx: AuthContext) -> bool:
     return PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE)
 
 
+def approvals_decide_visible(ctx: AuthContext) -> bool:
+    return PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
+
+
 def degrade_presentation_for(
     ctx: AuthContext,
     *,
