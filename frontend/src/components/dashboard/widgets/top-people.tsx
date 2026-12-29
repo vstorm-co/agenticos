@@ -148,7 +148,8 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
                     <td className="text-foreground py-1.5 pl-3 text-right whitespace-nowrap tabular-nums">
                       {formatMoney(Number(person.cost_usd), locale)}
                       {Number(person.background_usd) > 0 ? (
-                        <span className="text-muted-foreground block text-xs">
+                        // On one line, the longer translations leave a phone no room for the name.
+                        <span className="text-muted-foreground ml-auto block w-max max-w-32 text-xs whitespace-normal @[40rem]/widget:max-w-none">
                           {t("platformWork", {
                             amount: formatMoney(Number(person.background_usd), locale),
                           })}
