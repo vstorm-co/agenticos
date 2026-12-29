@@ -210,13 +210,13 @@ describe("the dataset page", () => {
     state.total = 1;
     const refresh = await mount();
     const add = screen.getByRole("button", { name: "Add case" });
-    const more = screen.getByRole("button", { name: "More ways to add" });
+    const more = screen.getByRole("button", { name: "Generate cases" });
     expect(add).toBeEnabled();
     expect(more).toBeEnabled();
     state.version = "2";
     refresh();
     expect(screen.getByRole("button", { name: "Add case" })).toBe(add);
-    expect(screen.getByRole("button", { name: "More ways to add" })).toBe(more);
+    expect(screen.getByRole("button", { name: "Generate cases" })).toBe(more);
     expect(add).toBeDisabled();
     expect(more).toBeDisabled();
     await userEvent.click(add);
