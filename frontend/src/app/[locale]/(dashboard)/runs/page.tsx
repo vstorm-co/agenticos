@@ -93,7 +93,8 @@ export default function RunsPage() {
   // reach one is to name it, and `FocusedRun` is what answers. A row in the
   // table opens the same view, which is why this too is state and not only a
   // parameter somebody arrives with.
-  const [focusedRunId, runView] = useUrlOverlay("run");
+  // The list stays in use beside an open run, so closing it keeps the filters.
+  const [focusedRunId, runView] = useUrlOverlay("run", { keepParams: true });
   const focusRun = (id: string | null) => (id === null ? runView.close() : runView.open(id));
   // The dashboard's p95 figure links here sorted by duration over the same
   // window - the number and the runs behind it, one click apart. The sort
@@ -121,7 +122,7 @@ export default function RunsPage() {
     writeRunFilters(next);
   };
   // Not one of the filters: those count on the phone's button and take the blame for an
-  // empty list. Held like them, because closing a run goes Back to an older address.
+  // empty list.
   const [background, setBackground] = useState(() => searchParams.get("background"));
   const platformWorkShown = showsPlatformWork(background, filters.surface);
   const showPlatformWork = (shown: boolean) => {

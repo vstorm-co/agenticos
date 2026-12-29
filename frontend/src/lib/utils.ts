@@ -30,6 +30,11 @@ export function setUrlParam(key: string, value: string | null): void {
   } else {
     url.searchParams.set(key, value);
   }
+  replaceUrl(url);
+}
+
+/** Give the current history entry another address, keeping what the app holds on it. */
+export function replaceUrl(url: URL): void {
   // A guard's duplicate entry stops being one once its address changes.
   const { [HELD_ENTRY]: _held, ...kept } = appHistoryState();
   window.history.replaceState(kept, "", url.toString());

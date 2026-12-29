@@ -237,6 +237,90 @@ describe("useUrlOverlay", () => {
   });
 });
 
+describe("a page that keeps its parameters when the object is closed", () => {
+  function Run({ keepParams }: { keepParams?: boolean }) {
+    const [value, view] = useUrlOverlay("run", { keepParams });
+    const [, setAgent] = useUrlState("agent");
+    const [, setStatus] = useUrlState("status");
+    return (
+      <div>
+        <output>{value ?? "nothing"}</output>
+        <button type="button" onClick={() => view.open("r1")}>
+          open
+        </button>
+        <button type="button" onClick={() => setAgent("a2")}>
+          pick an agent
+        </button>
+        <button type="button" onClick={() => setStatus(null)}>
+          clear the status
+        </button>
+        <button type="button" onClick={view.close}>
+          close
+        </button>
+      </div>
+    );
+  }
+
+  const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+
+  /** Take a step in the browser's history and wait for it to land. */
+  async function landed(step: () => unknown) {
+    const popped = new Promise((resolve) =>
+      window.addEventListener("popstate", resolve, { once: true }),
+    );
+    await act(async () => {
+      await step();
+      await popped;
+    });
+  }
+
+  beforeEach(() => {
+    takeOwnTraversal();
+    window.history.replaceState({}, "", "/runs?status=failed");
+  });
+
+  async function chooseBesideAnOpenRun(keepParams?: boolean) {
+    render(<Run keepParams={keepParams} />);
+    await press("open");
+    await press("pick an agent");
+    await press("clear the status");
+  }
+
+  it.each([
+    ["the page closes it", () => press("close")],
+    ["somebody presses Back", () => window.history.back()],
+  ])("leaves what was chosen beside it in the address when %s", async (_how, leave) => {
+    await chooseBesideAnOpenRun(true);
+    const length = window.history.length;
+
+    await landed(leave);
+
+    expect(screen.getByRole("status")).toHaveTextContent("nothing");
+    expect(window.location.search).toBe("?agent=a2");
+    expect(window.history.state).not.toHaveProperty("__urlOverlay");
+    expect(window.history.length).toBe(length);
+  });
+
+  it("leaves an older address of the page as it was", async () => {
+    window.history.replaceState({}, "", "/runs?status=completed");
+    window.history.pushState({}, "", "/runs?status=failed");
+    await chooseBesideAnOpenRun(true);
+    await landed(() => press("close"));
+
+    await landed(() => window.history.back());
+
+    expect(window.location.search).toBe("?status=completed");
+  });
+
+  it("goes back to the page as it was unless the page asks", async () => {
+    await chooseBesideAnOpenRun();
+
+    await landed(() => press("close"));
+
+    expect(window.location.search).toBe("?status=failed");
+  });
+});
+
 describe("useUrlList", () => {
   beforeEach(() => {
     params.delete("outcome");
