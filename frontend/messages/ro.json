@@ -3968,7 +3968,7 @@
         },
         "failed": "eșuat",
         "partial": "răspuns parțial",
-        "open": "Deschide run-urile",
+        "open": "Deschide run-ul",
         "title": "Eșecuri recente",
         "unknownAgent": "Agent necunoscut",
         "description": "Run-uri care au eșuat sau au rămas fără budget, cele mai recente primele.",
@@ -4073,7 +4073,7 @@
         "notRecorded": "neînregistrat",
         "title": "Cheltuieli",
         "unit": "în această perioadă",
-        "description": "Cât a costat perioada și luna calendaristică curentă până la zi. Suma lunară corespunde facturii, așa că ignoră intenționat filtrul de perioadă.",
+        "description": "Cât a costat perioada. Pentru întreaga organizație, și luna calendaristică curentă până la zi. Această sumă corespunde facturii, așa că ignoră filtrul de perioadă.",
         "split": "{models} pe modele{evals, select, none {} other { · {evals} pe evaluări}}{improving, select, none {} other { · {improving} pe îmbunătățiri}}{platform, select, none {} other { · {platform} pe munca platformei}}{ingestion, select, none {} other { · {ingestion} pe indexare}}",
         "spentLabel": "{amount} cheltuit"
       },
