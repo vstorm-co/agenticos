@@ -247,13 +247,14 @@ async def _consents(db: AsyncSession, *where: ColumnElement[bool]) -> list[Conse
     return [ConsentWithServer(*row) for row in result.all()]
 
 
-async def create_routine_consent(
+async def create_consent(
     db: AsyncSession,
     *,
     organization_id: UUID,
     rule_id: UUID,
-    routine_id: UUID,
-    intent_hash: str,
+    routine_id: UUID | None,
+    workflow_version_id: UUID | None,
+    intent_hash: str | None,
     tool: str,
     connection_id: UUID | None,
     server: dict[str, str] | None,
@@ -263,6 +264,7 @@ async def create_routine_consent(
         organization_id=organization_id,
         rule_id=rule_id,
         routine_id=routine_id,
+        workflow_version_id=workflow_version_id,
         intent_hash=intent_hash,
         tool=tool,
         connection_id=connection_id,

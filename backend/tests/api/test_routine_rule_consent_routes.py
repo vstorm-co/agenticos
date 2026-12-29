@@ -17,9 +17,9 @@ from app.core.config import settings
 from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.tool_rules import (
-    RoutineRuleConsentRead,
     RoutineRuleConsents,
-    RoutineRuledTool,
+    RuleConsentRead,
+    RuledTool,
 )
 
 pytestmark = pytest.mark.anyio
@@ -31,10 +31,10 @@ TOKEN = "b" * 64
 
 
 def _listed() -> RoutineRuleConsents:
-    given = RoutineRuleConsentRead(
+    given = RuleConsentRead(
         id=uuid4(), consented_by_user_id=None, created_at=datetime.now(UTC), in_force=True
     )
-    item = RoutineRuledTool(
+    item = RuledTool(
         rule_id=uuid4(),
         decision="ask",
         every_time=False,

@@ -47,7 +47,7 @@ from app.schemas.portal import (
 )
 from app.schemas.routine_access import RoutineAccessReview, RoutineAccessUpdate
 from app.schemas.routine_readiness import TriggerReadinessList, TriggerReadinessRequest
-from app.schemas.tool_rules import RoutineRuleConsentCreate, RoutineRuleConsents
+from app.schemas.tool_rules import RoutineRuleConsents, RuleConsentCreate
 from app.schemas.trigger_template import TriggerTemplateList, TriggerTemplateRead
 from app.services import trigger_templates
 
@@ -348,7 +348,7 @@ async def routine_rule_consents(
 async def give_routine_rule_consents(
     agent_id: UUID,
     trigger_id: UUID,
-    data: RoutineRuleConsentCreate,
+    data: RuleConsentCreate,
     ctx: Auth,
     service: RoutineRuleConsentSvc,
 ) -> Any:

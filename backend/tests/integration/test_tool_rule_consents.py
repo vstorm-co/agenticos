@@ -51,9 +51,9 @@ from app.schemas.mcp_connection import McpConnectionUpdate, OrgMcpConnectionUpda
 from app.schemas.routine_access import RoutineAccessUpdate
 from app.schemas.tool_rules import (
     OrganizationToolRuleSpec,
-    RoutineRuleConsentCreate,
     RoutineRuleConsents,
-    RoutineRuledTool,
+    RuleConsentCreate,
+    RuledTool,
     ToolRuleUpdate,
 )
 from app.services import mcp_connection as mcp_connection_module
@@ -107,14 +107,14 @@ class World:
         )
 
     async def give(
-        self, *tools: RoutineRuledTool, ctx: AuthContext | None = None, token: str | None = None
+        self, *tools: RuledTool, ctx: AuthContext | None = None, token: str | None = None
     ) -> RoutineRuleConsents:
         review = await self.review(ctx)
         return await RoutineRuleConsentService(self.db).give(
             ctx or self.ctx,
             self.agent.id,
             self.trigger.id,
-            RoutineRuleConsentCreate.model_validate(
+            RuleConsentCreate.model_validate(
                 {
                     "review_token": token or review.review_token,
                     "tools": [

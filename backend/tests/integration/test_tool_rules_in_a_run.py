@@ -47,7 +47,7 @@ from app.db.models.workflow import Workflow, WorkflowVersion
 from app.db.session import get_db_context
 from app.repositories import agent_run_repo, conversation_repo
 from app.schemas.agent_trigger import TriggerCreate
-from app.schemas.tool_rules import OrganizationToolRuleSpec, RoutineRuleConsentCreate
+from app.schemas.tool_rules import OrganizationToolRuleSpec, RuleConsentCreate
 from app.services import run_heartbeat
 from app.services.agent_runner import AgentRunnerService
 from app.services.agent_trigger import AgentTriggerService
@@ -281,7 +281,7 @@ async def _consent(db: AsyncSession, tenant: Tenant, trigger: AgentTrigger) -> N
         tenant.ctx,
         trigger.agent_id,
         trigger.id,
-        RoutineRuleConsentCreate.model_validate(
+        RuleConsentCreate.model_validate(
             {
                 "review_token": review.review_token,
                 "tools": [
