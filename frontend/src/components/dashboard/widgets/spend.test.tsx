@@ -93,4 +93,13 @@ describe("what the period cost", () => {
 
     expect(screen.getByText(messages.dashboard.widgets.spend.empty.title)).toBeInTheDocument();
   });
+
+  it("opens the Spend tab of Activity for the same period", () => {
+    renderWidget(12, { period_usd: "5.00" });
+
+    expect(screen.getByRole("link", { name: "See all" })).toHaveAttribute(
+      "href",
+      "/runs?tab=spend&period=30d",
+    );
+  });
 });

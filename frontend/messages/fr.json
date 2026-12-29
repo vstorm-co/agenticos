@@ -3882,7 +3882,7 @@
         },
         "failed": "échec",
         "partial": "réponse partielle",
-        "open": "Ouvrir les runs",
+        "open": "Ouvrir le run",
         "title": "Échecs récents",
         "unknownAgent": "Agent inconnu",
         "description": "Runs en échec ou à court de budget, les plus récentes d’abord.",

@@ -6979,7 +6979,7 @@
         "budgetExceeded": "budżet przekroczony w trakcie",
         "failed": "nieudane",
         "partial": "odpowiedź częściowa",
-        "open": "Otwórz runy",
+        "open": "Otwórz run",
         "empty": {
           "title": "Brak niepowodzeń",
           "description": "Każdy run w tym okresie zakończył się czysto."

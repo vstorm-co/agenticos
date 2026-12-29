@@ -3927,7 +3927,7 @@
         },
         "failed": "thất bại",
         "partial": "câu trả lời một phần",
-        "open": "Mở các run",
+        "open": "Mở run",
         "title": "Các lỗi gần đây",
         "unknownAgent": "Agent không xác định",
         "description": "Các run thất bại hoặc hết budget, mới nhất trước.",
