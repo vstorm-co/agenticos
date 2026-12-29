@@ -1,5 +1,5 @@
 ---
-source_sha: "fce840d9d48f"
+source_sha: "642cf2936ee5"
 ---
 
 # Governance { #governance }
@@ -620,10 +620,10 @@ synchronisiert hat, hieße also, ihre Ausgaben zu erfinden.
 
 **Jede Abfrage muss sagen, welche der beiden sie beantwortet**, und die erste
 Spalte ist die Voreinstellung. Die Zahl seit Monatsbeginn und die Aufschlüsselung
-je Agent dahinter schließen Child-Zeilen aus, sodass sie sich auf die Summe
-darüber addieren — und die Nutzungs-E-Mail der Organisation meldet dieselbe Summe
-statt eine Summe aus einer von ihnen. Nur eine Frage, die _über einen Agent_
-gestellt wird, schließt sie ein. Drei dieser fünf Abfragen gingen ohne diese
+je Agent dahinter schließen Child-Zeilen aus, sodass kein Run doppelt berechnet
+wird — und die Nutzungs-E-Mail der Organisation meldet die ganze Rechnung für ihren
+Zeitraum statt einer Summe aus einer von ihnen. Nur eine Frage, die _über einen
+Agent_ gestellt wird, schließt sie ein. Drei dieser fünf Abfragen gingen ohne diese
 Unterscheidung live und meldeten je 1,40 $ für 1,00 $ Arbeit; kommt eine neue
 hinzu, ist die Voreinstellung die sichere.
 
@@ -1226,13 +1226,13 @@ Workflow aufgerufen hat, gilt nicht als von einer Person gestartet. Dasselbe gil
 einen älteren Workflow-Run, dessen Historie schon gelöscht war, als diese
 Unterscheidung dazukam.
 
-`?group_by=user` nennt auch das `background_usd` jeder Person. Wer Geld gekostet hat,
-ohne einen Agent zu benutzen, steht am Ende, mit `runs: 0` und ohne `last_run_at`.
-`people_without_use` sagt, wie viele das im ganzen Fenster sind und was sie gekostet
-haben, egal, wie wenige Zeilen angefragt wurden. `?user_id=` engt die zusammengesetzte
-Antwort genauso ein: Die Zahlen zeigen, was diese Person selbst getan hat, die Kosten
-alles, was Agents in ihrem Namen getan haben. Ein Tag kann also Kosten und keine Runs
-haben.
+`?group_by=user` nennt auch das `background_usd` jeder Person, das hier zu ihrem
+`cost_usd` hinzukommt. Wer Geld gekostet hat, ohne einen Agent zu benutzen, steht am
+Ende, mit `runs: 0` und ohne `last_run_at`. `people_without_use` sagt, wie viele das im
+ganzen Fenster sind und was sie gekostet haben, egal, wie wenige Zeilen angefragt
+wurden. `?user_id=` engt die zusammengesetzte Antwort genauso ein: Die Zahlen zeigen, was
+diese Person selbst getan hat, die Kosten alles, was Agents in ihrem Namen getan haben.
+Ein Tag kann also Kosten und keine Runs haben.
 
 Zwei Aggregate nehmen die andere Seite, und beide werden über einen Agent
 gefragt:
@@ -1266,7 +1266,7 @@ Run-Tabelle.
 
 ### Was der Kostenbildschirm zeigt { #what-the-cost-screen-shows }
 
-Die Ausgaben für den gewählten Zeitraum stammen aus `window_cost_usd`. Sie umfassen Agentenläufe, Indexierung, direkte Workflow-Kosten und gespeicherte Kosten gelöschter Läufe. Der Durchschnitt pro Lauf und die Aufschlüsselungen beziehen sich nur auf Agentenläufe. Darin abgerechnete Zusammenfassungen sind im Gesamtbetrag enthalten.
+Die Ausgaben für den gewählten Zeitraum stammen aus `window_cost_usd`. Sie umfassen Agentenläufe, Indexierung, direkte Workflow-Kosten und gespeicherte Kosten gelöschter Läufe. Der Durchschnitt pro Lauf und die Aufschlüsselungen beziehen sich nur auf Agentenläufe, und der Durchschnitt lässt auch die [Arbeit der Plattform](#what-the-dashboards-aggregates-show) weg. Darin abgerechnete Zusammenfassungen sind im Gesamtbetrag enthalten.
 
 Das Feld `window_retained_usd` enthält die Kosten gelöschter Läufe. Nach dem Löschen bleiben nur Monatssummen erhalten. Bei Teilmonaten kennzeichnet die Aktivitätsansicht den Gesamtbetrag mit ≈ und zeigt den Anteil aus Monatssummen. Die tatsächlichen Kosten können niedriger sein.
 
@@ -1289,13 +1289,22 @@ gemessene Cap je Agent. Eine monatliche Obergrenze, verglichen mit rollenden
 sieben Tagen, liest sich an dem Tag, an dem das Cap tatsächlich erreicht wurde,
 als zu 20 % ausgeschöpft.
 
-Jede Zeile je Agent trägt **zwei Kostenzahlen unter zwei verschiedenen Namen**,
+Jede Zeile je Agent trägt **drei Kostenzahlen unter drei verschiedenen Namen**,
 und das ist die Regel dieser Seite durchgehend:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Sein Anteil am Fenster, **nur Runs der obersten Ebene** |
-| `month_to_date_usd` | Sein **eigener** Kalendermonat, delegierte Zeilen **eingeschlossen** — die Ausgaben, auf die sein `monthly_cap_usd` ein Cap ist. Er addiert sich nicht auf den Monat der Organisation und wird auch nicht so gezeichnet |
+| `cost_usd` | Was seine Runs im Fenster gekostet haben, die Arbeit der Plattform eingeschlossen, **nur Runs der obersten Ebene** |
+| `background_usd` | Der Teil von `cost_usd`, der Arbeit der Plattform war. Er steckt in `cost_usd` und kommt nicht hinzu |
+| `month_to_date_usd` | Sein **eigener** Kalendermonat, delegierte Zeilen und die Arbeit der Plattform **eingeschlossen** — die Ausgaben, auf die sein `monthly_cap_usd` ein Cap ist. Er addiert sich nicht auf den Monat der Organisation und wird auch nicht so gezeichnet |
+
+**Nach Agent** (By agent) im Tab **Ausgaben** (Spend) zeigt beide Teile von `cost_usd`
+nebeneinander. **Runs**, **Anteil** (Share) und **Kosten** (Cost) sind die eigenen Runs
+des Agents, und die **Arbeit der Plattform** (Platform work) hat eine eigene Spalte. Auch
+**Kosten pro Run** (Cost per run) und **Gibt am meisten aus** (Spending the most) lassen
+die Arbeit der Plattform weg. Die API liefert die vollen Zahlen und sagt, wie viel davon
+jeweils Arbeit der Plattform war: `background_usd` von `cost_usd`, `background_run_count`
+von `run_count` und `background_partial_run_count` von `partial_run_count`.
 
 `partial_run_count` sagt, wie viel davon überhaupt eine Tatsache ist: wie viele
 **Runs der obersten Ebene** im Fenster sich nicht vollständig bepreisen ließen,
@@ -1344,8 +1353,9 @@ rollenden Voreinstellung.
 **Wann es ausgegeben wurde** ist ein Balken pro UTC-Tag über dasselbe Fenster, aus
 `by_day` — die eigenen Kosten jedes Runs, sodass die Tage dieselbe Rechnung ergeben,
 die die Aufschlüsselungen teilen. Ein Tag ohne Runs wird als null gezeichnet statt
-ausgelassen. Jede Aufschlüsselung zeigt den Anteil jeder Zeile an ihrer Summe, und ein
-Agent mit Monatslimit zeigt den bisherigen Monat gegen dieses Limit.
+ausgelassen. By agent, By provider und By key zeigen den Anteil jeder Zeile an der Summe
+ihrer Spalte **Kosten** (Cost), und ein Agent mit Monatslimit zeigt den bisherigen Monat
+gegen dieses Limit.
 
 Die Personen der Organisation zu benennen ist dieselbe Entscheidung, die auch die
 Dashboard-Karte trifft, also nimmt sie dasselbe Gate: `runs:view`, gehalten von
@@ -1563,13 +1573,18 @@ diesem Tab und daher auch nicht im Export — und hält wie jeder Export hier se
 eigenen Abruf in der Spur fest (`audit.export`, mit Fenster, Format und
 Zeilenzahl).
 
-Der Ausgaben-Export trägt nur die Zahlen des Fensters — `cost_usd`, `run_count`
-und `partial_run_count`. `month_to_date_usd` und `monthly_cap_usd` des Spend-Tabs
-bleiben weg: Sie lesen den Kalendermonat, während `cost_usd` das Fenster des
-Exports liest, und zwei Dollarspalten auf zwei Zeitbasen in einer
-heruntergeladenen Datei werden von einem Leser, der den Unterschied nicht sieht,
-quer aufsummiert. Eine heruntergeladene Datei trägt eine Zeitbasis, nämlich das
-Fenster, nach dem gefragt wurde.
+Der Ausgaben-Export trägt nur die Zahlen des Fensters: `cost_usd`, `run_count` und
+`partial_run_count`. Die letzten drei Spalten sagen, wie viel davon jeweils Arbeit der
+Plattform war: `background_usd`, `background_run_count` und
+`background_partial_run_count`. Addieren Sie sie nicht zu den ersten drei, denn dort sind
+sie schon enthalten. **Kosten** auf dem Bildschirm ist `cost_usd` minus
+`background_usd`.
+
+`month_to_date_usd` und `monthly_cap_usd` des Tabs „Ausgaben“ fehlen in der Datei: Sie
+lesen den Kalendermonat, während `cost_usd` das Fenster des Exports liest, und zwei
+Dollarspalten auf zwei Zeitbasen in einer heruntergeladenen Datei werden von einem Leser,
+der den Unterschied nicht sieht, quer aufsummiert. Eine heruntergeladene Datei trägt eine
+Zeitbasis, nämlich das Fenster, nach dem gefragt wurde.
 
 Ein Export ist ein Massen-Lesevorgang und keine Schaltfläche, und er beantwortet
 Fragen, die die Listen-Routen nicht beantworten müssen:

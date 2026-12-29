@@ -635,7 +635,7 @@ class ApprovalDecision(BaseSchema):
 class CostByAgent(BaseSchema):
     """One agent's line on the Spend tab.
 
-    Two cost figures with two different names, which is the rule this page
+    Three cost figures with three different names, which is the rule this page
     follows throughout: a number needing a different denominator needs a
     different word, never the same word with different arithmetic.
     """
@@ -666,8 +666,8 @@ class CostByAgent(BaseSchema):
     )
     cost_usd: Decimal = Field(
         description=(
-            "This agent's share of the window, top-level runs only, so the "
-            "column sums to the total printed above it"
+            "What this agent's runs in the window cost, platform work included. "
+            "Top-level runs only, so the rows add up to the bill"
         )
     )
     run_count: int
@@ -685,13 +685,24 @@ class CostByAgent(BaseSchema):
             "row is outside the window (agenticos#620)"
         ),
     )
+    background_usd: Decimal = Field(
+        description=(
+            "The part of `cost_usd` that was platform work: what the platform did "
+            "on its own for people, such as looking for news or suggesting the "
+            "next question. It is inside `cost_usd`, never on top of it"
+        )
+    )
+    background_run_count: int = Field(description="The part of `run_count` that was platform work")
+    background_partial_run_count: int = Field(
+        description="The part of `partial_run_count` that was platform work"
+    )
     month_to_date_usd: Decimal | None = Field(
         default=None,
         description=(
-            "This agent's own calendar month, delegated runs **included** - "
-            "that is the spend its cap is a cap on, and a delegate's rows are "
-            "the only record of what it itself did. It does not sum to the "
-            "organization's month and must not be drawn as if it did"
+            "This agent's own calendar month, delegated runs and platform work "
+            "**included** - that is the spend its cap is a cap on, and a "
+            "delegate's rows are the only record of what it itself did. It does "
+            "not sum to the organization's month and must not be drawn as if it did"
         ),
     )
     monthly_cap_usd: Decimal | None = Field(

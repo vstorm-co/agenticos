@@ -895,6 +895,8 @@ async def test_each_tool_is_one_public_api_call(
         api.request.return_value = {"providers": []}
     if tool == "report_run_outcome":
         api.request.return_value = {"id": str(KB), "run_id": str(RUN), "label": "deal_won"}
+    if tool == "get_spend":
+        api.request.return_value = {"by_agent": []}
     await server.call_tool(tool, arguments)
 
     method, path, kwargs = call
@@ -970,6 +972,22 @@ def _reachable(method: str, path: str) -> bool:
         verb == method.lower() and re.fullmatch(re.sub(r"\{[^}]+\}", "[^/]+", template), full)
         for verb, template in operations
     )
+
+
+async def test_an_agents_spend_carries_no_empty_fields(server: FastMCP, api: MagicMock) -> None:
+    """Each one counts toward the size past which an answer keeps only its totals."""
+    own = {"agent_id": str(AGENT), "cost_usd": "1.50", "run_count": 0}
+    capped = {**own, "monthly_cap_usd": "5", "background_usd": "0.25", "background_run_count": 2}
+    empty = {"model_label": None, "background_partial_run_count": 0}
+    without = {"monthly_cap_usd": None, "background_usd": "0.000000", "background_run_count": 0}
+    api.request.return_value = {
+        "month_to_date_usd": "1.50",
+        "by_agent": [{**capped, **empty}, {**own, **empty, **without}],
+    }
+
+    answer = await server.call_tool("get_spend", {})
+
+    assert answer.structured_content == {"month_to_date_usd": "1.50", "by_agent": [capped, own]}
 
 
 class TestListingMyConnections:

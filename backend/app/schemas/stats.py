@@ -246,7 +246,8 @@ class PersonUsageRow(BaseSchema):
 
     `runs` and `last_run_at` are what the person did themselves. `cost_usd` is all
     the agent work in their name, routines, watches, table columns and workflows
-    included; `background_usd` is what the platform spent on its own for them.
+    included; `background_usd` is what the platform spent on its own for them, on top
+    of `cost_usd`.
     Somebody with a cost and no use of their own has a row last, with no runs and
     no date.
 

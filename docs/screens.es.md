@@ -1,5 +1,5 @@
 ---
-source_sha: "cf285d158392"
+source_sha: "d7a8091ebee7"
 ---
 
 # Todas las pantallas de la consola { #every-screen-in-the-console }
@@ -300,7 +300,7 @@ Todo lo que espera a una persona, con lo que el agent pretende hacer. Una aproba
 
 ### Spend { #spend }
 
-Lo que se gastó realmente, por periodo. Un budget se comprueba _antes_ de la petición al modelo en lugar de sumarse después, así que un run que rompe uno se detiene a mitad de la respuesta y aun así registra su coste.
+Lo que se gastó realmente, por periodo. En la vista por agent, el [trabajo de la plataforma](governance.md#what-the-cost-screen-shows) tiene su propia columna junto al coste de los runs propios del agent. Un budget se comprueba _antes_ de la petición al modelo en lugar de sumarse después, así que un run que rompe uno se detiene a mitad de la respuesta y aun así registra su coste.
 
 ![Spend](assets/screens/light/spend.webp?v=20261102-industrial#only-light)
 ![Spend](assets/screens/dark/spend.webp?v=20261102-industrial#only-dark)

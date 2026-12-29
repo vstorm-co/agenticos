@@ -566,22 +566,35 @@ class TestSpendExport:
             "cost_usd": Decimal("1.50"),
             "run_count": 40,
             "partial_run_count": 3,
+            "background_usd": Decimal("0.25"),
+            "background_run_count": 7,
+            "background_partial_run_count": 1,
             "month_to_date_usd": Decimal("2.00"),
             "monthly_cap_usd": None,
         }
         row.update(overrides)
         return SimpleNamespace(**row)
 
-    async def test_one_row_per_agent_with_the_partial_count(self, monkeypatch):
+    async def test_one_row_per_agent_with_its_window_figures(self, monkeypatch):
         service = _service(monkeypatch)
         by_agent = AsyncMock(return_value=[self._agent_row()])
         monkeypatch.setattr(agent_run_repo, "spend_by_agent", by_agent)
 
         result = await service.export_spend(_ctx(Scope.ALL), since=_WINDOW[0], until=_WINDOW[1])
 
-        rows = _parsed(result.content)
-        assert rows[0] == run_export._SPEND_HEADER
-        assert rows[1][run_export._SPEND_HEADER.index("partial_run_count")] == "3"
+        header, row = _parsed(result.content)
+        # Read by position by the spreadsheets built on it, so a new column goes last.
+        assert header == [
+            "agent_id",
+            "agent_name",
+            "cost_usd",
+            "run_count",
+            "partial_run_count",
+            "background_usd",
+            "background_run_count",
+            "background_partial_run_count",
+        ]
+        assert row[1:] == ["Clerk", "1.50", "40", "3", "0.25", "7", "1"]
         # An org-wide caller is not pinned to a user.
         assert by_agent.await_args.kwargs["user_id"] is None
         assert result.filename.startswith("spend_export_")

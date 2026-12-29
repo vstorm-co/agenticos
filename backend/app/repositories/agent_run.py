@@ -1943,7 +1943,7 @@ async def cost_breakdown(
 class AgentSpendRow:
     """One agent's line on the Spend tab.
 
-    Two cost figures, deliberately, with two different names - which is the rule
+    Three cost figures, deliberately, with three different names - which is the rule
     the whole page follows: a figure needing a different denominator needs a
     different word, never the same word with different arithmetic.
 
@@ -1952,9 +1952,9 @@ class AgentSpendRow:
         agent_name: Its name. `CostByAgent` carried none, so the tab listed
             *model labels* where a reader expects an agent - which is also why
             this groups one row per agent rather than one per agent and model.
-        cost_usd: This agent's share of the window, **top-level runs only**, so
-            the column sums to the total printed above it. A delegate's tokens
-            are already inside its parent's row.
+        cost_usd: What this agent's runs in the window cost, platform work
+            included, **top-level runs only**, so the rows add up to the bill. A
+            delegate's tokens are already inside its parent's row.
         run_count: Runs behind that figure.
         partial_run_count: How many of them could not be fully priced - some
             model in the run had no price, its delegates' included, because a
@@ -1966,10 +1966,16 @@ class AgentSpendRow:
             delegate ran as, whose top-level runs the delegation is not among,
             because the parent's row is outside the window and nothing else
             can carry the mark (#620).
-        month_to_date_usd: This agent's **own** month, delegated rows included -
-            because that is the spend its cap is a cap on, and a delegate's rows
-            are the only record of what it itself did. It does not sum to the
-            organization's month and is not drawn as if it did.
+        background_usd: The part of `cost_usd` that was platform work, which the
+            platform did on its own under this agent's name. The tab shows it in a
+            column of its own.
+        background_run_count: The part of `run_count` behind `background_usd`.
+        background_partial_run_count: The part of `partial_run_count` that was
+            platform work, so each of the two costs says when it is only a floor.
+        month_to_date_usd: This agent's **own** month, delegated rows and platform
+            work included - because that is the spend its cap is a cap on, and a
+            delegate's rows are the only record of what it itself did. It does not
+            sum to the organization's month and is not drawn as if it did.
         monthly_cap_usd: The cap in the published spec, or null for an agent
             that sets none.
     """
@@ -1982,6 +1988,9 @@ class AgentSpendRow:
     cost_usd: Decimal
     run_count: int
     partial_run_count: int
+    background_usd: Decimal
+    background_run_count: int
+    background_partial_run_count: int
     month_to_date_usd: Decimal
     monthly_cap_usd: Decimal | None
 
@@ -2030,6 +2039,7 @@ async def spend_by_agent(
     if until is not None:
         window.append(AgentRun.started_at <= until)
     top_level = and_(*window, AgentRun.parent_run_id.is_(None))
+    platform = and_(top_level, platform_work())
     parent = aliased(AgentRun)
     straddling = and_(
         *window,
@@ -2048,6 +2058,9 @@ async def spend_by_agent(
             func.count(AgentRun.id).filter(top_level),
             func.count(AgentRun.id).filter(top_level, AgentRun.cost_is_partial)
             + func.count(AgentRun.parent_run_id.distinct()).filter(straddling),
+            func.coalesce(func.sum(AgentRun.cost_usd).filter(platform), 0),
+            func.count(AgentRun.id).filter(platform),
+            func.count(AgentRun.id).filter(platform, AgentRun.cost_is_partial),
             func.coalesce(
                 func.sum(AgentRun.cost_usd).filter(AgentRun.started_at >= month_since), 0
             ),
@@ -2079,10 +2092,25 @@ async def spend_by_agent(
             cost_usd=Decimal(cost),
             run_count=runs,
             partial_run_count=unpriced,
+            background_usd=Decimal(background),
+            background_run_count=background_runs,
+            background_partial_run_count=background_unpriced,
             month_to_date_usd=Decimal(month),
             monthly_cap_usd=None if monthly_cap is None else Decimal(str(monthly_cap)),
         )
-        for agent_id, name, slug, cost, runs, unpriced, month, monthly_cap in rows.all()
+        for (
+            agent_id,
+            name,
+            slug,
+            cost,
+            runs,
+            unpriced,
+            background,
+            background_runs,
+            background_unpriced,
+            month,
+            monthly_cap,
+        ) in rows.all()
     ]
 
 

@@ -1643,9 +1643,24 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
     async def get_spend(days: int = 30) -> dict[str, Any]:
         """What the organization's agents cost: month to date, and per agent over `days`.
 
-        Needs `runs:view`.
+        Needs `runs:view`. In `by_agent`, background_usd is the part of cost_usd that
+        was the platform's own work rather than the agent's, background_run_count the
+        part of run_count, and background_partial_run_count the part of
+        partial_run_count, the runs with no full price. Subtract them to say what the
+        agent's own runs cost and whether that is a lower bound. A figure missing from
+        a row is zero, and a missing monthly_cap_usd means no cap.
         """
-        return await api.request("GET", "/spend", params={"days": days})
+        spend = await api.request("GET", "/spend", params={"days": days})
+        # An answer past the size limit is cut to its totals, so rows carry no empty fields.
+        spend["by_agent"] = [
+            {
+                key: value
+                for key, value in row.items()
+                if value is not None and (not key.startswith("background_") or Decimal(value))
+            }
+            for row in spend["by_agent"]
+        ]
+        return spend
 
     async def list_runs(
         agent_id: UUID | None = None,

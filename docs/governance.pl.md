@@ -1,5 +1,5 @@
 ---
-source_sha: "fce840d9d48f"
+source_sha: "642cf2936ee5"
 ---
 
 # Governance { #governance }
@@ -586,8 +586,8 @@ byłoby wymyślaniem jej wydatków.
 
 **Każde zapytanie musi powiedzieć, na które z dwóch pytań odpowiada**, a domyślna
 jest pierwsza kolumna. Liczba od początku miesiąca i stojący za nią rozkład per
-agent wyłączają wiersze dzieci, więc sumują się do sumy wypisanej nad nimi — a
-e-mail organizacji o użyciu raportuje tę samą sumę, a nie sumę jednego z nich.
+agent wyłączają wiersze dzieci, więc żaden run nie jest liczony dwa razy — a e-mail
+organizacji o użyciu raportuje cały rachunek za swój okres, a nie sumę jednego z nich.
 Włączają je tylko pytania zadane _o jednego agenta_. Trzy z tych pięciu zapytań
 trafiły na produkcję bez tego rozróżnienia i każde raportowało $1,40 za $1,00
 pracy; jeśli dochodzi nowe, domyślne jest to bezpieczne.
@@ -1159,12 +1159,12 @@ nieobecność. Zwiększają jego `cost_usd`, ale nie `active_users`, jego `runs`
 przez człowieka. Tak samo starszy run workflow, którego historia była już usunięta,
 gdy to rozróżnienie powstało.
 
-`?group_by=user` podaje też `background_usd` każdej osoby. Kto kosztował, a sam nie
-użył agenta, jest na końcu, z `runs: 0` i bez `last_run_at`. `people_without_use`
-mówi, ilu ich jest w całym oknie i ile kosztowali, niezależnie od liczby zamówionych
-wierszy. `?user_id=` zawęża złożoną odpowiedź tak samo: liczby pokazują to, co ta
-osoba zrobiła sama, a koszty wszystko, co agenci zrobili w jej imieniu. Dzień może
-więc mieć koszt i zero runów.
+`?group_by=user` podaje też `background_usd` każdej osoby, które tutaj dolicza się do jej
+`cost_usd`. Kto kosztował, a sam nie użył agenta, jest na końcu, z `runs: 0` i bez
+`last_run_at`. `people_without_use` mówi, ilu ich jest w całym oknie i ile kosztowali,
+niezależnie od liczby zamówionych wierszy. `?user_id=` zawęża złożoną odpowiedź tak
+samo: liczby pokazują to, co ta osoba zrobiła sama, a koszty wszystko, co agenci zrobili
+w jej imieniu. Dzień może więc mieć koszt i zero runów.
 
 Dwa agregaty biorą drugą stronę i oba są pytaniami o jednego agenta:
 
@@ -1195,7 +1195,7 @@ i zagnieżdżanie należy do niego, a nie do jednej szytej na miarę tabeli run�
 
 ### Co pokazuje ekran kosztów { #what-the-cost-screen-shows }
 
-Kwota w zakładce **Koszty** pochodzi z pola `window_cost_usd` dla wybranego okresu. Obejmuje uruchomienia agentów, indeksowanie, bezpośrednie koszty workflow oraz koszty zachowane po usunięciu uruchomień. Średnia i zestawienia szczegółowe dotyczą tylko uruchomień agentów. Suma już uwzględnia podsumowania rozliczone w tych uruchomieniach.
+Kwota w zakładce **Wydatki** (Spend) pochodzi z pola `window_cost_usd` dla wybranego okresu. Obejmuje uruchomienia agentów, indeksowanie, bezpośrednie koszty workflow oraz koszty zachowane po usunięciu uruchomień. Średnia i zestawienia szczegółowe dotyczą tylko uruchomień agentów, a średnia pomija też [pracę platformy](#what-the-dashboards-aggregates-show). Suma już uwzględnia podsumowania rozliczone w tych uruchomieniach.
 
 Pole `window_retained_usd` podaje koszt usuniętych uruchomień. Po usunięciu pozostają tylko sumy miesięczne. Dla niepełnych miesięcy widok Aktywność oznacza wynik symbolem ≈ i pokazuje, jaka część pochodzi z sum miesięcznych. Faktyczny koszt może być niższy.
 
@@ -1216,13 +1216,22 @@ limit per agent mierzony względem niej. Miesięczny pułap porównany z kroczą
 siedmioma dniami czyta się jako wykorzystany w 20% w dniu, w którym limit został
 faktycznie osiągnięty.
 
-Każdy wiersz per agent niesie **dwie liczby kosztu pod dwiema różnymi nazwami**,
+Każdy wiersz per agent niesie **trzy liczby kosztu pod trzema różnymi nazwami**,
 co jest regułą tej strony na całej jej długości:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Jego udział w oknie, **wyłącznie runy najwyższego poziomu** |
-| `month_to_date_usd` | Jego **własny** miesiąc kalendarzowy, ze zdelegowanymi wierszami **włącznie** — wydatki, na które `monthly_cap_usd` jest limitem. Nie sumuje się do miesiąca organizacji i nie jest rysowany, jakby się sumował |
+| `cost_usd` | Ile kosztowały jego runy w oknie, razem z pracą platformy, **wyłącznie runy najwyższego poziomu** |
+| `background_usd` | Ta część `cost_usd`, która była pracą platformy. Mieści się w `cost_usd`, nie dolicza się do niego |
+| `month_to_date_usd` | Jego **własny** miesiąc kalendarzowy, ze zdelegowanymi wierszami i pracą platformy **włącznie** — wydatki, na które `monthly_cap_usd` jest limitem. Nie sumuje się do miesiąca organizacji i nie jest rysowany, jakby się sumował |
+
+**Według agenta** (By agent) w zakładce **Wydatki** (Spend) pokazuje obie części
+`cost_usd` obok siebie. **Runy** (Runs), **Udział** (Share) i **Koszt** (Cost) to własne
+runy agenta, a **Praca platformy** (Platform work) ma osobną kolumnę. **Koszt na run**
+(Cost per run) i **Wydaje najwięcej** (Spending the most) też pomijają pracę platformy.
+API podaje pełne liczby i mówi, ile z każdej było pracą platformy: `background_usd` z
+`cost_usd`, `background_run_count` z `run_count` i `background_partial_run_count` z
+`partial_run_count`.
 
 `partial_run_count` mówi, ile z tego wszystkiego jest faktem: ilu **runów
 najwyższego poziomu** w oknie nie dało się w pełni wycenić, więc koszt jest dolną
@@ -1266,9 +1275,9 @@ reszta zakładki, a nie własną kroczącą wartość domyślną.
 
 **Kiedy wydano** to słupek na każdy dzień UTC w tym samym oknie, z `by_day` —
 własny koszt każdego runa, więc dni sumują się do tego samego rachunku, który dzielą
-zestawienia. Dzień bez runów jest rysowany jako zero, a nie pomijany. Każde zestawienie
-pokazuje udział wiersza w swojej sumie, a agent z miesięcznym limitem pokazuje miesiąc
-na tle tego limitu.
+zestawienia. Dzień bez runów jest rysowany jako zero, a nie pomijany. By agent, By
+provider i By key pokazują udział wiersza w sumie kolumny **Koszt** (Cost), a agent z
+miesięcznym limitem pokazuje miesiąc na tle tego limitu.
 
 Nazywanie ludzi z organizacji to ta sama decyzja, którą podejmuje karta na
 dashboardzie, więc obejmuje ją ta sama bramka: `runs:view`, które mają builder i
@@ -1474,13 +1483,17 @@ Wiezie dokładnie te pola, które wystawia model odczytu `GET /audit` — zapisa
 eksport tutaj zapisuje własny odczyt w śladzie (`audit.export`, z nazwanym oknem,
 formatem i liczbą wierszy).
 
-Eksport wydatków niesie tylko liczby z okna — `cost_usd`, `run_count` i
-`partial_run_count`. `month_to_date_usd` i `monthly_cap_usd` z zakładki Spend są
-z niego pominięte: czytają one miesiąc kalendarzowy, podczas gdy `cost_usd` czyta
-okno eksportu, a dwie kolumny dolarowe na dwóch podstawach czasowych w jednym
-pobranym pliku zostają zsumowane w poprzek przez czytelnika, który nie widzi
-różnicy. Pobrany plik niesie jedną podstawę czasową — to okno, o które
-poproszono.
+Eksport wydatków niesie tylko liczby z okna: `cost_usd`, `run_count` i
+`partial_run_count`. Trzy ostatnie kolumny mówią, ile z każdej z nich było pracą
+platformy: `background_usd`, `background_run_count` i `background_partial_run_count`.
+Nie dodawaj ich do trzech pierwszych, bo tamte już je obejmują. **Koszt** na ekranie to
+`cost_usd` minus `background_usd`.
+
+`month_to_date_usd` i `monthly_cap_usd` z zakładki Wydatki są w pliku pominięte: czytają
+one miesiąc kalendarzowy, podczas gdy `cost_usd` czyta okno eksportu, a dwie kolumny
+dolarowe na dwóch podstawach czasowych w jednym pobranym pliku zostają zsumowane w
+poprzek przez czytelnika, który nie widzi różnicy. Pobrany plik niesie jedną podstawę
+czasową — to okno, o które poproszono.
 
 Eksport jest odczytem masowym, a nie przyciskiem, i odpowiada na pytania, na
 które route'y listujące odpowiadać nie muszą:

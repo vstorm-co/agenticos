@@ -46,13 +46,13 @@ test.describe("Activity", () => {
     // "Spend" too, and an exact-text locator would match both. The month's
     // figure and the per-run caption are drawn only from an answered spend read
     // (a refused one draws the error state instead), and the caption counts the
-    // runs that read returned. They live on the Spend tab, so they are reached
-    // the way a person reaches them.
+    // agents' own runs in that read. They live on the Spend tab, so they are
+    // reached the way a person reaches them.
     await page.getByRole("tab", { name: "Spend", exact: true }).click();
     const panel = page.getByRole("tabpanel", { name: "Spend" });
     await expect(panel.getByText("Month to date", { exact: true })).toBeVisible();
     await expect(
-      panel.getByText(/^Over (no runs|1 run|[\d,]+ runs) in this window\.$/),
+      panel.getByText(/^Over (no runs|1 run|[\d,]+ runs) in this window, without platform work\.$/),
     ).toBeVisible();
   });
 

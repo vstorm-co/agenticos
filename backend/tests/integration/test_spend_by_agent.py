@@ -1,10 +1,11 @@
 """The Spend tab's per-agent rows, against Postgres.
 
-Two cost figures per agent, deliberately, and the whole point of the test is that
+Three cost figures per agent, deliberately, and the whole point of the test is that
 they are *different numbers under different names*: the window's share, top-level
-only, so the column sums to the total printed above it; and the agent's own
-calendar month, delegated rows included, because that is what its cap is a cap
-on. The same word over two different sums is the defect this shape exists to avoid.
+only, so no run is billed twice; the part of that share that was platform work; and
+the agent's own calendar month, delegated rows included, because that is what its cap
+is a cap on. The same word over two different sums is the defect this shape exists to
+avoid.
 
 Only a real database can answer any of it: the row is one query with two filtered
 aggregates, a join for the name and a JSONB path for the cap, and a mocked session
@@ -172,6 +173,21 @@ class TestTheTwoFiguresAreDifferentQuestions:
         assert rows["Researcher"].cost_usd == Decimal("0.00")
         assert sum(row.cost_usd for row in rows.values()) == Decimal("1.00")
 
+    async def test_platform_work_handed_on_stays_with_the_agent_that_handed_it_on(self, db) -> None:
+        """On the delegate's row as well, it would be more than that row's whole cost."""
+        org, owner = await _org(db)
+        orchestrator = await _agent(db, org, name="Orchestrator")
+        researcher = await _agent(db, org, name="Researcher")
+        platform = RunSurface.FOLLOW_UPS.value
+        parent = await _run(db, org, orchestrator, cost="1.00", surface=platform)
+        await _run(db, org, researcher, cost="0.40", surface=platform, parent_run_id=parent.id)
+
+        rows = await _rows(db, org, owner)
+
+        assert rows["Orchestrator"].background_usd == Decimal("1.00")
+        delegate = rows["Researcher"]
+        assert (delegate.background_usd, delegate.background_run_count) == (0, 0)
+
     async def test_the_month_column_includes_them_because_a_cap_is_a_cap_on_them(self, db) -> None:
         """A delegate's rows are the only record of what it itself did, and its own
         cap is a cap on exactly that. Excluded, an agent used only as somebody's
@@ -187,6 +203,19 @@ class TestTheTwoFiguresAreDifferentQuestions:
         assert rows["Researcher"].month_to_date_usd == Decimal("0.40")
         assert rows["Researcher"].monthly_cap_usd == Decimal("10.0")
 
+    async def test_the_month_column_keeps_platform_work_because_the_cap_counts_it(self, db) -> None:
+        """Without it the row would show room under a cap that already stops the agent."""
+        org, owner = await _org(db)
+        agent = await _agent(db, org, name="Clerk", cap=10.0)
+        await _run(db, org, agent, cost="1.00")
+        await _run(db, org, agent, cost="0.30", surface=RunSurface.FOLLOW_UPS.value)
+
+        rows = await _rows(db, org, owner)
+
+        held_to = await AgentRunnerService(db).monthly_spend(_ctx(org, owner), agent_id=agent.id)
+        assert rows["Clerk"].background_usd == Decimal("0.30")
+        assert rows["Clerk"].month_to_date_usd == held_to == Decimal("1.30")
+
     async def test_the_month_column_ignores_the_window_it_was_asked_for(self, db) -> None:
         """A cap is monthly. Measured against a rolling seven days it would read as
         20% used on the day the cap was actually reached."""
@@ -200,6 +229,16 @@ class TestTheTwoFiguresAreDifferentQuestions:
         # month column still sees it, because the month is not the window.
         assert rows["Clerk"].cost_usd == Decimal("0.00")
         assert rows["Clerk"].month_to_date_usd == Decimal("2.00")
+
+    async def test_platform_work_outside_the_window_is_in_the_month_alone(self, db) -> None:
+        org, owner = await _org(db)
+        agent = await _agent(db, org, name="Clerk", cap=10.0)
+        await _run(db, org, agent, cost="0.30", surface=RunSurface.FOLLOW_UPS.value)
+
+        rows = await _rows(db, org, owner, since=datetime.now(UTC) + timedelta(days=1))
+
+        assert (rows["Clerk"].background_usd, rows["Clerk"].background_run_count) == (0, 0)
+        assert rows["Clerk"].month_to_date_usd == Decimal("0.30")
 
 
 class TestTheWindowAndTheTenant:

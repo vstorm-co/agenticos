@@ -1502,6 +1502,10 @@ changing the period does not change it.
 A run that waits for a person's decision is always listed. Choosing the **Proactive** or
 **Follow-ups** surface shows platform work too, because that is where it is recorded.
 
+**Spend → By agent** has a **Platform work** column beside **Cost**. Together they are
+what the agent's runs cost. An agent's month against its budget includes both, because
+the budget counts both.
+
 The page's address keeps the list's filters, the choice about platform work, the open
 tab and how **Spend** splits the cost, so a link you share opens the same view.
 `/runs?tab=spend&by=person`, for example, opens the cost by person.

@@ -1,5 +1,5 @@
 ---
-source_sha: "ab76a346a86b"
+source_sha: "68514e5bd0b2"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1535,6 +1535,10 @@ samego wyboru. Wyczyszczenie filtrów ani zmiana okresu go nie zmienia.
 Run, który czeka na decyzję człowieka, jest na liście zawsze. Wybór powierzchni
 **Proaktywność** albo **Następne kroki** też pokazuje pracę platformy, bo właśnie tam
 jest ona zapisywana.
+
+**Wydatki → Według agenta** (Spend → By agent) ma kolumnę **Praca platformy** (Platform
+work) obok kolumny **Koszt** (Cost). Razem to pełny koszt runów agenta. Kwota za miesiąc
+przy budżecie agenta obejmuje obie części, bo budżet liczy obie.
 
 Adres strony zapamiętuje filtry listy, wybór dotyczący pracy platformy, otwartą zakładkę
 i podział kosztów w **Wydatkach**, więc udostępniony link otwiera ten sam widok.
