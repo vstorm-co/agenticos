@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useChooseLocale } from "@/hooks/use-choose-locale";
 import { useConsoleExperience } from "@/hooks/use-console-experience";
-import { getLocaleFlag, getLocaleLabel } from "@/i18n";
+import { getLocaleChoice, getLocaleFlag, getLocaleLabel } from "@/i18n";
 import { getErrorMessage } from "@/lib/api-error";
 import { locales, type Locale } from "@/lib/locales";
 import { roleNavigation, type QuickRole } from "@/lib/onboarding/quick-start";
@@ -260,7 +260,7 @@ export function LanguageStep({
       onDone();
       return;
     }
-    onLeave(`${getLocaleFlag(target)} ${getLocaleLabel(target)}`);
+    onLeave(getLocaleChoice(target));
     chooseLocale(target);
   };
   useNumberKeys(KEYED_LOCALES, pick);

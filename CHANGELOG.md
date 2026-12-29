@@ -36,6 +36,8 @@ Two things are versioned separately from this file and worth knowing about:
   meanwhile. Hiding the window released cached data no view was showing, and that
   cancelled a request still waiting for the network, so the step failed with an
   error instead of finishing.
+- The Traditional Chinese choice shows no flag, because the language is used in
+  several regions.
 
 ## [1.134.0] - 2026-12-25
 
