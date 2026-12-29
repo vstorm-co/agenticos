@@ -222,6 +222,7 @@ export function DirectoryMappingList({
             </PhoneResourceDetails>
           )}
           rows={visible}
+          query={query}
           loading={isLoading}
           skeletonRows={3}
           fillHeight

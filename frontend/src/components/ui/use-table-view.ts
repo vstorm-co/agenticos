@@ -9,6 +9,7 @@ import {
   columnLabel,
   columnOptions,
   hasValues,
+  groupRows,
   matches,
   sortDirections,
   sortRows,
@@ -84,9 +85,9 @@ export function useTableView<T>({
     }
     const sorted = serverSorted ? undefined : columns.find((one) => one.key === clientSort?.by);
     if (sorted?.value && clientSort) result = sortRows(result, sorted, clientSort.dir, locale);
-    // Stable, so the rows of one group keep the order they were sorted in.
+    // The rows of one group keep the order they were sorted in.
     const grouped = columns.find((column) => column.key === groupBy);
-    if (grouped) result = sortRows(result, grouped, "asc", locale);
+    if (grouped) result = groupRows(result, grouped, locale);
     return result;
   }, [rows, columns, filters, now, serverSorted, clientSort, groupBy, locale]);
 
@@ -203,9 +204,10 @@ export function useTableView<T>({
         };
   };
 
-  const sortedElsewhere = serverSorted
-    ? false
-    : clientSort?.by !== defaultSort?.by || clientSort?.dir !== defaultSort?.dir;
+  // A server's order without a default to go back to is the caller's own business.
+  const sortedElsewhere =
+    (!serverSorted || defaultSort !== undefined) &&
+    (sort?.by !== defaultSort?.by || sort?.dir !== defaultSort?.dir);
 
   return {
     /** Columns with a menu, whether or not they are on screen. */
@@ -246,7 +248,8 @@ export function useTableView<T>({
     reset: () => {
       clear();
       setShown({});
-      if (!serverSorted) setClientSort(defaultSort ?? null);
+      if (!onSort) setClientSort(defaultSort ?? null);
+      else if (defaultSort && sortedElsewhere) onSort(defaultSort);
     },
   };
 }

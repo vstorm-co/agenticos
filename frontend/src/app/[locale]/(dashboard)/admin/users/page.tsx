@@ -30,6 +30,7 @@ import { useLocale, useTranslations } from "next-intl";
 const PAGE_SIZE = 50;
 // Keys the backend can sort on (route → service → repo).
 const SORT_KEYS = ["email", "full_name", "conversations", "created_at"] as const;
+const NEWEST = { by: "created_at", dir: "desc" } as const;
 
 export default function AdminUsersPage() {
   const t = useTranslations("pages.admin");
@@ -50,7 +51,7 @@ export default function AdminUsersPage() {
   } = useAdminUsers();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
-  const { sort, setSort } = useUrlSort(SORT_KEYS, { by: "created_at", dir: "desc" });
+  const { sort, setSort } = useUrlSort(SORT_KEYS, NEWEST);
   // The id, not the row. Holding the object meant it went stale the moment the
   // list refetched, which an effect then copied back over - a second render
   // every time, to arrive where deriving it gets in one.
@@ -296,6 +297,7 @@ export default function AdminUsersPage() {
           onRowClick={handleOpenUser}
           sort={sort}
           onSort={setSort}
+          defaultSort={NEWEST}
           error={error ? <ErrorState description={error} className="m-6" /> : null}
           empty={
             search ? (

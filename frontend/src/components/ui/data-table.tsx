@@ -6,6 +6,7 @@ import { useRemovalStore } from "@/stores/removal-store";
 import { Search } from "lucide-react";
 import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
 
+import { useChanged } from "@/hooks/use-changed";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -51,6 +52,8 @@ interface DataTableProps<T> {
    * joins the page's actions, instead of a line of its own.
    */
   pageList?: boolean;
+  /** What the caller's own search narrowed `rows` by. A new one starts at the first page. */
+  query?: string;
   loading?: boolean;
   /** Shown when not loading and rows is empty. */
   empty?: ReactNode;
@@ -173,6 +176,7 @@ export function DataTable<T>({
   stackOnNarrow = false,
   skeletonRows = 6,
   pageList = false,
+  query,
   className,
   sort,
   onSort,
@@ -192,6 +196,7 @@ export function DataTable<T>({
     defaultSort,
     onChange: () => setPage(0),
   });
+  if (useChanged(query)) setPage(0);
   const { columns, rows: visible } = view;
   const activeSort = view.sort;
   const listSlot = useTableControlsSlot();
@@ -316,9 +321,12 @@ export function DataTable<T>({
     </>
   );
   const last = columns.at(-1);
-  // The columns icon ends the heading row: over the row actions, or in a cell of its own.
+  // The columns icon ends the heading row: over the row actions, or in a cell of its own
+  // where that heading is a menu itself or gives way to a narrow screen.
   const columnsMenu = view.choosable && hasRows && <ColumnsMenu view={view} />;
-  const iconColumn = Boolean(columnsMenu) && last?.kind !== undefined;
+  const iconColumn =
+    Boolean(columnsMenu) &&
+    (last?.kind !== undefined || last?.hideBelow === "lg" || (phone && !!last?.hideBelow));
   const span = columns.length + Number(iconColumn);
 
   const noMatchNote = (
@@ -423,7 +431,7 @@ export function DataTable<T>({
                       "px-3 leading-5 whitespace-nowrap",
                       sheet || dense
                         ? "text-muted-foreground h-9 py-1.5 text-xs font-medium"
-                        : "text-foreground h-[46px] py-1 text-[15px] font-semibold",
+                        : "text-foreground h-12 py-1 text-base font-semibold",
                       alignClass[col.align ?? "left"],
                       col.hideBelow && hideBelowClass[col.hideBelow],
                       col.className,

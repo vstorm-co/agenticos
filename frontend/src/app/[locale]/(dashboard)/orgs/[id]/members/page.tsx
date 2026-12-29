@@ -399,6 +399,7 @@ export default function OrgMembersPage({ params }: PageProps) {
                 />
               )}
               rows={visibleMembers}
+              query={memberQuery}
               // Keep the 2FA column stable while the organization permissions load.
               loading={isLoading || permissionsLoading}
               skeletonRows={4}

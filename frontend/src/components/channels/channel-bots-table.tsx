@@ -217,6 +217,8 @@ export function ChannelBotsTable({
         key: "answering",
         kind: "text",
         value: (bot) => bot.agents.map((agent) => agent.name).join(", "),
+        // Named, so the column with the bind button stays when no bot has an agent yet.
+        missingLabel: t("noAgentBound"),
         header: t("columnAnswering"),
         className: cn(NARROW.rest, "@max-md/table:min-w-0 @max-md/table:basis-full", NARROW.label),
         cell: (bot) => (

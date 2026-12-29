@@ -204,6 +204,7 @@ export function ApiKeysManager() {
                 className="rounded-none border-0"
                 columns={columns}
                 rows={found}
+                query={query}
                 getRowKey={apiKeyRowId}
                 loading={isLoading}
                 phoneRow={(key) => (

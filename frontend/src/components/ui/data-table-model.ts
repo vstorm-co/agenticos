@@ -149,10 +149,36 @@ export function sortRows<T>(
     .map((entry) => entry.row);
 }
 
+/**
+ * The rows with each value's rows together, in the column's order. Two values may
+ * rank the same (roles an organization made itself), so the order alone would mix them.
+ */
+export function groupRows<T>(rows: readonly T[], column: Column<T>, locale: string): T[] {
+  const groups = new Map<string, T[]>();
+  const firsts: T[] = [];
+  for (const row of rows) {
+    const key = valueKey(column, row);
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else {
+      groups.set(key, [row]);
+      firsts.push(row);
+    }
+  }
+  return sortRows(firsts, column, "asc", locale).flatMap(
+    (row) => groups.get(valueKey(column, row)) ?? [],
+  );
+}
+
 /** Midnight today for "today", so a run from last evening is not in it. */
 function rangeStart(range: DateRange, now: number): number {
   if (range === "today") return new Date(now).setHours(0, 0, 0, 0);
   return now - (range === "week" ? 7 : 30) * DAY_MS;
+}
+
+/** Every range ends with today: an expiry next year is not in the last 7 days. */
+function rangeEnd(now: number): number {
+  return new Date(now).setHours(24, 0, 0, 0);
 }
 
 export function matches<T>(column: Column<T>, filter: Filter, row: T, now: number): boolean {
@@ -166,7 +192,9 @@ export function matches<T>(column: Column<T>, filter: Filter, row: T, now: numbe
     return filter.some((entry) =>
       entry === MISSING
         ? time === null
-        : typeof time === "number" && time >= rangeStart(entry as DateRange, now),
+        : typeof time === "number" &&
+          time >= rangeStart(entry as DateRange, now) &&
+          time < rangeEnd(now),
     );
   }
   return filter.includes(valueKey(column, row));

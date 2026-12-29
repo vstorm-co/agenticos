@@ -306,3 +306,60 @@ it("offers no second button where a phone still shows the headings", () => {
   expect(screen.getByRole("button", { name: "Status" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "Sort and filter" })).not.toBeInTheDocument();
 });
+
+it("ends every date range with today, so a coming date is in none of them", async () => {
+  const user = userEvent.setup();
+  const rows = [...sources, { ...sources[0]!, id: "5", name: "Later", last: ago(-40) }];
+  render(table({ rows }));
+  await open(user, "Last event");
+  await tick(user, "Today");
+  expect(names()).toEqual(["Orders"]);
+  await tick(user, "Last 30 days");
+  expect(names()).toEqual(["Orders", "Billing", "Archive"]);
+});
+
+it("keeps one heading per value when the column's order does not know the values", async () => {
+  const user = userEvent.setup();
+  const custom = (id: string, status: string): Source => ({ ...sources[0]!, id, name: id, status });
+  render(
+    table({
+      rows: [custom("a", "red"), custom("b", "blue"), custom("c", "red"), custom("d", "red")],
+    }),
+  );
+  await open(user, "Status");
+  await tick(user, "Group by this");
+  expect(screen.getAllByRole("rowheader").map((heading) => heading.textContent)).toEqual([
+    "Red",
+    "Blue",
+  ]);
+  expect(names().filter(Boolean)).toEqual(["a", "c", "d", "b"]);
+});
+
+it("asks the server for its own order again when the table is reset", async () => {
+  const user = userEvent.setup();
+  const onSort = vi.fn();
+  const defaultSort = { by: "last", dir: "desc" } as const;
+  render(table({ sort: { by: "events", dir: "desc" }, defaultSort, onSort }));
+  await open(user, "Columns");
+  await user.click(screen.getByRole("menuitem", { name: "Reset table" }));
+  expect(onSort).toHaveBeenCalledWith(defaultSort);
+});
+
+it("starts at the first page when the caller searches for something else", async () => {
+  const user = userEvent.setup();
+  const props = { clientPagination: true, pageSize: 1 };
+  const { rerender } = render(table({ ...props, query: "" }));
+  await user.click(screen.getByRole("button", { name: /next/i }));
+  expect(names()).toEqual(["Billing"]);
+  rerender(table({ ...props, query: "e", rows: sources.slice(0, 3) }));
+  expect(names()).toEqual(["Orders"]);
+});
+
+it("keeps the columns menu on a phone where the last column gives way", () => {
+  vi.mocked(usePhoneLayout).mockReturnValue(true);
+  const link: Column<Source> = { key: "link", header: "Open", hideBelow: "sm", cell: () => "Open" };
+  render(table({ columns: [...columns, link] }));
+  const heading = screen.getByRole("button", { name: "Columns" }).closest("th");
+  expect(heading).not.toHaveClass("hidden");
+  expect(heading).not.toHaveTextContent("Open");
+});

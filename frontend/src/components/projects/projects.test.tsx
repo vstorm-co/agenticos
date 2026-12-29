@@ -452,11 +452,18 @@ describe("ProjectChats", () => {
     await userEvent.click(screen.getByRole("row", { name: /Budget/ }));
     expect(push).toHaveBeenCalledWith("/chat?id=c-1");
 
-    for (const column of ["Chat", "Last activity"]) {
-      await userEvent.click(screen.getByRole("button", { name: column }));
-      const once = order();
-      await userEvent.click(screen.getByRole("button", { name: column }));
-      expect(order()).not.toEqual(once);
+    for (const [column, one, other] of [
+      ["Chat", "A to Z", "Z to A"],
+      ["Last activity", "Newest first", "Oldest first"],
+    ] as const) {
+      const sortBy = async (name: string) => {
+        await userEvent.click(screen.getByRole("button", { name: column }));
+        await userEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+        await userEvent.keyboard("{Escape}");
+        return order();
+      };
+      const once = await sortBy(one);
+      expect(await sortBy(other)).not.toEqual(once);
     }
   });
 

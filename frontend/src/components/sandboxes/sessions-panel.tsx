@@ -389,6 +389,7 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
           fillHeight
           columns={columns}
           rows={visible}
+          query={query}
           stackOnNarrow
           getRowKey={(session) => session.session_id}
           loading={isLoading}
