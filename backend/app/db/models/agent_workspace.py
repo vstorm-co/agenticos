@@ -49,6 +49,8 @@ class AgentWorkspace(Base, TimestampMixin):
         # cross-tenant collision a database error instead of an impossibility,
         # and "impossible" is the property worth having.
         UniqueConstraint("organization_id", "scope_key", name="uq_agent_workspace_scope"),
+        # The target of tenant-bound foreign keys, such as a sandbox preview's.
+        UniqueConstraint("organization_id", "id", name="uq_agent_workspace_org_id"),
         ForeignKeyConstraint(
             ["organization_id", "coding_account_id"],
             ["coding_accounts.organization_id", "coding_accounts.id"],

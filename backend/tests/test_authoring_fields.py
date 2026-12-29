@@ -582,6 +582,8 @@ def test_a_change_is_taken_as_accepted_only_where_it_adds_a_capability():
         "write_file": "required",
         "edit_file": "required",
         "execute": "required",
+        # A preview hands the agent's app to whoever opens it, so it is gated too.
+        "open_preview": "required",
     }
     assert fields.as_accepted("capabilities", "add", gated) == gated
     assert fields.as_accepted("capabilities", "add", {"id": "sandbox", "config": 5}) == {

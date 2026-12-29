@@ -106,6 +106,20 @@ Routines cannot widen their reviewed project source, and isolated evals receive
 no selector port. The selected id is saved in paused run state, never inferred
 from chat text or a tool result supplied by the model. A new turn starts fresh.
 
+## Showing a running app
+
+`dev_server_preview` adds `open_preview` (`_preview.py`). The tool holds no
+database session and no sandboxd client: the runner passes a
+`SandboxPreviewPort` through `resources` only for a web chat on its own
+`service` container, and without one the tool tells the agent where previews
+work. Registration, access and the preview host are in
+`app/services/sandbox_preview/`; the reasons are in
+`docs/design/sandbox-dev-server-previews.md`.
+
+The agent starts the server itself, detached, with `execute`. A supervised
+background process is still not offered here; the server lives and dies with
+the container.
+
 ## Whose clock a container keeps
 
 Every command a run starts in a container gets `TZ` set to the run's one zone,

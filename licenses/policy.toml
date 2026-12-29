@@ -103,6 +103,12 @@ status = "accepted"
 obligations = "File-level copyleft on the library's own files; source availability for them. Encrypts and sends Web Push notifications to browsers (#2097)."
 fulfilled_by = "Unmodified; the wheel's LICENSE ships in the image; source at https://github.com/web-push-libs/pywebpush."
 
+[review.python."publicsuffixlist"]
+license = "MPL-2.0"
+status = "accepted"
+obligations = "File-level copyleft on the library's own files and its bundled public suffix list; source availability for them. Refuses a sandbox preview site on the console's registrable domain (#3184)."
+fulfilled_by = "Unmodified; the wheel's LICENSE ships in the image; source at https://github.com/ko-zu/psl."
+
 [review.python."py-vapid"]
 license = "MPL-2.0"
 status = "accepted"

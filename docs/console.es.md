@@ -1,5 +1,5 @@
 ---
-source_sha: "52df8182a145"
+source_sha: "dc6e6c33025d"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1019,6 +1019,14 @@ los eventos repetidos al reconectar no la vuelven a abrir. La lista de conversac
 conserva tu elección manual. En el teléfono el panel ocupa toda la pantalla.
 El navegador propio se adapta al panel mientras nadie más lo controla; durante el
 trabajo del agent o el control de otra persona, la imagen conserva sus proporciones.
+
+**Vistas previas de aplicaciones en vivo.** Cuando un agent abre una [vista previa en vivo](sandbox.md#live-app-previews)
+de una aplicación que ejecuta, su respuesta muestra una tarjeta, y la aplicación
+se abre en una pestaña **Preview** junto a la transcripción. La barra sobre
+la aplicación elige entre las vistas previas de la conversación, muestra el
+estado, recarga el marco, abre la aplicación en una pestaña nueva y cierra la
+vista previa. Una vista previa detenida o fallida ofrece pedir al agent que
+reinicie la aplicación.
 
 Las pestañas del navegador usan los mismos iconos de sitio que los enlaces de la respuesta.
 Cada respuesta conserva un enlace compacto por pestaña del navegador, con icono,

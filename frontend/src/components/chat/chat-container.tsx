@@ -73,6 +73,9 @@ import { ComposerModel } from "./chat-layout";
 import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
 import { usePhoneChatBarSlot } from "./phone-chat-bar";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { SandboxPreviewProvider } from "./sandbox-preview-context";
+import { ComposerDraftContext, useComposerDraftSlot } from "./composer-draft-context";
+import { SandboxPreviewPanel } from "./sandbox-preview-panel";
 import { conversationApps } from "./chat-apps";
 import { ChatAppPanel } from "./chat-app-panel";
 import { AttachmentLightbox } from "./attachment-lightbox";
@@ -1404,6 +1407,7 @@ interface ChatUIProps {
 }
 
 function ChatUI(props: ChatUIProps) {
+  const [compose, composerDraft] = useComposerDraftSlot(props.composerDraft);
   // Cards, workspace selection and the rail must agree on which segments form a turn.
   const { inRoom, messages } = props;
   const threads = useMemo(() => (inRoom ? threadsOf(messages) : null), [inRoom, messages]);
@@ -1427,7 +1431,16 @@ function ChatUI(props: ChatUIProps) {
         agentId={props.environmentControls?.agentId ?? null}
         target={props.environmentControls?.target}
       >
-        <ChatUIContent {...props} transcript={transcript} threads={threads} />
+        <SandboxPreviewProvider conversationId={props.conversationId}>
+          <ComposerDraftContext value={compose}>
+            <ChatUIContent
+              {...props}
+              composerDraft={composerDraft}
+              transcript={transcript}
+              threads={threads}
+            />
+          </ComposerDraftContext>
+        </SandboxPreviewProvider>
       </CurrentBrowserAdmissionProvider>
     </ChatWorkspaceProvider>
   );
@@ -2956,6 +2969,7 @@ function ChatUIContent({
           onResume={() => sendMessage(t("browserResumePrompt"))}
         />
         <ChatAppPanel agents={agentNames} contained={compact} autoOpen={showRail} />
+        <SandboxPreviewPanel contained={compact} />
         <WorkspaceFiles
           beforeFirstMessage={mainChat && (conversationId === null || messages.length === 0)}
           overlay={compact}

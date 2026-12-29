@@ -554,6 +554,42 @@ instead, or beside it: [Run sandboxes on their own machine](howto/remote-sandbox
     nowhere near the deploy that caused it (#1506). That is why the script reads the
     token rather than taking a flag.
 
+### Serving live app previews { #live-app-previews }
+
+[Live app previews](sandbox.md#live-app-previews) stay off until you set
+`SANDBOX_PREVIEW_BASE_URL`. The API serves each preview on a host of its own,
+`<32 hex characters>.preview.example.net`, so the proxy needs three more things:
+
+- A wildcard DNS record, `*.preview.example.net A 203.0.113.10`, on a
+  registrable domain apart from the console's, the API's and `ARTIFACT_ORIGIN`'s.
+  Startup refuses one that shares it.
+- A wildcard certificate. Let's Encrypt issues one only through a DNS-01
+  challenge, and the bundled Traefik uses HTTP-01, so add a DNS-01 resolver for
+  your DNS provider or bring the certificate yourself.
+- A route from those hosts to the API, the service `API_DOMAIN` reaches.
+
+With Traefik, put the route in `traefik/dynamic.yml`, which a deploy does not
+change. `dns` stands for the DNS-01 resolver you added:
+
+```yaml
+http:
+  routers:
+    agenticos-previews:
+      rule: "HostRegexp(`^[0-9a-f]{32}\\.preview\\.example\\.net$`)"
+      entryPoints: [websecure]
+      service: agenticos-api@docker
+      tls:
+        certResolver: dns
+        domains:
+          - main: "*.preview.example.net"
+```
+
+With Nginx, copy the API's `server` block, set
+`server_name ~^[0-9a-f]{32}\.preview\.example\.net$;` and the wildcard
+certificate, and keep its WebSocket upgrade headers. A preview request body is
+at most 8 MiB. Then set `SANDBOX_PREVIEW_BASE_URL` in `backend/.env`, which the
+API and the console both read, and deploy.
+
 ## Deploying a change
 
 ### Native memory and routine continuity { #native-memory-upgrade }

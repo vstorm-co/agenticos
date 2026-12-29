@@ -147,3 +147,19 @@ it("defaults to the hosted diagnostics collector and supports explicit opt-out",
     expect(readPublicConfig({ DIAGNOSTICS_ENABLED: value }).diagnosticsUrl).toBeUndefined();
   }
 });
+
+it("normalizes the preview origin and rejects invalid wildcard hosts", () => {
+  const read = (SANDBOX_PREVIEW_BASE_URL: string) =>
+    readPublicConfig({ SANDBOX_PREVIEW_BASE_URL }).previewBaseUrl;
+  expect(read(" https://Preview.example.net/app/ ")).toBe("https://preview.example.net");
+  for (const value of [
+    "",
+    "bad",
+    "ftp://host",
+    "http://u@host",
+    "http://:pw@host",
+    "https://*.example.net",
+    "http://127.0.0.1",
+  ])
+    expect(read(value)).toBeUndefined();
+});

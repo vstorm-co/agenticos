@@ -30,7 +30,8 @@ export type RoomPanel = (typeof ROOM_PANELS)[number];
 export const isRoomPanel = (panel: string | null): panel is RoomPanel =>
   ROOM_PANELS.some((one) => one === panel);
 
-export type WorkspacePanel = "visuals" | "browser" | "desktop" | "files" | "apps" | RoomPanel;
+export type WorkspacePanel =
+  "preview" | "visuals" | "browser" | "desktop" | "files" | "apps" | RoomPanel;
 export type WorkspaceEnvironment = "browser" | "desktop";
 const NO_ENVIRONMENTS: readonly WorkspaceEnvironment[] = [];
 type Selection = { id: string } | null;

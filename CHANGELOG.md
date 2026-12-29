@@ -19,6 +19,24 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- An agent can show a web app it runs in its sandbox, live, in a **Preview**
+  tab beside a web chat. Turn on **Live app previews** in the agent's Sandbox
+  capability. It needs `SANDBOX_PREVIEW_BASE_URL` and a `sandboxd` that
+  supports previews, which the bundled one does not yet. See
+  [Live app previews](docs/sandbox.md#live-app-previews). (#3184)
+
+### Upgrading
+
+- Apply `0518_sandbox_previews.py`, which adds the `sandbox_previews` table
+  and a unique constraint on `agent_workspaces (organization_id, id)` that its
+  foreign keys use. Nothing changes until you set `SANDBOX_PREVIEW_BASE_URL`,
+  which needs a wildcard DNS record, a wildcard certificate and a proxy route,
+  on a registrable domain separate from the console's, the API's and
+  `ARTIFACT_ORIGIN`'s. Startup refuses one that shares it, a sibling host
+  included; see [Serving live app previews](docs/deploy.md#live-app-previews).
+
 ## [1.134.0] - 2026-12-25
 
 ### Added

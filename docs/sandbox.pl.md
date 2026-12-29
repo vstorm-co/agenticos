@@ -1,5 +1,5 @@
 ---
-source_sha: "416abf973d1e"
+source_sha: "2880789a4df1"
 ---
 
 # Sandbox { #the-sandbox }
@@ -775,6 +775,81 @@ już jest folderem na tym komputerze.
 
 Archiwa działają też w drugą stronę: `.zip` albo `.tar.gz` załączone do czatu
 jest rozpakowywane do `uploads/` — zob. [Archiwa](file-processing.md#archives).
+
+## Podgląd aplikacji na żywo { #live-app-previews }
+
+Agent, który buduje aplikację internetową, może pokazać ją działającą na karcie
+**Podgląd (Preview)** obok czatu, a osoba może z niej tam korzystać, podczas gdy
+agent dalej ją edytuje. Agent uruchamia serwer deweloperski przez `execute`, w
+tle, a potem wywołuje `open_preview` z numerem portu. Karta podąża za serwerem:
+zmianę, którą przeładuje serwer deweloperski, przeładowuje też podgląd.
+
+Podgląd jest wyłączony podwójnie i oba warunki muszą być spełnione:
+
+- Wdrożenie ustawia `SANDBOX_PREVIEW_BASE_URL`, witrynę z hostem wieloznacznym
+  (wildcard); zob. [Konfiguracja](configuration.md#agent-workspaces).
+- Binding Sandbox agenta włącza **Podgląd aplikacji na żywo (Live app previews)**
+  (`dev_server_preview`). Publikacja go odrzuca na backendzie `state` i na
+  wdrożeniu bez tego ustawienia.
+
+!!! warning "Usługa sandboksa też musi obsługiwać podglądy"
+
+    Przekaźnik podglądu to funkcja `sandboxd`, a `sandboxd` dostarczany z tym
+    wydaniem jeszcze jej nie ma. Dopóki jej nie ma, `open_preview` mówi agentowi,
+    że podglądy nie są dostępne w tej usłudze sandboksa, a agent mówi osobie, jak
+    zamiast tego uruchomić aplikację. Połączenia Daytona, E2B i boxd nie są
+    obsługiwane.
+
+**Gdzie podgląd działa.** Tylko w czacie webowym, w rozmowie, która ma własny
+kontener: workspace `service` o zakresie `conversation`, poza projektem, nie
+izolowany run. W każdym innym miejscu agent dostaje informację, że podglądy są
+pokazywane tylko w czacie webowym. Na sandbox rozmowy przypada jeden otwarty
+podgląd. Otwarcie kolejnego zastępuje pierwszy, gdy `sandboxd` przyjmie nowy
+port; port, którego nie obsługuje, zostawia otwarty podgląd bez zmian, a agent
+dowiaduje się, które porty są obsługiwane. Podgląd pozostaje otwarty przez
+`SANDBOX_PREVIEW_TTL_SECONDS`, domyślnie godzinę, i kończy się wcześniej, gdy
+sandbox się zatrzyma lub zostanie uśpiony albo ktoś zamknie podgląd z karty.
+Serwer deweloperski, który przestał nasłuchiwać, jest pokazywany jako błąd, a
+karta znowu pokazuje aplikację, gdy serwer odpowie na swoim porcie.
+
+**Kto go widzi.** Osoby, które mogą wykonać turę w tej rozmowie, zalogowane do
+konsoli. Karta nigdy nie trzyma sesji konsoli: dostaje link ważny przez minutę,
+który host podglądu wymienia na własne cookie, ważne tylko na tym jednym hoście.
+Każde żądanie z tym cookie sprawdza ponownie, czy osoba nadal jest członkiem z
+aktywnym logowaniem i nadal ma dostęp do rozmowy oraz czy podgląd jest nadal
+otwarty. Pozytywny wynik sprawdzenia jest używany ponownie przez pięć sekund, bo
+pierwsze ładowanie serwera deweloperskiego to setki żądań. Otwarty WebSocket
+oraz odpowiedź, która nadal płynie, na przykład strumień zdarzeń, są sprawdzane
+ponownie co 30 sekund. Klucz API nie może otworzyć podglądu, a sesja
+impersonacji nie może go otworzyć, wyświetlić na liście ani zamknąć.
+
+**Co aplikacja dostaje, a czego nie.** Każdy podgląd ma własny host w witrynie
+podglądów, a ta witryna leży w domenie rejestrowalnej innej niż domena konsoli,
+więc żadne cookie konsoli nie trafia do podglądu. Własne cookie logowania
+podglądu jest ważne tylko na jego jednym hoście. Podglądy dzielą jednak jedną
+witrynę: skrypt strony może ustawić cookie dla całej witryny podglądów, a inne
+podglądy je wtedy dostają, więc aplikacja nie powinna trzymać sekretów w
+cookies.
+
+Zanim żądanie dotrze do serwera deweloperskiego, API wyjmuje z `Cookie` własne
+cookie, więc aplikacja dostaje z powrotem tylko cookies, które sama ustawiła.
+Usuwa `Authorization`, nagłówek klucza API i wszystko, co jest adresowane do
+`sandboxd`, a `Origin` wysyła jako `http://localhost:<port>`, adres, który
+aplikacja dostaje jako swój host, więc framework porównujący te dwa przyjmie
+wysłany formularz. Odrzuca żądanie lub WebSocket rozpoczęte przez stronę innej
+witryny.
+
+Z odpowiedzi usuwa cookies ustawione dla szerszej domeny, odrzuca
+przekierowanie do innej witryny i oznacza odpowiedź jako `private`, więc
+współdzielona pamięć podręczna niczego z niej nie przechowuje. Aplikację może
+osadzić w ramce tylko konsola.
+
+**Limity.** Treść żądania lub wiadomość WebSocket ma najwyżej 8 MiB, a nagłówki
+żądania 16 KiB. Jeden proces API przekazuje naraz 16 żądań jednego podglądu;
+kolejne czekają na swoją kolej do 15 sekund, a potem dostają 429 z
+`Retry-After`. Aplikacja ma 120 sekund, żeby zacząć odpowiedź. Odpowiedź lub
+upload, który się urwie, jest przerywany, a nie kończony, więc żadna strona nie
+weźmie połowy pliku za cały.
 
 ## Jak długo cokolwiek przeżywa { #how-long-anything-survives }
 

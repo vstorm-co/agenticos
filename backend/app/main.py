@@ -32,6 +32,7 @@ from app.services import (
 )
 from app.services.change_feed import ChangeFeedMiddleware
 from app.services.mcp_identity import JWKS_CACHE_SECONDS, JWKS_PATH, McpIdentityKeys
+from app.services.sandbox_preview.proxy import SandboxPreviewProxy
 from app.api.deps import DBSession
 from app.api.exception_handlers import register_exception_handlers
 from app.api.router import api_router
@@ -517,11 +518,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     # closed the same way now that nothing can still be mid-request on them (#1263).
     from app.agents.capabilities.web_research._search import close_http_client
     from app.services.model_catalog import close_listing_client
+    from app.services.sandbox_preview.remote import close_relay_client
     from app.services.sandbox_workspace import close_sandboxd_client
 
     await close_http_client()
     await close_listing_client()
     await close_sandboxd_client()
+    await close_relay_client()
     # The knowledge capability caches a store of its own, built on the first
     # search and reachable from no request; a shutdown followed by more work -
     # a test, a reload - must not search through it once `close_db` has run.
@@ -697,6 +700,11 @@ OS for your agents.
         SecurityHeadersMiddleware,
         exclude_paths={path for path in (docs_url, redoc_url, openapi_url) if path},
     )
+    # Outside even the security headers: a sandbox preview host (#3184) is not
+    # the console. It takes no console cookie or CORS, and the console's
+    # `frame-ancestors 'none'` would forbid the frame it exists to be shown in.
+    # Every other host passes straight through.
+    app.add_middleware(SandboxPreviewProxy)
 
     @app.get(JWKS_PATH, response_model=dict[str, list[dict[str, str]]])
     async def mcp_identity_jwks(db: DBSession, response: Response) -> Any:

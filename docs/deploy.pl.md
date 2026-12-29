@@ -1,5 +1,5 @@
 ---
-source_sha: "bc9888ca51e9"
+source_sha: "49b9e815ef25"
 ---
 
 # Wdrożenie na serwer { #deploy-to-a-server }
@@ -564,6 +564,43 @@ zamiast tego lub obok:
     go kolejne wdrożenie, a uruchamianie kodu agenta psuło się z powodów zupełnie
     niezwiązanych z wdrożeniem, które to spowodowało (#1506). Dlatego skrypt czyta
     token, zamiast przyjmować flagę.
+
+### Serwowanie podglądów działających aplikacji { #live-app-previews }
+
+[Podglądy działających aplikacji](sandbox.md#live-app-previews) pozostają
+wyłączone, dopóki nie ustawisz `SANDBOX_PREVIEW_BASE_URL`. API serwuje każdy
+podgląd na własnym hoście, `<32 znaki szesnastkowe>.preview.example.net`, więc
+proxy potrzebuje jeszcze trzech rzeczy:
+
+- Wieloznacznego rekordu DNS, `*.preview.example.net A 203.0.113.10`, w domenie
+  rejestrowalnej innej niż domena konsoli, API i `ARTIFACT_ORIGIN`. Start
+  odrzuca taką, która ją dzieli.
+- Wieloznacznego certyfikatu. Let's Encrypt wystawia go tylko przez wyzwanie
+  DNS-01, a dołączony Traefik używa HTTP-01, więc dodaj resolver DNS-01 dla
+  swojego dostawcy DNS albo dostarcz certyfikat sam.
+- Trasy z tych hostów do API, usługi, do której prowadzi `API_DOMAIN`.
+
+W Traefiku dodaj trasę w `traefik/dynamic.yml`, którego wdrożenie nie zmienia.
+`dns` oznacza dodany resolver DNS-01:
+
+```yaml
+http:
+  routers:
+    agenticos-previews:
+      rule: "HostRegexp(`^[0-9a-f]{32}\\.preview\\.example\\.net$`)"
+      entryPoints: [websecure]
+      service: agenticos-api@docker
+      tls:
+        certResolver: dns
+        domains:
+          - main: "*.preview.example.net"
+```
+
+W Nginx skopiuj blok `server` API, ustaw
+`server_name ~^[0-9a-f]{32}\.preview\.example\.net$;` i wieloznaczny
+certyfikat, i zachowaj jego nagłówki przejścia na WebSocket. Treść żądania
+podglądu ma najwyżej 8 MiB. Potem ustaw `SANDBOX_PREVIEW_BASE_URL` w
+`backend/.env`, które czytają i API, i konsola, i wdróż.
 
 ## Wdrażanie zmiany { #deploying-a-change }
 

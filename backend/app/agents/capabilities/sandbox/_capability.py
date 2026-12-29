@@ -34,6 +34,11 @@ from app.agents.capabilities.sandbox._present import (
     FilePresenterPort,
     present_tools,
 )
+from app.agents.capabilities.sandbox._preview import (
+    OPEN_PREVIEW_TOOL,
+    SandboxPreviewPort,
+    preview_tools,
+)
 from app.agents.capabilities.sandbox._project import (
     EXECUTION_TOOL,
     PROJECT_TOOL,
@@ -58,10 +63,12 @@ WORKSPACE_TOOLS: tuple[CapabilityToolInfo, ...] = (
     PROJECT_TOOL,
     EXECUTION_TOOL,
     PRESENT_FILE_TOOL,
+    OPEN_PREVIEW_TOOL,
 )
 """Every tool the workspace offers, declared once, with the library's own text.
 
-All nine are declared even though a configuration may omit shell execution: a tool absent
+All ten are declared even though a configuration may omit shell execution or
+previews: a tool absent
 from this list cannot be gated by the approval policy or renamed by a binding,
 and the dangerous half of that is silent. `execute` in particular stays declared
 for the `state` backend, which has no shell - the library answers such a call
@@ -99,6 +106,8 @@ def build_workspace(
     include_execute: bool,
     project_port: ProjectWorkspacePort | None = None,
     present_port: FilePresenterPort | None = None,
+    previews: bool = False,
+    preview_port: SandboxPreviewPort | None = None,
 ) -> CombinedCapability[Any]:
     """The console tools this agent runs with, and where they work without a runner.
 
@@ -113,15 +122,18 @@ def build_workspace(
         include_execute: Whether the shell is offered at all. Off removes it
             rather than gating it, which is a different decision from "ask
             first" and belongs to whoever configured the agent.
+        previews: Whether `open_preview` is offered - the binding's
+            `dev_server_preview`. Where the run cannot show one, the tool says so.
     """
-    return CombinedCapability(
-        [
-            StateWorkspace(),
-            _console(include_execute=include_execute),
-            Toolset(project_tools(project_port)),
-            Toolset(present_tools(present_port)),
-        ]
-    )
+    capabilities: list[Any] = [
+        StateWorkspace(),
+        _console(include_execute=include_execute),
+        Toolset(project_tools(project_port)),
+        Toolset(present_tools(present_port)),
+    ]
+    if previews:
+        capabilities.append(Toolset(preview_tools(preview_port)))
+    return CombinedCapability(capabilities)
 
 
 @dataclass

@@ -1,5 +1,5 @@
 ---
-source_sha: "416abf973d1e"
+source_sha: "2880789a4df1"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -818,6 +818,87 @@ Er ist bereits ein Ordner auf diesem Computer.
 
 Archive gehen auch den anderen Weg: Ein an einen Chat angehängtes `.zip` oder
 `.tar.gz` wird nach `uploads/` entpackt — siehe [Archive](file-processing.md#archives).
+
+## Live-Vorschau für Apps { #live-app-previews }
+
+Ein Agent, der eine Web-App baut, kann sie laufend zeigen, im Tab
+**Vorschau (Preview)** neben dem Chat, und die Person kann sie dort benutzen,
+während der Agent weiter daran arbeitet. Der Agent startet den
+Entwicklungsserver mit `execute`, losgelöst im Hintergrund, und ruft dann
+`open_preview` mit dem Port auf. Der Tab folgt dem Server: Eine Änderung, die
+der Entwicklungsserver neu lädt, lädt auch die Vorschau neu.
+
+Sie ist doppelt ausgeschaltet, und beides muss eingeschaltet sein:
+
+- Das Deployment setzt `SANDBOX_PREVIEW_BASE_URL`, eine Site mit einem
+  Wildcard-Host; siehe [Konfiguration](configuration.md#agent-workspaces).
+- Das Sandbox-Binding des Agenten schaltet **Live-Vorschau für Apps
+  (Live app previews)** (`dev_server_preview`) ein. Die Veröffentlichung lehnt
+  es auf dem `state`-Backend und auf einem Deployment ohne die Einstellung ab.
+
+!!! warning "Auch der Sandbox-Dienst muss Vorschauen unterstützen"
+
+    Das Vorschau-Relay ist eine Funktion von `sandboxd`, und das `sandboxd`, mit
+    dem dieses Release ausgeliefert wird, hat sie noch nicht. Bis es sie hat,
+    sagt `open_preview` dem Agenten, dass Vorschauen auf diesem Sandbox-Dienst
+    nicht verfügbar sind, und der Agent erklärt der Person stattdessen, wie sie
+    die App startet. Daytona-, E2B- und boxd-Verbindungen werden nicht
+    unterstützt.
+
+**Wo eine Vorschau funktioniert.** Nur im Webchat, in einem Gespräch mit einem
+eigenen Container: ein `service`-Workspace mit Scope `conversation`, außerhalb
+eines Projekts, kein isolierter Run. Überall sonst erfährt der Agent, dass
+Vorschauen nur im Webchat angezeigt werden. Pro Sandbox eines Gesprächs ist eine
+Vorschau offen. Eine weitere zu öffnen ersetzt die erste, sobald `sandboxd` den
+neuen Port angenommen hat; ein Port, den es nicht bedient, lässt die offene
+Vorschau, wie sie ist, und der Agent erfährt, welche Ports es bedient. Eine
+Vorschau bleibt `SANDBOX_PREVIEW_TTL_SECONDS` lang offen, standardmäßig eine
+Stunde, und endet früher, wenn die Sandbox stoppt oder in den Ruhezustand geht
+oder jemand sie im Tab schließt. Ein Entwicklungsserver, der nicht mehr
+lauscht, erscheint als Fehler, und der Tab zeigt die App wieder, sobald der
+Server auf seinem Port antwortet.
+
+**Wer sie sieht.** Personen, die in diesem Gespräch einen Zug machen können und
+an der Konsole angemeldet sind. Der Tab hält nie die Session der Konsole: Er
+bekommt einen Link, der eine Minute gilt und den der Vorschau-Host gegen ein
+eigenes Cookie tauscht, gültig auf genau diesem einen Host. Jede Anfrage mit
+diesem Cookie prüft erneut, dass die Person noch Mitglied mit einer aktiven
+Anmeldung ist und das Gespräch noch hat und dass die Vorschau noch offen ist.
+Eine positive Prüfung wird fünf Sekunden lang wiederverwendet, weil der erste
+Ladevorgang eines Entwicklungsservers Hunderte Anfragen umfasst. Ein offener
+WebSocket und eine Antwort, die noch fließt, etwa ein Event-Stream, werden alle
+30 Sekunden erneut geprüft. Ein API-Schlüssel kann keine Vorschau öffnen, und
+eine Impersonation-Session kann keine öffnen, auflisten oder schließen.
+
+**Was die App bekommt und was nicht.** Jede Vorschau hat einen eigenen Host auf
+der Vorschau-Site, und diese Site liegt auf einer anderen registrierbaren
+Domain als die Konsole, sodass kein Cookie der Konsole eine Vorschau erreicht.
+Das eigene Anmelde-Cookie der Vorschau gilt nur auf ihrem einen Host. Die
+Vorschauen teilen sich aber eine Site: Das Skript einer Seite kann ein Cookie
+für die ganze Vorschau-Site setzen, das andere Vorschauen dann bekommen, also
+sollte eine App keine Geheimnisse in ihren Cookies halten.
+
+Bevor eine Anfrage den Entwicklungsserver erreicht, nimmt die API ihr eigenes
+Cookie aus `Cookie`, sodass die App nur die Cookies zurückbekommt, die sie
+selbst gesetzt hat. Sie entfernt `Authorization`, den API-Key-Header und alles,
+was an `sandboxd` adressiert ist, und sendet `Origin` als
+`http://localhost:<port>`, die Adresse, die die App als ihren Host bekommt,
+sodass ein Framework, das beide vergleicht, ein abgeschicktes Formular annimmt.
+Sie lehnt eine Anfrage oder einen WebSocket ab, den die Seite einer anderen Site
+gestartet hat.
+
+Aus der Antwort entfernt sie Cookies, die für eine weitere Domain
+gesetzt sind, lehnt eine Weiterleitung auf eine andere Site ab und markiert die
+Antwort als `private`, sodass ein geteilter Cache nichts davon speichert. Die
+App kann nur von der Konsole eingebettet werden.
+
+**Grenzen.** Ein Anfragekörper oder eine WebSocket-Nachricht hat höchstens
+8 MiB, die Anfrage-Header 16 KiB. Ein API-Prozess leitet 16 Anfragen einer
+Vorschau gleichzeitig weiter; weitere warten bis zu 15 Sekunden auf ihren Platz
+und bekommen dann 429 mit `Retry-After`. Die App hat 120 Sekunden, um mit einer
+Antwort zu beginnen. Eine Antwort oder ein Upload, der abbricht, wird
+abgebrochen und nicht beendet, sodass keine Seite eine halbe Datei für eine
+ganze hält.
 
 ## Wie lange irgendetwas überlebt { #how-long-anything-survives }
 
