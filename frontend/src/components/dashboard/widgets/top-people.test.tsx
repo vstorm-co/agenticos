@@ -103,6 +103,18 @@ describe("what the platform did for people on its own", () => {
     expect(row("Grace")).not.toHaveTextContent("platform work");
   });
 
+  it("breaks that line on a narrow card, where a long translation would leave no room for the name", () => {
+    serve([person("Ada", 4, "0.20")], 1);
+    renderWidget();
+
+    expect(screen.getByText("+$0.2 platform work")).toHaveClass(
+      "w-max",
+      "max-w-32",
+      "whitespace-normal",
+      "@[40rem]/widget:max-w-none",
+    );
+  });
+
   it.each([
     ["under the list", [person("Ada", 4)]],
     ["when nobody used an agent at all", []],
