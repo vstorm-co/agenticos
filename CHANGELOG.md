@@ -19,6 +19,19 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- The first and the last date under a chart are readable in full on the
+  dashboard, in background jobs and in the pass rate of evals. A label with an
+  hour lost its first digit, so `12/22` read as `2/22`. (#4417)
+- An entry for a run without a conversation opens that run in Activity in the
+  desktop app. It opened "Page not found". (#4405)
+- A screen reader hears the cost of a conversation with one currency sign in
+  French, Dutch, Portuguese, Ukrainian and Vietnamese. (#4404)
+- The message about a started knowledge gap check, and the docs, say where
+  Activity lists its runs: under the source **System agents**. They named a
+  choice that Activity does not have. (#4407)
+
 ## [1.135.0] - 2026-12-29
 
 ### Added
