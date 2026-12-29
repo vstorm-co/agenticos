@@ -70,7 +70,7 @@ async def test_one_kb_document_reads_as_the_listing_shows_it(client: AsyncClient
         parse_state="parsed",
     )
     access = MagicMock(kb_document=AsyncMock(return_value=doc))
-    documents = MagicMock(tracked=MagicMock(return_value=item))
+    documents = MagicMock(tracked=AsyncMock(return_value=item))
     app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
@@ -88,4 +88,4 @@ async def test_one_kb_document_reads_as_the_listing_shows_it(client: AsyncClient
     assert response.status_code == 200
     assert response.json()["parse_state"] == "parsed"
     access.kb_document.assert_awaited_once_with(kb, str(_DOC))
-    documents.tracked.assert_called_once_with(doc)
+    documents.tracked.assert_awaited_once_with(doc)

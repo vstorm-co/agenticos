@@ -127,6 +127,11 @@ Two things are versioned separately from this file and worth knowing about:
   The next lookup asks the provider again, keeping other keys' lists intact.
 - The chat model picker lists models at a saved gateway's custom endpoint with
   the selected key. It waits for the profile before requesting the catalog.
+### Added
+
+- See the current indexing step, progress counts, and last update for each
+  knowledge base document. Editors can retry a stalled document from its saved
+  original. (#4368)
 
 ## [1.134.0] - 2026-12-25
 

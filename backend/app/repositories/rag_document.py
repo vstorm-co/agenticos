@@ -37,6 +37,7 @@ from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError
+from app.core.ingestion_progress import IngestionProgressSnapshot
 from app.db.base import Base
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.rag_document import DocumentStatus, ParseState, RAGDocument
@@ -450,6 +451,8 @@ async def update_status(
     clear_ingestion_warnings: bool = False,
     unless_parsing: bool = False,
     only_processing: bool = False,
+    retrying_stalled: bool = False,
+    stalled_progress: IngestionProgressSnapshot | None = None,
 ) -> RAGDocument | None:
     """Update the processing status of a RAG document.
 
@@ -499,8 +502,15 @@ async def update_status(
         elif ingestion_warnings is not None:
             values["ingestion_warnings"] = ingestion_warnings
         claim = [RAGDocument.id == doc_id, RAGDocument.ingestion_attempt == expected_attempt]
-        if only_processing:
+        if only_processing or retrying_stalled:
             claim.append(RAGDocument.status == DocumentStatus.PROCESSING)
+        if retrying_stalled:
+            # A milestone or settlement since the read makes this retry ineligible.
+            claim.append(
+                RAGDocument.ingestion_progress.is_(None)
+                if stalled_progress is None
+                else RAGDocument.ingestion_progress == stalled_progress
+            )
         if unless_parsing:
             claim.append(
                 or_(
@@ -540,6 +550,30 @@ async def update_status(
         doc.ingestion_warnings = ingestion_warnings
     await db.flush()
     return doc
+
+
+async def record_ingestion_progress(
+    db: AsyncSession, doc_id: UUID, snapshot: IngestionProgressSnapshot
+) -> bool:
+    """Publish a milestone only for an active dispatch and its latest reporting attempt."""
+    progress = RAGDocument.ingestion_progress
+    dispatch = snapshot["dispatch_attempt"]
+    result = await db.execute(
+        sql_update(RAGDocument)
+        .where(
+            RAGDocument.id == doc_id,
+            RAGDocument.status == DocumentStatus.PROCESSING,
+            RAGDocument.ingestion_attempt == dispatch,
+            or_(
+                progress.is_(None),
+                progress["dispatch_attempt"].as_integer() != dispatch,
+                progress["queue_attempt"].as_integer() <= snapshot["queue_attempt"],
+            ),
+        )
+        .values(ingestion_progress=snapshot, updated_at=RAGDocument.updated_at)
+        .returning(RAGDocument.id)
+    )
+    return result.scalar_one_or_none() is not None
 
 
 async def set_parser_task(
@@ -1117,9 +1151,14 @@ async def delete_with_vectors(db: AsyncSession, doc_id: UUID) -> DeletedDocument
     return await _delete_returning(db, RAGDocument.id == doc_id)
 
 
-async def is_present(db: AsyncSession, doc_id: UUID) -> bool:
-    """Whether the row is there now, read past the session's identity map."""
-    return await db.scalar(select(RAGDocument.id).where(RAGDocument.id == doc_id)) is not None
+async def tracks_vector_document(
+    db: AsyncSession, doc_id: UUID, *, vector_document_id: str
+) -> bool:
+    """Whether the row still tracks this vector document, bypassing the identity map."""
+    statement = select(RAGDocument.id).where(
+        RAGDocument.id == doc_id, RAGDocument.vector_document_id == vector_document_id
+    )
+    return await db.scalar(statement) is not None
 
 
 async def is_parsing(db: AsyncSession, doc_id: UUID) -> bool:
@@ -1377,6 +1416,7 @@ async def hold_for_vector_write(
     collection: str,
     knowledge_base_id: UUID | None,
     refresh: tuple[str, int] | None = None,
+    expected_attempt: int | None = None,
 ) -> VectorWriterKind | None:
     """Hold the tracking row through the chunk commit, or refuse a cleared document.
 
@@ -1401,7 +1441,14 @@ async def hold_for_vector_write(
             RAGDocument.vector_document_id == vector_id,
             RAGDocument.ingestion_attempt == attempt,
         )
-    result = await db.execute(statement.with_for_update(read=refresh is None, key_share=True))
+    if expected_attempt is not None:
+        statement = statement.where(RAGDocument.ingestion_attempt == expected_attempt)
+    # A dispatch-scoped write must also exclude a concurrent attempt bump.
+    result = await db.execute(
+        statement.with_for_update(
+            read=refresh is None, key_share=refresh is not None or expected_attempt is None
+        )
+    )
     kind = result.scalar_one_or_none()
     return VectorWriterKind(kind) if kind is not None else None
 
