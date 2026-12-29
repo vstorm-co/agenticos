@@ -29,10 +29,10 @@ const version = (number: number) => ({
 
 it("is not marked as old once a period without runs has answered", async () => {
   vi.mocked(apiClient.get).mockImplementation(async (_path, options) => {
-    const params = options?.params ?? {};
-    if (params.group_by === "version") return { by_version: [version(1), version(2)] };
+    const asked = new URLSearchParams(options?.params);
+    if (asked.get("group_by") === "version") return { by_version: [version(1), version(2)] };
     return {
-      by_agent: params.from === BUSY.from ? [{ agent_id: "a-1", name: "Refund desk" }] : [],
+      by_agent: asked.get("from") === BUSY.from ? [{ agent_id: "a-1", name: "Refund desk" }] : [],
     };
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
