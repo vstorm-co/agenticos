@@ -67,11 +67,13 @@ class ToolRuleRead(OrganizationToolRuleSpec):
         default=None,
         description="The MCP server's name, as it last was if the connection is gone",
     )
-    server_address: str | None = Field(
-        default=None,
+    server_addresses: list[str] = Field(
+        default_factory=list,
         description=(
             "The host of the MCP server, and the port when it is not the web's own: where it is, "
-            "or last was if the connection is gone. The rule also reaches other connections to it."
+            "or last was if the connection is gone. A catalog service has a host from the catalog "
+            "and one from each shared connection to it. The rule also reaches other connections "
+            "to these hosts."
         ),
     )
     former_addresses: list[str] = Field(

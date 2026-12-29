@@ -41,7 +41,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_tool_rule import OrganizationToolRule
 from app.db.models.resource_grant import Visibility
 from app.repositories import mcp_connection_repo, organization_tool_rule_repo
-from app.repositories.organization_tool_rule import RuleColumns, RuleWithServer
+from app.repositories.organization_tool_rule import RuleColumns, RuleWithServers
 from app.schemas.tool_rules import (
     AgentToolRuleList,
     AgentToolRuleRead,
@@ -81,16 +81,17 @@ async def rules_in_force(db: AsyncSession, organization_id: UUID) -> list[RuleIn
     ]
 
 
-def _servers(found: RuleWithServer, service: CatalogEntry | None) -> list[RuleServer]:
+def _servers(found: RuleWithServers, service: CatalogEntry | None) -> list[RuleServer]:
     """Every address the server of a rule has or had, and the tools it is known to have there.
 
-    A host of the catalog is one service's own, so every tool there counts.
+    Many services have no address in the catalog, because each customer's is another, so
+    a rule about one goes by the organization's shared connections to it. A host of the
+    catalog is one service's own, so every tool there counts.
     """
     servers = _kept(found.rule)
     if service is not None and service.url:
         servers.append(RuleServer.at(service.url))
-    if found.server_url:
-        servers.append(RuleServer.at(found.server_url, found.server_tools or ()))
+    servers.extend(RuleServer.at(now.url, now.tools or ()) for now in found.servers)
     return [
         RuleServer(address=server.address) if server.address.host in catalog_hosts() else server
         for server in servers
@@ -270,20 +271,19 @@ def _columns(rule: OrganizationToolRuleSpec, server: _Server | None) -> RuleColu
 
 
 async def _read(
-    row: OrganizationToolRule, connection: McpConnection | None, service: CatalogEntry | None
+    found: RuleWithServers, connection: McpConnection | None, service: CatalogEntry | None
 ) -> ToolRuleRead:
+    row = found.rule
     rule = stored_rule(row)
-    hosts = [server.address.host for server in _kept(row)]
-    url = connection.url if connection else service.url if service else None
-    if url:
-        hosts.append(server_address(url).host)
-    current = hosts[-1] if hosts else None
+    kept = [server.address.host for server in _kept(row)]
+    urls = [service.url if service else None, *(now.url for now in found.servers)]
+    hosts = [*dict.fromkeys(server_address(url).host for url in urls if url)] or kept[-1:]
     return ToolRuleRead(
         **dict(rule),
         id=row.id,
         server_name=connection.name if connection else row.server_name,
-        server_address=current,
-        former_addresses=[host for host in dict.fromkeys(hosts) if host != current],
+        server_addresses=hosts,
+        former_addresses=[host for host in dict.fromkeys(kept) if host not in hosts],
         warnings=_warnings(
             rule,
             await _target(rule, connection),
@@ -296,8 +296,10 @@ async def _read(
 
 
 async def _read_all(
-    db: AsyncSession, organization_id: UUID, rows: Sequence[OrganizationToolRule]
+    db: AsyncSession, organization_id: UUID, *, rule_id: UUID | None = None
 ) -> list[ToolRuleRead]:
+    found = await organization_tool_rule_repo.list_for_org(db, organization_id, rule_id=rule_id)
+    rows = [one.rule for one in found]
     connections = await mcp_connection_repo.get_org_scoped_by_ids(
         db,
         connection_ids=[row.connection_id for row in rows if row.connection_id is not None],
@@ -308,11 +310,11 @@ async def _read_all(
     )
     return [
         await _read(
-            row,
-            connections.get(row.connection_id) if row.connection_id else None,
-            services.get(row.catalog_key or ""),
+            one,
+            connections.get(one.rule.connection_id) if one.rule.connection_id else None,
+            services.get(one.rule.catalog_key or ""),
         )
-        for row in rows
+        for one in found
     ]
 
 
@@ -342,8 +344,7 @@ class ToolRuleService:
 
     async def list(self, ctx: AuthContext) -> ToolRuleList:
         """The organization's rules, each with what could not be checked about it."""
-        found = await organization_tool_rule_repo.list_for_org(self.db, ctx.organization_id)
-        items = await _read_all(self.db, ctx.organization_id, [rule.rule for rule in found])
+        items = await _read_all(self.db, ctx.organization_id)
         return ToolRuleList(items=items, total=len(items))
 
     async def create(self, ctx: AuthContext, rule: OrganizationToolRuleSpec) -> ToolRuleRead:
@@ -374,7 +375,7 @@ class ToolRuleService:
             "tool_rule.created",
             {"rule": rule.model_dump(mode="json"), "server_name": row.server_name},
         )
-        [created] = await _read_all(self.db, ctx.organization_id, [row])
+        [created] = await _read_all(self.db, ctx.organization_id, rule_id=row.id)
         return created
 
     async def update(self, ctx: AuthContext, rule_id: UUID, data: ToolRuleUpdate) -> ToolRuleRead:
@@ -387,7 +388,7 @@ class ToolRuleService:
         before = stored_rule(row)
         rule = _changed(before, data)
         if rule == before:
-            [unchanged] = await _read_all(self.db, ctx.organization_id, [row])
+            [unchanged] = await _read_all(self.db, ctx.organization_id, rule_id=row.id)
             return unchanged
         connection = await self._connection(ctx, rule)
         named = row.server_name
@@ -414,7 +415,7 @@ class ToolRuleService:
                 "consents_ended": ended,
             },
         )
-        [changed] = await _read_all(self.db, ctx.organization_id, [row])
+        [changed] = await _read_all(self.db, ctx.organization_id, rule_id=row.id)
         return changed
 
     async def delete(self, ctx: AuthContext, rule_id: UUID) -> None:

@@ -41,6 +41,8 @@ from app.services.tool_rules import ToolRuleService, rules_in_force
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 MAIL_URL = "https://mail.example/mcp"
+WAREHOUSE_URL = "https://warehouse.example/api/mcp"
+SNOWFLAKE = {"source": "mcp", "catalog_key": "snowflake"}
 SEND = {
     "name": "send",
     "description": "Send a message",
@@ -81,10 +83,14 @@ async def _org(db) -> AuthContext:
 
 
 async def _mail(db, ctx: AuthContext, **fields: Any) -> McpConnection:
-    values: dict[str, Any] = {"name": "mail", "url": MAIL_URL, "last_tools": [SEND]}
-    connection = McpConnection(
-        organization_id=ctx.organization_id, scope="org", purpose="mcp", **(values | fields)
-    )
+    values: dict[str, Any] = {
+        "name": "mail",
+        "url": MAIL_URL,
+        "last_tools": [SEND],
+        "scope": "org",
+        "purpose": "mcp",
+    }
+    connection = McpConnection(organization_id=ctx.organization_id, **(values | fields))
     db.add(connection)
     await db.flush()
     return connection
@@ -160,7 +166,7 @@ class TestWritingARule:
             ctx, _spec(_on(mail), when=[OUTSIDE], every_time=True)
         )
 
-        assert (rule.server_name, rule.server_address) == ("mail", "mail.example")
+        assert (rule.server_name, rule.server_addresses) == ("mail", ["mail.example"])
         assert rule.warnings == []
         assert rule.every_time
         assert rule.created_by_user_id == ctx.user_id
@@ -530,7 +536,7 @@ class TestTheServerARuleIsAbout:
         assert self._decides(await rules_in_force(db, ctx.organization_id), moved) == "deny"
         [listed] = (await rules.list(ctx)).items
         assert (listed.warnings, listed.server_name) == (["server_removed"], "post")
-        assert listed.server_address == "mail.example:8443"
+        assert listed.server_addresses == ["mail.example:8443"]
         assert listed.former_addresses == ["mail.example"]
         changed = await rules.update(
             ctx, rule.id, ToolRuleUpdate.model_validate({"when": [OUTSIDE]})
@@ -563,7 +569,7 @@ class TestTheServerARuleIsAbout:
         for host in ("mail", "b", "c", "d"):
             assert self._decides(in_force, f"https://{host}.example/sse") == "deny"
         [listed] = (await rules.list(ctx)).items
-        assert listed.server_address == "d.example"
+        assert listed.server_addresses == ["d.example"]
         assert listed.former_addresses == ["mail.example", "c.example", "b.example"]
 
     async def test_a_server_left_for_another_path_of_its_host_stays_covered_whole(self, db):
@@ -638,7 +644,7 @@ class TestTheServerARuleIsAbout:
 
         assert (await on(mail, "read")).former_addresses == ["mail.example"]
         moved = await on(wiki, "send")
-        assert (moved.server_address, moved.former_addresses) == ("wiki.example", [])
+        assert (moved.server_addresses, moved.former_addresses) == (["wiki.example"], [])
 
     async def test_a_rule_about_a_server_takes_from_its_host_the_tools_it_has(self, db):
         ctx = await _org(db)
@@ -701,7 +707,7 @@ class TestTheServerARuleIsAbout:
         for named, host in (("notion", "mcp.notion.com"), (crm.key, "crm.example")):
             tool = {"source": "mcp", "catalog_key": named}
             rule = await rules.create(ctx, _spec(tool, decision="deny"))
-            assert (rule.server_address, rule.former_addresses) == (host, [])
+            assert (rule.server_addresses, rule.former_addresses) == ([host], [])
 
         in_force = await rules_in_force(db, ctx.organization_id)
 
@@ -723,7 +729,7 @@ class TestTheServerARuleIsAbout:
         for host in ("mcp.notion.com", "notion.example"):
             assert self._decides(in_force, f"https://{host}/sse") == "deny"
         [listed] = (await rules.list(ctx)).items
-        assert listed.server_address == "notion.example"
+        assert listed.server_addresses == ["notion.example"]
         assert listed.former_addresses == ["mcp.notion.com"]
 
     async def test_an_organization_s_own_service_moved_or_withdrawn_lifts_nothing(self, db):
@@ -737,14 +743,90 @@ class TestTheServerARuleIsAbout:
         assert listed.former_addresses == []
         crm = await self._publish(db, ctx, "https://b.example/mcp", crm)
         [listed] = (await rules.list(ctx)).items
-        assert (listed.server_address, listed.former_addresses) == ("b.example", ["crm.example"])
+        assert (listed.server_addresses, listed.former_addresses) == (
+            ["b.example"],
+            ["crm.example"],
+        )
+        crm = await self._publish(db, ctx, "https://c.example/mcp", crm)
         await McpConnectionService(db).publish_template(ctx, "crm", None, crm.field_revision)
 
         in_force = await rules_in_force(db, ctx.organization_id)
-        for host in ("crm", "b"):
+        for host in ("crm", "b", "c"):
             assert self._decides(in_force, f"https://{host}.example/sse") == "deny"
         [listed] = (await rules.list(ctx)).items
-        assert (listed.server_name, listed.server_address) == ("CRM", "b.example")
+        assert (listed.server_name, listed.server_addresses) == ("CRM", ["c.example"])
+
+    @staticmethod
+    async def _warehouse(db, ctx: AuthContext, **fields: Any) -> McpConnection:
+        """A shared connection to a service whose address differs for each customer."""
+        assert not BY_KEY["snowflake"].url
+        values = {"name": "warehouse", "url": WAREHOUSE_URL, "catalog_key": "snowflake"}
+        return await _mail(db, ctx, **(values | fields))
+
+    async def test_a_service_without_an_address_is_where_the_shared_connections_are(self, db):
+        ctx = await _org(db)
+        await self._warehouse(db, ctx)
+        away = "https://eu.warehouse.example/mcp"
+        await self._warehouse(db, ctx, name="eu", url=away, is_enabled=False)
+
+        rule = await ToolRuleService(db).create(ctx, _spec(SNOWFLAKE, decision="deny"))
+
+        assert rule.server_name == BY_KEY["snowflake"].name
+        assert {*rule.server_addresses} == {"warehouse.example", "eu.warehouse.example"}
+        in_force = await rules_in_force(db, ctx.organization_id)
+        # As for a rule on a connection: every tool at its path, the known ones at another.
+        books = "https://warehouse.example/books/mcp"
+        assert self._decides(in_force, WAREHOUSE_URL, "drop_table") == "deny"
+        assert self._decides(in_force, away, "drop_table") == "deny"
+        assert self._decides(in_force, books, "send") == "deny"
+        assert self._decides(in_force, books, "book_invoice") is None
+
+    async def test_a_shared_connection_that_leaves_lifts_nothing(self, db):
+        ctx = await _org(db)
+        warehouse = await self._warehouse(db, ctx)
+        rules = ToolRuleService(db)
+        await rules.create(ctx, _spec(SNOWFLAKE, decision="deny"))
+
+        await self._change(db, ctx, warehouse, url="https://b.example/mcp")
+        [listed] = (await rules.list(ctx)).items
+        assert listed.server_addresses == ["b.example"]
+        assert listed.former_addresses == ["warehouse.example"]
+        await McpConnectionService(db).delete_for_org(ctx, connection_id=warehouse.id)
+
+        in_force = await rules_in_force(db, ctx.organization_id)
+        for url in (WAREHOUSE_URL, "https://b.example/mcp"):
+            assert self._decides(in_force, url, "drop_table") == "deny"
+        [listed] = (await rules.list(ctx)).items
+        assert listed.server_name == BY_KEY["snowflake"].name
+
+    async def test_a_shared_connection_to_a_service_at_another_host_is_covered_there(self, db):
+        ctx = await _org(db)
+        await self._warehouse(db, ctx, catalog_key="notion")
+
+        rule = await ToolRuleService(db).create(
+            ctx, _spec(SNOWFLAKE | {"catalog_key": "notion"}, decision="deny")
+        )
+
+        assert rule.server_addresses == ["mcp.notion.com", "warehouse.example"]
+        in_force = await rules_in_force(db, ctx.organization_id)
+        assert self._decides(in_force, WAREHOUSE_URL) == "deny"
+
+    async def test_only_the_organization_s_shared_servers_say_where_a_service_is(self, db):
+        """Any member could otherwise name another server as the service, and block it."""
+        ctx, other = await _org(db), await _org(db)
+        await self._warehouse(db, other)
+        for fields in (
+            {"scope": "user", "user_id": ctx.user_id},
+            {"purpose": "portal", "portal_key": "snowflake"},
+            {"catalog_key": None},
+        ):
+            await self._warehouse(db, ctx, name=uuid.uuid4().hex, **fields)
+
+        rule = await ToolRuleService(db).create(ctx, _spec(SNOWFLAKE, decision="deny"))
+
+        assert (rule.server_addresses, rule.former_addresses) == ([], [])
+        in_force = await rules_in_force(db, ctx.organization_id)
+        assert self._decides(in_force, WAREHOUSE_URL) is None
 
     async def test_one_organization_s_rules_are_not_another_s(self, db):
         ctx, other = await _org(db), await _org(db)

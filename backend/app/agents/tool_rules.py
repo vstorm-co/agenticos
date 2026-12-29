@@ -476,6 +476,8 @@ def _test(condition: ToolRuleCondition, value: str) -> bool | None:
             all(any(fits(form, one) for one in _spellings(pattern)) for form in forms)
             for pattern in condition.values
         )
+    if is_url:
+        forms += _without_scheme(forms[1])
     return any(
         _fits(form, one) or _fits(form.casefold(), one.casefold())
         for form in forms
@@ -519,6 +521,12 @@ def _fits_url(url: str, pattern: str) -> bool:
         and len(_NOT_IN_A_NAME.findall(host)) == written
         and _fits(rest or "/", a_rest or "/")
     )
+
+
+def _without_scheme(url: str) -> tuple[str, ...]:
+    """A URL from its host on, for a pattern that names no scheme."""
+    _, host, rest = _URL_PARTS.findall(url)[0]
+    return (host, f"{host}/") if rest == "/" else (f"{host}{rest}",)
 
 
 _URL = re.compile(r"(https?|wss?|ftp|file):|[a-z][a-z0-9+.-]*://", re.IGNORECASE)
