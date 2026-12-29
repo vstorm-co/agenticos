@@ -532,6 +532,9 @@ class TestACallTheOrganizationAsksAbout:
         assert channel.release_reviewed("call-0", reviewer="second-look") is True
 
         assert isinstance(await channel(replace(request, required_by_org=True)), ApprovalPending)
+        assert [(entry.reviewed_by, entry.required_by_org) for entry in channel.requested] == [
+            (None, True)
+        ]
 
     async def test_a_person_on_a_call_may_release_it(self) -> None:
         channel = _channel()
@@ -704,6 +707,51 @@ class TestWhatAPersonApproved:
         assert settled == [None]
 
 
+class TestARuleThatBeganToRefuse:
+    @pytest.mark.parametrize("asks", [True, False], ids=["chat-consent", "standing-consent"])
+    async def test_the_history_keeps_the_refusal_and_not_the_consent(
+        self, monkeypatch: pytest.MonkeyPatch, asks: bool
+    ) -> None:
+        monkeypatch.setattr(
+            "app.agents.capabilities.approval._capability.AFTER_A_DECISION_SECONDS", 0
+        )
+        mail, channel, rule = _Mail(asks=asks), _channel(standing_consent_by=uuid.uuid4()), _rule()
+        rules = _rules(
+            channel,
+            *([] if asks else [rule]),
+            consents=[_consent(rule)],
+            later=RuleBook([_rule("deny")]),
+        )
+
+        await mail.agent(ApprovalGate(rules=rules)).run("go", deps=_deps(channel))
+
+        assert mail.sent == []
+        [entry] = channel.requested
+        assert (entry.refused_by_rule, entry.required_by_org, entry.standing) == (
+            True,
+            False,
+            False,
+        )
+
+    async def test_a_call_the_reviewer_released_is_only_refused(self) -> None:
+        channel = _channel()
+        request = ApprovalRequest(
+            capability_id=None,
+            tool_name="send",
+            tool_call_id="call-0",
+            tool_args=ARGS,
+            gated_by_spec_alone=True,
+        )
+        await channel(request)
+        channel.release_reviewed("call-0", reviewer="second-look")
+
+        granted = await channel(request)
+        assert isinstance(granted, ApprovalGranted)
+        granted.call_off()
+
+        assert channel.requested == []
+
+
 class TestARuleThatBeganToAsk:
     """The channel granted a call before the organization wanted a person's answer to it."""
 
@@ -724,7 +772,11 @@ class TestARuleThatBeganToAsk:
         second = await agent.run("go", deps=_deps(channel))
         assert mail.sent == []
         assert isinstance(second.output, DeferredToolRequests)
-        assert [entry.required_by_org for entry in channel.requested] == [False, True]
+        # The call that never ran is in the history as held back, under no consent.
+        held, waiting = channel.requested
+        assert (held.refused_by_rule, held.required_by_org, held.standing) == (True, True, False)
+        assert (waiting.refused_by_rule, waiting.required_by_org) == (False, True)
+        assert list(channel.parked) == [str(waiting.approval_id)]
 
     async def test_a_standing_consent_taken_back_meanwhile_does_not_answer_it(self) -> None:
         mail, channel, rule = _Mail(), _channel(), _rule()
@@ -734,6 +786,8 @@ class TestARuleThatBeganToAsk:
         first = await agent.run("go", deps=_deps(channel))
         assert mail.sent == []
         assert "Call it again" in first.output
+        [held] = channel.requested
+        assert (held.refused_by_rule, held.required_by_org, held.standing) == (True, True, False)
 
         second = await agent.run("go", deps=_deps(channel))
         assert mail.sent == []

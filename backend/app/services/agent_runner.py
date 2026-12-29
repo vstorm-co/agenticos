@@ -1535,8 +1535,8 @@ class ParkedApproval:
     """An organization's tool rule asked - see `ApprovalRequest.required_by_org`."""
 
     refused_by_rule: bool = False
-    """An organization's tool rule refused the call. Written `rejected` with nobody named,
-    like a judge's refusal."""
+    """An organization's tool rule refused the call or, with `required_by_org`, held it back
+    because it began to ask. Written `rejected` with nobody named, like a judge's refusal."""
 
     judged_by: str | None = None
     """The tool-call judge that refused this call, by its spec name, or `None`.
@@ -1751,16 +1751,21 @@ class ApprovalChannel:
         released = self.released.pop(
             (None if delegate is None else delegate.task_id, request.tool_call_id), None
         )
-        # A rule written since the approval reviewer released the call asks for a person.
-        if released is not None and (released.by_person or not request.required_by_org):
-            return released
+        if released is not None:
+            if released.by_person or not request.required_by_org:
+                return released
+            # A rule written since the approval reviewer released the call asks for a person.
+            released.call_off()
         if self._is_parked(request):
             if request.approved_in_run is not None:
                 raise _approved_outside_the_queue(request)
             return ApprovalPending()
         if request.rule_consent is not None:
-            self._record(request, uuid4(), await _described(request), None, None, delegate)
-            return ApprovalGranted(request.tool_args)
+            context, consented_id = await _described(request), uuid4()
+            self._record(request, consented_id, context, None, None, delegate)
+            return ApprovalGranted(
+                request.tool_args, withdraw=partial(self._withdraw, consented_id)
+            )
         if self.nobody_waits and (request.always_asks or request.routine_consented_by is None):
             self.hold_back()
             return ApprovalRejected(NOBODY_WAITS)
@@ -1823,7 +1828,7 @@ class ApprovalChannel:
                     on_result=partial(self._plans.settled, grant.plan_approval_id),
                 )
         if consenting is not None:
-            return ApprovalGranted(request.tool_args)
+            return ApprovalGranted(request.tool_args, withdraw=partial(self._withdraw, approval_id))
         return ApprovalPending()
 
     def already_decided(self, request: ApprovalRequest) -> bool:
@@ -1842,7 +1847,11 @@ class ApprovalChannel:
         self._record_refusal(request, judged_by=judge)
 
     def record_ruled_refusal(self, request: ApprovalRequest) -> None:
-        """Record the call as refused by a tool rule of the organization, likewise."""
+        """Record the call as stopped by a tool rule of the organization, likewise.
+
+        With `required_by_org` the rule began to ask about it after a consent had let it
+        through, and it was held back.
+        """
         self._record_refusal(request, refused_by_rule=True)
 
     def _record_refusal(
@@ -1867,6 +1876,7 @@ class ApprovalChannel:
                 capability_tool_id=request.capability_tool_id,
                 account=request.account,
                 always_asks=request.always_asks,
+                required_by_org=request.required_by_org,
                 platform_call=request.platform_call,
                 judged_by=judged_by,
                 refused_by_rule=refused_by_rule,
@@ -1935,8 +1945,14 @@ class ApprovalChannel:
 
     def _release(self, entry: ParkedApproval, *, by_person: bool) -> None:
         self.released[(entry.task_id, entry.tool_call_id)] = ApprovalGranted(
-            entry.tool_args, by_person=by_person
+            entry.tool_args,
+            by_person=by_person,
+            withdraw=None if by_person else partial(self._withdraw, entry.approval_id),
         )
+
+    def _withdraw(self, approval_id: UUID) -> None:
+        """Drop the entry of a call that was granted without a person and never ran."""
+        self.requested[:] = [entry for entry in self.requested if entry.approval_id != approval_id]
 
     def _parked_entry(self, tool_call_id: str) -> tuple[int, ParkedApproval] | None:
         """The call's entry, by its position in `requested`, if it is parked at the asking level."""

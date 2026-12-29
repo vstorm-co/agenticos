@@ -1,6 +1,6 @@
 ---
 description: Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz.
-source_sha: "5ebce250f123"
+source_sha: "4960bf50c36e"
 ---
 
 # Tool-Regeln { #tool-rules }
@@ -291,7 +291,9 @@ Ebenso jede gegebene oder zurückgenommene Zustimmung (`tool_rule.consent_given`
 Workflow-Version.
 
 Ein Aufruf, der auf einer Zustimmung beruht, erscheint bei den Freigaben, mit seinen
-Argumenten und der Person, die zugestimmt hat. Dort steht auch der Aufruf eines Agents, den
-eine Regel abgelehnt hat. Ein abgelehnter Workflow-Schritt zeigt seinen Fehler im Run. Ein
-abgelehnter Aufruf aus der Seite einer MCP App wird der Seite beantwortet und nicht
-festgehalten.
+Argumenten und der Person, die zugestimmt hat. Dort steht auch der Aufruf eines Agents,
+den eine Regel abgelehnt hat. Ebenso ein Aufruf, der zurückgehalten wurde, weil sich kurz
+vor der Ausführung die Regeln geändert haben oder die Zustimmung zurückgenommen wurde.
+Beide wurden nicht ausgeführt und nennen keine Person. Ein abgelehnter Workflow-Schritt
+zeigt seinen Fehler im Run. Ein abgelehnter Aufruf aus der Seite einer MCP App wird der
+Seite beantwortet und nicht festgehalten.

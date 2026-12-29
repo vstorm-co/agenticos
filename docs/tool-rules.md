@@ -270,7 +270,8 @@ for a change, how it was before. So is each consent given or taken back
 (`tool_rule.consent_given`, `tool_rule.consent_revoked`), with the tool, the host of the
 server and the routine or workflow version.
 
-A call that ran on a consent appears with the approvals, with its arguments and the
-person who consented. An agent's call that a rule refused is there as well. A refused
-workflow step shows its error in the run. A refused call from a page of an MCP App is
-answered to the page and not recorded.
+A call that ran on a consent appears with the approvals, with its arguments and the person
+who consented. An agent's call that a rule refused is there as well. So is a call that was
+held back because the rules changed, or the consent was taken back, just before it ran.
+Neither ran, and neither names a person. A refused workflow step shows its error in the
+run. A refused call from a page of an MCP App is answered to the page and not recorded.

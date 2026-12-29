@@ -122,7 +122,7 @@ class OrganizationRules:
         book: The rules as the run was built. A run whose rules cannot be read is not
             built at all.
         read: Reads them again, on a session of its own.
-        refused: Records a call a rule refused.
+        refused: Records a call a rule stopped with nobody asked.
     """
 
     def __init__(

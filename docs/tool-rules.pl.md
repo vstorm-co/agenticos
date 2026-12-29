@@ -1,6 +1,6 @@
 ---
 description: Wymagaj zgody człowieka na wybrane narzędzia we wszystkich agentach i workflow organizacji albo ich zabroń, bez względu na ustawienia agenta.
-source_sha: "5ebce250f123"
+source_sha: "4960bf50c36e"
 ---
 
 # Reguły narzędzi { #tool-rules }
@@ -281,6 +281,8 @@ każda zgoda udzielona lub cofnięta (`tool_rule.consent_given`,
 workflow.
 
 Wywołanie wykonane na podstawie zgody widać wśród zatwierdzeń, z argumentami i osobą,
-która się zgodziła. Jest tam też wywołanie agenta odrzucone przez regułę. Odrzucony krok
-workflow pokazuje swój błąd w runie. Odrzucone wywołanie ze strony MCP App dostaje
-odpowiedź na stronie i nie jest zapisywane.
+która się zgodziła. Jest tam też wywołanie agenta odrzucone przez regułę. Jest i takie,
+które wstrzymano, bo tuż przed wykonaniem zmieniły się reguły albo cofnięto zgodę. Żadne z
+tych dwóch się nie wykonało i nie wskazuje osoby. Odrzucony krok workflow pokazuje swój
+błąd w runie. Odrzucone wywołanie ze strony MCP App dostaje odpowiedź na stronie i nie
+jest zapisywane.

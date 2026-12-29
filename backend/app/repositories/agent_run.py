@@ -2898,7 +2898,8 @@ async def create_approval(
     is `approved`, decided via `reviewer`, with no person as decider.
     `judged_by` is the tool-call judge that refused the call before it was asked
     about: the row is `rejected`, decided via `judge`, with no person as decider.
-    `refused_by_rule` is the same for a tool rule of the organization, decided via `rule`.
+    `refused_by_rule` is the same for a tool rule of the organization, decided via `rule`;
+    with `required_by_org` the rule began to ask and the call was held back.
     `standing` is a consent given in advance whose giver's account is gone since, so
     there is nobody left for `standing_consent_by` to name.
     """

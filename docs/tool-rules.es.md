@@ -1,6 +1,6 @@
 ---
 description: Exige que una persona apruebe ciertas herramientas en todos los agents y workflows de tu organización, o prohíbelas, diga lo que diga el agent.
-source_sha: "5ebce250f123"
+source_sha: "4960bf50c36e"
 ---
 
 # Reglas de herramientas { #tool-rules }
@@ -283,6 +283,8 @@ consentimiento dado o retirado (`tool_rule.consent_given`, `tool_rule.consent_re
 la herramienta, el host del servidor y la rutina o la versión del workflow.
 
 Una llamada hecha gracias a un consentimiento aparece con las aprobaciones, con sus
-argumentos y la persona que lo dio. Ahí está también la llamada de un agent que rechazó una
-regla. Un paso de workflow rechazado muestra su error en el run. Una llamada rechazada desde
-la página de una MCP App se responde a la página y no se registra.
+argumentos y la persona que lo dio. Ahí está también la llamada de un agent que rechazó
+una regla. Y también la que se retuvo porque, justo antes de ejecutarse, cambiaron las
+reglas o se retiró el consentimiento. Ninguna de las dos se ejecutó ni nombra a una
+persona. Un paso de workflow rechazado muestra su error en el run. Una llamada rechazada
+desde la página de una MCP App se responde a la página y no se registra.

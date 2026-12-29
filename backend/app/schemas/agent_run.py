@@ -544,7 +544,9 @@ class ApprovalRead(BaseSchema):
             "agent's tool-call judge, a second model named by `decided_by_judge`, "
             "refusing the call before anybody was asked; it is always `rejected`. "
             "`rule` is a tool rule of the organization refusing the call: also always "
-            "`rejected`, with nobody named"
+            "`rejected`, with nobody named. With `required_by_org`, the call was held "
+            "back because the rules changed: they began to ask after a consent had let "
+            "it through"
         ),
     )
     decided_by_judge: str | None = Field(

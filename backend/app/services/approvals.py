@@ -287,7 +287,8 @@ class ApprovalService:
                 whose giver's account is gone since: `standing_consent_by` says so too.
             required_by_org: Whether a tool rule of the organization asks about the
                 call. Its answer is not remembered.
-            refused_by_rule: Whether a tool rule of the organization refused the call.
+            refused_by_rule: Whether a tool rule of the organization refused the call or,
+                with `required_by_org`, held it back because it began to ask.
                 The row is written `rejected`, decided via `rule`, naming nobody.
         """
         approval = await agent_run_repo.create_approval(
