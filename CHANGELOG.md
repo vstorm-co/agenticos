@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.135.0] - 2026-12-29
+
 ### Added
 
 - **Zalo** is a channel, for one-to-one chats through the official Zalo Bot
@@ -26149,7 +26151,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.134.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.135.0...HEAD
+[1.135.0]: https://github.com/vstorm-co/agenticos/compare/v1.134.0...v1.135.0
 [1.134.0]: https://github.com/vstorm-co/agenticos/compare/v1.133.0...v1.134.0
 [1.133.0]: https://github.com/vstorm-co/agenticos/compare/v1.132.0...v1.133.0
 [1.132.0]: https://github.com/vstorm-co/agenticos/compare/v1.131.0...v1.132.0
