@@ -86,6 +86,7 @@ export function useUrlOverlay(
     const landed = new URL(window.location.href);
     const kept = left.current;
     if (kept && kept.pathname === landed.pathname && !landed.searchParams.has(key)) {
+      left.current = null;
       kept.searchParams.delete(key);
       replaceUrl(kept);
     }
