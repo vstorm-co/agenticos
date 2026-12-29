@@ -142,11 +142,15 @@ its CSV from `GET /orgs/{org_id}/groups/{group_id}/spend.csv`.
 ## How well its people are answered
 
 Beside the budget, the group's page shows how the department's people rated
-answers over the last 30 days: the helpful share, the agents they ran most and
+answers over the last 30 days: the helpful share, the agents they used most and
 the latest answers they rated not helpful, each with its comment and a link to
 its run. A rating counts for the department of whoever gave it, and for every
 department that person is in. The dashboard's **Answer quality by department**
 card ranks the departments, least helpful first, over the dashboard's period.
+
+The list of agents counts only runs people
+[started themselves](governance.md#what-the-dashboards-aggregates-show). The budget
+also holds work done in their name, such as filling a table column.
 
 The page's card is for anyone with `runs:view` and for the department's lead;
 an ordinary member, or a member of another department, sees none of it. The

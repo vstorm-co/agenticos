@@ -9766,7 +9766,7 @@
       "nextRun": "Próxima execução",
       "noAccessToRuns": "Sem acesso à atividade de execuções",
       "noAgentHasSpent": "Nenhum agente gastou nada ainda.",
-      "onlyPlatformWorkHasSpent": "Só o trabalho da plataforma gerou custo.",
+      "onlyPlatformWorkHasSpent": "Nenhum agente gastou nada além do trabalho da plataforma.",
       "noInstructionsSent": "Nenhuma instrução foi enviada com esta execução.",
       "noRequestsRecorded": "Esta execução não fez nenhuma requisição ao modelo.",
       "noRunsInWindow": "Nenhuma execução neste período",

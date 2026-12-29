@@ -9424,7 +9424,7 @@
       "nextRun": "Run suivant",
       "noAccessToRuns": "Aucun accès à l’activité des runs",
       "noAgentHasSpent": "Aucun agent n’a encore rien coûté.",
-      "onlyPlatformWorkHasSpent": "Seul le travail de la plateforme a coûté quelque chose.",
+      "onlyPlatformWorkHasSpent": "En dehors du travail de la plateforme, aucun agent n’a rien coûté.",
       "noInstructionsSent": "Aucune instruction n’a été envoyée avec ce run.",
       "noRequestsRecorded": "Ce run n’a fait aucune requête au modèle.",
       "noRunsInWindow": "Aucun run sur cette période",

@@ -9466,7 +9466,7 @@
       "nextRun": "下一個 run",
       "noAccessToRuns": "無權檢視 run 活動",
       "noAgentHasSpent": "尚無 agent 產生成本。",
-      "onlyPlatformWorkHasSpent": "只有平台工作產生了成本。",
+      "onlyPlatformWorkHasSpent": "除平台工作外，尚無 agent 產生成本。",
       "noInstructionsSent": "此 run 未傳送任何指令。",
       "noRequestsRecorded": "此 run 未發起模型請求。",
       "noRunsInWindow": "此時間視窗內沒有 run",
