@@ -29,6 +29,13 @@ Two things are versioned separately from this file and worth knowing about:
   see, other people's included. See
   [Proactive work](docs/governance.md#proactive-work). (#4499)
 
+### Fixed
+
+- [Data protection](docs/data-protection.md) says what nightly suggestions have
+  read, sent to the model and kept since 1.90.0. That is the person's whole chat
+  history with the agents' answers and other people's words, not only their
+  recent requests. If your privacy notice follows that page, check it. (#4500)
+
 ## [1.135.0] - 2026-12-29
 
 ### Added
