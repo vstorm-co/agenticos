@@ -84,7 +84,14 @@ export function getLocaleFlag(locale: Locale): string {
     uk: "🇺🇦",
     vi: "🇻🇳",
     "zh-hans": "🇨🇳",
-    "zh-hant": "🇹🇼",
+    // Traditional Chinese is used in several regions, so no one flag stands for it.
+    "zh-hant": "",
   };
   return flags[locale];
+}
+
+/** A locale's flag and native name, with no leading space when it has no flag. */
+export function getLocaleChoice(locale: Locale): string {
+  const flag = getLocaleFlag(locale);
+  return flag ? `${flag} ${getLocaleLabel(locale)}` : getLocaleLabel(locale);
 }
