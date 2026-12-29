@@ -4071,7 +4071,7 @@
         "notRecorded": "not recorded",
         "title": "Spend",
         "unit": "in this period",
-        "description": "What the period cost, and this calendar month to date. The month figure reconciles with the invoice, so it deliberately ignores the period filter.",
+        "description": "What the period cost. For the whole organization, also this calendar month to date, which reconciles with the invoice and so ignores the period filter.",
         "split": "{models} on models{evals, select, none {} other { · {evals} on evals}}{improving, select, none {} other { · {improving} on improvements}}{platform, select, none {} other { · {platform} on platform work}}{ingestion, select, none {} other { · {ingestion} on indexing}}",
         "spentLabel": "{amount} spent"
       },

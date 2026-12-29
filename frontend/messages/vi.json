@@ -4032,7 +4032,7 @@
         "notRecorded": "chưa ghi nhận",
         "title": "Chi phí",
         "unit": "trong kỳ này",
-        "description": "Chi phí của kỳ này và của tháng dương lịch này tính đến nay. Số liệu của tháng khớp với hoá đơn nên cố ý bỏ qua bộ lọc kỳ.",
+        "description": "Chi phí của kỳ này. Với toàn bộ tổ chức còn có chi phí của tháng dương lịch này tính đến nay; số này khớp với hoá đơn nên bỏ qua bộ lọc kỳ.",
         "split": "{models} cho mô hình{evals, select, none {} other { · {evals} cho đánh giá}}{improving, select, none {} other { · {improving} cho cải tiến}}{platform, select, none {} other { · {platform} cho công việc của nền tảng}}{ingestion, select, none {} other { · {ingestion} cho lập chỉ mục}}",
         "spentLabel": "Đã chi {amount}"
       },
