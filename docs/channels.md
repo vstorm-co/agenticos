@@ -2896,6 +2896,11 @@ Personal-service diagnostics include both MCP bindings and native products such 
     somebody, with no backfill: the turn points at the chat account and the
     account gains a person.
 
+    **The chat names who wrote each message.** A member is named where the run
+    recorded them, or, for a post no run answered, where the account is linked to
+    an active member of the organization. Any other account keeps the name its owner
+    typed, with the note **Unverified**. "You" stands only above your own messages.
+
     **The `/chat` list leaves channel threads out by default.** `GET /conversations` takes `hide_channels`, true by default, so the sidebar does not fill with threads a bot answers in; they still open from their link, and `hide_channels=false` lists them again.
 
     **Speaking is a claim; the platform decides whether it still holds.** The

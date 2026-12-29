@@ -1,5 +1,5 @@
 ---
-source_sha: "55f69db6d369"
+source_sha: "16a54ebd2cce"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -3200,6 +3200,12 @@ Die Diagnose persönlicher Dienste umfasst MCP-Bindungen und native Produkte wie
     verknüpfen ist das, was den früheren Thread jemandem vor Augen bringt, ohne
     Nachtrag: die Runde zeigt auf das Chat-Konto, und das Konto gewinnt eine
     Person.
+
+    **Der Chat nennt bei jeder Nachricht, wer sie geschrieben hat.** Ein Mitglied
+    wird genannt, wenn der Run es vermerkt hat oder, bei einem Beitrag ohne Run,
+    wenn das Konto mit einem aktiven Mitglied der Organisation verknüpft ist. Jedes
+    andere Konto behält den Namen, den sein Inhaber eingetragen hat, mit dem Hinweis
+    **Unbestätigt**. „Du“ steht nur über deinen eigenen Nachrichten.
 
     **Die `/chat`-Liste lässt Kanal-Threads standardmäßig weg.** `GET /conversations` nimmt `hide_channels` an, standardmäßig wahr, damit sich die Seitenleiste nicht mit Threads füllt, in denen ein Bot antwortet; sie öffnen sich weiter über ihren Link, und `hide_channels=false` listet sie wieder auf.
 

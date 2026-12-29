@@ -427,6 +427,9 @@ class MessageReplyRef(BaseSchema):
     role: str
     excerpt: str
     sender: ChatPerson | None = None
+    author: MessageAuthor | None = Field(
+        default=None, description="The chat account that wrote it, where it came from a channel"
+    )
     agent_id: UUID | None = Field(
         default=None, description="The agent that wrote it, where it is an answer"
     )
@@ -589,9 +592,10 @@ class MessageRead(MessageBase, TimestampSchema):
     sender: ChatPerson | None = Field(
         default=None,
         description=(
-            "Who typed a user turn, when they were signed in - in a project's chat "
-            "that is not always the conversation's owner. Null on assistant turns, "
-            "on channel turns (`author` says who) and on turns older than the field."
+            "Who wrote a user turn - in a project's chat that is not always the "
+            "conversation's owner. Set on a channel turn whose chat account is known "
+            "to be a member's; otherwise only `author` says who. Null on assistant "
+            "turns and on turns older than the field."
         ),
     )
     reply_to: MessageReplyRef | None = Field(

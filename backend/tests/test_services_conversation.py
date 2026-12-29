@@ -187,10 +187,11 @@ class TestConversationServiceGetConversation:
         """A thread several people spoke in renders as several people, or it reads
         as one person talking to themselves."""
         identity_id = uuid4()
-        identity = MagicMock(id=identity_id, platform_username="kacper.wlodarczyk")
+        identity = MagicMock(id=identity_id, platform_username="kacper.wlodarczyk", user_id=None)
         conversation = MockConversation()
         wrote = MagicMock(
             id=uuid4(),
+            run_id=None,
             channel_identity_id=identity_id,
             author_user_id=None,
             reply_to_message_id=None,
@@ -211,6 +212,7 @@ class TestConversationServiceGetConversation:
         with patch("app.services.conversation.conversation_repo") as mock_repo:
             mock_repo.get_conversation_by_id = AsyncMock(return_value=conversation)
             mock_repo.authors_of = AsyncMock(return_value={identity_id: identity})
+            mock_repo.users_by_id = AsyncMock(return_value={})
 
             await service.get_conversation(
                 conversation.id, include_messages=True, organization_id=TEST_ORG_ID
@@ -219,6 +221,22 @@ class TestConversationServiceGetConversation:
         assert wrote.author is identity
         assert typed.author is None, "nothing typed into the dashboard has a chat account"
         mock_repo.authors_of.assert_awaited_once_with(service.db, [identity_id])
+
+    @pytest.mark.anyio
+    async def test_a_thread_deleted_while_it_is_read_still_names_the_account(
+        self, service: ConversationService
+    ):
+        account = MagicMock(id=uuid4(), user_id=uuid4())
+        wrote = MagicMock(
+            id=uuid4(), run_id=None, channel_identity_id=account.id, author=None, sender=None
+        )
+        with patch("app.services.conversation.conversation_repo") as mock_repo:
+            mock_repo.authors_of = AsyncMock(return_value={account.id: account})
+            mock_repo.get_conversation_by_id = AsyncMock(return_value=None)
+
+            await service.attach_authors([wrote])
+
+        assert (wrote.author, wrote.sender) == (account, None)
 
     @pytest.mark.anyio
     async def test_a_dashboard_thread_asks_for_no_authors_at_all(
@@ -244,7 +262,7 @@ class TestConversationServiceGetConversation:
                 conversation.id, include_messages=True, organization_id=TEST_ORG_ID
             )
 
-        mock_repo.authors_of.assert_awaited_once_with(service.db, [])
+        mock_repo.authors_of.assert_not_awaited()
 
     @pytest.mark.anyio
     async def test_get_conversation_not_found_raises(self, service: ConversationService):

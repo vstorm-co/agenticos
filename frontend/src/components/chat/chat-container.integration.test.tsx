@@ -1889,7 +1889,7 @@ describe("the chat container - an answer still being written after its person le
 });
 
 describe("the chat container - @-mentions (#2189)", () => {
-  it.each(["own", "other-text", "other-file"])(
+  it.each(["own", "other-text", "other-file", "channel-text", "channel-file"])(
     "retries the failed participant respecting prompt ownership (%s)",
     async (source) => {
       useAgentSelectionStore.setState({ selectedAgentId: "a-first" });
@@ -1901,12 +1901,16 @@ describe("the chat container - @-mentions (#2189)", () => {
           id: "question",
           role: "user",
           content: "Review @First",
-          sender: {
-            user_id: source === "own" ? SIGNED_IN.id : "other",
-            name: "Sender",
-            has_avatar: false,
-            avatar_color: null,
-          },
+          ...(source.startsWith("channel")
+            ? { author: { platform: "slack", display_name: "ada" } }
+            : {
+                sender: {
+                  user_id: source === "own" ? SIGNED_IN.id : "other",
+                  name: "Sender",
+                  has_avatar: false,
+                  avatar_color: null,
+                },
+              }),
           parts: [
             {
               type: "mention",
@@ -1915,17 +1919,16 @@ describe("the chat container - @-mentions (#2189)", () => {
               text: "First",
             },
           ],
-          files:
-            source === "other-text"
-              ? []
-              : [
-                  {
-                    id: "file-1",
-                    filename: "paste.txt",
-                    mime_type: "text/plain",
-                    file_type: "text",
-                  },
-                ],
+          files: source.endsWith("-text")
+            ? []
+            : [
+                {
+                  id: "file-1",
+                  filename: "paste.txt",
+                  mime_type: "text/plain",
+                  file_type: "text",
+                },
+              ],
         },
         {
           ...common,
@@ -1946,7 +1949,7 @@ describe("the chat container - @-mentions (#2189)", () => {
       ] satisfies RawMessage[];
       useConversationStore.getState().setCurrentMessages(history);
       mount();
-      if (source === "other-file") {
+      if (source.endsWith("-file")) {
         await screen.findByText("Model not found");
         expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
         return;
@@ -1966,7 +1969,7 @@ describe("the chat container - @-mentions (#2189)", () => {
       const sent = socket.send.mock.calls
         .map(([frame]) => frame as Record<string, unknown>)
         .find((frame) => frame.message === "Review @First");
-      if (source === "other-text") {
+      if (source.endsWith("-text")) {
         expect(sent).not.toHaveProperty("retry_of");
         return;
       }
