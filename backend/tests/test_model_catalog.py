@@ -1011,7 +1011,17 @@ async def test_a_defect_while_listing_embedding_models_is_not_read_as_unconfirme
 @pytest.mark.security
 @pytest.mark.parametrize(
     "provider",
-    ["stav", "otari", "zai", "straitly", "bf16", "cheaper_inference", "worldrouter", "hopscotch"],
+    [
+        "stav",
+        "otari",
+        "zai",
+        "straitly",
+        "bf16",
+        "cheaper_inference",
+        "worldrouter",
+        "hopscotch",
+        "voight",
+    ],
 )
 async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) -> None:
     received: list[str] = []
@@ -1308,6 +1318,44 @@ async def test_hopscotch_lists_only_chat_models_for_the_selected_key() -> None:
     assert len(received) == 1
     assert str(received[0].url) == "https://api.hopscotchlabs.ai/v1/models"
     assert received[0].headers["Authorization"] == "Bearer test-key"
+
+
+@pytest.mark.anyio
+async def test_voight_listing_reads_names_context_and_output_modalities() -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "id": "z-ai/glm-5.4",
+                        "name": "GLM-5.4",
+                        "context_length": 1000000,
+                        "architecture": {"output_modalities": ["text"]},
+                    },
+                    {
+                        "id": "qwen/qwen3.8-27b",
+                        "name": "Qwen 3.8 27B",
+                        "context_length": 131072,
+                        "architecture": {"output_modalities": ["text"]},
+                    },
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            models, source = await models_for("voight", api_key="voight-test-key")
+    assert source == "live"
+    assert [m.id for m in models] == ["qwen/qwen3.8-27b", "z-ai/glm-5.4"]
+    assert models[0].name == "Qwen 3.8 27B"
+    assert models[0].context_length == 131072
+    assert models[0].output_modalities == ("text",)
+    assert str(received[0].url) == "https://gateway.voight.xyz/v1/models"
+    assert received[0].headers["Authorization"] == "Bearer voight-test-key"
 
 
 @pytest.mark.anyio

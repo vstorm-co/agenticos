@@ -104,6 +104,11 @@ Two things are versioned separately from this file and worth knowing about:
   and the rest of the translation-guide list) stay in English, cardinal counts
   use Romanian's `one`/`few`/`other` plural forms, and the legal policy documents
   stay in English while the cookie controls are translated.
+### Added
+
+- Use Voight as an OpenAI-compatible provider with a vault key and the default
+  endpoint or your own URL. The model picker lists Voight's catalog. Set token
+  prices on the profile to use a spending limit.
 
 ## [1.134.0] - 2026-12-25
 

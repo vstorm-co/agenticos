@@ -123,6 +123,7 @@ describe("ProviderIcon", () => {
     "worldrouter",
     "cheaper_inference",
     "hopscotch",
+    "voight",
     "typesafe",
     "system-one",
   ])("draws a visible mark instead of a letter for %s", (provider) => {
