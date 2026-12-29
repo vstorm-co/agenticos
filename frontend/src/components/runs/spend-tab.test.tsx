@@ -317,7 +317,9 @@ describe("the agent facet, which is the tab's opening view", () => {
 
     await screen.findAllByText("Billing clerk");
     expect(row("Billing clerk")).toBeVisible();
-    expect(screen.getByTitle(/^3 runs behind this amount could not be priced/)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /^3 runs behind this amount could not be priced/ }),
+    ).toBeVisible();
   });
 
   it("says nothing about pricing when every run was priced", async () => {
@@ -484,7 +486,7 @@ describe("platform work on the agent facet", () => {
     expect(cells("Starter").slice(2)).toEqual(["$0.50 +", "$3.00"]);
     expect(cells("Both").slice(2)).toEqual(["$1.00 +", "$0.25 +"]);
     const unpriced = (label: string) =>
-      [...row(label).querySelectorAll("[title]")].map((mark) => mark.getAttribute("title"));
+      [...row(label).querySelectorAll("button")].map((mark) => mark.getAttribute("aria-label"));
     expect(unpriced("Billing clerk")).toEqual([
       "1 run behind this amount could not be priced, so it is a floor.",
     ]);
