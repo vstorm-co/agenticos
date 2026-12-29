@@ -199,13 +199,14 @@ describe("the deployment strip's hooks", () => {
     // key: without it a second period is answered from the first one's cache
     // and the chart never moves.
     vi.mocked(apiClient.get).mockResolvedValue({ total_ratings: 1 });
-    const { rerender } = renderHook(({ period }) => useAdminRatingsSummary(period), {
+    const { result, rerender } = renderHook(({ period }) => useAdminRatingsSummary(period), {
       wrapper,
       initialProps: { period: PERIOD },
     });
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(1));
 
     rerender({ period: { from: "2026-06-01", to: "2026-06-30" } });
+    expect(result.current.isStale).toBe(true);
 
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
     expect(apiClient.get).toHaveBeenLastCalledWith("/admin/ratings/summary", {

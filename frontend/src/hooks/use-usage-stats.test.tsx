@@ -376,3 +376,30 @@ describe("useAgentAttention", () => {
     expect(apiClient.get).not.toHaveBeenCalled();
   });
 });
+
+describe("the last window's answer, while the next one loads", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each([
+    ["useUsageStats", (period: typeof PERIOD) => useUsageStats(period)],
+    ["useVersionUsage", (period: typeof PERIOD) => useVersionUsage("a1", period)],
+    ["usePeopleUsage", (period: typeof PERIOD) => usePeopleUsage(period)],
+    ["useUsageByHour", (period: typeof PERIOD) => useUsageByHour(period)],
+    ["useRatingsSummary", (period: typeof PERIOD) => useRatingsSummary(period)],
+    ["useAgentAttention", (period: typeof PERIOD) => useAgentAttention(period)],
+  ])("%s says that it is old", async (_, useAnswer) => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({});
+    const { result, rerender } = renderHook(({ period }) => useAnswer(period), {
+      wrapper,
+      initialProps: { period: PERIOD },
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.isStale).toBe(false);
+
+    vi.mocked(apiClient.get).mockReturnValueOnce(new Promise(() => {}));
+    rerender({ period: { ...PERIOD, from: "2026-08-01" } });
+
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.isStale).toBe(true);
+  });
+});

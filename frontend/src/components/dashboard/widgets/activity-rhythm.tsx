@@ -34,13 +34,13 @@ export function ActivityRhythmWidget({
   options,
 }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.activity-rhythm");
-  const { byHour, isLoading, error, refetch } = useUsageByHour(
+  const { byHour, isLoading, isStale, error, refetch } = useUsageByHour(
     { from: period.from, to: period.to },
     { filter: { agentId: options?.agentId, userId: options?.userId, groupId: options?.groupId } },
   );
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options} isStale={isStale}>
       {isLoading ? (
         <WidgetSkeleton variant="chart" />
       ) : error ? (

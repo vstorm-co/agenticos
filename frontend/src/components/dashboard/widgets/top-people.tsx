@@ -75,14 +75,14 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
   const tTime = useTranslations("time");
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
-  const { byUser, withoutUse, isLoading, error, refetch } = usePeopleUsage(
+  const { byUser, withoutUse, isLoading, isStale, error, refetch } = usePeopleUsage(
     { from: period.from, to: period.to },
     { limit: ROWS, filter: { agentId: options?.agentId, groupId: options?.groupId } },
   );
   // The composed answer for this window is already in the cache - reading the
   // headcount from it costs no request and keeps this card and the count above
   // it from ever disagreeing.
-  const { usage } = useUsageStats(
+  const { usage, isStale: countIsStale } = useUsageStats(
     { from: period.from, to: period.to },
     { filter: { agentId: options?.agentId, groupId: options?.groupId } },
   );
@@ -90,7 +90,13 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
   const others = Math.max((usage?.active_users?.active ?? 0) - people.length, 0);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      hint={hint}
+      seeAll={seeAll}
+      options={options}
+      isStale={isStale || countIsStale}
+    >
       {isLoading ? (
         <WidgetSkeleton variant="table" />
       ) : error ? (

@@ -144,7 +144,7 @@ export function useSystemHealth(options?: { enabled?: boolean }) {
  * than re-rendering the previous month's chart.
  */
 export function useAdminRatingsSummary(period: UsagePeriod, options?: { enabled?: boolean }) {
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: qk.admin.ratings({ from: period.from, to: period.to }),
     queryFn: () =>
       apiClient.get<AdminRatingsSummary>("/admin/ratings/summary", {
@@ -153,5 +153,5 @@ export function useAdminRatingsSummary(period: UsagePeriod, options?: { enabled?
     enabled: options?.enabled ?? true,
     ...DASHBOARD_FRESHNESS,
   });
-  return { summary: data ?? null, isLoading, error, refetch };
+  return { summary: data ?? null, isLoading, isStale: isPlaceholderData, error, refetch };
 }

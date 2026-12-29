@@ -39,7 +39,13 @@ export function VersionCompareWidget({
   const [previous, current] = numbered.slice(-2);
 
   return (
-    <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
+    <WidgetFrame
+      title={title}
+      hint={hint}
+      seeAll={seeAll}
+      options={options}
+      isStale={composed.isStale || versions.isStale}
+    >
       {composed.isLoading || (topAgent !== null && versions.isLoading) ? (
         <WidgetSkeleton variant="table" columns={3} />
       ) : composed.error ? (
