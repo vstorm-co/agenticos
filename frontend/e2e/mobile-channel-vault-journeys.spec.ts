@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, nowMatching, submitDialog } from "./helpers";
+import { AUTH_STATE, chooseRowAction, nowMatching, submitDialog } from "./helpers";
 import type { Locator, Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -206,13 +206,13 @@ test("phone vault clears cancelled values and retries store and rotation without
     await expect(row).toContainText("····AAAA");
     await row.tap();
     const details = page.getByRole("dialog", { name: `Details — ${name}`, exact: true });
-    const rotate = details.getByRole("button", { name: `Rotate ${name}`, exact: true });
-    await rotate.tap();
+    const rotate = () => chooseRowAction(page, name, "Rotate", details);
+    await rotate();
     dialog = page.getByRole("dialog", { name: `Rotate ${name}`, exact: true });
     const key = dialog.getByRole("textbox", { name: /API key/i });
     await key.fill("ui-audit-demo-second-BBBB");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-    await rotate.tap();
+    await rotate();
     await expect(key).toHaveValue("");
     await page.setViewportSize({ width: 320, height: 568 });
     await photo(page, "vault-rotate-mobile-after.png");
@@ -247,7 +247,7 @@ test("phone vault clears cancelled values and retries store and rotation without
     await page.reload();
     await expect(row).toContainText("····BBBB");
     await row.tap();
-    await rotate.tap();
+    await rotate();
     await expect(key).toHaveValue("");
     await expect(dialog).toContainText("BBBB");
   } finally {
@@ -259,6 +259,5 @@ test("phone vault clears cancelled values and retries store and rotation without
 async function editBot(page: Page, name: string): Promise<void> {
   await page.getByRole("main").getByRole("button", { name, exact: true }).tap();
   const details = page.getByRole("dialog", { name: `Details — ${name}`, exact: true });
-  await details.getByRole("button", { name: `More actions for ${name}`, exact: true }).tap();
-  await page.getByRole("menuitem", { name: `Edit ${name}`, exact: true }).click();
+  await chooseRowAction(page, name, "Edit", details);
 }

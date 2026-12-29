@@ -184,7 +184,7 @@ test.describe("Skills", () => {
     await expect(dialog.getByLabel("Description", { exact: true })).toHaveValue(edited);
 
     await dialog.getByRole("button", { name: `More actions for ${name}`, exact: true }).click();
-    await page.getByRole("menuitem", { name: `Delete ${name}`, exact: true }).click();
+    await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(pageHeading(page, "Skills")).toBeVisible();
     await expect(skillCard(page, name)).toHaveCount(0);

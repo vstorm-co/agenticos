@@ -322,15 +322,15 @@ test("phone workflow cards and canvas give actions separate touch targets", asyn
     element.scrollLeft = element.scrollWidth;
   });
   await expect(card.getByRole("button").last()).toBeInViewport();
-  const actions = [
-    card.getByRole("link", { name: `Runs of ${PYTHON_EDITOR_WORKFLOW}` }),
-    card.getByRole("button", { name: `Duplicate ${PYTHON_EDITOR_WORKFLOW}` }),
-    card.getByRole("button", { name: `More for ${PYTHON_EDITOR_WORKFLOW}` }),
-  ];
-  for (const action of actions) await expectTouchTarget(action);
-  const [runs, duplicate, more] = await Promise.all(actions.map((action) => action.boundingBox()));
-  expect(runs!.x + runs!.width).toBeLessThanOrEqual(duplicate!.x);
-  expect(duplicate!.x + duplicate!.width).toBeLessThanOrEqual(more!.x);
+  const more = card.getByRole("button", {
+    name: `More actions for ${PYTHON_EDITOR_WORKFLOW}`,
+    exact: true,
+  });
+  await expectTouchTarget(more);
+  await more.tap();
+  for (const name of ["Runs", "Duplicate"])
+    await expectTouchTarget(page.getByRole("menuitem", { name, exact: true }));
+  await page.keyboard.press("Escape");
   await card.evaluate((element) => {
     element.scrollLeft = 0;
   });

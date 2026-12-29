@@ -907,3 +907,14 @@ export async function readAppearanceAs(page: Page, theme: "light" | "dark"): Pro
 export async function openPhoneMenu(page: Page): Promise<void> {
   await page.locator("[data-phone-nav]").getByRole("button", { name: "More", exact: true }).click();
 }
+
+/** Picks `action` from the "…" of the row or card named `resource`. */
+export async function chooseRowAction(
+  page: Page,
+  resource: string,
+  action: string,
+  scope: Page | Locator = page,
+): Promise<void> {
+  await scope.getByRole("button", { name: `More actions for ${resource}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: action, exact: true }).click();
+}

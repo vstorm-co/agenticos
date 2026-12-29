@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, nowMatching, rowsAt, submitDialog } from "./helpers";
+import { AUTH_STATE, chooseRowAction, nowMatching, rowsAt, submitDialog } from "./helpers";
 import { expectTouchTarget } from "./touch-hit";
 import type { APIResponse, Page } from "@playwright/test";
 
@@ -289,7 +289,7 @@ for (const device of [
         await back.click();
         await expect(page).toHaveURL(/\/groups$/);
         await page.getByPlaceholder("Search departments…").fill(`${name} updated`);
-        await page.getByRole("button", { name: `Remove ${name} updated`, exact: true }).click();
+        await chooseRowAction(page, `${name} updated`, "Remove");
         const removePath = `${groupPath}/${groupId}`;
         const removeHeld = await heldRefusal(page, removePath, "DELETE");
         release = removeHeld.release;

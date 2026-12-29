@@ -1,5 +1,11 @@
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, nowMatching, submitDialog, SEEDED_ORG_MCP_URL } from "./helpers";
+import {
+  AUTH_STATE,
+  chooseRowAction,
+  nowMatching,
+  submitDialog,
+  SEEDED_ORG_MCP_URL,
+} from "./helpers";
 import { expectTouchTarget } from "./touch-hit";
 import { join } from "node:path";
 
@@ -51,8 +57,7 @@ test("phone command editing guards drafts, serializes writes and confirms remova
     expect(rowBounds).not.toBeNull();
     expect(createBounds!.y).toBeLessThan(rowBounds!.y);
     for (const target of [
-      row.getByRole("button", { name: `Edit /${name}`, exact: true }),
-      row.getByRole("button", { name: `Delete /${name}`, exact: true }),
+      row.getByRole("button", { name: `More actions for /${name}`, exact: true }),
       row.getByRole("switch"),
     ]) {
       await expectTouchTarget(target);
@@ -64,7 +69,7 @@ test("phone command editing guards drafts, serializes writes and confirms remova
       await page.screenshot({
         path: join(process.env.UI_AUDIT_SHOTS, "command-actions-mobile-after.png"),
       });
-    await row.getByRole("button", { name: `Edit /${name}`, exact: true }).click();
+    await chooseRowAction(page, `/${name}`, "Edit", row);
     editor = page.getByRole("dialog");
     await editor.getByLabel("Prompt", { exact: true }).fill("Updated command prompt.");
     await editor.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -147,10 +152,10 @@ test("phone command editing guards drafts, serializes writes and confirms remova
         return route.fulfill({ status: 403, json: { detail: "Controlled removal refusal" } });
       await route.continue();
     });
-    await row.getByRole("button", { name: `Delete /${name}`, exact: true }).click();
+    await chooseRowAction(page, `/${name}`, "Delete", row);
     await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
     expect(deletes).toBe(0);
-    await row.getByRole("button", { name: `Delete /${name}`, exact: true }).click();
+    await chooseRowAction(page, `/${name}`, "Delete", row);
     const confirm = page.getByRole("dialog");
     if (process.env.UI_AUDIT_SHOTS)
       await page.screenshot({
