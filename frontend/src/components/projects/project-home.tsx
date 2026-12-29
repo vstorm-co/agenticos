@@ -284,7 +284,7 @@ function ChatRow({ chat }: { chat: ProjectChat }) {
         <span
           role="status"
           aria-label={tChat("sidebar.unread")}
-          className="unread-dot size-2 shrink-0 rounded-full"
+          className="unread-dot relative size-2 shrink-0 rounded-full"
         />
       )}
       <span className="text-muted-foreground shrink-0 text-xs">

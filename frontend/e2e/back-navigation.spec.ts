@@ -134,12 +134,12 @@ test("a run opened from the dataset's Evals tab returns to that tab, and its bre
 test("a case opened from its dataset is a step Back closes", async ({ page }) => {
   const { dataset, question } = seeded;
   await page.goto(`/datasets/${dataset}`);
-  await page.getByRole("button", { name: new RegExp(question) }).click();
-  await expect(page.getByRole("dialog", { name: "Case" })).toBeVisible();
+  await page.getByRole("button", { name: new RegExp(`^${question}`) }).click();
+  await expect(page.getByRole("complementary", { name: "Case" })).toBeVisible();
   await expect(page).toHaveURL(/[?&]case=/);
 
   await page.goBack();
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByRole("complementary", { name: "Case" })).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/datasets/${dataset}$`));
   await expect(page.getByRole("tab", { name: "Cases" })).toHaveAttribute("aria-selected", "true");
 });

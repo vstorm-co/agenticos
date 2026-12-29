@@ -51,10 +51,18 @@ for (const { preference, system, moving } of [
       const destination = target.offsetLeft;
       const samples: number[] = [];
       const contentSamples: { x: number; opacity: number }[] = [];
+      let crossfaded = false;
       await new Promise<void>((resolve, reject) => {
         const started = performance.now();
         const sample = (now: number) => {
           samples.push(x());
+          crossfaded ||= document
+            .getAnimations()
+            .some(
+              ({ effect }) =>
+                effect instanceof KeyframeEffect &&
+                effect.pseudoElement?.startsWith("::view-transition"),
+            );
           const panel = document.querySelector<HTMLElement>("[data-dashboard-view]");
           if (panel && panel !== initialPanel) {
             const style = getComputedStyle(panel);
@@ -78,7 +86,15 @@ for (const { preference, system, moving } of [
         target.click();
         requestAnimationFrame(sample);
       });
-      return { initial, initialAnimation, destination, samples, contentSamples, final: x() };
+      return {
+        initial,
+        initialAnimation,
+        destination,
+        samples,
+        contentSamples,
+        crossfaded,
+        final: x(),
+      };
     });
     expect(frames.initialAnimation).toBe("none");
     expect(frames.destination).toBeGreaterThan(frames.initial + 1);
@@ -90,12 +106,9 @@ for (const { preference, system, moving } of [
     );
     expect(interpolated).toBe(moving);
     expect(frames.contentSamples.length).toBeGreaterThan(0);
-    // Sample the content itself: a moving marker can hide a missing panel
-    // transition. Full slides and fades; Reduce displays the destination at once.
-    const contentMoves = frames.contentSamples.some(
-      (sample) => sample.x > 0.5 && sample.x < 12 && sample.opacity > 0 && sample.opacity < 1,
-    );
-    expect(contentMoves).toBe(moving);
+    // A moving marker can hide a missing panel transition: Full crossfades the
+    // view it leaves into the next one; Reduce displays the destination at once.
+    expect(frames.crossfaded).toBe(moving);
     expect(frames.contentSamples.at(-1)).toEqual({ x: 0, opacity: 1 });
     if (!moving)
       expect(frames.contentSamples.every((sample) => sample.x === 0 && sample.opacity === 1)).toBe(

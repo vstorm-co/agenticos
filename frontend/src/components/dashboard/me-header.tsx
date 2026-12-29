@@ -46,8 +46,9 @@ export function DashboardHeader({
   return (
     <PageHeader
       // On a phone the action sits beside the greeting rather than on a row of
-      // its own under the summary.
-      className="mb-4 max-md:[&_.page-actions]:order-none max-md:[&_p.line-clamp-1]:line-clamp-2"
+      // its own under the summary, which keeps the room of its longest version so
+      // the views below it stay put as one is swapped for another.
+      className="mb-4 max-md:[&_.page-actions]:order-none max-md:[&_p.line-clamp-1]:line-clamp-2 max-md:[&_p.line-clamp-1]:min-h-10"
       compactTitle={salutation}
       descriptionMode="summary"
       help={t("help")}
@@ -70,16 +71,12 @@ export function DashboardHeader({
   );
 }
 
-/** Personal activity stays scoped to its reader; other views need no personal queries. */
-export function MeHeader({
-  period,
-  canRun,
-  actions,
-}: {
-  period: Period;
-  canRun: boolean;
-  actions?: ReactNode;
-}) {
+/**
+ * The reader's own period in one sentence. Only their view mounts it, so the
+ * others make no personal queries; the header around it stays the same one, which
+ * keeps the view switcher in it - and its sliding marker - in place.
+ */
+export function MeSummary({ period, canRun }: { period: Period; canRun: boolean }) {
   const t = useTranslations("dashboard.greeting");
   const tPage = useTranslations("dashboard");
   const locale = useLocale();
@@ -95,24 +92,16 @@ export function MeHeader({
     t(`waiting.${kind}`, { count }),
   );
   const bold = (chunks: ReactNode) => <span className="text-foreground font-medium">{chunks}</span>;
+  if (!usage) return tPage("views.me.description");
   return (
-    <DashboardHeader
-      description={
-        usage ? (
-          <>
-            {t.rich("ran", { runs, b: bold })}{" "}
-            {waiting.length > 0
-              ? t.rich("waitingOn", {
-                  items: new Intl.ListFormat(locale, { type: "conjunction" }).format(waiting),
-                  b: bold,
-                })
-              : others.settled && !approvals.isLoading && !approvals.error && t("nothingWaiting")}
-          </>
-        ) : (
-          tPage("views.me.description")
-        )
-      }
-      actions={actions}
-    />
+    <>
+      {t.rich("ran", { runs, b: bold })}{" "}
+      {waiting.length > 0
+        ? t.rich("waitingOn", {
+            items: new Intl.ListFormat(locale, { type: "conjunction" }).format(waiting),
+            b: bold,
+          })
+        : others.settled && !approvals.isLoading && !approvals.error && t("nothingWaiting")}
+    </>
   );
 }

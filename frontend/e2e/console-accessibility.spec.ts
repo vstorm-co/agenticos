@@ -54,7 +54,8 @@ test("browser titles follow destinations after client navigation and reload", as
     (answer) =>
       new URL(answer.url()).pathname === "/api/datasets" && answer.request().method() === "GET",
   );
-  await page.getByRole("link", { name: "Datasets", exact: true }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Datasets", exact: true }).click();
   expect((await response).status()).toBe(200);
   await expect(page).toHaveTitle(/^Datasets \| /);
 });

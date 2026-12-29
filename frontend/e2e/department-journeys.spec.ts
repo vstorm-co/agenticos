@@ -242,7 +242,12 @@ for (const device of [
           await morePageActions.click();
           await page.setViewportSize({ width: 320, height: 568 });
         }
-        await page.getByRole("button", { name: "Edit group", exact: true }).click();
+        if (device.phone) {
+          await page.getByRole("button", { name: "Edit group", exact: true }).click();
+        } else {
+          await page.getByRole("main").getByRole("button", { name: "More actions" }).click();
+          await page.getByRole("menuitem", { name: "Edit group", exact: true }).click();
+        }
         await dialog.getByLabel("Name", { exact: true }).fill(`${name} updated`);
         await dialog
           .getByLabel("Description", { exact: true })

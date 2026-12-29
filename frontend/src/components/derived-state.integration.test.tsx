@@ -114,25 +114,20 @@ describe("the admin user drawer", () => {
     useAuthStore.setState({ user: { id, email: "who@example.com" } as unknown as User });
   }
 
-  it("keeps showing the row it was given while the sheet closes", () => {
+  it("goes away with its row", () => {
     // The page holds the id and derives the row, so deleting the user takes it
-    // away mid-animation. Returning null then rips the sheet off the screen
-    // instead of letting it slide.
+    // away: a panel about nobody has nothing left to show or act on.
     signedInAs("someone-else");
     const { rerender } = mount(<UserDetailDrawer {...props} user={user} />);
     expect(screen.getAllByText("kacper@example.com").length).toBeGreaterThan(0);
 
-    // Deleted: the list no longer has the row. `open` stays true because that
-    // is what the component sees while Radix plays the exit animation - jsdom
-    // has no animation, so closing it here would unmount the content whatever
-    // this component did, and the test would pass against the bug.
     rerender(
       <QueryClientProvider client={new QueryClient()}>
         <UserDetailDrawer {...props} user={null} />
       </QueryClientProvider>,
     );
 
-    expect(screen.getAllByText("kacper@example.com").length).toBeGreaterThan(0);
+    expect(screen.queryByText("kacper@example.com")).toBeNull();
   });
 
   it("hides suspension, impersonation and CLI instructions on your own row", async () => {

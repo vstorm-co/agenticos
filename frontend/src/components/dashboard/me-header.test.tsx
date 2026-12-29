@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import messages from "../../../messages/en.json";
 import type { Period } from "@/lib/dashboard/period";
-import { firstName, MeHeader, partOfDay } from "./me-header";
+import { DashboardHeader, firstName, MeSummary, partOfDay } from "./me-header";
 
 const useUsageStatsMock = vi.fn();
 vi.mock("@/hooks", () => ({
@@ -30,7 +30,7 @@ const PERIOD: Period = { preset: "30d", from: "2026-09-14", to: "2026-10-13" };
 function mount(canRun = true) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <MeHeader period={PERIOD} canRun={canRun} />
+      <DashboardHeader description={<MeSummary period={PERIOD} canRun={canRun} />} />
     </NextIntlClientProvider>,
   );
 }

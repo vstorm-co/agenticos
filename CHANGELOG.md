@@ -244,6 +244,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- An unread chat on a project's Home no longer washes the whole page blue: the
+  halo of its small dot spread over everything around it.
+- Changing the Overview's view slides the tab marker and keeps the header still.
 - **Stay** in the unsaved-changes question keeps you on the tab you were editing;
   the question no longer comes straight back.
 - A group's **This month** card no longer shows $0.00 while its spend is read.

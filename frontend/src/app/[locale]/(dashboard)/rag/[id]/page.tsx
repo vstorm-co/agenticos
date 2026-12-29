@@ -404,7 +404,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             <Search className="size-4 shrink-0" aria-hidden />
             {t("search")}
           </TabsTrigger>
-          <TabsTrigger value="sync" data-tour="kb-tab-sync" className="max-sm:last:col-span-2">
+          <TabsTrigger value="sync" data-tour="kb-tab-sync">
             <RefreshCw className="size-4 shrink-0" aria-hidden />
             {t("syncSources")}
           </TabsTrigger>

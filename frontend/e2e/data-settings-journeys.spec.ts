@@ -67,7 +67,7 @@ test("CSV mapping preserves the chosen value across import, views and reload", a
   await expect(page.getByRole("main").getByText("Preserved value", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "List", exact: true }).click();
   await page.getByRole("button", { name: /Preserved value/ }).click();
-  const sheet = page.getByRole("dialog");
+  const sheet = page.getByRole("complementary", { name: "Preserved value" });
   const written = page.waitForResponse(
     (response) =>
       response.request().method() === "PATCH" &&
@@ -82,7 +82,10 @@ test("CSV mapping preserves the chosen value across import, views and reload", a
     (row) => row.id === record.id && recordValues(row).includes("Reviewed value"),
     "the edited CSV record",
   );
-  await sheet.getByRole("button", { name: "Close", exact: true }).click();
+  await page
+    .getByRole("complementary", { name: "Reviewed value" })
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
   await page.getByRole("button", { name: "Add record", exact: true }).first().click();
   const add = page.getByRole("dialog");
   await add.getByRole("textbox", { name: "Name", exact: true }).fill("Manual record");

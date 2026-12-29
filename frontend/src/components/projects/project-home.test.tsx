@@ -83,6 +83,8 @@ it("brings together what was made, what is left, what was said and what is read"
   expect(screen.getByRole("link", { name: /Task 1/ })).toHaveTextContent("agent");
   expect(screen.queryByText("Task 2")).toBeNull();
   expect(screen.getByRole("link", { name: /Chat 1/ })).toHaveTextContent("Support");
+  // Its halo fills the nearest positioned box, which without this is the whole page.
+  expect(document.querySelector(".unread-dot")).toHaveClass("relative");
   expect(screen.getByText("offer.pdf")).toHaveAttribute("title", "docs/offer.pdf");
   for (const [region, section] of [
     ["Tasks", "tasks"],

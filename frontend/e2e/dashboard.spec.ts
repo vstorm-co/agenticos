@@ -294,14 +294,8 @@ test.describe("Dashboard", () => {
       await expect(opening).toHaveCount(1);
       await expect(opening).toBeVisible();
       await expect(startPanel).toHaveCount(0);
-      await expect(page.getByRole("heading", { name: "Briefing", exact: true })).toHaveCount(0);
       await expect(page.getByText(/Your agents ran/)).toBeVisible();
-      const briefing = page
-        .locator(".dash-widget")
-        .filter({ has: page.getByRole("heading", { name: "Briefing", exact: true }) });
-      const period = page.locator(".dash-widget").filter({
-        has: page.getByRole("heading", { name: "Your period", exact: true }),
-      });
+      const period = page.getByRole("region", { name: "Your period", exact: true });
       const heading = page.getByRole("heading", { level: 1 });
       const beforeHeading = await heading.boundingBox();
       release?.();
@@ -310,20 +304,13 @@ test.describe("Dashboard", () => {
         startPanel.getByRole("link", { name: "Get started", exact: true }),
       ).toHaveAttribute("href", "/onboarding");
       const afterHeading = await heading.boundingBox();
-      const afterBriefing = await briefing.boundingBox();
       const checklist = await startPanel.boundingBox();
       const afterPeriod = await period.boundingBox();
-      if (!beforeHeading || !afterHeading || !afterBriefing || !checklist || !afterPeriod)
+      if (!beforeHeading || !afterHeading || !checklist || !afterPeriod)
         throw new Error("Opening did not render");
       expect(Math.abs(afterHeading.y - beforeHeading.y)).toBeLessThanOrEqual(1);
       expect(Math.abs(afterHeading.width - beforeHeading.width)).toBeLessThanOrEqual(1);
-      if (width >= 1024) {
-        expect(afterBriefing.x).toBeGreaterThanOrEqual(checklist.x + checklist.width);
-        expect(Math.abs(afterBriefing.y - checklist.y)).toBeLessThanOrEqual(1);
-      } else {
-        expect(afterBriefing.y).toBeGreaterThanOrEqual(checklist.y + checklist.height);
-      }
-      expect(afterBriefing.y).toBeGreaterThanOrEqual(afterPeriod.y + afterPeriod.height);
+      expect(afterPeriod.y).toBeGreaterThanOrEqual(checklist.y + checklist.height);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );

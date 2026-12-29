@@ -358,7 +358,7 @@ test("a shared skill's page shows each agent's line, and Improve prices the line
   const { skill, online, counter, wholesale } = await seedSkillsLab(page);
   const skillId = id(skill);
 
-  await page.goto(`/skills/${skillId}`);
+  await page.goto(`/skills/${skillId}?tab=agents`);
   await expect(agentRow(page, online.agent)).toContainText("v1 · main");
   await expect(agentRow(page, counter.agent)).toContainText("v1 · main");
   await expect(agentRow(page, wholesale.agent)).toContainText(

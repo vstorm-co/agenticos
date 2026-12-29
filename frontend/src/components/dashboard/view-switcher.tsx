@@ -56,7 +56,7 @@ export function ViewSwitcher({
   if (views.length < 2) return actions ? <>{actions}</> : null;
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:mb-3">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 max-md:mb-3 md:min-h-9">
       <div className="min-w-0">
         <div
           ref={strip}

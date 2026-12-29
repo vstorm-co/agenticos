@@ -13,7 +13,7 @@ import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
 import { DashboardPresetMenu } from "@/components/dashboard/dashboard-preset-menu";
 import { PeriodControl } from "@/components/dashboard/period-control";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
-import { DashboardHeader, MeHeader } from "@/components/dashboard/me-header";
+import { DashboardHeader, MeSummary } from "@/components/dashboard/me-header";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { MyDay } from "@/components/dashboard/my-day/my-day";
 import { PageToolbar } from "@/components/ui/page-toolbar";
@@ -175,11 +175,15 @@ export default function DashboardPage() {
   ) {
     return (
       <div className="space-y-4">
-        {personal ? (
-          <MeHeader period={period} canRun={!isLoading && can(Perm.agentsRun)} />
-        ) : (
-          <DashboardHeader description={t("views.me.description")} />
-        )}
+        <DashboardHeader
+          description={
+            personal ? (
+              <MeSummary period={period} canRun={!isLoading && can(Perm.agentsRun)} />
+            ) : (
+              t("views.me.description")
+            )
+          }
+        />
         <MyDayLoading />
       </div>
     );
@@ -477,11 +481,16 @@ export default function DashboardPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {view === "me" ? (
-        <MeHeader period={period} canRun={can(Perm.agentsRun)} actions={headerActions} />
-      ) : (
-        <DashboardHeader description={t(`views.${view}.description`)} actions={headerActions} />
-      )}
+      <DashboardHeader
+        description={
+          view === "me" ? (
+            <MeSummary period={period} canRun={can(Perm.agentsRun)} />
+          ) : (
+            t(`views.${view}.description`)
+          )
+        }
+        actions={headerActions}
+      />
       <PageToolbar>
         <ViewSwitcher
           views={available}

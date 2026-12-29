@@ -1247,7 +1247,8 @@
 /* A conversation with an answer the reader has not seen: a soft blue dot - the
    colour chat apps give "new" - with a slow halo breathing out of it. The one hue
    the neutral list carries, so it is read before anything else on the row. Still,
-   with no halo, under reduced motion. */
+   with no halo, under reduced motion. The dot has to be positioned (`relative` or
+   `absolute`): the halo of one that is not covers the whole page. */
 .unread-dot {
   background: oklch(68% 0.11 245);
 }
