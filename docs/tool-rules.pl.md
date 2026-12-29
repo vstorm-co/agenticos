@@ -1,6 +1,6 @@
 ---
 description: Wymagaj zgody człowieka na wybrane narzędzia we wszystkich agentach i workflow organizacji albo ich zabroń, bez względu na ustawienia agenta.
-source_sha: "4960bf50c36e"
+source_sha: "46cb5d9a2f03"
 ---
 
 # Reguły narzędzi { #tool-rules }
@@ -156,7 +156,7 @@ workflow czyta reguły przed każdą próbą.
 Niektóre kroki workflow działają bez wywoływania narzędzia, więc żadna reguła nie może
 ich wskazać:
 
-- **Poczta, czat i powiadomienia** - `email.send`, `notification.send`,
+- **Poczta, czat i powiadomienia** - `email.send`, `flow.await_reply`, `notification.send`,
   `outlook.message.mark` oraz kroki, które wysyłają przez
   [bota kanału](reference/workflow-nodes.md#channels) w Slacku, Teams, Telegramie,
   Mattermost lub WhatsAppie albo czytają jego kanały i członków (`slack.message.send`,

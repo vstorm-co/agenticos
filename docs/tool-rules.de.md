@@ -1,6 +1,6 @@
 ---
 description: Verlangen Sie für einzelne Tools in allen Agents und Workflows der Organisation die Freigabe einer Person, oder verbieten Sie sie ganz.
-source_sha: "4960bf50c36e"
+source_sha: "46cb5d9a2f03"
 ---
 
 # Tool-Regeln { #tool-rules }
@@ -162,7 +162,7 @@ Sekunden. Ein Workflow-Schritt liest die Regeln vor jedem Versuch.
 Manche Workflow-Schritte handeln, ohne ein Tool aufzurufen, also kann keine Regel sie
 nennen:
 
-- **E-Mail, Chat und Benachrichtigungen** - `email.send`, `notification.send`,
+- **E-Mail, Chat und Benachrichtigungen** - `email.send`, `flow.await_reply`, `notification.send`,
   `outlook.message.mark` und die Schritte, die über einen
   [Kanal-Bot](reference/workflow-nodes.md#channels) in Slack, Teams, Telegram, Mattermost
   oder WhatsApp senden oder dessen Kanäle und Mitglieder lesen (`slack.message.send`,
