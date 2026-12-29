@@ -402,6 +402,40 @@ class TestQueryAnalysisWiring:
 
     @pytest.mark.anyio
     @pytest.mark.security
+    async def test_parallel_expansions_at_a_cap_with_room_for_one_make_one(self):
+        """Searches issued in one turn expand at once; near a cap they take turns,
+        and the rest search the plain query as at an exhausted budget."""
+        guard = BudgetGuard(
+            ledger=SpendLedger(),
+            limits=[SpendLimit(scope=BudgetScope.RUN, limit_usd=Decimal("4.00"))],
+        )
+        guard.ledger.record("gpt-4.1", RequestUsage(input_tokens=1_000_000), "openai")
+        calls: list[int] = []
+
+        def respond(_: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            calls.append(1)
+            guard.ledger.record("gpt-4.1", RequestUsage(input_tokens=1_000_000), "openai")
+            return ModelResponse(parts=[TextPart("a variant")])
+
+        ctx = RunContext(
+            deps=None, model=FunctionModel(respond), usage=RunUsage(), retry=0, max_retries=1
+        )
+        generate = _model_generate(ctx)
+        assert generate is not None
+        with guarded_by(guard):
+            results = await asyncio.gather(
+                *(generate(f"query {index}") for index in range(5)), return_exceptions=True
+            )
+
+        assert calls == [1]
+        assert results.count("a variant") == 1
+        assert all(
+            isinstance(result, QueryExpansionFailed) for result in results if result != "a variant"
+        )
+        assert guard.ledger.total_usd == Decimal("4.00")
+
+    @pytest.mark.anyio
+    @pytest.mark.security
     async def test_an_exhausted_budget_skips_the_expansion_and_still_searches(self):
         """The host guard only refuses the host's next request; the expansion is a
         request of the tool's own, so it asks first. Refused, it makes no model

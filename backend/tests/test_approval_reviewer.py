@@ -10,6 +10,8 @@ Without the spec's opt-in, an in-run approval is still refused.
 """
 
 import uuid
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -36,6 +38,12 @@ from app.services.agent_runner import AgentRunnerService, ApprovalChannel
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 ARGS = {"to": "team@example.com"}
+
+
+@asynccontextmanager
+async def _refused_admission(*_args: object, **_kwargs: object) -> AsyncGenerator[bool]:
+    """An ambient admission the budget refuses."""
+    yield False
 
 
 def _caller(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
@@ -267,10 +275,7 @@ async def test_a_review_skipped_for_budget_leaves_the_call_for_a_person() -> Non
     sent: list[str] = []
     model = _Reviewer("no")
 
-    with patch(
-        "app.agents.capabilities._ambient.can_afford_ambient_call",
-        new=AsyncMock(return_value=False),
-    ):
+    with patch("app.agents.capabilities._ambient.ambient_call_admission", new=_refused_admission):
         await _agent(sent, _reviewer(model)).run("email the team", deps=_deps(channel))
 
     assert model.asked == []

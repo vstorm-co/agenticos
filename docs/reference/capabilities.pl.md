@@ -1,5 +1,5 @@
 ---
-source_sha: "c3c14c13e4aa"
+source_sha: "6b3ae72f80a2"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1913,8 +1913,11 @@ Datowana cena działa od swojego dnia - tak zapisane jest podwojenie cen Gemini
 
 **Księgowane w trakcie mówienia, jedno nagranie naraz.** Każdy kawałek długiego
 tekstu jest księgowany, gdy przychodzi jego audio, więc błąd albo anulowany run w
-połowie wciąż księguje kawałki, które wróciły. Sprawdzenie budgetu niczego nie
-rezerwuje, więc narzędzie wykonuje jedno wywołanie naraz. `instructions` ma limit
+połowie wciąż księguje kawałki, które wróciły. Nagranie trzyma swoją cenę w
+budgecie, dopóki nie zostanie zaksięgowane, więc nagranie zamówione obok innych
+płatnych wywołań jest odrzucane, gdy razem przekroczyłyby limit. Narzędzie
+wykonuje jedno wywołanie naraz, więc nagrania trafiają do providera po kolei.
+`instructions` ma limit
 1000 znaków, trafia do providera z każdym kawałkiem i nie jest wyceniane.
 
 **Ma skutki uboczne**, z tych samych powodów co generowanie obrazów: wydaje

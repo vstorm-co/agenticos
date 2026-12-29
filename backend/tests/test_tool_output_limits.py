@@ -7,7 +7,8 @@ drop; a `summarize` call is booked against the run that paid for it; and an agen
 that does not bind the capability gets nothing - no read-back tool, no reduction.
 """
 
-from dataclasses import dataclass
+import asyncio
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
@@ -27,6 +28,7 @@ from app.agents.capabilities._registry import CapabilityBuildContext
 from app.agents.capabilities.budget import (
     BudgetGuard,
     BudgetScope,
+    SpendEntry,
     SpendLedger,
     SpendLimit,
     guarded_by,
@@ -44,6 +46,7 @@ from app.agents.capabilities.tool_output_limits import (
 )
 from app.agents.capabilities.tool_output_limits._capability import (
     _action,
+    build_capability,
     build_store,
     readable_return,
 )
@@ -107,6 +110,35 @@ class _Spender(AbstractCapability[Any]):
             ctx.usage.requests += 1
             ctx.usage.incr(RequestUsage(cost=self.billed_usd, provider_reported_requests=1))
         return result
+
+
+@dataclass
+class _HeldSummary(AbstractCapability[Any]):
+    """A summary that books one request to `ledger` once released, counting those that ran."""
+
+    ledger: SpendLedger
+    release: asyncio.Event = field(default_factory=asyncio.Event)
+    ran: int = 0
+
+    async def after_tool_execute(
+        self,
+        ctx: RunContext[Any],
+        *,
+        call: ToolCallPart,
+        tool_def: ToolDefinition,
+        args: dict[str, Any],
+        result: Any,
+    ) -> Any:
+        self.ran += 1
+        await self.release.wait()
+        self.ledger.book(_request())
+        return "summary"
+
+
+def _request() -> SpendEntry:
+    return SpendEntry(
+        model_name="m", input_tokens=0, output_tokens=0, cost_usd=Decimal("0.10"), priced=True
+    )
 
 
 class TestConfig:
@@ -440,6 +472,56 @@ class TestMetering:
         assert result == "x" * 5_000
         assert ledger.entries == []
         assert ctx.usage.input_tokens == 0
+
+    async def test_a_summarize_band_at_a_cap_passes_the_return_through(self):
+        ledger = SpendLedger()
+        capability = MeteredToolOutputLimits(wrapped=_Spender(input_tokens=1_200), summarizes=True)
+        exhausted = BudgetGuard(
+            limits=[SpendLimit(scope=BudgetScope.ORGANIZATION, limit_usd=Decimal(0))]
+        )
+
+        with metered_by(ledger), guarded_by(exhausted):
+            result = await capability.after_tool_execute(
+                _run_context(), call=_call(), tool_def=_tool_def(), args={}, result="x" * 5_000
+            )
+
+        assert result == "x" * 5_000
+        assert ledger.entries == []
+
+    async def test_sibling_summaries_at_a_cap_with_room_for_one_make_one(self):
+        """Each result of one response is reduced at once; near a cap they take turns."""
+        guard = BudgetGuard(
+            ledger=SpendLedger(entries=[_request()]),
+            limits=[SpendLimit(scope=BudgetScope.RUN, limit_usd=Decimal("0.20"))],
+        )
+        summary = _HeldSummary(guard.ledger)
+        capability = MeteredToolOutputLimits(wrapped=summary, summarizes=True)
+
+        async def reduce(index: int) -> Any:
+            return await capability.after_tool_execute(
+                _run_context(),
+                call=_call(f"call-{index}"),
+                tool_def=_tool_def(),
+                args={},
+                result="x",
+            )
+
+        with guarded_by(guard):
+            tasks = [asyncio.create_task(reduce(index)) for index in range(5)]
+            await asyncio.sleep(0.05)
+            summary.release.set()
+            results = await asyncio.gather(*tasks)
+
+        assert summary.ran == 1
+        assert results.count("summary") == 1
+        assert guard.ledger.total_usd == Decimal("0.20")
+
+    @pytest.mark.parametrize(("action", "summarizes"), [("summarize", True), ("spill", False)])
+    def test_only_a_summarize_binding_is_admitted_as_an_ambient_call(
+        self, action: str, summarizes: bool
+    ):
+        capability = build_capability(ToolOutputLimitsConfig(action=action), workspace=None)
+        assert capability.summarizes is summarizes
 
 
 class TestRegistration:

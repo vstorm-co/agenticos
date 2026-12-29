@@ -57,6 +57,23 @@ Two things are versioned separately from this file and worth knowing about:
   runs before upgrading, or start them again afterwards. The next chat turn of
   such an agent rebuilds its history from the visible chat once. Other agents
   are not affected.
+- Concurrent auxiliary model calls in one run - a tool-call judge asking once
+  per sibling tool call, the approval and run reviewers, the completion check,
+  a system reminder, a tool-output or compaction summary, a knowledge search's
+  query expansion and filter inference - can no longer spend past a budget cap
+  by one request each. Each holds its estimated cost until it
+  finishes, and near a cap they take turns, so together they pass it by at most
+  one request. A call that cannot get room within its request timeout is
+  skipped, as at an exhausted budget. See
+  [Enforcement is before the request](docs/governance.md#enforcement-is-before-the-request).
+  (#4324)
+- Image, video and speech tools and a coding agent's sandbox session, called at
+  once beside other priced calls, can no longer each pass a budget cap. Each
+  holds its price, or the largest request the run has booked, until its cost is
+  booked; near a cap one that does not fit beside the calls in flight is refused
+  at once rather than waiting. See
+  [Enforcement is before the request](docs/governance.md#enforcement-is-before-the-request).
+  (#4378)
 
 ## [1.134.0] - 2026-12-25
 

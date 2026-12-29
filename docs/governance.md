@@ -218,6 +218,33 @@ to the new hour's.
     refused with $4 of headroom, telling its owner it had reached a cap it was
     at 60% of. The organization's cap double-counted identically.
 
+Inside one run, the auxiliary model calls a capability makes through the
+platform's shared path are checked the same way:
+
+- a tool-call judge, asking once per call;
+- the approval reviewer and a run reviewer;
+- the completion check and a system reminder;
+- a tool-output summary and a compaction summary;
+- a knowledge search's query expansion and filter inference.
+
+Concurrent ones hold their estimated cost until they finish. Near a cap they take
+turns, so sibling tool calls pass it by at most one request between them rather
+than one each.
+
+A call that waits for room longer than its request timeout is skipped, as at an
+exhausted budget.
+
+Image, video and speech tools, and a coding agent's session in a sandbox, hold
+their cost the same way but never wait: they run for minutes, so near a cap one
+that does not fit beside the calls in flight is refused at once. A video or
+speech clip holds its price, known before it is made; an image and a coding
+session hold the largest request the run has booked so far.
+
+The browser runs one browse at a time and checks every step before it is sent. A
+remote A2A agent and a coding agent on the person's own computer are billed to
+their own accounts, not the run's: they book an unpriced entry, which marks the
+run's cost as a floor, and spend nothing a cap counts.
+
 The guard is a hard stop for a run that _sees_ the spend, and a run's own cost only
 lands on its row when it finishes.
 
