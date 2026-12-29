@@ -180,8 +180,8 @@ class CostBlock(BaseSchema):
     agents, and the knowledge-gap classifier and drafter finding and filling what
     a knowledge base lacks: they run on the eval surface too, but are not
     measurement, so they are named apart from `eval_usd`. `background_usd` is what
-    the platform spent on its own to look after people: checking for something
-    worth telling them, keeping their memory tidy, suggesting a next question and
+    the platform spent on its own to look after people: preparing nightly
+    suggestions, keeping their memory tidy, proposing follow-up questions and
     deciding whether a watched channel wants an answer.
 
     The calendar month-to-date figure still lives on `GET /spend`: it

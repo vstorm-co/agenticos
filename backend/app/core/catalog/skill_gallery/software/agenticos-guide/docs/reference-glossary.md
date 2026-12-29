@@ -50,7 +50,7 @@ rename.
 | Routine | An agent running on its own, on a schedule or an event | `trigger` |
 | Eval suite | A dataset an agent is held to, run on a schedule, on publish or promotion, or after a change | `eval_suite` |
 | Run | One time an agent answered, with its cost and steps | `agent_run` |
-| Platform work | What the platform does for people on its own, such as checking for news, tidying their memory and suggesting follow-up questions; it costs money but does not count as use | `background_usd` |
+| Platform work | What the platform does for people on its own, such as preparing nightly suggestions, tidying their memory and proposing follow-up questions; it costs money but does not count as use | `background_usd` |
 | Environment | A named stage, such as production, pointing at one version | `environment` |
 | Guard | An eval suite an environment requires to pass on a version before it takes it | `guard_suite_ids` |
 | Override | A promotion made past guards that had not passed, with a reason | `override_reason` |

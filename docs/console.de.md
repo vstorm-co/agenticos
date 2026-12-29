@@ -1,5 +1,5 @@
 ---
-source_sha: "22871d5f4a32"
+source_sha: "df9552e39f77"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -352,11 +352,11 @@ Mitglieder, Sandboxes - wartet im Katalog, einen Klick entfernt unter **Anpassen
 **Runs auf diesen Karten sind die Arbeit der Agents**: Chats und API-Aufrufe, aber auch
 Routinen, Beobachtungen, Tabellenspalten und Workflow-Schritte. Evals zählen nicht.
 Ebenso wenig zählt die **Arbeit der Plattform** (Platform work): was die Plattform von
-sich aus für Personen tut, zum Beispiel nach Neuigkeiten suchen, ihr Gedächtnis aufräumen
-und Folgefragen vorschlagen. Beides kostet trotzdem Geld, deshalb nennt **Ausgaben**
-(Spend) es neben den anderen Teilen der Rechnung. Fehlgeschlagene Arbeit der Plattform
-steht nicht bei den jüngsten Fehlschlägen, und durch sie braucht kein Agent
-Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Aktivität** die Option
+sich aus für Personen tut, zum Beispiel nächtliche Vorschläge vorbereiten, ihr
+Gedächtnis aufräumen und Folgefragen anbieten. Beides kostet trotzdem Geld, deshalb
+nennt **Ausgaben** (Spend) es neben den anderen Teilen der Rechnung. Fehlgeschlagene
+Arbeit der Plattform steht nicht bei den jüngsten Fehlschlägen, und durch sie braucht
+kein Agent Aufmerksamkeit: Um sie zu sehen, wählen Sie unter **Aktivität** die Option
 **Einblenden**. In der Ansicht **Ich** sind die Runs die, die Sie selbst gestartet
 haben, und die Kosten umfassen alles, was in Ihrem Namen geschah.
 
@@ -1626,13 +1626,13 @@ Workflows und Tabellen, aber nicht die
 [Arbeit der Plattform](governance.md#what-the-dashboards-aggregates-show). Keine
 Auswahl zeigt diese Arbeit: Sie erscheint nur, wenn keine Herkunft gewählt ist.
 
-Aktivität öffnet ohne die Arbeit der Plattform, etwa die Suche nach Neuigkeiten oder
-Vorschläge für Folgefragen. Fehlen dadurch Runs, sagt eine Zeile über der Liste, wie
-viele es sind und was sie gekostet haben: **Einblenden** nimmt sie in die Liste auf,
-**Ausblenden** nimmt sie wieder heraus. Ein `+` hinter den Kosten heißt „mindestens so
-viel“: Einige dieser Runs ließen sich nicht vollständig bepreisen. Die Zahl am Tab
-**Runs** und **CSV exportieren** folgen derselben Wahl. Wer die Filter löscht oder den
-Zeitraum ändert, ändert diese Wahl nicht.
+Aktivität öffnet ohne die Arbeit der Plattform, etwa das Vorbereiten nächtlicher
+Vorschläge oder das Anbieten von Folgefragen. Fehlen dadurch Runs, sagt eine Zeile über
+der Liste, wie viele es sind und was sie gekostet haben: **Einblenden** nimmt sie in die
+Liste auf, **Ausblenden** nimmt sie wieder heraus. Ein `+` hinter den Kosten heißt
+„mindestens so viel“: Einige dieser Runs ließen sich nicht vollständig bepreisen. Die
+Zahl am Tab **Runs** und **CSV exportieren** folgen derselben Wahl. Wer die Filter
+löscht oder den Zeitraum ändert, ändert diese Wahl nicht.
 
 Ein Run, der auf die Entscheidung eines Menschen wartet, steht immer in der Liste. Auch
 die Wahl der Oberfläche **Proaktiv** oder **Nächste Schritte** zeigt die Arbeit der

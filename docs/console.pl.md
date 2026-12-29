@@ -1,5 +1,5 @@
 ---
-source_sha: "22871d5f4a32"
+source_sha: "df9552e39f77"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -344,12 +344,12 @@ sandboxy - czeka w katalogu, jedno kliknięcie dalej pod **Dostosuj**:
 **Runy na tych kartach to praca wykonana przez agentów**: czaty i wywołania API, ale też
 rutyny, obserwacje, kolumny tabel i kroki workflow. Ewaluacje się nie liczą. Nie liczy
 się też **praca platformy** (Platform work), czyli to, co platforma robi dla ludzi sama:
-na przykład sprawdza nowości, porządkuje ich pamięć i podpowiada kolejne pytania. Jedno i
-drugie nadal kosztuje, więc **Wydatki** (Spend) wymieniają je obok innych części rachunku.
-Nieudana praca platformy nie trafia do ostatnich błędów i nie oznacza agenta jako
-wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż ją** w **Aktywności**. W widoku
-**Ja** runy to te uruchomione przez ciebie, a koszt obejmuje wszystko, co powstało w
-twoim imieniu.
+na przykład przygotowuje nocne sugestie, porządkuje ich pamięć i podpowiada kolejne
+pytania. Jedno i drugie nadal kosztuje, więc **Wydatki** (Spend) wymieniają je obok
+innych części rachunku. Nieudana praca platformy nie trafia do ostatnich błędów i nie
+oznacza agenta jako wymagającego uwagi: aby ją zobaczyć, wybierz **Pokaż ją** w
+**Aktywności**. W widoku **Ja** runy to te uruchomione przez ciebie, a koszt obejmuje
+wszystko, co powstało w twoim imieniu.
 
 **Kto z tego korzysta** (Who is using it) wymienia osoby, które same użyły agenta, i mówi,
 kiedy zrobiły to ostatnio. Pod kosztem osoby widać, ile kosztowała praca platformy dla
@@ -1534,12 +1534,12 @@ agentów** obejmuje całą resztę, także rutyny, workflow i tabele, ale bez
 [pracy platformy](governance.md#what-the-dashboards-aggregates-show). Żadna opcja jej
 nie pokazuje: widać ją tylko wtedy, gdy nie wybrano pochodzenia.
 
-Aktywność otwiera się bez pracy platformy, na przykład bez sprawdzania nowości i
-podpowiadania kolejnych pytań. Jeśli przez to lista pomija jakieś runy, wiersz nad nią
-mówi, ile ich jest i ile kosztowały: **Pokaż ją** dodaje je do listy, a **Pomiń ją** znów
-je ukrywa. Znak `+` przy koszcie znaczy „co najmniej tyle”: części tych runów nie dało
-się w pełni wycenić. Liczba na zakładce **Runy** i **Eksportuj CSV** trzymają się tego
-samego wyboru. Wyczyszczenie filtrów ani zmiana okresu go nie zmienia.
+Aktywność otwiera się bez pracy platformy, na przykład bez przygotowywania nocnych
+sugestii i podpowiadania kolejnych pytań. Jeśli przez to lista pomija jakieś runy,
+wiersz nad nią mówi, ile ich jest i ile kosztowały: **Pokaż ją** dodaje je do listy, a
+**Pomiń ją** znów je ukrywa. Znak `+` przy koszcie znaczy „co najmniej tyle”: części
+tych runów nie dało się w pełni wycenić. Liczba na zakładce **Runy** i **Eksportuj CSV**
+trzymają się tego samego wyboru. Wyczyszczenie filtrów ani zmiana okresu go nie zmienia.
 
 Run, który czeka na decyzję człowieka, jest na liście zawsze. Wybór powierzchni
 **Proaktywność** albo **Następne kroki** też pokazuje pracę platformy, bo właśnie tam

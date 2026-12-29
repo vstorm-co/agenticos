@@ -9877,7 +9877,7 @@
       "openTheTraceInLogfire": "Mở trace trong Logfire",
       "peopleNotListed": "{count, plural, =1 {Còn 1 người nữa không có trong danh sách} other {Còn # người nữa không có trong danh sách}}",
       "platformWork": "Công việc của nền tảng",
-      "platformWorkHint": "Công việc của nền tảng có cột riêng, không nằm trong cột Chi phí. Đó là những việc nền tảng tự làm cho mọi người, chẳng hạn tìm tin mới, sắp xếp bộ nhớ của họ và gợi ý câu hỏi tiếp theo.",
+      "platformWorkHint": "Công việc của nền tảng có cột riêng, không nằm trong cột Chi phí. Đó là những việc nền tảng tự làm cho mọi người, chẳng hạn chuẩn bị gợi ý hằng đêm, sắp xếp bộ nhớ của họ và đề xuất câu hỏi tiếp theo.",
       "platformWorkInMonth": "Số tiền trong tháng dưới tên agent bao gồm cả công việc của nền tảng, vì budget hằng tháng của agent cũng tính phần này.",
       "platformWorkLeftOutCount": "Đã ẩn công việc của nền tảng: {count, plural, =1 {1 run} other {# run}}, {amount}. <toggle>Hiện</toggle>",
       "platformWorkLeftOut": "Đã ẩn công việc của nền tảng. <toggle>Hiện</toggle>",

@@ -699,8 +699,8 @@ class CostByAgent(BaseSchema):
     background_usd: Decimal = Field(
         description=(
             "The part of `cost_usd` that was platform work: what the platform did "
-            "on its own for people, such as looking for news or suggesting the "
-            "next question. It is inside `cost_usd`, never on top of it"
+            "on its own for people, such as preparing nightly suggestions or "
+            "proposing follow-up questions. It is inside `cost_usd`, never on top of it"
         )
     )
     background_run_count: int = Field(description="The part of `run_count` that was platform work")

@@ -9687,7 +9687,7 @@
       "openTheTraceInLogfire": "Deschide urma în Logfire",
       "peopleNotListed": "{count, plural, =1 {Mai este 1 persoană care nu apare în tabel} few {Mai sunt # persoane care nu apar în tabel} other {Mai sunt # de persoane care nu apar în tabel}}",
       "platformWork": "Munca platformei",
-      "platformWorkHint": "Munca platformei se calculează separat de cost. Este ceea ce face platforma din proprie inițiativă pentru oameni: de exemplu, verifică dacă a apărut ceva nou, le face ordine în memorie și le sugerează ce să întrebe mai departe.",
+      "platformWorkHint": "Munca platformei se calculează separat de cost. Este ceea ce face platforma din proprie inițiativă pentru oameni: de exemplu, le pregătește sugestii nocturne, le face ordine în memorie și le propune ce să întrebe mai departe.",
       "platformWorkInMonth": "Suma lunară de sub numele unui agent include munca platformei, deoarece și aceasta se scade din budget-ul lunar al agentului.",
       "platformWorkLeftOutCount": "Munca platformei este ascunsă: {count, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}, {amount}. <toggle>Afișeaz-o</toggle>",
       "platformWorkLeftOut": "Munca platformei este ascunsă. <toggle>Afișeaz-o</toggle>",
