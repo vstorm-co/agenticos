@@ -1,5 +1,5 @@
 ---
-source_sha: "24bec7f4366c"
+source_sha: "4d190f59c69d"
 ---
 
 # Governance { #governance }
@@ -1208,6 +1208,15 @@ statt nur im Bewertungsexport für App-Admins.
 
 Gezeigt wird der Kommentar einer **negativen** Bewertung, nie einer positiven,
 und der jüngste, wenn ein Turn mehr als einen Einwand auf sich zog.
+
+**Jede Frage nennt, wer sie gestellt hat**, aus denselben Daten wie **Asked by** in
+der Run-Liste: das Mitglied, das Kanalkonto mit dem Hinweis, dass niemand es
+verifiziert hat, oder einen anonymen Teilnehmer. „You“ steht nur über den eigenen
+Fragen des Lesers. Ein Abruf mit `for_model=true` lässt diese Namen weg, denn in
+einem Kanalkonto kann jeder einen beliebigen Namen eintragen. Wer `members:view`
+nicht hat, sieht keine Namen anderer Mitglieder: Über einer solchen Frage steht
+„Prompt“, und eine Reaktion zeigt, wie viele Personen sie hinterlassen haben, und
+nennt nur den Leser selbst.
 
 ### Was die Aggregate des Dashboards zeigen { #what-the-dashboards-aggregates-show }
 

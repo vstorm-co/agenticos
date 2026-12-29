@@ -2,11 +2,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import messages from "../../../messages/en.json";
 import { RunTimeline } from "./run-timeline";
 import { getTable } from "@/lib/tables-api";
+import { useAuthStore } from "@/stores/auth-store";
+import type { User } from "@/types";
 import type { RunTranscript, RunTranscriptMessage } from "@/types/runs";
 import type { TableRead } from "@/types/tables";
 
@@ -106,6 +108,63 @@ function renderTimeline(runId = "run-1", scroll = vi.fn()) {
 }
 
 beforeEach(() => useRunTranscriptMock.mockReset());
+
+describe("who asked", () => {
+  const signedIn = { id: "u-me", email: "me@example.com" } as User;
+  const person = (user_id: string, name: string) => ({
+    user_id,
+    name,
+    has_avatar: false,
+    avatar_color: null,
+  });
+  const asked = (overrides: Partial<RunTranscriptMessage>) =>
+    turn({ role: "user", content: "Where is order 1042?", ...overrides });
+
+  beforeEach(() => useAuthStore.setState({ user: signedIn }));
+  afterEach(() => useAuthStore.setState({ user: null }));
+
+  /** The line above the question: its label, then the time. */
+  const label = () => screen.getByText("Where is order 1042?").closest("li")!.textContent;
+
+  it("names the member who asked, not the reader", () => {
+    serve({ items: [asked({ sender: person("u-nora", "Nora Lind") })] });
+
+    renderTimeline();
+
+    expect(label()).toMatch(/^Nora Lind/);
+  });
+
+  it("says You above the reader's own question", () => {
+    serve({ items: [asked({ sender: person("u-me", "Me Myself") })] });
+
+    renderTimeline();
+
+    expect(label()).toMatch(/^You/);
+  });
+
+  it("names a channel account and says that nobody verified it", () => {
+    serve({
+      items: [asked({ asked_in_chat: { platform: "slack", name: "ada", bot_name: "Helper" } })],
+    });
+
+    renderTimeline();
+
+    expect(label()).toMatch(/^adaUnverified/);
+    expect(screen.getByTitle("Asked in Slack by ada (unverified), through Helper")).toBeVisible();
+  });
+
+  it.each([
+    ["a visitor", { asked_by_visitor: true }, /^Anonymous participant/],
+    ["a member who left", { sender_gone: true }, /^A former member/],
+    ["nobody it can name", {}, /^Prompt/],
+  ])("does not say You above a question from %s", (_who, overrides, expected) => {
+    serve({ items: [asked(overrides)] });
+
+    renderTimeline();
+
+    expect(label()).toMatch(expected);
+  });
+});
 
 describe("the thread and the run inside it", () => {
   it("asks for the whole thread and opens only the run being read", async () => {
@@ -400,6 +459,27 @@ describe("what people said about it", () => {
     const chip = screen.getByRole("button", { name: "🎉 2: Ada, Marek" });
     expect(chip).toBeVisible();
     expect(chip).toBeDisabled();
+  });
+
+  it("counts the emoji of people whose names the reader may not see", () => {
+    serve({
+      items: [
+        turn({
+          id: "m-1",
+          reactions: [
+            { emoji: "🎉", count: 2, mine: false, people: [] },
+            { emoji: "👍", count: 2, mine: true, people: ["Ada"] },
+          ],
+        }),
+      ],
+    });
+
+    renderTimeline();
+
+    const chip = screen.getByRole("button", { name: "🎉 2" });
+    expect(chip).toHaveTextContent("2");
+    expect(chip).not.toHaveAttribute("title");
+    expect(screen.getByRole("button", { name: "👍 2: Ada" })).toHaveTextContent("2");
   });
 });
 

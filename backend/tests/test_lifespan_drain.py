@@ -13,6 +13,7 @@ is exercised is the real `background.drain()` wiring on the way out.
 """
 
 import asyncio
+import gc
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -143,3 +144,31 @@ async def test_the_lifespan_waits_for_in_flight_background_work(
 
     # Exiting the context runs shutdown, which calls background.drain().
     assert finished == [True], "shutdown cancelled work that was still in flight"
+
+
+def is_collectable(thing: object) -> bool:
+    """Whether a garbage collection looks at `thing`; a frozen object is not listed."""
+    return any(listed is thing for listed in gc.get_objects())
+
+
+async def test_what_startup_created_is_never_walked_by_a_garbage_collection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app import main
+
+    _stub_startup(monkeypatch)
+    created_last: list[object] = []
+
+    @asynccontextmanager
+    async def serving_mcp(*_: object) -> AsyncGenerator[None]:
+        created_last.append([])
+        yield
+
+    monkeypatch.setattr(main.platform_mcp, "serve_platform_mcp", serving_mcp)
+
+    async with main.lifespan(FastAPI()):
+        created_by_a_request: list[object] = []
+        assert not is_collectable(created_last[0])
+        assert is_collectable(created_by_a_request)
+
+    assert gc.get_freeze_count() == 0

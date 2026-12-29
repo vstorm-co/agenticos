@@ -300,6 +300,46 @@ test.describe("Dashboard", () => {
     });
   }
 
+  test("shows the whole Outcomes card without a scroll, also where its warning wraps", async ({
+    page,
+  }) => {
+    await page.route(/\/api\/stats\/usage(?:\?|$)/, async (route) => {
+      const usage: UsageStats = await (await route.fetch()).json();
+      await route.fulfill({
+        json: {
+          ...usage,
+          total_runs: 30,
+          partial_runs: 1,
+          by_status: [
+            { status: "completed", runs: 29 },
+            { status: "failed", runs: 1 },
+          ],
+        },
+      });
+    });
+    await page.route("**/api/me/dashboard-layout", (route) =>
+      route.fulfill({ json: { entries: [{ widget: "outcomes", span: "s4", rows: "r4" }] } }),
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const [locale, warning] of [
+      ["en", "2 of 30 runs needed attention this period"],
+      ["de", "2 von 30 Runs brauchten in diesem Zeitraum Aufmerksamkeit"],
+    ]) {
+      await page.goto(`/${locale}/dashboard?view=org`);
+      const line = page.locator(".dash-widget").getByText(warning!, { exact: true });
+      await expect(line).toBeVisible();
+      await expect
+        .poll(() =>
+          line.evaluate((element) => {
+            const body = element.closest(".overflow-y-auto");
+            if (!(body instanceof HTMLElement)) throw new Error("The card has no scroll body");
+            return body.scrollHeight - body.clientHeight;
+          }),
+        )
+        .toBe(0);
+    }
+  });
+
   test("waits for the complete opening while preserving the dashboard header", async ({ page }) => {
     for (const width of [1440, 390]) {
       let release: (() => void) | undefined;

@@ -3,6 +3,7 @@ import { settleText } from "./turn-timeline";
 import { storedUsage } from "./message-usage";
 import type { MentionKind, Mentionable } from "@/types/mention";
 import type {
+  ChannelAccount,
   ChatMessage,
   ChatMessageFile,
   ChatPerson,
@@ -31,6 +32,14 @@ export interface RawToolCall {
   approval_id?: string | null;
   decided_via?: ToolCall["decided_via"];
   plan_approval_id?: string | null;
+}
+
+/** The chat account a message came from - see `MessageAuthor` in the backend schemas. */
+export interface RawMessageAuthor {
+  platform: string;
+  display_name?: string | null;
+  username?: string | null;
+  user_id?: string | null;
 }
 
 /** One entry of a stored timeline - see `MessagePart` in the backend schemas. */
@@ -100,6 +109,7 @@ export interface RawMessage {
   files?: ChatMessageFile[] | null;
   sender?: ChatPerson | null;
   sender_gone?: boolean;
+  author?: RawMessageAuthor | null;
   reply_to?: WireReply | null;
   /** What the turn cost. Absent on a message written before it was recorded. */
   input_tokens?: number | null;
@@ -236,6 +246,16 @@ function replayedStatus(stored: string, runStatus: RawMessage["run_status"]): To
   return stored as ToolCall["status"];
 }
 
+function accountFromWire(author: RawMessageAuthor | null | undefined): ChannelAccount | undefined {
+  return author
+    ? {
+        platform: author.platform,
+        name: author.display_name || (author.username ? `@${author.username}` : undefined),
+        userId: author.user_id ?? undefined,
+      }
+    : undefined;
+}
+
 export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
   const toolCalls: ToolCall[] | undefined = msg.tool_calls?.map((tc) => ({
     id: tc.tool_call_id,
@@ -282,6 +302,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     fileSource: msg.parts?.find((part) => part.file_source != null)?.file_source ?? undefined,
     sender: msg.sender ?? undefined,
     senderGone: msg.sender_gone === true || undefined,
+    account: accountFromWire(msg.author),
     replyTo: replyFromWire(msg.reply_to),
     agentId: msg.agent_id ?? undefined,
     agentVersion: msg.agent_version ?? undefined,
@@ -339,6 +360,7 @@ export interface WireReply {
   role: ChatMessage["role"];
   excerpt: string;
   sender?: ChatPerson | null;
+  author?: RawMessageAuthor | null;
   agent_id?: string | null;
   quoted?: WireReply | null;
 }
@@ -351,6 +373,7 @@ export function replyFromWire(reply: WireReply | null | undefined): MessageReply
         role: reply.role,
         excerpt: reply.excerpt,
         sender: reply.sender ?? undefined,
+        account: accountFromWire(reply.author),
         agentId: reply.agent_id ?? undefined,
         quoted: replyFromWire(reply.quoted),
       }

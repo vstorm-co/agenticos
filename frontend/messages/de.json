@@ -3429,6 +3429,7 @@
       "heading": "Agenten",
       "thinking": "Denkt nach",
       "waitingApproval": "Braucht deine Freigabe",
+      "waitingOthers": "Eine andere Person muss freigeben",
       "waitingAnswer": "Hat eine Frage an dich",
       "stopped": "Angehalten",
       "done": "Antwort bereit",
@@ -3854,7 +3855,7 @@
           "description": "Führen Sie irgendeinen Agent aus – Ihre eigene Historie erscheint hier, und nur für Sie.",
           "title": "Noch keine Runs von Ihnen"
         },
-        "pending": "{count} Ihrer Runs warten auf die Entscheidung von jemandem",
+        "pending": "{count, plural, one {# Ihrer Runs wartet} other {# Ihrer Runs warten}} auf die Entscheidung von jemandem",
         "title": "Ihre Aktivität",
         "unit": "Runs von Ihnen in diesem Zeitraum",
         "description": "Ihre eigenen Runs und was auf eine Entscheidung wartet."
@@ -4715,6 +4716,7 @@
       "eveningNamed": "Guten Abend, {name}",
       "ran": "Ihre Agents liefen in diesem Zeitraum <b>{runs, plural, =0 {gar nicht} =1 {einmal} other {#-mal}}</b>.",
       "nothingWaiting": "Nichts wartet auf Sie.",
+      "runsWaiting": "{count, plural, one {# Ihrer Runs wartet} other {# Ihrer Runs warten}} auf die Entscheidung von jemandem.",
       "waitingOn": "Sie haben <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# offene Frage} other {# offene Fragen}}",
@@ -9126,6 +9128,7 @@
       "resumeFailed": "Der Run konnte nicht fortgesetzt werden.",
       "resumeRun": "Fortsetzen",
       "runCouldNotBeRead": "Dieser Run konnte nicht gelesen werden",
+      "runNeedsPermission": "Einen Run zu lesen braucht die Berechtigung runs:view, die dieses Konto nicht hat. Fragen Sie einen Admin dieser Organisation.",
       "runCount": "{count, plural, =1 {1 Run} other {# Runs}}",
       "runDetail": "Run-Details",
       "runHistory2": "Run-Historie",

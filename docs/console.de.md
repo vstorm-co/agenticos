@@ -1,5 +1,5 @@
 ---
-source_sha: "48969ce4fca7"
+source_sha: "fd6e69a061f6"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -337,7 +337,7 @@ an, die Sie öffnen dürfen. Alle starten in der Ansicht **Ich**:
 
 Das persönliche Briefing richtet Titel und Quelle an den Aktionen aus. Discover folgt direkt darunter. Letzte Visualisierungen zeigen ihre Bilder vollständig in zentrierten Vorschauen. Beantwortete Fragen warten nicht mehr, sobald der Server die zugelassene Fortsetzung startet. Ein Klick schließt schließbare Toasts mit kurzem Ausblenden; laufende Vorgänge bleiben sichtbar.
 
-Qualitätskarten wie **Agents, die Aufmerksamkeit brauchen** und **Verbesserungen, die auf Sie warten**, bleiben in der Organisationsansicht unter **Anpassen** (Customize) verfügbar. Entscheidungen, Berechtigungen und Links zur Agent-Verbesserung bleiben erhalten. Persönliche Wartezahlen umfassen eigene Werkzeugfreigaben, offene Chatfragen und offene Inbox-Vorschläge.
+Qualitätskarten wie **Agents, die Aufmerksamkeit brauchen** und **Verbesserungen, die auf Sie warten**, bleiben in der Organisationsansicht unter **Anpassen** (Customize) verfügbar. Entscheidungen, Berechtigungen und Links zur Agent-Verbesserung bleiben erhalten. Persönliche Wartezahlen umfassen, was **Posteingang** (Inbox) für Sie enthält: die Freigaben, über die Sie entscheiden dürfen, unbeantwortete Fragen und offene Vorschläge. Wartet einer Ihrer eigenen Runs auf eine andere Person, sagt die Begrüßung das gesondert.
 
 Die Ansicht der Organisation zeigt die Karten, die mit Daten antworten, in
 Gruppen. Der Rest - Integrationen, Kanäle, Routinen, Wissens-Sync, Abteilungen,
@@ -1617,10 +1617,10 @@ Die Quellenauswahl von Routinen und Workflows verlinkt ebenfalls auf die
 Ereignisquellen. Ausdrückliche Navigationseinstellungen für Organisationsrollen
 und persönliche Einstellungen gelten weiterhin.
 
-**Wissen** (Knowledge) ist standardmäßig geöffnet und enthält Knowledge bases, Tables,
+**Wissen** (Knowledge) ist standardmäßig eingeklappt und enthält Knowledge bases, Tables,
 Skills, Context und Documents. Die manuelle Wahl zwischen geöffnet und geschlossen
 wird gespeichert. **Überwachung** (Monitoring) enthält Activity und Background work und ist
-standardmäßig eingeklappt.
+ebenfalls standardmäßig eingeklappt.
 
 **Verbindungen** (Connections: MCP servers, Channels, Remote agents, Vault, Sandboxes) und
 **Organisation** (Organization: Organizations, Groups) bleiben einklappbar und speichern Ihre

@@ -3443,6 +3443,7 @@
       "heading": "Agents",
       "thinking": "Обмисля",
       "waitingApproval": "Нужно е вашето одобрение",
+      "waitingOthers": "Някой друг трябва да одобри",
       "waitingAnswer": "Има въпрос към вас",
       "stopped": "Спряна",
       "done": "Отговорът е готов",
@@ -3874,7 +3875,7 @@
           "description": "Пуснете някой agent: историята ви ще се показва тук и я виждате само вие.",
           "title": "Още нямате run-ове"
         },
-        "pending": "Ваши run-ове, които чакат решение от някого: {count}",
+        "pending": "{count, plural, one {# от вашите run-ове чака} other {# от вашите run-ове чакат}} решение от някого",
         "title": "Вашата активност",
         "unit": "ваши run-ове в този период",
         "description": "Вашите run-ове и какво чака решение."
@@ -4735,6 +4736,7 @@
       "eveningNamed": "Добър вечер, {name}",
       "ran": "Run-ове на agent-ите ви в този период: <b>{runs, plural, =0 {няма} =1 {един} other {#}}</b>.",
       "nothingWaiting": "Нищо не ви чака.",
+      "runsWaiting": "{count, plural, one {# от вашите run-ове чака} other {# от вашите run-ове чакат}} решение от някого.",
       "waitingOn": "Имате <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# въпрос за отговор} other {# въпроса за отговор}}",
@@ -9959,6 +9961,7 @@
       "resumeFailed": "Run-ът не можа да бъде възобновен.",
       "resumeRun": "Възобновяване",
       "runCouldNotBeRead": "Този run не можа да се прочете",
+      "runNeedsPermission": "За четене на run е нужно разрешението runs:view, което този акаунт няма. Помолете администратор на тази организация.",
       "runCount": "{count, plural, =1 {1 run} other {# run-а}}",
       "runDetail": "Подробности за run-а",
       "runHistory2": "История на run-овете",

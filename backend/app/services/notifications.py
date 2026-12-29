@@ -1103,7 +1103,7 @@ class NotificationService:
         if len(excerpt) > ROUTINE_EXCERPT_CHARS:
             excerpt = excerpt[: ROUTINE_EXCERPT_CHARS - 1].rstrip() + "…"
         target = (
-            "/routines" if source_conversation_id is None else f"/chat/{source_conversation_id}"
+            "/routines" if source_conversation_id is None else f"/chat?id={source_conversation_id}"
         )
         path = self._link(target, run.organization_id)
         await self._center.write(

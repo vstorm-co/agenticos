@@ -1,5 +1,5 @@
 ---
-source_sha: "06a177cc88be"
+source_sha: "9b6790a26915"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -3070,6 +3070,12 @@ El diagnóstico de servicios personales incluye enlaces MCP y productos nativos 
     persona hablando sola. Vincularse después es lo que pone el hilo anterior
     delante de alguien, sin relleno hacia atrás: el turno apunta a la cuenta de chat
     y la cuenta gana una persona.
+
+    **El chat dice quién escribió cada mensaje.** Nombra a un miembro cuando el run
+    lo registró o, en una publicación que ningún run respondió, cuando la cuenta está
+    vinculada a un miembro activo de la organización. Cualquier otra cuenta conserva
+    el nombre que escribió su dueño, con la nota **Unverified**. «You» aparece solo
+    sobre tus propios mensajes.
 
     **La lista de `/chat` omite por defecto los hilos de canales.** `GET /conversations` acepta `hide_channels`, verdadero por defecto, para que la barra lateral no se llene de hilos en los que responde un bot; se siguen abriendo desde su enlace, y `hide_channels=false` los vuelve a listar.
 

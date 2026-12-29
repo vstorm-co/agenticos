@@ -3443,6 +3443,7 @@
       "heading": "Agents",
       "thinking": "Denkt na",
       "waitingApproval": "Wacht op je goedkeuring",
+      "waitingOthers": "Iemand anders moet goedkeuren",
       "waitingAnswer": "Heeft een vraag voor je",
       "stopped": "Gestopt",
       "done": "Antwoord klaar",
@@ -3874,7 +3875,7 @@
           "description": "Voer een agent uit - je eigen geschiedenis verschijnt hier, en alleen voor jou.",
           "title": "Nog geen runs van jou"
         },
-        "pending": "{count} van je runs wachten op een beslissing van iemand",
+        "pending": "{count, plural, one {# van je runs wacht} other {# van je runs wachten}} op een beslissing van iemand",
         "title": "Je activiteit",
         "unit": "runs van jou in deze periode",
         "description": "Je eigen runs, en wat op een beslissing wacht."
@@ -4735,6 +4736,7 @@
       "eveningNamed": "Goedenavond, {name}",
       "ran": "Je agents draaiden <b>{runs, plural, =0 {geen enkele keer} =1 {één keer} other {# keer}}</b> in deze periode.",
       "nothingWaiting": "Er wacht niets op jou.",
+      "runsWaiting": "{count, plural, one {# van je runs wacht} other {# van je runs wachten}} op een beslissing van iemand.",
       "waitingOn": "Je hebt <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# vraag om te beantwoorden} other {# vragen om te beantwoorden}}",
@@ -9844,6 +9846,7 @@
       "resumeFailed": "De run kon niet worden hervat.",
       "resumeRun": "Hervatten",
       "runCouldNotBeRead": "Die run kon niet worden gelezen",
+      "runNeedsPermission": "Een run lezen vereist het recht runs:view, en dat heeft dit account niet. Vraag het aan een beheerder van deze organisatie.",
       "runCount": "{count, plural, =1 {1 run} other {# runs}}",
       "runDetail": "Rundetails",
       "runHistory2": "Rungeschiedenis",

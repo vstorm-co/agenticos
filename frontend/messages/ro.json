@@ -3443,6 +3443,7 @@
       "heading": "Agenți",
       "thinking": "Se gândește",
       "waitingApproval": "Necesită aprobarea ta",
+      "waitingOthers": "Altcineva trebuie să aprobe",
       "waitingAnswer": "Are o întrebare pentru tine",
       "stopped": "Oprit",
       "done": "Răspuns pregătit",
@@ -3874,7 +3875,7 @@
           "description": "Rulează orice agent - propriul tău istoric apare aici și doar pentru tine.",
           "title": "Niciun run al tău încă"
         },
-        "pending": "{count} dintre run-urile tale așteaptă decizia cuiva",
+        "pending": "{count, plural, one {# dintre run-urile tale așteaptă} few {# dintre run-urile tale așteaptă} other {# dintre run-urile tale așteaptă}} decizia cuiva",
         "title": "Activitatea ta",
         "unit": "run-uri ale tale în această perioadă",
         "description": "Run-urile tale și ce așteaptă o decizie."
@@ -4735,6 +4736,7 @@
       "eveningNamed": "Bună seara, {name}",
       "ran": "Agenții tăi au avut <b>{runs, plural, =0 {niciun run} =1 {1 run} few {# run-uri} other {# de run-uri}}</b> în această perioadă.",
       "nothingWaiting": "Nimic nu așteaptă după tine.",
+      "runsWaiting": "{count, plural, one {# dintre run-urile tale așteaptă} few {# dintre run-urile tale așteaptă} other {# dintre run-urile tale așteaptă}} decizia cuiva.",
       "waitingOn": "Ai <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# întrebare la care să răspunzi} few {# întrebări la care să răspunzi} other {# de întrebări la care să răspunzi}}",
@@ -9728,6 +9730,7 @@
       "resumeFailed": "Run-ul nu a putut fi reluat.",
       "resumeRun": "Reia",
       "runCouldNotBeRead": "Acel run nu a putut fi citit",
+      "runNeedsPermission": "Pentru a citi un run este necesară permisiunea runs:view, pe care acest cont nu o are. Adresează-te unui administrator al acestei organizații.",
       "runCount": "{count, plural, =1 {1 run} few {# run-uri} other {# de run-uri}}",
       "runDetail": "Detalii run",
       "runHistory2": "Istoric run-uri",

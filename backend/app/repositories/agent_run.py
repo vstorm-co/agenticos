@@ -4,7 +4,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -3023,6 +3023,33 @@ async def run_chat_askers(
         )
         for run_id, identity, bot_name in rows
     }
+
+
+class RunStarter(NamedTuple):
+    """Whose authority a run used, and whether that person asked for it.
+
+    Attributes:
+        user_id: The person it ran as, or `None` where it ran as nobody.
+        for_a_visitor: It ran as its surface's publisher for somebody who is not
+            signed in, so `user_id` did not ask.
+    """
+
+    user_id: UUID | None
+    for_a_visitor: bool
+
+
+async def run_starters(
+    db: AsyncSession, *, organization_id: UUID, run_ids: Collection[UUID]
+) -> dict[UUID, RunStarter]:
+    """Who started each of these runs, keyed by run; one query, and none for an empty set."""
+    if not run_ids:
+        return {}
+    rows = await db.execute(
+        select(AgentRun.id, AgentRun.user_id, AgentRun.initiated_by_publisher_fallback).where(
+            AgentRun.organization_id == organization_id, AgentRun.id.in_(run_ids)
+        )
+    )
+    return {run_id: RunStarter(user_id, visitor) for run_id, user_id, visitor in rows}
 
 
 def chat_account_name(identity: ChannelIdentity) -> str:

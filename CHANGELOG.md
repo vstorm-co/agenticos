@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- The API and the job worker no longer stop for most of a second when Python
+  collects garbage. A full collection skips what the process created at its
+  startup, about 3 million objects. (#4424)
+
 ### Fixed
 
 - The first and the last date under a chart are readable in full on the
@@ -31,6 +37,39 @@ Two things are versioned separately from this file and worth knowing about:
 - The message about a started knowledge gap check, and the docs, say where
   Activity lists its runs: under the source **System agents**. They named a
   choice that Activity does not have. (#4407)
+- The panel of a run in **Activity** names the person who asked each question,
+  as **Asked by** does in the list. It wrote "You" above every question. A reader
+  without `members:view` sees no other member's name there, also not beside a
+  reaction. `GET /runs/{run_id}/transcript` fills in `sender` and has two new
+  fields, `asked_in_chat` and `asked_by_visitor`. See
+  [Governance](docs/governance.md). (#4428, #4473)
+- The chat names the person who wrote each message that came from Slack, Telegram
+  or another channel. It wrote "You" above all of them.
+  `GET /conversations/{id}/messages` fills in `author` for these messages, and
+  `sender` where the member is known. `author.user_id` is null when the person who
+  linked the account is not an active member of the organization. (#4449)
+- A waiting run says "Someone else has to approve" to a reader who may not
+  decide, in **Agents** beside the chat and on table boards. It said "Needs your
+  approval". A run that the reader may not open names the missing permission and
+  no longer reports a failed connection. (#4427)
+- **Overview → Me** counts the approvals that the reader may decide, as **Inbox**
+  does. It counted the reader's own waiting runs, so an owner read "Nothing is
+  waiting on you". (#4426)
+- Links to a conversation in the notice of a finished routine, in tracked findings
+  and tasks, and in the evidence of Improve open that conversation. They opened
+  "Page not found". Links that are already stored work too. (#4418)
+- The first click on **Knowledge**, **Monitoring** or **Connections** in the
+  sidebar opens the group. It took two clicks. (#4431)
+- A group's page shows placeholders until the month's spend is known. It showed
+  "$0.00" and "0 runs". (#4422)
+- The last line of the **Outcomes** card is readable without a scroll. (#4430)
+- The Ukrainian texts of evals, datasets, suggestions and Improve say what the
+  English ones say. "Suites" read as "costumes" and a case as a letter case. No
+  native speaker has confirmed the new words. (#4419, #4450)
+- A channel job whose lease has ended no longer counts as running while a database
+  transaction from before that moment is open. (#4446)
+- A run that ends just as its heartbeat connects to the database no longer leaves
+  a connection error in the log. (#4438)
 
 ## [1.135.0] - 2026-12-29
 

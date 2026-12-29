@@ -126,6 +126,28 @@ describe("conversationMessageToChatMessage", () => {
     expect(conversationMessageToChatMessage(raw({})).senderGone).toBeUndefined();
   });
 
+  it("carries the chat account a channel's message came from, on the message and in a quote", () => {
+    const author = { platform: "slack", display_name: null, username: "ada", user_id: "u-2" };
+    const account = { platform: "slack", name: "@ada", userId: "u-2" };
+
+    expect(conversationMessageToChatMessage(raw({ role: "user", author })).account).toEqual(
+      account,
+    );
+    expect(
+      conversationMessageToChatMessage(raw({ author: { ...author, display_name: "Ada" } })).account
+        ?.name,
+    ).toBe("Ada");
+    expect(
+      conversationMessageToChatMessage(raw({ author: { platform: "slack" } })).account,
+    ).toEqual({ platform: "slack" });
+    expect(
+      conversationMessageToChatMessage(
+        raw({ reply_to: { message_id: "m-0", role: "user", excerpt: "x", author } }),
+      ).replyTo?.account,
+    ).toEqual(account);
+    expect(conversationMessageToChatMessage(raw({ author: null })).account).toBeUndefined();
+  });
+
   it("draws a person's mentions as the chips they picked, never as timeline blocks", () => {
     const user = conversationMessageToChatMessage(
       raw({

@@ -3377,6 +3377,7 @@
       "heading": "Agents",
       "thinking": "Réfléchit",
       "waitingApproval": "Attend votre approbation",
+      "waitingOthers": "Quelqu’un d’autre doit approuver",
       "waitingAnswer": "A une question pour vous",
       "stopped": "Arrêté",
       "done": "Réponse prête",
@@ -3790,7 +3791,7 @@
           "description": "Exécutez n’importe quel agent : votre propre historique s’affiche ici, et uniquement pour vous.",
           "title": "Aucun run de votre part"
         },
-        "pending": "{count} de vos runs attendent la décision de quelqu’un",
+        "pending": "{count, plural, one {# de vos runs attend} other {# de vos runs attendent}} la décision de quelqu’un",
         "title": "Votre activité",
         "unit": "runs de votre part sur cette période",
         "description": "Vos propres runs, et ce qui attend une décision."
@@ -4626,6 +4627,7 @@
       "eveningNamed": "Bonsoir, {name}",
       "ran": "Vos agents se sont exécutés <b>{runs, plural, =0 {aucune fois} =1 {une fois} other {# fois}}</b> sur cette période.",
       "nothingWaiting": "Rien ne vous attend.",
+      "runsWaiting": "{count, plural, one {# de vos runs attend} other {# de vos runs attendent}} la décision de quelqu’un.",
       "waitingOn": "Vous avez <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# question à laquelle répondre} other {# questions auxquelles répondre}}",
@@ -9502,6 +9504,7 @@
       "resumeFailed": "Le run n’a pas pu être repris.",
       "resumeRun": "Reprendre",
       "runCouldNotBeRead": "Ce run n’a pas pu être lu",
+      "runNeedsPermission": "Lire un run demande la permission runs:view, que ce compte n’a pas. Demandez à un administrateur de cette organisation.",
       "runCount": "{count, plural, =1 {1 run} other {# runs}}",
       "runDetail": "Détail du run",
       "runHistory2": "Historique des runs",

@@ -776,7 +776,7 @@ async def test_routine_findings_keep_one_private_chat_and_case_across_revisions(
     assert chat.organization_id == org.id
     cases = await OutcomeService(db).list_mine(contexts[0], open_only=True, conversation_id=chat_id)
     assert len(cases) == 1
-    assert cases[0].context_url == f"/chat/{chat_id}"
+    assert cases[0].context_url == f"/chat?id={chat_id}"
     source = (await OutcomeService(db).finding_sources(contexts[0], cases))[cases[0].id]
     assert (source.item_id, source.revision) == ("mail-thread-1", "message-1")
     assert (

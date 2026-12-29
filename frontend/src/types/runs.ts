@@ -222,6 +222,14 @@ export interface RunTranscriptMessage {
    * from the rest of the thread when the transcript is read conversation-wide.
    */
   run_id?: string | null;
+  /** The member who asked; absent where none did, or where the reader may not see members. */
+  sender?: ChatPerson | null;
+  /** The account that asked has since been deleted. */
+  sender_gone?: boolean;
+  /** The channel account that asked, as `AgentRun.asked_in_chat` names it. Unverified. */
+  asked_in_chat?: AgentRun["asked_in_chat"];
+  /** Somebody who is not signed in asked, through a public surface. */
+  asked_by_visitor?: boolean;
   /** Reasoning trace, assistant turns only. */
   thinking?: string | null;
   /**

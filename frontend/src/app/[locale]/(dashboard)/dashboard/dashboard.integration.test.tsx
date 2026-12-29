@@ -368,6 +368,13 @@ function callsTo(path: string) {
   return vi.mocked(apiClient.get).mock.calls.filter(([requested]) => requested === path);
 }
 
+/** The list Inbox reads for everyone, never the organization's queue. */
+function expectOnlyTheReadersApprovals() {
+  for (const [, options] of callsTo("/approvals")) {
+    expect(options).toEqual({ params: { outside_live_calls: "true", limit: "5" } });
+  }
+}
+
 beforeEach(() => {
   params.delete("period");
   params.delete("view");
@@ -733,7 +740,7 @@ describe("the viewer's dashboard", () => {
 
     // Not merely unrendered - never fetched.
     expect(callsTo("/stats/usage")).toHaveLength(0);
-    expect(callsTo("/approvals")).toHaveLength(0);
+    expectOnlyTheReadersApprovals();
     expect(callsTo("/spend")).toHaveLength(0);
     expect(callsTo("/orgs/org1/members")).toHaveLength(0);
     expect(callsTo("/admin/stats")).toHaveLength(0);
@@ -755,7 +762,7 @@ describe("the member's dashboard", () => {
       expect((options as { params: Record<string, string> }).params.scope).toBe("own");
     }
     expect(callsTo("/ratings/summary")).toHaveLength(0);
-    expect(callsTo("/approvals")).toHaveLength(0);
+    expectOnlyTheReadersApprovals();
     expect(callsTo("/orgs/org1/members")).toHaveLength(0);
   });
 

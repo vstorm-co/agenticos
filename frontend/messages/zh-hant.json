@@ -3245,6 +3245,7 @@
       "heading": "Agent",
       "thinking": "正在思考",
       "waitingApproval": "需要你的核准",
+      "waitingOthers": "需由其他人核准",
       "waitingAnswer": "有問題要問你",
       "stopped": "已停止",
       "done": "答案已就緒",
@@ -3673,7 +3674,7 @@
           "description": "執行任意 agent，你自己的歷史會顯示在這裡，且只有你能看到。",
           "title": "你還沒有 run"
         },
-        "pending": "你的 run 中有 {count} 個正在等待他人的決定",
+        "pending": "你的 run 中有 {count, plural, other {# 個}}正在等待他人的決定",
         "title": "你的活動",
         "unit": "你在本週期內的 run",
         "description": "你自己的 run，以及等待決定的內容。"
@@ -4551,6 +4552,7 @@
       "eveningNamed": "晚上好，{name}",
       "ran": "本週期內，你的 agent <b>{runs, plural, =0 {沒有執行} =1 {執行了 1 次} other {執行了 # 次}}</b>。",
       "nothingWaiting": "沒有等你處理的事項。",
+      "runsWaiting": "你的 run 中有 {count, plural, other {# 個}}正在等待他人的決定。",
       "waitingOn": "你有 <b>{items}</b>。",
       "waiting": {
         "questions": "{count, plural, other {# 個問題待回答}}",
@@ -9544,6 +9546,7 @@
       "resumeFailed": "無法恢復 run。",
       "resumeRun": "恢復",
       "runCouldNotBeRead": "無法讀取該 run",
+      "runNeedsPermission": "讀取 run 需要 runs:view 權限，此帳戶沒有該權限。請聯絡此組織的管理員。",
       "runCount": "{count, plural, =1 {1 個 run} other {# 個 run}}",
       "runDetail": "Run 詳細資料",
       "runHistory2": "Run 歷史",

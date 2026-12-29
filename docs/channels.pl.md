@@ -1,5 +1,5 @@
 ---
-source_sha: "06a177cc88be"
+source_sha: "9b6790a26915"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -2988,6 +2988,12 @@ Diagnostyka usług osobistych obejmuje powiązania MCP oraz natywne produkty, ta
     więc pokój czyta się jak pokój, a nie jak jedna osoba mówiąca do siebie. To
     powiązanie założone potem stawia wcześniejszy wątek komuś przed oczami, bez
     uzupełniania wstecz: tura wskazuje konto czatowe, a konto zyskuje osobę.
+
+    **Czat podpisuje każdą wiadomość jej autorem.** Członka nazywa tam, gdzie
+    zapisał go run, a przy wpisie, na który nie odpowiedział żaden run, gdy konto
+    jest powiązane z aktywnym członkiem organizacji. Każde inne konto zachowuje
+    nazwę wpisaną przez jego właściciela, z dopiskiem **Niezweryfikowany**. „Ty”
+    stoi tylko nad twoimi własnymi wiadomościami.
 
     **Lista `/chat` domyślnie pomija wątki z kanałów.** `GET /conversations` przyjmuje `hide_channels`, domyślnie prawdę, więc pasek boczny nie zapełnia się wątkami, w których odpowiada bot; nadal otwierają się z linku, a `hide_channels=false` znów je wylistuje.
 

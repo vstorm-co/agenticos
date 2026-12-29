@@ -177,6 +177,47 @@ describe("AgentPresenceSection", () => {
     expect(row("Writer")).toHaveTextContent("Answer ready");
   });
 
+  it("says that somebody else has to decide where the reader may not", async () => {
+    const user = userEvent.setup();
+    listed.mockReturnValue([
+      agent("a1", "Legal", [
+        run({
+          state: "waiting",
+          waiting_for: "approval",
+          approvals: [{ id: "ap1", tool_name: "send_email", may_decide: false }],
+        }),
+      ]),
+    ]);
+    renderSection();
+
+    expect(row("Legal")).toHaveTextContent("Someone else has to approve");
+    expect(row("Legal")).not.toHaveTextContent("Waiting for you");
+
+    await openRuns(user, "Legal");
+
+    const said = await screen.findAllByText("Someone else has to approve");
+    expect(said.some((line) => line.closest("[data-presence-run]") !== null)).toBe(true);
+    expect(screen.queryByText("Needs your approval")).toBeNull();
+  });
+
+  it("names the call that the reader may decide, not one parked before it", () => {
+    listed.mockReturnValue([
+      agent("a1", "Legal", [
+        run({
+          state: "waiting",
+          waiting_for: "approval",
+          approvals: [
+            { id: "ap1", tool_name: "send_email", may_decide: false },
+            { id: "ap2", tool_name: "web_search", may_decide: true },
+          ],
+        }),
+      ]),
+    ]);
+    renderSection();
+
+    expect(row("Legal")).toHaveTextContent("Approve: Web Search");
+  });
+
   it("says only that a run waits in its runs list, where the ask is spelt out below", async () => {
     const user = userEvent.setup();
     listed.mockReturnValue([

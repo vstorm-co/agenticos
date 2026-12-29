@@ -50,6 +50,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LOCK_NOT_AVAILABLE, lock_wait_within
 from app.db.models.agent_run import RunStatus
+from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message, ScriptCalls, ToolCall
 from app.db.models.user import User
@@ -57,11 +58,13 @@ from app.db.session import get_db_context
 from app.db.updates import writable
 from app.repositories import (
     agent_repo,
+    agent_run_repo,
     agent_trigger_repo,
     chat_file_repo,
     conversation_member_repo,
     conversation_repo,
     conversation_share_repo,
+    member_repo,
     message_rating_repo,
     personal_data_repo,
     project_repo,
@@ -82,6 +85,7 @@ from app.schemas.conversation import (
     HistoryCheckpointFrontier,
     HistoryProvenance,
     HistorySource,
+    MessageAuthor,
     MessageCreate,
     MessageRead,
     MessageReplyRef,
@@ -1239,7 +1243,7 @@ class ConversationService:
                 msg.rating_count = rating_counts.get(msg.id)  # ty: ignore[missing-attribute]
                 msg.reactions = reactions.get(msg.id, [])  # ty: ignore[missing-attribute]
         if include_messages and conversation.messages:
-            await self._attach_authors(conversation.messages)
+            await self.attach_authors(conversation.messages)
             await self._attach_senders(conversation.messages, conversation)
             await self._attach_replies(conversation.messages)
             if getattr(conversation, "kind", "chat") == "room" and user_id is not None:
@@ -1663,22 +1667,85 @@ class ConversationService:
             )
         return False
 
-    async def _attach_authors(self, messages: list[Message]) -> None:
+    async def attach_authors(self, messages: Sequence[Message]) -> None:
         """Put a name on each turn that came from a chat account.
 
-        Outside the ratings block above on purpose: ratings are *this reader's*,
-        so they are only fetched when there is a reader, while who wrote a turn is
-        a property of the turn. A channel thread read with no `user_id` - an admin
-        view, an export - would otherwise render a room full of anonymous "hej".
+        Outside the ratings on purpose: ratings are *this reader's*, so they are
+        only fetched when there is a reader, while who wrote a turn is a property
+        of the turn. A channel thread read with no `user_id` - an admin view, an
+        export - would otherwise render a room full of anonymous "hej".
+
+        `author` is the account, and `sender` the member behind it where one is
+        known. Accounts are shared by every organization of a deployment, so
+        `author.user_id` is left out unless that person is an active member of this
+        one. For a caller that has authorized the read itself; the messages are one
+        conversation's.
         """
-        authors = await conversation_repo.authors_of(
-            self.db, [m.channel_identity_id for m in messages if m.channel_identity_id]
-        )
-        if not authors:
+        account_ids = [m.channel_identity_id for m in messages if m.channel_identity_id]
+        if not account_ids:
             return
-        for msg in messages:
-            if msg.channel_identity_id is not None:
-                msg.author = authors.get(msg.channel_identity_id)  # ty: ignore[missing-attribute]
+        accounts = await conversation_repo.authors_of(self.db, account_ids)
+        posts = [
+            (msg, account)
+            for msg in messages
+            if msg.channel_identity_id is not None
+            and (account := accounts.get(msg.channel_identity_id)) is not None
+        ]
+        if not posts:
+            return
+        conversation = await conversation_repo.get_conversation_by_id(
+            self.db, posts[0][0].conversation_id
+        )
+        linked: Collection[UUID] = ()
+        members: dict[UUID, User] = {}
+        if conversation is not None:
+            linked = await member_repo.get_active_ids(
+                self.db,
+                organization_id=conversation.organization_id,
+                user_ids=[account.user_id for _, account in posts if account.user_id is not None],
+            )
+            members = await self._members_behind(
+                posts, organization_id=conversation.organization_id, linked=linked
+            )
+        for msg, account in posts:
+            author = MessageAuthor.model_validate(account)
+            if account.user_id not in linked:
+                author = author.model_copy(update={"user_id": None})
+            msg.author = author  # ty: ignore[missing-attribute]
+            member = members.get(msg.id)
+            if member is not None:
+                msg.sender = ChatPerson.of(member)  # ty: ignore[missing-attribute]
+
+    async def _members_behind(
+        self,
+        posts: Sequence[tuple[Message, ChannelIdentity]],
+        *,
+        organization_id: UUID,
+        linked: Collection[UUID],
+    ) -> dict[UUID, User]:
+        """The member who wrote each channel post, keyed by message; absent where unknown.
+
+        A post that a run answered belongs to the member the run ran as, and to
+        nobody where it ran as its publisher or as the agent: the account was not
+        linked then. A post without a run goes by the account's link, where it is to
+        one of `linked`, the active members of this organization.
+        """
+        starters = await agent_run_repo.run_starters(
+            self.db,
+            organization_id=organization_id,
+            run_ids={msg.run_id for msg, _ in posts if msg.run_id is not None},
+        )
+        behind: dict[UUID, UUID] = {}
+        for msg, account in posts:
+            if msg.run_id is None:
+                if account.user_id is not None and account.user_id in linked:
+                    behind[msg.id] = account.user_id
+                continue
+            starter = starters.get(msg.run_id)
+            if starter is not None and starter.user_id and not starter.for_a_visitor:
+                behind[msg.id] = starter.user_id
+        people = await conversation_repo.users_by_id(self.db, set(behind.values()))
+        return {message_id: people[user_id] for message_id, user_id in behind.items()}
 
     async def _attach_decisions(
         self, messages: Sequence[Message], *, organization_id: UUID
@@ -1744,6 +1811,12 @@ class ConversationService:
             else:
                 msg.sender = ChatPerson.of(author)  # ty: ignore[missing-attribute]
 
+    async def name_senders(self, messages: Sequence[Message], conversation_id: UUID) -> None:
+        """Put the person on each turn, for a caller that has authorized the read itself."""
+        conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
+        if conversation is not None:
+            await self._attach_senders(messages, conversation)
+
     async def thread_quote(self, conversation_id: UUID, run_id: UUID) -> MessageReplyRef | None:
         """Resolve a parked run's thread even when it predates the client's history page."""
         root = await conversation_repo.thread_of_run(self.db, run_id)
@@ -1788,7 +1861,8 @@ class ConversationService:
         In a room's thread that is the thread's head, with the reply it answers
         inside the thread, if it is one of those, quoted within.
 
-        One query for those outside the page, one for their writers' names.
+        One query for those outside the page, one for their writers' names, and
+        what a channel post's author takes where one is quoted.
         """
         replies = [
             (msg, target)
@@ -1812,6 +1886,14 @@ class ConversationService:
                 for _, target in replies
                 if (author := getattr(found.get(target), "author_user_id", None)) is not None
             },
+        )
+        await self.attach_authors(
+            [
+                answered
+                for target in {target for _, target in replies}
+                if (answered := found.get(target)) is not None
+                and getattr(answered, "channel_identity_id", None) is not None
+            ]
         )
         for msg, target in replies:
             answered = found.get(target)
@@ -2836,6 +2918,7 @@ class ConversationService:
                 await self._cost(conversation_id),
                 conversation.requires_rooms,
             )
+        await self.attach_authors(items)
         await self._attach_replies(items)
         if items and user_id is not None and getattr(conversation, "kind", "chat") == "room":
             await self._apply_room_hides(items, user_id)
@@ -3308,7 +3391,8 @@ def _quote(answered: Message, author: User | None) -> MessageReplyRef:
         message_id=answered.id,
         role=answered.role,
         excerpt=_excerpt(answered.content),
-        sender=ChatPerson.of(author) if author is not None else None,
+        sender=ChatPerson.of(author) if author is not None else getattr(answered, "sender", None),
+        author=getattr(answered, "author", None),
         agent_id=answered.agent_id,
     )
 

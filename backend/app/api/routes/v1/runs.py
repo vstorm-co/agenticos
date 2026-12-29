@@ -495,12 +495,18 @@ async def get_run_transcript(
         for_model=for_model,
     )
     ratings = await service.transcript_ratings(ctx, [m.id for m in messages])
+    # A chat account's name is what its owner typed, so a model is not handed one.
+    askers = {} if for_model else await service.transcript_askers(ctx, run, messages)
     return RunTranscript(
         run_id=run.id,
         conversation_id=run.conversation_id,
         items=[
             RunTranscriptMessage.model_validate(m).model_copy(
-                update={**ratings[m.id], **({"reply_to": None} if for_model else {})}
+                update={
+                    **ratings[m.id],
+                    **askers.get(m.id, {}),
+                    **({"reply_to": None} if for_model else {}),
+                }
             )
             for m in messages
         ],

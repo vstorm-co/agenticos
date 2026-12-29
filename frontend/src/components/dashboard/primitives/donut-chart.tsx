@@ -62,11 +62,11 @@ export function DonutChart({
     // The container is the outer box and the layout the inner one: a container
     // query reads an ancestor, never the element it is written on.
     <div className={cn("@container flex flex-col justify-center", className)}>
-      <div className="flex flex-col items-center gap-4 @[26rem]:flex-row @[26rem]:gap-5">
-        <div className="size-32 shrink-0 sm:size-36">
+      <div className="flex flex-col items-center gap-3 @[26rem]:flex-row @[26rem]:gap-5">
+        <div className="size-32 shrink-0 @[26rem]:size-36">
           <DonutChartImpl segments={segments} centerLabel={centerLabel} centerSub={centerSub} />
         </div>
-        <ul className="w-full min-w-0 space-y-2 @[26rem]:flex-1">
+        <ul className="w-full min-w-0 space-y-1.5 @[26rem]:flex-1 @[26rem]:space-y-2">
           {rows.map((row) => (
             <li key={row.name} className="flex items-center gap-2 text-xs">
               <span

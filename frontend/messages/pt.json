@@ -3443,6 +3443,7 @@
       "heading": "Agentes",
       "thinking": "Pensando",
       "waitingApproval": "Precisa da sua aprovação",
+      "waitingOthers": "Outra pessoa precisa aprovar",
       "waitingAnswer": "Tem uma pergunta para você",
       "stopped": "Parado",
       "done": "Resposta pronta",
@@ -3874,7 +3875,7 @@
           "description": "Execute qualquer agente - seu histórico aparece aqui, e só para você.",
           "title": "Nenhuma execução sua ainda"
         },
-        "pending": "{count} das suas execuções aguardam a decisão de alguém",
+        "pending": "{count, plural, one {# das suas execuções aguarda} other {# das suas execuções aguardam}} a decisão de alguém",
         "title": "Sua atividade",
         "unit": "execuções suas neste período",
         "description": "Suas próprias execuções e o que aguarda uma decisão."
@@ -4735,6 +4736,7 @@
       "eveningNamed": "Boa noite, {name}",
       "ran": "Seus agentes foram executados <b>{runs, plural, =0 {nenhuma vez} =1 {uma vez} other {# vezes}}</b> neste período.",
       "nothingWaiting": "Nada está esperando por você.",
+      "runsWaiting": "{count, plural, one {# das suas execuções aguarda} other {# das suas execuções aguardam}} a decisão de alguém.",
       "waitingOn": "Você tem <b>{items}</b>.",
       "waiting": {
         "questions": "{count, plural, one {# pergunta para responder} other {# perguntas para responder}}",
@@ -9844,6 +9846,7 @@
       "resumeFailed": "Não foi possível retomar a execução.",
       "resumeRun": "Retomar",
       "runCouldNotBeRead": "Não foi possível ler essa execução",
+      "runNeedsPermission": "Ler uma execução exige a permissão runs:view, que esta conta não possui. Peça a um administrador desta organização.",
       "runCount": "{count, plural, =1 {1 execução} other {# execuções}}",
       "runDetail": "Detalhe da execução",
       "runHistory2": "Histórico de execuções",
